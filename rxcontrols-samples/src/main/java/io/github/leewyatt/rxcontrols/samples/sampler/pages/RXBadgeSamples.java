@@ -16,6 +16,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.spacer;
@@ -38,27 +39,27 @@ public final class RXBadgeSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A count, a short text or a dot pinned to a corner of another node, or shown on its own.",
-                List.of("Unread counts on icons, presence on avatars and small status marks next to text.",
-                        "To single out a whole card, such as the recommended plan, use RXRibbonBadge."),
+                example("RXBadge.description"),
+                List.of(example("RXBadge.usage1"),
+                        example("RXBadge.usage2")),
                 List.of(
-                        SampleCard.large("Notification counts",
-                                "Counts above maxCount (99 by default) show as 99+. Click an icon to read everything; its badge scales out.",
+                        SampleCard.large(example("RXBadge.notificationCounts.title"),
+                                example("RXBadge.notificationCounts.hint"),
                                 counts()),
-                        SampleCard.large("Presence on avatars",
-                                "The DOT variant with CIRCULAR overlap sits on the edge of a round avatar; -rx-badge-ring cuts it out from the avatar.",
+                        SampleCard.large(example("RXBadge.presenceOnAvatars.title"),
+                                example("RXBadge.presenceOnAvatars.hint"),
                                 avatars()),
-                        SampleCard.large("Service status",
-                                "A badge without content is a standalone dot, used here as a label's graphic; pulsing adds a spreading ring.",
+                        SampleCard.large(example("RXBadge.serviceStatus.title"),
+                                example("RXBadge.serviceStatus.hint"),
                                 services()),
-                        SampleCard.large("Menu labels",
-                                "Standalone badges as pills at the end of menu rows: counts for folders, short text for new features.",
+                        SampleCard.large(example("RXBadge.menuLabels.title"),
+                                example("RXBadge.menuLabels.hint"),
                                 menu()),
-                        SampleCard.large("Show zero",
-                                "A count of 0 hides the badge by default (left); showZero keeps the 0 on screen (right).",
+                        SampleCard.large(example("RXBadge.showZero.title"),
+                                example("RXBadge.showZero.hint"),
                                 showZero()),
-                        SampleCard.large("Square and round content",
-                                "RECTANGULAR overlap (the default) puts the badge on the bounding box corner; CIRCULAR moves it onto the circle.",
+                        SampleCard.large(example("RXBadge.squareAndRoundContent.title"),
+                                example("RXBadge.squareAndRoundContent.hint"),
                                 overlap())),
                 FeedbackKit.STYLESHEET);
     }

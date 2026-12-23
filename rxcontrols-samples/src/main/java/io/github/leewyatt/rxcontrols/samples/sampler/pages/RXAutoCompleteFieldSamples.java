@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXAutoCompleteField page: matching anywhere in the text, matching from the start,
  * reacting to a pick, and suggestion rows with a second column.
@@ -43,21 +45,21 @@ public final class RXAutoCompleteFieldSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A text field that lists matching suggestions under it while the user types.",
-                List.of("Free text input where most answers come from a known list: countries, tags, recent searches.",
-                        "To add suggestions to an existing TextField or to suggest objects, use RXAutoCompletion."),
+                example("RXAutoCompleteField.description"),
+                List.of(example("RXAutoCompleteField.usage1"),
+                        example("RXAutoCompleteField.usage2")),
                 List.of(
-                        SampleCard.medium("Match anywhere",
-                                "By default a suggestion matches when it contains the typed text, in any case.",
+                        SampleCard.medium(example("RXAutoCompleteField.matchAnywhere.title"),
+                                example("RXAutoCompleteField.matchAnywhere.hint"),
                                 countryField()),
-                        SampleCard.medium("Match from the start",
-                                "A filter factory changes the rule; here only names that start with the text match.",
+                        SampleCard.medium(example("RXAutoCompleteField.matchFromTheStart.title"),
+                                example("RXAutoCompleteField.matchFromTheStart.hint"),
                                 prefixField()),
-                        SampleCard.medium("React to a pick",
-                                "onAutoCompleted fires when a suggestion is taken with the mouse or the keyboard.",
+                        SampleCard.medium(example("RXAutoCompleteField.reactToAPick.title"),
+                                example("RXAutoCompleteField.reactToAPick.hint"),
                                 pickField()),
-                        SampleCard.medium("Rich rows",
-                                "A suggestion cell factory adds a second column, here the year each language appeared.",
+                        SampleCard.medium(example("RXAutoCompleteField.richRows.title"),
+                                example("RXAutoCompleteField.richRows.hint"),
                                 languageField())),
                 SampleContent.class.getResource("rx-auto-complete-samples.css").toExternalForm());
     }

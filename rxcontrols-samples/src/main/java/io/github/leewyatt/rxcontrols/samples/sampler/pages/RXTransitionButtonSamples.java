@@ -15,6 +15,8 @@ import javafx.scene.layout.HBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXTransitionButton page: details revealed on hover, a choice of transitions, a
  * press trigger and a price on the second face.
@@ -31,28 +33,28 @@ public final class RXTransitionButtonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A button with a second face that slides, flips or fades in on hover or press, then returns.",
-                List.of("Buttons that can show one more detail on demand: a file size, a price, a shortcut, a count.",
-                        "Keep the second face short; the button is sized to the wider of the two."),
+                example("RXTransitionButton.description"),
+                List.of(example("RXTransitionButton.usage1"),
+                        example("RXTransitionButton.usage2")),
                 List.of(
-                        SampleCard.medium("Details on hover",
-                                "Hover to swap the label for the download size; the default slides up.",
+                        SampleCard.medium(example("RXTransitionButton.detailsOnHover.title"),
+                                example("RXTransitionButton.detailsOnHover.hint"),
                                 download()),
-                        SampleCard.medium("Price on the back",
-                                "The second face can be any node, here an icon and a price.",
+                        SampleCard.medium(example("RXTransitionButton.priceOnTheBack.title"),
+                                example("RXTransitionButton.priceOnTheBack.hint"),
                                 cart()),
-                        SampleCard.wide("Transitions",
-                                "Any page animation can carry the swap; hover each button.",
+                        SampleCard.wide(example("RXTransitionButton.transitions.title"),
+                                example("RXTransitionButton.transitions.hint"),
                                 animated("Slide", new AnimSlide(Orientation.HORIZONTAL), "indigo"),
                                 animated("Flip", new AnimFlip(), "teal"),
                                 animated("Cube", new AnimCube(Orientation.VERTICAL), "orange"),
                                 animated("Squeeze", new AnimSqueeze(), "pink"),
                                 animated("Fade", new AnimFade(), "violet")),
-                        SampleCard.medium("Press to swap",
-                                "With the PRESSED trigger the second face shows only while the button is held.",
+                        SampleCard.medium(example("RXTransitionButton.pressToSwap.title"),
+                                example("RXTransitionButton.pressToSwap.hint"),
                                 pressed()),
-                        SampleCard.medium("Shortcut hint",
-                                "A flat button that reveals its keyboard shortcut on hover.",
+                        SampleCard.medium(example("RXTransitionButton.shortcutHint.title"),
+                                example("RXTransitionButton.shortcutHint.hint"),
                                 row(shortcut("Search", "Ctrl K"), shortcut("New file", "Ctrl N")))),
                 ButtonIcons.STYLESHEET);
     }

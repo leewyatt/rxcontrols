@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -110,6 +111,32 @@ public class SamplerSmokeTest {
             assertEquals(labels, items);
             several.dispose();
         });
+    }
+
+    @Test
+    public void everyEmbeddedPageLoadsItsChineseDescription() throws Exception {
+        Locale original = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.SIMPLIFIED_CHINESE);
+            for (SamplerEntry entry : SamplerCatalog.entries()) {
+                if (entry.isHome()) {
+                    continue;
+                }
+                runOnFx(() -> {
+                    SamplerPage page = new SamplerPage(entry);
+                    try {
+                        mount(page);
+                        Labeled description = (Labeled) page.lookup(".page-description");
+                        assertTrue(description.getText().codePoints().anyMatch(
+                                code -> Character.UnicodeScript.of(code) == Character.UnicodeScript.HAN), entry.name());
+                    } finally {
+                        page.dispose();
+                    }
+                });
+            }
+        } finally {
+            Locale.setDefault(original);
+        }
     }
 
     /** The standalone Speed Dial demo and playground both ship their stylesheets. */

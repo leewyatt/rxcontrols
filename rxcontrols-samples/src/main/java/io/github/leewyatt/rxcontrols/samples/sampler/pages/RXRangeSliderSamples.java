@@ -17,6 +17,7 @@ import javafx.util.StringConverter;
 import java.util.List;
 import java.util.function.Function;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
 /**
@@ -38,27 +39,27 @@ public final class RXRangeSliderSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A slider with two thumbs that picks a low and a high value inside one range.",
-                List.of("Filtering by a span of values: a price range, an age group, opening hours.",
-                        "For a single value use RXSlider; for exact bounds pair it with two number fields."),
+                example("RXRangeSlider.description"),
+                List.of(example("RXRangeSlider.usage1"),
+                        example("RXRangeSlider.usage2")),
                 List.of(
-                        SampleCard.large("Price filter",
-                                "Moving either thumb updates the price span and how many products fall inside it.",
+                        SampleCard.large(example("RXRangeSlider.priceFilter.title"),
+                                example("RXRangeSlider.priceFilter.hint"),
                                 priceFilter()),
-                        SampleCard.large("Minimum gap",
-                                "minGap keeps the shift at least 4 hours long; the thumbs stop instead of crossing.",
+                        SampleCard.large(example("RXRangeSlider.minimumGap.title"),
+                                example("RXRangeSlider.minimumGap.hint"),
                                 workingHours()),
-                        SampleCard.large("Drag the band",
-                                "Drag the colored band to move the clip as a whole; rangeDragEnabled is on by default.",
+                        SampleCard.large(example("RXRangeSlider.dragTheBand.title"),
+                                example("RXRangeSlider.dragTheBand.hint"),
                                 trim()),
-                        SampleCard.large("Ticks and snapping",
-                                "Tick marks and labels every 10 years, with snapToTicks on.",
+                        SampleCard.large(example("RXRangeSlider.ticksAndSnapping.title"),
+                                example("RXRangeSlider.ticksAndSnapping.hint"),
                                 ages()),
-                        SampleCard.large("Sizes and colors",
-                                "The small and large style classes, recolored with -rx-primary.",
+                        SampleCard.large(example("RXRangeSlider.sizesAndColors.title"),
+                                example("RXRangeSlider.sizesAndColors.hint"),
                                 sizes()),
-                        SampleCard.large("Vertical",
-                                "orientation VERTICAL turns the range upright, here a thermostat's comfort band.",
+                        SampleCard.large(example("RXRangeSlider.vertical.title"),
+                                example("RXRangeSlider.vertical.hint"),
                                 thermostat())),
                 SelectionIcons.STYLESHEET);
     }

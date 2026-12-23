@@ -12,6 +12,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.fixedWidth;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.iconBadge;
@@ -36,24 +37,24 @@ public final class RXRipplePaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A single-content pane that shows a press ripple and a hover tint, clipped to its own background shape.",
-                List.of("Make cards, list rows and tiles feel clickable without turning them into buttons.",
-                        "For a real button with text and actions use RXButton, which has the same ripple built in."),
+                example("RXRipplePane.description"),
+                List.of(example("RXRipplePane.usage1"),
+                        example("RXRipplePane.usage2")),
                 List.of(
-                        SampleCard.wide("Project cards",
-                                "Each card is an RXRipplePane whose rippleFill matches its accent; the ripple starts where you press.",
+                        SampleCard.wide(example("RXRipplePane.projectCards.title"),
+                                example("RXRipplePane.projectCards.hint"),
                                 projects()),
-                        SampleCard.medium("Settings rows",
-                                "Rows in a list ripple in indigo, and the hover tint shows which row the pointer is on.",
+                        SampleCard.medium(example("RXRipplePane.settingsRows.title"),
+                                example("RXRipplePane.settingsRows.hint"),
                                 settings()),
-                        SampleCard.medium("Quick actions",
-                                "On colored tiles a white rippleFill with rippleOpacity 0.3 stays visible.",
+                        SampleCard.medium(example("RXRipplePane.quickActions.title"),
+                                example("RXRipplePane.quickActions.hint"),
                                 quickActions()),
-                        SampleCard.medium("Round buttons",
-                                "rippleCentered starts every ripple from the middle, and the ripple follows the round background.",
+                        SampleCard.medium(example("RXRipplePane.roundButtons.title"),
+                                example("RXRipplePane.roundButtons.hint"),
                                 player()),
-                        SampleCard.medium("Ripple from code",
-                                "playRipple plays one centered ripple, here to draw attention to a new message.",
+                        SampleCard.medium(example("RXRipplePane.rippleFromCode.title"),
+                                example("RXRipplePane.rippleFromCode.hint"),
                                 inbox())),
                 MotionKit.STYLESHEET);
     }

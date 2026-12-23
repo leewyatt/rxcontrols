@@ -11,6 +11,8 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXHoldButton page: a destructive action behind a hold, custom faces, short and long
  * hold times, and other fill directions. Every button has its own icon on each face.
@@ -27,22 +29,22 @@ public final class RXHoldButtonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A button that fires only after it is held down for a while, filling up as it goes.",
-                List.of("Destructive or costly actions where a misclick would hurt, without a confirmation dialog.",
-                        "Releasing early cancels, so users can change their mind halfway."),
+                example("RXHoldButton.description"),
+                List.of(example("RXHoldButton.usage1"),
+                        example("RXHoldButton.usage2")),
                 List.of(
-                        SampleCard.medium("Hold to confirm",
-                                "Hold the button until the fill completes; only then does it fire.",
+                        SampleCard.medium(example("RXHoldButton.holdToConfirm.title"),
+                                example("RXHoldButton.holdToConfirm.hint"),
                                 confirm()),
-                        SampleCard.medium("Custom faces",
-                                "Each face has its own text and icon: resting, holding and completed.",
+                        SampleCard.medium(example("RXHoldButton.customFaces.title"),
+                                example("RXHoldButton.customFaces.hint"),
                                 publish()),
-                        SampleCard.medium("Hold duration",
-                                "holdDuration sets how long the press must last.",
+                        SampleCard.medium(example("RXHoldButton.holdDuration.title"),
+                                example("RXHoldButton.holdDuration.hint"),
                                 row(hold("Quick 0.6 s", "bolt-icon", "orange", 600.0),
                                         hold("Slow 3 s", "timer-icon", "indigo", 3000.0))),
-                        SampleCard.medium("Fill direction",
-                                "Any fill animation can show the progress.",
+                        SampleCard.medium(example("RXHoldButton.fillDirection.title"),
+                                example("RXHoldButton.fillDirection.hint"),
                                 row(directed("Unlock", "lock-icon", "teal", FillAnimation.BOTTOM_TO_TOP),
                                         directed("Launch", "send-icon", "violet", FillAnimation.CENTER_OUT)))),
                 ButtonIcons.STYLESHEET);

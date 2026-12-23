@@ -19,6 +19,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 import java.util.function.IntConsumer;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -53,24 +54,24 @@ public final class RXSegmentedStepIndicatorSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A row of step segments with optional titles: steps before the selected one are complete and the selected one fills partly.",
-                List.of("Show progress through a short sequence: chapters, workout sets, a short tour, the pages of a flow shown elsewhere.",
-                        "For a multi-page form or wizard whose steps hold their content and are validated, use RXStepper; for a single task's progress without steps, use RXSegmentedProgressBar."),
+                example("RXSegmentedStepIndicator.description"),
+                List.of(example("RXSegmentedStepIndicator.usage1"),
+                        example("RXSegmentedStepIndicator.usage2")),
                 List.of(
-                        SampleCard.wide("Checkout",
-                                "Step names sit above the segments with titleSide TOP. Next and Back move selectedIndex, and placing the order fills the last step, which completes the indicator. Clicking a finished step or its name goes back to it, because the indicator only reports the click.",
+                        SampleCard.wide(example("RXSegmentedStepIndicator.checkout.title"),
+                                example("RXSegmentedStepIndicator.checkout.hint"),
                                 checkout()),
-                        SampleCard.large("Onboarding",
-                                "A short tour on thin segments; Skip jumps to the last step.",
+                        SampleCard.large(example("RXSegmentedStepIndicator.onboarding.title"),
+                                example("RXSegmentedStepIndicator.onboarding.hint"),
                                 onboarding()),
-                        SampleCard.large("Step in progress",
-                                "Each step's segment fills as its fields are filled, and Next moves on once they all are; Save fills the last step, which completes the indicator. CSS shapes each title's mark by the step's state.",
+                        SampleCard.large(example("RXSegmentedStepIndicator.stepInProgress.title"),
+                                example("RXSegmentedStepIndicator.stepInProgress.hint"),
                                 profileStep()),
-                        SampleCard.large("Video chapters",
-                                "Point at a segment to see its chapter name; click it to jump there.",
+                        SampleCard.large(example("RXSegmentedStepIndicator.videoChapters.title"),
+                                example("RXSegmentedStepIndicator.videoChapters.hint"),
                                 chapters()),
-                        SampleCard.large("Workout sets",
-                                "segmentHeight 14 and segmentGap 8 turn the segments into blocks, one per set.",
+                        SampleCard.large(example("RXSegmentedStepIndicator.workoutSets.title"),
+                                example("RXSegmentedStepIndicator.workoutSets.hint"),
                                 workout())),
                 FeedbackKit.STYLESHEET);
     }

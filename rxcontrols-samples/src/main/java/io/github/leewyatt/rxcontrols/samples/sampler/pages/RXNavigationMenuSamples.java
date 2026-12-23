@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 import java.util.function.Consumer;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wideFrame;
@@ -38,21 +39,18 @@ public final class RXNavigationMenuSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A horizontal site navigation whose items share one panel: moving between items slides and "
-                        + "resizes the panel instead of closing and opening it.",
-                List.of("The top navigation of a site or app with a few sections, each with a panel of links.",
-                        "For a list of commands use RXMenuButton; to switch pages in place use RXTabPane."),
+                example("RXNavigationMenu.description"),
+                List.of(example("RXNavigationMenu.usage1"),
+                        example("RXNavigationMenu.usage2")),
                 List.of(
-                        SampleCard.canvas("Site header",
-                                "Each link's onAction shows where it leads; Pricing has no panel, so the "
-                                        + "item's own onAction runs on a click. Choosing a link closes the panel.",
+                        SampleCard.canvas(example("RXNavigationMenu.siteHeader.title"),
+                                example("RXNavigationMenu.siteHeader.hint"),
                                 siteHeader()),
-                        SampleCard.large("Open on a click",
-                                "showTrigger CLICK opens a panel only on a click or the keyboard; while it is "
-                                        + "open, the pointer switches between the items.",
+                        SampleCard.large(example("RXNavigationMenu.openOnAClick.title"),
+                                example("RXNavigationMenu.openOnAClick.hint"),
                                 clickMenu()),
-                        SampleCard.large("Without the arrow",
-                                "-rx-arrow-visible: false on the menu; the panel then sits right below the bar.",
+                        SampleCard.large(example("RXNavigationMenu.withoutTheArrow.title"),
+                                example("RXNavigationMenu.withoutTheArrow.hint"),
                                 noArrow())),
                 NavKit.STYLESHEET);
     }

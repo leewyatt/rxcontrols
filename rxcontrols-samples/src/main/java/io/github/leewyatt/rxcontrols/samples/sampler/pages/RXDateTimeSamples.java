@@ -13,6 +13,8 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXDateTime page: date-time pickers for a meeting on quarter hours and a departure
  * on a 12-hour clock with seconds, and RXDateTimeView for scheduling a post and for
@@ -32,23 +34,21 @@ public final class RXDateTimeSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A field with a popup calendar and time columns for picking a day and a time together, "
-                        + "and the same panel as a view.",
-                List.of("Meetings, deadlines, departures and scheduled posts: one moment in time.",
-                        "For only a day use RXDatePicker; for only a time use RXTimePicker."),
+                example("RXDateTime.description"),
+                List.of(example("RXDateTime.usage1"),
+                        example("RXDateTime.usage2")),
                 List.of(
-                        SampleCard.medium("Meeting start",
-                                "minuteStep 15 keeps the minutes to quarter hours; minDateTime rules out the past.",
+                        SampleCard.medium(example("RXDateTime.meetingStart.title"),
+                                example("RXDateTime.meetingStart.hint"),
                                 meeting()).forType(RXDateTimePicker.class),
-                        SampleCard.medium("12-hour clock, seconds",
-                                "twelveHourClock adds an AM / PM column and showSeconds a seconds column; "
-                                        + "locale US formats the field.",
+                        SampleCard.medium(example("RXDateTime.12HourClockSeconds.title"),
+                                example("RXDateTime.12HourClockSeconds.hint"),
                                 departure()).forType(RXDateTimePicker.class),
-                        SampleCard.wide("Schedule a post",
-                                "An inline RXDateTimeView with five-minute steps; the preview follows the value.",
+                        SampleCard.wide(example("RXDateTime.scheduleAPost.title"),
+                                example("RXDateTime.scheduleAPost.hint"),
                                 schedulePost()).forType(RXDateTimeView.class),
-                        SampleCard.wide("Business hours",
-                                "dateFilter rules out weekends and timeFilter keeps the hours between 9:00 and 17:00.",
+                        SampleCard.wide(example("RXDateTime.businessHours.title"),
+                                example("RXDateTime.businessHours.hint"),
                                 businessHours()).forType(RXDateTimeView.class)),
                 DateTimeKit.STYLESHEET);
     }

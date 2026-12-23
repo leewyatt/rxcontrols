@@ -29,6 +29,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.avatar;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.colorOf;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.initials;
@@ -86,13 +87,12 @@ public final class RXListViewSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A virtualized list with custom cells, section headers, collapsible groups and multiple selection.",
-                List.of("Long or grouped lists: contacts, settings, messages, logs; only the visible rows hold cells.",
-                        "For a grid of pictures use RXTileView; for a short fixed menu a VBox of buttons is simpler."),
+                example("RXListView.description"),
+                List.of(example("RXListView.usage1"),
+                        example("RXListView.usage2")),
                 List.of(
-                        SampleCard.wide("Contacts",
-                                "sectionKeyFactory groups people by first letter; Multiple turns on check boxes, "
-                                        + "and the Options menu changes the groups.",
+                        SampleCard.wide(example("RXListView.contacts.title"),
+                                example("RXListView.contacts.hint"),
                                 contacts())),
                 DataViewKit.STYLESHEET);
     }

@@ -13,6 +13,8 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXMaterialTextField page: the floating label, a check shown with the validation
  * feedback, icons with the built-in clear button, a character counter and a unit.
@@ -33,26 +35,24 @@ public final class RXMaterialTextFieldSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "A Material-style text field with a floating label, an activation line and side slots.",
-                List.of("Forms where the label should stay visible while typing.",
-                        "For a plain field that fits a dense toolbar or table, use RXTextField."),
+                example("RXMaterialTextField.description"),
+                List.of(example("RXMaterialTextField.usage1"),
+                        example("RXMaterialTextField.usage2")),
                 List.of(
-                        SampleCard.medium("Floating label",
-                                "The label and its labelGraphic icon sit inside an empty field and float above it "
-                                        + "once the field has focus or text.",
+                        SampleCard.medium(example("RXMaterialTextField.floatingLabel.title"),
+                                example("RXMaterialTextField.floatingLabel.hint"),
                                 floatingLabels()),
-                        SampleCard.medium("Validation",
-                                "RXValidationFeedback colors the label and the lines and writes the message to a"
-                                        + " label under the field; here the address is checked as you type.",
+                        SampleCard.medium(example("RXMaterialTextField.validation.title"),
+                                example("RXMaterialTextField.validation.hint"),
                                 validatedField(life)),
-                        SampleCard.medium("Icon and clear button",
-                                "An icon in the leading slot; the built-in clear button is on by default.",
+                        SampleCard.medium(example("RXMaterialTextField.iconAndClearButton.title"),
+                                example("RXMaterialTextField.iconAndClearButton.hint"),
                                 clearableField()),
-                        SampleCard.medium("Character counter",
-                                "A label under the field counts characters; a TextFormatter stops input at the limit.",
+                        SampleCard.medium(example("RXMaterialTextField.characterCounter.title"),
+                                example("RXMaterialTextField.characterCounter.hint"),
                                 counterField()),
-                        SampleCard.medium("Unit",
-                                "A label in the trailing slot names the unit; the clear button is turned off to keep it short.",
+                        SampleCard.medium(example("RXMaterialTextField.unit.title"),
+                                example("RXMaterialTextField.unit.hint"),
                                 unitField())),
                 SampleContent.class.getResource("rx-material-field-samples.css").toExternalForm());
     }

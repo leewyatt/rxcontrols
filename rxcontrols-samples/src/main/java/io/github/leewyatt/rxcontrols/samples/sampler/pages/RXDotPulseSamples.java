@@ -20,6 +20,7 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.text;
@@ -46,26 +47,25 @@ public final class RXDotPulseSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A small loading mark: a row of dots that bounce, pulse or fade one after another.",
-                List.of("Short waits shown inline: someone is typing, a button is busy, a line of text is still loading.",
-                        "For a bigger wait in the middle of a view use RXCircularProgressIndicator or RXStatePane."),
+                example("RXDotPulse.description"),
+                List.of(example("RXDotPulse.usage1"),
+                        example("RXDotPulse.usage2")),
                 List.of(
-                        SampleCard.large("Typing indicator",
-                                "Send a message and the reply bubble shows bouncing dots until the answer arrives.",
+                        SampleCard.large(example("RXDotPulse.typingIndicator.title"),
+                                example("RXDotPulse.typingIndicator.hint"),
                                 chat()),
-                        SampleCard.large("Signing in",
-                                "An RXTaskButton with the dots as its pendingIndicator: they replace the text while"
-                                        + " the request runs.",
+                        SampleCard.large(example("RXDotPulse.signingIn.title"),
+                                example("RXDotPulse.signingIn.hint"),
                                 signIn()),
-                        SampleCard.wide("Animation modes",
-                                "BOUNCE (the default), PULSE and FADE.",
+                        SampleCard.wide(example("RXDotPulse.animationModes.title"),
+                                example("RXDotPulse.animationModes.hint"),
                                 mode(AnimationMode.BOUNCE, "indigo"), mode(AnimationMode.PULSE, "teal"),
                                 mode(AnimationMode.FADE, "orange")),
-                        SampleCard.large("After a status text",
-                                "Small dots trail a sentence, the way an ellipsis would, but alive.",
+                        SampleCard.large(example("RXDotPulse.afterAStatusText.title"),
+                                example("RXDotPulse.afterAStatusText.hint"),
                                 statuses()),
-                        SampleCard.large("Count, size and amplitude",
-                                "Five small dots with a low amplitude next to two big dots with a high one.",
+                        SampleCard.large(example("RXDotPulse.countSizeAndAmplitude.title"),
+                                example("RXDotPulse.countSizeAndAmplitude.hint"),
                                 shapes())),
                 FeedbackKit.STYLESHEET);
     }

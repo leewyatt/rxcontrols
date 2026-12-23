@@ -7,7 +7,9 @@ import java.util.ResourceBundle;
 /** Looks up the sampler's interface and example text in English or simplified Chinese. */
 public final class Messages {
 
-    private static final String BASE = Messages.class.getPackageName() + ".sampler";
+    private static final String BASE = Messages.class.getPackageName() + ".";
+    private static final String SHELL = BASE + "sampler";
+    private static final String EXAMPLES = BASE + "examples";
 
     private Messages() {
     }
@@ -21,8 +23,23 @@ public final class Messages {
     }
 
     static String in(Locale locale, String key) {
+        return bundle(SHELL, locale).getString(key);
+    }
+
+    private static ResourceBundle bundle(String name, Locale locale) {
         Locale target = language(locale).equals(Locale.US) ? Locale.ROOT : Locale.CHINESE;
-        return ResourceBundle.getBundle(BASE, target).getString(key);
+        return ResourceBundle.getBundle(name, target);
+    }
+
+    /**
+     * Looks up the description, usage notes or card captions of an example.
+     *
+     * @param key the resource key
+     * @return the translated text
+     * @throws MissingResourceException if the key is missing
+     */
+    public static String example(String key) {
+        return bundle(EXAMPLES, Locale.getDefault()).getString(key);
     }
 
     /**

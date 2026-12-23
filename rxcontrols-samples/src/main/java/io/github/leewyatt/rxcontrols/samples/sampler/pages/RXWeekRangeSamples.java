@@ -13,6 +13,8 @@ import java.time.temporal.TemporalAdjusters;
 import java.time.temporal.WeekFields;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXWeekRange page: week range pickers for a sprint and for comparing two periods,
  * and RXWeekRangeView as a release plan over two months and as a one-month planner that
@@ -32,23 +34,21 @@ public final class RXWeekRangeSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A two-part field for a run of whole weeks, picked from calendars whose rows are weeks, "
-                        + "and the calendars as a view.",
-                List.of("Sprints, campaigns and rotations that start and end on week boundaries.",
-                        "For a single week use RXWeekPicker; for spans of single days use RXDateRangePicker."),
+                example("RXWeekRange.description"),
+                List.of(example("RXWeekRange.usage1"),
+                        example("RXWeekRange.usage2")),
                 List.of(
-                        SampleCard.medium("Sprint",
-                                "ISO weekFields start the weeks on Monday; the value runs from the first day of the first week "
-                                        + "to the last day of the last.",
+                        SampleCard.medium(example("RXWeekRange.sprint.title"),
+                                example("RXWeekRange.sprint.hint"),
                                 sprint()).forType(RXWeekRangePicker.class),
-                        SampleCard.medium("Compare periods",
-                                "Two pickers side by side for a period and the one it is compared with.",
+                        SampleCard.medium(example("RXWeekRange.comparePeriods.title"),
+                                example("RXWeekRange.comparePeriods.hint"),
                                 compare()).forType(RXWeekRangePicker.class),
-                        SampleCard.wide("Release plan",
-                                "Two months of week rows; the first pick anchors the range and the second ends it.",
+                        SampleCard.wide(example("RXWeekRange.releasePlan.title"),
+                                example("RXWeekRange.releasePlan.hint"),
                                 releasePlan()).forType(RXWeekRangeView.class),
-                        SampleCard.wide("Plan ahead",
-                                "monthCount 1 and minWeek set to this week, so past weeks are disabled.",
+                        SampleCard.wide(example("RXWeekRange.planAhead.title"),
+                                example("RXWeekRange.planAhead.hint"),
                                 planAhead()).forType(RXWeekRangeView.class)),
                 DateTimeKit.STYLESHEET);
     }

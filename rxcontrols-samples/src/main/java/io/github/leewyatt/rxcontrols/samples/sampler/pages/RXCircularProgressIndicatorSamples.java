@@ -21,6 +21,7 @@ import javafx.util.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -46,28 +47,27 @@ public final class RXCircularProgressIndicatorSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A ring that fills as progress grows, with a spinning arc while the progress is unknown.",
-                List.of("Progress of one task where a compact, round shape fits: uploads, quotas, goals, countdowns.",
-                        "For a long horizontal bar or several stages use RXSegmentedProgressBar."),
+                example("RXCircularProgressIndicator.description"),
+                List.of(example("RXCircularProgressIndicator.usage1"),
+                        example("RXCircularProgressIndicator.usage2")),
                 List.of(
-                        SampleCard.large("File upload",
-                                "One small ring per file; the text is hidden at this size and the ring turns green through :completed.",
+                        SampleCard.large(example("RXCircularProgressIndicator.fileUpload.title"),
+                                example("RXCircularProgressIndicator.fileUpload.hint"),
                                 uploads()),
-                        SampleCard.large("Activity rings",
-                                "A graphic sits above the percentage; thick strokes and one color class per goal.",
+                        SampleCard.large(example("RXCircularProgressIndicator.activityRings.title"),
+                                example("RXCircularProgressIndicator.activityRings.hint"),
                                 goals()),
-                        SampleCard.large("Storage",
-                                "A textFactory shows gigabytes instead of a percentage; the ring turns red above 90%.",
+                        SampleCard.large(example("RXCircularProgressIndicator.storage.title"),
+                                example("RXCircularProgressIndicator.storage.hint"),
                                 storage()),
-                        SampleCard.large("Track and arc widths",
-                                "-rx-track-stroke-width and -rx-progress-stroke-width set apart in CSS: a wide groove, "
-                                        + "a thin line under a bold arc, and flat ends through -fx-stroke-line-cap.",
+                        SampleCard.large(example("RXCircularProgressIndicator.trackAndArcWidths.title"),
+                                example("RXCircularProgressIndicator.trackAndArcWidths.hint"),
                                 widths()),
-                        SampleCard.large("Indeterminate",
-                                "Without a progress value the arc spins; three sizes and stroke widths.",
+                        SampleCard.large(example("RXCircularProgressIndicator.indeterminate.title"),
+                                example("RXCircularProgressIndicator.indeterminate.hint"),
                                 spinners()),
-                        SampleCard.large("Resend countdown",
-                                "Resend starts a 30 second countdown; clockwise false drains the ring the other way and the button unlocks when it is empty.",
+                        SampleCard.large(example("RXCircularProgressIndicator.resendCountdown.title"),
+                                example("RXCircularProgressIndicator.resendCountdown.hint"),
                                 countdown())),
                 FeedbackKit.STYLESHEET);
     }

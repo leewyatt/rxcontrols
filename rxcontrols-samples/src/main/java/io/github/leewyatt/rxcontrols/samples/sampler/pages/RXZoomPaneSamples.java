@@ -33,6 +33,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /** Shows a zoomable photo and a searchable team chart with a separate overview. */
 public final class RXZoomPaneSamples {
 
@@ -48,15 +50,15 @@ public final class RXZoomPaneSamples {
 
     public static SampleContent create() {
         return new SampleContent(
-                "Zoom around the pointer, pan across a large scene and find your way back with a draggable map.",
-                List.of("Use RXZoomPane for a photo, floor plan or diagram with live controls.",
-                        "Add RXZoomNavigator in a corner or beside the view. Use an outline for changing content."),
+                example("RXZoomPane.description"),
+                List.of(example("RXZoomPane.usage1"),
+                        example("RXZoomPane.usage2")),
                 List.of(
-                        SampleCard.canvas("Photo explorer",
-                                "Drag the photo or the frame to pan. Double-click the photo to switch between detail and fit.",
+                        SampleCard.canvas(example("RXZoomPane.photoExplorer.title"),
+                                example("RXZoomPane.photoExplorer.hint"),
                                 photo()).forType(RXZoomPane.class),
-                        SampleCard.canvas("Find a teammate",
-                                "Click a card to zoom in, then use Find to jump to Mina Park. In Snapshot mode, refresh the map to update the highlight.",
+                        SampleCard.canvas(example("RXZoomPane.findATeammate.title"),
+                                example("RXZoomPane.findATeammate.hint"),
                                 team()).forType(RXZoomNavigator.class)),
                 RXZoomPaneSamples.class.getResource("rx-zoom-samples.css").toExternalForm());
     }

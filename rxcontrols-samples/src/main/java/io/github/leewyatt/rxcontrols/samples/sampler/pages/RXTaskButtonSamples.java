@@ -31,6 +31,8 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXTaskButton page: the four faces side by side, work of different lengths, a
  * progress ring that fills, texts and icons, retry, cancelling, the pending state
@@ -54,54 +56,42 @@ public final class RXTaskButtonSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "A button that follows one piece of work: a ring while it runs, then a check or a cross.",
-                List.of("Save, send, upload, export: actions that take a moment and can fail.",
-                        "The button does not run the work; the application tells it when the work starts"
-                                + " and how it ends."),
+                example("RXTaskButton.description"),
+                List.of(example("RXTaskButton.usage1"),
+                        example("RXTaskButton.usage2")),
                 List.of(
-                        SampleCard.wide("States",
-                                "The four faces, with the state under each button. Every one can be clicked:"
-                                        + " the first runs once; the second takes five seconds and ends either"
-                                        + " way, by chance; the third fails every time and the fourth succeeds"
-                                        + " every time, and both keep their result.",
+                        SampleCard.wide(example("RXTaskButton.states.title"),
+                                example("RXTaskButton.states.hint"),
                                 states(life)),
-                        SampleCard.medium("Fast and slow",
-                                "Started from the normal face, work that ends within 200 ms never shows the ring,"
-                                        + " and a ring that shows stays at least 400 ms, so nothing flashes.",
+                        SampleCard.medium(example("RXTaskButton.fastAndSlow.title"),
+                                example("RXTaskButton.fastAndSlow.hint"),
                                 row(timed("50 ms", 50.0), timed("220 ms", 220.0), timed("300 ms", 300.0),
                                         timed("2 s", 2000.0))),
-                        SampleCard.medium("Progress",
-                                "Upload follows a Task and draws its progress; Export reports through the handle"
-                                        + " and does not know its progress at first.",
+                        SampleCard.medium(example("RXTaskButton.progress.title"),
+                                example("RXTaskButton.progress.hint"),
                                 row(upload(), export())),
-                        SampleCard.medium("Text and icons",
-                                "Each face has its own text; without one the indicator stands alone, which keeps"
-                                        + " an icon button its size.",
+                        SampleCard.medium(example("RXTaskButton.textAndIcons.title"),
+                                example("RXTaskButton.textAndIcons.hint"),
                                 row(withTexts(), iconOnly(), iconAndText())),
-                        SampleCard.medium("Fail and retry",
-                                "The button follows a CompletableFuture that always fails. Clicking the failed"
-                                        + " face starts the work again.",
+                        SampleCard.medium(example("RXTaskButton.failAndRetry.title"),
+                                example("RXTaskButton.failAndRetry.hint"),
                                 retry()),
-                        SampleCard.medium("Cancellable",
-                                "Both downloads take five seconds. Only the first can be cancelled: once its"
-                                        + " ring has shown for a moment, a stop mark appears in it, and a click"
-                                        + " then stops the run. The second ignores clicks until it is done.",
+                        SampleCard.medium(example("RXTaskButton.cancellable.title"),
+                                example("RXTaskButton.cancellable.hint"),
                                 cancellable()),
-                        SampleCard.medium("Pending state only",
-                                "With both result durations at zero the button only shows the ring, and a"
-                                        + " snackbar reports the result.",
+                        SampleCard.medium(example("RXTaskButton.pendingStateOnly.title"),
+                                example("RXTaskButton.pendingStateOnly.hint"),
                                 pendingOnly()),
-                        SampleCard.medium("Custom indicator",
-                                "Any node can stand in for the ring; a control used this way should be taken"
-                                        + " out of the Tab order and made mouse transparent.",
+                        SampleCard.medium(example("RXTaskButton.customIndicator.title"),
+                                example("RXTaskButton.customIndicator.hint"),
                                 row(dots(), bars())),
-                        SampleCard.medium("Colors",
-                                "The ring, the check and the cross take the text color of the button.",
+                        SampleCard.medium(example("RXTaskButton.colors.title"),
+                                example("RXTaskButton.colors.hint"),
                                 row(solid("Publish", "Published", "primary"),
                                         solid("Approve", "Approved", "success"),
                                         solid("Delete", "Deleted", "danger"))),
-                        SampleCard.wide("Animated swap",
-                                "A page animation can carry the swap between the faces; click each one.",
+                        SampleCard.wide(example("RXTaskButton.animatedSwap.title"),
+                                example("RXTaskButton.animatedSwap.hint"),
                                 animated("Slide", new AnimSlide(Orientation.VERTICAL)),
                                 animated("Flip", new AnimFlip(Orientation.HORIZONTAL)),
                                 animated("Cube", new AnimCube(Orientation.VERTICAL)),

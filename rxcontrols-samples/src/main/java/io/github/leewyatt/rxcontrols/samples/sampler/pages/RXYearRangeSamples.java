@@ -11,6 +11,8 @@ import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXYearRange page: year range pickers for a job on a résumé and a warranty that
  * starts this year, and RXYearRangeView driving a chart over a decade and spanning two
@@ -32,21 +34,21 @@ public final class RXYearRangeSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A two-part field for a first and a last year, picked from decade grids, and the grids as a view.",
-                List.of("Employment history, warranties, terms and statistics that span whole years.",
-                        "For a single year use RXYearPicker; for months use RXMonthRangePicker."),
+                example("RXYearRange.description"),
+                List.of(example("RXYearRange.usage1"),
+                        example("RXYearRange.usage2")),
                 List.of(
-                        SampleCard.medium("Work experience",
-                                "From and To prompts for a résumé entry; maxYear stops at this year.",
+                        SampleCard.medium(example("RXYearRange.workExperience.title"),
+                                example("RXYearRange.workExperience.hint"),
                                 experience()).forType(RXYearRangePicker.class),
-                        SampleCard.medium("Extended warranty",
-                                "minYear set to this year; the coverage in years comes from the value.",
+                        SampleCard.medium(example("RXYearRange.extendedWarranty.title"),
+                                example("RXYearRange.extendedWarranty.hint"),
                                 warranty()).forType(RXYearRangePicker.class),
-                        SampleCard.wide("Downloads by year",
-                                "decadeCount 1 shows one decade; the chart highlights the years in the range.",
+                        SampleCard.wide(example("RXYearRange.downloadsByYear.title"),
+                                example("RXYearRange.downloadsByYear.hint"),
                                 downloads()).forType(RXYearRangeView.class),
-                        SampleCard.wide("Two decades",
-                                "The default two decades side by side, for ranges longer than ten years.",
+                        SampleCard.wide(example("RXYearRange.twoDecades.title"),
+                                example("RXYearRange.twoDecades.hint"),
                                 career()).forType(RXYearRangeView.class)),
                 DateTimeKit.STYLESHEET);
     }

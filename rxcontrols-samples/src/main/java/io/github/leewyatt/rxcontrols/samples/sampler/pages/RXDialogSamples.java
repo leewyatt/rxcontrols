@@ -26,6 +26,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -49,15 +50,15 @@ public final class RXDialogSamples {
     public static SampleContent create() {
         BooleanProperty dialogOpen = new SimpleBooleanProperty();
         return new SampleContent(
-                "A modal card over a dimmed backdrop, shown inside the scene, with buttons that close it and deliver a result.",
-                List.of("Ask for a decision or a short input before going on: confirm a delete, rename, pick an option.",
-                        "For a message that needs no answer, use RXSnackbarHost."),
+                example("RXDialog.description"),
+                List.of(example("RXDialog.usage1"),
+                        example("RXDialog.usage2")),
                 List.of(
-                        SampleCard.canvas("Project settings",
-                                "Rename the workspace, change its plan or request a destructive action from one realistic settings screen.",
+                        SampleCard.canvas(example("RXDialog.projectSettings.title"),
+                                example("RXDialog.projectSettings.hint"),
                                 projectSettings(dialogOpen)),
-                        SampleCard.canvas("Dialog playground",
-                                "Choose the transition and chrome options, then open one dialog to feel the complete combination.",
+                        SampleCard.canvas(example("RXDialog.dialogPlayground.title"),
+                                example("RXDialog.dialogPlayground.hint"),
                                 playground(dialogOpen))),
                 FeedbackKit.STYLESHEET);
     }

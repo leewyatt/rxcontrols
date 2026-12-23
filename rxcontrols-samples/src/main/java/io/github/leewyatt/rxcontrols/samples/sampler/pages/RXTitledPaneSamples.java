@@ -19,6 +19,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.function.Supplier;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.area;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.pill;
@@ -46,24 +47,21 @@ public final class RXTitledPaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A section with a title bar that shows or hides its content.",
-                List.of("Group related settings or details under a title, closed when the reader does not need them.",
-                        "For several sections where only one should be open use RXAccordion."),
+                example("RXTitledPane.description"),
+                List.of(example("RXTitledPane.usage1"),
+                        example("RXTitledPane.usage2")),
                 List.of(
-                        SampleCard.large("Settings section",
-                                "An open pane with an icon in the graphic slot and a form as its content.",
+                        SampleCard.large(example("RXTitledPane.settingsSection.title"),
+                                example("RXTitledPane.settingsSection.hint"),
                                 appearance()),
-                        SampleCard.large("Switch in the header",
-                                "headerTrailing holds a switch; a control consumes its own clicks, so turning it "
-                                        + "on does not open or close the pane.",
+                        SampleCard.large(example("RXTitledPane.switchInTheHeader.title"),
+                                example("RXTitledPane.switchInTheHeader.hint"),
                                 backup()),
-                        SampleCard.large("Open with the arrow",
-                                "toggleTrigger INDICATOR: only the arrow (placed at the END) opens the pane, "
-                                        + "so the title can be read and selected.",
+                        SampleCard.large(example("RXTitledPane.openWithTheArrow.title"),
+                                example("RXTitledPane.openWithTheArrow.hint"),
                                 buildLog()),
-                        SampleCard.large("Built on first open",
-                                "contentFactory creates the content the first time a pane opens (see the time in the "
-                                        + "header), so closed panes cost nothing.",
+                        SampleCard.large(example("RXTitledPane.builtOnFirstOpen.title"),
+                                example("RXTitledPane.builtOnFirstOpen.hint"),
                                 activity())),
                 NavKit.STYLESHEET);
     }

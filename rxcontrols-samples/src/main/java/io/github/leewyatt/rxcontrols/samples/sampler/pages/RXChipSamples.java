@@ -11,6 +11,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -32,27 +33,27 @@ public final class RXChipSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A compact pill for a tag, a filter, a person or a quick action, with an optional check and remove button.",
-                List.of("Short pieces of information users can toggle, remove or act on, shown inline with other content.",
-                        "To keep a group of chips in one selection use RXChipSet; to type new tags use RXChipInput."),
+                example("RXChip.description"),
+                List.of(example("RXChip.usage1"),
+                        example("RXChip.usage2")),
                 List.of(
-                        SampleCard.large("Filter chips",
-                                "selectable chips toggle on a click and show a check while selected.",
+                        SampleCard.large(example("RXChip.filterChips.title"),
+                                example("RXChip.filterChips.hint"),
                                 filters()),
-                        SampleCard.large("Removable tags",
-                                "removable adds a close button; the onRemoveRequest handler takes the chip out of its row.",
+                        SampleCard.large(example("RXChip.removableTags.title"),
+                                example("RXChip.removableTags.hint"),
                                 tags()),
-                        SampleCard.large("Icons and avatars",
-                                "Any node can be the graphic: an icon for an action, an avatar for a person.",
+                        SampleCard.large(example("RXChip.iconsAndAvatars.title"),
+                                example("RXChip.iconsAndAvatars.hint"),
                                 graphics()),
-                        SampleCard.large("Status colors",
-                                "Style classes recolor the background and text for each order status.",
+                        SampleCard.large(example("RXChip.statusColors.title"),
+                                example("RXChip.statusColors.hint"),
                                 statuses()),
-                        SampleCard.large("Suggested replies",
-                                "Plain chips act like buttons: clicking one puts its text in the reply.",
+                        SampleCard.large(example("RXChip.suggestedReplies.title"),
+                                example("RXChip.suggestedReplies.hint"),
                                 replies()),
-                        SampleCard.large("Sizes",
-                                "Paddings and the check are in em, so -fx-font-size scales the whole chip.",
+                        SampleCard.large(example("RXChip.sizes.title"),
+                                example("RXChip.sizes.hint"),
                                 sizes())),
                 SelectionIcons.STYLESHEET);
     }

@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.AMBER;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.ORANGE;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.ROSE;
@@ -47,27 +48,27 @@ public final class RXRatingSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A row of stars that shows a rating exactly and lets the user give one in whole, half or free steps.",
-                List.of("Reviews, feedback forms and personal ratings in a media library, and average scores next to a product.",
-                        "For a favorite that is on or off use RXReactionButton; for a number on a wide scale use RXSlider."),
+                example("RXRating.description"),
+                List.of(example("RXRating.usage1"),
+                        example("RXRating.usage2")),
                 List.of(
-                        SampleCard.large("Review with a preview and a burst",
-                                "The label follows the hover preview. onAction fires only when you commit a rating, never on hover; here it plays a burst that grows with the score, with fireworks for the top one.",
+                        SampleCard.large(example("RXRating.reviewWithAPreviewAnd.title"),
+                                example("RXRating.reviewWithAPreviewAnd.hint"),
                                 review()),
-                        SampleCard.large("Read-only average score",
-                                "A read-only rating draws 3.7 as it is: 70% of the fourth star.",
+                        SampleCard.large(example("RXRating.readOnlyAverageScore.title"),
+                                example("RXRating.readOnlyAverageScore.hint"),
                                 product()),
-                        SampleCard.large("A face for each score",
-                                "Each position carries a style class, .item1 to .item5, so a stylesheet gives every score its own icon.",
+                        SampleCard.large(example("RXRating.aFaceForEachScore.title"),
+                                example("RXRating.aFaceForEachScore.hint"),
                                 faces()),
-                        SampleCard.large("Whole, half and any step",
-                                "The step limits what the pointer picks; with ANY it is the exact place in the star. Click your rating again to clear it.",
+                        SampleCard.large(example("RXRating.wholeHalfAndAnyStep.title"),
+                                example("RXRating.wholeHalfAndAnyStep.hint"),
                                 steps()),
-                        SampleCard.large("Ratings that cannot be cleared",
-                                "A media library with clearable off: a row can start not rated, but once rated, clicking the same star again keeps the rating.",
+                        SampleCard.large(example("RXRating.ratingsThatCannotBeCleared.title"),
+                                example("RXRating.ratingsThatCannotBeCleared.hint"),
                                 library()),
-                        SampleCard.large("Icons, colors and sizes",
-                                "The heart style class swaps the icon; -rx-rating-color and the icon size come from CSS; max sets the count.",
+                        SampleCard.large(example("RXRating.iconsColorsAndSizes.title"),
+                                example("RXRating.iconsColorsAndSizes.hint"),
                                 looks())),
                 SelectionIcons.STYLESHEET);
     }

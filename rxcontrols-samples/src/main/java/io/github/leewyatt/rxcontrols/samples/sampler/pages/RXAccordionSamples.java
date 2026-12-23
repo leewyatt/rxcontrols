@@ -18,6 +18,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.area;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.pill;
@@ -60,24 +61,21 @@ public final class RXAccordionSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A vertical stack of titled panes that open and close together.",
-                List.of("Long content split into sections the reader opens one at a time: FAQs, filters, steps.",
-                        "For a single section that opens on its own use RXTitledPane; for views of equal weight use RXTabPane."),
+                example("RXAccordion.description"),
+                List.of(example("RXAccordion.usage1"),
+                        example("RXAccordion.usage2")),
                 List.of(
-                        SampleCard.large("FAQ",
-                                "expandMode SINGLE (the default): opening a question closes the one that was open.",
+                        SampleCard.large(example("RXAccordion.fAQ.title"),
+                                example("RXAccordion.fAQ.hint"),
                                 faq()),
-                        SampleCard.large("Shop filters",
-                                "expandMode MULTIPLE keeps several panes open, here inside a ScrollPane; expandAll and "
-                                        + "collapseAll open or close them all.",
+                        SampleCard.large(example("RXAccordion.shopFilters.title"),
+                                example("RXAccordion.shopFilters.hint"),
                                 filters()),
-                        SampleCard.large("Checkout steps",
-                                "expandMode MULTIPLE lets several steps stay open; expandedSpacing 12 splits an "
-                                        + "open pane from its neighbours into a card of its own; headerTrailing "
-                                        + "shows each step's status.",
+                        SampleCard.large(example("RXAccordion.checkoutSteps.title"),
+                                example("RXAccordion.checkoutSteps.hint"),
                                 checkout()),
-                        SampleCard.large("Notifications by app",
-                                "indicatorPosition END moves the arrow after the count; every group can be closed.",
+                        SampleCard.large(example("RXAccordion.notificationsByApp.title"),
+                                example("RXAccordion.notificationsByApp.hint"),
                                 notifications())),
                 NavKit.STYLESHEET);
     }

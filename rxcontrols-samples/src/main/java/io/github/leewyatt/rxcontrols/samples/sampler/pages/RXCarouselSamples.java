@@ -42,6 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.solid;
@@ -77,30 +78,24 @@ public final class RXCarouselSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A frame that shows one page at a time and moves between pages with an animation.",
-                List.of("Featured pictures, banners, stories and short onboarding flows the user browses in order.",
-                        "To switch freely between contents without paging use RXTransitionPane."),
+                example("RXCarousel.description"),
+                List.of(example("RXCarousel.usage1"),
+                        example("RXCarousel.usage2")),
                 List.of(
-                        SampleCard.canvas("Slideshow",
-                                "Each page plays its own scene from the lifecycle events: OPENING starts the "
-                                        + "slow zoom, OPENED brings in the text and the sun glints, leaves, birds or "
-                                        + "petals, CLOSING fades them out and CLOSED resets the page.",
+                        SampleCard.canvas(example("RXCarousel.slideshow.title"),
+                                example("RXCarousel.slideshow.hint"),
                                 slideshow()),
-                        SampleCard.large("Product gallery",
-                                "A custom CarouselNavigator shows a thumbnail of every page and marks the "
-                                        + "current one; click a thumbnail to jump. wrapAround false stops at both ends.",
+                        SampleCard.large(example("RXCarousel.productGallery.title"),
+                                example("RXCarousel.productGallery.hint"),
                                 productGallery()),
-                        SampleCard.large("Hero banner",
-                                "autoPlay with AnimSelector.random: each change picks fade, wipe, blinds, flip, "
-                                        + "shatter or cube. pauseOnHover (on by default) stops it while the pointer "
-                                        + "is over the banner.",
+                        SampleCard.large(example("RXCarousel.heroBanner.title"),
+                                example("RXCarousel.heroBanner.hint"),
                                 hero()),
-                        SampleCard.large("Stories",
-                                "SegmentedProgressNavigator fills one bar per page while autoPlay counts down; "
-                                        + "click a bar to jump.",
+                        SampleCard.large(example("RXCarousel.stories.title"),
+                                example("RXCarousel.stories.hint"),
                                 stories()),
-                        SampleCard.large("Onboarding",
-                                "Pages built from nodes; a Next button calls next() and the dots show the step.",
+                        SampleCard.large(example("RXCarousel.onboarding.title"),
+                                example("RXCarousel.onboarding.hint"),
                                 onboarding())),
                 NavKit.STYLESHEET);
     }

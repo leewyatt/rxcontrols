@@ -14,6 +14,8 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXMenuButton page: an account menu with icons and shortcuts, a single choice, check
  * items that keep the menu open, and menus opening in other directions.
@@ -30,21 +32,21 @@ public final class RXMenuButtonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A button that opens a menu of commands, with icons, shortcuts, headers, separators and check or radio items.",
-                List.of("Account menus, overflow (more) menus and sort or view options next to a list.",
-                        "For one main action plus a few alternatives, put the alternatives in the menu."),
+                example("RXMenuButton.description"),
+                List.of(example("RXMenuButton.usage1"),
+                        example("RXMenuButton.usage2")),
                 List.of(
-                        SampleCard.medium("Account menu",
-                                "Items take an icon and a shortcut; a danger item stands apart after a separator.",
+                        SampleCard.medium(example("RXMenuButton.accountMenu.title"),
+                                example("RXMenuButton.accountMenu.hint"),
                                 withStatus(accountMenu())),
-                        SampleCard.medium("Single choice",
-                                "Radio items in a toggle group; the button shows the current choice.",
+                        SampleCard.medium(example("RXMenuButton.singleChoice.title"),
+                                example("RXMenuButton.singleChoice.hint"),
                                 sortMenu()),
-                        SampleCard.medium("Check items",
-                                "Check items keep the menu open, so several can be toggled in one go.",
+                        SampleCard.medium(example("RXMenuButton.checkItems.title"),
+                                example("RXMenuButton.checkItems.hint"),
                                 columnsMenu()),
-                        SampleCard.medium("Placement",
-                                "placement opens the menu above, below, left or right, aligned to either edge.",
+                        SampleCard.medium(example("RXMenuButton.placement.title"),
+                                example("RXMenuButton.placement.hint"),
                                 placements())),
                 ButtonIcons.STYLESHEET);
     }

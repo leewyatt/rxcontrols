@@ -13,6 +13,8 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXChipInput page: free tags, picking only from a list, adding new options to the
  * list, and chips with their own graphic.
@@ -37,21 +39,21 @@ public final class RXChipInputSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A field that turns each entry into a removable chip, with suggestions from a list while typing.",
-                List.of("Several values in one field: recipients, tags, labels, filters.",
-                        "For a fixed set of options without typing, use RXChipSet."),
+                example("RXChipInput.description"),
+                List.of(example("RXChipInput.usage1"),
+                        example("RXChipInput.usage2")),
                 List.of(
-                        SampleCard.large("Free tags",
-                                "Any text becomes a chip on Enter or a comma; Backspace in the empty editor removes the last one.",
+                        SampleCard.large(example("RXChipInput.freeTags.title"),
+                                example("RXChipInput.freeTags.hint"),
                                 freeTags()),
-                        SampleCard.large("Pick from a list",
-                                "STRICT accepts only suggestions; unmatched text stays in the editor and flashes an error.",
+                        SampleCard.large(example("RXChipInput.pickFromAList.title"),
+                                example("RXChipInput.pickFromAList.hint"),
                                 strictPicker()),
-                        SampleCard.large("Create new options",
-                                "CREATE turns unmatched text into a chip and adds it to the suggestions for next time.",
+                        SampleCard.large(example("RXChipInput.createNewOptions.title"),
+                                example("RXChipInput.createNewOptions.hint"),
                                 creatingInput()),
-                        SampleCard.large("Custom chips",
-                                "A chip factory builds each chip, here with a color dot per label.",
+                        SampleCard.large(example("RXChipInput.customChips.title"),
+                                example("RXChipInput.customChips.hint"),
                                 labelInput())),
                 SampleContent.class.getResource("rx-chip-input-samples.css").toExternalForm());
     }

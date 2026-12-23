@@ -31,6 +31,7 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.growingFrame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.pill;
@@ -65,14 +66,11 @@ public final class RXTourSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "A step-by-step guided tour: each step dims the window, leaves its target uncovered and shows "
-                        + "a card next to it; the card and the highlight slide from step to step.",
-                List.of("Showing new users around a window, or what changed in a new version.",
-                        "For a single hint next to a node use RXPopover; for content that needs an answer use "
-                                + "RXDialog."),
-                List.of(SampleCard.canvas("Welcome tour",
-                        "Starts on its own the first time the page opens. The search field stays usable, the "
-                                + "Create step waits for a click on New project, and Take the tour shows it again.",
+                example("RXTour.description"),
+                List.of(example("RXTour.usage1"),
+                        example("RXTour.usage2")),
+                List.of(SampleCard.canvas(example("RXTour.welcomeTour.title"),
+                        example("RXTour.welcomeTour.hint"),
                         workspace(life)).fillPageHeight()),
                 NavKit.STYLESHEET);
     }

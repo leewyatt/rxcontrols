@@ -15,6 +15,7 @@ import javafx.scene.text.TextAlignment;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.text;
@@ -59,27 +60,27 @@ public final class RXTextViewSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A wrapping block of text that people can select and copy but not edit.",
-                List.of("Text people may want to copy: messages, order numbers, error details, articles.",
-                        "For text nobody copies a Label is enough; for text people edit use a TextArea."),
+                example("RXTextView.description"),
+                List.of(example("RXTextView.usage1"),
+                        example("RXTextView.usage2")),
                 List.of(
-                        SampleCard.large("Select and copy",
-                                "Drag, double-click a word or triple-click a line; selectedText updates as you go and an RXCopyButton copies it.",
+                        SampleCard.large(example("RXTextView.selectAndCopy.title"),
+                                example("RXTextView.selectAndCopy.hint"),
                                 article()),
-                        SampleCard.large("Codes to copy",
-                                "Order and tracking numbers that a Label would not let anyone select.",
+                        SampleCard.large(example("RXTextView.codesToCopy.title"),
+                                example("RXTextView.codesToCopy.hint"),
                                 order()),
-                        SampleCard.large("Selection colors",
-                                "selectionFill and selectedTextFill restyle the selection; selectRange sets it from code.",
+                        SampleCard.large(example("RXTextView.selectionColors.title"),
+                                example("RXTextView.selectionColors.hint"),
                                 colors()),
-                        SampleCard.large("Marked from code",
-                                "With selectable off the mouse cannot select, yet selectRange still marks the current step.",
+                        SampleCard.large(example("RXTextView.markedFromCode.title"),
+                                example("RXTextView.markedFromCode.hint"),
                                 steps()),
-                        SampleCard.large("Centered quote",
-                                "textAlignment CENTER and a larger lineSpacing for a pull quote.",
+                        SampleCard.large(example("RXTextView.centeredQuote.title"),
+                                example("RXTextView.centeredQuote.hint"),
                                 quote()),
-                        SampleCard.large("Justified",
-                                "textAlignment JUSTIFY spreads every full line to both edges.",
+                        SampleCard.large(example("RXTextView.justified.title"),
+                                example("RXTextView.justified.hint"),
                                 justified())),
                 DataViewKit.STYLESHEET);
     }

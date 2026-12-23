@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -36,24 +37,24 @@ public final class RXRadioButtonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A radio button with a Material ring and an animated dot, for picking one option of a group.",
-                List.of("A short list of options that are all worth seeing at once, of which exactly one applies.",
-                        "For two to five short options in a row try RXSegmentedControl; for long lists use RXSelectBox."),
+                example("RXRadioButton.description"),
+                List.of(example("RXRadioButton.usage1"),
+                        example("RXRadioButton.usage2")),
                 List.of(
-                        SampleCard.wide("Plan cards",
-                                "Each card holds a radio in one ToggleGroup; the card of the selected radio is highlighted.",
+                        SampleCard.wide(example("RXRadioButton.planCards.title"),
+                                example("RXRadioButton.planCards.hint"),
                                 plans()),
-                        SampleCard.large("Shipping method",
-                                "Picking a method updates the order total below the group.",
+                        SampleCard.large(example("RXRadioButton.shippingMethod.title"),
+                                example("RXRadioButton.shippingMethod.hint"),
                                 shipping()),
-                        SampleCard.large("Sizes",
-                                "The small and large style classes resize the ring, the dot and the halo.",
+                        SampleCard.large(example("RXRadioButton.sizes.title"),
+                                example("RXRadioButton.sizes.hint"),
                                 sizes()),
-                        SampleCard.large("Priority colors",
-                                "-rx-primary set on each radio gives the picked option the color of its meaning.",
+                        SampleCard.large(example("RXRadioButton.priorityColors.title"),
+                                example("RXRadioButton.priorityColors.hint"),
                                 priorities()),
-                        SampleCard.large("Radio on the right",
-                                "radioPosition RIGHT puts the ring after the label, for lists that read like menus.",
+                        SampleCard.large(example("RXRadioButton.radioOnTheRight.title"),
+                                example("RXRadioButton.radioOnTheRight.hint"),
                                 payment())),
                 SelectionIcons.STYLESHEET);
     }

@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.CascaderData.find;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.CascaderData.last;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.icon;
@@ -36,21 +37,21 @@ public final class RXCascaderViewSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "The columns of a cascader placed straight on the page, with no field and no popup.",
-                List.of("Browsing a tree that should stay visible: a category menu, a filter panel, a settings tree.",
-                        "When space is short and the choice ends up in a form, use RXCascader."),
+                example("RXCascaderView.description"),
+                List.of(example("RXCascaderView.usage1"),
+                        example("RXCascaderView.usage2")),
                 List.of(
-                        SampleCard.wide("Category browser",
-                                "A column opens for each level you visit; select and revealSelectedPath open the columns of a saved choice.",
+                        SampleCard.wide(example("RXCascaderView.categoryBrowser.title"),
+                                example("RXCascaderView.categoryBrowser.hint"),
                                 browser()),
-                        SampleCard.wide("Check regions",
-                                "In MULTIPLE mode a region shows a partial check while only some countries are checked; getCheckedPaths drives the count.",
+                        SampleCard.wide(example("RXCascaderView.checkRegions.title"),
+                                example("RXCascaderView.checkRegions.hint"),
                                 regions()),
-                        SampleCard.large("Lazy loading",
-                                "childrenLoader fills each column when you open its parent, after a short wait.",
+                        SampleCard.large(example("RXCascaderView.lazyLoading.title"),
+                                example("RXCascaderView.lazyLoading.hint"),
                                 lazy()),
-                        SampleCard.large("Dense rows",
-                                "fixedCellSize, prefColumnWidth and visibleRowCount make the columns compact; a disabled country disables its states.",
+                        SampleCard.large(example("RXCascaderView.denseRows.title"),
+                                example("RXCascaderView.denseRows.hint"),
                                 dense())),
                 DataViewKit.STYLESHEET);
     }

@@ -28,6 +28,7 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.iconButton;
@@ -63,23 +64,21 @@ public final class RXDualPaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A container with two faces that plays an animation when it flips from one to the other.",
-                List.of("Two states of one place: a list and its detail, view and edit, front and back.",
-                        "For more than two contents, or content that changes freely, use RXTransitionPane."),
+                example("RXDualPane.description"),
+                List.of(example("RXDualPane.usage1"),
+                        example("RXDualPane.usage2")),
                 List.of(
-                        SampleCard.large("Front and back",
-                                "A click on the card calls toggle(); AnimFlip with Orientation.VERTICAL turns it over side to side.",
+                        SampleCard.large(example("RXDualPane.frontAndBack.title"),
+                                example("RXDualPane.frontAndBack.hint"),
                                 paymentCard()),
-                        SampleCard.large("List and detail",
-                                "Picking a contact sets showingSecond; AnimSlide plays forward to the detail and "
-                                        + "backward on the way back.",
+                        SampleCard.large(example("RXDualPane.listAndDetail.title"),
+                                example("RXDualPane.listAndDetail.hint"),
                                 contacts()),
-                        SampleCard.large("View and edit",
-                                "showingSecond is bound to the Edit switch; AnimFade cross-fades the two faces.",
+                        SampleCard.large(example("RXDualPane.viewAndEdit.title"),
+                                example("RXDualPane.viewAndEdit.hint"),
                                 profile()),
-                        SampleCard.large("Sign in or sign up",
-                                "The links flip between the two forms with AnimCube; the pane keeps the size of "
-                                        + "the larger face.",
+                        SampleCard.large(example("RXDualPane.signInOrSignUp.title"),
+                                example("RXDualPane.signInOrSignUp.hint"),
                                 account())),
                 NavKit.STYLESHEET);
     }

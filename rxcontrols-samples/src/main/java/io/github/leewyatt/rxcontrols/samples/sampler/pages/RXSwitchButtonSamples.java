@@ -14,6 +14,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -36,27 +37,27 @@ public final class RXSwitchButtonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "An on/off switch with a sliding thumb, for a single setting that takes effect at once.",
-                List.of("Settings that apply the moment they are flipped: Wi-Fi, notifications, dark mode.",
-                        "When the choice is saved later with a form, a check box reads better."),
+                example("RXSwitchButton.description"),
+                List.of(example("RXSwitchButton.usage1"),
+                        example("RXSwitchButton.usage2")),
                 List.of(
-                        SampleCard.large("Settings list",
-                                "A switch at the end of each row, next to an icon, a title and a short hint.",
+                        SampleCard.large(example("RXSwitchButton.settingsList.title"),
+                                example("RXSwitchButton.settingsList.hint"),
                                 settings()),
-                        SampleCard.large("Master switch",
-                                "Turning notifications off disables the switches that depend on it.",
+                        SampleCard.large(example("RXSwitchButton.masterSwitch.title"),
+                                example("RXSwitchButton.masterSwitch.hint"),
                                 master()),
-                        SampleCard.medium("Dark mode",
-                                "CSS swaps the check on the thumb for a sun or a moon; the preview flips at once.",
+                        SampleCard.medium(example("RXSwitchButton.darkMode.title"),
+                                example("RXSwitchButton.darkMode.hint"),
                                 darkMode()),
-                        SampleCard.medium("Inset thumb",
-                                "A smaller thumb slides inside the track with a little space at each end.",
+                        SampleCard.medium(example("RXSwitchButton.insetThumb.title"),
+                                example("RXSwitchButton.insetThumb.hint"),
                                 insetThumbs()),
-                        SampleCard.medium("Small size",
-                                "The small style class shrinks the track and thumb for dense toolbars and tables.",
+                        SampleCard.medium(example("RXSwitchButton.smallSize.title"),
+                                example("RXSwitchButton.smallSize.hint"),
                                 small()),
-                        SampleCard.medium("Switch first",
-                                "switchPosition LEFT puts the switch before its label; RIGHT is the default.",
+                        SampleCard.medium(example("RXSwitchButton.switchFirst.title"),
+                                example("RXSwitchButton.switchFirst.hint"),
                                 leading())),
                 SelectionIcons.STYLESHEET);
     }

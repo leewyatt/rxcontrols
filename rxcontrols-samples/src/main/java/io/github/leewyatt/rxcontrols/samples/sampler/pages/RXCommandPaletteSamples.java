@@ -14,6 +14,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.text;
@@ -36,16 +37,15 @@ public final class RXCommandPaletteSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A searchable list of everything an application can do, opened over the window and driven by the keyboard.",
-                List.of("Give users of a large application one place to reach every page, action and setting by name.",
-                        "For a handful of commands that belong to one control, use RXMenuButton. To search data, use RXSearchField."),
+                example("RXCommandPalette.description"),
+                List.of(example("RXCommandPalette.usage1"),
+                        example("RXCommandPalette.usage2")),
                 List.of(
-                        SampleCard.canvas("Mail client",
-                                "Type “urgent” to find “Flag message” by a keyword, or pick “Move to folder” for its choices. "
-                                        + "What you run comes first the next time.",
+                        SampleCard.canvas(example("RXCommandPalette.mailClient.title"),
+                                example("RXCommandPalette.mailClient.hint"),
                                 mailClient()),
-                        SampleCard.canvas("Switch project",
-                                "One command for each project, found by its name, its team or its short code, such as “wr”.",
+                        SampleCard.canvas(example("RXCommandPalette.switchProject.title"),
+                                example("RXCommandPalette.switchProject.hint"),
                                 projects())),
                 FeedbackKit.STYLESHEET);
     }

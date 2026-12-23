@@ -13,6 +13,8 @@ import java.time.temporal.WeekFields;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXWeek page: week pickers for a timesheet and a sprint with a custom text, and
  * RXWeekView as a weekly report and as a pay calendar that allows every other week.
@@ -31,22 +33,21 @@ public final class RXWeekSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A field for picking a whole week from a popup calendar whose rows are weeks, "
-                        + "and the calendar as a view.",
-                List.of("Timesheets, weekly reports and sprints: anything planned or counted by the week.",
-                        "For several weeks in a row use RXWeekRangePicker; for single days use RXDatePicker."),
+                example("RXWeek.description"),
+                List.of(example("RXWeek.usage1"),
+                        example("RXWeek.usage2")),
                 List.of(
-                        SampleCard.medium("Timesheet",
-                                "The value is the first day of the week; the field shows the year and week number.",
+                        SampleCard.medium(example("RXWeek.timesheet.title"),
+                                example("RXWeek.timesheet.hint"),
                                 timesheet()).forType(RXWeekPicker.class),
-                        SampleCard.medium("Sprint week",
-                                "minWeek and maxWeek allow the next eight weeks; a converter writes the field's text.",
+                        SampleCard.medium(example("RXWeek.sprintWeek.title"),
+                                example("RXWeek.sprintWeek.hint"),
                                 sprintWeek()).forType(RXWeekPicker.class),
-                        SampleCard.wide("Weekly report",
-                                "An inline RXWeekView with ISO weekFields; the report beside it follows the week.",
+                        SampleCard.wide(example("RXWeek.weeklyReport.title"),
+                                example("RXWeek.weeklyReport.hint"),
                                 weeklyReport()).forType(RXWeekView.class),
-                        SampleCard.wide("Every other week",
-                                "A weekFilter keeps the even weeks for a pay calendar; the others are disabled.",
+                        SampleCard.wide(example("RXWeek.everyOtherWeek.title"),
+                                example("RXWeek.everyOtherWeek.hint"),
                                 payWeeks()).forType(RXWeekView.class)),
                 DateTimeKit.STYLESHEET);
     }

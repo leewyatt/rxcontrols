@@ -20,6 +20,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -46,27 +47,27 @@ public final class RXPlaceholderSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A centered graphic, title, description and actions for a view that has nothing to show.",
-                List.of("Empty lists, no search results, missing access, a failed load: say what happened and what to do next.",
-                        "To switch a region between content, empty, error and loading on its own, use RXStatePane."),
+                example("RXPlaceholder.description"),
+                List.of(example("RXPlaceholder.usage1"),
+                        example("RXPlaceholder.usage2")),
                 List.of(
-                        SampleCard.large("Empty inbox",
-                                "Graphic, title, description and one action: the full set of slots.",
+                        SampleCard.large(example("RXPlaceholder.emptyInbox.title"),
+                                example("RXPlaceholder.emptyInbox.hint"),
                                 inbox()),
-                        SampleCard.large("Load failed",
-                                "A red graphic and two actions; Retry updates the description.",
+                        SampleCard.large(example("RXPlaceholder.loadFailed.title"),
+                                example("RXPlaceholder.loadFailed.hint"),
                                 failed()),
-                        SampleCard.large("No search results",
-                                "The placeholder sits in the placeholder slot of an RXListView and names the search text.",
+                        SampleCard.large(example("RXPlaceholder.noSearchResults.title"),
+                                example("RXPlaceholder.noSearchResults.hint"),
                                 search()),
-                        SampleCard.large("Empty task list",
-                                "The list starts empty; the placeholder's action fills it and Clear all brings the placeholder back.",
+                        SampleCard.large(example("RXPlaceholder.emptyTaskList.title"),
+                                example("RXPlaceholder.emptyTaskList.hint"),
                                 tasks()),
-                        SampleCard.large("Only some slots",
-                                "Empty slots collapse: a title alone, and a title with a description.",
+                        SampleCard.large(example("RXPlaceholder.onlySomeSlots.title"),
+                                example("RXPlaceholder.onlySomeSlots.hint"),
                                 partial()),
-                        SampleCard.large("No access",
-                                "The action changes the description after the request is sent.",
+                        SampleCard.large(example("RXPlaceholder.noAccess.title"),
+                                example("RXPlaceholder.noAccess.hint"),
                                 access())),
                 FeedbackKit.STYLESHEET);
     }

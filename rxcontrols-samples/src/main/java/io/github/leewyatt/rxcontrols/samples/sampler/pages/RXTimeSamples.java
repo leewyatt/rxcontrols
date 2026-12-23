@@ -12,6 +12,8 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXTime page: time pickers for an alarm on a 12-hour clock and appointment slots
  * within opening hours, and RXTimeView as an inline setting and with a seconds column.
@@ -30,22 +32,21 @@ public final class RXTimeSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A time field with a popup of scrolling hour and minute columns, and the columns as a view.",
-                List.of("A time of day without a date: alarms, opening hours, reminders, appointment slots.",
-                        "When the day matters too use RXDateTimePicker; for a start and an end use RXTimeRangePicker."),
+                example("RXTime.description"),
+                List.of(example("RXTime.usage1"),
+                        example("RXTime.usage2")),
                 List.of(
-                        SampleCard.medium("Alarm",
-                                "twelveHourClock adds an AM / PM column; locale US shows 6:30 AM in the field.",
+                        SampleCard.medium(example("RXTime.alarm.title"),
+                                example("RXTime.alarm.hint"),
                                 alarm()).forType(RXTimePicker.class),
-                        SampleCard.medium("Appointment slots",
-                                "minTime, maxTime and minuteStep 30 offer half-hour slots; "
-                                        + "a timeFilter takes out the lunch hour.",
+                        SampleCard.medium(example("RXTime.appointmentSlots.title"),
+                                example("RXTime.appointmentSlots.hint"),
                                 appointment()).forType(RXTimePicker.class),
-                        SampleCard.large("Daily digest",
-                                "An inline RXTimeView in a settings panel; minuteStep 15 keeps the list short.",
+                        SampleCard.large(example("RXTime.dailyDigest.title"),
+                                example("RXTime.dailyDigest.hint"),
                                 digest()).forType(RXTimeView.class),
-                        SampleCard.large("Seconds column",
-                                "showSeconds adds a third column for times that need the second, like a race start.",
+                        SampleCard.large(example("RXTime.secondsColumn.title"),
+                                example("RXTime.secondsColumn.hint"),
                                 raceStart()).forType(RXTimeView.class)),
                 DateTimeKit.STYLESHEET);
     }

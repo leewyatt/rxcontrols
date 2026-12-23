@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.CascaderData.branch;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.CascaderData.find;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.CascaderData.last;
@@ -42,27 +43,27 @@ public final class RXCascaderSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A field that picks a value from a tree by opening one column per level in a popup.",
-                List.of("Nested choices with a few levels: country, state and city; category and subcategory.",
-                        "For a flat list use RXSelectBox; to keep the columns on the page use RXCascaderView."),
+                example("RXCascader.description"),
+                List.of(example("RXCascader.usage1"),
+                        example("RXCascader.usage2")),
                 List.of(
-                        SampleCard.medium("Shipping address",
-                                "Country, state and city in one field; clearable adds a button that empties it.",
+                        SampleCard.medium(example("RXCascader.shippingAddress.title"),
+                                example("RXCascader.shippingAddress.hint"),
                                 address()),
-                        SampleCard.medium("Last level only",
-                                "With showAllLevels off the field shows just the chosen category, not the whole path.",
+                        SampleCard.medium(example("RXCascader.lastLevelOnly.title"),
+                                example("RXCascader.lastLevelOnly.hint"),
                                 category()),
-                        SampleCard.medium("Multiple selection",
-                                "MULTIPLE puts a check box on every row; checking a region checks all its countries, and the field lists the last level of each.",
+                        SampleCard.medium(example("RXCascader.multipleSelection.title"),
+                                example("RXCascader.multipleSelection.hint"),
                                 regions()),
-                        SampleCard.medium("Lazy loading",
-                                "childrenLoader fetches teams and people only when a row is opened; a spinner shows while it waits.",
+                        SampleCard.medium(example("RXCascader.lazyLoading.title"),
+                                example("RXCascader.lazyLoading.hint"),
                                 lazy()),
-                        SampleCard.medium("Disabled and empty",
-                                "Full courses are disabled; a faculty with no courses yet opens an empty column with emptyText.",
+                        SampleCard.medium(example("RXCascader.disabledAndEmpty.title"),
+                                example("RXCascader.disabledAndEmpty.hint"),
                                 courses()),
-                        SampleCard.medium("Saved value, custom text",
-                                "select restores a saved city; pathTextFactory writes it from the city outward.",
+                        SampleCard.medium(example("RXCascader.savedValueCustomText.title"),
+                                example("RXCascader.savedValueCustomText.hint"),
                                 savedCity())),
                 DataViewKit.STYLESHEET);
     }

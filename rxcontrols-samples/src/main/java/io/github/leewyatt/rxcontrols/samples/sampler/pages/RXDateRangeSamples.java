@@ -16,6 +16,8 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.function.Supplier;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXDateRange page: range pickers for a hotel stay and a report period with preset
  * buttons, and RXDateRangeView as a leave request that skips weekends and as a
@@ -35,23 +37,21 @@ public final class RXDateRangeSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A two-part field with a popup of side-by-side months for picking a start and an end date, "
-                        + "and the same calendar as a view.",
-                List.of("Stays, bookings, leave and report periods: anything with a first and a last day.",
-                        "For a single day use RXDatePicker; for whole weeks or months use the week or month range."),
+                example("RXDateRange.description"),
+                List.of(example("RXDateRange.usage1"),
+                        example("RXDateRange.usage2")),
                 List.of(
-                        SampleCard.medium("Hotel stay",
-                                "Check-in and check-out prompts, minDate set to today, and the nights counted from the value.",
+                        SampleCard.medium(example("RXDateRange.hotelStay.title"),
+                                example("RXDateRange.hotelStay.hint"),
                                 hotelStay()).forType(RXDateRangePicker.class),
-                        SampleCard.medium("Report period",
-                                "Buttons beside the field set the value to common periods; any other span is one pick away.",
+                        SampleCard.medium(example("RXDateRange.reportPeriod.title"),
+                                example("RXDateRange.reportPeriod.hint"),
                                 reportPeriod()).forType(RXDateRangePicker.class),
-                        SampleCard.wide("Leave request",
-                                "Two months side by side; weekends cannot start or end the range, "
-                                        + "but a range may span them, and only workdays are counted.",
+                        SampleCard.wide(example("RXDateRange.leaveRequest.title"),
+                                example("RXDateRange.leaveRequest.hint"),
                                 leaveRequest()).forType(RXDateRangeView.class),
-                        SampleCard.wide("Sprint planner",
-                                "monthCount 1 for a compact calendar with week numbers next to the sprint details.",
+                        SampleCard.wide(example("RXDateRange.sprintPlanner.title"),
+                                example("RXDateRange.sprintPlanner.hint"),
                                 sprintPlanner()).forType(RXDateRangeView.class)),
                 DateTimeKit.STYLESHEET);
     }

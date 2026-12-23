@@ -12,6 +12,8 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXLineButton page: every underline and every two-line animation on text long
  * enough to watch the line travel, a navigation bar, quiet actions at the foot of an
@@ -35,12 +37,12 @@ public final class RXLineButtonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A flat text button that draws an animated line on hover instead of showing a background.",
-                List.of("Navigation links, menu bars and secondary actions that should stay light until pointed at.",
-                        "For a call to action that needs more weight, use RXFillButton."),
+                example("RXLineButton.description"),
+                List.of(example("RXLineButton.usage1"),
+                        example("RXLineButton.usage2")),
                 List.of(
-                        SampleCard.wide("Underlines",
-                                "Hover each button; lineAnimation picks how the underline appears, named below each one.",
+                        SampleCard.wide(example("RXLineButton.underlines.title"),
+                                example("RXLineButton.underlines.hint"),
                                 grid(4,
                                         named("Read the full story", LineAnimation.UNDERLINE_LEFT_TO_RIGHT,
                                                 "UNDERLINE_LEFT_TO_RIGHT"),
@@ -56,8 +58,8 @@ public final class RXLineButtonSamples {
                                                 "UNDERLINE_SLIDE_DOWN"),
                                         named("Learn how it works", LineAnimation.UNDERLINE_FADE,
                                                 "UNDERLINE_FADE"))),
-                        SampleCard.medium("Two lines",
-                                "Lines above and below, or on both sides, grow out from the middle or close in.",
+                        SampleCard.medium(example("RXLineButton.twoLines.title"),
+                                example("RXLineButton.twoLines.hint"),
                                 grid(2,
                                         named("Featured collection", LineAnimation.TOP_BOTTOM_CENTER_OUT,
                                                 "TOP_BOTTOM_CENTER_OUT"),
@@ -67,18 +69,17 @@ public final class RXLineButtonSamples {
                                                 "LEFT_RIGHT_CENTER_OUT"),
                                         named("Start a free trial", LineAnimation.LEFT_RIGHT_CONVERGE,
                                                 "LEFT_RIGHT_CONVERGE"))),
-                        SampleCard.medium("Navigation bar",
-                                "A row of line buttons makes a light top navigation.",
+                        SampleCard.medium(example("RXLineButton.navigationBar.title"),
+                                example("RXLineButton.navigationBar.hint"),
                                 navigation()),
-                        SampleCard.medium("Article actions",
-                                "Quiet actions at the foot of a card; Continue reading opens the rest of the text.",
+                        SampleCard.medium(example("RXLineButton.articleActions.title"),
+                                example("RXLineButton.articleActions.hint"),
                                 article()),
-                        SampleCard.medium("Color, thickness and gap",
-                                "-rx-line-color and -rx-line-thickness restyle the line from CSS; lineGap moves it "
-                                        + "away from the text.",
+                        SampleCard.medium(example("RXLineButton.colorThicknessAndGap.title"),
+                                example("RXLineButton.colorThicknessAndGap.hint"),
                                 styles()),
-                        SampleCard.medium("With an icon",
-                                "The line spans the whole content, icon included.",
+                        SampleCard.medium(example("RXLineButton.withAnIcon.title"),
+                                example("RXLineButton.withAnIcon.hint"),
                                 column(withIcon("Download the installer", "download-icon"),
                                         withIcon("Share this page", "share-icon")))),
                 ButtonIcons.STYLESHEET);

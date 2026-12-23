@@ -22,6 +22,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.menu;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.picker;
@@ -54,20 +55,18 @@ public final class RXTilePaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A tile layout that puts its children in same-size tiles and fits as many columns as the width allows.",
-                List.of("Launchers, galleries, swatches and card grids where every item gets the same slot.",
-                        "For many data items use the virtualized RXTileView; for items of their own size use RXFlowPane."),
+                example("RXTilePane.description"),
+                List.of(example("RXTilePane.usage1"),
+                        example("RXTilePane.usage2")),
                 List.of(
-                        SampleCard.canvas("App launcher",
-                                "Drag the frame edge: the column count follows the width and the tiles glide to their new "
-                                        + "places. Tile size Computed sizes every tile by the largest app; Max columns caps the "
-                                        + "count however wide the frame is.",
+                        SampleCard.canvas(example("RXTilePane.appLauncher.title"),
+                                example("RXTilePane.appLauncher.hint"),
                                 launcher()),
-                        SampleCard.canvas("Spare width",
-                                "itemsJustify decides where a row's spare width goes; STRETCH grows the tiles up to maxTileWidth.",
+                        SampleCard.canvas(example("RXTilePane.spareWidth.title"),
+                                example("RXTilePane.spareWidth.hint"),
                                 products()),
-                        SampleCard.canvas("Filtered projects",
-                                "Pick a category: hidden tiles leave the layout and the rest glide into the free slots.",
+                        SampleCard.canvas(example("RXTilePane.filteredProjects.title"),
+                                example("RXTilePane.filteredProjects.hint"),
                                 projects())),
                 LayoutKit.STYLESHEET);
     }

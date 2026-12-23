@@ -16,6 +16,7 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.text;
@@ -40,25 +41,21 @@ public final class RXPopoverSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A floating card next to the control that opens it, for content the user works with: it takes the focus and closes on Escape or a click elsewhere.",
-                List.of("Filter panels, quick edits and small confirmations that belong to one control on the page.",
-                        "For a list of commands, use RXMenuButton; for a decision that must stop the page, use RXDialog."),
+                example("RXPopover.description"),
+                List.of(example("RXPopover.usage1"),
+                        example("RXPopover.usage2")),
                 List.of(
-                        SampleCard.medium("Confirm in place",
-                                "A short question with two actions. The focus starts on Cancel; Escape cancels too. After "
-                                        + "Delete, the button works for a second and then shows that it is done.",
+                        SampleCard.medium(example("RXPopover.confirmInPlace.title"),
+                                example("RXPopover.confirmInPlace.hint"),
                                 confirm()),
-                        SampleCard.medium("Custom arrows",
-                                "The arrow is a region drawn with -fx-shape, so a style class on the popover can "
-                                        + "turn it into a pin or a trail of thought bubbles.",
+                        SampleCard.medium(example("RXPopover.customArrows.title"),
+                                example("RXPopover.customArrows.hint"),
                                 customArrows()),
-                        SampleCard.wide("Placement",
-                                "Twelve placements: the side of the button and the alignment along it. Point at a "
-                                        + "button to open its popover; it flips when there is no room.",
+                        SampleCard.wide(example("RXPopover.placement.title"),
+                                example("RXPopover.placement.hint"),
                                 placements()),
-                        SampleCard.medium("Point at a click",
-                                "Click a bar: the popover points at the spot you clicked. Another bar moves it "
-                                        + "there; a click outside the chart closes it.",
+                        SampleCard.medium(example("RXPopover.pointAtAClick.title"),
+                                example("RXPopover.pointAtAClick.hint"),
                                 clickedPoints())),
                 FeedbackKit.STYLESHEET);
     }

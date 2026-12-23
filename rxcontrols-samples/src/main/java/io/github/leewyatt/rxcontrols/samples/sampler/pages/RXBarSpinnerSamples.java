@@ -17,6 +17,7 @@ import javafx.util.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.text;
@@ -40,25 +41,25 @@ public final class RXBarSpinnerSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A decorative loading mark: a row of bars that rise and fall like an equalizer.",
-                List.of("Mark something as playing, listening or busy, especially around audio and media.",
-                        "It shows no amount of progress; for a known amount use RXCircularProgressIndicator."),
+                example("RXBarSpinner.description"),
+                List.of(example("RXBarSpinner.usage1"),
+                        example("RXBarSpinner.usage2")),
                 List.of(
-                        SampleCard.large("Now playing",
-                                "The playing track shows small bars instead of its number; click a track to play it, click again to pause.",
+                        SampleCard.large(example("RXBarSpinner.nowPlaying.title"),
+                                example("RXBarSpinner.nowPlaying.hint"),
                                 playlist()),
-                        SampleCard.large("Voice input",
-                                "While listening the bars use RANDOM; setting cycleDuration to null stops them at their resting height.",
+                        SampleCard.large(example("RXBarSpinner.voiceInput.title"),
+                                example("RXBarSpinner.voiceInput.hint"),
                                 voice()),
-                        SampleCard.wide("Animation modes",
-                                "WAVE (the default), BOUNCE, PULSE and RANDOM.",
+                        SampleCard.wide(example("RXBarSpinner.animationModes.title"),
+                                example("RXBarSpinner.animationModes.hint"),
                                 mode(AnimationMode.WAVE, "teal"), mode(AnimationMode.BOUNCE, "orange"),
                                 mode(AnimationMode.PULSE, "violet"), mode(AnimationMode.RANDOM, "pink")),
-                        SampleCard.large("In a button",
-                                "An RXTaskButton with white bars as its pendingIndicator while a summary is written.",
+                        SampleCard.large(example("RXBarSpinner.inAButton.title"),
+                                example("RXBarSpinner.inAButton.hint"),
                                 summary()),
-                        SampleCard.large("Bar shapes",
-                                "barCount, barWidth and barGap give three thick bars, squared off by a .bar radius in CSS, or nine thin ones; minBarHeightRatio sets how low they go.",
+                        SampleCard.large(example("RXBarSpinner.barShapes.title"),
+                                example("RXBarSpinner.barShapes.hint"),
                                 shapes())),
                 FeedbackKit.STYLESHEET);
     }

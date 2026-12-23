@@ -22,6 +22,7 @@ import javafx.util.Duration;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -51,27 +52,27 @@ public final class RXSnackbarHostSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "Short messages at the edge of the screen that hide on their own, one at a time.",
-                List.of("Confirm an action or offer a quick undo without interrupting: saved, deleted, sent, offline.",
-                        "When the user must answer before going on, use RXDialog."),
+                example("RXSnackbarHost.description"),
+                List.of(example("RXSnackbarHost.usage1"),
+                        example("RXSnackbarHost.usage2")),
                 List.of(
-                        SampleCard.large("Undo a delete",
-                                "Delete a conversation; the bar's Undo action puts it back where it was.",
+                        SampleCard.large(example("RXSnackbarHost.undoADelete.title"),
+                                example("RXSnackbarHost.undoADelete.hint"),
                                 undo()),
-                        SampleCard.large("Severities",
-                                "RXSnackbars.success, info, warning and error tint the bar.",
+                        SampleCard.large(example("RXSnackbarHost.severities.title"),
+                                example("RXSnackbarHost.severities.hint"),
                                 severities()),
-                        SampleCard.large("Position",
-                                "The host's position moves the bar; bottom left is the default.",
+                        SampleCard.large(example("RXSnackbarHost.position.title"),
+                                example("RXSnackbarHost.position.hint"),
                                 positions()),
-                        SampleCard.large("Queue or replace",
-                                "Send three messages: QUEUE (the default) shows them in turn, REPLACE shows only the newest.",
+                        SampleCard.large(example("RXSnackbarHost.queueOrReplace.title"),
+                                example("RXSnackbarHost.queueOrReplace.hint"),
                                 strategies()),
-                        SampleCard.large("Stays until closed",
-                                "An indefinite duration keeps the bar up with a close icon until the connection is back.",
+                        SampleCard.large(example("RXSnackbarHost.staysUntilClosed.title"),
+                                example("RXSnackbarHost.staysUntilClosed.hint"),
                                 offline()),
-                        SampleCard.large("Custom content",
-                                "A request can carry any node; this one holds a spinner while files upload.",
+                        SampleCard.large(example("RXSnackbarHost.customContent.title"),
+                                example("RXSnackbarHost.customContent.hint"),
                                 upload())),
                 FeedbackKit.STYLESHEET);
     }

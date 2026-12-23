@@ -13,6 +13,8 @@ import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The Material number fields page: one card per field type, each with a label, a helper
  * text that states its range and a value that suits it.
@@ -31,21 +33,21 @@ public final class MaterialNumberFieldSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "Material-style text fields that parse a typed number, clamp it to a range and commit it as a value.",
-                List.of("Numbers in a Material form, where the label stays in view while typing.",
-                        "Outside Material forms, the plain number fields take less room."),
+                example("MaterialNumberField.description"),
+                List.of(example("MaterialNumberField.usage1"),
+                        example("MaterialNumberField.usage2")),
                 List.of(
                         SampleCard.medium("RXMaterialIntegerField",
-                                "Whole numbers only; the committed value is clamped to the range 1 to 12.",
+                                example("MaterialNumberField.rxMaterialIntegerField.hint"),
                                 integerField()).forType(RXMaterialIntegerField.class),
                         SampleCard.medium("RXMaterialLongField",
-                                "64-bit whole numbers, for counts that outgrow an int.",
+                                example("MaterialNumberField.rxMaterialLongField.hint"),
                                 longField()).forType(RXMaterialLongField.class),
                         SampleCard.medium("RXMaterialDoubleField",
-                                "Floating-point input with a unit in the trailing slot, in place of the clear button.",
+                                example("MaterialNumberField.rxMaterialDoubleField.hint"),
                                 doubleField()).forType(RXMaterialDoubleField.class),
                         SampleCard.medium("RXMaterialDecimalField",
-                                "BigDecimal with a currency NumberFormat, so prices are never rounded.",
+                                example("MaterialNumberField.rxMaterialDecimalField.hint"),
                                 decimalField()).forType(RXMaterialDecimalField.class)),
                 SampleContent.class.getResource("rx-material-field-samples.css").toExternalForm());
     }

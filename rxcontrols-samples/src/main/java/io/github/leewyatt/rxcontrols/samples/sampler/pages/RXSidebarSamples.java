@@ -22,6 +22,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.iconButton;
@@ -51,28 +52,24 @@ public final class RXSidebarSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A vertical navigation menu of pages and groups that can shrink to an icon rail.",
-                List.of("The main navigation of an app with many pages, kept on the side of every screen.",
-                        "For three to five top-level views use RXTabPane; for a menu shown only on demand use RXDrawerPane."),
+                example("RXSidebar.description"),
+                List.of(example("RXSidebar.usage1"),
+                        example("RXSidebar.usage2")),
                 List.of(
-                        SampleCard.canvas("App sidebar",
-                                "Groups, captions, counts in the trailing slot, pages pinned to the bottom and a header "
-                                        + "button that switches mode between EXPANDED and MINI.",
+                        SampleCard.canvas(example("RXSidebar.appSidebar.title"),
+                                example("RXSidebar.appSidebar.hint"),
                                 appSidebar()),
-                        SampleCard.large("Icon rail",
-                                "Mode MINI shows icons only; a page's name is its tooltip and resting on a group opens "
-                                        + "a flyout with its pages.",
+                        SampleCard.large(example("RXSidebar.iconRail.title"),
+                                example("RXSidebar.iconRail.hint"),
                                 rail()),
-                        SampleCard.large("Search the menu",
-                                "textFilter matches item text and keywords (try \"invoice\"); the placeholder shows "
-                                        + "when nothing matches.",
+                        SampleCard.large(example("RXSidebar.searchTheMenu.title"),
+                                example("RXSidebar.searchTheMenu.hint"),
                                 search()),
-                        SampleCard.large("Pages and actions",
-                                "RXSidebarItem.action runs a command without changing the selected page; a disabled "
-                                        + "item stays visible.",
+                        SampleCard.large(example("RXSidebar.pagesAndActions.title"),
+                                example("RXSidebar.pagesAndActions.hint"),
                                 actions()),
-                        SampleCard.large("Nested folders",
-                                "Groups inside groups, with indent set to 14 so deep levels keep their text.",
+                        SampleCard.large(example("RXSidebar.nestedFolders.title"),
+                                example("RXSidebar.nestedFolders.hint"),
                                 nested())),
                 NavKit.STYLESHEET);
     }

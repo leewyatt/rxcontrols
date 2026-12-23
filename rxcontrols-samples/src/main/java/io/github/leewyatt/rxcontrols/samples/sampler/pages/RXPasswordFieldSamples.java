@@ -10,6 +10,8 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXPasswordField page: a reveal toggle, a custom echo character, a strength hint
  * and a match check between two fields.
@@ -28,21 +30,21 @@ public final class RXPasswordFieldSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A PasswordField with leading and trailing slots and a switch that shows the password as plain text.",
-                List.of("Sign-in and sign-up forms, and any secret the user types, such as an API key or a PIN.",
-                        "For a floating label and a built-in reveal button, use RXMaterialPasswordField."),
+                example("RXPasswordField.description"),
+                List.of(example("RXPasswordField.usage1"),
+                        example("RXPasswordField.usage2")),
                 List.of(
-                        SampleCard.medium("Reveal toggle",
-                                "Two fields bound to one text; the eye button flips revealPassword.",
+                        SampleCard.medium(example("RXPasswordField.revealToggle.title"),
+                                example("RXPasswordField.revealToggle.hint"),
                                 revealFields()),
-                        SampleCard.medium("Echo character",
-                                "Any character can mask the text, from code or with -rx-echo-char in CSS.",
+                        SampleCard.medium(example("RXPasswordField.echoCharacter.title"),
+                                example("RXPasswordField.echoCharacter.hint"),
                                 echoFields()),
-                        SampleCard.medium("Strength hint",
-                                "The trailing slot rates the password as it is typed; symbols and length raise it.",
+                        SampleCard.medium(example("RXPasswordField.strengthHint.title"),
+                                example("RXPasswordField.strengthHint.hint"),
                                 strengthFields()),
-                        SampleCard.medium("Match check",
-                                "A check appears in the second field once both passwords are the same.",
+                        SampleCard.medium(example("RXPasswordField.matchCheck.title"),
+                                example("RXPasswordField.matchCheck.hint"),
                                 matchFields())),
                 SampleContent.class.getResource("rx-password-field-samples.css").toExternalForm());
     }

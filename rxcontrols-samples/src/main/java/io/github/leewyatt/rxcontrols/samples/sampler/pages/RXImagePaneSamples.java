@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.PORTRAIT;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.roundClip;
@@ -40,21 +41,21 @@ public final class RXImagePaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A pane that paints an image as its background and lays its overlay children on top of it.",
-                List.of("Headers, banners and cards where text, buttons or badges sit on a photo.",
-                        "For a picture with nothing on it use RXImageView."),
+                example("RXImagePane.description"),
+                List.of(example("RXImagePane.usage1"),
+                        example("RXImagePane.usage2")),
                 List.of(
-                        SampleCard.canvas("Profile header",
-                                "The avatar, the name and the follow button are overlay children of the cover photo, over a gradient that keeps the name readable.",
+                        SampleCard.canvas(example("RXImagePane.profileHeader.title"),
+                                example("RXImagePane.profileHeader.hint"),
                                 profile()),
-                        SampleCard.canvas("Hero banner",
-                                "A dark overlay child keeps the headline readable on any photo; the image covers the pane at every width.",
+                        SampleCard.canvas(example("RXImagePane.heroBanner.title"),
+                                example("RXImagePane.heroBanner.hint"),
                                 hero()),
-                        SampleCard.medium("Video thumbnail",
-                                "setAlignment and setMargin place each overlay: a play button in the middle, the length in a corner.",
+                        SampleCard.medium(example("RXImagePane.videoThumbnail.title"),
+                                example("RXImagePane.videoThumbnail.hint"),
                                 video()),
-                        SampleCard.medium("Photo card",
-                                "imageRadius rounds the photo, and a caption fades in from the bottom edge.",
+                        SampleCard.medium(example("RXImagePane.photoCard.title"),
+                                example("RXImagePane.photoCard.hint"),
                                 photoCard())),
                 MediaKit.STYLESHEET);
     }

@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.text;
 
@@ -46,28 +47,27 @@ public final class RXDigitSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "One seven-segment digit; put several in a row for clocks, timers and counters.",
-                List.of("Retro or hardware-style readouts: clocks, scoreboards, timers, meters and dashboards.",
-                        "For plain changing numbers use a Label, or RXTransitionLabel to animate the change."),
+                example("RXDigit.description"),
+                List.of(example("RXDigit.usage1"),
+                        example("RXDigit.usage2")),
                 List.of(
-                        SampleCard.wide("Desk clock",
-                                "An LCD clock: large hours and minutes, small seconds, AM or PM and today's weekday; "
-                                        + "unlitFill leaves the dark segments faintly visible, and a timeline ticks every second.",
+                        SampleCard.wide(example("RXDigit.deskClock.title"),
+                                example("RXDigit.deskClock.hint"),
                                 clock(life)),
-                        SampleCard.medium("Stopwatch",
-                                "Minutes, seconds and tenths; start, stop and reset with the buttons.",
+                        SampleCard.medium(example("RXDigit.stopwatch.title"),
+                                example("RXDigit.stopwatch.hint"),
                                 stopwatch(life)),
-                        SampleCard.medium("Scoreboard",
-                                "Click a team's +1 to add a point; litFill colors each side.",
+                        SampleCard.medium(example("RXDigit.scoreboard.title"),
+                                example("RXDigit.scoreboard.hint"),
                                 scoreboard()),
-                        SampleCard.medium("LCD readout",
-                                "unlitFill shows the dark segments too, like a calculator or a meter display.",
+                        SampleCard.medium(example("RXDigit.lCDReadout.title"),
+                                example("RXDigit.lCDReadout.hint"),
                                 lcd()),
-                        SampleCard.medium("Countdown",
-                                "A five-minute timer counting down in amber; it starts over at zero.",
+                        SampleCard.medium(example("RXDigit.countdown.title"),
+                                example("RXDigit.countdown.hint"),
                                 countdown(life)),
-                        SampleCard.wide("All ten digits",
-                                "setDigit takes 0 to 9; each value lights its own set of the seven segments.",
+                        SampleCard.wide(example("RXDigit.allTenDigits.title"),
+                                example("RXDigit.allTenDigits.hint"),
                                 allDigits())),
                 MediaKit.STYLESHEET);
     }

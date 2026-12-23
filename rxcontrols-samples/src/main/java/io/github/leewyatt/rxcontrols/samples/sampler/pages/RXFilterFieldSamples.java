@@ -13,6 +13,8 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXFilterField page: a list filtered on every keystroke, a field whose earlier filters come back on request,
  * and a field with a match count in its trailing slot.
@@ -36,19 +38,18 @@ public final class RXFilterFieldSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A filter box for content that follows every keystroke. Nothing pops up while the user types; "
-                        + "the search icon or Down lists the earlier filters.",
-                List.of("Filter boxes above a list, table or tree that the application narrows as the text changes.",
-                        "To search with suggestions from a source and report each search once, use RXSearchField."),
+                example("RXFilterField.description"),
+                List.of(example("RXFilterField.usage1"),
+                        example("RXFilterField.usage2")),
                 List.of(
-                        SampleCard.medium("Live filter",
-                                "The list follows the text. Escape clears the field.",
+                        SampleCard.medium(example("RXFilterField.liveFilter.title"),
+                                example("RXFilterField.liveFilter.hint"),
                                 liveFilter()),
-                        SampleCard.medium("Earlier filters",
-                                "Click the search icon or press Down. Enter, or clicking into the list, remembers the text.",
+                        SampleCard.medium(example("RXFilterField.earlierFilters.title"),
+                                example("RXFilterField.earlierFilters.hint"),
                                 earlierFilters()),
-                        SampleCard.medium("Match count",
-                                "The trailing slot shows how many entries match.",
+                        SampleCard.medium(example("RXFilterField.matchCount.title"),
+                                example("RXFilterField.matchCount.hint"),
                                 matchCount())),
                 SampleContent.class.getResource("rx-filter-field-samples.css").toExternalForm());
     }

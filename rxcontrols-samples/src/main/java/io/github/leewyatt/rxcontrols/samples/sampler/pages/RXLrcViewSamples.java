@@ -17,6 +17,7 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.LYRICS;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.SONG_ARTIST;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.SONG_LENGTH;
@@ -47,25 +48,24 @@ public final class RXLrcViewSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "Scrolling song lyrics in LRC format that follow a playback time and highlight the current line.",
-                List.of("Music players and karaoke screens that show the words as the song plays.",
-                        "To show only the current line in a small space, use RXLrcLineView."),
+                example("RXLrcView.description"),
+                List.of(example("RXLrcView.usage1"),
+                        example("RXLrcView.usage2")),
                 List.of(
-                        SampleCard.wide("Music player",
-                                "Plays from the start when the page opens: the lyrics follow currentTime; click a line or "
-                                        + "drag the bar to jump, scroll to browse.",
+                        SampleCard.wide(example("RXLrcView.musicPlayer.title"),
+                                example("RXLrcView.musicPlayer.hint"),
                                 player(life)),
-                        SampleCard.large("Karaoke",
-                                "currentLineScale enlarges the line being sung; CSS colors the current line and the others.",
+                        SampleCard.large(example("RXLrcView.karaoke.title"),
+                                example("RXLrcView.karaoke.hint"),
                                 karaoke(life)),
-                        SampleCard.large("Top anchored",
-                                "currentLinePosition 0.2 keeps the current line near the top, so more of what comes next shows.",
+                        SampleCard.large(example("RXLrcView.topAnchored.title"),
+                                example("RXLrcView.topAnchored.hint"),
                                 topAnchored(life)),
-                        SampleCard.medium("Time offset",
-                                "A positive timeOffset shows every line earlier, a negative one later, for files that do not match the audio.",
+                        SampleCard.medium(example("RXLrcView.timeOffset.title"),
+                                example("RXLrcView.timeOffset.hint"),
                                 offset(life)),
-                        SampleCard.medium("No lyrics",
-                                "Without a document the placeholder node shows instead.",
+                        SampleCard.medium(example("RXLrcView.noLyrics.title"),
+                                example("RXLrcView.noLyrics.hint"),
                                 noLyrics())),
                 MediaKit.STYLESHEET);
     }

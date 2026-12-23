@@ -14,6 +14,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.roundClip;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleImages.scenery;
 
@@ -36,24 +37,24 @@ public final class RXFillLabelSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A label whose background fills with a color sweep on hover, for text that is not a button.",
-                List.of("Use the sweep to highlight tags, photo captions and headings on hover.",
-                        "For actions such as opening a folder, use RXFillButton."),
+                example("RXFillLabel.description"),
+                List.of(example("RXFillLabel.usage1"),
+                        example("RXFillLabel.usage2")),
                 List.of(
-                        SampleCard.wide("Topic tags",
-                                "Hover a tag: each color class sets -rx-fill, which colors the sweep and, in this stylesheet, the outline and text.",
+                        SampleCard.wide(example("RXFillLabel.topicTags.title"),
+                                example("RXFillLabel.topicTags.hint"),
                                 tags()),
-                        SampleCard.medium("Photo caption",
-                                "Hover the caption to sweep color across the text strip at the bottom of the photo.",
+                        SampleCard.medium(example("RXFillLabel.photoCaption.title"),
+                                example("RXFillLabel.photoCaption.hint"),
                                 photoCaption()),
-                        SampleCard.medium("Section headings",
-                                "A heading underlined in color fills from the bottom up with BOTTOM_TO_TOP.",
+                        SampleCard.medium(example("RXFillLabel.sectionHeadings.title"),
+                                example("RXFillLabel.sectionHeadings.hint"),
                                 headings()),
-                        SampleCard.medium("Sweep directions",
-                                "fillAnimation picks the sweep; LEFT_TO_RIGHT is the default.",
+                        SampleCard.medium(example("RXFillLabel.sweepDirections.title"),
+                                example("RXFillLabel.sweepDirections.hint"),
                                 directions()),
-                        SampleCard.medium("Flash from code",
-                                "With the NONE trigger, playAnimation() plays the sweep once; here when a new order arrives.",
+                        SampleCard.medium(example("RXFillLabel.flashFromCode.title"),
+                                example("RXFillLabel.flashFromCode.hint"),
                                 flash())),
                 MediaKit.STYLESHEET);
     }

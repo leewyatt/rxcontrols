@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
 /**
@@ -50,24 +51,24 @@ public final class RXChipSetSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A wrapping group of chips with a shared selection: none, single or multiple.",
-                List.of("A filter bar, a set of answers to pick from, or a list of tags that wraps to fit.",
-                        "To add tags by typing use RXChipInput; for a single chip on its own use RXChip."),
+                example("RXChipSet.description"),
+                List.of(example("RXChipSet.usage1"),
+                        example("RXChipSet.usage2")),
                 List.of(
-                        SampleCard.large("Required choice",
-                                "SINGLE with allowEmptySelection off: one size is always picked once a choice exists.",
+                        SampleCard.large(example("RXChipSet.requiredChoice.title"),
+                                example("RXChipSet.requiredChoice.hint"),
                                 sizes()),
-                        SampleCard.large("Optional choice",
-                                "SINGLE with the default allowEmptySelection: clicking the picked chip clears it.",
+                        SampleCard.large(example("RXChipSet.optionalChoice.title"),
+                                example("RXChipSet.optionalChoice.hint"),
                                 delivery()),
-                        SampleCard.large("Editable tags",
-                                "Close buttons or Delete remove a removable chip; Enter in the field adds one.",
+                        SampleCard.large(example("RXChipSet.editableTags.title"),
+                                example("RXChipSet.editableTags.hint"),
                                 editable()),
-                        SampleCard.large("Display only",
-                                "Selection mode NONE, the default, turns the set into a plain list of tags.",
+                        SampleCard.large(example("RXChipSet.displayOnly.title"),
+                                example("RXChipSet.displayOnly.hint"),
                                 profile()),
-                        SampleCard.wide("Filter bar",
-                                "MULTIPLE selection: the list shows only the jobs that carry every selected tag.",
+                        SampleCard.wide(example("RXChipSet.filterBar.title"),
+                                example("RXChipSet.filterBar.hint"),
                                 jobFilter())),
                 SelectionIcons.STYLESHEET);
     }

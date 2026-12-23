@@ -29,6 +29,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 import java.util.function.DoubleConsumer;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleImages.scenery;
@@ -68,13 +69,12 @@ public final class RXMasonryViewSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A virtualized wall of cards in columns, each card as tall as its content.",
-                List.of("Cards of different heights: photos, notes, pins, dashboard widgets.",
-                        "For tiles that all share one size, RXTileView is simpler and supports section headers."),
+                example("RXMasonryView.description"),
+                List.of(example("RXMasonryView.usage1"),
+                        example("RXMasonryView.usage2")),
                 List.of(
-                        SampleCard.wide("Photo board",
-                                "cellHeightProvider sizes each card from its photo; drag the width to watch the columns "
-                                        + "re-pack, and change the layout from the Options menu.",
+                        SampleCard.wide(example("RXMasonryView.photoBoard.title"),
+                                example("RXMasonryView.photoBoard.hint"),
                                 board())),
                 DataViewKit.STYLESHEET);
     }

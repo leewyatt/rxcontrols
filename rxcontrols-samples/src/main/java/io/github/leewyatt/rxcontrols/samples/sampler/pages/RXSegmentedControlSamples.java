@@ -14,6 +14,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 import java.util.Map;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -37,27 +38,27 @@ public final class RXSegmentedControlSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A strip of segments with a sliding indicator that marks the one selected value.",
-                List.of("Switching between two to five views or ranges of the same content, like a chart period.",
-                        "For pages of different content use a tab pane; for a longer list of options use RXSelectBox."),
+                example("RXSegmentedControl.description"),
+                List.of(example("RXSegmentedControl.usage1"),
+                        example("RXSegmentedControl.usage2")),
                 List.of(
-                        SampleCard.medium("Time range",
-                                "The value drives what the card shows; the indicator slides to the picked segment.",
+                        SampleCard.medium(example("RXSegmentedControl.timeRange.title"),
+                                example("RXSegmentedControl.timeRange.hint"),
                                 timeRange()),
-                        SampleCard.medium("View switcher",
-                                "An item takes an icon next to its text, or an icon alone as its content.",
+                        SampleCard.medium(example("RXSegmentedControl.viewSwitcher.title"),
+                                example("RXSegmentedControl.viewSwitcher.hint"),
                                 viewSwitcher()),
-                        SampleCard.large("Full width",
-                                "block stretches the strip across its container and shares the width equally.",
+                        SampleCard.large(example("RXSegmentedControl.fullWidth.title"),
+                                example("RXSegmentedControl.fullWidth.hint"),
                                 signIn()),
-                        SampleCard.large("Equal segment widths",
-                                "equalSegmentWidth sizes every segment like the widest one; the strip still fits its content.",
+                        SampleCard.large(example("RXSegmentedControl.equalSegmentWidths.title"),
+                                example("RXSegmentedControl.equalSegmentWidths.hint"),
                                 equalWidths()),
-                        SampleCard.medium("Colors",
-                                "-rx-primary on the control recolors its indicator.",
+                        SampleCard.medium(example("RXSegmentedControl.colors.title"),
+                                example("RXSegmentedControl.colors.hint"),
                                 colors()),
-                        SampleCard.medium("Optional and disabled",
-                                "allowEmptySelection lets a second click clear a choice; disabled segments (XL, Red) cannot be picked.",
+                        SampleCard.medium(example("RXSegmentedControl.optionalAndDisabled.title"),
+                                example("RXSegmentedControl.optionalAndDisabled.hint"),
                                 optional())),
                 SelectionIcons.STYLESHEET);
     }

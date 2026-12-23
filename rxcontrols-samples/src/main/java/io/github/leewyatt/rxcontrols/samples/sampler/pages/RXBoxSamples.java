@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.chip;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.picker;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.solid;
@@ -55,24 +56,24 @@ public final class RXBoxSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A one-dimensional box that lays its children out in a row or a column and can switch between the two at runtime.",
-                List.of("Use it when one child list needs HBox-like or VBox-like layout, possibly changing direction at runtime.",
-                        "Grow, margin and per-child alignment constraints follow the active main and cross axes."),
+                example("RXBox.description"),
+                List.of(example("RXBox.usage1"),
+                        example("RXBox.usage2")),
                 List.of(
-                        SampleCard.canvas("Row or column",
-                                "orientation flips the same image-and-copy card between a row and a column without reparenting its content.",
+                        SampleCard.canvas(example("RXBox.rowOrColumn.title"),
+                                example("RXBox.rowOrColumn.hint"),
                                 productCard()),
-                        SampleCard.large("Main-axis grow",
-                                "setGrow distributes spare space along the current main axis; compare none, the middle item and every item.",
+                        SampleCard.large(example("RXBox.mainAxisGrow.title"),
+                                example("RXBox.mainAxisGrow.hint"),
                                 mainAxisGrow()),
-                        SampleCard.large("Box alignment",
-                                "alignment positions the complete run inside a box larger than its preferred content.",
+                        SampleCard.large(example("RXBox.boxAlignment.title"),
+                                example("RXBox.boxAlignment.hint"),
                                 boxAlignment()),
-                        SampleCard.large("Per-item alignment",
-                                "setAlignment overrides the cross-axis position of each item; fillCrossAxis can stretch them instead.",
+                        SampleCard.large(example("RXBox.perItemAlignment.title"),
+                                example("RXBox.perItemAlignment.hint"),
                                 itemAlignment()),
-                        SampleCard.large("Baseline alignment",
-                                "BASELINE lines up text across items with different font sizes; compare it with top, center and bottom.",
+                        SampleCard.large(example("RXBox.baselineAlignment.title"),
+                                example("RXBox.baselineAlignment.hint"),
                                 baselineAlignment())),
                 LayoutKit.STYLESHEET);
     }

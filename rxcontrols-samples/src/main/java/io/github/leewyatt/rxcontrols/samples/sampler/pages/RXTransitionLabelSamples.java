@@ -23,6 +23,7 @@ import javafx.util.Duration;
 import java.util.List;
 import java.util.Random;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.text;
@@ -53,24 +54,24 @@ public final class RXTransitionLabelSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "A text display that animates from the old text to the new one each time its text changes.",
-                List.of("Values and messages that change in place: prices, counters, statuses, rotating banners.",
-                        "For text that never changes use a Label; to animate whole panels use RXTransitionPane."),
+                example("RXTransitionLabel.description"),
+                List.of(example("RXTransitionLabel.usage1"),
+                        example("RXTransitionLabel.usage2")),
                 List.of(
-                        SampleCard.wide("Announcement bar",
-                                "A new message slides in every three seconds; a fixed width keeps the bar steady.",
+                        SampleCard.wide(example("RXTransitionLabel.announcementBar.title"),
+                                example("RXTransitionLabel.announcementBar.hint"),
                                 announcements(life)),
-                        SampleCard.medium("Live price",
-                                "The price slides up when it rises and down when it falls: direction picks the way.",
+                        SampleCard.medium(example("RXTransitionLabel.livePrice.title"),
+                                example("RXTransitionLabel.livePrice.hint"),
                                 price(life)),
-                        SampleCard.medium("Counter",
-                                "Plus and minus set FORWARD or BACKWARD before the text changes, so the digits roll both ways.",
+                        SampleCard.medium(example("RXTransitionLabel.counter.title"),
+                                example("RXTransitionLabel.counter.hint"),
                                 counter()),
-                        SampleCard.medium("Save status",
-                                "Click Save: the status fades from Saving to Saved, using the default AnimFade.",
+                        SampleCard.medium(example("RXTransitionLabel.saveStatus.title"),
+                                example("RXTransitionLabel.saveStatus.hint"),
                                 saveStatus()),
-                        SampleCard.medium("Animations",
-                                "The same changing word with AnimSlide, AnimBox and AnimFlip; any PageAnimation works.",
+                        SampleCard.medium(example("RXTransitionLabel.animations.title"),
+                                example("RXTransitionLabel.animations.hint"),
                                 animations(life))),
                 MediaKit.STYLESHEET);
     }

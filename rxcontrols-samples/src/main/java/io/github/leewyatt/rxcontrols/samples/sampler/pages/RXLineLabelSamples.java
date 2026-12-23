@@ -13,6 +13,7 @@ import javafx.scene.text.TextFlow;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.fixedWidth;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.text;
@@ -33,24 +34,24 @@ public final class RXLineLabelSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A label that draws an animated line under, around or beside its text on hover.",
-                List.of("Links in text, footer and menu entries, and headings that should hint at the pointer quietly.",
-                        "For a clickable action with the same lines use RXLineButton."),
+                example("RXLineLabel.description"),
+                List.of(example("RXLineLabel.usage1"),
+                        example("RXLineLabel.usage2")),
                 List.of(
-                        SampleCard.wide("Links in text",
-                                "Line labels sit in a TextFlow beside plain text; hover the highlighted words.",
+                        SampleCard.wide(example("RXLineLabel.linksInText.title"),
+                                example("RXLineLabel.linksInText.hint"),
                                 paragraph()),
-                        SampleCard.medium("Section headings",
-                                "lineThickness 3 and lineGap 6 give a heading a bolder line further from the text.",
+                        SampleCard.medium(example("RXLineLabel.sectionHeadings.title"),
+                                example("RXLineLabel.sectionHeadings.hint"),
                                 headings()),
-                        SampleCard.medium("Footer menu",
-                                "Columns of quiet links; the underline grows from the left with UNDERLINE_LEFT_TO_RIGHT.",
+                        SampleCard.medium(example("RXLineLabel.footerMenu.title"),
+                                example("RXLineLabel.footerMenu.hint"),
                                 footer()),
-                        SampleCard.medium("Line animations",
-                                "lineAnimation picks the lines; UNDERLINE_CENTER_OUT is the default.",
+                        SampleCard.medium(example("RXLineLabel.lineAnimations.title"),
+                                example("RXLineLabel.lineAnimations.hint"),
                                 animations()),
-                        SampleCard.medium("Colors and icons",
-                                "-rx-line-color colors the line and the hovered text; the line spans the icon too.",
+                        SampleCard.medium(example("RXLineLabel.colorsAndIcons.title"),
+                                example("RXLineLabel.colorsAndIcons.hint"),
                                 colors())),
                 MediaKit.STYLESHEET);
     }

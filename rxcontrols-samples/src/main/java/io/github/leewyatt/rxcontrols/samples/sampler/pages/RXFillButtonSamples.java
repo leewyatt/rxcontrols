@@ -13,6 +13,8 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 import java.util.function.Consumer;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * Shows button sweeps in different directions, colors and shapes, on press and in a mailbox side menu.
  */
@@ -28,36 +30,36 @@ public final class RXFillButtonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "An outlined button whose color sweeps in to fill it on hover, in one of twelve directions.",
-                List.of("Use a sweep for calls to action on cards or for navigation buttons in a side menu.",
-                        "For a quieter link-like action, use RXLineButton."),
+                example("RXFillButton.description"),
+                List.of(example("RXFillButton.usage1"),
+                        example("RXFillButton.usage2")),
                 List.of(
-                        SampleCard.wide("Sweep directions",
-                                "Hover each button; fillAnimation picks how the color enters.",
+                        SampleCard.wide(example("RXFillButton.sweepDirections.title"),
+                                example("RXFillButton.sweepDirections.hint"),
                                 fill("Left to right", FillAnimation.LEFT_TO_RIGHT),
                                 fill("Center out", FillAnimation.CENTER_OUT),
                                 fill("Edges in", FillAnimation.EDGES_IN),
                                 fill("Circle", FillAnimation.CIRCLE),
                                 fill("Corners in", FillAnimation.CORNERS_IN),
                                 fill("Zigzag", FillAnimation.ZIGZAG)),
-                        SampleCard.medium("Vertical sweeps",
-                                "The same sweeps run top to bottom, bottom to top or out from the middle line.",
+                        SampleCard.medium(example("RXFillButton.verticalSweeps.title"),
+                                example("RXFillButton.verticalSweeps.hint"),
                                 row(fill("Top down", FillAnimation.TOP_TO_BOTTOM),
                                         fill("Bottom up", FillAnimation.BOTTOM_TO_TOP),
                                         fill("Middle", FillAnimation.CENTER_OUT_VERTICAL))),
-                        SampleCard.medium("Colors",
-                                "-rx-fill colors the outline, the text and the sweep in one value.",
+                        SampleCard.medium(example("RXFillButton.colors.title"),
+                                example("RXFillButton.colors.hint"),
                                 row(colored("Confirm", "success"), colored("Retry", "warning"),
                                         colored("Remove", "danger"))),
-                        SampleCard.medium("Pill shape",
-                                "The sweep follows the background radius, so a pill fills as a pill.",
+                        SampleCard.medium(example("RXFillButton.pillShape.title"),
+                                example("RXFillButton.pillShape.hint"),
                                 row(pill("Subscribe", FillAnimation.CENTER_OUT),
                                         pill("Follow", FillAnimation.LEFT_TO_RIGHT))),
-                        SampleCard.medium("Fill on press",
-                                "With the PRESSED trigger the sweep plays while the button is held down.",
+                        SampleCard.medium(example("RXFillButton.fillOnPress.title"),
+                                example("RXFillButton.fillOnPress.hint"),
                                 pressed()),
-                        SampleCard.wide("Side menu",
-                                "Hover a folder to highlight its icon and text together. Click it to preview a message.",
+                        SampleCard.wide(example("RXFillButton.sideMenu.title"),
+                                example("RXFillButton.sideMenu.hint"),
                                 sideMenu())),
                 ButtonIcons.STYLESHEET);
     }

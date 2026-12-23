@@ -31,6 +31,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.text;
@@ -64,13 +65,12 @@ public final class RXTileViewSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A virtualized grid of equal tiles, with optional section headers and multiple selection.",
-                List.of("Large collections shown as pictures or cards: photos, apps, products, swatches.",
-                        "For items of different heights use RXMasonryView; for a single column use RXListView."),
+                example("RXTileView.description"),
+                List.of(example("RXTileView.usage1"),
+                        example("RXTileView.usage2")),
                 List.of(
-                        SampleCard.wide("Photo library",
-                                "Photos grouped by album; drag the width to watch the columns change, and set the "
-                                        + "tile size, the row spacing and the headers from the Options menu.",
+                        SampleCard.wide(example("RXTileView.photoLibrary.title"),
+                                example("RXTileView.photoLibrary.hint"),
                                 photos())),
                 DataViewKit.STYLESHEET);
     }

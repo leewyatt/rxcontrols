@@ -17,6 +17,7 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -41,25 +42,25 @@ public final class RXWaveProgressIndicatorSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A round tank whose water level follows the progress, with waves moving on the surface.",
-                List.of("A playful, eye-catching level: charging, a daily goal, a tank or a quota on a dashboard.",
-                        "For a plain, compact ring use RXCircularProgressIndicator."),
+                example("RXWaveProgressIndicator.description"),
+                List.of(example("RXWaveProgressIndicator.usage1"),
+                        example("RXWaveProgressIndicator.usage2")),
                 List.of(
-                        SampleCard.large("Battery charging",
-                                "Plug in to fill the tank; the percentage turns white where the water covers it.",
+                        SampleCard.large(example("RXWaveProgressIndicator.batteryCharging.title"),
+                                example("RXWaveProgressIndicator.batteryCharging.hint"),
                                 battery()),
-                        SampleCard.large("Water intake",
-                                "Each glass adds 250 ml of a 2 L goal; a textFactory shows milliliters.",
+                        SampleCard.large(example("RXWaveProgressIndicator.waterIntake.title"),
+                                example("RXWaveProgressIndicator.waterIntake.hint"),
                                 water()),
-                        SampleCard.wide("Colors",
-                                "-rx-front-wave-fill colors the water; the back wave, transparent by default, adds depth on the right.",
+                        SampleCard.wide(example("RXWaveProgressIndicator.colors.title"),
+                                example("RXWaveProgressIndicator.colors.hint"),
                                 tank(0.3, "teal", null), tank(0.7, "violet", null),
                                 tank(0.85, "rose", null), tank(0.38, "sky", Color.web("#0ea5e9", 0.35))),
-                        SampleCard.large("Indeterminate",
-                                "With an unknown progress the water level rises and falls.",
+                        SampleCard.large(example("RXWaveProgressIndicator.indeterminate.title"),
+                                example("RXWaveProgressIndicator.indeterminate.hint"),
                                 syncing()),
-                        SampleCard.large("Calm and choppy",
-                                "waveAmplitude and waveLength shape the surface: low and long on the left, high and short on the right.",
+                        SampleCard.large(example("RXWaveProgressIndicator.calmAndChoppy.title"),
+                                example("RXWaveProgressIndicator.calmAndChoppy.hint"),
                                 surfaces())),
                 FeedbackKit.STYLESHEET);
     }

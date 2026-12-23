@@ -15,6 +15,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXMonthRange page: month range pickers for a subscription term and with a custom
  * text, and RXMonthRangeView driving a revenue chart and planning a season across the
@@ -35,22 +37,21 @@ public final class RXMonthRangeSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A two-part field for a first and a last month, picked from grids of months, "
-                        + "and the grids as a view.",
-                List.of("Subscription terms, budgets, seasons and reports that run from month to month.",
-                        "For a single month use RXMonthPicker; for exact days use RXDateRangePicker."),
+                example("RXMonthRange.description"),
+                List.of(example("RXMonthRange.usage1"),
+                        example("RXMonthRange.usage2")),
                 List.of(
-                        SampleCard.medium("Subscription term",
-                                "minMonth set to this month; the length in months comes from the value.",
+                        SampleCard.medium(example("RXMonthRange.subscriptionTerm.title"),
+                                example("RXMonthRange.subscriptionTerm.hint"),
                                 subscription()).forType(RXMonthRangePicker.class),
-                        SampleCard.medium("Custom format",
-                                "A converter with the MMM yyyy pattern writes both fields in English.",
+                        SampleCard.medium(example("RXMonthRange.customFormat.title"),
+                                example("RXMonthRange.customFormat.hint"),
                                 customFormat()).forType(RXMonthRangePicker.class),
-                        SampleCard.wide("Revenue by month",
-                                "yearCount 1 shows a single year; the chart highlights the months in the range.",
+                        SampleCard.wide(example("RXMonthRange.revenueByMonth.title"),
+                                example("RXMonthRange.revenueByMonth.hint"),
                                 revenue()).forType(RXMonthRangeView.class),
-                        SampleCard.wide("Ski season",
-                                "Two years side by side, so a range can cross the turn of the year.",
+                        SampleCard.wide(example("RXMonthRange.skiSeason.title"),
+                                example("RXMonthRange.skiSeason.hint"),
                                 season()).forType(RXMonthRangeView.class)),
                 DateTimeKit.STYLESHEET);
     }

@@ -22,6 +22,7 @@ import javafx.scene.layout.VBox;
 import java.util.ArrayList;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.text;
@@ -46,20 +47,15 @@ public final class RXTreeShowingPropertySamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "A read-only property that is true only while a node is really on screen: the node and every"
-                        + " ancestor visible, the node in a scene, the scene in a showing window.",
-                List.of("Animations, timers and polling that draw into a node: pause them while it sits in a hidden"
-                                + " tab, a collapsed pane or a closed window.",
-                        "For a single check, RXTreeShowingProperty.isTreeShowing(node) reads the state without"
-                                + " listening."),
+                example("RXTreeShowingProperty.description"),
+                List.of(example("RXTreeShowingProperty.usage1"),
+                        example("RXTreeShowingProperty.usage2")),
                 List.of(
-                        SampleCard.large("Pause work while hidden",
-                                "The chart's timer follows RXTreeShowingProperty.of(chart): switch to the other tab or"
-                                        + " leave this page and it stops; come back and it runs again.",
+                        SampleCard.large(example("RXTreeShowingProperty.pauseWorkWhileHidden.title"),
+                                example("RXTreeShowingProperty.pauseWorkWhileHidden.hint"),
                                 pausing(life)),
-                        SampleCard.large("What counts as showing",
-                                "isVisible() reports only the node's own flag. The tree-showing state also turns"
-                                        + " false when an ancestor is hidden or leaves the scene.",
+                        SampleCard.large(example("RXTreeShowingProperty.whatCountsAsShowing.title"),
+                                example("RXTreeShowingProperty.whatCountsAsShowing.hint"),
                                 conditions())),
                 ReactiveKit.STYLESHEET);
     }

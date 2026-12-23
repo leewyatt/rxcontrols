@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.AMBER;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.LIME;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.ORANGE;
@@ -60,21 +61,21 @@ public final class RXBurstsSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A utility that plays a short particle burst from any node or point, drawn over the RXOverlayPane that contains it without changing the node.",
-                List.of("Celebrate small moments: a like, a saved item, a finished order, a top rating.",
-                        "For a like button with its own count and states use RXReactionButton."),
+                example("RXBursts.description"),
+                List.of(example("RXBursts.usage1"),
+                        example("RXBursts.usage2")),
                 List.of(
-                        SampleCard.medium("Order placed",
-                                "CONFETTI with a party palette, scale 2 and a 1.4 second duration for a moment worth celebrating.",
+                        SampleCard.medium(example("RXBursts.orderPlaced.title"),
+                                example("RXBursts.orderPlaced.hint"),
                                 order()),
-                        SampleCard.medium("Star rating",
-                                "Every star sparkles from its own center; five stars set off FIREWORKS.",
+                        SampleCard.medium(example("RXBursts.starRating.title"),
+                                example("RXBursts.starRating.hint"),
                                 rating()),
-                        SampleCard.canvas("Click anywhere",
-                                "RXBursts.playAt bursts at the clicked point of the pane, cycling through a few presets and colors.",
+                        SampleCard.canvas(example("RXBursts.clickAnywhere.title"),
+                                example("RXBursts.clickAnywhere.hint"),
                                 playground()),
-                        SampleCard.wide("Presets",
-                                "Every BurstAnimation preset, played from the button that names it in the theme's accent color.",
+                        SampleCard.wide(example("RXBursts.presets.title"),
+                                example("RXBursts.presets.hint"),
                                 presets())),
                 MotionKit.STYLESHEET);
     }

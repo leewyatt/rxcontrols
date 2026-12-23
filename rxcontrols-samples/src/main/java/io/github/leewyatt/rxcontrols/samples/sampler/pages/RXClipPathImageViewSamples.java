@@ -12,6 +12,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.PORTRAIT;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.SHIBA;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.text;
@@ -40,25 +41,25 @@ public final class RXClipPathImageViewSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A cover-fit picture clipped to any SVG path: a star, a heart, a hexagon or your own outline.",
-                List.of("Decorative photos, stickers and profile pictures that need an outline other than a circle or a rectangle.",
-                        "For plain round or square people pictures use RXAvatar; for rounded rectangles use RXImageView."),
+                example("RXClipPathImageView.description"),
+                List.of(example("RXClipPathImageView.usage1"),
+                        example("RXClipPathImageView.usage2")),
                 List.of(
-                        SampleCard.wide("Built-in shapes",
-                                "All ten SHAPE_* constants, ready to pass to clipSvg.",
+                        SampleCard.wide(example("RXClipPathImageView.builtInShapes.title"),
+                                example("RXClipPathImageView.builtInShapes.hint"),
                                 builtIns()),
-                        SampleCard.medium("Shape picker",
-                                "Pick a shape: changing clipSvg reshapes the same picture at once.",
+                        SampleCard.medium(example("RXClipPathImageView.shapePicker.title"),
+                                example("RXClipPathImageView.shapePicker.hint"),
                                 picker()),
-                        SampleCard.medium("Honeycomb",
-                                "Hexagons in offset rows make a tiled team or gallery wall.",
+                        SampleCard.medium(example("RXClipPathImageView.honeycomb.title"),
+                                example("RXClipPathImageView.honeycomb.hint"),
                                 honeycomb()),
-                        SampleCard.medium("Custom paths",
-                                "Any SVG path in a 0 to 100 box works: a speech bubble and a ticket with notches.",
+                        SampleCard.medium(example("RXClipPathImageView.customPaths.title"),
+                                example("RXClipPathImageView.customPaths.hint"),
                                 custom(SPEECH_BUBBLE, PORTRAIT, "Speech bubble"),
                                 custom(TICKET, "/images/scenery/2.png", "Ticket")),
-                        SampleCard.medium("Wide boxes",
-                                "The path stretches to the view's box, so a wave-edged banner fills any width.",
+                        SampleCard.medium(example("RXClipPathImageView.wideBoxes.title"),
+                                example("RXClipPathImageView.wideBoxes.hint"),
                                 banner())),
                 MediaKit.STYLESHEET);
     }

@@ -12,6 +12,8 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXQuarter page: quarter pickers for a report and with a custom text, and
  * RXQuarterView next to a quarter's goals and limited to the quarters with published
@@ -31,22 +33,21 @@ public final class RXQuarterSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A field for picking a quarter of a year from a popup of four quarters per year, "
-                        + "and the quarters as a view.",
-                List.of("Quarterly reports, goals, filings and earnings: anything counted per quarter.",
-                        "For several quarters in a row use RXQuarterRangePicker; for months use RXMonthPicker."),
+                example("RXQuarter.description"),
+                List.of(example("RXQuarter.usage1"),
+                        example("RXQuarter.usage2")),
                 List.of(
-                        SampleCard.medium("Quarterly report",
-                                "maxQuarter stops at the current quarter; the days it covers follow the value.",
+                        SampleCard.medium(example("RXQuarter.quarterlyReport.title"),
+                                example("RXQuarter.quarterlyReport.hint"),
                                 report()).forType(RXQuarterPicker.class),
-                        SampleCard.medium("Custom text",
-                                "A converter writes and reads the Q4 2026 form instead of the default 2026-Q4.",
+                        SampleCard.medium(example("RXQuarter.customText.title"),
+                                example("RXQuarter.customText.hint"),
                                 customText()).forType(RXQuarterPicker.class),
-                        SampleCard.large("Team goals",
-                                "An inline RXQuarterView; the goals below it follow the selected quarter.",
+                        SampleCard.large(example("RXQuarter.teamGoals.title"),
+                                example("RXQuarter.teamGoals.hint"),
                                 goals()).forType(RXQuarterView.class),
-                        SampleCard.large("Published results",
-                                "minQuarter and maxQuarter allow only the quarters whose results are out.",
+                        SampleCard.large(example("RXQuarter.publishedResults.title"),
+                                example("RXQuarter.publishedResults.hint"),
                                 results()).forType(RXQuarterView.class)),
                 DateTimeKit.STYLESHEET);
     }

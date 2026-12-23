@@ -11,6 +11,8 @@ import javafx.scene.layout.VBox;
 import java.time.Year;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXYear page: year pickers for a car's model year and a clearable graduation year,
  * and RXYearView as a photo archive with gaps and as a fiscal-year switcher.
@@ -30,21 +32,21 @@ public final class RXYearSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A field for picking a year from a popup grid of a decade, and the grid as a view.",
-                List.of("Model years, graduation years, fiscal years and yearly archives.",
-                        "For a span of years use RXYearRangePicker; for a month of a year use RXMonthPicker."),
+                example("RXYear.description"),
+                List.of(example("RXYear.usage1"),
+                        example("RXYear.usage2")),
                 List.of(
-                        SampleCard.medium("Model year",
-                                "minYear and maxYear limit the choice to 1990 through next year's models.",
+                        SampleCard.medium(example("RXYear.modelYear.title"),
+                                example("RXYear.modelYear.hint"),
                                 modelYear()).forType(RXYearPicker.class),
-                        SampleCard.medium("Graduation year",
-                                "clearable shows a clear button on hover for an optional field.",
+                        SampleCard.medium(example("RXYear.graduationYear.title"),
+                                example("RXYear.graduationYear.hint"),
                                 graduation()).forType(RXYearPicker.class),
-                        SampleCard.wide("Photo archive",
-                                "A yearFilter disables the years without photos; the count follows the selected year.",
+                        SampleCard.wide(example("RXYear.photoArchive.title"),
+                                example("RXYear.photoArchive.hint"),
                                 photos()).forType(RXYearView.class),
-                        SampleCard.wide("Fiscal year",
-                                "An inline RXYearView that switches the fiscal year shown in the panel.",
+                        SampleCard.wide(example("RXYear.fiscalYear.title"),
+                                example("RXYear.fiscalYear.hint"),
                                 fiscalYear()).forType(RXYearView.class)),
                 DateTimeKit.STYLESHEET);
     }

@@ -37,6 +37,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.area;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.plain;
@@ -71,40 +72,27 @@ public final class RXStepperSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "Splits a long task into steps: headers that show where the user is, which steps are done"
-                        + " and which one has a problem, and the content of the current step.",
-                List.of("Multi-page forms and wizards: checkout, sign-up, setting up an account or a project.",
-                        "For progress through a flow without content, such as chapters or sets, use"
-                                + " RXSegmentedStepIndicator; for events that already happened use RXTimelineView."),
+                example("RXStepper.description"),
+                List.of(example("RXStepper.usage1"),
+                        example("RXStepper.usage2")),
                 List.of(
-                        SampleCard.wide("Checkout",
-                                "The stepper has no buttons of its own: Back and Next below it call previous()"
-                                        + " and next(). Shipping needs a delivery option: until one is chosen,"
-                                        + " Next says what is missing and the steps ahead take no click. On the"
-                                        + " last step next() finishes, and reset() starts over.",
+                        SampleCard.wide(example("RXStepper.checkout.title"),
+                                example("RXStepper.checkout.hint"),
                                 checkout(life)),
-                        SampleCard.large("Titles under the icons",
-                                "labelPlacement BOTTOM centers each title and description under its icon,"
-                                        + " which fits more steps in a narrow row.",
+                        SampleCard.large(example("RXStepper.titlesUnderTheIcons.title"),
+                                example("RXStepper.titlesUnderTheIcons.hint"),
                                 labelsBelow()),
-                        SampleCard.large("Vertical",
-                                "orientation VERTICAL puts each step's content under its header. The buttons"
-                                        + " sit in the content, and the next step unfolds as this one folds.",
+                        SampleCard.large(example("RXStepper.vertical.title"),
+                                example("RXStepper.vertical.hint"),
                                 vertical()),
-                        SampleCard.wide("Validated steps",
-                                "Each step has its own RXValidator, joined with RXStep.Validation.of(...). Next"
-                                        + " checks the current step and stays on it with the focus on the first"
-                                        + " problem. The workspace address is checked by a simulated server; try"
-                                        + " \"design\". While it waits, validating is true.",
+                        SampleCard.wide(example("RXStepper.validatedSteps.title"),
+                                example("RXStepper.validatedSteps.hint"),
                                 validated(life)),
-                        SampleCard.large("In a dialog",
-                                "preserveContent keeps every step's content in place, so the dialog does not"
-                                        + " change size between steps. Back and Next sit in the content, so the"
-                                        + " dialog has no button bar: its close button or Esc cancels.",
+                        SampleCard.large(example("RXStepper.inADialog.title"),
+                                example("RXStepper.inADialog.hint"),
                                 inDialog()),
-                        SampleCard.large("Headers only",
-                                "Steps without content show only the headers; the application shows the content"
-                                        + " elsewhere. linear false lets the user click any step.",
+                        SampleCard.large(example("RXStepper.headersOnly.title"),
+                                example("RXStepper.headersOnly.hint"),
                                 headersOnly())),
                 NavKit.STYLESHEET);
     }

@@ -21,6 +21,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.COMPACT_PROFILE;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.breakpointBadge;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.menu;
@@ -67,19 +68,18 @@ public final class RXMasonryPaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A masonry layout that stacks children of different heights into equal-width columns, always filling the shortest column next.",
-                List.of("Photo walls, pinboards and feeds of cards whose heights differ.",
-                        "For thousands of items use the virtualized RXMasonryView; for same-size tiles use RXTilePane."),
+                example("RXMasonryPane.description"),
+                List.of(example("RXMasonryPane.usage1"),
+                        example("RXMasonryPane.usage2")),
                 List.of(
-                        SampleCard.canvas("Photo wall",
-                                "Drag the frame edge to change how many columns fit. Featured spans the first photo over "
-                                        + "two columns. The buttons use addAnimated and removeAnimated to fade photos in and out.",
+                        SampleCard.canvas(example("RXMasonryPane.photoWall.title"),
+                                example("RXMasonryPane.photoWall.hint"),
                                 photoWall()),
-                        SampleCard.canvas("Fixed-width columns",
-                                "With fillWidth off the columns keep columnWidth, and alignment places them in the wider pane.",
+                        SampleCard.canvas(example("RXMasonryPane.fixedWidthColumns.title"),
+                                example("RXMasonryPane.fixedWidthColumns.hint"),
                                 fixedColumns()),
-                        SampleCard.canvas("Columns per breakpoint",
-                                "setXs(1), setSm(2), setMd(3) and setLg(4) fix the column count for each breakpoint of the pane's width.",
+                        SampleCard.canvas(example("RXMasonryPane.columnsPerBreakpoint.title"),
+                                example("RXMasonryPane.columnsPerBreakpoint.hint"),
                                 breakpoints())),
                 LayoutKit.STYLESHEET);
     }

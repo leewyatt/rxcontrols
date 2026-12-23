@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /** Shows project members in a horizontal layout and a meeting agenda in a vertical layout. */
 public final class RXTransferViewSamples {
 
@@ -36,16 +38,15 @@ public final class RXTransferViewSamples {
     /** @return the project membership and meeting agenda examples */
     public static SampleContent create() {
         return new SampleContent(
-                "Move items between two lists and reorder each list independently.",
-                List.of("Use two lists when people need to compare available and assigned items.",
-                        "Use a select box for a compact form that does not need independent ordering."),
+                example("RXTransferView.description"),
+                List.of(example("RXTransferView.usage1"),
+                        example("RXTransferView.usage2")),
                 List.of(
-                        SampleCard.canvas("Project members",
-                                "Search by name or department. Clear a list's search to reorder it.",
+                        SampleCard.canvas(example("RXTransferView.projectMembers.title"),
+                                example("RXTransferView.projectMembers.hint"),
                                 projectMembers()),
-                        SampleCard.wide("Vertical layout",
-                                "Use the middle arrows to move any topic into or out of the agenda. "
-                                        + "Use the arrows beside each list to reorder it.",
+                        SampleCard.wide(example("RXTransferView.verticalLayout.title"),
+                                example("RXTransferView.verticalLayout.hint"),
                                 meetingAgenda())),
                 null);
     }

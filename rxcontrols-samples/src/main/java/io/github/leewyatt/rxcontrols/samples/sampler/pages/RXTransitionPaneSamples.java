@@ -44,6 +44,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.plain;
@@ -83,27 +84,24 @@ public final class RXTransitionPaneSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "A container that plays an animation whenever its content is replaced.",
-                List.of("Steps of a wizard, a loading state turning into a result, any content that is swapped in place.",
-                        "For a fixed pair of faces use RXDualPane; for pages the user browses in order use RXCarousel."),
+                example("RXTransitionPane.description"),
+                List.of(example("RXTransitionPane.usage1"),
+                        example("RXTransitionPane.usage2")),
                 List.of(
-                        SampleCard.wide("Notification bar",
-                                "Each notice is a whole row with its own controls at the end, so the content swaps "
-                                        + "as one node; the bar holds still while the pointer is on it.",
+                        SampleCard.wide(example("RXTransitionPane.notificationBar.title"),
+                                example("RXTransitionPane.notificationBar.hint"),
                                 notifications(life)),
-                        SampleCard.large("Sign-up wizard",
-                                "transitionTo(page, FORWARD) on Next and BACKWARD on Back, so AnimSlide moves "
-                                        + "the right way.",
+                        SampleCard.large(example("RXTransitionPane.signUpWizard.title"),
+                                example("RXTransitionPane.signUpWizard.hint"),
                                 wizard()),
-                        SampleCard.large("Loading, then the result",
-                                "Refresh swaps in a loading view, then the result; AnimFade cross-fades each change.",
+                        SampleCard.large(example("RXTransitionPane.loadingThenTheResult.title"),
+                                example("RXTransitionPane.loadingThenTheResult.hint"),
                                 weather()),
-                        SampleCard.large("Pick an animation",
-                                "The segmented control sets the animation property; Next quote replaces the content.",
+                        SampleCard.large(example("RXTransitionPane.pickAnAnimation.title"),
+                                example("RXTransitionPane.pickAnAnimation.hint"),
                                 quotes()),
-                        SampleCard.large("Photo viewer",
-                                "A thumbnail click sets the photo with AnimDissolve; the direction follows "
-                                        + "the thumbnail order.",
+                        SampleCard.large(example("RXTransitionPane.photoViewer.title"),
+                                example("RXTransitionPane.photoViewer.hint"),
                                 viewer())),
                 NavKit.STYLESHEET);
     }

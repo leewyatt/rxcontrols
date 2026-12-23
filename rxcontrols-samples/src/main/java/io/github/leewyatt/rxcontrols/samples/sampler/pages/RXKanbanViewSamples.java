@@ -22,6 +22,7 @@ import javafx.util.Callback;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.avatar;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.colorOf;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.icon;
@@ -56,13 +57,12 @@ public final class RXKanbanViewSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A board of columns holding cards that can be dragged within and between columns.",
-                List.of("Work that moves through stages: tasks in a sprint, deals in a pipeline, tickets in support.",
-                        "For one ordered list use RXListView; for a fixed sequence of steps use RXStepper."),
+                example("RXKanbanView.description"),
+                List.of(example("RXKanbanView.usage1"),
+                        example("RXKanbanView.usage2")),
                 List.of(
-                        SampleCard.canvas("Sprint board",
-                                "Drag a card within or across columns and a column by its header; the Options "
-                                        + "menu turns dragging on and off and shows the hidden Review column.",
+                        SampleCard.canvas(example("RXKanbanView.sprintBoard.title"),
+                                example("RXKanbanView.sprintBoard.hint"),
                                 sprint())),
                 DataViewKit.STYLESHEET);
     }

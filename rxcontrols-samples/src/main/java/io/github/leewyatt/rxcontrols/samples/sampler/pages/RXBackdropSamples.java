@@ -28,6 +28,7 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -54,25 +55,24 @@ public final class RXBackdropSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A dimming layer that fades in over content and blocks clicks while it is shown.",
-                List.of("Put behind your own panel, sheet or preview so the page underneath steps back.",
-                        "For a ready-made modal card use RXDialog; for a side drawer, RXDrawerPane."),
+                example("RXBackdrop.description"),
+                List.of(example("RXBackdrop.usage1"),
+                        example("RXBackdrop.usage2")),
                 List.of(
-                        SampleCard.canvas("Filter panel",
-                                "The panel starts open over the backdrop; a click on the backdrop closes both, and"
-                                        + " Filters slides the panel back in from the right.",
+                        SampleCard.canvas(example("RXBackdrop.filterPanel.title"),
+                                example("RXBackdrop.filterPanel.hint"),
                                 filters()),
-                        SampleCard.large("Photo preview",
-                                "A darker backdrop through a style class; click a photo to open it, click anywhere to close.",
+                        SampleCard.large(example("RXBackdrop.photoPreview.title"),
+                                example("RXBackdrop.photoPreview.hint"),
                                 preview()),
-                        SampleCard.large("Share sheet",
-                                "A sheet rises from the bottom edge over the backdrop.",
+                        SampleCard.large(example("RXBackdrop.shareSheet.title"),
+                                example("RXBackdrop.shareSheet.hint"),
                                 sheet()),
-                        SampleCard.large("Busy cover",
-                                "A light backdrop with dots blocks the form while it is sent.",
+                        SampleCard.large(example("RXBackdrop.busyCover.title"),
+                                example("RXBackdrop.busyCover.hint"),
                                 busy()),
-                        SampleCard.large("Fade timing",
-                                "fadeInDuration 600 ms makes a slow entrance; show(false) skips the fade.",
+                        SampleCard.large(example("RXBackdrop.fadeTiming.title"),
+                                example("RXBackdrop.fadeTiming.hint"),
                                 timing())),
                 FeedbackKit.STYLESHEET);
     }

@@ -59,6 +59,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.picker;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.plain;
@@ -115,39 +116,24 @@ public final class RXPagedPaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "Load a remote result one page at a time, with the pagination row above or below the content "
-                        + "and optional actions at either end.",
-                List.of("Show a remote result page by page in any view: a table, a list, a grid of tiles or "
-                                + "a photo wall.",
-                        "For a list in memory, or a bar placed away from the view, use RXPagination with its "
-                                + "model; for one load without paging, RXStatePane."),
+                example("RXPagedPane.description"),
+                List.of(example("RXPagedPane.usage1"),
+                        example("RXPagedPane.usage2")),
                 List.of(
-                        SampleCard.canvas("Photo wall",
-                                "The content is a masonry pane in a scroll pane, and each page that arrives "
-                                        + "replaces its photos. The page factory reads the album; picking one "
-                                        + "calls reloadFirstPage. Night has no photos and shows the empty view. "
-                                        + "paginationHalignment centers the bar.",
+                        SampleCard.canvas(example("RXPagedPane.photoWall.title"),
+                                example("RXPagedPane.photoWall.hint"),
                                 photoWall()),
-                        SampleCard.canvas("Gradient catalog",
-                                "240 gradients in a tile pane, with the page size selector. Answers take "
-                                        + "between 60 and 900 ms; the state pane waits 250 ms before it covers "
-                                        + "the tiles, so quick pages arrive without a flash.",
+                        SampleCard.canvas(example("RXPagedPane.gradientCatalog.title"),
+                                example("RXPagedPane.gradientCatalog.hint"),
                                 gradientCatalog()),
-                        SampleCard.canvas("Order table",
-                                "Fail the next request, then change the page: the error view's retry button "
-                                        + "loads it again. Deleting the last row of the last page moves the bar "
-                                        + "back a page with one request. A button that acts on the rows first "
-                                        + "checks that no page is loading and the last load did not fail.",
+                        SampleCard.canvas(example("RXPagedPane.orderTable.title"),
+                                example("RXPagedPane.orderTable.hint"),
                                 orderTable()),
-                        SampleCard.canvas("Contacts",
-                                "The top row centers the bar between the source picker and Stop loading. "
-                                        + "Switching sources returns to the first page. Stopping a request "
-                                        + "shows a custom error view with a retry button.",
+                        SampleCard.canvas(example("RXPagedPane.contacts.title"),
+                                example("RXPagedPane.contacts.hint"),
                                 contacts()),
-                        SampleCard.canvas("Time zone search",
-                                "A ListView. Every letter typed calls reloadFirstPage, and the request it "
-                                        + "replaces is cancelled. A search that finds nothing shows an empty view "
-                                        + "of the application's own; the compact editable bar sits on the left.",
+                        SampleCard.canvas(example("RXPagedPane.timeZoneSearch.title"),
+                                example("RXPagedPane.timeZoneSearch.hint"),
                                 timeZones())),
                 NavKit.STYLESHEET);
     }

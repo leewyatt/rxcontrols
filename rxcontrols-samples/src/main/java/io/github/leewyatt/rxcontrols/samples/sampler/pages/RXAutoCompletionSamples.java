@@ -23,6 +23,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXAutoCompletion page: suggestions bound onto Material fields and a plain
  * TextField, City objects with their time zones, results that arrive later, and a
@@ -87,24 +89,24 @@ public final class RXAutoCompletionSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "Adds a suggestion dropdown to any TextField you already have, without changing the field's type.",
-                List.of("Fields that must stay what they are, such as a Material field or a third-party field.",
-                        "Suggestions that are objects rather than strings, or that come from a slow source."),
+                example("RXAutoCompletion.description"),
+                List.of(example("RXAutoCompletion.usage1"),
+                        example("RXAutoCompletion.usage2")),
                 List.of(
-                        SampleCard.wide("Material form",
-                                "bind leaves each field what it is: these RXMaterialTextFields keep their floating labels and lines.",
+                        SampleCard.wide(example("RXAutoCompletion.materialForm.title"),
+                                example("RXAutoCompletion.materialForm.hint"),
                                 materialForm()),
-                        SampleCard.medium("Any TextField",
-                                "RXAutoCompletion.bind attaches suggestions to a plain JavaFX TextField.",
+                        SampleCard.medium(example("RXAutoCompletion.anyTextField.title"),
+                                example("RXAutoCompletion.anyTextField.hint"),
                                 plainField()),
-                        SampleCard.medium("Object suggestions",
-                                "Each row is a City object with its time zone; the picked City itself reaches the handler.",
+                        SampleCard.medium(example("RXAutoCompletion.objectSuggestions.title"),
+                                example("RXAutoCompletion.objectSuggestions.hint"),
                                 objectField()),
-                        SampleCard.medium("Slow source",
-                                "Results set after a delay open the list with showSuggestions, as a server search would.",
+                        SampleCard.medium(example("RXAutoCompletion.slowSource.title"),
+                                example("RXAutoCompletion.slowSource.hint"),
                                 slowField()),
-                        SampleCard.medium("Attach and detach",
-                                "unbind removes the suggestions from the field and bind adds them back; the field never changes.",
+                        SampleCard.medium(example("RXAutoCompletion.attachAndDetach.title"),
+                                example("RXAutoCompletion.attachAndDetach.hint"),
                                 attachField())),
                 SampleContent.class.getResource("rx-auto-complete-samples.css").toExternalForm());
     }

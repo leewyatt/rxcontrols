@@ -13,6 +13,8 @@ import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXQuarterRange page: quarter range pickers for a roadmap phase and a read-only,
  * clearable budget period, and RXQuarterRangeView driving a chart over two years and
@@ -33,22 +35,21 @@ public final class RXQuarterRangeSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A two-part field for a first and a last quarter, picked from rows of quarters, "
-                        + "and the rows as a view.",
-                List.of("Roadmaps, budgets and reports that span several quarters.",
-                        "For one quarter use RXQuarterPicker; for month precision use RXMonthRangePicker."),
+                example("RXQuarterRange.description"),
+                List.of(example("RXQuarterRange.usage1"),
+                        example("RXQuarterRange.usage2")),
                 List.of(
-                        SampleCard.medium("Roadmap phase",
-                                "minQuarter set to the current quarter; the number of quarters follows the value.",
+                        SampleCard.medium(example("RXQuarterRange.roadmapPhase.title"),
+                                example("RXQuarterRange.roadmapPhase.hint"),
                                 roadmap()).forType(RXQuarterRangePicker.class),
-                        SampleCard.medium("Read-only and clearable",
-                                "With editable off the fields only open the popup; clearable empties the range on hover.",
+                        SampleCard.medium(example("RXQuarterRange.readOnlyAndClearable.title"),
+                                example("RXQuarterRange.readOnlyAndClearable.hint"),
                                 budget()).forType(RXQuarterRangePicker.class),
-                        SampleCard.wide("Revenue by quarter",
-                                "Two years of quarters; the chart highlights the quarters in the range.",
+                        SampleCard.wide(example("RXQuarterRange.revenueByQuarter.title"),
+                                example("RXQuarterRange.revenueByQuarter.hint"),
                                 revenue()).forType(RXQuarterRangeView.class),
-                        SampleCard.wide("Plan ahead",
-                                "minQuarter set to the current quarter, so the quarters before it are disabled.",
+                        SampleCard.wide(example("RXQuarterRange.planAhead.title"),
+                                example("RXQuarterRange.planAhead.hint"),
                                 planAhead()).forType(RXQuarterRangeView.class)),
                 DateTimeKit.STYLESHEET);
     }

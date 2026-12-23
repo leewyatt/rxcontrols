@@ -16,6 +16,7 @@ import javafx.scene.layout.VBox;
 import java.util.ArrayList;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -37,24 +38,24 @@ public final class RXCheckBoxSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A check box with a Material box, an animated check mark and an indeterminate state.",
-                List.of("Options that can be turned on one by one and take effect when a form is saved.",
-                        "For a setting that applies at once use RXSwitchButton; for one choice of several use RXRadioButton."),
+                example("RXCheckBox.description"),
+                List.of(example("RXCheckBox.usage1"),
+                        example("RXCheckBox.usage2")),
                 List.of(
-                        SampleCard.large("Select all",
-                                "The parent box turns indeterminate while only some files are checked.",
+                        SampleCard.large(example("RXCheckBox.selectAll.title"),
+                                example("RXCheckBox.selectAll.hint"),
                                 selectAll()),
-                        SampleCard.large("Sign-up form",
-                                "The button stays disabled until the terms box is checked.",
+                        SampleCard.large(example("RXCheckBox.signUpForm.title"),
+                                example("RXCheckBox.signUpForm.hint"),
                                 signUp()),
-                        SampleCard.large("To-do list",
-                                "-rx-primary on each box gives every project its own color; done tasks are struck through.",
+                        SampleCard.large(example("RXCheckBox.toDoList.title"),
+                                example("RXCheckBox.toDoList.hint"),
                                 todo()),
-                        SampleCard.large("Box on the right",
-                                "boxPosition RIGHT puts the box after the label, so a list of options lines up on the edge.",
+                        SampleCard.large(example("RXCheckBox.boxOnTheRight.title"),
+                                example("RXCheckBox.boxOnTheRight.hint"),
                                 rightSide()),
-                        SampleCard.wide("Role permissions",
-                                "Each row is a role and each column what it may do; boxes without labels fill the grid, and owners can do everything, so their row is locked.",
+                        SampleCard.wide(example("RXCheckBox.rolePermissions.title"),
+                                example("RXCheckBox.rolePermissions.hint"),
                                 permissions())),
                 SelectionIcons.STYLESHEET);
     }

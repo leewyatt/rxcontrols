@@ -14,6 +14,8 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXDateTimeRange page: a maintenance window on half hours, a car rental within
  * opening hours, a clearable log search down to the second and an event on a 12-hour clock.
@@ -32,24 +34,21 @@ public final class RXDateTimeRangeSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A two-part field for a start and an end moment, each picked in a popup with a calendar "
-                        + "and time columns.",
-                List.of("Windows that start and end at a time of day: maintenance, rentals, events, log queries.",
-                        "When only the days matter use RXDateRangePicker; for times on any day use RXTimeRangePicker."),
+                example("RXDateTimeRange.description"),
+                List.of(example("RXDateTimeRange.usage1"),
+                        example("RXDateTimeRange.usage2")),
                 List.of(
-                        SampleCard.large("Maintenance window",
-                                "minuteStep 30 keeps both ends on the half hour; the length comes from the value.",
+                        SampleCard.large(example("RXDateTimeRange.maintenanceWindow.title"),
+                                example("RXDateTimeRange.maintenanceWindow.hint"),
                                 maintenance()),
-                        SampleCard.large("Car rental",
-                                "Pick-up and drop-off prompts, minDateTime set to now, "
-                                        + "and a timeFilter for the desk's opening hours.",
+                        SampleCard.large(example("RXDateTimeRange.carRental.title"),
+                                example("RXDateTimeRange.carRental.hint"),
                                 carRental()),
-                        SampleCard.large("Log search",
-                                "showSeconds adds a seconds column; maxDateTime stops the range at the present; "
-                                        + "clearable to search all time.",
+                        SampleCard.large(example("RXDateTimeRange.logSearch.title"),
+                                example("RXDateTimeRange.logSearch.hint"),
                                 logSearch()),
-                        SampleCard.large("12-hour clock",
-                                "twelveHourClock adds an AM / PM column; locale US formats both fields.",
+                        SampleCard.large(example("RXDateTimeRange.12HourClock.title"),
+                                example("RXDateTimeRange.12HourClock.hint"),
                                 event())),
                 DateTimeKit.STYLESHEET);
     }

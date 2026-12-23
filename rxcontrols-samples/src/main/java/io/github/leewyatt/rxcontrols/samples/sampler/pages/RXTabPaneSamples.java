@@ -29,6 +29,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.pill;
@@ -63,34 +64,27 @@ public final class RXTabPaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A row of tabs that each own a page, with an underline that slides to the selected tab.",
-                List.of("Switch between a few related views of the same thing: files, settings sections, reports.",
-                        "For an app's main navigation with many pages use RXSidebar; for two or three options use RXSegmentedControl."),
+                example("RXTabPane.description"),
+                List.of(example("RXTabPane.usage1"),
+                        example("RXTabPane.usage2")),
                 List.of(
-                        SampleCard.large("Editor tabs",
-                                "Variant SCROLLABLE scrolls the tabs with arrows and the wheel; tabClosingPolicy "
-                                        + "ALL_TABS puts a close button on every tab.",
+                        SampleCard.large(example("RXTabPane.editorTabs.title"),
+                                example("RXTabPane.editorTabs.hint"),
                                 editor()),
-                        SampleCard.large("Icons above text",
-                                "contentDisplay TOP stacks icon and text; variant FULL_WIDTH shares the width "
-                                        + "equally between the tabs. AnimParallax slides the old page out while "
-                                        + "the new one drifts in more slowly.",
+                        SampleCard.large(example("RXTabPane.iconsAboveText.title"),
+                                example("RXTabPane.iconsAboveText.hint"),
                                 media()),
-                        SampleCard.large("Tabs on the left",
-                                "side LEFT turns the header into a column, a good fit for settings sections; "
-                                        + "a vertical AnimSlide moves the pages up or down with the tab change.",
+                        SampleCard.large(example("RXTabPane.tabsOnTheLeft.title"),
+                                example("RXTabPane.tabsOnTheLeft.hint"),
                                 settings()),
-                        SampleCard.large("Bottom tab bar",
-                                "side BOTTOM with icon tabs makes a phone tab bar; contentAnimation AnimFade "
-                                        + "cross-fades the pages.",
+                        SampleCard.large(example("RXTabPane.bottomTabBar.title"),
+                                example("RXTabPane.bottomTabBar.hint"),
                                 phone()),
-                        SampleCard.large("Pill tabs",
-                                "The same control restyled from CSS: rounded tabs and a filled selected tab, "
-                                        + "centered with tabAlignment CENTER.",
+                        SampleCard.large(example("RXTabPane.pillTabs.title"),
+                                example("RXTabPane.pillTabs.hint"),
                                 pills()),
-                        SampleCard.large("Sliding report",
-                                "contentAnimation AnimSlide moves the pages left or right, following the "
-                                        + "direction of the tab change.",
+                        SampleCard.large(example("RXTabPane.slidingReport.title"),
+                                example("RXTabPane.slidingReport.hint"),
                                 report())),
                 NavKit.STYLESHEET);
     }

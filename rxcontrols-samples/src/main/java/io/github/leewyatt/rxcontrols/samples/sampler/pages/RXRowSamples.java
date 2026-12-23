@@ -19,6 +19,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.COMPACT_PROFILE;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.breakpointBadge;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.columnGuide;
@@ -50,27 +51,27 @@ public final class RXRowSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A 24-column responsive grid: RXRow wraps its RXCol cells into lines, and each cell picks its span, offset, order and visibility per breakpoint of the row's own width.",
-                List.of("Dashboards, forms and page sections that must rearrange between narrow and wide windows.",
-                        "For a single row or column use RXBox; for same-size tiles use RXTilePane."),
+                example("RXRow.description"),
+                List.of(example("RXRow.usage1"),
+                        example("RXRow.usage2")),
                 List.of(
-                        SampleCard.canvas("Responsive dashboard",
-                                "Drag the frame edge: the stat cards go from one to two to four per line, the alerts move first on narrow widths (order) and the shortcuts bar shows only from MD (hidden).",
+                        SampleCard.canvas(example("RXRow.responsiveDashboard.title"),
+                                example("RXRow.responsiveDashboard.hint"),
                                 dashboard()),
-                        SampleCard.canvas("Sign-up form",
-                                "Fields pair up from SM and the address shares a line from MD; the button takes a full line on narrow widths and an offset of 16 columns on wide ones.",
+                        SampleCard.canvas(example("RXRow.signUpForm.title"),
+                                example("RXRow.signUpForm.hint"),
                                 signUp()),
-                        SampleCard.large("Centered with an offset",
-                                "span 12 with offset 6 centers a panel on the 24 columns shown behind it.",
+                        SampleCard.large(example("RXRow.centeredWithAnOffset.title"),
+                                example("RXRow.centeredWithAnOffset.hint"),
                                 centered()),
-                        SampleCard.large("Gaps",
-                                "hgap sets the space between columns and vgap the space between wrapped lines; both follow the picker here.",
+                        SampleCard.large(example("RXRow.gaps.title"),
+                                example("RXRow.gaps.hint"),
                                 gaps()),
-                        SampleCard.large("Justify",
-                                "justify spreads the columns a line leaves unused: at the start, centered, at the end or between the cells.",
+                        SampleCard.large(example("RXRow.justify.title"),
+                                example("RXRow.justify.hint"),
                                 justify()),
-                        SampleCard.large("Align",
-                                "align places cells of different heights at the top, the middle or the bottom of their line.",
+                        SampleCard.large(example("RXRow.align.title"),
+                                example("RXRow.align.hint"),
                                 align())),
                 LayoutKit.STYLESHEET);
     }

@@ -12,6 +12,8 @@ import java.time.temporal.WeekFields;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXDate page: date pickers for a birthday, a delivery day, two text formats and a
  * read-only due date, and RXCalendarView inline on the page and with week numbers.
@@ -30,28 +32,27 @@ public final class RXDateSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A date field with a popup calendar, and the same calendar as a view on the page.",
-                List.of("One day: a birthday, a due date, a delivery day. Keep the month on the page with RXCalendarView.",
-                        "For a span of days use RXDateRangePicker; for a day and a time use RXDateTimePicker."),
+                example("RXDate.description"),
+                List.of(example("RXDate.usage1"),
+                        example("RXDate.usage2")),
                 List.of(
-                        SampleCard.medium("Date of birth",
-                                "maxDate keeps future days out; typed text is read in the locale's date format.",
+                        SampleCard.medium(example("RXDate.dateOfBirth.title"),
+                                example("RXDate.dateOfBirth.hint"),
                                 birthday()).forType(RXDatePicker.class),
-                        SampleCard.medium("Delivery day",
-                                "minDate, maxDate and a dateFilter that rules out weekends; disabled days are greyed out.",
+                        SampleCard.medium(example("RXDate.deliveryDay.title"),
+                                example("RXDate.deliveryDay.hint"),
                                 delivery()).forType(RXDatePicker.class),
-                        SampleCard.medium("Locale and converter",
-                                "locale sets the default format and the popup's names; a converter replaces the text.",
+                        SampleCard.medium(example("RXDate.localeAndConverter.title"),
+                                example("RXDate.localeAndConverter.hint"),
                                 formats()).forType(RXDatePicker.class),
-                        SampleCard.medium("Read-only and clearable",
-                                "With editable off the field only opens the popup; clearable shows a clear button on hover.",
+                        SampleCard.medium(example("RXDate.readOnlyAndClearable.title"),
+                                example("RXDate.readOnlyAndClearable.hint"),
                                 dueDate()).forType(RXDatePicker.class),
-                        SampleCard.large("Inline calendar",
-                                "An RXCalendarView keeps the month on the page; the label below follows the selected day.",
+                        SampleCard.large(example("RXDate.inlineCalendar.title"),
+                                example("RXDate.inlineCalendar.hint"),
                                 inlineCalendar()).forType(RXCalendarView.class),
-                        SampleCard.large("Week numbers",
-                                "showWeekNumbers adds a week column, ISO weekFields start on Monday, "
-                                        + "and showAdjacentDays off hides the other months' days.",
+                        SampleCard.large(example("RXDate.weekNumbers.title"),
+                                example("RXDate.weekNumbers.hint"),
                                 weekNumbers()).forType(RXCalendarView.class)),
                 DateTimeKit.STYLESHEET);
     }

@@ -13,6 +13,8 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXTimeRange page: a shop's opening hours, a night shift past midnight, a lunch
  * break within limits and clearable quiet hours on a 12-hour clock.
@@ -31,21 +33,21 @@ public final class RXTimeRangeSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A two-part field for a start and an end time of day, picked in a popup with two sets of columns.",
-                List.of("Opening hours, shifts, breaks and quiet hours that repeat on any day.",
-                        "When the range has dates too use RXDateTimeRangePicker."),
+                example("RXTimeRange.description"),
+                List.of(example("RXTimeRange.usage1"),
+                        example("RXTimeRange.usage2")),
                 List.of(
-                        SampleCard.medium("Opening hours",
-                                "One clearable picker per day group with minuteStep 30; an empty field reads as closed.",
+                        SampleCard.medium(example("RXTimeRange.openingHours.title"),
+                                example("RXTimeRange.openingHours.hint"),
                                 openingHours()),
-                        SampleCard.medium("Night shift",
-                                "With ordered off the start may come after the end: a range that runs past midnight.",
+                        SampleCard.medium(example("RXTimeRange.nightShift.title"),
+                                example("RXTimeRange.nightShift.hint"),
                                 nightShift()),
-                        SampleCard.medium("Lunch break",
-                                "minTime and maxTime keep both ends between 11:00 and 15:00, in 15-minute steps.",
+                        SampleCard.medium(example("RXTimeRange.lunchBreak.title"),
+                                example("RXTimeRange.lunchBreak.hint"),
                                 lunchBreak()),
-                        SampleCard.medium("Quiet hours",
-                                "twelveHourClock with locale US, and clearable to switch the quiet hours off.",
+                        SampleCard.medium(example("RXTimeRange.quietHours.title"),
+                                example("RXTimeRange.quietHours.hint"),
                                 quietHours())),
                 DateTimeKit.STYLESHEET);
     }

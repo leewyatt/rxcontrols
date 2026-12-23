@@ -18,6 +18,7 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -45,27 +46,27 @@ public final class RXStatePaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A region that shows its content, an empty view or an error view, with a loading overlay on top.",
-                List.of("Any region filled by a request: a list, a table, a dashboard tile that can be loading, empty or broken.",
-                        "For a placeholder alone use RXPlaceholder; for a loading shape of the content itself use RXSkeleton."),
+                example("RXStatePane.description"),
+                List.of(example("RXStatePane.usage1"),
+                        example("RXStatePane.usage2")),
                 List.of(
-                        SampleCard.large("Fast and slow requests",
-                                "loadingDelay 300 ms keeps the overlay away for the fast request; loadingMinDuration keeps it up long enough to read.",
+                        SampleCard.large(example("RXStatePane.fastAndSlowRequests.title"),
+                                example("RXStatePane.fastAndSlowRequests.hint"),
                                 requests()),
-                        SampleCard.large("Error and retry",
-                                "The default error view shows a Retry button as soon as onRetry is set.",
+                        SampleCard.large(example("RXStatePane.errorAndRetry.title"),
+                                example("RXStatePane.errorAndRetry.hint"),
                                 retry()),
-                        SampleCard.large("Empty result",
-                                "showEmpty swaps the content for the default \"No data\" view.",
+                        SampleCard.large(example("RXStatePane.emptyResult.title"),
+                                example("RXStatePane.emptyResult.hint"),
                                 empty()),
-                        SampleCard.large("Import with progress",
-                                "A progress between 0 and 1 makes the overlay ring determinate; the loading text counts contacts.",
+                        SampleCard.large(example("RXStatePane.importWithProgress.title"),
+                                example("RXStatePane.importWithProgress.hint"),
                                 importing()),
-                        SampleCard.large("Saving in the background",
-                                "With dimmed and blocking off, the overlay shows but the editor stays usable.",
+                        SampleCard.large(example("RXStatePane.savingInTheBackground.title"),
+                                example("RXStatePane.savingInTheBackground.hint"),
                                 saving()),
-                        SampleCard.large("Custom empty view",
-                                "emptyContent takes your own RXPlaceholder, here with an action that creates the first project.",
+                        SampleCard.large(example("RXStatePane.customEmptyView.title"),
+                                example("RXStatePane.customEmptyView.hint"),
                                 customEmpty())),
                 FeedbackKit.STYLESHEET);
     }

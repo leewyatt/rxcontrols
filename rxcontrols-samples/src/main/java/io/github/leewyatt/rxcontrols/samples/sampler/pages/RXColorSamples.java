@@ -12,6 +12,8 @@ import javafx.scene.paint.Color;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXColor page: a brand color field with presets and a copy button, an
  * optional highlight color that can be cleared,
@@ -30,23 +32,21 @@ public final class RXColorSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A color swatch that opens a color panel, and the panel as a view: area, hue and opacity "
-                        + "sliders, hex / RGB / HSB inputs and preset groups.",
-                List.of("Theme and brand settings, chart and label colors, drawing tools.",
-                        "Edits write the value live; save in onAction, which fires once per completed edit."),
+                example("RXColor.description"),
+                List.of(example("RXColor.usage1"),
+                        example("RXColor.usage2")),
                 List.of(
-                        SampleCard.medium("Brand color",
-                                "Brand presets, the hex text and a copy button on the trigger.",
+                        SampleCard.medium(example("RXColor.brandColor.title"),
+                                example("RXColor.brandColor.hint"),
                                 brand()).forType(RXColorPicker.class),
-                        SampleCard.medium("Optional highlight",
-                                "clearable adds a clear button; no color shows a slashed swatch and the prompt text.",
+                        SampleCard.medium(example("RXColor.optionalHighlight.title"),
+                                example("RXColor.optionalHighlight.hint"),
                                 highlight()).forType(RXColorPicker.class),
-                        SampleCard.medium("Opaque text color",
-                                "alphaEnabled false hides the opacity slider; the format starts in RGB "
-                                        + "and clearable adds a clear button to the header.",
+                        SampleCard.medium(example("RXColor.opaqueTextColor.title"),
+                                example("RXColor.opaqueTextColor.hint"),
                                 textColor()).forType(RXColorView.class),
-                        SampleCard.medium("Inline editor",
-                                "RXColorView placed in the page, without a popup.",
+                        SampleCard.medium(example("RXColor.inlineEditor.title"),
+                                example("RXColor.inlineEditor.hint"),
                                 inline()).forType(RXColorView.class)),
                 null);
     }

@@ -38,6 +38,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.text;
 
@@ -78,36 +79,21 @@ public final class RXValidatorSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "Checks for a form: rules on one input or several, warnings that do not hold the form up,"
-                        + " answers from a server, and feedback on the fields once the user stops typing or leaves them.",
-                List.of("Forms that check what the user typed before it is submitted: sign-up, settings,"
-                                + " dialogs, wizards.",
-                        "RXValidator holds the checks and tells whether the form passes; RXValidationFeedback"
-                                + " marks the fields and writes the messages. Put the form in an RXOverlayPane for"
-                                + " the hint card, the icons and the frames on JavaFX controls."),
+                example("RXValidator.description"),
+                List.of(example("RXValidator.usage1"),
+                        example("RXValidator.usage2")),
                 List.of(
-                        SampleCard.large("Hint card",
-                                "The default feedback: a card follows the focus and says what the focused field"
-                                        + " needs, and every other field with a problem carries an icon. Messages"
-                                        + " appear once you pause or leave a field; Create checks every field and"
-                                        + " moves to the first problem.",
+                        SampleCard.large(example("RXValidator.hintCard.title"),
+                                example("RXValidator.hintCard.hint"),
                                 workspace(life)),
-                        SampleCard.large("Labels under the fields",
-                                "A form that already has a line under each field, with help in it:"
-                                        + " show(check, field, line) writes the messages there and the theme colors"
-                                        + " them. The help comes back once the field is right and after Clear resets"
-                                        + " the form; no card, no icons.",
+                        SampleCard.large(example("RXValidator.labelsUnderTheFields.title"),
+                                example("RXValidator.labelsUnderTheFields.hint"),
                                 transfer(life)),
-                        SampleCard.wide("Focus and hover",
-                                "Click one field and hover over the other. With Both selected, the card previews"
-                                        + " the other message after 300 ms. Move away or type to return to the focused"
-                                        + " field. Switch to Focus or Hover to try each trigger on its own.",
+                        SampleCard.wide(example("RXValidator.focusAndHover.title"),
+                                example("RXValidator.focusAndHover.hint"),
                                 hintTriggers(life)),
-                        SampleCard.wide("Server checks",
-                                "An asynchronous rule asks the server once the typing pauses and cancels a lookup"
-                                        + " that newer input replaces, so a late answer never lands on a newer"
-                                        + " handle. The icon turns while the server thinks and becomes a check mark"
-                                        + " once the handle is free; Claim waits for the answer with validate(onDone).",
+                        SampleCard.wide(example("RXValidator.serverChecks.title"),
+                                example("RXValidator.serverChecks.hint"),
                                 handle(life))),
                 ReactiveKit.STYLESHEET);
     }

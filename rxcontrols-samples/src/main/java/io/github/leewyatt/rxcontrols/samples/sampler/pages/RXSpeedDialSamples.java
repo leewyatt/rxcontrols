@@ -12,6 +12,8 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXSpeedDial page: the card stage is the canvas, with a dial in every corner, each
  * opening away from its corner with a different label mode or trigger and captioned with how it
@@ -29,13 +31,12 @@ public final class RXSpeedDialSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A floating action button that opens a short list of related actions.",
-                List.of("A screen's few main create actions, kept out of the way until needed.",
-                        "Three to six actions; more than that belongs in a menu."),
+                example("RXSpeedDial.description"),
+                List.of(example("RXSpeedDial.usage1"),
+                        example("RXSpeedDial.usage2")),
                 List.of(
-                        SampleCard.canvas("One dial per corner",
-                                "Each dial opens away from its corner. Bottom right: labels always shown. "
-                                        + "Top right: labels on hover. Top left: no labels. Bottom left: opens on hover.",
+                        SampleCard.canvas(example("RXSpeedDial.oneDialPerCorner.title"),
+                                example("RXSpeedDial.oneDialPerCorner.hint"),
                                 canvas())),
                 ButtonIcons.STYLESHEET);
     }

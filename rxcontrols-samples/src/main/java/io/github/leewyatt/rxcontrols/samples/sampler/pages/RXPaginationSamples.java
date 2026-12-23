@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
 
 /**
@@ -36,38 +37,33 @@ public final class RXPaginationSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "Pick a numbered button, step through pages with the arrows or type a page number.",
-                List.of("Use RXPagination on its own when your application manages the content. "
-                                + "Several bars can share one RXPaginationModel.",
-                        "Use RXPagedPane to connect the bar to a view and handle remote loading, empty results "
-                                + "and errors."),
+                example("RXPagination.description"),
+                List.of(example("RXPagination.usage1"),
+                        example("RXPagination.usage2")),
                 List.of(
-                        SampleCard.large("Numbered pages",
-                                "The default bar shows page buttons and arrows. The total, page size selector "
-                                        + "and jump field are optional.",
+                        SampleCard.large(example("RXPagination.numberedPages.title"),
+                                example("RXPagination.numberedPages.hint"),
                                 pagination(TOTAL_ITEMS, 1)),
-                        SampleCard.large("Pages at both ends",
-                                "Set boundaryCount to 2 to keep the first two and last two pages visible "
-                                        + "as you move through the middle.",
+                        SampleCard.large(example("RXPagination.pagesAtBothEnds.title"),
+                                example("RXPagination.pagesAtBothEnds.hint"),
                                 boundaryPages()),
-                        SampleCard.medium("Compact",
-                                "Use the arrows to turn pages. The page number is read-only.",
+                        SampleCard.medium(example("RXPagination.compact.title"),
+                                example("RXPagination.compact.hint"),
                                 compact(DisplayMode.COMPACT)),
-                        SampleCard.medium("Editable compact",
-                                "Type a page number. Enter confirms it and Escape discards the edit.",
+                        SampleCard.medium(example("RXPagination.editableCompact.title"),
+                                example("RXPagination.editableCompact.hint"),
                                 compact(DisplayMode.COMPACT_EDITABLE)),
-                        SampleCard.large("Page size selector",
-                                "Switch to 20 items per page. Item 41 moves from page 5 to page 3.",
+                        SampleCard.large(example("RXPagination.pageSizeSelector.title"),
+                                example("RXPagination.pageSizeSelector.hint"),
                                 pageSizeSelector()),
-                        SampleCard.large("Page jumper",
-                                "Enter a page number. Try 99 to jump to the last page.",
+                        SampleCard.large(example("RXPagination.pageJumper.title"),
+                                example("RXPagination.pageJumper.hint"),
                                 pageJumper()),
-                        SampleCard.wide("Localized labels",
-                                "Switch languages to compare number formats, page size labels and jump field placement.",
+                        SampleCard.wide(example("RXPagination.localizedLabels.title"),
+                                example("RXPagination.localizedLabels.hint"),
                                 localized()),
-                        SampleCard.wide("Two bars, one model",
-                                "Change the page size above or edit the page below. Both bars follow the same model. "
-                                        + "The lower bar uses totalTextFactory to show the current item range.",
+                        SampleCard.wide(example("RXPagination.twoBarsOneModel.title"),
+                                example("RXPagination.twoBarsOneModel.hint"),
                                 sharedModel())),
                 NavKit.STYLESHEET);
     }

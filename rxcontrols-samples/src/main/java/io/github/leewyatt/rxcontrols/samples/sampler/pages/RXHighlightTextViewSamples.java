@@ -17,6 +17,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.text;
@@ -63,27 +64,27 @@ public final class RXHighlightTextViewSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "Selectable text that highlights every match of one or more keywords.",
-                List.of("Showing where a search term appears: search results, help articles, logs, filters.",
-                        "When nothing needs highlighting, RXTextView or a Label is enough."),
+                example("RXHighlightTextView.description"),
+                List.of(example("RXHighlightTextView.usage1"),
+                        example("RXHighlightTextView.usage2")),
                 List.of(
-                        SampleCard.large("Search as you type",
-                                "Each word in the field becomes a keyword; highlightRanges counts the matches.",
+                        SampleCard.large(example("RXHighlightTextView.searchAsYouType.title"),
+                                example("RXHighlightTextView.searchAsYouType.hint"),
                                 search()),
-                        SampleCard.large("Select and copy",
-                                "Selection is off by default; setSelectable(true) lets people select a line and copy it, and setFocusTraversable(true) makes the view a Tab stop.",
+                        SampleCard.large(example("RXHighlightTextView.selectAndCopy.title"),
+                                example("RXHighlightTextView.selectAndCopy.hint"),
                                 selectAndCopy()),
-                        SampleCard.large("Regular expressions",
-                                "MatchRules REGEX finds patterns such as dates and prices.",
+                        SampleCard.large(example("RXHighlightTextView.regularExpressions.title"),
+                                example("RXHighlightTextView.regularExpressions.hint"),
                                 regex()),
-                        SampleCard.large("Match case",
-                                "The default ignores case; LITERAL_CASE_SENSITIVE matches “Java” only as written.",
+                        SampleCard.large(example("RXHighlightTextView.matchCase.title"),
+                                example("RXHighlightTextView.matchCase.hint"),
                                 matchCase()),
-                        SampleCard.large("Filter questions",
-                                "The read-only matched property hides every question that does not contain the search.",
+                        SampleCard.large(example("RXHighlightTextView.filterQuestions.title"),
+                                example("RXHighlightTextView.filterQuestions.hint"),
                                 questions()),
-                        SampleCard.large("Highlight colors",
-                                "highlightFill, or -rx-highlight-fill in CSS, changes the marker color; a translucent color reads well on light and dark themes.",
+                        SampleCard.large(example("RXHighlightTextView.highlightColors.title"),
+                                example("RXHighlightTextView.highlightColors.hint"),
                                 colors())),
                 DataViewKit.STYLESHEET);
     }

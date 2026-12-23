@@ -10,6 +10,8 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXRibbonBadge page: a pricing table, color classes on both sides, a long ribbon
  * text and a flat ribbon.
@@ -30,27 +32,27 @@ public final class RXRibbonBadgeSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A text ribbon laid over the top edge of its content, with a folded corner.",
-                List.of("Single out one card in a group: the recommended plan, a new arrival, an item on sale.",
-                        "For a count or a status dot on an icon or avatar, use RXBadge."),
+                example("RXRibbonBadge.description"),
+                List.of(example("RXRibbonBadge.usage1"),
+                        example("RXRibbonBadge.usage2")),
                 List.of(
-                        SampleCard.wide("Pricing table",
-                                "Ribbons label every plan without changing the card layout; the gray info class keeps the free tier quiet.",
+                        SampleCard.wide(example("RXRibbonBadge.pricingTable.title"),
+                                example("RXRibbonBadge.pricingTable.hint"),
                                 plan("Basic", "$0", "For personal notes.", "Free", "info", false),
                                 plan("Pro", "$12", "Unlimited projects.", "Most popular", "primary", true),
                                 plan("Team", "$29", "Shared workspaces.", "-30%", "danger", true)),
-                        SampleCard.large("Start side",
-                                "The four color classes with the position set to START; the fold moves with it.",
+                        SampleCard.large(example("RXRibbonBadge.startSide.title"),
+                                example("RXRibbonBadge.startSide.hint"),
                                 colorRibbons(Position.START)),
-                        SampleCard.large("End side",
-                                "The same four classes on the END side, which is the default.",
+                        SampleCard.large(example("RXRibbonBadge.endSide.title"),
+                                example("RXRibbonBadge.endSide.hint"),
                                 colorRibbons(Position.END)),
-                        SampleCard.large("Long text",
-                                "A ribbon never runs past the far side of its content; longer text ends in an ellipsis.",
+                        SampleCard.large(example("RXRibbonBadge.longText.title"),
+                                example("RXRibbonBadge.longText.hint"),
                                 ribbon(note("Spring sale", "Ends on Sunday."),
                                         "Free shipping on every order over $50 until Sunday night", "success", Position.END)),
-                        SampleCard.large("Flat ribbon",
-                                "Overhang 0 keeps the ribbon inside the card with no fold; the offset moves it down.",
+                        SampleCard.large(example("RXRibbonBadge.flatRibbon.title"),
+                                example("RXRibbonBadge.flatRibbon.hint"),
                                 flatRibbon())),
                 SampleContent.class.getResource("rx-ribbon-badge-samples.css").toExternalForm());
     }

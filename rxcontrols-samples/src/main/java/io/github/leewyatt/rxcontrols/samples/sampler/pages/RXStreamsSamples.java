@@ -57,6 +57,7 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.text;
@@ -109,41 +110,31 @@ public final class RXStreamsSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "Use streams on the JavaFX Application Thread to share events between components, combine values,"
-                        + " debounce input and discard stale results from background work.",
-                List.of("Use RXStreams.subject() when several views need to react to the same event independently.",
-                        "For search, validation or autosave, use a stream to control when work starts."
-                                + " A binding is enough when one value simply follows another."),
+                example("RXStreams.description"),
+                List.of(example("RXStreams.usage1"),
+                        example("RXStreams.usage2")),
                 List.of(
                         communication(life),
-                        SampleCard.canvas("Debounce and throttle",
-                                "Move the pointer over the pad. debounce waits for 400 ms of quiet, throttle lets the"
-                                        + " first move of each 400 ms through, and throttleLatest also delivers the"
-                                        + " last one.",
+                        SampleCard.canvas(example("RXStreams.debounceAndThrottle.title"),
+                                example("RXStreams.debounceAndThrottle.hint"),
                                 timing(life)),
-                        SampleCard.canvas("Overlapping requests",
-                                "Click Send request a few times in a row: each lane runs the same requests through a"
-                                        + " different operator.",
+                        SampleCard.canvas(example("RXStreams.overlappingRequests.title"),
+                                example("RXStreams.overlappingRequests.hint"),
                                 requests(life)),
-                        SampleCard.large("Search as you type",
-                                "debounce waits for a pause in typing, and switchMapAsync cancels the lookup a newer"
-                                        + " query replaces, so a slow answer never lands over a newer one.",
+                        SampleCard.large(example("RXStreams.searchAsYouType.title"),
+                                example("RXStreams.searchAsYouType.hint"),
                                 search(life)),
-                        SampleCard.large("Sign-up form",
-                                "combineLatest joins a server check of the username with local checks of the other"
-                                        + " fields; the button turns on once all of them pass.",
+                        SampleCard.large(example("RXStreams.signUpForm.title"),
+                                example("RXStreams.signUpForm.hint"),
                                 signUp(life)),
-                        SampleCard.small("Autosave",
-                                "snapshots copies the list on every change; after a pause, exhaustMapLatestAsync"
-                                        + " saves one copy at a time and always saves the last.",
+                        SampleCard.small(example("RXStreams.autosave.title"),
+                                example("RXStreams.autosave.hint"),
                                 autosave(life)),
-                        SampleCard.small("Polling",
-                                "switchMap swaps the interval when the rate changes and stops it while this page is"
-                                        + " hidden; exhaustMapAsync skips a tick while a request is out.",
+                        SampleCard.small(example("RXStreams.polling.title"),
+                                example("RXStreams.polling.hint"),
                                 polling(life)),
-                        SampleCard.small("Progress from a worker thread",
-                                "A background thread posts 200,000 updates. RXSubject.post hands only the latest"
-                                        + " one to the FX thread, which redraws for a small share of them.",
+                        SampleCard.small(example("RXStreams.progressFromAWorkerThread.title"),
+                                example("RXStreams.progressFromAWorkerThread.hint"),
                                 progress(life))),
                 ReactiveKit.STYLESHEET);
     }
@@ -226,9 +217,8 @@ public final class RXStreamsSamples {
         VBox communication = new VBox(publisher, stem, fork, subscribers);
         communication.getStyleClass().add("communication");
         communication.setAlignment(Pos.TOP_CENTER);
-        return SampleCard.wide("Component communication",
-                "Both views subscribe to one RXSubject. Open a file twice, pause History for one click,"
-                        + " then resume and open it again to see the gap.",
+        return SampleCard.wide(example("RXStreams.componentCommunication.title"),
+                example("RXStreams.componentCommunication.hint"),
                 communication);
     }
 

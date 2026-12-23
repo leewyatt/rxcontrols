@@ -13,6 +13,7 @@ import javafx.scene.layout.VBox;
 import java.util.ArrayList;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.fixedWidth;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.roundClip;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.text;
@@ -37,26 +38,26 @@ public final class RXImageViewSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A resizable picture area that covers, contains or stretches its image, with rounded corners and insets.",
-                List.of("Thumbnails, cover photos, product shots and any picture whose box is set by the layout, not by the image.",
-                        "For content laid over a picture use RXImagePane; for a person use RXAvatar."),
+                example("RXImageView.description"),
+                List.of(example("RXImageView.usage1"),
+                        example("RXImageView.usage2")),
                 List.of(
-                        SampleCard.wide("Fit modes",
-                                "The same wide photo in three equal boxes: COVER crops, CONTAIN letterboxes and STRETCH distorts.",
+                        SampleCard.wide(example("RXImageView.fitModes.title"),
+                                example("RXImageView.fitModes.hint"),
                                 fit(RXImageFit.COVER, "COVER (default)"),
                                 fit(RXImageFit.CONTAIN, "CONTAIN"),
                                 fit(RXImageFit.STRETCH, "STRETCH")),
-                        SampleCard.medium("Rounded corners",
-                                "imageRadius rounds the picture itself; half the size or more turns a square view into a circle.",
+                        SampleCard.medium(example("RXImageView.roundedCorners.title"),
+                                example("RXImageView.roundedCorners.hint"),
                                 rounded(0.0, "0"), rounded(12.0, "12"), rounded(34.0, "34")),
-                        SampleCard.medium("Matted print",
-                                "imageInsets keep a margin of the view's own background around the picture, like a photo mount.",
+                        SampleCard.medium(example("RXImageView.mattedPrint.title"),
+                                example("RXImageView.mattedPrint.hint"),
                                 matted()),
-                        SampleCard.large("Product gallery",
-                                "Click a thumbnail to show it in the large view; both use the default COVER fit.",
+                        SampleCard.large(example("RXImageView.productGallery.title"),
+                                example("RXImageView.productGallery.hint"),
                                 gallery()),
-                        SampleCard.large("Article card",
-                                "A cover image over a headline; the card clips its corners, so the image follows the rounded top edge.",
+                        SampleCard.large(example("RXImageView.articleCard.title"),
+                                example("RXImageView.articleCard.hint"),
                                 article())),
                 MediaKit.STYLESHEET);
     }

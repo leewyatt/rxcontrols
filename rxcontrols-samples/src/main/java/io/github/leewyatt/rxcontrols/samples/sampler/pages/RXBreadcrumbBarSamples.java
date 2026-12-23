@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.spacer;
@@ -79,29 +80,24 @@ public final class RXBreadcrumbBarSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A trail of links from the root to the current location, each one a step back up the hierarchy.",
-                List.of("Show where a page or file sits in a deep hierarchy and let the user jump back up.",
-                        "For moving between pages at the same level use RXTabPane or RXSidebar."),
+                example("RXBreadcrumbBar.description"),
+                List.of(example("RXBreadcrumbBar.usage1"),
+                        example("RXBreadcrumbBar.usage2")),
                 List.of(
-                        SampleCard.large("Separator and icons",
-                                "separatorFactory puts a chevron between the items; graphicFactory gives the first "
-                                        + "one a home icon.",
+                        SampleCard.large(example("RXBreadcrumbBar.separatorAndIcons.title"),
+                                example("RXBreadcrumbBar.separatorAndIcons.hint"),
                                 settings()),
-                        SampleCard.large("Shop categories",
-                                "branchMode CHILDREN: each arrow lists the level below, so a shopper can go "
-                                        + "deeper without leaving the bar.",
+                        SampleCard.large(example("RXBreadcrumbBar.shopCategories.title"),
+                                example("RXBreadcrumbBar.shopCategories.hint"),
                                 shop()),
-                        SampleCard.large("Unsaved changes",
-                                "autoNavigate is off by default, so onNavigate decides: here it refuses to leave "
-                                        + "while there are unsaved edits.",
+                        SampleCard.large(example("RXBreadcrumbBar.unsavedChanges.title"),
+                                example("RXBreadcrumbBar.unsavedChanges.hint"),
                                 guarded()),
-                        SampleCard.large("At most three",
-                                "maxVisibleItems 3 keeps the root and the current item and folds the rest, "
-                                        + "even when there is room.",
+                        SampleCard.large(example("RXBreadcrumbBar.atMostThree.title"),
+                                example("RXBreadcrumbBar.atMostThree.hint"),
                                 capped()),
-                        SampleCard.canvas("File browser",
-                                "Both bars show one path list; a bar that runs out of room folds middle folders into an "
-                                        + "overflow menu. The arrows (childrenFactory) list the folders next to each one.",
+                        SampleCard.canvas(example("RXBreadcrumbBar.fileBrowser.title"),
+                                example("RXBreadcrumbBar.fileBrowser.hint"),
                                 files())),
                 NavKit.STYLESHEET);
     }

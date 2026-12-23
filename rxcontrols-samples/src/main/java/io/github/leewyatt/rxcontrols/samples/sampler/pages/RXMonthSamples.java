@@ -13,6 +13,8 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Set;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXMonth page: month pickers for a card's expiry date and a billing month, and
  * RXMonthView as a monthly statement and as an archive with gaps.
@@ -32,21 +34,21 @@ public final class RXMonthSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A field for picking a month and year from a popup grid of months, and the grid as a view.",
-                List.of("Card expiry dates, billing months, statements and monthly archives.",
-                        "For a run of months use RXMonthRangePicker; for single days use RXDatePicker."),
+                example("RXMonth.description"),
+                List.of(example("RXMonth.usage1"),
+                        example("RXMonth.usage2")),
                 List.of(
-                        SampleCard.medium("Card expiry",
-                                "A converter with the MM/yy pattern and minMonth set to this month.",
+                        SampleCard.medium(example("RXMonth.cardExpiry.title"),
+                                example("RXMonth.cardExpiry.hint"),
                                 cardExpiry()).forType(RXMonthPicker.class),
-                        SampleCard.medium("Billing month",
-                                "maxMonth stops at this month; the invoice period below follows the value.",
+                        SampleCard.medium(example("RXMonth.billingMonth.title"),
+                                example("RXMonth.billingMonth.hint"),
                                 billingMonth()).forType(RXMonthPicker.class),
-                        SampleCard.wide("Monthly statement",
-                                "An inline RXMonthView next to the figures of the selected month.",
+                        SampleCard.wide(example("RXMonth.monthlyStatement.title"),
+                                example("RXMonth.monthlyStatement.hint"),
                                 statement()).forType(RXMonthView.class),
-                        SampleCard.wide("Newsletter archive",
-                                "A monthFilter disables the months with no issue; maxMonth ends at this month.",
+                        SampleCard.wide(example("RXMonth.newsletterArchive.title"),
+                                example("RXMonth.newsletterArchive.hint"),
                                 archive()).forType(RXMonthView.class)),
                 DateTimeKit.STYLESHEET);
     }

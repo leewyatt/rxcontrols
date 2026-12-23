@@ -23,6 +23,7 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.menu;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.picker;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.plain;
@@ -54,15 +55,15 @@ public final class RXSmoothScrollerSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "Install smooth scrolling on a JavaFX ScrollPane to handle the wheel, move by pixels or jump to a node.",
-                List.of("Use scrollBy for relative moves and scrollTo for a position or a node inside the content.",
-                        "RXListView, RXTileView and RXMasonryView scroll smoothly on their own and need no installer."),
+                example("RXSmoothScroller.description"),
+                List.of(example("RXSmoothScroller.usage1"),
+                        example("RXSmoothScroller.usage2")),
                 List.of(
-                        SampleCard.canvas("Tune the glide",
-                                "Jump to a track, then use the wheel to take over. Speed and mode affect the wheel only.",
+                        SampleCard.canvas(example("RXSmoothScroller.tuneTheGlide.title"),
+                                example("RXSmoothScroller.tuneTheGlide.hint"),
                                 playlist()),
-                        SampleCard.canvas("Horizontal collection",
-                                "A horizontal installation maps Shift+wheel or a sideways trackpad gesture to the album shelf.",
+                        SampleCard.canvas(example("RXSmoothScroller.horizontalCollection.title"),
+                                example("RXSmoothScroller.horizontalCollection.hint"),
                                 shelf())),
                 MotionKit.STYLESHEET);
     }

@@ -23,6 +23,7 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -51,25 +52,24 @@ public final class RXSegmentedProgressBarSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A horizontal progress bar split into equal segments that fill from left to right.",
-                List.of("Progress that reads better in steps: stories, lessons, strength meters, multi-part tasks.",
-                        "When the user moves between steps, use RXSegmentedStepIndicator; for a round shape, RXCircularProgressIndicator."),
+                example("RXSegmentedProgressBar.description"),
+                List.of(example("RXSegmentedProgressBar.usage1"),
+                        example("RXSegmentedProgressBar.usage2")),
                 List.of(
-                        SampleCard.wide("Stories",
-                                "One segment per story; Play runs through the rest and Pause stops it, Previous and Next "
-                                        + "jump between stories.",
+                        SampleCard.wide(example("RXSegmentedProgressBar.stories.title"),
+                                example("RXSegmentedProgressBar.stories.hint"),
                                 stories()),
-                        SampleCard.large("Password strength",
-                                "Four segments for four rules; a color class per level replaces the default fill.",
+                        SampleCard.large(example("RXSegmentedProgressBar.passwordStrength.title"),
+                                example("RXSegmentedProgressBar.passwordStrength.hint"),
                                 strength()),
-                        SampleCard.large("Course progress",
-                                "The segment of the current lesson fills partly; at 100% the bar turns green through :completed.",
+                        SampleCard.large(example("RXSegmentedProgressBar.courseProgress.title"),
+                                example("RXSegmentedProgressBar.courseProgress.hint"),
                                 course()),
-                        SampleCard.large("Download",
-                                "Twenty short segments with a 2 px gap read like a classic segmented meter.",
+                        SampleCard.large(example("RXSegmentedProgressBar.download.title"),
+                                example("RXSegmentedProgressBar.download.hint"),
                                 download()),
-                        SampleCard.large("Indeterminate",
-                                "Without a progress value a band sweeps across; one segment makes a plain linear bar.",
+                        SampleCard.large(example("RXSegmentedProgressBar.indeterminate.title"),
+                                example("RXSegmentedProgressBar.indeterminate.hint"),
                                 indeterminate())),
                 FeedbackKit.STYLESHEET);
     }

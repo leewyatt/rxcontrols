@@ -18,6 +18,7 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -43,24 +44,24 @@ public final class RXSeekBarSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "A media seek bar with played and buffered progress, a hover preview and a draggable thumb.",
-                List.of("The timeline of a video, a song or a podcast, where users jump to a point and see what has loaded.",
-                        "For a setting with a value and ticks use RXSlider; for progress nobody drags use a progress bar."),
+                example("RXSeekBar.description"),
+                List.of(example("RXSeekBar.usage1"),
+                        example("RXSeekBar.usage2")),
                 List.of(
-                        SampleCard.wide("Video player",
-                                "Press play: the bar follows playback, the buffer runs ahead, and dragging seeks; the hover bubble shows the time.",
+                        SampleCard.wide(example("RXSeekBar.videoPlayer.title"),
+                                example("RXSeekBar.videoPlayer.hint"),
                                 videoPlayer(life)),
-                        SampleCard.large("Music player",
-                                "A compact player with elapsed and remaining time on both sides of the bar.",
+                        SampleCard.large(example("RXSeekBar.musicPlayer.title"),
+                                example("RXSeekBar.musicPlayer.hint"),
                                 musicPlayer()),
-                        SampleCard.large("Buffered progress",
-                                "secondaryProgress shows what has loaded; the thumb can still be dragged past it.",
+                        SampleCard.large(example("RXSeekBar.bufferedProgress.title"),
+                                example("RXSeekBar.bufferedProgress.hint"),
                                 buffering()),
-                        SampleCard.large("Chapter preview",
-                                "indicatorTextFactory turns the hovered position into any text, here the chapter name.",
+                        SampleCard.large(example("RXSeekBar.chapterPreview.title"),
+                                example("RXSeekBar.chapterPreview.hint"),
                                 chapters()),
-                        SampleCard.large("Colors",
-                                "-rx-primary on the bar recolors the played part and the thumb.",
+                        SampleCard.large(example("RXSeekBar.colors.title"),
+                                example("RXSeekBar.colors.hint"),
                                 colors())),
                 SelectionIcons.STYLESHEET);
     }

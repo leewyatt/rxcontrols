@@ -17,6 +17,8 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXReactionButton page: a photo post liked by double click, a text post with like,
  * repost and bookmark buttons and their counts, and the burst effects in custom colors.
@@ -36,18 +38,18 @@ public final class RXReactionButtonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A toggle button for likes, favorites and bookmarks that fills its icon and plays a burst when turned on.",
-                List.of("Social actions on posts, photos, products and comments.",
-                        "It is a toggle: the selected state is the user's reaction, so bind it to your model."),
+                example("RXReactionButton.description"),
+                List.of(example("RXReactionButton.usage1"),
+                        example("RXReactionButton.usage2")),
                 List.of(
-                        SampleCard.large("Double-click to like",
-                                "A double click on the photo likes the post, or plays the burst again if it is liked.",
+                        SampleCard.large(example("RXReactionButton.doubleClickToLike.title"),
+                                example("RXReactionButton.doubleClickToLike.hint"),
                                 photoPost()),
-                        SampleCard.large("Counts on a post",
-                                "Each button's text is a count that follows the toggle; a style class gives the repost button its own icon and color.",
+                        SampleCard.large(example("RXReactionButton.countsOnAPost.title"),
+                                example("RXReactionButton.countsOnAPost.hint"),
                                 textPost()),
-                        SampleCard.wide("Burst effects",
-                                "burstAnimation picks the effect; -rx-reaction-color sets the icon and burst color.",
+                        SampleCard.wide(example("RXReactionButton.burstEffects.title"),
+                                example("RXReactionButton.burstEffects.hint"),
                                 burst("Classic", BurstAnimation.CLASSIC, "rose"),
                                 burst("Sparkles", BurstAnimation.SPARKLES, "orange"),
                                 burst("Confetti", BurstAnimation.CONFETTI, "amber"),

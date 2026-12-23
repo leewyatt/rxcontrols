@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.iconButton;
@@ -67,30 +68,24 @@ public final class RXDrawerPaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A panel that slides in from an edge of an area, over its content or pushing it aside.",
-                List.of("Details, menus and filters that are needed now and then, without leaving the current screen.",
-                        "For a menu that is always visible use RXSidebar; for a question that needs an answer use RXDialog."),
+                example("RXDrawerPane.description"),
+                List.of(example("RXDrawerPane.usage1"),
+                        example("RXDrawerPane.usage2")),
                 List.of(
-                        SampleCard.large("Order details",
-                                "side RIGHT (the default) with a backdrop, open on the first order: Details or a "
-                                        + "click on a row opens an order; a click on the dimmed list, Close or Esc "
-                                        + "closes the drawer.",
+                        SampleCard.large(example("RXDrawerPane.orderDetails.title"),
+                                example("RXDrawerPane.orderDetails.hint"),
                                 orders()),
-                        SampleCard.large("Navigation menu",
-                                "side LEFT; picking a page sets the title and calls close(). While the drawer is "
-                                        + "closed an RXBorderBeam runs round the menu button.",
+                        SampleCard.large(example("RXDrawerPane.navigationMenu.title"),
+                                example("RXDrawerPane.navigationMenu.hint"),
                                 menu()),
-                        SampleCard.large("Filters that push",
-                                "drawerMode PUSH moves the grid aside instead of covering it, without a backdrop, "
-                                        + "so the grid stays usable.",
+                        SampleCard.large(example("RXDrawerPane.filtersThatPush.title"),
+                                example("RXDrawerPane.filtersThatPush.hint"),
                                 filters(DrawerMode.PUSH)).ribbon("Push"),
-                        SampleCard.large("Filters that overlay",
-                                "The same panel with drawerMode OVERLAY slides over the grid and leaves it in place, "
-                                        + "with a backdrop: a click on the dimmed grid closes the drawer.",
+                        SampleCard.large(example("RXDrawerPane.filtersThatOverlay.title"),
+                                example("RXDrawerPane.filtersThatOverlay.hint"),
                                 filters(DrawerMode.OVERLAY)).ribbon("Overlay"),
-                        SampleCard.canvas("Four sides",
-                                "Each button sets side and opens the drawer from that edge; LEFT and RIGHT take "
-                                        + "prefDrawerWidth, TOP and BOTTOM prefDrawerHeight.",
+                        SampleCard.canvas(example("RXDrawerPane.fourSides.title"),
+                                example("RXDrawerPane.fourSides.hint"),
                                 sides())),
                 NavKit.STYLESHEET);
     }

@@ -13,6 +13,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.PORTRAIT;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.SHIBA;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.fixedWidth;
@@ -36,27 +37,27 @@ public final class RXAvatarSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A round or rounded-square picture of a person or a team that falls back to initials or an icon.",
-                List.of("Show who wrote, owns or joined something: comments, contact lists, team members, account menus.",
-                        "For a decorative photo with a custom outline use RXClipPathImageView; for any picture use RXImageView."),
+                example("RXAvatar.description"),
+                List.of(example("RXAvatar.usage1"),
+                        example("RXAvatar.usage2")),
                 List.of(
-                        SampleCard.medium("Team stack",
-                                "Avatars overlap in a row and a last one counts the members who do not fit.",
+                        SampleCard.medium(example("RXAvatar.teamStack.title"),
+                                example("RXAvatar.teamStack.hint"),
                                 teamStack()),
-                        SampleCard.medium("Sizes",
-                                "The avatar stays at its preferred size, so setPrefSize is all a size takes; the initials scale with -fx-font-size.",
+                        SampleCard.medium(example("RXAvatar.sizes.title"),
+                                example("RXAvatar.sizes.hint"),
                                 sizes()),
-                        SampleCard.large("Fallbacks",
-                                "An image wins over text and text wins over the icon; a broken image link falls back to the initials.",
+                        SampleCard.large(example("RXAvatar.fallbacks.title"),
+                                example("RXAvatar.fallbacks.hint"),
                                 fallbacks()),
-                        SampleCard.large("Rounded squares",
-                                "ShapeType.SQUARE with arcWidth and arcHeight suits teams, workspaces and apps.",
+                        SampleCard.large(example("RXAvatar.roundedSquares.title"),
+                                example("RXAvatar.roundedSquares.hint"),
                                 squares()),
-                        SampleCard.medium("Contacts",
-                                "An RXBadge dot on each avatar shows whether the person is online.",
+                        SampleCard.medium(example("RXAvatar.contacts.title"),
+                                example("RXAvatar.contacts.hint"),
                                 contacts()),
-                        SampleCard.medium("Comment thread",
-                                "A small avatar beside each comment; replies sit one step in.",
+                        SampleCard.medium(example("RXAvatar.commentThread.title"),
+                                example("RXAvatar.commentThread.hint"),
                                 thread())),
                 MediaKit.STYLESHEET);
     }

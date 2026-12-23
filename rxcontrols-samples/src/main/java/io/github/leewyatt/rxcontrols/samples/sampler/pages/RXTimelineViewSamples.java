@@ -16,6 +16,7 @@ import javafx.scene.paint.Color;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.avatar;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.colorOf;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.colorValue;
@@ -44,24 +45,24 @@ public final class RXTimelineViewSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A vertical or horizontal sequence of events joined by a line, each with a dot, title and details.",
-                List.of("Showing what happened and in which order: order tracking, activity, release history.",
-                        "For steps a user still has to go through, use RXStepper."),
+                example("RXTimelineView.description"),
+                List.of(example("RXTimelineView.usage1"),
+                        example("RXTimelineView.usage2")),
                 List.of(
-                        SampleCard.wide("Project milestones",
-                                "Orientation HORIZONTAL lays the events out in a row; dotFill and lineFill color single items.",
+                        SampleCard.wide(example("RXTimelineView.projectMilestones.title"),
+                                example("RXTimelineView.projectMilestones.hint"),
                                 milestones()),
-                        SampleCard.large("Order tracking",
-                                "Types color the dots, a dotGraphic marks finished steps and hollow dots show steps still to come.",
+                        SampleCard.large(example("RXTimelineView.orderTracking.title"),
+                                example("RXTimelineView.orderTracking.hint"),
                                 order()),
-                        SampleCard.large("Activity feed",
-                                "oppositeContentVisible puts each time on the other side of the line.",
+                        SampleCard.large(example("RXTimelineView.activityFeed.title"),
+                                example("RXTimelineView.activityFeed.hint"),
                                 activity()),
-                        SampleCard.large("Release history",
-                                "Position ALTERNATE centers the line and switches sides; click a release to fire onItemClicked.",
+                        SampleCard.large(example("RXTimelineView.releaseHistory.title"),
+                                example("RXTimelineView.releaseHistory.hint"),
                                 releases()),
-                        SampleCard.large("Comment thread",
-                                "setContent replaces the title and details with any node, here an avatar and a message.",
+                        SampleCard.large(example("RXTimelineView.commentThread.title"),
+                                example("RXTimelineView.commentThread.hint"),
                                 comments())),
                 DataViewKit.STYLESHEET);
     }

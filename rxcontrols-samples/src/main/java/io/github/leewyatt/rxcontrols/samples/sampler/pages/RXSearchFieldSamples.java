@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+
 /**
  * The RXSearchField page: a word search that records each search, a file catalog that returns the selected file
  * with its folder, and a field with recent searches and no suggestion source.
@@ -37,19 +39,18 @@ public final class RXSearchFieldSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A search field whose popup lists the user's recent searches and then every suggestion of a source, "
-                        + "which may answer later, and that reports each search once.",
-                List.of("Search boxes where users repeat earlier searches, with suggestions from a service or a large list.",
-                        "To complete a field from a local list, with no recent searches, use RXAutoCompleteField or RXAutoCompletion."),
+                example("RXSearchField.description"),
+                List.of(example("RXSearchField.usage1"),
+                        example("RXSearchField.usage2")),
                 List.of(
-                        SampleCard.medium("Recent searches",
-                                "Each search is recorded; click into the empty field or press Down to run one again.",
+                        SampleCard.medium(example("RXSearchField.recentSearches.title"),
+                                example("RXSearchField.recentSearches.hint"),
                                 wordSearch()),
-                        SampleCard.medium("File search",
-                                "Search by name or folder. Choose a file to see its path, or press Enter to submit the text.",
+                        SampleCard.medium(example("RXSearchField.fileSearch.title"),
+                                example("RXSearchField.fileSearch.hint"),
                                 fileSearch()),
-                        SampleCard.medium("Recent searches only",
-                                "Without a suggestion source, the popup lists the recent searches that match the text.",
+                        SampleCard.medium(example("RXSearchField.recentSearchesOnly.title"),
+                                example("RXSearchField.recentSearchesOnly.hint"),
                                 historyOnly())),
                 SampleContent.class.getResource("rx-search-field-samples.css").toExternalForm());
     }

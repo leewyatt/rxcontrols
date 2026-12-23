@@ -24,6 +24,7 @@ import javafx.util.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -48,24 +49,24 @@ public final class RXSkeletonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A gray placeholder shape with a moving shimmer, shown where content is still loading.",
-                List.of("Keep the layout of a card or list steady while its data loads, so nothing jumps when it arrives.",
-                        "For a whole region with empty and error states too, use RXStatePane."),
+                example("RXSkeleton.description"),
+                List.of(example("RXSkeleton.usage1"),
+                        example("RXSkeleton.usage2")),
                 List.of(
-                        SampleCard.large("Post",
-                                "RXSkeletonPane swaps a skeleton for the real post when loading turns false; its size stays the same.",
+                        SampleCard.large(example("RXSkeleton.post.title"),
+                                example("RXSkeleton.post.hint"),
                                 post()),
-                        SampleCard.large("Inbox",
-                                "Refresh shows skeleton rows shaped like the messages for a moment.",
+                        SampleCard.large(example("RXSkeleton.inbox.title"),
+                                example("RXSkeleton.inbox.hint"),
                                 inbox()),
-                        SampleCard.wide("Variants",
-                                "CIRCULAR for the avatar, ROUNDED_RECTANGLE for the name and a picture, TEXT with lineCount 3 for a paragraph.",
+                        SampleCard.wide(example("RXSkeleton.variants.title"),
+                                example("RXSkeleton.variants.hint"),
                                 variants()),
-                        SampleCard.large("Photo grid",
-                                "Every tile is its own skeleton pane, so photos appear one by one.",
+                        SampleCard.large(example("RXSkeleton.photoGrid.title"),
+                                example("RXSkeleton.photoGrid.hint"),
                                 photos()),
-                        SampleCard.large("On a dark card",
-                                "-rx-base-fill and a shimmerFill from createShimmerGradient fit the skeleton to a dark surface.",
+                        SampleCard.large(example("RXSkeleton.onADarkCard.title"),
+                                example("RXSkeleton.onADarkCard.hint"),
                                 darkCard())),
                 FeedbackKit.STYLESHEET);
     }

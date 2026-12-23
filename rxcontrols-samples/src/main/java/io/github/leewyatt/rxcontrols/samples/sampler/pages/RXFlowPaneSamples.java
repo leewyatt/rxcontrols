@@ -27,6 +27,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.chip;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.menu;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.picker;
@@ -65,23 +66,21 @@ public final class RXFlowPaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A flow layout that wraps its children into rows or columns, aligns the whole block once and keeps a short last row in line with the rows above it.",
-                List.of("Tags, chips, filters and button groups whose items keep their own size and wrap when space runs out.",
-                        "For same-size tiles use RXTilePane; for a responsive column grid use RXRow and RXCol."),
+                example("RXFlowPane.description"),
+                List.of(example("RXFlowPane.usage1"),
+                        example("RXFlowPane.usage2")),
                 List.of(
-                        SampleCard.wide("Flow board",
-                                "The block is centered while every row starts at its left edge, so the last row stays "
-                                        + "in line; Runs: Center is what FlowPane does. Drag the width to watch the blocks reflow.",
+                        SampleCard.wide(example("RXFlowPane.flowBoard.title"),
+                                example("RXFlowPane.flowBoard.hint"),
                                 board()),
-                        SampleCard.canvas("Row alignment",
-                                "rowHalignment places each row inside the block; a short last row shows it best.",
+                        SampleCard.canvas(example("RXFlowPane.rowAlignment.title"),
+                                example("RXFlowPane.rowAlignment.hint"),
                                 rowAlignment()),
-                        SampleCard.canvas("Item alignment",
-                                "rowValignment places the items of a row against each other; BASELINE lines up "
-                                        + "text of different sizes.",
+                        SampleCard.canvas(example("RXFlowPane.itemAlignment.title"),
+                                example("RXFlowPane.itemAlignment.hint"),
                                 itemAlignment()),
-                        SampleCard.canvas("Block alignment",
-                                "alignment places the whole block in a pane larger than its content.",
+                        SampleCard.canvas(example("RXFlowPane.blockAlignment.title"),
+                                example("RXFlowPane.blockAlignment.hint"),
                                 blockAlignment())),
                 LayoutKit.STYLESHEET);
     }

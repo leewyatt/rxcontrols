@@ -21,6 +21,7 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.AMBER;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.LIME;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.ORANGE;
@@ -55,24 +56,24 @@ public final class RXBorderBeamSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A wrapper that sends one or more fading highlights round the border of its content in an endless loop.",
-                List.of("Draw the eye to one card, plan, field or call to action among many.",
-                        "It carries no meaning of its own: for progress or validation use an indicator instead."),
+                example("RXBorderBeam.description"),
+                List.of(example("RXBorderBeam.usage1"),
+                        example("RXBorderBeam.usage2")),
                 List.of(
-                        SampleCard.wide("Highlighted plan",
-                                "The recommended plan stays highlighted; Starter and Business run their own gradient beams on hover.",
+                        SampleCard.wide(example("RXBorderBeam.highlightedPlan.title"),
+                                example("RXBorderBeam.highlightedPlan.hint"),
                                 plans()),
-                        SampleCard.medium("Running job",
-                                "Three fast beams with a 2 second cycleDuration run only while the switch is on.",
+                        SampleCard.medium(example("RXBorderBeam.runningJob.title"),
+                                example("RXBorderBeam.runningJob.hint"),
                                 deploy()),
-                        SampleCard.medium("What's new",
-                                "reverse sends an orange-to-amber beam counterclockwise, with a slow 10 second lap.",
+                        SampleCard.medium(example("RXBorderBeam.whatSNew.title"),
+                                example("RXBorderBeam.whatSNew.hint"),
                                 news()),
-                        SampleCard.medium("Hover to light up",
-                                "active is bound to hover, so the beam runs only while the pointer is over the panel.",
+                        SampleCard.medium(example("RXBorderBeam.hoverToLightUp.title"),
+                                example("RXBorderBeam.hoverToLightUp.hint"),
                                 hover()),
-                        SampleCard.medium("Focused field",
-                                "active is bound to the field's focused property, so a beam runs round the field you are typing in.",
+                        SampleCard.medium(example("RXBorderBeam.focusedField.title"),
+                                example("RXBorderBeam.focusedField.hint"),
                                 fields())),
                 MotionKit.STYLESHEET);
     }

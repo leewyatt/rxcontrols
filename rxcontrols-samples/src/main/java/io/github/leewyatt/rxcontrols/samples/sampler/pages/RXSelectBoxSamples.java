@@ -16,6 +16,7 @@ import javafx.util.StringConverter;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -58,28 +59,27 @@ public final class RXSelectBoxSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A drop-down that picks one or several items from a searchable, virtualized list.",
-                List.of("Choosing from a list too long to show at once: time zones, labels, people, countries.",
-                        "For a few options that fit on screen, radio buttons or a segmented control are quicker."),
+                example("RXSelectBox.description"),
+                List.of(example("RXSelectBox.usage1"),
+                        example("RXSelectBox.usage2")),
                 List.of(
-                        SampleCard.medium("Searchable list",
-                                "The search field in the popup filters the list as you type; it is on by default. "
-                                        + "A placeholder says so when nothing matches.",
+                        SampleCard.medium(example("RXSelectBox.searchableList.title"),
+                                example("RXSelectBox.searchableList.hint"),
                                 timeZone()),
-                        SampleCard.medium("Multiple choice",
-                                "Choose issue labels, then restore the defaults in one step with clearAndSelectItems.",
+                        SampleCard.medium(example("RXSelectBox.multipleChoice.title"),
+                                example("RXSelectBox.multipleChoice.hint"),
                                 labels()),
-                        SampleCard.medium("Grouped items",
-                                "sectionKeyFactory puts a header above each run of items with the same key.",
+                        SampleCard.medium(example("RXSelectBox.groupedItems.title"),
+                                example("RXSelectBox.groupedItems.hint"),
                                 cities()),
-                        SampleCard.medium("Ten thousand items",
-                                "The popup list is virtualized, so even 10,000 orders open instantly.",
+                        SampleCard.medium(example("RXSelectBox.tenThousandItems.title"),
+                                example("RXSelectBox.tenThousandItems.hint"),
                                 orders()),
-                        SampleCard.medium("Icon and read-only",
-                                "A graphic sits before the value; readOnly shows a value that cannot be changed.",
+                        SampleCard.medium(example("RXSelectBox.iconAndReadOnly.title"),
+                                example("RXSelectBox.iconAndReadOnly.hint"),
                                 assignees()),
-                        SampleCard.medium("Popup footer",
-                                "popupFooter adds any node below the list, such as a link to manage the options.",
+                        SampleCard.medium(example("RXSelectBox.popupFooter.title"),
+                                example("RXSelectBox.popupFooter.hint"),
                                 footer())),
                 SelectionIcons.STYLESHEET);
     }

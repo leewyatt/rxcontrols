@@ -49,6 +49,7 @@ import java.util.Random;
 import java.util.function.BiConsumer;
 import java.util.function.DoubleToIntFunction;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.iconButton;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.menu;
@@ -110,23 +111,15 @@ public final class RXDashboardPaneSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "An editable grid of cards: users drag and resize them, the others make room and pack upward, and the layout saves and restores as a snapshot.",
-                List.of("Dashboards and home screens where users arrange and resize widgets on a grid, and the arrangement is kept.",
-                        "For a fixed responsive grid use RXRow / RXCol; for cards of free heights use RXMasonryPane."),
+                example("RXDashboardPane.description"),
+                List.of(example("RXDashboardPane.usage1"),
+                        example("RXDashboardPane.usage2")),
                 List.of(
-                        SampleCard.canvas("Live board",
-                                "Drag a card anywhere on it; the grab cursor shows only on cards that can move, "
-                                        + "the pin locks a card in place and Edit layout makes the board read-only. "
-                                        + "The quote, release, on-call, weather and room cards fit their size: on "
-                                        + "one column the quote shows just the price, the change and a small trend, "
-                                        + "the release drops its step names and the on-call card counts everyone "
-                                        + "past four; on one row the weather drops its hourly forecast and the room "
-                                        + "keeps two switches of five.",
+                        SampleCard.canvas(example("RXDashboardPane.liveBoard.title"),
+                                example("RXDashboardPane.liveBoard.hint"),
                                 live(life)),
-                        SampleCard.canvas("Numbered cards",
-                                "Drag a card, or pull its right or bottom edge: the others make room and pack upward. "
-                                        + "Narrow the frame and the columns go from 6 to 4 to 2; widen it and the "
-                                        + "layout comes back as it was. Save takes a snapshot that Restore applies.",
+                        SampleCard.canvas(example("RXDashboardPane.numberedCards.title"),
+                                example("RXDashboardPane.numberedCards.hint"),
                                 numbered())),
                 LayoutKit.STYLESHEET);
     }
