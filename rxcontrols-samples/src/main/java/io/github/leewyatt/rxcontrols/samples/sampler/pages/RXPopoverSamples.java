@@ -30,8 +30,6 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.te
  */
 public final class RXPopoverSamples {
 
-    private static final String FILE_DETAILS = "report.pdf · 2.4 MB";
-
     private RXPopoverSamples() {
     }
 
@@ -69,7 +67,9 @@ public final class RXPopoverSamples {
         delete.setPendingText(ui("RXPopover.deleting"));
         delete.setSucceededText(ui("RXPopover.fileDeleted"));
         delete.setSucceededDuration(Duration.seconds(1));
-        Label status = text(FILE_DETAILS, "muted");
+        String fileDetails = ui("RXPopover.fileDetails");
+        Label status = text(fileDetails, "muted");
+        status.setWrapText(true);
 
         RXButton cancel = plain(ui("common.cancel"));
         RXButton confirm = solid(ui("common.delete"), "danger");
@@ -81,7 +81,7 @@ public final class RXPopoverSamples {
 
         RXPopover popover = new RXPopover(card);
         // Every round starts from the file, so the example can be run again.
-        popover.setOnShown(event -> status.setText(FILE_DETAILS));
+        popover.setOnShown(event -> status.setText(fileDetails));
         cancel.setOnAction(event -> popover.hide());
         // Pretends to delete for a second on the button that asked. While it
         // works, the button ignores clicks, so the popover cannot open again.
@@ -129,18 +129,18 @@ public final class RXPopoverSamples {
         GridPane grid = new GridPane();
         grid.setHgap(8.0);
         grid.setVgap(8.0);
-        grid.add(placed("TopStart", RXPlacement.TOP_START), 1, 0);
+        grid.add(placed(ui("RXPopover.topStart"), RXPlacement.TOP_START), 1, 0);
         grid.add(placed(ui("common.top"), RXPlacement.TOP), 2, 0);
-        grid.add(placed("TopEnd", RXPlacement.TOP_END), 3, 0);
-        grid.add(placed("LeftStart", RXPlacement.LEFT_START), 0, 1);
+        grid.add(placed(ui("RXPopover.topEnd"), RXPlacement.TOP_END), 3, 0);
+        grid.add(placed(ui("RXPopover.leftStart"), RXPlacement.LEFT_START), 0, 1);
         grid.add(placed(ui("common.left"), RXPlacement.LEFT), 0, 2);
-        grid.add(placed("LeftEnd", RXPlacement.LEFT_END), 0, 3);
-        grid.add(placed("RightStart", RXPlacement.RIGHT_START), 4, 1);
+        grid.add(placed(ui("RXPopover.leftEnd"), RXPlacement.LEFT_END), 0, 3);
+        grid.add(placed(ui("RXPopover.rightStart"), RXPlacement.RIGHT_START), 4, 1);
         grid.add(placed(ui("common.right"), RXPlacement.RIGHT), 4, 2);
-        grid.add(placed("RightEnd", RXPlacement.RIGHT_END), 4, 3);
-        grid.add(placed("BottomStart", RXPlacement.BOTTOM_START), 1, 4);
+        grid.add(placed(ui("RXPopover.rightEnd"), RXPlacement.RIGHT_END), 4, 3);
+        grid.add(placed(ui("RXPopover.bottomStart"), RXPlacement.BOTTOM_START), 1, 4);
         grid.add(placed(ui("common.bottom"), RXPlacement.BOTTOM), 2, 4);
-        grid.add(placed("BottomEnd", RXPlacement.BOTTOM_END), 3, 4);
+        grid.add(placed(ui("RXPopover.bottomEnd"), RXPlacement.BOTTOM_END), 3, 4);
         return grid;
     }
 
@@ -155,28 +155,25 @@ public final class RXPopoverSamples {
 
     // About twice as wide and tall as a button, so the alignments differ visibly.
     private static Node describe(RXPlacement placement) {
-        VBox content = new VBox(10, text(placement.name(), "copy-strong"),
-                text(sideOf(placement) + alignmentOf(placement), "copy"));
+        String description = switch (placement) {
+            case TOP_START -> ui("RXPopover.aboveStart");
+            case TOP -> ui("RXPopover.aboveCenter");
+            case TOP_END -> ui("RXPopover.aboveEnd");
+            case BOTTOM_START -> ui("RXPopover.belowStart");
+            case BOTTOM -> ui("RXPopover.belowCenter");
+            case BOTTOM_END -> ui("RXPopover.belowEnd");
+            case LEFT_START -> ui("RXPopover.leftTop");
+            case LEFT -> ui("RXPopover.leftCenter");
+            case LEFT_END -> ui("RXPopover.leftBottom");
+            case RIGHT_START -> ui("RXPopover.rightTop");
+            case RIGHT -> ui("RXPopover.rightCenter");
+            case RIGHT_END -> ui("RXPopover.rightBottom");
+        };
+        Label detail = text(description, "copy");
+        detail.setWrapText(true);
+        VBox content = new VBox(10, text(placement.name(), "copy-strong"), detail);
         content.setPrefWidth(260.0);
         return content;
-    }
-
-    private static String sideOf(RXPlacement placement) {
-        if (placement.isVertical()) {
-            return placement.prefersAfter() ? ui("RXPopover.belowTheButton") : ui("RXPopover.aboveTheButton");
-        }
-        return placement.prefersAfter() ? ui("RXPopover.rightOfTheButton") : ui("RXPopover.leftOfTheButton");
-    }
-
-    private static String alignmentOf(RXPlacement placement) {
-        if (placement.alignSign() == 0) {
-            return ui("RXPopover.centeredOnIt");
-        }
-        boolean start = placement.alignSign() < 0;
-        if (placement.isVertical()) {
-            return start ? ui("RXPopover.alignedToItsStartEdge") : ui("RXPopover.alignedToItsEndEdge");
-        }
-        return start ? ui("RXPopover.alignedToItsTopEdge") : ui("RXPopover.alignedToItsBottomEdge");
     }
 
     // ==================== Point at a click ====================
@@ -202,7 +199,7 @@ public final class RXPopoverSamples {
             // The chart owns the popover, so a click on another bar is not outside it.
             bar.setOnMouseClicked(event -> {
                 day.setText(name);
-                count.setText(value + ui("RXPopover.orders"));
+                count.setText(ui("RXPopover.orders").formatted(value));
                 popover.showAt(chart, event.getScreenX(), event.getScreenY());
             });
             VBox column = new VBox(6.0, bar, text(name, "muted"));

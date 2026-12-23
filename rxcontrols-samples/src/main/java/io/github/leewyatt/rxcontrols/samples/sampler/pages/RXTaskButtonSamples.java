@@ -20,7 +20,6 @@ import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
@@ -65,14 +64,13 @@ public final class RXTaskButtonSamples {
                                 states(life)),
                         SampleCard.medium(example("RXTaskButton.fastAndSlow.title"),
                                 example("RXTaskButton.fastAndSlow.hint"),
-                                row(timed("50 ms", 50.0), timed("220 ms", 220.0), timed("300 ms", 300.0),
-                                        timed("2 s", 2000.0))),
+                                timed(50), timed(220), timed(300), timed(2000)),
                         SampleCard.medium(example("RXTaskButton.progress.title"),
                                 example("RXTaskButton.progress.hint"),
-                                row(upload(), export())),
+                                upload(), export()),
                         SampleCard.medium(example("RXTaskButton.textAndIcons.title"),
                                 example("RXTaskButton.textAndIcons.hint"),
-                                row(withTexts(), iconOnly(), iconAndText())),
+                                withTexts(), iconOnly(), iconAndText()),
                         SampleCard.medium(example("RXTaskButton.failAndRetry.title"),
                                 example("RXTaskButton.failAndRetry.hint"),
                                 retry()),
@@ -84,12 +82,12 @@ public final class RXTaskButtonSamples {
                                 pendingOnly()),
                         SampleCard.medium(example("RXTaskButton.customIndicator.title"),
                                 example("RXTaskButton.customIndicator.hint"),
-                                row(dots(), bars())),
+                                dots(), bars()),
                         SampleCard.medium(example("RXTaskButton.colors.title"),
                                 example("RXTaskButton.colors.hint"),
-                                row(solid(ui("common.publish"), ui("common.published"), "primary"),
-                                        solid(ui("common.approve"), ui("RXTaskButton.approved"), "success"),
-                                        solid(ui("common.delete"), ui("common.deleted"), "danger"))),
+                                solid(ui("common.publish"), ui("common.published"), "primary"),
+                                solid(ui("common.approve"), ui("RXTaskButton.approved"), "success"),
+                                solid(ui("common.delete"), ui("common.deleted"), "danger")),
                         SampleCard.wide(example("RXTaskButton.animatedSwap.title"),
                                 example("RXTaskButton.animatedSwap.hint"),
                                 animated(ui("common.slide"), new AnimSlide(Orientation.VERTICAL)),
@@ -99,12 +97,6 @@ public final class RXTaskButtonSamples {
                                 animated(ui("common.fade"), new AnimFade()),
                                 animated(ui("common.wipe"), new AnimWipe()))),
                 ButtonIcons.STYLESHEET);
-    }
-
-    private static Node row(Node... nodes) {
-        HBox row = new HBox(10.0, nodes);
-        row.setAlignment(Pos.CENTER);
-        return row;
     }
 
     // Stands in for the callback of real work.
@@ -125,7 +117,7 @@ public final class RXTaskButtonSamples {
 
     // ==================== States ====================
 
-    private static Node states(SampleLifecycle life) {
+    private static Node[] states(SampleLifecycle life) {
         RXTaskButton idle = saveButton();
         runOnClick(idle, WORK_MILLIS, () -> true);
 
@@ -151,9 +143,7 @@ public final class RXTaskButtonSamples {
         runOnClick(succeeded, WORK_MILLIS, () -> true);
         succeeded.start().succeed();
 
-        HBox row = new HBox(32.0, withState(idle), withState(pending), withState(failed), withState(succeeded));
-        row.setAlignment(Pos.CENTER);
-        return row;
+        return new Node[]{withState(idle), withState(pending), withState(failed), withState(succeeded)};
     }
 
     private static RXTaskButton saveButton() {
@@ -194,7 +184,10 @@ public final class RXTaskButtonSamples {
 
     // ==================== Fast and slow ====================
 
-    private static Node timed(String text, double millis) {
+    private static Node timed(int millis) {
+        String text = millis % TimeUnit.SECONDS.toMillis(1) == 0
+                ? ui("RXTaskButton.seconds").formatted(TimeUnit.MILLISECONDS.toSeconds(millis))
+                : ui("RXTaskButton.milliseconds").formatted(millis);
         RXTaskButton button = succeeding(text, millis);
         button.setSucceededText(ui("common.done"));
         return button;
@@ -291,11 +284,10 @@ public final class RXTaskButtonSamples {
 
     // ==================== Cancellable ====================
 
-    private static Node cancellable() {
-        HBox row = new HBox(32.0, labelled(download(true), ui("RXTaskButton.cancellable")),
-                labelled(download(false), ui("RXTaskButton.notCancellable")));
-        row.setAlignment(Pos.CENTER);
-        return row;
+    private static Node[] cancellable() {
+        return new Node[]{
+                labelled(download(true), ui("RXTaskButton.cancellable")),
+                labelled(download(false), ui("RXTaskButton.notCancellable"))};
     }
 
     private static RXTaskButton download(boolean cancellable) {

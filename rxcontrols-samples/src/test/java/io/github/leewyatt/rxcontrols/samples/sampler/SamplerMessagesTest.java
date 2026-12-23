@@ -76,6 +76,14 @@ class SamplerMessagesTest {
                 checkHint("RXRating.ratingsThatCannotBeCleared", "clearable");
                 checkHint("RXRipplePane.quickActions", "rippleFill", "rippleOpacity");
                 checkHint("RXTimeRange.nightShift", "ordered");
+                checkHint("RXBursts.clickAnywhere", "RXBursts.playAt");
+                checkHint("RXDateTime.businessHours", "dateFilter", "timeFilter");
+                checkHint("RXDateTimeRange.carRental", "minDateTime", "timeFilter");
+                checkHint("RXPopover.confirmInPlace", "Escape", Messages.ui("common.cancel"), Messages.ui("common.delete"));
+                checkHint("RXTaskButton.progress", "Task", Messages.ui("common.upload"), Messages.ui("RXTaskButton.export"));
+                checkHint("RXTime.appointmentSlots", "minTime", "maxTime", "minuteStep", "timeFilter");
+                checkHint("RXWeek.everyOtherWeek", "weekFilter");
+                checkHint("RXWeekRange.planAhead", "monthCount", "minWeek");
                 checkHint("RXDashboardPane.liveBoard", Messages.ui("RXDashboardPane.editLayout"));
                 checkHint("RXDashboardPane.numberedCards", Messages.ui("common.save"),
                         Messages.ui("RXDashboardPane.restore"));

@@ -59,6 +59,7 @@ public final class SampleCard extends VBox {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         links.setAlignment(Pos.CENTER_RIGHT);
+        links.setMinWidth(Region.USE_PREF_SIZE);
         HBox titleRow = new HBox(8.0, titleLabel, spacer, links);
         titleRow.setAlignment(Pos.CENTER_LEFT);
 

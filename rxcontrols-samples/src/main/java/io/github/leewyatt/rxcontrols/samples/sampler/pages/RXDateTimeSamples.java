@@ -75,7 +75,7 @@ public final class RXDateTimeSamples {
         view.setMinuteStep(5);
         view.setMinDateTime(LocalDateTime.now());
         Label when = DateTimeKit.bound("result", () -> view.getValue() == null ? ui("RXDateTime.pickATime")
-                : ui("RXDateTime.goesLive") + DateTimeKit.dayTime(view.getValue()), view.valueProperty());
+                : ui("RXDateTime.goesLive").formatted(DateTimeKit.dayTime(view.getValue())), view.valueProperty());
         when.setWrapText(true);
         Label post = DateTimeKit.text(ui("RXDateTime.ourNewDatePickersAreOut"),
                 "agenda-item");

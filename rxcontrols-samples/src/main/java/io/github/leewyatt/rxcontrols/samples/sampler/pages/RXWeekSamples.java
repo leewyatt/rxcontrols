@@ -78,7 +78,8 @@ public final class RXWeekSamples {
         view.getStyleClass().add("accent-orange");
         view.setWeekFields(WeekFields.ISO);
         Label week = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : ui("RXWeek.week") + view.getValue().get(WeekFields.ISO.weekOfWeekBasedYear()), view.valueProperty());
+                : ui("RXWeek.week").formatted(view.getValue().get(WeekFields.ISO.weekOfWeekBasedYear())),
+                view.valueProperty());
         Label days = DateTimeKit.bound("hint", () -> view.getValue() == null ? ""
                 : span(view.getValue(), WeekFields.ISO), view.valueProperty());
         Label hours = DateTimeKit.bound("body", () -> view.getValue() == null ? ""

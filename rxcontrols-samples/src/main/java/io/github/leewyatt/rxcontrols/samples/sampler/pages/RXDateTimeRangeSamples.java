@@ -61,7 +61,8 @@ public final class RXDateTimeRangeSamples {
                 RXDateTimeRange.of(saturday.atTime(22, 0), saturday.plusDays(1).atTime(2, 30)));
         picker.setMinuteStep(30);
         Label length = DateTimeKit.bound("result", () -> picker.getValue() == null ? ui("RXDateTimeRange.noWindow")
-                : ui("RXDateTimeRange.downFor") + DateTimeKit.duration(picker.getValue().duration()), picker.valueProperty());
+                : ui("RXDateTimeRange.downFor").formatted(DateTimeKit.duration(picker.getValue().duration())),
+                picker.valueProperty());
         return DateTimeKit.field(ui("RXDateTimeRange.plannedDowntime"), DateTimeKit.icon("bell-shape", "rose"), picker, FIELD_WIDTH,
                 length);
     }

@@ -88,6 +88,8 @@ final class SamplerPage extends BorderPane {
         // On a narrow page the base-class chip gives up its room before the title does.
         title.setMinWidth(Region.USE_PREF_SIZE);
         chip.getStyleClass().add("chip");
+        chip.setWrapText(true);
+        chip.setMinHeight(Region.USE_PREF_SIZE);
         description.getStyleClass().add("page-description");
         description.setWrapText(true);
         body.getStyleClass().add("page-body");

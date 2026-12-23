@@ -85,12 +85,13 @@ public final class RXBurstsSamples {
 
     private static Node order() {
         Label status = text(ui("RXBursts.2Items8600"), "muted");
+        status.setWrapText(true);
         RXButton place = solid(ui("RXBursts.clickHere"), "violet");
         place.setMaxWidth(Double.MAX_VALUE);
         int[] number = {1041};
         place.setOnAction(event -> {
             number[0]++;
-            status.setText(ui("RXBursts.order") + number[0] + ui("RXBursts.isOnItsWay"));
+            status.setText(ui("RXBursts.orderShipped").formatted(number[0]));
             status.getStyleClass().add("success");
             RXBursts.play(place, CONFETTI);
         });

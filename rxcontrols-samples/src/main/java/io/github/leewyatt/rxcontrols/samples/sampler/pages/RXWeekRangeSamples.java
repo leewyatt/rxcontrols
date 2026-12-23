@@ -90,7 +90,7 @@ public final class RXWeekRangeSamples {
         Label last = DateTimeKit.bound("body", () -> view.getValue() == null ? "–"
                 : "W" + view.getValue().end().get(WeekFields.ISO.weekOfWeekBasedYear()), view.valueProperty());
         VBox panel = DateTimeKit.panel(ui("common.release32"), 160.0, length,
-                DateTimeKit.pair(ui("common.from"), first), DateTimeKit.pair(ui("common.to"), last));
+                DateTimeKit.pair(ui("RXWeekRange.firstWeek"), first), DateTimeKit.pair(ui("RXWeekRange.lastWeek"), last));
         return new Node[] {view, panel};
     }
 
