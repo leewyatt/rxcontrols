@@ -247,12 +247,12 @@ public final class RXSidebarSamples {
 
     /** The page area next to a sidebar, showing the selected page. */
     private static VBox content(RXSidebar sidebar) {
-        Label title = text("", "page-title");
+        Label title = wrapped("", "page-title");
         title.textProperty().bind(Bindings.createStringBinding(() -> {
             RXSidebarItem selected = sidebar.getSelectedItem();
             return selected == null ? ui("RXSidebar.noPageSelected") : selected.getText();
         }, sidebar.selectedItemProperty()));
-        Label path = text("", "muted");
+        Label path = wrapped("", "muted");
         path.textProperty().bind(Bindings.createStringBinding(() -> {
             RXSidebarItem selected = sidebar.getSelectedItem();
             if (selected == null || selected.getParent() == null) {
