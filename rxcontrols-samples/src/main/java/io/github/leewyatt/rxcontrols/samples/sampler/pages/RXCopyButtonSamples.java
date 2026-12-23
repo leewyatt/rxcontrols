@@ -118,7 +118,7 @@ public final class RXCopyButtonSamples {
         RXCopyButton button = copy(name, "SPRING-30");
         button.setCopiedText(ui("RXCopyButton.copied"));
         button.setAnimation(animation);
-        button.setPrefWidth(110.0);
+        button.setMinWidth(110.0);
         return button;
     }
 
