@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.sampler;
 
 import java.util.List;
+import java.util.Locale;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
 
@@ -38,17 +39,23 @@ enum SamplerCategory {
             "M3 8H21V20H3Z M3 12.5V14H21V12.5Z M8 8V4.5H16V8H14V6.5H10V8Z");
 
     private final String titleKey;
+    private final String englishTitle;
     private final String glyph;
     private final List<String> titles;
 
     SamplerCategory(String titleKey, String glyph) {
         this.titleKey = titleKey;
+        englishTitle = Messages.in(Locale.US, titleKey);
         this.glyph = glyph;
         titles = Messages.translations(titleKey);
     }
 
     String title() {
         return msg(titleKey);
+    }
+
+    String englishTitle() {
+        return englishTitle;
     }
 
     List<String> titles() {

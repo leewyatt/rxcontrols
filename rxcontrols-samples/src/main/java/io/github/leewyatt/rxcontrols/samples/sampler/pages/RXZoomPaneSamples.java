@@ -64,6 +64,11 @@ public final class RXZoomPaneSamples {
                 RXZoomPaneSamples.class.getResource("rx-zoom-samples.css").toExternalForm());
     }
 
+    private static ZoomControls zoomControls(RXZoomPane pane) {
+        return new ZoomControls(pane, ui("RXZoomPane.zoomOut"), ui("RXZoomPane.zoomIn"),
+                ui("RXZoomPane.fit"), ui("RXZoomPane.showAllContent"));
+    }
+
     private static Node photo() {
         List<Image> photos = SampleImages.scenery();
         RXZoomPane pane = new RXZoomPane(new ImageView(photos.get(0)));
@@ -92,7 +97,7 @@ public final class RXZoomPaneSamples {
             });
             strip.getChildren().add(select);
         }
-        FlowPane actions = new FlowPane(24, 8, strip, new ZoomControls(pane));
+        FlowPane actions = new FlowPane(24, 8, strip, zoomControls(pane));
         actions.setAlignment(Pos.CENTER);
         return new VBox(12, wheelSettings(pane), viewport, actions);
     }
@@ -184,7 +189,7 @@ public final class RXZoomPaneSamples {
         search.setOnAction(event -> find.fire());
         HBox lookup = new HBox(6, search, find, result);
         lookup.setAlignment(Pos.CENTER_LEFT);
-        FlowPane tools = new FlowPane(18, 8, lookup, new ZoomControls(pane));
+        FlowPane tools = new FlowPane(18, 8, lookup, zoomControls(pane));
         tools.setAlignment(Pos.CENTER_LEFT);
         GridPane body = new GridPane();
         body.setHgap(12);

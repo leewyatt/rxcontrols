@@ -111,10 +111,10 @@ final class DateTimeKit {
         long hours = length.toHours();
         long minutes = length.toMinutesPart();
         if (hours == 0) {
-            return minutes + ui("DateTimeKit.minutes");
+            return ui("DateTimeKit.minutes").formatted(minutes);
         }
-        return minutes == 0 ? hours + ui("DateTimeKit.hours") : hours + ui("DateTimeKit.hoursAndMinutes") + minutes
-                + ui("DateTimeKit.minutes");
+        return minutes == 0 ? ui("DateTimeKit.hours").formatted(hours)
+                : ui("DateTimeKit.hoursAndMinutes").formatted(hours, minutes);
     }
 
     /**

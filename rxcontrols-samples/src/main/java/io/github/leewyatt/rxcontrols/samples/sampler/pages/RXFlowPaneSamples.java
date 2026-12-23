@@ -220,14 +220,14 @@ public final class RXFlowPaneSamples {
                     flow.setRowHalignment(run.hpos());
                     flow.setColumnValignment(run.vpos());
                 },
-                new Choice<>(ui("common.start"), new Align(HPos.LEFT, VPos.TOP)),
+                new Choice<>(ui("RXFlowPane.start"), new Align(HPos.LEFT, VPos.TOP)),
                 new Choice<>(ui("common.center"), new Align(HPos.CENTER, VPos.CENTER)),
                 new Choice<>(ui("RXFlowPane.end"), new Align(HPos.RIGHT, VPos.BOTTOM)));
         RXMenuButton items = menu(ui("RXFlowPane.items"), 1, item -> {
                     flow.setRowValignment(item.vpos());
                     flow.setColumnHalignment(item.hpos());
                 },
-                new Choice<>(ui("common.start"), new Align(HPos.LEFT, VPos.TOP)),
+                new Choice<>(ui("RXFlowPane.start"), new Align(HPos.LEFT, VPos.TOP)),
                 new Choice<>(ui("common.center"), new Align(HPos.CENTER, VPos.CENTER)),
                 new Choice<>(ui("RXFlowPane.end"), new Align(HPos.RIGHT, VPos.BOTTOM)));
         RXMenuButton gap = menu(ui("common.gap"), 1, value -> {

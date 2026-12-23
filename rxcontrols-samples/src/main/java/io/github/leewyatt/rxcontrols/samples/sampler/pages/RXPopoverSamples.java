@@ -67,7 +67,7 @@ public final class RXPopoverSamples {
         RXTaskButton delete = new RXTaskButton(ui("RXPopover.deleteFile"));
         delete.getStyleClass().addAll("solid", "danger");
         delete.setPendingText(ui("RXPopover.deleting"));
-        delete.setSucceededText(ui("common.deleted"));
+        delete.setSucceededText(ui("RXPopover.fileDeleted"));
         delete.setSucceededDuration(Duration.seconds(1));
         Label status = text(FILE_DETAILS, "muted");
 

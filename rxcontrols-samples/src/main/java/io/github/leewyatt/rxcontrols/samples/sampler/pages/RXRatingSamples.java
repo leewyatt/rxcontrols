@@ -17,7 +17,6 @@ import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
@@ -113,7 +112,7 @@ public final class RXRatingSamples {
         if (value == null) {
             return ui("common.tapAStarToRate");
         }
-        return ui(RATING_KEYS[(int) Math.ceil(value) - 1]) + "  ·  " + format(value);
+        return ui("RXRating.preview").formatted(ui(RATING_KEYS[(int) Math.ceil(value) - 1]), value);
     }
 
     private static Node product() {
@@ -166,7 +165,7 @@ public final class RXRatingSamples {
         RXRating any = new RXRating(3.7);
         any.setStep(RXRating.Step.ANY);
         any.setAccessibleText(ui("RXRating.anyFraction"));
-        grid.addRow(2, text(ui("common.any"), "hint"), any, valueLabel(any));
+        grid.addRow(2, text(ui("RXRating.any"), "hint"), any, valueLabel(any));
         grid.setMaxWidth(Region.USE_PREF_SIZE);
         return grid;
     }
@@ -175,7 +174,7 @@ public final class RXRatingSamples {
         Label label = text("", "value");
         label.textProperty().bind(Bindings.createStringBinding(
                 () -> rating.getValue() == null ? ui("RXRating.notRated")
-                        : String.format(Locale.ROOT, "%.2f", rating.getValue()),
+                        : "%.2f".formatted(rating.getValue()),
                 rating.valueProperty()));
         return label;
     }
@@ -196,7 +195,7 @@ public final class RXRatingSamples {
             HBox.setHgrow(spacer, Priority.ALWAYS);
             RXRating rating = new RXRating(ratings[i]);
             rating.setClearable(false);
-            rating.setAccessibleText(ui("RXRating.ratingOf") + tracks[i][0]);
+            rating.setAccessibleText(ui("RXRating.ratingOf").formatted(tracks[i][0]));
             all.add(rating);
             HBox row = new HBox(10.0, cover, names, spacer, rating);
             row.setAlignment(Pos.CENTER_LEFT);
@@ -206,7 +205,7 @@ public final class RXRatingSamples {
         Label summary = text("", "hint");
         Runnable count = () -> {
             long rated = all.stream().filter(rating -> rating.getValue() != null).count();
-            summary.setText(rated + ui("common.of") + all.size() + ui("RXRating.rated"));
+            summary.setText(ui("RXRating.rated").formatted(rated, all.size()));
         };
         all.forEach(rating -> rating.valueProperty().addListener(observable -> count.run()));
         count.run();
@@ -252,9 +251,5 @@ public final class RXRatingSamples {
         grid.addRow(4, text(ui("RXRating.disabled"), "hint"), disabled);
         grid.setMaxWidth(Region.USE_PREF_SIZE);
         return grid;
-    }
-
-    private static String format(double value) {
-        return String.format(Locale.ROOT, "%.1f", value);
     }
 }

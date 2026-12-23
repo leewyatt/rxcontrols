@@ -52,7 +52,7 @@ final class CascaderData {
                         branch(ui("common.phones"), leaves(ui("CascaderData.smartphones"), ui("CascaderData.cases"),
                                 ui("CascaderData.chargers"))),
                         branch(ui("common.audio"), leaves(ui("common.headphones"), ui("common.speakers")))),
-                branch(ui("common.home"),
+                branch(ui("CascaderData.home"),
                         branch(ui("common.kitchen"), leaves(ui("CascaderData.cookware"), ui("CascaderData.knives"),
                                 ui("CascaderData.coffeeMakers"))),
                         branch(ui("CascaderData.furniture"), leaves(ui("CascaderData.chairs"), ui("CascaderData.desks"),

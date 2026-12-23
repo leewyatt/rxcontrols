@@ -79,10 +79,15 @@ public final class RXTimeRangeSamples {
     private static Node nightShift() {
         RXTimeRangePicker picker = new RXTimeRangePicker(RXTimeRange.of(LocalTime.of(22, 0), LocalTime.of(6, 0)));
         picker.setOrdered(false);
-        Label length = DateTimeKit.bound("result", () -> picker.getValue() == null ? ui("RXTimeRange.noShift")
-                        : DateTimeKit.duration(picker.getValue().duration())
-                        + (picker.getValue().end().isBefore(picker.getValue().start()) ? ui("RXTimeRange.endsTheNextDay") : ""),
-                picker.valueProperty());
+        Label length = DateTimeKit.bound("result", () -> {
+            RXTimeRange shift = picker.getValue();
+            if (shift == null) {
+                return ui("RXTimeRange.noShift");
+            }
+            String duration = DateTimeKit.duration(shift.duration());
+            return shift.end().isBefore(shift.start())
+                    ? ui("RXTimeRange.endsTheNextDay").formatted(duration) : duration;
+        }, picker.valueProperty());
         return DateTimeKit.field(ui("RXTimeRange.nightShift"), DateTimeKit.icon("moon-shape", "indigo"), picker, FIELD_WIDTH, length);
     }
 

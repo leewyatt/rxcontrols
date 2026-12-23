@@ -186,7 +186,7 @@ public final class RXRowSamples {
                 field(ui("common.email"), SampleAuthor.EMAIL, 24, 24, 24),
                 field(ui("common.city"), ui("common.city"), 24, 24, 12),
                 field(ui("RXRow.country"), ui("RXRow.country"), 12, 12, 6),
-                field(ui("RXRow.postalCode"), ui("common.code"), 12, 12, 6));
+                field(ui("RXRow.postalCode"), ui("RXRow.postalCode"), 12, 12, 6));
 
         RXButton create = solid(ui("common.createAccount"), "indigo");
         create.setMaxWidth(Double.MAX_VALUE);

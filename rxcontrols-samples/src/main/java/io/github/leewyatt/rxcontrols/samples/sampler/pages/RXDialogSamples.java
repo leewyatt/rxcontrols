@@ -152,7 +152,7 @@ public final class RXDialogSamples {
         dialog.setResultHandler(type -> {
             if (type == saveType) {
                 workspaceName.setText(field.getText().trim());
-                status.setText(ui("RXDialog.workspaceRenamedTo") + workspaceName.getText() + "”");
+                status.setText(ui("RXDialog.workspaceRenamedTo").formatted(workspaceName.getText()));
             }
         });
         open(dialog, owner, dialogOpen);
@@ -181,7 +181,7 @@ public final class RXDialogSamples {
         dialog.setResultHandler(name -> {
             if (name != null) {
                 currentPlan.setText(name);
-                status.setText(ui("RXDialog.planChangedTo") + name);
+                status.setText(ui("RXDialog.planChangedTo").formatted(name));
             }
         });
         open(dialog, owner, dialogOpen);

@@ -277,8 +277,7 @@ public class SamplerCommandsTest {
 
     @Test
     public void languageSwitchRebuildsTheCurrentPageAndItsCommands() throws Exception {
-        Locale original = Locale.getDefault();
-        try {
+        try (SamplerLocale ignored = new SamplerLocale()) {
             runOnFx(() -> withSampler(sampler -> {
                 sampler.run("cards");
                 sampler.run("RXDateRange");
@@ -331,15 +330,12 @@ public class SamplerCommandsTest {
                 assertNull(chinese.root.getScene());
                 assertNull(english.root.getScene());
             }));
-        } finally {
-            Locale.setDefault(original);
         }
     }
 
     @Test
     public void noAnimationAlsoSkipsTheLanguageFade() throws Exception {
-        Locale original = Locale.getDefault();
-        try {
+        try (SamplerLocale ignored = new SamplerLocale()) {
             runOnFx(() -> withSampler(sampler -> {
                 sampler.run("none");
                 sampler.chooseLanguage(SamplerLanguage.GERMAN);
@@ -353,8 +349,6 @@ public class SamplerCommandsTest {
                 german.run("Number fields");
                 assertEquals("Zahlenfelder", german.nav.currentProperty().get().name());
             }));
-        } finally {
-            Locale.setDefault(original);
         }
     }
 

@@ -456,8 +456,8 @@ public final class RXCarouselSamples {
 
     private static Node product(Image image, String name, String price) {
         RXImagePane pane = new RXImagePane(image);
-        VBox tag = new VBox(2.0, text(name + ui("RXCarousel.print"), "product-name"),
-                text(ui("RXCarousel.fineArtPrint5070Cm") + price, "product-price"));
+        VBox tag = new VBox(2.0, text(ui("RXCarousel.print").formatted(name), "product-name"),
+                text(ui("RXCarousel.fineArtPrint5070Cm").formatted(price), "product-price"));
         tag.getStyleClass().add("product-tag");
         tag.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         pane.getOverlayChildren().add(tag);

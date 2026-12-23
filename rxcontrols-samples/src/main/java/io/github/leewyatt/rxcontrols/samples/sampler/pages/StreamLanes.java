@@ -87,7 +87,7 @@ final class StreamLanes extends VBox {
     StreamLanes(Duration window) {
         windowNanos = (long) (window.toMillis() * 1_000_000L);
         getStyleClass().add("stream-lanes");
-        Label start = new Label((long) window.toSeconds() + ui("StreamLanes.sAgo"));
+        Label start = new Label(ui("StreamLanes.secondsAgo").formatted((long) window.toSeconds()));
         Label now = new Label(ui("StreamLanes.now"));
         Region headerSpace = new Region();
         headerSpace.getStyleClass().add("header-space");

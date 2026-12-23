@@ -194,7 +194,7 @@ public final class RXStreamsSamples {
         for (int i = 0; i < HISTORY_LIMIT; i++) {
             entries.getChildren().add(new FileEntry());
         }
-        Label empty = text(ui("RXStreams.theLast") + HISTORY_LIMIT + ui("RXStreams.eventsAppearHere"), "muted");
+        Label empty = text(ui("RXStreams.recentEvents").formatted(HISTORY_LIMIT), "muted");
         StackPane recent = new StackPane(entries, empty);
         recent.setAlignment(Pos.CENTER_LEFT);
         RXSubscription history = RXStreams.values(recordHistory.selectedProperty(), true)
@@ -419,7 +419,7 @@ public final class RXStreamsSamples {
         RXButton create = solid(ui("common.createAccount"));
         create.setMaxWidth(Double.MAX_VALUE);
         create.setOnAction(event -> RXSnackbars.success(create,
-                ui("RXStreams.welcome") + username.getText().trim() + ui("RXStreams.nothingWasSent")));
+                ui("RXStreams.welcome").formatted(username.getText().trim())));
 
         RXObservableStream<Verdict> verdicts = RXStreams.values(username.textProperty())
                 .map(String::trim)
@@ -566,7 +566,8 @@ public final class RXStreamsSamples {
                 plot(flattening, mapper -> requests.flatMapAsync(mapper)));
         playWhileShown(life, lanes, subscription);
 
-        VBox legend = new VBox(6.0, legendEntry("span", null, "running"), legendEntry("marble", DONE, "answered"),
+        VBox legend = new VBox(6.0, legendEntry("span", null, ui("RXStreams.running")),
+                legendEntry("marble", DONE, ui("common.answered")),
                 legendEntry("marble", CANCELLED, ui("common.cancelled")));
         legend.getStyleClass().addAll("legend", "violet");
         VBox controls = new VBox(12.0, send, text(ui("RXStreams.eachRequestTakes07To"), "muted"), legend);

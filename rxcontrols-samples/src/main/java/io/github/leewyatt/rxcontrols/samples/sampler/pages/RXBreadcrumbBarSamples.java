@@ -211,12 +211,12 @@ public final class RXBreadcrumbBarSamples {
         Label message = text(ui("RXBreadcrumbBar.clickWebsiteOrProjectsInThe"), "muted");
         bar.setOnNavigate((RXBreadcrumbEvent<String> event) -> {
             if (unsaved.isSelected()) {
-                message.setText(ui("RXBreadcrumbBar.saveOrDiscardYourChangesBefore") + bar.getItems()
-                        .get(bar.getItems().size() - 1) + "”.");
+                message.setText(ui("RXBreadcrumbBar.unsavedPage").formatted(
+                        bar.getItems().get(bar.getItems().size() - 1)));
                 message.getStyleClass().setAll("label", "error-text");
             } else {
                 bar.getItems().setAll(event.getPath());
-                message.setText(ui("RXBreadcrumbBar.opened") + event.getItem() + "”");
+                message.setText(ui("RXBreadcrumbBar.opened").formatted(event.getItem()));
                 message.getStyleClass().setAll("label", "muted");
             }
         });

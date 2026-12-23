@@ -35,7 +35,7 @@ final class PagingKit {
     static List<Order> orders(int count) {
         List<Order> orders = new ArrayList<>();
         for (int id = 1; id <= count; id++) {
-            orders.add(new Order(id, ui("PagingKit.customerPrefix") + id, CITIES[id % CITIES.length]));
+            orders.add(new Order(id, ui("PagingKit.customerNumber").formatted(id), CITIES[id % CITIES.length]));
         }
         return orders;
     }

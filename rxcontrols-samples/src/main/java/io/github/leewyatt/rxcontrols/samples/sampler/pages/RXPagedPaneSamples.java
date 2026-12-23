@@ -67,6 +67,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wideFrame;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wrapped;
 
 /**
  * The RXPagedPane page: a photo wall in a masonry pane whose album picker reloads the first
@@ -165,17 +166,18 @@ public final class RXPagedPaneSamples {
         wall.setVgap(10.0);
         paged.setContent(scrolled(wall, paged.getItems(), RXPagedPaneSamples::photoTile));
 
-        String[] album = {ui("common.all")};
+        String all = ui("common.all");
+        String[] album = {all};
         RXSegmentedControl<String> albums = picker(value -> {
             album[0] = value;
             paged.reloadFirstPage();
-        }, ui("common.all"), ui("RXPagedPane.coast"), ui("RXPagedPane.autumn"), ui("RXPagedPane.blossom"),
+        }, all, ui("RXPagedPane.coast"), ui("RXPagedPane.autumn"), ui("RXPagedPane.blossom"),
                 ui("RXPagedPane.forest"), ui("RXPagedPane.night"));
         // Set last: it loads the first page. The album is read on the FX thread when a request
         // is made; the filter the server runs holds only its name.
         paged.setPageFactory(request -> {
             String wanted = album[0];
-            return server.find(request, photo -> ui("common.all").equals(wanted) || photo.album().equals(wanted));
+            return server.find(request, photo -> all.equals(wanted) || photo.album().equals(wanted));
         });
 
         HBox header = new HBox(albums);
@@ -190,7 +192,9 @@ public final class RXPagedPaneSamples {
         image.setPrefHeight(photo.height());
         image.setMinHeight(photo.height());
         image.setImageRadius(8.0);
-        HBox caption = new HBox(6.0, text(photo.title(), "copy"), spacer(), text(ui("RXPagedPane.no") + photo.number(), "muted"));
+        Label number = text(ui("RXPagedPane.photoNumber").formatted(photo.number()), "muted");
+        number.setMinWidth(Region.USE_PREF_SIZE);
+        HBox caption = new HBox(6.0, wrapped(photo.title(), "copy"), spacer(), number);
         caption.setAlignment(Pos.BASELINE_LEFT);
         return new VBox(6.0, image, caption);
     }
@@ -273,7 +277,7 @@ public final class RXPagedPaneSamples {
         RXPagination bar = paged.getPagination();
         bar.setTotalVisible(true);
         bar.setPageSizeSelectorVisible(true);
-        bar.setPageJumperVisible(true);
+        bar.setDisplayMode(DisplayMode.COMPACT_EDITABLE);
 
         TableView<Order> table = PagingKit.orderTable();
         table.setItems(paged.getItems());
@@ -449,7 +453,7 @@ public final class RXPagedPaneSamples {
         paged.setPaginationHalignment(HPos.LEFT);
         paged.setPadding(new Insets(12.0));
         RXPlaceholder empty = new RXPlaceholder(ui("RXPagedPane.noTimeZonesMatch"), icon("search-icon", "large"));
-        empty.setDescription(ui("RXPagedPane.tryACitySuchAsParis"));
+        empty.setDescription(ui("RXPagedPane.tryCity").formatted("Paris", "Lima"));
         paged.getStatePane().setEmptyContent(empty);
 
         ListView<Zone> list = new ListView<>(paged.getItems());
@@ -457,7 +461,7 @@ public final class RXPagedPaneSamples {
         paged.setContent(list);
 
         RXTextField search = new RXTextField();
-        search.setPromptText(ui("RXPagedPane.searchForExampleParisOrNew"));
+        search.setPromptText(ui("RXPagedPane.zoneSearch").formatted("Paris", "New York"));
         HBox.setHgrow(search, Priority.ALWAYS);
         search.textProperty().addListener((observable, was, is) -> paged.reloadFirstPage());
         paged.setPageFactory(request -> {

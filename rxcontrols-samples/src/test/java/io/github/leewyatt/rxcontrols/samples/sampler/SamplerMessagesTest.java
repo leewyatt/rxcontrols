@@ -26,6 +26,71 @@ class SamplerMessagesTest {
     private static final Pattern FORMAT = Pattern.compile("%[-+,0-9.]*[dfs%]");
 
     @Test
+    void startupKeepsRegionalFormatsOnlyForTheSameLanguageAndScript() {
+        try (SamplerLocale ignored = new SamplerLocale()) {
+            checkStartup(Locale.US, Locale.UK, Locale.UK);
+            checkStartup(Locale.US, Locale.CHINA, Locale.US);
+            checkStartup(Locale.US, Locale.forLanguageTag("nl-NL"), Locale.US);
+            checkStartup(Locale.CHINA, Locale.forLanguageTag("zh-HK"), Locale.CHINA);
+            checkStartup(Locale.TAIWAN, Locale.forLanguageTag("zh-HK"), Locale.forLanguageTag("zh-HK"));
+            checkStartup(Locale.FRANCE, Locale.CANADA_FRENCH, Locale.CANADA_FRENCH);
+        }
+    }
+
+    private static void checkStartup(Locale language, Locale format, Locale expected) {
+        Locale.setDefault(language);
+        Locale.setDefault(Locale.Category.FORMAT, format);
+        new RXSampler().init();
+        assertEquals(language, Locale.getDefault());
+        assertEquals(expected, Locale.getDefault(Locale.Category.FORMAT), language + " / " + format);
+    }
+
+    @Test
+    void translatedExamplesKeepDistinctOptionsAndSearchableHints() {
+        try (SamplerLocale ignored = new SamplerLocale()) {
+            for (SamplerLanguage language : SamplerLanguage.ALL) {
+                Locale.setDefault(language.locale);
+                assertEquals(3, List.of("morning", "afternoon", "evening").stream()
+                        .map(key -> Messages.ui("RXChipSet." + key)).distinct().count(), language.label);
+            }
+            Locale.setDefault(Locale.KOREA);
+            String mail = Messages.example("RXCommandPalette.mailClient.hint");
+            assertTrue(mail.contains("urgent"));
+            assertTrue(mail.contains(Messages.ui("RXCommandPalette.flagMessage")));
+            assertTrue(mail.contains(Messages.ui("common.moveToFolder")));
+            Locale.setDefault(Locale.JAPAN);
+            assertTrue(Messages.example("RXSidebar.searchTheMenu.hint").contains(Messages.ui("RXSidebar.invoice")));
+        }
+    }
+
+    @Test
+    void translatedInstructionsPreserveTheControlsAndApiNamesTheyReferTo() {
+        try (SamplerLocale ignored = new SamplerLocale()) {
+            for (SamplerLanguage language : SamplerLanguage.ALL) {
+                Locale.setDefault(language.locale);
+                checkHint("RXAccordion.shopFilters", "expandMode", "MULTIPLE", "expandAll", "collapseAll");
+                checkHint("RXAudioSpectrum.mirroredBars", "VisBarsMirror", "-rx-bar-fill");
+                checkHint("RXAudioSpectrum.corona", "VisRadial", "CENTER_FOLD", "glow");
+                checkHint("RXHoldButton.holdDuration", "holdDuration");
+                checkHint("RXRating.aFaceForEachScore", ".item1", ".item5");
+                checkHint("RXRating.ratingsThatCannotBeCleared", "clearable");
+                checkHint("RXRipplePane.quickActions", "rippleFill", "rippleOpacity");
+                checkHint("RXTimeRange.nightShift", "ordered");
+                checkHint("RXDashboardPane.liveBoard", Messages.ui("RXDashboardPane.editLayout"));
+                checkHint("RXDashboardPane.numberedCards", Messages.ui("common.save"),
+                        Messages.ui("RXDashboardPane.restore"));
+            }
+        }
+    }
+
+    private static void checkHint(String example, String... references) {
+        String hint = Messages.example(example + ".hint");
+        for (String reference : references) {
+            assertTrue(hint.contains(reference), Locale.getDefault() + " / " + example + " / " + reference);
+        }
+    }
+
+    @Test
     void systemLanguageUsesTheClosestSupportedVariant() {
         for (SamplerLanguage language : SamplerLanguage.ALL) {
             assertEquals(language, SamplerLanguage.from(language.locale));
@@ -44,8 +109,7 @@ class SamplerMessagesTest {
 
     @Test
     void changingLanguageSelectsTheRightUnitsAndKeepsEnglishSearchAliases() {
-        Locale original = Locale.getDefault();
-        try {
+        try (SamplerLocale ignored = new SamplerLocale()) {
             Locale.setDefault(Locale.GERMANY);
             assertEquals("1 Tag", Messages.count("common.day", 1));
             assertEquals("2 Tage", Messages.count("common.day", 2));
@@ -58,16 +122,13 @@ class SamplerMessagesTest {
             Locale.setDefault(Locale.JAPAN);
             assertEquals("2日", Messages.count("common.day", 2));
             assertEquals("2025年4月～2026年3月", Messages.ui("RXYear.fiscalPeriod").formatted(2025, 2026));
-        } finally {
-            Locale.setDefault(original);
         }
     }
 
     @Test
     void eachWeekdayHasADistinctCaptionInBothExamples() {
         List<String> weekdays = List.of("mon", "tue", "wed", "thu", "fri", "sat", "sun");
-        Locale original = Locale.getDefault();
-        try {
+        try (SamplerLocale ignored = new SamplerLocale()) {
             for (SamplerLanguage language : SamplerLanguage.ALL) {
                 Locale.setDefault(language.locale);
                 for (String prefix : List.of("common.", "RXDigit.")) {
@@ -75,23 +136,18 @@ class SamplerMessagesTest {
                     assertEquals(weekdays.size(), captions, language.label + " / " + prefix);
                 }
             }
-        } finally {
-            Locale.setDefault(original);
         }
     }
 
     @Test
     void localizedWeekPatternsRoundTrip() {
-        Locale original = Locale.getDefault();
-        try {
+        try (SamplerLocale ignored = new SamplerLocale()) {
             LocalDate date = LocalDate.of(2024, 2, 29);
             for (SamplerLanguage language : SamplerLanguage.ALL) {
                 Locale.setDefault(language.locale);
                 DateTimeFormatter week = DateTimeFormatter.ofPattern(Messages.ui("RXWeek.weekPattern"), Locale.ENGLISH);
                 assertEquals(date, LocalDate.parse(week.format(date), week), language.label);
             }
-        } finally {
-            Locale.setDefault(original);
         }
     }
 
@@ -99,8 +155,7 @@ class SamplerMessagesTest {
     void translatedTextStillMatchesTheHighlightExamples() {
         Pattern date = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
         Pattern price = Pattern.compile("\\$[\\d,]+\\.\\d{2}");
-        Locale original = Locale.getDefault();
-        try {
+        try (SamplerLocale ignored = new SamplerLocale()) {
             for (SamplerLanguage language : SamplerLanguage.ALL) {
                 Locale.setDefault(language.locale);
                 String invoice = Messages.ui("RXHighlightTextView.invoiceSentOn20260314");
@@ -112,15 +167,12 @@ class SamplerMessagesTest {
                     assertTrue(notes.contains(word), language.label + " / " + word);
                 }
             }
-        } finally {
-            Locale.setDefault(original);
         }
     }
 
     @Test
     void translationsCoverTheSameKeysAndPreserveFormatArguments() throws IOException {
-        Locale original = Locale.getDefault();
-        try {
+        try (SamplerLocale ignored = new SamplerLocale()) {
             for (SamplerLanguage language : SamplerLanguage.ALL) {
                 Locale.setDefault(language.locale);
                 String suffix = switch (language) {
@@ -132,8 +184,6 @@ class SamplerMessagesTest {
                 verify("examples", suffix, Messages::example);
                 verify("controls", suffix, Messages::ui);
             }
-        } finally {
-            Locale.setDefault(original);
         }
     }
 

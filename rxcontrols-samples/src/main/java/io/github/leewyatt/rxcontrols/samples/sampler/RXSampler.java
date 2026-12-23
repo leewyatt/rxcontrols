@@ -120,7 +120,14 @@ public class RXSampler extends Application {
     /** {@inheritDoc} */
     @Override
     public void init() {
-        Locale.setDefault(SamplerLanguage.current().locale);
+        SamplerLanguage language = SamplerLanguage.current();
+        Locale format = Locale.getDefault(Locale.Category.FORMAT);
+        Locale.setDefault(language.locale);
+        // FORMAT also supplies month and weekday names. An unsupported language
+        // maps to English in the menu but would still supply its own calendar text.
+        if (format.getLanguage().equals(language.locale.getLanguage()) && SamplerLanguage.from(format) == language) {
+            Locale.setDefault(Locale.Category.FORMAT, format);
+        }
     }
 
     /** {@inheritDoc} */

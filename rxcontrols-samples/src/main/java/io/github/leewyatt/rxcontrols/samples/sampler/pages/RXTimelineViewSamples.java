@@ -199,7 +199,7 @@ public final class RXTimelineViewSamples {
         RXTimelineItem design = milestone(ui("common.design"), ui("RXTimelineView.mar16"), Type.SUCCESS);
         RXTimelineItem beta = milestone(ui("common.beta"), ui("RXTimelineView.may4"), Type.PRIMARY);
         beta.setDescription(ui("common.inProgress"));
-        RXTimelineItem launch = milestone(ui("common.launch"), ui("RXTimelineView.jun22"), null);
+        RXTimelineItem launch = milestone(ui("RXTimelineView.launch"), ui("RXTimelineView.jun22"), null);
         launch.setHollow(true);
         launch.setDotFill(Color.web("#f97316"));
         launch.setLineFill(Color.web("#f97316"));

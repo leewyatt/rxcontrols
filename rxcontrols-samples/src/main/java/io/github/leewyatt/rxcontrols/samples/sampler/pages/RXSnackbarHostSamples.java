@@ -20,7 +20,6 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
 import java.util.List;
-import java.util.Locale;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
@@ -171,7 +170,7 @@ public final class RXSnackbarHostSamples {
         button.setOnAction(event -> {
             host.dismiss();
             host.setPosition(position);
-            host.show(ui("RXSnackbarHost.shownAtThe") + button.getText().toLowerCase(Locale.ROOT));
+            host.show(ui("RXSnackbarHost.position").formatted(button.getText()));
         });
     }
 
@@ -193,7 +192,7 @@ public final class RXSnackbarHostSamples {
         host.clear();
         host.setStrategy(strategy);
         for (int i = 1; i <= 3; i++) {
-            host.show(ui("RXSnackbarHost.message") + i + ui("RXSnackbarHost.of3"));
+            host.show(ui("RXSnackbarHost.message").formatted(i));
         }
     }
 

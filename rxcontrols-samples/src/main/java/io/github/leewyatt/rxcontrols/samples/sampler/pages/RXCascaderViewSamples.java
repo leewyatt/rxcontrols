@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.CascaderData.find;
@@ -68,7 +69,8 @@ public final class RXCascaderViewSamples {
         Label result = text("", "body");
         result.textProperty().bind(Bindings.createStringBinding(() -> {
             RXCascaderPath<String> path = view.getSelectedPath();
-            return path == null ? ui("RXCascaderView.pickACategory") : ui("common.showing") + String.join(" › ", path.getValues());
+            return path == null ? ui("RXCascaderView.pickACategory")
+                    : ui("RXCascaderView.showPath").formatted(String.join(" › ", path.getValues()));
         }, view.selectedPathProperty()));
         HBox summary = new HBox(8.0, icon("tag-icon"), result);
         summary.setAlignment(Pos.CENTER_LEFT);
@@ -89,15 +91,15 @@ public final class RXCascaderViewSamples {
                 find(view.getRootItems(), ui("common.oceania"))));
         view.expand(europe);
 
-        Label count = text("", "name");
+        Label selectionCount = text("", "name");
         Runnable refresh = () -> {
             int size = view.getCheckedPaths().size();
-            count.setText(size == 0 ? ui("RXCascaderView.noCountriesChecked") : size + (size == 1
-                    ? ui("RXCascaderView.countryChecked") : ui("RXCascaderView.countriesChecked")));
+            selectionCount.setText(size == 0 ? ui("RXCascaderView.noCountriesChecked")
+                    : count("RXCascaderView.countriesChecked", size));
         };
         view.getCheckedPaths().addListener((ListChangeListener<RXCascaderPath<String>>) change -> refresh.run());
         refresh.run();
-        VBox box = new VBox(12.0, view, count);
+        VBox box = new VBox(12.0, view, selectionCount);
         box.setAlignment(Pos.TOP_LEFT);
         return box;
     }
@@ -112,7 +114,8 @@ public final class RXCascaderViewSamples {
         Label picked = text("", "hint");
         picked.textProperty().bind(Bindings.createStringBinding(() -> {
             RXCascaderPath<String> path = view.getSelectedPath();
-            return path == null ? ui("RXCascaderView.openADepartmentToLoadIts") : ui("common.picked") + last(path);
+            return path == null ? ui("RXCascaderView.openADepartmentToLoadIts")
+                    : ui("RXCascaderView.picked").formatted(last(path));
         }, view.selectedPathProperty()));
         view.setMaxWidth(Region.USE_PREF_SIZE);
         VBox box = new VBox(12.0, view, picked);

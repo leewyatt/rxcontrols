@@ -185,8 +185,11 @@ public final class RXStatePaneSamples {
             });
             timeline.play();
         });
-        pane.progressProperty().addListener((obs, oldValue, newValue) -> pane.setLoadingText(
-                ui("RXStatePane.importing") + Math.round(newValue.doubleValue() * CONTACT_COUNT) + ui("common.of") + CONTACT_COUNT));
+        String importing = ui("RXStatePane.importing");
+        pane.progressProperty().addListener((obs, oldValue, newValue) -> {
+            long imported = Math.round(newValue.doubleValue() * CONTACT_COUNT);
+            pane.setLoadingText(importing.formatted(imported, CONTACT_COUNT));
+        });
         return withActions(pane, start);
     }
 

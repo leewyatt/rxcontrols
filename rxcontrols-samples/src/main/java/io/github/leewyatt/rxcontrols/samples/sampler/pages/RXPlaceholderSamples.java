@@ -128,7 +128,7 @@ public final class RXPlaceholderSamples {
         field.textProperty().addListener((obs, oldValue, newValue) -> {
             String query = newValue == null ? "" : newValue.trim().toLowerCase(Locale.ROOT);
             filtered.setPredicate(city -> city.toLowerCase(Locale.ROOT).contains(query));
-            placeholder.setTitle(ui("RXPlaceholder.noResultsFor") + newValue.trim() + "”");
+            placeholder.setTitle(ui("RXPlaceholder.noResultsFor").formatted(newValue.trim()));
             placeholder.setDescription(ui("RXPlaceholder.checkTheSpellingOrTryA"));
         });
         // The placeholder hides its button as the results come back, so the focus goes

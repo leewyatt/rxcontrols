@@ -17,18 +17,22 @@ import java.util.function.Supplier;
  * @param category the navigation group
  * @param variants the controls shown on the page, in switch order
  * @param keywords localized category titles, variant types and any alternate page name
+ * @param englishName the English navigation label, also searchable in translated views
  * @param samples  builds the page's example cards for the lifecycle of the page, or
  *                 {@code null} for a page that still hosts the showcase of each variant
  */
 record SamplerEntry(String name, SamplerCategory category, List<SamplerVariant> variants,
-                    List<String> keywords, Function<SampleLifecycle, SampleContent> samples) {
+                    List<String> keywords, String englishName, Function<SampleLifecycle, SampleContent> samples) {
 
     static SamplerEntry named(String name, SamplerCategory category, List<SamplerVariant> variants,
-                              List<String> aliases) {
+                              String nameKey) {
         List<String> keywords = new ArrayList<>(category.titles());
         variants.forEach(variant -> keywords.add(variant.typeName()));
-        keywords.addAll(aliases);
-        return new SamplerEntry(name, category, variants, List.copyOf(keywords), null);
+        if (nameKey != null) {
+            keywords.addAll(Messages.translations(nameKey));
+        }
+        String englishName = nameKey == null ? name : Messages.in(Locale.US, nameKey);
+        return new SamplerEntry(name, category, variants, List.copyOf(keywords), englishName, null);
     }
 
     // For examples that need nothing from the life of the page.
@@ -37,11 +41,19 @@ record SamplerEntry(String name, SamplerCategory category, List<SamplerVariant> 
     }
 
     SamplerEntry withSamples(Function<SampleLifecycle, SampleContent> value) {
-        return new SamplerEntry(name, category, variants, keywords, value);
+        return new SamplerEntry(name, category, variants, keywords, englishName, value);
     }
 
     boolean isHome() {
         return variants.isEmpty();
+    }
+
+    boolean matchesLocalOrEnglish(String query) {
+        return name.toLowerCase(Locale.ROOT).contains(query)
+                || englishName.toLowerCase(Locale.ROOT).contains(query)
+                || category.title().toLowerCase(Locale.ROOT).contains(query)
+                || category.englishTitle().toLowerCase(Locale.ROOT).contains(query)
+                || variants.stream().anyMatch(variant -> variant.typeName().toLowerCase(Locale.ROOT).contains(query));
     }
 
     /**

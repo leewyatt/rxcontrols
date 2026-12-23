@@ -8,6 +8,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
+import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.temporal.WeekFields;
 import java.util.List;
@@ -81,7 +82,7 @@ public final class RXWeekSamples {
         Label days = DateTimeKit.bound("hint", () -> view.getValue() == null ? ""
                 : span(view.getValue(), WeekFields.ISO), view.valueProperty());
         Label hours = DateTimeKit.bound("body", () -> view.getValue() == null ? ""
-                : hoursLogged(view.getValue()) + ui("RXWeek.hLogged"), view.valueProperty());
+                : ui("RXWeek.hoursLogged").formatted(hoursLogged(view.getValue())), view.valueProperty());
         days.setWrapText(true);
         VBox panel = DateTimeKit.panel(ui("RXWeek.report"), 160.0, week, days, hours);
         HBox row = new HBox(16.0, view, panel);
@@ -107,6 +108,7 @@ public final class RXWeekSamples {
 
     private static String hoursLogged(LocalDate day) {
         int week = day.get(WeekFields.ISO.weekOfWeekBasedYear());
-        return String.valueOf(32 + (week * 7) % 9) + (week % 2 == 0 ? ".5" : "");
+        double hours = 32 + (week * 7) % 9 + (week % 2 == 0 ? 0.5 : 0.0);
+        return NumberFormat.getNumberInstance().format(hours);
     }
 }

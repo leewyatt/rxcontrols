@@ -161,13 +161,13 @@ public final class RXDashboardPaneSamples {
 
         Label columns = text("", "frame-size");
         columns.textProperty().bind(Bindings.createStringBinding(
-                () -> board.getColumnCount() + ui("common.columns"), board.columnCountProperty()));
+                () -> ui("RXDashboardPane.columns").formatted(board.getColumnCount()), board.columnCountProperty()));
         columns.setMinWidth(Region.USE_PREF_SIZE);
 
         RXCheckBox packed = new RXCheckBox(ui("RXDashboardPane.keepPacked"));
         packed.selectedProperty().bindBidirectional(board.autoCompactProperty());
         RXMenuButton collision = menu(ui("RXDashboardPane.collision"), 0, board::setCollisionPolicy,
-                new Choice<>(ui("common.push"), CollisionPolicy.PUSH), new Choice<>(ui("common.block"), CollisionPolicy.BLOCK));
+                new Choice<>(ui("RXDashboardPane.push"), CollisionPolicy.PUSH), new Choice<>(ui("common.block"), CollisionPolicy.BLOCK));
 
         RXButton add = plain(ui("RXDashboardPane.addCard"));
         add.setOnAction(event -> board.addAnimated(numberCard(next[0]++)));

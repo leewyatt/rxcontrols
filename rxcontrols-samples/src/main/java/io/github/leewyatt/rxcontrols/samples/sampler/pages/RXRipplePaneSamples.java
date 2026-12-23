@@ -79,7 +79,7 @@ public final class RXRipplePaneSamples {
         RXRipplePane card = new RXRipplePane(content);
         card.getStyleClass().addAll("project-card", color);
         card.setPrefWidth(170.0);
-        card.setOnMouseClicked(event -> status.setText(ui("RXRipplePane.opened") + name));
+        card.setOnMouseClicked(event -> status.setText(ui("RXRipplePane.opened").formatted(name)));
         return card;
     }
 
@@ -105,7 +105,7 @@ public final class RXRipplePaneSamples {
         content.setAlignment(Pos.CENTER_LEFT);
         RXRipplePane row = new RXRipplePane(content);
         row.getStyleClass().add("settings-row");
-        row.setOnMouseClicked(event -> status.setText(ui("RXRipplePane.opened") + title));
+        row.setOnMouseClicked(event -> status.setText(ui("RXRipplePane.opened").formatted(title)));
         return row;
     }
 
@@ -131,7 +131,7 @@ public final class RXRipplePaneSamples {
         RXRipplePane tile = new RXRipplePane(content);
         tile.getStyleClass().addAll("action-tile", color);
         tile.setPrefSize(112.0, 76.0);
-        tile.setOnMouseClicked(event -> status.setText(ui("common.picked") + name));
+        tile.setOnMouseClicked(event -> status.setText(ui("RXRipplePane.picked").formatted(name)));
         return tile;
     }
 
@@ -173,7 +173,8 @@ public final class RXRipplePaneSamples {
     // ==================== Ripple from code ====================
 
     private static Node inbox() {
-        Label count = text(ui("RXRipplePane.2Unread"), "muted");
+        int[] unread = {2};
+        Label count = text(ui("RXRipplePane.unread").formatted(unread[0]), "muted");
         Label preview = wrapped(ui("RXRipplePane.leeWyattTheCabinIsBooked"), "copy");
         HBox content = new HBox(10.0, iconBadge("mail-icon", "amber"), new VBox(2.0, text(ui("common.inbox"), "copy-strong"),
                 count, preview));
@@ -183,12 +184,11 @@ public final class RXRipplePaneSamples {
 
         String[] messages = {ui("RXRipplePane.miaChenCanYouSendThe"), ui("RXRipplePane.samOrtizLunchAt1At"),
             ui("RXRipplePane.leeWyattBringTheBlueTent")};
-        int[] unread = {2};
         RXButton simulate = plain(ui("RXRipplePane.simulateANewMessage"));
         simulate.setOnAction(event -> {
             preview.setText(messages[unread[0] % messages.length]);
             unread[0]++;
-            count.setText(unread[0] + ui("RXRipplePane.unread"));
+            count.setText(ui("RXRipplePane.unread").formatted(unread[0]));
             card.playRipple();
         });
         VBox box = new VBox(14.0, card, simulate);

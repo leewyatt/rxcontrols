@@ -855,8 +855,8 @@ final class SamplerCatalog {
         list.add(single(c, RXTilePane.class, RXTilePaneShowcase::new, RXTilePaneDemo.class)
                 .withSamples(RXTilePaneSamples::create));
         list.add(single(c, RXMasonryPane.class, RXMasonryPaneShowcase::new,
-                demo("Notes wall", RXMasonryPaneDemo.class),
-                demo("Gallery with RXRow", RXMasonryResponsiveDemo.class),
+                demo(Messages.in(locale, "demo.notesWall"), RXMasonryPaneDemo.class),
+                demo(Messages.in(locale, "demo.galleryWithRow"), RXMasonryResponsiveDemo.class),
                 demo("FXML", RXMasonryPaneFXMLDemo.class))
                 .withSamples(RXMasonryPaneSamples::create));
         list.add(single(c, RXDashboardPane.class, RXDashboardPaneShowcase::new, RXDashboardPaneDemo.class)
@@ -915,13 +915,12 @@ final class SamplerCatalog {
     }
 
     private static SamplerEntry family(SamplerCategory category, String name, SamplerVariant... variants) {
-        return SamplerEntry.named(name, category, List.of(variants), List.of());
+        return SamplerEntry.named(name, category, List.of(variants), null);
     }
 
     private static SamplerEntry localized(Locale locale, SamplerCategory category, String key,
                                           SamplerVariant... variants) {
-        return SamplerEntry.named(Messages.in(locale, key), category, List.of(variants),
-                Messages.translations(key));
+        return SamplerEntry.named(Messages.in(locale, key), category, List.of(variants), key);
     }
 
     private static SamplerVariant variant(String label, Class<?> type, Supplier<RXShowcaseApplication> showcase,

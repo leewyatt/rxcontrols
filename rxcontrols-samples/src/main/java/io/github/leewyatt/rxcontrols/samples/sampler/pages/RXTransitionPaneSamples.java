@@ -272,7 +272,7 @@ public final class RXTransitionPaneSamples {
         badge.getStyleClass().addAll("round-tile", "big", "lime");
         badge.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         VBox box = new VBox(10.0, badge, text(ui("RXTransitionPane.youReAllSet"), "page-title"),
-                text(ui("RXTransitionPane.confirmationSentTo") + SampleAuthor.EMAIL, "muted"));
+                text(ui("RXTransitionPane.confirmationSentTo").formatted(SampleAuthor.EMAIL), "muted"));
         box.setAlignment(Pos.CENTER);
         box.getStyleClass().add("face");
         return box;

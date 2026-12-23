@@ -5,7 +5,6 @@ import io.github.leewyatt.rxcontrols.animation.fill.FillAnimation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
@@ -42,17 +41,13 @@ public final class RXHoldButtonSamples {
                                 publish()),
                         SampleCard.medium(example("RXHoldButton.holdDuration.title"),
                                 example("RXHoldButton.holdDuration.hint"),
-                                row(hold(ui("RXHoldButton.quick06S"), "bolt-icon", "orange", 600.0),
-                                        hold(ui("RXHoldButton.slow3S"), "timer-icon", "indigo", 3000.0))),
+                                hold(ui("RXHoldButton.quick06S"), "bolt-icon", "orange", 600.0),
+                                hold(ui("RXHoldButton.slow3S"), "timer-icon", "indigo", 3000.0)),
                         SampleCard.medium(example("RXHoldButton.fillDirection.title"),
                                 example("RXHoldButton.fillDirection.hint"),
-                                row(directed(ui("RXHoldButton.unlock"), "lock-icon", "teal", FillAnimation.BOTTOM_TO_TOP),
-                                        directed(ui("common.launch"), "send-icon", "violet", FillAnimation.CENTER_OUT)))),
+                                directed(ui("RXHoldButton.unlock"), "lock-icon", "teal", FillAnimation.BOTTOM_TO_TOP),
+                                directed(ui("common.launch"), "send-icon", "violet", FillAnimation.CENTER_OUT))),
                 ButtonIcons.STYLESHEET);
-    }
-
-    private static Node row(Node... buttons) {
-        return new HBox(10.0, buttons);
     }
 
     private static Node confirm() {

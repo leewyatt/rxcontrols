@@ -133,7 +133,7 @@ public final class RXAccordionSamples {
         RXTitledPane payment = step(ui("common.payment"), "card-icon", "violet", new VBox(8.0, card, later),
                 pill(ui("common.toDo"), "amber"));
         RXTitledPane review = step(ui("RXAccordion.reviewOrder"), "cart-icon", "orange", new VBox(6.0,
-                line(ui("common.deskLamp"), "$39.00"), line(ui("common.shipping"), "$4.90"), line(ui("common.total"), "$43.90")), null);
+                line(ui("common.deskLamp"), "$39.00"), line(ui("RXAccordion.shippingCost"), "$4.90"), line(ui("common.total"), "$43.90")), null);
         payment.setExpanded(true);
         RXAccordion accordion = new RXAccordion(address, payment, review);
         accordion.setExpandMode(ExpandMode.MULTIPLE);

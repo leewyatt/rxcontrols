@@ -65,6 +65,8 @@ public final class RXValidatorSamples {
     private static final long ANSWER_MILLIS = 1500;
     private static final long SLOW_ANSWER_MILLIS = 4000;
     private static final Duration LOOKUP_TIMEOUT = Duration.seconds(2.5);
+    private static final String EXAMPLE_AMOUNT = "25.50";
+    private static final String WARNING_AMOUNT = "1100";
     private static final BigDecimal BALANCE = new BigDecimal("1240.00");
     private static final BigDecimal CONFIRMED_ABOVE = new BigDecimal("1000.00");
     private static final int REFERENCE_LIMIT = 35;
@@ -141,8 +143,7 @@ public final class RXValidatorSamples {
         create.setMaxWidth(Double.MAX_VALUE);
         create.setOnAction(event -> {
             if (validator.validate()) {
-                RXSnackbars.success(create, ui("RXValidator.workspace") + name.getText().strip()
-                        + ui("RXValidator.isReadyNothingWasSent"));
+                RXSnackbars.success(create, ui("RXValidator.workspaceReady").formatted(name.getText().strip()));
             } else {
                 feedback.focusFirstBlocking(validator);
             }
@@ -197,7 +198,7 @@ public final class RXValidatorSamples {
         HBox header = new HBox(12.0, text(ui("RXValidator.importedContact"), "headline"), spacer(), trigger);
         header.setAlignment(Pos.CENTER_LEFT);
         VBox address = field(ui("RXValidator.workEmail"), email);
-        VBox account = field(ui("common.handle"), handle);
+        VBox account = field(ui("RXValidator.username"), handle);
         HBox.setHgrow(address, Priority.ALWAYS);
         HBox.setHgrow(account, Priority.ALWAYS);
         HBox fields = new HBox(24.0, address, account);
@@ -214,7 +215,7 @@ public final class RXValidatorSamples {
     private static Node transfer(SampleLifecycle life) {
         RXTextField recipient = new RXTextField("Ann Lee");
         RXTextField iban = new RXTextField("DE89 3704 0044 0532 0130 00");
-        RXTextField amount = new RXTextField("25.50");
+        RXTextField amount = new RXTextField(EXAMPLE_AMOUNT);
         amount.setTrailing(text("EUR", "prefix"));
         RXTextField reference = new RXTextField(ui("RXValidator.rentForMay"));
         recipient.setPromptText(ui("RXValidator.nameOfTheAccountHolder"));
@@ -226,8 +227,8 @@ public final class RXValidatorSamples {
         // validation comes along.
         Label recipientLine = helpLine(ui("RXValidator.asItAppearsOnTheirAccount"));
         Label ibanLine = helpLine(ui("RXValidator.spacesAreOptional"));
-        Label amountLine = helpLine(ui("RXValidator.availablePrefix") + euros(BALANCE));
-        Label referenceLine = helpLine(ui("RXValidator.shownToTheRecipientUpTo") + REFERENCE_LIMIT + ui("common.characters"));
+        Label amountLine = helpLine(ui("RXValidator.balance").formatted(euros(BALANCE)));
+        Label referenceLine = helpLine(ui("RXValidator.referenceHint").formatted(REFERENCE_LIMIT));
 
         RXValidator validator = new RXValidator();
         RXCheck recipientCheck = validator.check(recipient.textProperty())
@@ -238,16 +239,18 @@ public final class RXValidatorSamples {
                 .errorIf(text -> !hasValidCheckDigits(compact(text)), ui("RXValidator.aDigitIsWrongTheCheck"));
         RXCheck amountCheck = validator.check(amount.textProperty())
                 .errorIf(String::isBlank, ui("RXValidator.enterAnAmount"))
-                .errorIf(text -> parseAmount(text) == null, ui("RXValidator.enterAnAmountSuchAs25"))
+                .errorIf(text -> parseAmount(text) == null,
+                        ui("RXValidator.amountFormat").formatted(EXAMPLE_AMOUNT, WARNING_AMOUNT))
                 .errorIf(text -> parseAmount(text).signum() <= 0, ui("RXValidator.enterAnAmountAboveZero"))
-                .errorIf(text -> parseAmount(text).compareTo(BALANCE) > 0, ui("RXValidator.moreThanThe") + euros(BALANCE)
-                        + ui("RXValidator.available"))
+                .errorIf(text -> parseAmount(text).compareTo(BALANCE) > 0,
+                        ui("RXValidator.insufficientFunds").formatted(euros(BALANCE)))
                 .warnIf(text -> parseAmount(text).compareTo(CONFIRMED_ABOVE) > 0,
-                        ui("RXValidator.over") + euros(CONFIRMED_ABOVE) + ui("RXValidator.needsASecondConfirmation"));
+                        ui("RXValidator.confirmAbove").formatted(euros(CONFIRMED_ABOVE)));
         // rule(...) returns the message itself, for a text that depends on the value.
         RXCheck referenceCheck = validator.check(reference.textProperty())
                 .rule(text -> text.length() > REFERENCE_LIMIT
-                        ? RXValidationMessage.error(text.length() + ui("RXValidator.charactersShortenItTo") + REFERENCE_LIMIT)
+                        ? RXValidationMessage.error(ui("RXValidator.referenceTooLong")
+                                .formatted(text.length(), REFERENCE_LIMIT))
                         : null)
                 .warnIf(String::isBlank, ui("RXValidator.withoutAReferenceTheyMayNot"));
         // The text a line has when it is shown here is its own: it shows whenever the field has
@@ -273,8 +276,8 @@ public final class RXValidatorSamples {
         HBox.setHgrow(review, Priority.ALWAYS);
         review.setOnAction(event -> {
             if (validator.validate()) {
-                RXSnackbars.success(review, euros(parseAmount(amount.getText())) + ui("common.toSeparator")
-                        + recipient.getText().strip() + ui("RXValidator.isReadyToSendNothingWas"));
+                RXSnackbars.success(review, ui("RXValidator.transferReady").formatted(
+                        euros(parseAmount(amount.getText())), recipient.getText().strip()));
             } else {
                 feedback.focusFirstBlocking(validator);
             }
@@ -285,7 +288,7 @@ public final class RXValidatorSamples {
         });
 
         VBox panel = new VBox(14.0,
-                heading(ui("RXValidator.sendMoney"), ui("RXValidator.try1100Or2000")),
+                heading(ui("RXValidator.sendMoney"), ui("RXValidator.tryAmounts").formatted(WARNING_AMOUNT, "2000")),
                 field(ui("RXValidator.recipient"), recipient, recipientLine), field("IBAN", iban, ibanLine),
                 field(ui("RXValidator.amount"), amount, amountLine), field(ui("RXValidator.reference"), reference, referenceLine),
                 new HBox(10.0, clear, review));
@@ -353,6 +356,7 @@ public final class RXValidatorSamples {
                 .validIconVisible(handle, true);
 
         Label result = text("", "muted");
+        result.setWrapText(true);
         handle.textProperty().addListener(observable -> result.setText(""));
         RXTaskButton claim = new RXTaskButton(ui("RXValidator.claimHandle"));
         claim.getStyleClass().add("solid");
@@ -366,7 +370,7 @@ public final class RXValidatorSamples {
             validator.validate(outcome -> {
                 switch (outcome) {
                     case PASSED -> {
-                        result.setText("@" + handle.getText().strip() + ui("RXValidator.isYoursNothingWasSent"));
+                        result.setText(ui("RXValidator.handleClaimed").formatted(handle.getText().strip()));
                         run.succeed();
                     }
                     case REJECTED, FAILED -> {
@@ -388,13 +392,14 @@ public final class RXValidatorSamples {
         Region push = new Region();
         VBox.setVgrow(push, Priority.ALWAYS);
         VBox form = new VBox(16.0,
-                heading(ui("RXValidator.claimYourHandle"), String.join(", ", TAKEN_HANDLES) + ui("RXValidator.areTaken")),
-                field(ui("common.handle"), handle), claim, result, push, tries);
+                heading(ui("RXValidator.claimYourHandle"),
+                        ui("RXValidator.areTaken").formatted(String.join(", ", TAKEN_HANDLES))),
+                field(ui("RXValidator.username"), handle), claim, result, push, tries);
         form.getStyleClass().addAll("panel", "validation-form");
         form.setPrefWidth(300.0);
 
         VBox server = new VBox(14.0,
-                heading(ui("RXValidator.server"), String.format(Locale.ROOT, ui("RXValidator.answersInSTakesSPast"),
+                heading(ui("RXValidator.server"), ui("RXValidator.answersInSTakesSPast").formatted(
                         ANSWER_MILLIS / 1000.0, SLOW_HANDLE, SLOW_ANSWER_MILLIS / 1000.0, LOOKUP_TIMEOUT.toSeconds())),
                 log);
         server.getStyleClass().addAll("panel", "lookup-server");
@@ -425,7 +430,7 @@ public final class RXValidatorSamples {
         private static final int ROWS = 5;
 
         private final ReactiveKit.Counter sent = new ReactiveKit.Counter(ui("RXValidator.sent"));
-        private final ReactiveKit.Counter answered = new ReactiveKit.Counter("answered");
+        private final ReactiveKit.Counter answered = new ReactiveKit.Counter(ui("common.answered"));
         private final ReactiveKit.Counter cancelled = new ReactiveKit.Counter(ui("common.cancelled"));
         private final VBox rows = new VBox(2.0);
         private final Label empty = text(ui("RXValidator.noLookupsYetTypeAHandle"), "muted");
@@ -435,6 +440,7 @@ public final class RXValidatorSamples {
             getStyleClass().add("lookup-log");
             cancelled.getStyleClass().add("accent");
             rows.getStyleClass().add("rows");
+            empty.setWrapText(true);
             rows.getChildren().add(empty);
             getChildren().addAll(new HBox(28.0, sent, answered, cancelled), rows);
         }
@@ -498,7 +504,7 @@ public final class RXValidatorSamples {
         void end(PseudoClass state, String word, double seconds) {
             pseudoClassStateChanged(WAITING, false);
             pseudoClassStateChanged(state, true);
-            outcome.setText(String.format(Locale.ROOT, "%s · %.1f s", word, seconds));
+            outcome.setText(ui("RXValidator.lookupTime").formatted(word, seconds));
         }
     }
 
