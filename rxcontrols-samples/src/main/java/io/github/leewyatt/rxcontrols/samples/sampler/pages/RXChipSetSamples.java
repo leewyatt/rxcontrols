@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
@@ -136,10 +137,11 @@ public final class RXChipSetSamples {
         return withStatus(set, ui("RXChipSet.deliverySlot"));
     }
 
-    private static Node withStatus(RXChipSet set, String prefix) {
+    private static Node withStatus(RXChipSet set, String format) {
         Label status = text("", "hint");
         status.textProperty().bind(Bindings.createStringBinding(
-                () -> prefix + (set.getSelectedChips().isEmpty() ? ui("RXChipSet.any") : set.getSelectedChips().get(0).getText()),
+                () -> format.formatted(set.getSelectedChips().isEmpty()
+                        ? ui("RXChipSet.any") : set.getSelectedChips().get(0).getText()),
                 set.selectedChipsProperty()));
         VBox box = new VBox(10.0, set, status);
         box.setAlignment(Pos.CENTER_LEFT);
@@ -150,7 +152,8 @@ public final class RXChipSetSamples {
 
     private static Node editable() {
         RXChipSet set = new RXChipSet();
-        for (String tag : List.of("travel", "family", "summer 2026", "beach")) {
+        for (String tag : List.of(ui("RXChipSet.travel"), ui("RXChipSet.family"), ui("RXChipSet.summer2026"),
+                ui("RXChipSet.beach"))) {
             set.getChips().add(removable(tag));
         }
         TextField field = new TextField();
@@ -162,9 +165,10 @@ public final class RXChipSetSamples {
                 field.clear();
             }
         });
-        Label count = text("", "hint");
-        count.textProperty().bind(Bindings.size(set.getChips()).asString(ui("RXChipSet.tags")));
-        VBox box = new VBox(10.0, set, field, count);
+        Label tagCount = text("", "hint");
+        tagCount.textProperty().bind(Bindings.createStringBinding(
+                () -> count("RXChipSet.tags", set.getChips().size()), set.getChips()));
+        VBox box = new VBox(10.0, set, field, tagCount);
         box.setPrefWidth(300.0);
         box.setMaxWidth(Region.USE_PREF_SIZE);
         return box;

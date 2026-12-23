@@ -29,6 +29,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
@@ -100,12 +101,13 @@ public final class RXTabPaneSamples {
             tabs.getTabs().add(fileTab(file[0], file[1]));
         }
         Label status = text("", "muted");
-        status.textProperty().bind(Bindings.size(tabs.getTabs()).asString(ui("RXTabPane.filesOpen")));
+        status.textProperty().bind(Bindings.createStringBinding(
+                () -> count("RXTabPane.filesOpen", tabs.getTabs().size()), tabs.getTabs()));
         RXButton add = plain(ui("common.newFile"));
         add.setGraphic(icon("add-icon"));
         int[] next = {1};
         add.setOnAction(event -> {
-            RXTab tab = fileTab(ui("RXTabPane.untitled") + next[0]++ + ".txt", "violet");
+            RXTab tab = fileTab(ui("RXTabPane.untitled").formatted(next[0]++), "violet");
             tabs.getTabs().add(tab);
             tabs.getSelectionModel().select(tab);
         });
@@ -215,14 +217,14 @@ public final class RXTabPaneSamples {
                         ui("RXTabPane.3ThingsOnToday"))),
                 iconTab(ui("common.search"), "search-icon", page("search-icon", "sky", ui("RXTabPane.findAnything"),
                         ui("RXTabPane.placesPeopleNotes"))),
-                iconTab(ui("common.inbox"), "inbox-icon", page("inbox-icon", "rose", ui("RXTabPane.2NewMessages"),
+                iconTab(ui("RXTabPane.inbox"), "inbox-icon", page("inbox-icon", "rose", ui("RXTabPane.2NewMessages"),
                         ui("RXTabPane.fromTheDesignTeam"))),
                 iconTab(ui("common.me"), "person-icon", page("person-icon", "violet", SampleAuthor.NAME, SampleAuthor.X_HANDLE)));
         tabs.setSide(Side.BOTTOM);
         tabs.setVariant(Variant.FULL_WIDTH);
         tabs.setContentAnimation(new AnimFade());
         tabs.getStyleClass().add("phone-tabs");
-        StackPane phone = frame(260.0, FRAME_HEIGHT, tabs);
+        StackPane phone = frame(400.0, FRAME_HEIGHT, tabs);
         phone.getStyleClass().add("phone");
         return phone;
     }
@@ -231,17 +233,17 @@ public final class RXTabPaneSamples {
 
     private static Node pills() {
         RXTabPane tabs = new RXTabPane(
-                RXTab.of(ui("RXTabPane.monthly"), plan("$12", ui("RXTabPane.perMonth"), ui("RXTabPane.cancelAnyTime"))),
-                RXTab.of(ui("RXTabPane.yearly"), plan("$120", ui("RXTabPane.perYear"), ui("RXTabPane.twoMonthsFree"))),
-                RXTab.of(ui("RXTabPane.lifetime"), plan("$290", ui("RXTabPane.once"), ui("RXTabPane.everyFutureUpdate"))));
+                RXTab.of(ui("RXTabPane.monthly"), plan(12, ui("RXTabPane.perMonth"), ui("RXTabPane.cancelAnyTime"))),
+                RXTab.of(ui("RXTabPane.yearly"), plan(120, ui("RXTabPane.perYear"), ui("RXTabPane.twoMonthsFree"))),
+                RXTab.of(ui("RXTabPane.lifetime"), plan(290, ui("RXTabPane.once"), ui("RXTabPane.everyFutureUpdate"))));
         tabs.setTabAlignment(TabAlignment.CENTER);
         tabs.getStyleClass().add("pills");
         tabs.getSelectionModel().select(1);
         return frame(FRAME_WIDTH, FRAME_HEIGHT, tabs);
     }
 
-    private static Node plan(String price, String period, String perk) {
-        Label amount = text(price, "price");
+    private static Node plan(int price, String period, String perk) {
+        Label amount = text(ui("common.dollarAmount").formatted(price), "price");
         HBox line = new HBox(6.0, amount, text(period, "muted"));
         line.setAlignment(Pos.BASELINE_CENTER);
         HBox perkRow = new HBox(6.0, icon("check-icon", "lime"), text(perk, "copy"));

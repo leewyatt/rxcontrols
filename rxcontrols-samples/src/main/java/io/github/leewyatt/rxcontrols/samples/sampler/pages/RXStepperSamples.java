@@ -27,6 +27,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.util.List;
@@ -281,7 +282,7 @@ public final class RXStepperSamples {
         ownerStep.setValidation(RXStep.Validation.of(owner, ownerFeedback));
         RXStepper stepper = new RXStepper(workspaceStep, ownerStep, new RXStep(ui("RXStepper.review"), form(summary)));
 
-        Label status = text("", "muted");
+        Label status = wrapped("", "muted");
         status.textProperty().bind(Bindings.when(stepper.validatingProperty()).then(ui("RXStepper.checkingTheAddress"))
                 .otherwise(Bindings.when(stepper.finishedProperty()).then(ui("RXStepper.workspaceCreatedNothingWasSent"))
                         .otherwise("")));
@@ -314,7 +315,7 @@ public final class RXStepperSamples {
     // ==================== In a dialog ====================
 
     private static Node inDialog() {
-        Label status = text(ui("RXStepper.noOneInvitedYet"), "muted");
+        Label status = wrapped(ui("RXStepper.noOneInvitedYet"), "muted");
         RXButton open = solid(ui("RXStepper.inviteATeammate"));
         VBox screen = new VBox(12.0, open, status);
         screen.setAlignment(Pos.CENTER);
@@ -440,6 +441,8 @@ public final class RXStepperSamples {
     }
 
     private static BorderPane withBar(Node main, Label status, RXButton back, RXButton next) {
+        back.setMinWidth(Region.USE_PREF_SIZE);
+        next.setMinWidth(Region.USE_PREF_SIZE);
         HBox bar = new HBox(8.0, status, spacer(), back, next);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().addAll("frame-bar", "bottom");

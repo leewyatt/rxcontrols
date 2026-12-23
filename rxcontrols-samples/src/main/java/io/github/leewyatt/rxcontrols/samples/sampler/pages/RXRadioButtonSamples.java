@@ -63,18 +63,18 @@ public final class RXRadioButtonSamples {
     private static Node plans() {
         ToggleGroup group = new ToggleGroup();
         HBox row = new HBox(14.0,
-                plan(group, ui("RXRadioButton.hobby"), "$0", ui("RXRadioButton.1ProjectCommunitySupport")),
-                plan(group, ui("common.pro"), "$12", ui("RXRadioButton.unlimitedProjectsEmailSupport")),
-                plan(group, ui("common.business"), "$39", ui("RXRadioButton.ssoAuditLogPrioritySupport")));
+                plan(group, ui("RXRadioButton.hobby"), 0, ui("RXRadioButton.1ProjectCommunitySupport")),
+                plan(group, ui("common.pro"), 12, ui("RXRadioButton.unlimitedProjectsEmailSupport")),
+                plan(group, ui("common.business"), 39, ui("RXRadioButton.ssoAuditLogPrioritySupport")));
         group.selectToggle(group.getToggles().get(1));
         row.setAlignment(Pos.CENTER);
         return row;
     }
 
-    private static Node plan(ToggleGroup group, String name, String price, String note) {
+    private static Node plan(ToggleGroup group, String name, int price, String note) {
         RXRadioButton radio = new RXRadioButton(name);
         radio.setToggleGroup(group);
-        Label amount = text(price, "price");
+        Label amount = text(ui("common.dollarAmount").formatted(price), "price");
         Label per = text(ui("common.perMonth"), "hint");
         HBox priceRow = new HBox(4.0, amount, per);
         priceRow.setAlignment(Pos.BASELINE_LEFT);
@@ -113,7 +113,7 @@ public final class RXRadioButtonSamples {
         Label when = text(time, "hint");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        Label cost = text(price == 0 ? ui("common.free") : "$" + price, "body");
+        Label cost = text(price == 0 ? ui("common.free") : ui("common.dollarAmount").formatted(price), "body");
         HBox row = new HBox(8.0, radio, when, spacer, cost);
         row.setAlignment(Pos.CENTER_LEFT);
         return row;
@@ -121,7 +121,7 @@ public final class RXRadioButtonSamples {
 
     private static String total(Toggle toggle) {
         int shipping = toggle == null ? 0 : (Integer) toggle.getUserData();
-        return ui("RXRadioButton.orderTotal") + (58 + shipping) + ".00";
+        return ui("RXRadioButton.orderTotal").formatted(58.0 + shipping);
     }
 
     private static Node sizes() {
@@ -151,7 +151,7 @@ public final class RXRadioButtonSamples {
         ToggleGroup group = new ToggleGroup();
         HBox row = new HBox(10.0,
                 colored(group, ui("common.low"), "lime"),
-                colored(group, ui("common.medium"), "amber"),
+                colored(group, ui("RXRadioButton.medium"), "amber"),
                 colored(group, ui("common.high"), "rose"));
         group.selectToggle(group.getToggles().get(2));
         Label caption = text(ui("RXRadioButton.priorityOfTheBugReport"), "hint");

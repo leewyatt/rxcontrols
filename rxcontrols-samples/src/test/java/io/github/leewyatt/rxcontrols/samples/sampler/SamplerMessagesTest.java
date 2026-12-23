@@ -94,6 +94,17 @@ class SamplerMessagesTest {
                 checkHint("RXLineLabel.lineAnimations", "lineAnimation", "UNDERLINE_CENTER_OUT");
                 checkHint("RXTransitionLabel.saveStatus", "AnimFade", Messages.ui("common.save"),
                         Messages.ui("common.savingProgress"), Messages.ui("RXTransitionLabel.savedJustNow"));
+                checkHint("RXChipSet.requiredChoice", "SINGLE", "allowEmptySelection");
+                checkHint("RXChipSet.filterBar", "MULTIPLE");
+                checkHint("RXRadioButton.radioOnTheRight", "radioPosition", "RIGHT");
+                checkHint("RXStepper.checkout", "previous()", "next()", "reset()",
+                        Messages.ui("RXStepper.back"), Messages.ui("RXStepper.next"));
+                checkHint("RXStepper.validatedSteps", "RXValidator", "RXStep.Validation.of", "design", "validating");
+                checkHint("RXStepper.inADialog", "preserveContent", Messages.ui("RXStepper.back"),
+                        Messages.ui("RXStepper.next"));
+                checkHint("RXTabPane.editorTabs", "SCROLLABLE", "tabClosingPolicy", "ALL_TABS");
+                checkHint("RXTabPane.iconsAboveText", "TOP", "FULL_WIDTH", "AnimParallax");
+                checkHint("RXToggleButton.joinedGroup", "ToggleGroup");
                 checkHint("RXDashboardPane.liveBoard", Messages.ui("RXDashboardPane.editLayout"));
                 checkHint("RXDashboardPane.numberedCards", Messages.ui("common.save"),
                         Messages.ui("RXDashboardPane.restore"));

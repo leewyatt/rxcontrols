@@ -89,7 +89,8 @@ public final class RXToggleButtonSamples {
     private static RXToggleButton follow(boolean selected) {
         RXToggleButton toggle = new RXToggleButton();
         toggle.getStyleClass().add("follow");
-        toggle.textProperty().bind(Bindings.when(toggle.selectedProperty()).then(ui("common.following")).otherwise(ui("common.follow")));
+        toggle.textProperty().bind(Bindings.when(toggle.selectedProperty())
+                .then(ui("RXToggleButton.following")).otherwise(ui("common.follow")));
         toggle.setSelected(selected);
         return toggle;
     }

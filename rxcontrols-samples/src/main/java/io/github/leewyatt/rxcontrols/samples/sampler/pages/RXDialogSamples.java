@@ -75,11 +75,12 @@ public final class RXDialogSamples {
         RXButton changePlan = trigger(plain(ui("RXDialog.changePlan")), dialogOpen);
         RXButton delete = trigger(solid(ui("RXDialog.deleteWorkspace"), "danger"), dialogOpen);
 
+        Label warning = text(ui("RXDialog.permanentlyRemoveThisWorkspaceAndIts"), "muted");
+        warning.setWrapText(true);
         VBox rows = new VBox(
                 settingRow("note-icon", ui("common.workspaceName"), workspaceName, highlighted(rename, "rename-beam")),
                 settingRow("star-icon", ui("RXDialog.currentPlan"), currentPlan, highlighted(changePlan, "plan-beam")),
-                settingRow("delete-icon", ui("RXDialog.dangerZone"),
-                        text(ui("RXDialog.permanentlyRemoveThisWorkspaceAndIts"), "muted"),
+                settingRow("delete-icon", ui("RXDialog.dangerZone"), warning,
                         highlighted(delete, "delete-beam")));
         rows.getStyleClass().add("workspace-rows");
 
@@ -119,6 +120,7 @@ public final class RXDialogSamples {
     private static RXBorderBeam highlighted(Node content, String styleClass) {
         RXBorderBeam beam = new RXBorderBeam(content);
         beam.getStyleClass().addAll("dialog-action-beam", styleClass);
+        beam.setMinWidth(Region.USE_PREF_SIZE);
         beam.setMaxWidth(Region.USE_PREF_SIZE);
         return beam;
     }
