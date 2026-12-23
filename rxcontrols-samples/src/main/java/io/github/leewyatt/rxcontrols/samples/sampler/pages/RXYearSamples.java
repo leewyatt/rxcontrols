@@ -88,7 +88,7 @@ public final class RXYearSamples {
         view.getStyleClass().add("accent-indigo");
         view.setMaxYear(now.plusYears(1));
         Label name = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : ui("RXYear.fy") + view.getValue().getValue(), view.valueProperty());
+                : ui("RXYear.fy").formatted(view.getValue().getValue()), view.valueProperty());
         Label span = DateTimeKit.bound("hint", () -> view.getValue() == null ? ""
                 : ui("RXYear.fiscalPeriod").formatted(view.getValue().minusYears(1), view.getValue()),
                 view.valueProperty());

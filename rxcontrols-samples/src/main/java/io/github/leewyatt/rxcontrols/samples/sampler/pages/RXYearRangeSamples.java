@@ -69,7 +69,7 @@ public final class RXYearRangeSamples {
         RXYearRangePicker picker = new RXYearRangePicker(RXYearRange.of(now, now.plusYears(2)));
         picker.setMinYear(now);
         Label years = DateTimeKit.bound("result", () -> picker.getValue() == null ? ui("RXYearRange.noCoverage")
-                : count("common.year", picker.getValue().lengthInYears()) + ui("RXYearRange.ofCoverage"),
+                : ui("RXYearRange.coverage").formatted(count("common.year", picker.getValue().lengthInYears())),
                 picker.valueProperty());
         return DateTimeKit.field(ui("RXYearRange.laptopWarranty"), DateTimeKit.icon("doc-shape", "teal"), picker, FIELD_WIDTH, years);
     }
@@ -88,9 +88,9 @@ public final class RXYearRangeSamples {
         view.valueProperty().addListener(observable -> mark.run());
         mark.run();
         Label total = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : total(view.getValue()) + ui("RXYearRange.kDownloads"), view.valueProperty());
-        VBox chart = new VBox(12.0, DateTimeKit.text(ui("RXYearRange.downloads") + FIRST_CHART_YEAR + " – "
-                + (FIRST_CHART_YEAR + DOWNLOADS.length - 1), "panel-heading"), total, bars);
+                : ui("RXYearRange.kDownloads").formatted(total(view.getValue())), view.valueProperty());
+        VBox chart = new VBox(12.0, DateTimeKit.text(ui("RXYearRange.downloads").formatted(
+                FIRST_CHART_YEAR, FIRST_CHART_YEAR + DOWNLOADS.length - 1), "panel-heading"), total, bars);
         chart.getStyleClass().add("side-panel");
         return new Node[] {view, chart};
     }

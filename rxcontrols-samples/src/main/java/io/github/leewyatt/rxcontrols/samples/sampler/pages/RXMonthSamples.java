@@ -68,8 +68,8 @@ public final class RXMonthSamples {
         RXMonthPicker picker = new RXMonthPicker(now.minusMonths(1));
         picker.setMaxMonth(now);
         Label period = DateTimeKit.bound("hint", () -> picker.getValue() == null ? ui("RXMonth.noMonth")
-                        : ui("RXMonth.invoicePeriod") + DateTimeKit.shortDay(picker.getValue().atDay(1)) + " – "
-                        + DateTimeKit.shortDay(picker.getValue().atEndOfMonth()),
+                        : ui("RXMonth.invoicePeriod").formatted(DateTimeKit.shortDay(picker.getValue().atDay(1)),
+                                DateTimeKit.shortDay(picker.getValue().atEndOfMonth())),
                 picker.valueProperty());
         return DateTimeKit.field(ui("RXMonth.billingMonth"), DateTimeKit.icon("doc-shape", "sky"), picker, FIELD_WIDTH, period);
     }
@@ -80,7 +80,7 @@ public final class RXMonthSamples {
         view.getStyleClass().add("accent-teal");
         view.setMaxMonth(now);
         Label spent = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : "$" + String.format("%,d", spent(view.getValue())), view.valueProperty());
+                : ui("RXMonth.spentAmount").formatted(spent(view.getValue())), view.valueProperty());
         Label count = DateTimeKit.bound("body", () -> view.getValue() == null ? "–"
                 : String.valueOf(18 + view.getValue().getMonthValue() * 3 % 17), view.valueProperty());
         Label ready = DateTimeKit.text(ui("RXMonth.statementReadyToDownload"), "hint");
@@ -100,7 +100,7 @@ public final class RXMonthSamples {
         view.setMaxMonth(now);
         view.setMonthFilter(month -> !NO_ISSUE.contains(month.getMonth()));
         Label issue = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : ui("RXMonth.issue") + issueNumber(view.getValue()), view.valueProperty());
+                : ui("RXMonth.issue").formatted(issueNumber(view.getValue())), view.valueProperty());
         Label note = DateTimeKit.text(ui("RXMonth.noIssuesInJanuaryAndOver"), "hint");
         note.setWrapText(true);
         VBox panel = DateTimeKit.panel(ui("common.archive"), 160.0, issue, note);

@@ -4,9 +4,9 @@ import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXDateRange;
 import io.github.leewyatt.rxcontrols.RXDateRangePicker;
 import io.github.leewyatt.rxcontrols.RXDateRangeView;
+import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 import java.time.DayOfWeek;
@@ -78,11 +78,12 @@ public final class RXDateRangeSamples {
         picker.setMaxDate(today);
         picker.setValue(RXDateRange.of(today.minusDays(6), today));
         LocalDate lastMonth = today.minusMonths(1);
-        HBox presets = new HBox(6.0,
+        RXFlowPane presets = new RXFlowPane(6.0, 6.0,
                 preset(picker, ui("RXDateRange.last7Days"), () -> RXDateRange.of(today.minusDays(6), today)),
                 preset(picker, ui("RXDateRange.thisMonth"), () -> RXDateRange.of(today.withDayOfMonth(1), today)),
                 preset(picker, ui("RXDateRange.lastMonth"), () -> RXDateRange.of(lastMonth.withDayOfMonth(1),
                         lastMonth.with(TemporalAdjusters.lastDayOfMonth()))));
+        presets.setPrefWrapLength(FIELD_WIDTH);
         return DateTimeKit.field(ui("RXDateRange.salesReport"), DateTimeKit.icon("chart-shape", "indigo"), picker, FIELD_WIDTH,
                 presets);
     }
@@ -128,7 +129,7 @@ public final class RXDateRangeSamples {
                 : DateTimeKit.day(view.getValue().end()), view.valueProperty());
         VBox panel = DateTimeKit.panel(ui("common.sprint24"), 190.0, length,
                 DateTimeKit.pair(ui("RXDateRange.starts"), first), DateTimeKit.pair(ui("RXDateRange.ends"), last),
-                DateTimeKit.text(ui("RXDateRange.goalShipTheNewCheckout"), "hint"));
+                NavKit.wrapped(ui("RXDateRange.goalShipTheNewCheckout"), "hint"));
         return new Node[] {view, panel};
     }
 

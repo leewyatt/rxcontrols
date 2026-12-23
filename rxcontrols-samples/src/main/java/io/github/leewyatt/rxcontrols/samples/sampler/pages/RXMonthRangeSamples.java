@@ -90,8 +90,9 @@ public final class RXMonthRangeSamples {
         view.valueProperty().addListener(observable -> mark.run());
         mark.run();
         Label total = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : "$" + total(view.getValue(), year) + "k", view.valueProperty());
-        VBox chart = new VBox(12.0, DateTimeKit.text(ui("common.revenuePrefix") + year, "panel-heading"), total, bars);
+                : ui("RXMonthRange.revenueTotal").formatted(total(view.getValue(), year)), view.valueProperty());
+        VBox chart = new VBox(12.0, DateTimeKit.text(ui("RXMonthRange.revenue").formatted(year),
+                "panel-heading"), total, bars);
         chart.getStyleClass().add("side-panel");
         return new Node[] {view, chart};
     }

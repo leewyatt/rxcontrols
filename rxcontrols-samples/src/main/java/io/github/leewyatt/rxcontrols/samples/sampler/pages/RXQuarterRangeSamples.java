@@ -95,9 +95,9 @@ public final class RXQuarterRangeSamples {
         view.valueProperty().addListener(observable -> mark.run());
         mark.run();
         Label total = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : "$" + String.format("%.1f", total(view.getValue(), year)) + "M", view.valueProperty());
-        VBox chart = new VBox(12.0, DateTimeKit.text(ui("common.revenuePrefix") + year + " – " + (year + 1), "panel-heading"),
-                total, bars);
+                : ui("RXQuarterRange.revenueTotal").formatted(total(view.getValue(), year)), view.valueProperty());
+        VBox chart = new VBox(12.0, DateTimeKit.text(ui("RXQuarterRange.revenue").formatted(year, year + 1),
+                "panel-heading"), total, bars);
         chart.getStyleClass().add("side-panel");
         return new Node[] {view, chart};
     }

@@ -94,7 +94,7 @@ public final class RXQuarterSamples {
         RXQuarterView view = new RXQuarterView(current());
         view.getStyleClass().add("accent-violet");
         Label heading = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : "Q" + view.getValue().quarter() + ui("RXQuarter.goals"), view.valueProperty());
+                : ui("RXQuarter.goals").formatted(view.getValue().quarter()), view.valueProperty());
         Label first = DateTimeKit.bound("agenda-item", () -> goal(view.getValue(), 0), view.valueProperty());
         Label second = DateTimeKit.bound("agenda-item", () -> goal(view.getValue(), 1), view.valueProperty());
         VBox panel = DateTimeKit.panel(ui("common.designTeam"), 246.0, heading, first, second);
