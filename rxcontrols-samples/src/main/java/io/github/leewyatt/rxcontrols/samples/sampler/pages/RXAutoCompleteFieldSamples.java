@@ -87,7 +87,8 @@ public final class RXAutoCompleteFieldSamples {
         field.getSuggestions().setAll(COUNTRIES);
         Label picked = new Label(ui("RXAutoCompleteField.nothingPickedYet"));
         picked.getStyleClass().add("picked");
-        field.setOnAutoCompleted(event -> picked.setText(ui("RXAutoCompleteField.shippingTo") + event.getCompletion()));
+        field.setOnAutoCompleted(event ->
+                picked.setText(ui("RXAutoCompleteField.shippingTo").formatted(event.getCompletion())));
         return new VBox(10.0, field, picked);
     }
 

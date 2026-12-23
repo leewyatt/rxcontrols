@@ -12,6 +12,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
@@ -69,7 +70,8 @@ public final class RXMaterialPasswordFieldSamples {
         RXValidator validator = new RXValidator();
         RXCheck lengthCheck = validator.check(field.textProperty())
                 .rule(text -> (text.isEmpty() || text.length() >= MIN_LENGTH) ? null
-                        : RXValidationMessage.error((MIN_LENGTH - text.length()) + ui("RXMaterialPasswordField.moreCharactersNeeded")));
+                        : RXValidationMessage.error(count("RXMaterialPasswordField.moreCharactersNeeded",
+                                MIN_LENGTH - text.length())));
         // Shown from the start, so the message follows every key instead of
         // waiting until the user stops typing or leaves the field.
         lengthCheck.setRevealed(true);

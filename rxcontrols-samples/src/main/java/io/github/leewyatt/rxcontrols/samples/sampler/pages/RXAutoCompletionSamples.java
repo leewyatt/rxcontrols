@@ -23,6 +23,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
@@ -121,10 +122,10 @@ public final class RXAutoCompletionSamples {
 
     private static Node materialForm() {
         RXMaterialTextField from = sized(new RXMaterialTextField());
-        from.setLabelText(ui("common.from"));
+        from.setLabelText(ui("RXAutoCompletion.from"));
         RXAutoCompletion.bind(from, CITY_NAMES);
         RXMaterialTextField to = sized(new RXMaterialTextField());
-        to.setLabelText(ui("common.to"));
+        to.setLabelText(ui("RXAutoCompletion.to"));
         to.setText("Tokyo");
         RXAutoCompletion.bind(to, CITY_NAMES);
         HBox form = new HBox(24.0, from, to);
@@ -135,15 +136,14 @@ public final class RXAutoCompletionSamples {
     private static Node objectField() {
         TextField field = sized(new TextField());
         field.setPromptText(ui("RXAutoCompletion.cityTryTo"));
-        Label picked = new Label(ui("RXAutoCompletion.pickACityToSeeIts"));
-        picked.getStyleClass().add("picked");
+        Label picked = NavKit.wrapped(ui("RXAutoCompletion.pickACityToSeeIts"), "picked");
         RXAutoCompletion<City> completion = RXAutoCompletion.bind(field, CITIES);
         completion.setConverter(CITY_NAME);
         completion.setSuggestionCellFactory(list -> new CityCell());
         completion.setOnAutoCompleted(event -> {
             if (event.getItem() instanceof City city) {
                 String time = ZonedDateTime.now(ZoneId.of(city.zone())).format(LOCAL_TIME);
-                picked.setText(city.name() + " · " + city.zone() + " · " + time + ui("RXAutoCompletion.now"));
+                picked.setText(ui("RXAutoCompletion.now").formatted(city.name(), city.zone(), time));
             }
         });
         return new VBox(10.0, field, picked);
@@ -172,7 +172,7 @@ public final class RXAutoCompletionSamples {
                 List<String> found = CITY_NAMES.stream()
                         .filter(name -> name.toLowerCase(Locale.ROOT).contains(query)).toList();
                 completion.getSuggestions().setAll(found);
-                status.setText(found.size() + ui("RXAutoCompletion.found"));
+                status.setText(count("RXAutoCompletion.found", found.size()));
                 completion.showSuggestions();
             });
             search.playFromStart();
@@ -180,7 +180,7 @@ public final class RXAutoCompletionSamples {
         // Taking a suggestion writes the text back; that must not start another search.
         completion.setOnAutoCompleted(event -> {
             search.stop();
-            status.setText(ui("common.picked") + event.getCompletion());
+            status.setText(ui("common.picked").formatted(event.getCompletion()));
         });
         return new VBox(10.0, field, status);
     }
