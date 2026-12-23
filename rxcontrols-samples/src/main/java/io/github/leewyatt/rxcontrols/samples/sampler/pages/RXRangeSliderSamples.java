@@ -77,8 +77,8 @@ public final class RXRangeSliderSamples {
                 range.lowValueProperty(), range.highValueProperty()));
         Label count = text("", "hint");
         count.textProperty().bind(Bindings.createStringBinding(
-                () -> ui("RXRangeSlider.matches").formatted(
-                        matches(range.getLowValue(), range.getHighValue()), PRICES.length),
+                () -> ui("RXRangeSlider.matches").formatted(matches(
+                        Math.round(range.getLowValue()), Math.round(range.getHighValue())), PRICES.length),
                 range.lowValueProperty(), range.highValueProperty()));
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -91,7 +91,7 @@ public final class RXRangeSliderSamples {
         return box;
     }
 
-    private static int matches(double low, double high) {
+    private static int matches(long low, long high) {
         int count = 0;
         for (int price : PRICES) {
             if (price >= low && price <= high) {
