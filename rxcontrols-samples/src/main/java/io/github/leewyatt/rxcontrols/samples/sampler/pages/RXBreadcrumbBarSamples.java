@@ -147,7 +147,7 @@ public final class RXBreadcrumbBarSamples {
     private static Node fileRow(String name, ObservableList<String> path) {
         boolean file = name.contains(".");
         HBox row = new HBox(10.0, file ? icon("file-icon", "sky") : icon("folder-icon", "amber"),
-                text(name, "copy"), spacer(), text(file ? "4 KB" : ui("RXBreadcrumbBar.folder"), "muted"));
+                text(name, "copy"), spacer(), text(file ? ui("RXBreadcrumbBar.fileSize") : ui("RXBreadcrumbBar.folder"), "muted"));
         row.setAlignment(Pos.CENTER_LEFT);
         row.getStyleClass().add("list-row");
         if (!file) {
@@ -182,7 +182,7 @@ public final class RXBreadcrumbBarSamples {
         Runnable update = () -> {
             String current = bar.getItems().get(bar.getItems().size() - 1);
             title.setText(current);
-            count.setText((current.length() * 37 % 300 + 24) + ui("common.products"));
+            count.setText(ui("common.products").formatted(current.length() * 37 % 300 + 24));
         };
         bar.getItems().addListener((ListChangeListener<String>) change -> update.run());
         update.run();
@@ -221,7 +221,9 @@ public final class RXBreadcrumbBarSamples {
             }
         });
         message.setWrapText(true);
-        VBox body = new VBox(12.0, text(ui("RXBreadcrumbBar.editingThePricingPage"), "headline"), unsaved, message);
+        Label title = text("", "headline");
+        title.textProperty().bind(Bindings.format(ui("RXBreadcrumbBar.editingPage"), lastItem(bar)));
+        VBox body = new VBox(12.0, title, unsaved, message);
         body.setPadding(new Insets(14.0, 16.0, 14.0, 16.0));
         return window(bar, body);
     }

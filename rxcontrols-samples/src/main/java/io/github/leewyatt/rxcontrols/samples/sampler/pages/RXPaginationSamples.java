@@ -112,7 +112,7 @@ public final class RXPaginationSamples {
         RXPagination bottom = new RXPagination(top.getModel());
         bottom.setDisplayMode(DisplayMode.COMPACT_EDITABLE);
         bottom.setTotalVisible(true);
-        bottom.setTotalTextFactory(range -> range.from() + "–" + range.to() + ui("common.of") + range.total());
+        bottom.setTotalTextFactory(range -> ui("RXPagination.range").formatted(range.from(), range.to(), range.total()));
         return column(top, bottom);
     }
 

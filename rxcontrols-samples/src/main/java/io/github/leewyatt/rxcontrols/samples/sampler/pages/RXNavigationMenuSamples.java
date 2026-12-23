@@ -64,7 +64,7 @@ public final class RXNavigationMenuSamples {
         pricing.setOnAction(event -> location.setText(ui("RXNavigationMenu.locationPricing")));
         RXNavigationMenu menu = new RXNavigationMenu(
                 RXNavigationMenuItem.of(ui("RXNavigationMenu.products"), links(180.0, 2,
-                        title -> location.setText(ui("RXNavigationMenu.locationProducts") + title),
+                        title -> location.setText(ui("RXNavigationMenu.locationProducts").formatted(title)),
                         ui("common.analytics"), ui("RXNavigationMenu.liveReportsAndCharts"),
                         ui("RXNavigationMenu.automation"), ui("RXNavigationMenu.runTasksOnASchedule"),
                         ui("common.storage"), ui("RXNavigationMenu.filesAndBackups"),
@@ -72,7 +72,7 @@ public final class RXNavigationMenuSamples {
                         ui("RXNavigationMenu.identity"), ui("RXNavigationMenu.signInAndAccounts"),
                         ui("RXNavigationMenu.monitoring"), ui("RXNavigationMenu.alertsWhenThingsBreak"))),
                 RXNavigationMenuItem.of(ui("RXNavigationMenu.resources"), links(165.0, 2,
-                        title -> location.setText(ui("RXNavigationMenu.locationResources") + title),
+                        title -> location.setText(ui("RXNavigationMenu.locationResources").formatted(title)),
                         ui("common.documentation"), ui("RXNavigationMenu.guidesAndApiReference"),
                         ui("RXNavigationMenu.tutorials"), ui("RXNavigationMenu.learnStepByStep"),
                         ui("RXNavigationMenu.blog"), ui("RXNavigationMenu.newsAndStories"),

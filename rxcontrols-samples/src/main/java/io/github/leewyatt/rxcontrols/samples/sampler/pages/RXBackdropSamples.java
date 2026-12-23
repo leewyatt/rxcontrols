@@ -95,8 +95,13 @@ public final class RXBackdropSamples {
             column.setPercentWidth(100.0 / 3.0);
             grid.getColumnConstraints().add(column);
         }
-        String[][] products = {{ui("common.deskLamp"), "$39"}, {ui("common.woolThrow"), "$58"}, {ui("common.plantPot"), "$18"},
-                {ui("common.wallClock"), "$44"}, {ui("RXBackdrop.linenPillow"), "$26"}, {ui("RXBackdrop.ceramicMug"), "$12"}};
+        String[][] products = {
+                {ui("common.deskLamp"), ui("common.dollarAmount").formatted(39)},
+                {ui("common.woolThrow"), ui("common.dollarAmount").formatted(58)},
+                {ui("common.plantPot"), ui("common.dollarAmount").formatted(18)},
+                {ui("common.wallClock"), ui("common.dollarAmount").formatted(44)},
+                {ui("RXBackdrop.linenPillow"), ui("common.dollarAmount").formatted(26)},
+                {ui("RXBackdrop.ceramicMug"), ui("common.dollarAmount").formatted(12)}};
         String[] colors = {"amber", "rose", "lime", "sky", "violet", "teal"};
         for (int i = 0; i < products.length; i++) {
             Region swatch = new Region();

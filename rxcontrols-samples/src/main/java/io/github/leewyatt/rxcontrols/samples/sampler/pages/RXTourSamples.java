@@ -90,6 +90,9 @@ public final class RXTourSamples {
         beam.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         HBox brand = new HBox(8.0, icon("bolt-icon", "violet"), text("RXControls", "headline"));
         brand.setAlignment(Pos.CENTER_LEFT);
+        brand.setMinWidth(Region.USE_PREF_SIZE);
+        create.setMinWidth(Region.USE_PREF_SIZE);
+        beam.setMinWidth(Region.USE_PREF_SIZE);
         HBox bar = new HBox(12.0, brand, search, create, spacer(), beam);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("frame-bar");
@@ -101,7 +104,7 @@ public final class RXTourSamples {
                 project(ui("common.mobileApp"), ui("RXTour.engineering30Tasks"), "code-icon", "sky", ui("RXTour.atRisk"), "amber"),
                 project(ui("RXTour.springCampaign"), ui("RXTour.marketing8Tasks"), "chart-icon", "orange", ui("common.planning"), "sky"));
         int[] total = {projects.getChildren().size()};
-        count.setText(total[0] + ui("RXTour.active"));
+        count.setText(ui("RXTour.active").formatted(total[0]));
         HBox head = new HBox(10.0, text(ui("common.projects"), "page-title"), count);
         head.setAlignment(Pos.BASELINE_LEFT);
         // The list scrolls once it outgrows the window; a step whose target is
@@ -129,7 +132,7 @@ public final class RXTourSamples {
                 welcome,
                 new RXTourStep(sidebar, ui("RXTour.findYourWay"),
                         ui("RXTour.projectsTheCalendarAndTheInbox")),
-                new RXTourStep(search, ui("RXTour.searchEverything"),
+                new RXTourStep(search, ui("RXTour.trySearch"),
                         ui("RXTour.theHighlightedFieldWorksWhileThe")),
                 make,
                 made,
@@ -138,10 +141,10 @@ public final class RXTourSamples {
 
         create.setOnAction(event -> {
             total[0]++;
-            HBox row = project(ui("RXTour.untitledProject"), ui("RXTour.justNowNoTasksYet"), "star-icon", "violet", ui("common.new"),
+            HBox row = project(ui("RXTour.untitledProject"), ui("RXTour.justNowNoTasksYet"), "star-icon", "violet", ui("RXTour.new"),
                     "violet");
             projects.getChildren().add(0, row);
-            count.setText(total[0] + ui("RXTour.active"));
+            count.setText(ui("RXTour.active").formatted(total[0]));
             made.setTarget(row);
         });
         again.setOnAction(event -> tour.start(pane));
@@ -178,7 +181,7 @@ public final class RXTourSamples {
                 {ui("common.calendar"), "calendar-icon"},
                 {ui("common.inbox"), "inbox-icon"}, {ui("common.settings"), "settings-icon"}};
         for (String[] item : items) {
-            HBox row = new HBox(12.0, icon(item[1]), text(item[0], "copy"));
+            HBox row = new HBox(12.0, icon(item[1]), wrapped(item[0], "copy"));
             if (ui("common.inbox").equals(item[0])) {
                 row.getChildren().addAll(spacer(), pill("3", "rose"));
             }
@@ -220,8 +223,9 @@ public final class RXTourSamples {
     // A step that waits for a click has no Next button; its text marks the name of the
     // button to click.
     private static Node clickToGoOn() {
-        Text before = new Text(ui("RXTour.thisStepHasNoNextButton"));
-        Text after = new Text(ui("RXTour.toGoOn"));
+        String[] parts = ui("RXTour.thisStepHasNoNextButton").split("%s", -1);
+        Text before = new Text(parts[0]);
+        Text after = new Text(parts[1]);
         before.getStyleClass().add("tour-text");
         after.getStyleClass().add("tour-text");
         return new TextFlow(before, text(ui("common.newProject"), "tour-mark"), after);

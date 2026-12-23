@@ -14,6 +14,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
+import java.text.NumberFormat;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -156,7 +157,7 @@ public final class RXTitledPaneSamples {
         pane.setGraphic(icon(iconClass, color));
         pane.setHeaderTrailing(built);
         pane.setContentFactory(() -> {
-            built.setText(ui("RXTitledPane.builtAt") + LocalTime.now().format(CLOCK));
+            built.setText(ui("RXTitledPane.builtAt").formatted(LocalTime.now().format(CLOCK)));
             return content.get();
         });
         return pane;
@@ -164,7 +165,7 @@ public final class RXTitledPaneSamples {
 
     private static Node topPages() {
         VBox rows = new VBox(6.0);
-        String[][] pages = {{"/pricing", "1,204"}, {"/blog/release-notes", "866"}, {"/docs/install", "512"}};
+        String[][] pages = {{"/pricing", NumberFormat.getIntegerInstance().format(1204)}, {"/blog/release-notes", "866"}, {"/docs/install", "512"}};
         for (String[] page : pages) {
             HBox row = new HBox(text(page[0], "copy"), spacer(), text(page[1], "muted"));
             rows.getChildren().add(row);

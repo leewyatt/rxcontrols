@@ -23,7 +23,6 @@ import javafx.scene.paint.Color;
 import javafx.util.Duration;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
@@ -37,6 +36,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wideFrame;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wrapped;
 
 /**
  * The RXDrawerPane page: order details sliding in from the right over a dimmed list,
@@ -88,11 +88,11 @@ public final class RXDrawerPaneSamples {
 
     private static Node orders() {
         String[][] ordersData = {
-                {"#1042", ui("common.deskLamp"), "$39.00", ui("common.shipped"), "sky"},
-                {"#1041", ui("common.woolThrow"), "$54.00", ui("common.delivered"), "lime"},
-                {"#1040", ui("common.teaSet"), "$46.00", ui("RXDrawerPane.processing"), "amber"},
-                {"#1039", ui("common.wallClock"), "$27.00", ui("common.delivered"), "lime"},
-                {"#1038", ui("common.plantPot"), "$18.00", ui("common.refunded"), "rose"}};
+                {"#1042", ui("common.deskLamp"), ui("RXDrawerPane.price").formatted(39), ui("common.shipped"), "sky"},
+                {"#1041", ui("common.woolThrow"), ui("RXDrawerPane.price").formatted(54), ui("common.delivered"), "lime"},
+                {"#1040", ui("common.teaSet"), ui("RXDrawerPane.price").formatted(46), ui("RXDrawerPane.processing"), "amber"},
+                {"#1039", ui("common.wallClock"), ui("RXDrawerPane.price").formatted(27), ui("common.delivered"), "lime"},
+                {"#1038", ui("common.plantPot"), ui("RXDrawerPane.price").formatted(18), ui("common.refunded"), "rose"}};
         RXDrawerPane drawer = new RXDrawerPane();
         drawer.setPrefDrawerWidth(230.0);
 
@@ -111,7 +111,7 @@ public final class RXDrawerPaneSamples {
         drawer.setDrawerContent(details);
 
         Consumer<String[]> show = order -> {
-            number.setText(ui("RXDrawerPane.order") + order[0]);
+            number.setText(ui("RXDrawerPane.order").formatted(order[0]));
             product.setText(order[1]);
             total.setText(order[2]);
             status.getChildren().setAll(pill(order[3], order[4]));
@@ -126,8 +126,10 @@ public final class RXDrawerPaneSamples {
             };
             RXButton detailsButton = plain(ui("common.details"));
             detailsButton.setOnAction(event -> open.run());
-            HBox row = new HBox(10.0, text(order[0], "muted"), text(order[1], "copy"), spacer(),
-                    pill(order[3], order[4]), text(order[2], "copy"), detailsButton);
+            VBox item = new VBox(text(order[0], "muted"), text(order[1], "copy"));
+            VBox summary = new VBox(text(order[2], "copy"), pill(order[3], order[4]));
+            summary.setAlignment(Pos.CENTER_RIGHT);
+            HBox row = new HBox(10.0, item, spacer(), summary, detailsButton);
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().addAll("list-row", "clickable");
             row.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> open.run());
@@ -152,7 +154,7 @@ public final class RXDrawerPaneSamples {
         HBox bar = new HBox(10.0, beckon(burger, drawer), title);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("frame-bar");
-        VBox body = new VBox(8.0, text(ui("RXDrawerPane.tapTheMenuButtonToSwitch"), "muted"),
+        VBox body = new VBox(8.0, text(ui("RXDrawerPane.choosePage"), "muted"),
                 placeholder(260.0), placeholder(200.0), placeholder(230.0));
         body.setPadding(new Insets(14.0, 16.0, 14.0, 16.0));
         BorderPane page = new BorderPane(body);
@@ -194,21 +196,22 @@ public final class RXDrawerPaneSamples {
         drawer.setPrefDrawerWidth(150.0);
 
         VBox panel = new VBox(10.0, text(ui("common.filters"), "headline"),
-                new RXCheckBox(ui("common.inStock")), new RXCheckBox(ui("common.onSale")), new RXCheckBox(ui("common.freeShipping")),
+                filter(ui("common.inStock")), filter(ui("common.onSale")), filter(ui("common.freeShipping")),
                 spacer(), closeButton(drawer));
         panel.setPadding(new Insets(14.0));
         drawer.setDrawerContent(panel);
 
+        String[] colors = {"amber", "sky", "pink", "teal", "violet", "orange", "lime", "indigo"};
         RXButton open = plain(ui("RXDrawerPane.openDrawer"));
         open.setGraphic(icon("tune-icon"));
         open.setOnAction(event -> drawer.show());
-        HBox bar = new HBox(10.0, text(ui("RXDrawerPane.24Products"), "headline"), spacer(), beckon(open, drawer));
+        Label count = wrapped(ui("common.products").formatted(colors.length), "headline");
+        HBox bar = new HBox(10.0, count, spacer(), beckon(open, drawer));
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("frame-bar");
 
         RXFlowPane grid = new RXFlowPane(10.0, 10.0);
         grid.setPadding(new Insets(12.0));
-        String[] colors = {"amber", "sky", "pink", "teal", "violet", "orange", "lime", "indigo"};
         for (String color : colors) {
             StackPane tile = new StackPane(icon("photo-icon", "on-color"));
             tile.getStyleClass().addAll("tile", color);
@@ -219,6 +222,12 @@ public final class RXDrawerPaneSamples {
         drawer.setContent(page);
         drawer.show();
         return frame(FRAME_WIDTH, FRAME_HEIGHT, drawer);
+    }
+
+    private static RXCheckBox filter(String text) {
+        RXCheckBox filter = new RXCheckBox(text);
+        filter.setWrapText(true);
+        return filter;
     }
 
     // ==================== Four sides ====================
@@ -259,8 +268,13 @@ public final class RXDrawerPaneSamples {
         RXButton button = plain(name);
         button.setPrefWidth(SIDE_BUTTON_WIDTH);
         button.setOnAction(event -> {
-            from.setText(ui("RXDrawerPane.fromThe") + name.toLowerCase(Locale.ROOT));
-            property.setText(ui("RXDrawerPane.side") + side.name());
+            from.setText(switch (side) {
+                case TOP -> ui("RXDrawerPane.fromTop");
+                case RIGHT -> ui("RXDrawerPane.fromRight");
+                case BOTTOM -> ui("RXDrawerPane.fromBottom");
+                case LEFT -> ui("RXDrawerPane.fromLeft");
+            });
+            property.setText("side = " + side.name());
             drawer.setSide(side);
             drawer.show();
         });
@@ -284,6 +298,7 @@ public final class RXDrawerPaneSamples {
         beam.setLineWidth(1.5);
         beam.setCycleDuration(Duration.seconds(2.5));
         beam.activeProperty().bind(drawer.showingProperty().not());
+        beam.setMinWidth(Region.USE_PREF_SIZE);
         beam.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         return beam;
     }
