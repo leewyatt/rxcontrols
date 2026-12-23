@@ -53,6 +53,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.iconButton;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.wrapped;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
 
 /**
  * The first page: what the library is, live components at work, every category, how to
@@ -133,7 +134,7 @@ final class SamplerHome extends ScrollPane {
         }
         Runnable browse = () -> open.accept(byCategory.values().iterator().next().get(0));
 
-        VBox categorySection = new VBox(SECTION_GAP, text("Browse by category", "home-heading"), categories(byCategory));
+        VBox categorySection = new VBox(SECTION_GAP, text(msg("home.browseByCategory"), "home-heading"), categories(byCategory));
         VBox column = new VBox(32.0,
                 hero(byCategory, controls, browse),
                 new VBox(SECTION_GAP, examplesHeader(categorySection), HomeTiles.create(lifecycle, this::openType)),
@@ -178,25 +179,24 @@ final class SamplerHome extends ScrollPane {
 
     private Node hero(Map<SamplerCategory, List<SamplerEntry>> byCategory, int controls, Runnable browse) {
         RXChipSet facts = new RXChipSet(new RXChip("v" + VERSION), new RXChip("Java 17+ · JavaFX 17+"),
-                new RXChip("Modena and AtlantaFX"));
+                new RXChip(msg("home.themes")));
         facts.getStyleClass().add("facts");
         facts.setHgap(8.0);
         facts.setVgap(8.0);
 
         Label title = text("RXControls", "home-title");
-        Label lead = wrapped("The components JavaFX doesn't ship with: responsive layouts, kanban boards, "
-                + "masonry walls, ribbons and bursts. Ready for Modena and every AtlantaFX theme.", "home-lead");
+        Label lead = wrapped(msg("home.lead"), "home-lead");
 
         int pages = byCategory.values().stream().mapToInt(List::size).sum();
-        HBox stats = new HBox(32.0, stat(controls, "controls"), stat(pages, "pages"),
-                stat(byCategory.size(), "categories"));
+        HBox stats = new HBox(32.0, stat(controls, msg("home.controls")), stat(pages, msg("home.pages")),
+                stat(byCategory.size(), msg("home.categories")));
 
-        RXButton browseButton = new RXButton("Browse components", glyph("arrow-right-glyph"));
+        RXButton browseButton = new RXButton(msg("home.browse"), glyph("arrow-right-glyph"));
         browseButton.getStyleClass().add("accent-button");
         browseButton.setContentDisplay(ContentDisplay.RIGHT);
         browseButton.setOnAction(event -> browse.run());
         FlowPane actions = new FlowPane(10.0, 10.0, browseButton,
-                iconButton("github-glyph", "RXControls on GitHub", () -> openLink.accept(REPO_URL)),
+                iconButton("github-glyph", msg("home.github"), () -> openLink.accept(REPO_URL)),
                 iconButton("x-glyph", SampleAuthor.NAME + " on X", () -> openLink.accept(SampleAuthor.X_URL)));
         actions.setAlignment(Pos.CENTER_LEFT);
 
@@ -244,13 +244,13 @@ final class SamplerHome extends ScrollPane {
     // ==================== Sections ====================
 
     private Node examplesHeader(Region categorySection) {
-        VBox words = new VBox(6.0, text("See them working", "home-heading"),
-                wrapped("Drag a card, pick a date, or click the wave.", "caption"));
+        VBox words = new VBox(6.0, text(msg("home.try"), "home-heading"),
+                wrapped(msg("home.tryHint"), "caption"));
         HBox.setHgrow(words, Priority.ALWAYS);
 
         Region arrow = glyph("arrow-right-glyph");
         arrow.setRotate(90.0);
-        RXButton jump = new RXButton("Jump to categories", arrow);
+        RXButton jump = new RXButton(msg("home.jump"), arrow);
         jump.getStyleClass().add("link-button");
         jump.setContentDisplay(ContentDisplay.RIGHT);
         jump.setMinWidth(Region.USE_PREF_SIZE);
@@ -328,7 +328,7 @@ final class SamplerHome extends ScrollPane {
         badge.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
         Label name = wrapped(category.title(), "card-title");
-        Label count = text(list.size() + (list.size() == 1 ? " page" : " pages"), "count");
+        Label count = text(msg(list.size() == 1 ? "nav.page" : "nav.pages", list.size()), "count");
         count.setMinWidth(Region.USE_PREF_SIZE);
         HBox heading = new HBox(8.0, badge, name, spacer(), count);
         heading.setAlignment(Pos.CENTER_LEFT);
@@ -368,7 +368,7 @@ final class SamplerHome extends ScrollPane {
         build.getStyleClass().add("build-switch");
         build.select(MAVEN);
         code.textProperty().bind(build.valueProperty());
-        HBox head = new HBox(10.0, text("Get started", "card-heading"), spacer(), build);
+        HBox head = new HBox(10.0, text(msg("home.start"), "card-heading"), spacer(), build);
         head.setAlignment(Pos.CENTER_LEFT);
 
         RXCopyButton copy = new RXCopyButton();
@@ -379,21 +379,21 @@ final class SamplerHome extends ScrollPane {
         snippet.getStyleClass().add("snippet-box");
         StackPane.setAlignment(copy, Pos.TOP_RIGHT);
 
-        HBox links = new HBox(14.0, link("README", REPO_URL + "#readme"), link("Releases", RELEASES_URL),
-                link("Report an issue", ISSUES_URL));
+        HBox links = new HBox(14.0, link("README", REPO_URL + "#readme"), link(msg("home.releases"), RELEASES_URL),
+                link(msg("home.issue"), ISSUES_URL));
         VBox card = new VBox(12.0, head, snippet, links);
         card.getStyleClass().add("home-card");
         return card;
     }
 
     private Node whatsNew() {
-        VBox list = new VBox(newsRow("RXKanbanView", "RXKanbanView", "New", "success"),
-                newsRow("RXMasonryView", "RXMasonryView", "New", "success"),
-                newsRow("RXBorderBeam", "RXBorderBeam", "New", "success"),
-                newsRow("Number fields", "Number fields", "Updated", "primary"));
+        VBox list = new VBox(newsRow("RXKanbanView", "RXKanbanView", msg("home.new"), "success"),
+                newsRow("RXMasonryView", "RXMasonryView", msg("home.new"), "success"),
+                newsRow("RXBorderBeam", "RXBorderBeam", msg("home.new"), "success"),
+                newsRow("RXIntegerField", msg("page.numbers"), msg("home.updated"), "primary"));
         list.getStyleClass().add("news-list");
         list.getChildren().get(list.getChildren().size() - 1).getStyleClass().add("last");
-        VBox card = new VBox(8.0, text("What's new in " + VERSION, "card-heading"), list);
+        VBox card = new VBox(8.0, text(msg("home.news", VERSION), "card-heading"), list);
         card.getStyleClass().add("home-card");
         return card;
     }
@@ -433,20 +433,20 @@ final class SamplerHome extends ScrollPane {
         avatar.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
         RXBadge availability = new RXBadge();
-        availability.setText("Open to work");
+        availability.setText(msg("home.work"));
         availability.getStyleClass().add("success");
-        FlowPane heading = new FlowPane(10.0, 4.0, text("Made by " + SampleAuthor.NAME, "card-heading"), availability);
+        FlowPane heading = new FlowPane(10.0, 4.0, text(msg("home.by", SampleAuthor.NAME), "card-heading"), availability);
         heading.setAlignment(Pos.CENTER_LEFT);
 
-        RXChipSet roles = new RXChipSet(new RXChip("JavaFX consultant"), new RXChip("Freelancer"),
-                new RXChip("Open-source author"));
+        RXChipSet roles = new RXChipSet(new RXChip(msg("home.consultant")), new RXChip(msg("home.freelancer")),
+                new RXChip(msg("home.openSourceAuthor")));
         roles.getStyleClass().add("roles");
         roles.setHgap(6.0);
         roles.setVgap(6.0);
         Hyperlink email = link(SampleAuthor.EMAIL, "mailto:" + SampleAuthor.EMAIL);
         email.setGraphic(glyph("mail-glyph"));
         VBox about = new VBox(8.0, heading, roles,
-                wrapped(SampleAuthor.ROLE + " available for freelance projects and consulting.", "lead"), email);
+                wrapped(msg("home.role"), "lead"), email);
         about.setMinWidth(0.0);
         HBox.setHgrow(about, Priority.ALWAYS);
         HBox person = new HBox(18.0, avatar, about);

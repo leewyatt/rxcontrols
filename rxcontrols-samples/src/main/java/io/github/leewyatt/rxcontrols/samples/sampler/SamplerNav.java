@@ -28,6 +28,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
+
 /**
  * The navigation sidebar: the brand, the collapse toggle and a search field in its header,
  * a group per category holding that category's pages, and the page count in its footer.
@@ -57,7 +59,7 @@ final class SamplerNav extends RXSidebar {
         buildHeader();
         setHeader(header);
         setFooter(footer);
-        setPlaceholder(new Label("No component matches"));
+        setPlaceholder(new Label(msg("nav.none")));
 
         selectedItemProperty().addListener((obs, old, item) -> {
             if (item != null && item.getUserData() instanceof SamplerEntry entry) {
@@ -71,6 +73,14 @@ final class SamplerNav extends RXSidebar {
 
     ObjectProperty<SamplerEntry> currentProperty() {
         return current;
+    }
+
+    String query() {
+        return search.getText();
+    }
+
+    void restoreQuery(String query) {
+        search.setText(query);
     }
 
     void focusSearch() {
@@ -123,7 +133,7 @@ final class SamplerNav extends RXSidebar {
         hideInRail(logo);
         Label name = new Label("RXControls");
         name.getStyleClass().add("brand-name");
-        Label caption = new Label("Component sampler");
+        Label caption = new Label(msg("nav.caption"));
         caption.getStyleClass().add("brand-caption");
         VBox brandText = new VBox(name, caption);
         hideInRail(brandText);
@@ -138,7 +148,7 @@ final class SamplerNav extends RXSidebar {
         collapse.getStyleClass().add("collapse-button");
         collapse.setGraphic(menu);
         collapse.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-        collapse.setAccessibleText("Collapse or expand the sidebar");
+        collapse.setAccessibleText(msg("nav.toggle"));
         collapse.setOnAction(event -> setMode(getMode() == Mode.MINI ? Mode.EXPANDED : Mode.MINI));
 
         brand.getChildren().setAll(logo, brandText, brandSpacer, collapse);
@@ -157,12 +167,13 @@ final class SamplerNav extends RXSidebar {
         Button clear = new Button();
         clear.getStyleClass().add("clear-button");
         clear.setGraphic(clearGlyph);
+        clear.setAccessibleText(msg("nav.clear"));
         clear.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         clear.setFocusTraversable(false);
         clear.visibleProperty().bind(search.textProperty().isNotEmpty());
         clear.setOnAction(event -> search.clear());
 
-        search.setPromptText("Search components");
+        search.setPromptText(msg("nav.search"));
         search.setLeading(glyph);
         search.setTrailing(clear);
         search.textProperty().addListener((obs, old, text) -> applyFilter(text));
@@ -218,7 +229,7 @@ final class SamplerNav extends RXSidebar {
     private void updateCount(String query) {
         int total = entries.size();
         long count = entries.stream().filter(entry -> entry.matches(query)).count();
-        countLabel.setText(count == total ? total + " pages" : count + " of " + total + " pages");
+        countLabel.setText(count == total ? msg("nav.pages", total) : msg("nav.matches", count, total));
     }
 
     // ==================== Glyphs ====================

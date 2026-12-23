@@ -52,9 +52,12 @@ import javafx.util.StringConverter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
 
 /**
  * Browse components by category or search the sidebar. Each page offers examples
@@ -74,7 +77,9 @@ public class RXSampler extends Application {
     private static final KeyCombination COMMAND_KEYS =
             new KeyCodeCombination(KeyCode.P, KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN);
 
-    private final List<SamplerEntry> entries = SamplerCatalog.entries();
+    private static final String FADE = "transition.fade";
+
+    private List<SamplerEntry> entries;
     // In access order the eldest page is never the one on display or the one fading out,
     // which was shown just before it, so a dropped page is out of view when disposed.
     private final Map<SamplerEntry, Node> pages = new LinkedHashMap<>(16, 0.75f, true) {
@@ -88,25 +93,50 @@ public class RXSampler extends Application {
         }
     };
 
-    private final RXTransitionPane host = new RXTransitionPane();
+    private RXTransitionPane host;
     // The path is the category followed by the entry, so the item type is their common one.
-    private final RXBreadcrumbBar<Object> crumbs = new RXBreadcrumbBar<>();
-    private final Button previous = new Button();
-    private final Button next = new Button();
-    private final Label position = new Label();
-    private final RXCommandPalette palette = new RXCommandPalette();
-    private final Button commandsButton = new Button();
-    private final Label commandKeys = new Label(COMMAND_KEYS.getDisplayText());
+    private RXBreadcrumbBar<Object> crumbs;
+    private Button previous;
+    private Button next;
+    private Label position;
+    private RXCommandPalette palette;
+    private Button commandsButton;
+    private Label commandKeys;
     private final Map<String, Runnable> transitions = new LinkedHashMap<>();
 
     private SamplerNav nav;
     private SamplerEntry current;
     private Button currentTransition;
+    private String transitionKey = FADE;
+    private final Runnable showPalette = () -> palette.show(commandsButton);
+
+    /** {@inheritDoc} */
+    @Override
+    public void init() {
+        Locale.setDefault(Messages.language(Locale.getDefault()));
+    }
 
     /** {@inheritDoc} */
     @Override
     public void start(Stage stage) {
         ShowcaseThemes.apply(startTheme());
+        stage.setMinWidth(960.0);
+        stage.setMinHeight(600.0);
+        stage.setOnHidden(event -> disposePages());
+        buildScene(stage, 0);
+        stage.show();
+    }
+
+    private void buildScene(Stage stage, int index) {
+        entries = SamplerCatalog.entries();
+        host = new RXTransitionPane();
+        crumbs = new RXBreadcrumbBar<>();
+        previous = new Button();
+        next = new Button();
+        position = new Label();
+        commandsButton = new Button();
+        commandKeys = new Label(COMMAND_KEYS.getDisplayText());
+        palette = new RXCommandPalette();
         nav = new SamplerNav(entries);
         nav.currentProperty().addListener((obs, old, entry) -> show(entry));
 
@@ -114,14 +144,16 @@ public class RXSampler extends Application {
 
         BorderPane main = new BorderPane(host);
         main.getStyleClass().add("sampler-main");
-        main.setTop(buildTopBar());
+        main.setTop(buildTopBar(stage));
         main.setBottom(buildPager());
 
         BorderPane root = new BorderPane(main);
         root.getStyleClass().add("sampler");
         root.setLeft(nav);
 
-        Scene scene = new Scene(new RXOverlayPane(root), 1360, 860);
+        Scene previousScene = stage.getScene();
+        Scene scene = previousScene == null ? new Scene(new RXOverlayPane(root), 1360, 860)
+                : new Scene(new RXOverlayPane(root), previousScene.getWidth(), previousScene.getHeight());
         scene.getStylesheets().addAll(RXShowcaseApplication.shellStylesheet(),
                 RXSampler.class.getResource("rx-sampler.css").toExternalForm());
         // Some page animations of the carousel showcase rotate in 3D.
@@ -134,29 +166,56 @@ public class RXSampler extends Application {
         });
         palette.getStyleClass().add("sampler-commands");
         palette.getCommands().setAll(SamplerCommands.create(entries, this::openFromPalette, transitions));
-        Runnable showPalette = () -> palette.show(commandsButton);
         // Taken keys stay with what took them, and the button does not name them.
         boolean keysFree = scene.getAccelerators().putIfAbsent(COMMAND_KEYS, showPalette) == null;
         commandKeys.setVisible(keysFree);
         commandKeys.setManaged(keysFree);
 
-        show(entries.get(0));
-        stage.setOnHidden(event -> {
-            scene.getAccelerators().remove(COMMAND_KEYS, showPalette);
-            palette.close();
-            palette.getCommands().clear();
-            pages.values().forEach(RXSampler::dispose);
-        });
+        show(entries.get(index));
         stage.setScene(scene);
-        stage.setTitle("RXControls Sampler");
-        stage.setMinWidth(960.0);
-        stage.setMinHeight(600.0);
-        stage.show();
+        stage.setTitle(msg("app.title"));
+    }
+
+    private void disposePages() {
+        host.getScene().getAccelerators().remove(COMMAND_KEYS, showPalette);
+        palette.close();
+        palette.getCommands().clear();
+        pages.values().forEach(RXSampler::dispose);
+        pages.clear();
+    }
+
+    // ==================== Language ====================
+
+    private Button languageButton(Stage stage) {
+        Button languageButton = new Button(Messages.isChinese() ? "English" : "中文");
+        languageButton.getStyleClass().add("language-button");
+        languageButton.setMinWidth(Region.USE_PREF_SIZE);
+        languageButton.setTooltip(new Tooltip(msg("app.language")));
+        languageButton.setOnAction(event -> switchLanguage(stage));
+        return languageButton;
+    }
+
+    private void switchLanguage(Stage stage) {
+        int index = entries.indexOf(current);
+        SamplerNav.Mode mode = nav.getMode();
+        String query = nav.query();
+        disposePages();
+        current = null;
+        currentTransition = null;
+        transitions.clear();
+
+        // Controls read their default captions at construction. Rebuild the entire
+        // scene, including the cached examples and the command palette.
+        Locale target = Messages.isChinese() ? Locale.US : Locale.SIMPLIFIED_CHINESE;
+        Locale.setDefault(target);
+        buildScene(stage, index);
+        nav.setMode(mode);
+        nav.restoreQuery(query);
     }
 
     // ==================== Chrome ====================
 
-    private HBox buildTopBar() {
+    private HBox buildTopBar(Stage stage) {
         crumbs.setConverter(new StringConverter<>() {
             @Override
             public String toString(Object item) {
@@ -181,7 +240,7 @@ public class RXSampler extends Application {
         themes.setMinWidth(Region.USE_PREF_SIZE);
         HBox bar = new HBox(10.0, crumbs, spacer, buildCommandsButton(), buildTransitionButton(),
                 // buildSnapshotButton(),
-                themes);
+                themes, languageButton(stage));
         bar.getStyleClass().add("top-bar");
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
@@ -189,13 +248,13 @@ public class RXSampler extends Application {
 
     private Button buildCommandsButton() {
         commandKeys.getStyleClass().add("keys");
-        HBox content = new HBox(glyph("search-glyph"), new Label("Commands"), commandKeys);
+        HBox content = new HBox(glyph("search-glyph"), new Label(msg("app.commands")), commandKeys);
         content.getStyleClass().add("container");
         commandsButton.getStyleClass().add("commands-button");
         commandsButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         commandsButton.setGraphic(content);
         commandsButton.setMinWidth(Region.USE_PREF_SIZE);
-        commandsButton.setAccessibleText("Commands");
+        commandsButton.setAccessibleText(msg("app.commands"));
         commandsButton.setOnAction(event -> palette.show(commandsButton));
         return commandsButton;
     }
@@ -207,9 +266,9 @@ public class RXSampler extends Application {
         RXSizing.lockToPrefSize(button);
         button.setTooltip(new Tooltip());
 
-        Label title = new Label("Page transition");
+        Label title = new Label(msg("transition.title"));
         title.getStyleClass().add("title");
-        Label description = new Label("Choose an animation for switching pages.");
+        Label description = new Label(msg("transition.description"));
         description.getStyleClass().add("description");
         VBox header = new VBox(3.0, title, description);
         header.getStyleClass().add("header");
@@ -222,14 +281,13 @@ public class RXSampler extends Application {
         popover.setOnShown(event -> currentTransition.requestFocus());
         button.setOnAction(event -> popover.toggle(button));
 
-        Transition fade = new Transition("Fade", "fade-glyph", new AnimFade());
         for (Transition transition : List.of(
-                new Transition("Cards", "cards-glyph", new AnimCards()),
-                new Transition("Blend", "blend-glyph", new AnimBlend()),
-                new Transition("Flip (H)", "flip-glyph", new AnimFlip(Orientation.HORIZONTAL)),
-                new Transition("Fold (V)", "fold-glyph", new AnimFold(Orientation.VERTICAL)),
-                fade,
-                new Transition("None", "none-glyph", null))) {
+                new Transition("transition.cards", "cards-glyph", new AnimCards()),
+                new Transition("transition.blend", "blend-glyph", new AnimBlend()),
+                new Transition("transition.flip", "flip-glyph", new AnimFlip(Orientation.HORIZONTAL)),
+                new Transition("transition.fold", "fold-glyph", new AnimFold(Orientation.VERTICAL)),
+                new Transition(FADE, "fade-glyph", new AnimFade()),
+                new Transition("transition.none", "none-glyph", null))) {
             Button option = new Button(transition.name(), glyph(transition.glyphClass()));
             option.getStyleClass().add("transition-option");
             option.setContentDisplay(ContentDisplay.TOP);
@@ -239,7 +297,7 @@ public class RXSampler extends Application {
             });
             options.getChildren().add(option);
             transitions.put(transition.name(), () -> selectTransition(button, option, transition));
-            if (transition == fade) {
+            if (transition.key().equals(transitionKey)) {
                 selectTransition(button, option, transition);
             }
         }
@@ -252,9 +310,10 @@ public class RXSampler extends Application {
             currentTransition.setAccessibleText(null);
         }
         currentTransition = option;
+        transitionKey = transition.key();
         option.pseudoClassStateChanged(CURRENT, true);
-        option.setAccessibleText(transition.name() + ", current page transition");
-        String description = "Page transition · " + transition.name();
+        option.setAccessibleText(msg("transition.current", transition.name()));
+        String description = msg("transition.tooltip", transition.name());
         button.setAccessibleText(description);
         button.getTooltip().setText(description);
         host.setAnimation(transition.animation());
@@ -268,8 +327,8 @@ public class RXSampler extends Application {
         button.setMinWidth(Region.USE_PREF_SIZE);
         // A click leaves the focus in the page, so a focused control is captured as it was.
         button.setFocusTraversable(false);
-        button.setAccessibleText("Copy a snapshot of the page");
-        button.setTooltip(new Tooltip("Copy a snapshot of the page"));
+        button.setAccessibleText(msg("app.snapshot"));
+        button.setTooltip(new Tooltip(msg("app.snapshot")));
         button.setOnAction(event -> {
             RXTaskButton.Run run = button.start();
             if (copySnapshot()) {
@@ -425,7 +484,10 @@ public class RXSampler extends Application {
         return ShowcaseThemes.getCurrent();
     }
 
-    private record Transition(String name, String glyphClass, PageAnimation animation) {
+    private record Transition(String key, String glyphClass, PageAnimation animation) {
+        String name() {
+            return msg(key);
+        }
     }
 
     /**

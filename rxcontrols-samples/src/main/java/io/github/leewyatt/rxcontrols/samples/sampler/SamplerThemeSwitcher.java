@@ -14,6 +14,8 @@ import io.github.leewyatt.rxcontrols.samples.support.ShowcaseThemes;
 import io.github.leewyatt.rxcontrols.samples.support.ShowcaseThemes.ThemeChoice;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.application.Application;
+import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
 import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
 import javafx.geometry.Pos;
@@ -36,6 +38,8 @@ import javafx.stage.PopupWindow;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
 
 /**
  * The theme switcher of the sampler's top bar: a light / dark switch for the current theme
@@ -76,14 +80,15 @@ final class SamplerThemeSwitcher extends HBox {
                             new Palette("#282a36", "#3d3f4a", "#685ab3", "#f8f8f2", "#bfbfc3", "#9580ff"))));
 
     private final RXSegmentedControl<Boolean> mode = new RXSegmentedControl<>();
-    private final RXSegmentedItem<Boolean> lightItem = modeItem(false, "Light", "sun-glyph");
-    private final RXSegmentedItem<Boolean> darkItem = modeItem(true, "Dark", "moon-glyph");
+    private final RXSegmentedItem<Boolean> lightItem = modeItem(false, msg("theme.light"), "sun-glyph");
+    private final RXSegmentedItem<Boolean> darkItem = modeItem(true, msg("theme.dark"), "moon-glyph");
     private final Label familyName = new Label();
     private final Button familyButton = new Button();
     private final PopupControl popup = new PopupControl();
     private final VBox panel = new VBox();
     private final List<Button> tiles = new ArrayList<>();
 
+    private final InvalidationListener themeListener = ignored -> sync();
     private ThemeChoice pending;
     private boolean syncing;
 
@@ -106,13 +111,13 @@ final class SamplerThemeSwitcher extends HBox {
         familyButton.getStyleClass().add("family-button");
         familyButton.setGraphic(face);
         familyButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-        familyButton.setAccessibleText("Choose a theme");
+        familyButton.setAccessibleText(msg("theme.choose"));
         familyButton.setOnAction(event -> togglePanel());
 
         buildPopup();
         getChildren().setAll(mode, familyButton);
 
-        ShowcaseThemes.currentProperty().addListener((obs, old, choice) -> sync());
+        ShowcaseThemes.currentProperty().addListener(new WeakInvalidationListener(themeListener));
         sceneProperty().addListener((obs, old, scene) -> ShowcaseThemes.register(scene));
         sync();
     }
@@ -120,10 +125,10 @@ final class SamplerThemeSwitcher extends HBox {
     // ==================== Panel ====================
 
     private void buildPopup() {
-        Label title = new Label("Theme");
+        Label title = new Label(msg("theme.title"));
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        Label columns = new Label("Light · Dark");
+        Label columns = new Label(msg("theme.columns"));
         HBox header = new HBox(title, spacer, columns);
         header.getStyleClass().add("panel-header");
 
@@ -168,7 +173,8 @@ final class SamplerThemeSwitcher extends HBox {
     private HBox familyRow(Family family) {
         Label name = new Label(family.name());
         name.getStyleClass().add("family-name");
-        HBox row = new HBox(10.0, name, tile(family, family.light(), "light"), tile(family, family.dark(), "dark"));
+        HBox row = new HBox(10.0, name, tile(family, family.light(), msg("theme.lightVariant")),
+                tile(family, family.dark(), msg("theme.darkVariant")));
         row.getStyleClass().add("family-row");
         row.setAlignment(Pos.CENTER_LEFT);
         return row;
@@ -179,7 +185,7 @@ final class SamplerThemeSwitcher extends HBox {
             Label none = new Label("—");
             StackPane empty = new StackPane(none);
             empty.getStyleClass().addAll("theme-tile", "empty");
-            empty.setAccessibleText(family.name() + " has no " + side + " variant");
+            empty.setAccessibleText(msg("theme.noVariant", family.name(), side));
             return empty;
         }
         RXBadge badge = new RXBadge(preview(variant.palette()));

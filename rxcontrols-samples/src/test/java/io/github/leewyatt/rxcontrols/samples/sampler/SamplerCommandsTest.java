@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -270,6 +271,43 @@ public class SamplerCommandsTest {
             ((Button) sampler.root.lookup(".commands-button")).fire();
             assertTrue(sampler.palette().isShowing());
         }));
+    }
+
+    @Test
+    public void languageSwitchRebuildsTheCurrentPageAndItsCommands() throws Exception {
+        Locale original = Locale.getDefault();
+        try {
+            runOnFx(() -> withSampler(sampler -> {
+                sampler.run("cards");
+                sampler.run("RXDateRange");
+                String selected = sampler.nav.currentProperty().get().name();
+                ShowcaseThemes.ThemeChoice theme = ShowcaseThemes.getCurrent();
+                Scene old = sampler.stage.getScene();
+                ((Button) sampler.root.lookup(".language-button")).fire();
+
+                RunningSampler chinese = new RunningSampler(sampler.stage);
+                assertNull(old.getAccelerators().get(COMMAND_KEYS));
+                assertEquals(Locale.SIMPLIFIED_CHINESE, Locale.getDefault());
+                assertEquals(selected, chinese.nav.currentProperty().get().name());
+                assertInstanceOf(AnimCards.class, chinese.host.getAnimation());
+                assertSame(theme, ShowcaseThemes.getCurrent());
+                assertEquals("搜索组件", ((TextField) chinese.nav.lookup(".rx-text-field")).getPromptText());
+                chinese.openPalette();
+                assertEquals(List.of("外观", "导航"), chinese.headings());
+                chinese.key(KeyCode.ESCAPE);
+                chinese.run("数字输入框");
+                assertEquals("数字输入框", chinese.nav.currentProperty().get().name());
+
+                ((Button) chinese.root.lookup(".language-button")).fire();
+                RunningSampler english = new RunningSampler(sampler.stage);
+                assertSame(entry("Number fields"), english.nav.currentProperty().get());
+                assertEquals(Locale.US, Locale.getDefault());
+                english.openPalette();
+                assertEquals(List.of("Appearance", "Navigation"), english.headings());
+            }));
+        } finally {
+            Locale.setDefault(original);
+        }
     }
 
     /** Closing the window closes the palette and gives its keys back. */

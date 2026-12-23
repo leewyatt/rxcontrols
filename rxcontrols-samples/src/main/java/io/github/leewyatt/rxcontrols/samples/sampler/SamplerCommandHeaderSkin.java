@@ -12,6 +12,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
+
 /** Shows the sampler's command groups with an icon, the palette's own heading and a divider. */
 public final class SamplerCommandHeaderSkin extends RXSkinBase<RXListSectionHeaderCell> {
 
@@ -58,8 +60,8 @@ public final class SamplerCommandHeaderSkin extends RXSkinBase<RXListSectionHead
     private void updateIcon() {
         RXListSection section = getSkinnable().getItem();
         Object key = section == null ? null : section.key();
-        icon.pseudoClassStateChanged(APPEARANCE, SamplerCommands.APPEARANCE.equals(key));
-        icon.pseudoClassStateChanged(NAVIGATION, SamplerCommands.NAVIGATION.equals(key));
+        icon.pseudoClassStateChanged(APPEARANCE, msg("commands.appearance").equals(key));
+        icon.pseudoClassStateChanged(NAVIGATION, msg("commands.navigation").equals(key));
         // Only the built-in recent section has a non-string key. Its title is localized.
         icon.pseudoClassStateChanged(RECENT, key != null && !(key instanceof String));
     }

@@ -50,6 +50,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.glyph;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.wrapped;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
 
 /**
  * The "See them working" tiles of the home page: live, working components in a bento
@@ -91,16 +92,16 @@ final class HomeTiles {
         RXRow left = HomeKit.row(16.0, 16.0);
         left.setAlign(RXRow.Align.STRETCH);
         VBox small = new VBox(16.0,
-                tile("RXWaveProgressIndicator", "Wave progress", "Fill as a wave.", wave(), openType),
-                tile("RXDigit", "RXDigit", "Seven-segment glyphs.", clock(life), openType));
+                tile("RXWaveProgressIndicator", msg("tile.wave"), msg("tile.fill"), wave(), openType),
+                tile("RXDigit", "RXDigit", msg("tile.digit"), clock(life), openType));
         small.getChildren().forEach(child -> VBox.setVgrow(child, Priority.ALWAYS));
         left.getChildren().addAll(
-                col(tile("RXKanbanView", "Drag cards within and between columns.", kanban(), openType), 24, 24, 24),
-                col(tile("RXDateRangeView", "A start and an end date on one calendar.", dateRange(), openType),
+                col(tile("RXKanbanView", msg("tile.kanban"), kanban(), openType), 24, 24, 24),
+                col(tile("RXDateRangeView", msg("tile.range"), dateRange(), openType),
                         24, 14, 14),
                 col(small, 24, 10, 10));
 
-        RXCol wall = col(tile("RXMasonryView", "Virtualized wall of cards in columns.", wall(), openType), 24, 24, 8);
+        RXCol wall = col(tile("RXMasonryView", msg("tile.wall"), wall(), openType), 24, 24, 8);
         wall.setMinHeight(WALL_MIN_HEIGHT);
 
         RXRow grid = HomeKit.row(16.0, 16.0);
@@ -109,11 +110,11 @@ final class HomeTiles {
         grid.getChildren().addAll(
                 col(left, 24, 24, 16),
                 wall,
-                col(tile("RXTimelineView", "Events on a vertical or horizontal line.", timeline(), openType),
+                col(tile("RXTimelineView", msg("tile.timeline"), timeline(), openType),
                         24, 12, 8),
-                col(tile("RXCircularProgressIndicator", "Progress around a ring, one color per goal.", rings(),
+                col(tile("RXCircularProgressIndicator", msg("tile.ring"), rings(),
                         openType), 24, 12, 8),
-                col(tile("RXAudioSpectrum", "Sound drawn as bars, a line or a ring.", flower(life), openType),
+                col(tile("RXAudioSpectrum", msg("tile.spectrum"), flower(life), openType),
                         24, 24, 8));
         return grid;
     }
@@ -136,12 +137,12 @@ final class HomeTiles {
         VBox words = new VBox(2.0, text(title, "title"), wrapped(caption, "caption"));
         words.setMinWidth(0.0);
         HBox.setHgrow(words, Priority.ALWAYS);
-        RXButton open = new RXButton("Open", glyph("arrow-right-glyph"));
+        RXButton open = new RXButton(msg("tile.open"), glyph("arrow-right-glyph"));
         open.getStyleClass().add("link-button");
         open.setContentDisplay(ContentDisplay.RIGHT);
         open.setMinWidth(Region.USE_PREF_SIZE);
-        open.setTooltip(new Tooltip("Open the " + type + " page"));
-        open.setAccessibleText("Open the " + type + " page");
+        open.setTooltip(new Tooltip(msg("tile.openPage", type)));
+        open.setAccessibleText(msg("tile.openPage", type));
         open.setOnAction(event -> openType.accept(type));
         HBox footer = new HBox(10.0, words, open);
         footer.getStyleClass().add("footer");
@@ -157,16 +158,16 @@ final class HomeTiles {
     private static Node kanban() {
         RXKanbanView<Task> board = new RXKanbanView<>();
         board.getColumns().addAll(
-                column("To do",
-                        new Task("Write release notes", "Docs", "Lee Wyatt", 2),
-                        new Task("Empty state for search", "Design", "Hana Sato", 3),
-                        new Task("Export to CSV", "Feature", "Mia Chen", 3)),
-                column("In progress",
-                        new Task("Dark theme colors", "Design", "Ada Brooks", 5),
-                        new Task("Login rate limit", "Security", "Omar Haddad", 3)),
-                column("Done",
-                        new Task("Fix date parsing", "Bug", "Lee Wyatt", 1),
-                        new Task("Onboarding tour", "Feature", "Mia Chen", 8)));
+                column(msg("tile.todo"),
+                        new Task(msg("tile.notes"), msg("tile.docs"), "Lee Wyatt", 2),
+                        new Task(msg("tile.empty"), msg("tile.design"), "Hana Sato", 3),
+                        new Task(msg("tile.export"), msg("tile.feature"), "Mia Chen", 3)),
+                column(msg("tile.doing"),
+                        new Task(msg("tile.dark"), msg("tile.design"), "Ada Brooks", 5),
+                        new Task(msg("tile.login"), msg("tile.security"), "Omar Haddad", 3)),
+                column(msg("tile.done"),
+                        new Task(msg("tile.fix"), msg("tile.bug"), "Lee Wyatt", 1),
+                        new Task(msg("tile.tour"), msg("tile.feature"), "Mia Chen", 8)));
         board.setPrefColumnWidth(150.0);
         board.setColumnsJustify(RXItemsJustify.STRETCH);
         board.setPrefCardHeight(76.0);
@@ -216,7 +217,7 @@ final class HomeTiles {
                 title.setText(task.title());
                 owner.setText(initials(task.owner()));
                 paint(owner, task.owner());
-                points.setText(task.points() + " pt");
+                points.setText(msg("tile.points", task.points()));
                 setGraphic(card);
             }
         }
@@ -347,10 +348,10 @@ final class HomeTiles {
 
     private static Node timeline() {
         RXTimelineView timeline = new RXTimelineView(
-                event("09:24", "Placed", "Order created", RXTimelineItem.Type.PRIMARY),
-                event("09:31", "Paid", "Payment confirmed", RXTimelineItem.Type.SUCCESS),
-                event("13:40", "Delayed", "Hub closed", RXTimelineItem.Type.WARNING),
-                event("19:15", "Notified", "Email sent", RXTimelineItem.Type.INFO));
+                event("09:24", msg("tile.placed"), msg("tile.order"), RXTimelineItem.Type.PRIMARY),
+                event("09:31", msg("tile.paid"), msg("tile.payment"), RXTimelineItem.Type.SUCCESS),
+                event("13:40", msg("tile.delayed"), msg("tile.hub"), RXTimelineItem.Type.WARNING),
+                event("19:15", msg("tile.notified"), msg("tile.email"), RXTimelineItem.Type.INFO));
         timeline.setOppositeContentVisible(true);
         timeline.setItemSpacing(6.0);
         return timeline;

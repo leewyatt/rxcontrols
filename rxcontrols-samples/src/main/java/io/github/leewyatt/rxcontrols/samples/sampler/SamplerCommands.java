@@ -12,6 +12,8 @@ import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
+
 /**
  * The commands of the sampler window: one for every page, and the themes and the page
  * transitions behind a command each. Keywords let a page be found by its category, by the
@@ -19,9 +21,6 @@ import java.util.regex.Pattern;
  * a user may know it under.
  */
 final class SamplerCommands {
-
-    static final String APPEARANCE = "Appearance";
-    static final String NAVIGATION = "Navigation";
 
     private static final Pattern PLAIN_NAME = Pattern.compile("[A-Za-z0-9]+");
     private static final Pattern WORD = Pattern.compile("[A-Z][a-z0-9]*|[a-z0-9]+");
@@ -47,12 +46,12 @@ final class SamplerCommands {
     static List<RXCommand> create(List<SamplerEntry> entries, Consumer<SamplerEntry> open,
                                   Map<String, Runnable> transitions) {
         List<RXCommand> commands = new ArrayList<>();
-        RXCommand theme = new RXCommand("Change theme");
-        theme.setSection(APPEARANCE);
-        theme.getKeywords().add("主题");
+        RXCommand theme = new RXCommand(msg("commands.theme"));
+        theme.setSection(msg("commands.appearance"));
+        theme.getKeywords().addAll("theme", "主题");
         for (ThemeChoice choice : ShowcaseThemes.all()) {
             String name = choice.label().replaceFirst("^AtlantaFX — ", "");
-            RXCommand option = command("Switch to " + name, () -> ShowcaseThemes.apply(choice));
+            RXCommand option = command(msg("commands.switchTo", name), () -> ShowcaseThemes.apply(choice));
             if (name.endsWith("Dark")) {
                 option.getKeywords().addAll("night", "深色");
             }
@@ -60,15 +59,15 @@ final class SamplerCommands {
         }
         commands.add(theme);
 
-        RXCommand transition = new RXCommand("Change page transition");
-        transition.setSection(APPEARANCE);
-        transition.getKeywords().add("动画");
+        RXCommand transition = new RXCommand(msg("commands.transition"));
+        transition.setSection(msg("commands.appearance"));
+        transition.getKeywords().addAll("transition", "动画");
         transitions.forEach((name, select) -> transition.getChildren().add(command(name, select)));
         commands.add(transition);
 
         for (SamplerEntry entry : entries) {
             RXCommand page = command(entry.name(), () -> open.accept(entry));
-            page.setSection(NAVIGATION);
+            page.setSection(msg("commands.navigation"));
             page.getKeywords().add(entry.category().title());
             entry.variants().forEach(variant -> page.getKeywords().add(variant.typeName()));
             String initials = initials(entry.name());
