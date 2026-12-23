@@ -34,6 +34,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.te
 public final class RXCascaderSamples {
 
     private static final double FIELD_WIDTH = 250.0;
+    private static final double WIDE_FIELD_WIDTH = 330.0;
 
     private RXCascaderSamples() {
     }
@@ -55,10 +56,10 @@ public final class RXCascaderSamples {
                         SampleCard.medium(example("RXCascader.lastLevelOnly.title"),
                                 example("RXCascader.lastLevelOnly.hint"),
                                 category()),
-                        SampleCard.medium(example("RXCascader.multipleSelection.title"),
+                        SampleCard.large(example("RXCascader.multipleSelection.title"),
                                 example("RXCascader.multipleSelection.hint"),
                                 regions()),
-                        SampleCard.medium(example("RXCascader.lazyLoading.title"),
+                        SampleCard.large(example("RXCascader.lazyLoading.title"),
                                 example("RXCascader.lazyLoading.hint"),
                                 lazy()),
                         SampleCard.medium(example("RXCascader.disabledAndEmpty.title"),
@@ -73,7 +74,7 @@ public final class RXCascaderSamples {
     // ==================== Shipping address ====================
 
     private static Node address() {
-        RXCascader<String> field = field(ui("RXCascader.countryStateCity"));
+        RXCascader<String> field = field(ui("RXCascader.countryStateCity"), FIELD_WIDTH);
         field.getRootItems().setAll(CascaderData.places());
         field.setClearable(true);
         field.select(find(field.getRootItems(), "Toronto"));
@@ -83,7 +84,7 @@ public final class RXCascaderSamples {
     // ==================== Last level only ====================
 
     private static Node category() {
-        RXCascader<String> field = field(ui("RXCascader.chooseACategory"));
+        RXCascader<String> field = field(ui("RXCascader.chooseACategory"), FIELD_WIDTH);
         field.getRootItems().setAll(CascaderData.categories());
         field.setShowAllLevels(false);
         field.select(find(field.getRootItems(), ui("common.headphones")));
@@ -93,7 +94,7 @@ public final class RXCascaderSamples {
     // ==================== Multiple selection ====================
 
     private static Node regions() {
-        RXCascader<String> field = field(ui("RXCascader.whereDoYouShip"));
+        RXCascader<String> field = field(ui("RXCascader.whereDoYouShip"), WIDE_FIELD_WIDTH);
         field.setSelectionMode(SelectionMode.MULTIPLE);
         field.getRootItems().setAll(CascaderData.regions());
         field.setClearable(true);
@@ -111,7 +112,7 @@ public final class RXCascaderSamples {
     // ==================== Lazy loading ====================
 
     private static Node lazy() {
-        RXCascader<String> field = field(ui("RXCascader.departmentTeamPerson"));
+        RXCascader<String> field = field(ui("RXCascader.departmentTeamPerson"), WIDE_FIELD_WIDTH);
         field.setChildrenLoader(CascaderData::loadChildren);
         field.getRootItems().setAll(CascaderData.departments());
         Label picked = text("", "hint");
@@ -137,7 +138,8 @@ public final class RXCascaderSamples {
         RXCascaderItem<String> music = new RXCascaderItem<>(ui("common.music"));
         music.setLeafHint(false);
 
-        RXCascader<String> field = field(ui("RXCascader.pickACourse"));
+        RXCascader<String> field = field(ui("RXCascader.pickACourse"), FIELD_WIDTH);
+        field.setPrefColumnWidth(264.0);
         field.getRootItems().setAll(art, science, music);
         field.setEmptyText(ui("RXCascader.noCoursesYet"));
         return form(ui("RXCascader.course"), field, icon("book-icon"));
@@ -146,7 +148,7 @@ public final class RXCascaderSamples {
     // ==================== Saved value, custom text ====================
 
     private static Node savedCity() {
-        RXCascader<String> field = field(ui("RXCascader.chooseACity"));
+        RXCascader<String> field = field(ui("RXCascader.chooseACity"), FIELD_WIDTH);
         field.getRootItems().setAll(CascaderData.places());
         field.setPathTextFactory(path -> {
             List<String> values = new ArrayList<>(path.getValues());
@@ -159,10 +161,10 @@ public final class RXCascaderSamples {
 
     // ==================== Helpers ====================
 
-    private static RXCascader<String> field(String prompt) {
+    private static RXCascader<String> field(String prompt, double width) {
         RXCascader<String> field = new RXCascader<>();
         field.setPromptText(prompt);
-        field.setPrefWidth(FIELD_WIDTH);
+        field.setPrefWidth(width);
         return field;
     }
 
@@ -171,7 +173,7 @@ public final class RXCascaderSamples {
         title.setAlignment(Pos.CENTER_LEFT);
         VBox box = new VBox(8.0, title, field);
         box.getChildren().addAll(extra);
-        box.setPrefWidth(FIELD_WIDTH);
+        box.setPrefWidth(field.getPrefWidth());
         box.setMaxWidth(Region.USE_PREF_SIZE);
         return box;
     }
