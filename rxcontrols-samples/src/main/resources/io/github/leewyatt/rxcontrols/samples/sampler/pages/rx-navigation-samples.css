@@ -188,6 +188,11 @@
     -fx-pref-height: 64px;
 }
 
+.example-card .tile.product-tile {
+    -fx-pref-width: 56px;
+    -fx-pref-height: 56px;
+}
+
 .example-card .tile.hero-tile {
     -fx-pref-width: 200px;
     -fx-pref-height: 130px;

@@ -214,7 +214,7 @@ public final class RXDrawerPaneSamples {
         grid.setPadding(new Insets(12.0));
         for (String color : colors) {
             StackPane tile = new StackPane(icon("photo-icon", "on-color"));
-            tile.getStyleClass().addAll("tile", color);
+            tile.getStyleClass().addAll("tile", "product-tile", color);
             grid.getChildren().add(tile);
         }
         BorderPane page = new BorderPane(grid);
