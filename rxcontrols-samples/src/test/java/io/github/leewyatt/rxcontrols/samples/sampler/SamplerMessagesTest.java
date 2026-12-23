@@ -84,6 +84,16 @@ class SamplerMessagesTest {
                 checkHint("RXTime.appointmentSlots", "minTime", "maxTime", "minuteStep", "timeFilter");
                 checkHint("RXWeek.everyOtherWeek", "weekFilter");
                 checkHint("RXWeekRange.planAhead", "monthCount", "minWeek");
+                checkHint("RXButton.filledButtons", "-rx-ripple-fill");
+                checkHint("RXFillButton.sweepDirections", "fillAnimation");
+                checkHint("RXLineButton.articleActions", Messages.ui("RXLineButton.continueReading"));
+                checkHint("RXLineButton.colorThicknessAndGap", "-rx-line-color", "-rx-line-thickness", "lineGap");
+                checkHint("RXCopyButton.textAndIcon", "copiedText", "null");
+                checkHint("RXTransitionButton.pressToSwap", "PRESSED");
+                checkHint("RXFillLabel.flashFromCode", "NONE", "playAnimation()");
+                checkHint("RXLineLabel.lineAnimations", "lineAnimation", "UNDERLINE_CENTER_OUT");
+                checkHint("RXTransitionLabel.saveStatus", "AnimFade", Messages.ui("common.save"),
+                        Messages.ui("common.savingProgress"), Messages.ui("RXTransitionLabel.savedJustNow"));
                 checkHint("RXDashboardPane.liveBoard", Messages.ui("RXDashboardPane.editLayout"));
                 checkHint("RXDashboardPane.numberedCards", Messages.ui("common.save"),
                         Messages.ui("RXDashboardPane.restore"));

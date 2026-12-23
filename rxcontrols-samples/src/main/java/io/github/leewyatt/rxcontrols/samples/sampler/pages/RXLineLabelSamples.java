@@ -60,12 +60,14 @@ public final class RXLineLabelSamples {
     // ==================== Links in text ====================
 
     private static Node paragraph() {
-        TextFlow flow = new TextFlow(
-                plain(ui("RXLineLabel.readThe")), link(ui("RXLineLabel.gettingStartedGuide")),
-                        plain(ui("RXLineLabel.firstThenBrowseThe")),
-                link(ui("RXLineLabel.componentGallery")), plain(ui("RXLineLabel.forIdeasQuestionsAreWelcomeIn")),
-                link(ui("RXLineLabel.discussionBoard")), plain(ui("RXLineLabel.andEveryReleaseIsListedIn")),
-                link(ui("RXLineLabel.changeLog")), plain("."));
+        List<String> links = List.of(ui("RXLineLabel.gettingStartedGuide"), ui("RXLineLabel.componentGallery"),
+                ui("RXLineLabel.discussionBoard"), ui("RXLineLabel.changeLog"));
+        String[] parts = ui("RXLineLabel.paragraph").split("%s", -1);
+        TextFlow flow = new TextFlow();
+        for (int i = 0; i < links.size(); i++) {
+            flow.getChildren().addAll(plain(parts[i]), link(links.get(i)));
+        }
+        flow.getChildren().add(plain(parts[links.size()]));
         flow.getStyleClass().add("paragraph");
         flow.setLineSpacing(6.0);
         flow.setPrefWidth(520.0);

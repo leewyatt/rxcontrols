@@ -2,11 +2,10 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXLineButton;
 import io.github.leewyatt.rxcontrols.animation.line.LineAnimation;
+import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
-import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
@@ -38,32 +37,30 @@ public final class RXLineButtonSamples {
                 List.of(
                         SampleCard.wide(example("RXLineButton.underlines.title"),
                                 example("RXLineButton.underlines.hint"),
-                                grid(4,
-                                        named(ui("RXLineButton.readTheFullStory"), LineAnimation.UNDERLINE_LEFT_TO_RIGHT,
-                                                "UNDERLINE_LEFT_TO_RIGHT"),
-                                        named(ui("RXLineButton.backToAllArticles"), LineAnimation.UNDERLINE_RIGHT_TO_LEFT,
-                                                "UNDERLINE_RIGHT_TO_LEFT"),
-                                        named(ui("RXLineButton.exploreTheGallery"), LineAnimation.UNDERLINE_CENTER_OUT,
-                                                ui("RXLineButton.underlineCenterOutDefault")),
-                                        named(ui("RXLineButton.browseTheArchive"), LineAnimation.UNDERLINE_EDGES_IN,
-                                                "UNDERLINE_EDGES_IN"),
-                                        named(ui("RXLineButton.subscribeToUpdates"), LineAnimation.UNDERLINE_SLIDE_UP,
-                                                "UNDERLINE_SLIDE_UP"),
-                                        named(ui("RXLineButton.showMoreDetails"), LineAnimation.UNDERLINE_SLIDE_DOWN,
-                                                "UNDERLINE_SLIDE_DOWN"),
-                                        named(ui("RXLineButton.learnHowItWorks"), LineAnimation.UNDERLINE_FADE,
-                                                "UNDERLINE_FADE"))),
+                                named(ui("RXLineButton.readTheFullStory"), LineAnimation.UNDERLINE_LEFT_TO_RIGHT,
+                                        "UNDERLINE_LEFT_TO_RIGHT"),
+                                named(ui("RXLineButton.backToAllArticles"), LineAnimation.UNDERLINE_RIGHT_TO_LEFT,
+                                        "UNDERLINE_RIGHT_TO_LEFT"),
+                                named(ui("RXLineButton.exploreTheGallery"), LineAnimation.UNDERLINE_CENTER_OUT,
+                                        ui("RXLineButton.underlineCenterOutDefault")),
+                                named(ui("RXLineButton.browseTheArchive"), LineAnimation.UNDERLINE_EDGES_IN,
+                                        "UNDERLINE_EDGES_IN"),
+                                named(ui("RXLineButton.subscribeToUpdates"), LineAnimation.UNDERLINE_SLIDE_UP,
+                                        "UNDERLINE_SLIDE_UP"),
+                                named(ui("RXLineButton.showMoreDetails"), LineAnimation.UNDERLINE_SLIDE_DOWN,
+                                        "UNDERLINE_SLIDE_DOWN"),
+                                named(ui("RXLineButton.learnHowItWorks"), LineAnimation.UNDERLINE_FADE,
+                                        "UNDERLINE_FADE")),
                         SampleCard.medium(example("RXLineButton.twoLines.title"),
                                 example("RXLineButton.twoLines.hint"),
-                                grid(2,
-                                        named(ui("RXLineButton.featuredCollection"), LineAnimation.TOP_BOTTOM_CENTER_OUT,
-                                                "TOP_BOTTOM_CENTER_OUT"),
-                                        named(ui("RXLineButton.editorSPicks"), LineAnimation.TOP_BOTTOM_CONVERGE,
-                                                "TOP_BOTTOM_CONVERGE"),
-                                        named(ui("common.chooseAPlan"), LineAnimation.LEFT_RIGHT_CENTER_OUT,
-                                                "LEFT_RIGHT_CENTER_OUT"),
-                                        named(ui("RXLineButton.startAFreeTrial"), LineAnimation.LEFT_RIGHT_CONVERGE,
-                                                "LEFT_RIGHT_CONVERGE"))),
+                                named(ui("RXLineButton.featuredCollection"), LineAnimation.TOP_BOTTOM_CENTER_OUT,
+                                        "TOP_BOTTOM_CENTER_OUT"),
+                                named(ui("RXLineButton.editorSPicks"), LineAnimation.TOP_BOTTOM_CONVERGE,
+                                        "TOP_BOTTOM_CONVERGE"),
+                                named(ui("common.chooseAPlan"), LineAnimation.LEFT_RIGHT_CENTER_OUT,
+                                        "LEFT_RIGHT_CENTER_OUT"),
+                                named(ui("RXLineButton.startAFreeTrial"), LineAnimation.LEFT_RIGHT_CONVERGE,
+                                        "LEFT_RIGHT_CONVERGE")),
                         SampleCard.medium(example("RXLineButton.navigationBar.title"),
                                 example("RXLineButton.navigationBar.hint"),
                                 navigation()),
@@ -78,17 +75,6 @@ public final class RXLineButtonSamples {
                                 column(withIcon(ui("RXLineButton.downloadTheInstaller"), "download-icon"),
                                         withIcon(ui("RXLineButton.shareThisPage"), "share-icon")))),
                 ButtonIcons.STYLESHEET);
-    }
-
-    private static Node grid(int columns, Node... items) {
-        GridPane grid = new GridPane();
-        grid.setHgap(24.0);
-        grid.setVgap(18.0);
-        for (int i = 0; i < items.length; i++) {
-            grid.add(items[i], i % columns, i / columns);
-        }
-        grid.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        return grid;
     }
 
     private static Node named(String text, LineAnimation animation, String name) {
@@ -112,7 +98,8 @@ public final class RXLineButtonSamples {
     }
 
     private static Node navigation() {
-        HBox bar = new HBox(2.0);
+        RXFlowPane bar = new RXFlowPane(2.0, 2.0);
+        bar.setAlignment(Pos.CENTER);
         for (String item : List.of(ui("common.home"), ui("common.components"), ui("RXLineButton.themes"),
                 ui("common.documentation"), ui("common.community"))) {
             bar.getChildren().add(line(item, LineAnimation.UNDERLINE_CENTER_OUT));
@@ -124,6 +111,7 @@ public final class RXLineButtonSamples {
         Label title = new Label(ui("common.designingCalmInterfaces"));
         title.getStyleClass().add("post-title");
         String introduction = ui("RXLineButton.quietControlsKeepTheAttentionOn");
+        String article = ui("RXLineButton.fullArticle").formatted(introduction);
         Label body = new Label(introduction);
         body.getStyleClass().add("post-body");
         body.setWrapText(true);
@@ -132,7 +120,7 @@ public final class RXLineButtonSamples {
         RXLineButton more = line(ui("RXLineButton.continueReading"), LineAnimation.UNDERLINE_LEFT_TO_RIGHT);
         more.setOnAction(event -> {
             open[0] = !open[0];
-            body.setText(open[0] ? introduction + ui("RXLineButton.aLineThatGrowsUnderThe") : introduction);
+            body.setText(open[0] ? article : introduction);
             more.setText(open[0] ? ui("RXLineButton.showLess") : ui("RXLineButton.continueReading"));
         });
         boolean[] saved = {false};
@@ -142,7 +130,7 @@ public final class RXLineButtonSamples {
             save.setText(saved[0] ? ui("common.saved") : ui("RXLineButton.saveForLater"));
         });
 
-        HBox actions = new HBox(18.0, more, save);
+        RXFlowPane actions = new RXFlowPane(18.0, 4.0, more, save);
         VBox post = new VBox(8.0, title, body, actions);
         post.getStyleClass().add("text-post");
         post.setPrefWidth(300.0);

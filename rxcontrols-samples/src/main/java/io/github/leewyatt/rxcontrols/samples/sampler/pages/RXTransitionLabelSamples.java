@@ -37,6 +37,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.text;
 public final class RXTransitionLabelSamples {
 
     private static final List<String> WORD_KEYS = List.of("RXTransitionLabel.faster", "RXTransitionLabel.lighter", "RXTransitionLabel.friendlier", "RXTransitionLabel.calmer");
+    private static final String CHANGE_FORMAT = "%+.2f";
     private static final double START_PRICE = 182.40;
 
     private RXTransitionLabelSamples() {
@@ -102,13 +103,14 @@ public final class RXTransitionLabelSamples {
     // ==================== Live price ====================
 
     private static Node price(SampleLifecycle life) {
-        RXTransitionLabel value = new RXTransitionLabel(String.format("$%.2f", START_PRICE));
+        String priceFormat = ui("RXTransitionLabel.price");
+        RXTransitionLabel value = new RXTransitionLabel(priceFormat.formatted(START_PRICE));
         value.setAnimation(new AnimSlide(Orientation.VERTICAL));
         value.setAnimationDuration(Duration.millis(350.0));
         value.setAlignment(Pos.CENTER_LEFT);
-        value.setPrefSize(130.0, 38.0);
+        value.setPrefSize(176.0, 38.0);
         value.getStyleClass().add("price");
-        RXTransitionLabel change = new RXTransitionLabel("+0.00");
+        RXTransitionLabel change = new RXTransitionLabel(CHANGE_FORMAT.formatted(0.0));
         change.setAnimation(new AnimSlide(Orientation.VERTICAL));
         change.setPrefSize(70.0, 22.0);
         change.setAlignment(Pos.CENTER_LEFT);
@@ -126,8 +128,8 @@ public final class RXTransitionLabelSamples {
             value.getStyleClass().add(delta >= 0 ? "up" : "down");
             change.getStyleClass().removeAll("up", "down");
             change.getStyleClass().add(delta >= 0 ? "up" : "down");
-            value.setText(String.format("$%.2f", current[0]));
-            change.setText(String.format("%+.2f", current[0] - START_PRICE));
+            value.setText(priceFormat.formatted(current[0]));
+            change.setText(CHANGE_FORMAT.formatted(current[0] - START_PRICE));
         }));
         timeline.setCycleCount(Animation.INDEFINITE);
         life.playWhileShown(timeline);
@@ -177,6 +179,7 @@ public final class RXTransitionLabelSamples {
         status.setAlignment(Pos.CENTER_LEFT);
         status.getStyleClass().add("status");
         RXButton save = solid(ui("common.save"), "violet");
+        save.setMinWidth(Region.USE_PREF_SIZE);
         PauseTransition saving = new PauseTransition(Duration.seconds(1.2));
         saving.setOnFinished(event -> {
             status.setText(ui("RXTransitionLabel.savedJustNow"));

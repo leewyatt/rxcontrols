@@ -67,14 +67,14 @@ public final class RXTransitionButtonSamples {
     private static Node download() {
         RXTransitionButton button = new RXTransitionButton(ui("common.download"), ButtonIcons.icon("download-icon"));
         button.getStyleClass().add("solid-transition");
-        button.setAlternateContent(face("12.4 MB · ZIP"));
+        button.setAlternateContent(face(ui("RXTransitionButton.downloadSize")));
         return button;
     }
 
     private static Node cart() {
         RXTransitionButton button = new RXTransitionButton(ui("RXTransitionButton.addToCart"), ButtonIcons.icon("cart-icon"));
         button.getStyleClass().add("solid-transition");
-        Label price = face("$29.00");
+        Label price = face(ui("RXTransitionButton.cartPrice"));
         price.setGraphic(ButtonIcons.icon("tag-icon"));
         button.setAlternateContent(price);
         button.setAnimation(new AnimFlip(Orientation.HORIZONTAL));

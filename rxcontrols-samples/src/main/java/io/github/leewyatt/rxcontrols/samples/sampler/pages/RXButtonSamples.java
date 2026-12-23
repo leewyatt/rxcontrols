@@ -1,7 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXButton;
-import javafx.scene.Node;
 import javafx.scene.layout.HBox;
 
 import java.util.List;
@@ -35,20 +34,16 @@ public final class RXButtonSamples {
                                         iconButton("underline-icon"), iconButton("link-icon"))),
                         SampleCard.medium(example("RXButton.ripple.title"),
                                 example("RXButton.ripple.hint"),
-                                row(new RXButton(ui("common.cancel")), new RXButton(ui("RXButton.saveDraft")),
-                                        new RXButton(ui("common.upload"), ButtonIcons.icon("upload-icon")))),
+                                new RXButton(ui("common.cancel")), new RXButton(ui("RXButton.saveDraft")),
+                                new RXButton(ui("common.upload"), ButtonIcons.icon("upload-icon"))),
                         SampleCard.medium(example("RXButton.filledButtons.title"),
                                 example("RXButton.filledButtons.hint"),
-                                row(solid(ui("common.publish"), "primary"), solid(ui("common.approve"), "success"),
-                                        solid(ui("common.delete"), "danger"))),
+                                solid(ui("common.publish"), "primary"), solid(ui("common.approve"), "success"),
+                                solid(ui("common.delete"), "danger")),
                         SampleCard.medium(example("RXButton.overlayOnly.title"),
                                 example("RXButton.overlayOnly.hint"),
-                                row(quiet(ui("common.previous")), quiet(ui("common.next"))))),
+                                quiet(ui("common.previous")), quiet(ui("common.next")))),
                 ButtonIcons.STYLESHEET);
-    }
-
-    private static Node row(Node... buttons) {
-        return new HBox(10.0, buttons);
     }
 
     private static RXButton solid(String text, String color) {

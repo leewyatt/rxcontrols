@@ -135,8 +135,12 @@ public final class RXCopyButtonSamples {
     private static Node richCopy() {
         RXCopyButton button = new RXCopyButton(ui("RXCopyButton.copyAsTable"));
         button.setContentFactory(() -> {
-            ClipboardContent content = RXCopyButton.textContent("Plan\tPrice\nPro\t$12");
-            content.putHtml("<table><tr><th>Plan</th><th>Price</th></tr><tr><td>Pro</td><td>$12</td></tr></table>");
+            String plan = ui("RXCopyButton.plan");
+            String price = ui("common.price");
+            String amount = ui("RXCopyButton.proPrice");
+            ClipboardContent content = RXCopyButton.textContent("%s\t%s\nPro\t%s".formatted(plan, price, amount));
+            content.putHtml(("<table><tr><th>%s</th><th>%s</th></tr>"
+                    + "<tr><td>Pro</td><td>%s</td></tr></table>").formatted(plan, price, amount));
             return content;
         });
         return button;

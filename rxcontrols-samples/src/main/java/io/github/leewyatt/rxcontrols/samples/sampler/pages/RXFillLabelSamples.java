@@ -127,6 +127,7 @@ public final class RXFillLabelSamples {
         label.getStyleClass().addAll("tag", "square", color);
         label.setFillAnimation(animation);
         label.setPrefWidth(120.0);
+        label.setWrapText(true);
         label.setAlignment(Pos.CENTER);
         return label;
     }
@@ -134,15 +135,16 @@ public final class RXFillLabelSamples {
     // ==================== Flash from code ====================
 
     private static Node flash() {
-        RXFillLabel orders = new RXFillLabel(ui("RXFillLabel.ordersToday24"));
+        int[] count = {24};
+        String template = ui("RXFillLabel.ordersToday");
+        RXFillLabel orders = new RXFillLabel(template.formatted(count[0]));
         orders.getStyleClass().addAll("tag", "square", "lime");
         orders.setAnimationTrigger(RXAnimationTrigger.NONE);
         orders.setFillAnimation(FillAnimation.CENTER_OUT);
-        int[] count = {24};
         RXButton order = new RXButton(ui("RXFillLabel.simulateAnOrder"));
         order.setOnAction(event -> {
             count[0]++;
-            orders.setText(ui("RXFillLabel.ordersToday") + count[0]);
+            orders.setText(template.formatted(count[0]));
             orders.playAnimation();
         });
         VBox box = new VBox(14.0, orders, order);

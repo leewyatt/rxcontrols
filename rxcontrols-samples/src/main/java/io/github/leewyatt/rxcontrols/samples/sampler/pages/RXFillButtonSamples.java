@@ -45,17 +45,17 @@ public final class RXFillButtonSamples {
                                 fill(ui("common.zigzag"), FillAnimation.ZIGZAG)),
                         SampleCard.medium(example("RXFillButton.verticalSweeps.title"),
                                 example("RXFillButton.verticalSweeps.hint"),
-                                row(fill(ui("RXFillButton.topDown"), FillAnimation.TOP_TO_BOTTOM),
-                                        fill(ui("RXFillButton.bottomUp"), FillAnimation.BOTTOM_TO_TOP),
-                                        fill(ui("RXFillButton.middle"), FillAnimation.CENTER_OUT_VERTICAL))),
+                                fill(ui("RXFillButton.topDown"), FillAnimation.TOP_TO_BOTTOM),
+                                fill(ui("RXFillButton.bottomUp"), FillAnimation.BOTTOM_TO_TOP),
+                                fill(ui("RXFillButton.middle"), FillAnimation.CENTER_OUT_VERTICAL)),
                         SampleCard.medium(example("RXFillButton.colors.title"),
                                 example("RXFillButton.colors.hint"),
-                                row(colored(ui("RXFillButton.confirm"), "success"), colored(ui("common.retry"), "warning"),
-                                        colored(ui("RXFillButton.remove"), "danger"))),
+                                colored(ui("RXFillButton.confirm"), "success"), colored(ui("common.retry"), "warning"),
+                                colored(ui("RXFillButton.remove"), "danger")),
                         SampleCard.medium(example("RXFillButton.pillShape.title"),
                                 example("RXFillButton.pillShape.hint"),
-                                row(pill(ui("RXFillButton.subscribe"), FillAnimation.CENTER_OUT),
-                                        pill(ui("common.follow"), FillAnimation.LEFT_TO_RIGHT))),
+                                pill(ui("RXFillButton.subscribe"), FillAnimation.CENTER_OUT),
+                                pill(ui("common.follow"), FillAnimation.LEFT_TO_RIGHT)),
                         SampleCard.medium(example("RXFillButton.fillOnPress.title"),
                                 example("RXFillButton.fillOnPress.hint"),
                                 pressed()),
@@ -63,10 +63,6 @@ public final class RXFillButtonSamples {
                                 example("RXFillButton.sideMenu.hint"),
                                 sideMenu())),
                 ButtonIcons.STYLESHEET);
-    }
-
-    private static Node row(Node... buttons) {
-        return new HBox(10.0, buttons);
     }
 
     private static RXFillButton fill(String text, FillAnimation animation) {
