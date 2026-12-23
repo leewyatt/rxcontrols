@@ -31,6 +31,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.plain;
@@ -112,8 +113,8 @@ public final class RXTileViewSamples {
         Label count = text("", "hint");
         count.textProperty().bind(Bindings.createStringBinding(() -> {
             int selected = tiles.getSelectionModel().getSelectedItems().size();
-            return selected == 0 ? photos.size() + ui("RXTileView.photos") : selected + ui("common.of") + photos.size()
-                    + ui("common.selected");
+            return selected == 0 ? ui("RXTileView.photos").formatted(photos.size())
+                    : ui("RXTileView.selection").formatted(selected, photos.size());
         }, tiles.getSelectionModel().getSelectedItems()));
         Button clear = plain(ui("RXTileView.clearSelection"));
         clear.setOnAction(event -> tiles.getSelectionModel().clearSelection());
@@ -138,7 +139,7 @@ public final class RXTileViewSamples {
         size.textProperty().bind(Bindings.createStringBinding(() -> {
             int count = tiles.getActualColumnCount();
             // The view's own width: on a narrow page it is smaller than the slider asks for.
-            return Math.round(tiles.getWidth()) + " px · " + count + (count == 1 ? ui("common.column") : ui("common.columns"));
+            return Math.round(tiles.getWidth()) + " px · " + count("common.column", count);
         }, tiles.widthProperty(), tiles.actualColumnCountProperty()));
 
         RXSegmentedControl<SelectionMode> mode = new RXSegmentedControl<>(
@@ -240,7 +241,7 @@ public final class RXTileViewSamples {
         @Override
         protected void updateItem(RXTileSection section, boolean empty) {
             super.updateItem(section, empty);
-            setText(empty || section == null ? null : section.key() + "  ·  " + section.itemCount() + ui("RXTileView.photos"));
+            setText(empty || section == null ? null : section.key() + "  ·  " + ui("RXTileView.photos").formatted(section.itemCount()));
         }
     }
 }

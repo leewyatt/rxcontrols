@@ -29,6 +29,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.avatar;
@@ -134,8 +135,8 @@ public final class RXListViewSamples {
             if (picked.isEmpty()) {
                 return ui("RXListView.nobodySelected");
             }
-            return picked.size() == 1 ? ui("common.selectionPrefix") + picked.get(0).name() : picked.size()
-                    + ui("RXListView.peopleSelected");
+            return picked.size() == 1 ? ui("RXListView.selected").formatted(picked.get(0).name())
+                    : ui("RXListView.peopleSelected").formatted(picked.size());
         }, list.getSelectionModel().getSelectedItems()));
 
         VBox box = new VBox(12.0, toolbar(list), list, selected);
@@ -240,7 +241,7 @@ public final class RXListViewSamples {
                 setGraphic(null);
             } else {
                 letter.setText(String.valueOf(section.key()));
-                count.setText(section.itemCount() == 1 ? ui("RXListView.1Person") : section.itemCount() + ui("RXListView.people"));
+                count.setText(count("RXListView.person", section.itemCount()));
                 setGraphic(row);
             }
         }

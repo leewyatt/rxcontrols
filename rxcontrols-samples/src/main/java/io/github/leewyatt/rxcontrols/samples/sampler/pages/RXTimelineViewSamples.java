@@ -142,7 +142,7 @@ public final class RXTimelineViewSamples {
 
         Label status = text(ui("RXTimelineView.clickAReleaseToReadIts"), "hint");
         timeline.setOnItemClicked(event -> status.setText(ui("RXTimelineView.releaseNotesFor")
-                + event.getItem().getTitle() + ": " + event.getItem().getDescription()));
+                .formatted(event.getItem().getTitle(), event.getItem().getDescription())));
         status.setWrapText(true);
         VBox box = new VBox(14.0, timeline, status);
         box.setAlignment(Pos.TOP_CENTER);
@@ -152,7 +152,7 @@ public final class RXTimelineViewSamples {
     }
 
     private static RXTimelineItem release(String version, String date, String text) {
-        RXTimelineItem item = new RXTimelineItem(ui("RXTimelineView.version") + version, date);
+        RXTimelineItem item = new RXTimelineItem(ui("RXTimelineView.version").formatted(version), date);
         item.setDescription(text);
         return item;
     }

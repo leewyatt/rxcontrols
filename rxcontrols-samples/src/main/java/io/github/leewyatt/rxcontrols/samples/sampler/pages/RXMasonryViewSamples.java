@@ -29,6 +29,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 import java.util.function.DoubleConsumer;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.spacer;
@@ -98,7 +99,6 @@ public final class RXMasonryViewSamples {
         board.setHgap(10.0);
         board.setVgap(10.0);
         board.setSelectionMode(SelectionMode.MULTIPLE);
-        board.setColumnSpanFactory(Pin::span);
         // A featured photo is cropped wide only while it spans two columns.
         board.setCellHeightProvider(context -> {
             boolean wide = context.item().featured() && board.getColumnSpanFactory() != null;
@@ -116,7 +116,7 @@ public final class RXMasonryViewSamples {
         Label saved = text("", "hint");
         saved.textProperty().bind(Bindings.createStringBinding(() -> {
             int count = board.getSelectionModel().getSelectedItems().size();
-            return count == 0 ? ui("RXMasonryView.clickAPhotoToSaveIt") : count + ui("RXMasonryView.savedToYourBoard");
+            return count == 0 ? ui("RXMasonryView.clickAPhotoToSaveIt") : count("RXMasonryView.savedToYourBoard", count);
         }, board.getSelectionModel().getSelectedItems()));
 
         return new VBox(12.0, toolbar(board), stage, saved);
@@ -132,7 +132,7 @@ public final class RXMasonryViewSamples {
         size.textProperty().bind(Bindings.createStringBinding(() -> {
             int count = board.getActualColumnCount();
             // The board's own width: on a narrow page it is smaller than the slider asks for.
-            return Math.round(board.getWidth()) + " px · " + count + (count == 1 ? ui("common.column") : ui("common.columns"));
+            return Math.round(board.getWidth()) + " px · " + count("common.column", count);
         }, board.widthProperty(), board.actualColumnCountProperty()));
 
         RXSegmentedControl<SelectionMode> mode = new RXSegmentedControl<>(
@@ -173,7 +173,8 @@ public final class RXMasonryViewSamples {
                 choice(ui("common.large"), 20.0, board.getHgap(), gaps, setGap));
 
         BooleanProperty featured = new SimpleBooleanProperty(true);
-        featured.addListener((obs, was, on) -> board.setColumnSpanFactory(on ? Pin::span : null));
+        board.columnSpanFactoryProperty().bind(Bindings.createObjectBinding(
+                () -> featured.get() ? Pin::span : null, featured));
         options.getItems().addAll(RXMenuItem.separator(), RXMenuItem.header(ui("RXMasonryView.cards")),
                 RXMenuItem.checkbox(ui("RXMasonryView.featuredPhotosSpanTwoColumns"), featured),
                 RXMenuItem.checkbox(ui("RXMasonryView.columnsFillTheWidth"), board.fillWidthProperty()),
@@ -201,6 +202,7 @@ public final class RXMasonryViewSamples {
             this.images = images;
             getStyleClass().add("pin-card");
             setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            title.setWrapText(true);
             image.setImageRadius(8.0);
             image.setMinSize(0.0, 0.0);
             image.setPrefSize(0.0, 0.0);
@@ -217,8 +219,8 @@ public final class RXMasonryViewSamples {
                 setGraphic(null);
             } else {
                 image.setImage(images.get(pin.image()));
-                title.setText(pin.featured() ? pin.title() + ui("RXMasonryView.featured") : pin.title());
-                author.setText(ui("RXMasonryView.by") + pin.author());
+                title.setText(pin.featured() ? ui("RXMasonryView.featured").formatted(pin.title()) : pin.title());
+                author.setText(ui("RXMasonryView.by").formatted(pin.author()));
                 setGraphic(card);
             }
         }

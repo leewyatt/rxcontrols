@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.CascaderData.branch;
@@ -102,8 +103,7 @@ public final class RXCascaderSamples {
         Label count = text("", "hint");
         count.textProperty().bind(Bindings.createStringBinding(() -> {
             int size = field.getCheckedPaths().size();
-            return size == 0 ? ui("RXCascader.noCountriesYet") : size + (size == 1 ? ui("RXCascader.country")
-                    : ui("RXCascader.countries")) + ui("common.selected");
+            return size == 0 ? ui("RXCascader.noCountriesYet") : count("RXCascader.countrySelected", size);
         }, field.getCheckedPaths()));
         return form(ui("common.shipTo"), field, icon("globe-icon"), count);
     }
@@ -117,7 +117,7 @@ public final class RXCascaderSamples {
         Label picked = text("", "hint");
         picked.textProperty().bind(Bindings.createStringBinding(() -> {
             RXCascaderPath<String> path = field.getSelectedPath();
-            return path == null ? ui("RXCascader.eachLevelLoadsInAbout0") : ui("RXCascader.assignedTo") + last(path);
+            return path == null ? ui("RXCascader.eachLevelLoadsInAbout0") : ui("RXCascader.assignedTo").formatted(last(path));
         }, field.selectedPathProperty()));
         return form(ui("common.assignTo"), field, icon("person-icon"), picked);
     }

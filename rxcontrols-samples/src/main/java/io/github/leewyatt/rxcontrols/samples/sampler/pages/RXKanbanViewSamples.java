@@ -7,6 +7,7 @@ import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
 import io.github.leewyatt.rxcontrols.RXMenuButton;
 import io.github.leewyatt.rxcontrols.RXMenuItem;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.FXCollections;
@@ -98,7 +99,7 @@ public final class RXKanbanViewSamples {
                         new Task(ui("RXKanbanView.typoInSettings"), ui("common.bug"), "Sam Ortega", 1))));
         board.setPrefColumnWidth(190.0);
         board.setColumnsJustify(RXItemsJustify.STRETCH);
-        board.setPrefCardHeight(92.0);
+        board.setPrefCardHeight(116.0);
         board.setCardCellFactory(view -> new TaskCell());
         board.setColumnReorderEnabled(true);
         // Review starts hidden, so the other three columns show whole in the card.
@@ -111,12 +112,11 @@ public final class RXKanbanViewSamples {
             add.setMaxWidth(Double.MAX_VALUE);
             add.setOnAction(event -> {
                 int n = added[0]++;
-                column.getCards().add(new Task(ui("RXKanbanView.newTask") + (n + 1), newTags[n % newTags.length],
+                column.getCards().add(new Task(ui("RXKanbanView.newTask").formatted(n + 1), newTags[n % newTags.length],
                         NEW_OWNERS[n % NEW_OWNERS.length], 1 + n % 5));
             });
             return add;
         };
-        board.setColumnFooterFactory(addButtons);
         board.setPrefHeight(BOARD_HEIGHT);
         board.setMinHeight(BOARD_HEIGHT);
 
@@ -145,7 +145,8 @@ public final class RXKanbanViewSamples {
             options.getItems().add(RXMenuItem.checkbox(column.getTitle(), column.visibleProperty()));
         }
         BooleanProperty adding = new SimpleBooleanProperty(true);
-        adding.addListener((obs, was, on) -> board.setColumnFooterFactory(on ? addButtons : null));
+        board.columnFooterFactoryProperty().bind(Bindings.createObjectBinding(
+                () -> adding.get() ? addButtons : null, adding));
         options.getItems().addAll(RXMenuItem.separator(),
                 RXMenuItem.checkbox(ui("RXKanbanView.addTaskButtons"), adding),
                 RXMenuItem.checkbox(ui("RXKanbanView.animateMoves"), board.animatedProperty()));
@@ -183,7 +184,7 @@ public final class RXKanbanViewSamples {
                 title.setText(task.title());
                 owner.setText(initials(task.owner()));
                 paint(owner, colorOf(task.owner()));
-                points.setText(task.points() + ui("RXKanbanView.pt"));
+                points.setText(ui("RXKanbanView.pt").formatted(task.points()));
                 setGraphic(card);
             }
         }
