@@ -13,6 +13,7 @@ import io.github.leewyatt.rxcontrols.animation.page.AnimCards;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFlip;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFold;
+import io.github.leewyatt.rxcontrols.animation.page.AnimZoom;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
@@ -69,6 +70,7 @@ public class RXSampler extends Application {
     private static final Logger LOG = Logger.getLogger(RXSampler.class.getName());
     private static final int PAGE_CACHE_SIZE = 4;
     private static final PseudoClass CURRENT = PseudoClass.getPseudoClass("current");
+    private static final Duration LANGUAGE_FADE_DURATION = Duration.millis(240.0);
     // A quick fade keeps navigation snappy. The other effects need more time to read.
     private static final Duration FADE_DURATION = Duration.millis(180.0);
     private static final Duration EFFECT_DURATION = Duration.millis(520.0);
@@ -93,6 +95,7 @@ public class RXSampler extends Application {
         }
     };
 
+    private RXTransitionPane languageHost;
     private RXTransitionPane host;
     // The path is the category followed by the entry, so the item type is their common one.
     private RXBreadcrumbBar<Object> crumbs;
@@ -101,6 +104,7 @@ public class RXSampler extends Application {
     private Label position;
     private RXCommandPalette palette;
     private Button commandsButton;
+    private Button languageButton;
     private Label commandKeys;
     private final Map<String, Runnable> transitions = new LinkedHashMap<>();
 
@@ -122,12 +126,40 @@ public class RXSampler extends Application {
         ShowcaseThemes.apply(startTheme());
         stage.setMinWidth(960.0);
         stage.setMinHeight(600.0);
-        stage.setOnHidden(event -> disposePages());
-        buildScene(stage, 0);
+        languageHost = new RXTransitionPane();
+        // A unit zoom fades only the front layer, keeping shared colors constant.
+        languageHost.setAnimation(new AnimZoom(1.0));
+        languageHost.setAnimationDuration(LANGUAGE_FADE_DURATION);
+        Scene scene = new Scene(languageHost, 1360, 860);
+        scene.getStylesheets().addAll(RXShowcaseApplication.shellStylesheet(),
+                RXSampler.class.getResource("rx-sampler.css").toExternalForm());
+        // Some page animations of the carousel showcase rotate in 3D.
+        scene.setCamera(new PerspectiveCamera());
+        // Scene accelerators also run while the palette is open, over the page.
+        scene.getAccelerators().put(SEARCH_KEYS, () -> {
+            if (!palette.isShowing()) {
+                nav.focusSearch();
+            }
+        });
+        scene.getAccelerators().putIfAbsent(COMMAND_KEYS, showPalette);
+        stage.setOnHidden(event -> {
+            scene.getAccelerators().remove(COMMAND_KEYS, showPalette);
+            disposePages();
+            languageHost.setContent(null);
+        });
+        stage.setScene(scene);
+        languageHost.setContent(buildView(stage, 0));
         stage.show();
+
+        // The first view is laid out by show(). For later views, finish the costly
+        // first layout while the old view still covers it, before the fade clock starts.
+        languageHost.setOnContentOpening(event -> {
+            languageHost.applyCss();
+            languageHost.layout();
+        });
     }
 
-    private void buildScene(Stage stage, int index) {
+    private RXOverlayPane buildView(Stage stage, int index) {
         entries = SamplerCatalog.entries();
         host = new RXTransitionPane();
         crumbs = new RXBreadcrumbBar<>();
@@ -151,33 +183,22 @@ public class RXSampler extends Application {
         root.getStyleClass().add("sampler");
         root.setLeft(nav);
 
-        Scene previousScene = stage.getScene();
-        Scene scene = previousScene == null ? new Scene(new RXOverlayPane(root), 1360, 860)
-                : new Scene(new RXOverlayPane(root), previousScene.getWidth(), previousScene.getHeight());
-        scene.getStylesheets().addAll(RXShowcaseApplication.shellStylesheet(),
-                RXSampler.class.getResource("rx-sampler.css").toExternalForm());
-        // Some page animations of the carousel showcase rotate in 3D.
-        scene.setCamera(new PerspectiveCamera());
-        // Scene accelerators also run while the palette is open, over the page.
-        scene.getAccelerators().put(SEARCH_KEYS, () -> {
-            if (!palette.isShowing()) {
-                nav.focusSearch();
-            }
-        });
         palette.getStyleClass().add("sampler-commands");
         palette.getCommands().setAll(SamplerCommands.create(entries, this::openFromPalette, transitions));
         // Taken keys stay with what took them, and the button does not name them.
-        boolean keysFree = scene.getAccelerators().putIfAbsent(COMMAND_KEYS, showPalette) == null;
+        boolean keysFree = stage.getScene().getAccelerators().get(COMMAND_KEYS) == showPalette;
         commandKeys.setVisible(keysFree);
         commandKeys.setManaged(keysFree);
 
         show(entries.get(index));
-        stage.setScene(scene);
         stage.setTitle(msg("app.title"));
+        RXOverlayPane view = new RXOverlayPane(root);
+        // Fill the viewport like a scene root, even below the content minimum.
+        view.setMinSize(0, 0);
+        return view;
     }
 
     private void disposePages() {
-        host.getScene().getAccelerators().remove(COMMAND_KEYS, showPalette);
         palette.close();
         palette.getCommands().clear();
         pages.values().forEach(RXSampler::dispose);
@@ -186,8 +207,8 @@ public class RXSampler extends Application {
 
     // ==================== Language ====================
 
-    private Button languageButton(Stage stage) {
-        Button languageButton = new Button(Messages.isChinese() ? "English" : "中文");
+    private Button buildLanguageButton(Stage stage) {
+        languageButton = new Button(Messages.isChinese() ? "English" : "中文");
         languageButton.getStyleClass().add("language-button");
         languageButton.setMinWidth(Region.USE_PREF_SIZE);
         languageButton.setTooltip(new Tooltip(msg("app.language")));
@@ -199,18 +220,24 @@ public class RXSampler extends Application {
         int index = entries.indexOf(current);
         SamplerNav.Mode mode = nav.getMode();
         String query = nav.query();
+        boolean restoreFocus = stage.getScene().getFocusOwner() == languageButton;
+        languageHost.getContent().setMouseTransparent(true);
         disposePages();
         current = null;
         currentTransition = null;
         transitions.clear();
 
-        // Controls read their default captions at construction. Rebuild the entire
-        // scene, including the cached examples and the command palette.
+        // Controls read their default captions at construction. Rebuild the view
+        // inside the same scene so the window never loses its rendering surface.
         Locale target = Messages.isChinese() ? Locale.US : Locale.SIMPLIFIED_CHINESE;
         Locale.setDefault(target);
-        buildScene(stage, index);
+        RXOverlayPane view = buildView(stage, index);
         nav.setMode(mode);
         nav.restoreQuery(query);
+        languageHost.setContent(view);
+        if (restoreFocus) {
+            languageButton.requestFocus();
+        }
     }
 
     // ==================== Chrome ====================
@@ -240,7 +267,7 @@ public class RXSampler extends Application {
         themes.setMinWidth(Region.USE_PREF_SIZE);
         HBox bar = new HBox(10.0, crumbs, spacer, buildCommandsButton(), buildTransitionButton(),
                 // buildSnapshotButton(),
-                themes, languageButton(stage));
+                themes, buildLanguageButton(stage));
         bar.getStyleClass().add("top-bar");
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
@@ -316,6 +343,7 @@ public class RXSampler extends Application {
         String description = msg("transition.tooltip", transition.name());
         button.setAccessibleText(description);
         button.getTooltip().setText(description);
+        languageHost.setAnimated(transition.animation() != null);
         host.setAnimation(transition.animation());
         host.setAnimationDuration(transition.animation() instanceof AnimFade ? FADE_DURATION : EFFECT_DURATION);
     }

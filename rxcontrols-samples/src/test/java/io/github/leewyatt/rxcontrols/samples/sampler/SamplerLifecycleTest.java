@@ -218,7 +218,8 @@ public class SamplerLifecycleTest {
 
         RunningSampler(Stage stage) {
             this.stage = stage;
-            RXOverlayPane overlay = (RXOverlayPane) stage.getScene().getRoot();
+            RXTransitionPane languageHost = (RXTransitionPane) stage.getScene().getRoot();
+            RXOverlayPane overlay = (RXOverlayPane) languageHost.getContent();
             BorderPane root = (BorderPane) overlay.getContent();
             nav = (SamplerNav) root.getLeft();
             host = (RXTransitionPane) root.lookup(".page-host");

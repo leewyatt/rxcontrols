@@ -283,11 +283,20 @@ public class SamplerCommandsTest {
                 String selected = sampler.nav.currentProperty().get().name();
                 ((TextField) sampler.nav.lookup(".rx-text-field")).setText("date");
                 ShowcaseThemes.ThemeChoice theme = ShowcaseThemes.getCurrent();
-                Scene old = sampler.stage.getScene();
-                ((Button) sampler.root.lookup(".language-button")).fire();
+                Scene scene = sampler.stage.getScene();
+                Runnable shortcut = scene.getAccelerators().get(COMMAND_KEYS);
+                assertFalse(sampler.languageHost.isTransitioning());
+                Button language = (Button) sampler.root.lookup(".language-button");
+                language.requestFocus();
+                language.fire();
 
                 RunningSampler chinese = new RunningSampler(sampler.stage);
-                assertNull(old.getAccelerators().get(COMMAND_KEYS));
+                assertSame(scene, sampler.stage.getScene());
+                assertSame(shortcut, scene.getAccelerators().get(COMMAND_KEYS));
+                assertTrue(chinese.languageHost.isTransitioning());
+                assertSame(scene, sampler.root.getScene());
+                assertTrue(sampler.root.isMouseTransparent());
+                assertSame(chinese.root.lookup(".language-button"), scene.getFocusOwner());
                 assertEquals(Locale.SIMPLIFIED_CHINESE, Locale.getDefault());
                 assertEquals(selected, chinese.nav.currentProperty().get().name());
                 assertInstanceOf(AnimCards.class, chinese.host.getAnimation());
@@ -309,10 +318,35 @@ public class SamplerCommandsTest {
 
                 ((Button) chinese.root.lookup(".language-button")).fire();
                 RunningSampler english = new RunningSampler(sampler.stage);
+                assertNull(sampler.root.getScene());
+                assertTrue(english.languageHost.isTransitioning());
                 assertSame(entry("Number fields"), english.nav.currentProperty().get());
                 assertEquals(Locale.US, Locale.getDefault());
                 english.openPalette();
                 assertEquals(List.of("Appearance", "Navigation"), english.headings());
+                sampler.stage.hide();
+                assertFalse(english.languageHost.isTransitioning());
+                assertNull(chinese.root.getScene());
+                assertNull(english.root.getScene());
+            }));
+        } finally {
+            Locale.setDefault(original);
+        }
+    }
+
+    @Test
+    public void noAnimationAlsoSkipsTheLanguageFade() throws Exception {
+        Locale original = Locale.getDefault();
+        try {
+            runOnFx(() -> withSampler(sampler -> {
+                sampler.run("none");
+                ((Button) sampler.root.lookup(".language-button")).fire();
+
+                RunningSampler chinese = new RunningSampler(sampler.stage);
+                assertNull(chinese.host.getAnimation());
+                assertFalse(chinese.languageHost.isTransitioning());
+                assertNull(sampler.root.getScene());
+                assertEquals(Locale.SIMPLIFIED_CHINESE, Locale.getDefault());
             }));
         } finally {
             Locale.setDefault(original);
@@ -354,6 +388,7 @@ public class SamplerCommandsTest {
     private static final class RunningSampler {
 
         private final Stage stage;
+        private final RXTransitionPane languageHost;
         private final RXOverlayPane root;
         private final SamplerNav nav;
         private final RXTransitionPane host;
@@ -361,7 +396,8 @@ public class SamplerCommandsTest {
 
         private RunningSampler(Stage stage) {
             this.stage = stage;
-            root = (RXOverlayPane) stage.getScene().getRoot();
+            languageHost = (RXTransitionPane) stage.getScene().getRoot();
+            root = (RXOverlayPane) languageHost.getContent();
             BorderPane page = (BorderPane) root.getContent();
             nav = (SamplerNav) page.getLeft();
             host = (RXTransitionPane) page.lookup(".page-host");
@@ -369,8 +405,8 @@ public class SamplerCommandsTest {
         }
 
         private void layout() {
-            root.applyCss();
-            root.layout();
+            languageHost.applyCss();
+            languageHost.layout();
         }
 
         private RXCommandPalette palette() {
