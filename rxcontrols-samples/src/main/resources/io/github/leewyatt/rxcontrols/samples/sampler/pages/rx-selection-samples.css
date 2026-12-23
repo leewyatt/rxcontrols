@@ -412,10 +412,6 @@
     -fx-font-size: 13px;
 }
 
-.example-card .rx-segmented-control.compact > .segment {
-    -fx-padding: 5;
-}
-
 .example-card .rx-segmented-control > .segment .symbol {
     -fx-pref-width: 16px;
     -fx-pref-height: 16px;

@@ -151,7 +151,6 @@ public final class RXSegmentedControlSamples {
                 RXSegmentedItem.of("unread", ui("RXSegmentedControl.unread")),
                 RXSegmentedItem.of("mentions", ui("RXSegmentedControl.mentions")),
                 RXSegmentedItem.of("me", ui("common.me")));
-        control.getStyleClass().add("compact");
         control.setValue("unread");
         return control;
     }
@@ -160,7 +159,8 @@ public final class RXSegmentedControlSamples {
         VBox box = new VBox(12.0,
                 colored("teal", ui("RXSegmentedControl.song"), ui("RXSegmentedControl.album"),
                         ui("RXSegmentedControl.artist"), ui("RXSegmentedControl.playlist")),
-                colored("orange", ui("common.hot"), ui("common.new"), ui("RXSegmentedControl.top"), ui("RXSegmentedControl.rising")),
+                colored("orange", ui("common.hot"), ui("RXSegmentedControl.new"),
+                        ui("RXSegmentedControl.top"), ui("RXSegmentedControl.rising")),
                 colored("violet", ui("common.light"), ui("common.dark"), ui("RXSegmentedControl.dim"), ui("RXSegmentedControl.auto")));
         box.setAlignment(Pos.CENTER);
         box.setMaxWidth(Region.USE_PREF_SIZE);
@@ -174,7 +174,7 @@ public final class RXSegmentedControlSamples {
         }
         // block lets the box stretch all three to the widest one.
         control.setBlock(true);
-        control.getStyleClass().addAll(color, "compact");
+        control.getStyleClass().add(color);
         return control;
     }
 

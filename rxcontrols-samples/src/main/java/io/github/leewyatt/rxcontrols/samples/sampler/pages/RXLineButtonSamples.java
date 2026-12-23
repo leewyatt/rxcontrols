@@ -99,6 +99,7 @@ public final class RXLineButtonSamples {
 
     private static Node navigation() {
         RXFlowPane bar = new RXFlowPane(2.0, 2.0);
+        bar.setPrefWrapLength(600.0);
         bar.setAlignment(Pos.CENTER);
         for (String item : List.of(ui("common.home"), ui("common.components"), ui("RXLineButton.themes"),
                 ui("common.documentation"), ui("common.community"))) {
