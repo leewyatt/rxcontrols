@@ -77,6 +77,8 @@ public final class RXQuarterRangeSamples {
                 RXYearQuarter.of(now.year() + 1, 1), RXYearQuarter.of(now.year() + 1, 4)));
         picker.setEditable(false);
         picker.setClearable(true);
+        picker.setStartPromptText(ui("common.from"));
+        picker.setEndPromptText(ui("common.to"));
         return DateTimeKit.field(ui("RXQuarterRange.budgetPeriod"), DateTimeKit.icon("chart-shape", "rose"), picker, FIELD_WIDTH);
     }
 
