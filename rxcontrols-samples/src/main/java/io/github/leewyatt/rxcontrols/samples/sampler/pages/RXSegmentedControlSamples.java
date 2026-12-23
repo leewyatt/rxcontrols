@@ -52,18 +52,18 @@ public final class RXSegmentedControlSamples {
                         SampleCard.large(example("RXSegmentedControl.equalSegmentWidths.title"),
                                 example("RXSegmentedControl.equalSegmentWidths.hint"),
                                 equalWidths()),
-                        SampleCard.medium(example("RXSegmentedControl.colors.title"),
+                        SampleCard.large(example("RXSegmentedControl.colors.title"),
                                 example("RXSegmentedControl.colors.hint"),
                                 colors()),
-                        SampleCard.medium(example("RXSegmentedControl.optionalAndDisabled.title"),
+                        SampleCard.large(example("RXSegmentedControl.optionalAndDisabled.title"),
                                 example("RXSegmentedControl.optionalAndDisabled.hint"),
                                 optional())),
                 SelectionIcons.STYLESHEET);
     }
 
     private static Node timeRange() {
-        Map<String, String> revenue = Map.of(
-                "day", "$1,920", "week", "$12,480", "month", "$51,300", "year", "$604,000");
+        Map<String, Integer> revenue = Map.of(
+                "day", 1_920, "week", 12_480, "month", 51_300, "year", 604_000);
         RXSegmentedControl<String> range = new RXSegmentedControl<>(
                 RXSegmentedItem.of("day", ui("common.dayLabel")),
                 RXSegmentedItem.of("week", ui("common.weekLabel")),
@@ -75,7 +75,8 @@ public final class RXSegmentedControlSamples {
                 () -> ui("RXSegmentedControl." + range.getValue() + "Revenue"), range.valueProperty()));
         Label figure = text("", "figure");
         figure.textProperty().bind(Bindings.createStringBinding(
-                () -> revenue.get(range.getValue()), range.valueProperty()));
+                () -> ui("RXSegmentedControl.revenue").formatted(revenue.get(range.getValue())),
+                range.valueProperty()));
         VBox numbers = new VBox(2.0, caption, figure);
         numbers.setAlignment(Pos.CENTER);
         VBox box = new VBox(14.0, range, numbers);
@@ -121,7 +122,8 @@ public final class RXSegmentedControlSamples {
         name.managedProperty().bind(name.visibleProperty());
         // Takes the name field's row while signing in, so switching modes does not
         // resize the card, and with it the row and the cards beside it.
-        Label reserve = text(ui("RXSegmentedControl.newHerePickCreateAccountAbove"), "hint");
+        Label reserve = text(ui("RXSegmentedControl.newHerePickCreateAccountAbove")
+                .formatted(ui("common.createAccount")), "hint");
         reserve.minHeightProperty().bind(email.heightProperty());
         reserve.prefHeightProperty().bind(email.heightProperty());
         reserve.visibleProperty().bind(name.visibleProperty().not());
@@ -149,6 +151,7 @@ public final class RXSegmentedControlSamples {
                 RXSegmentedItem.of("unread", ui("RXSegmentedControl.unread")),
                 RXSegmentedItem.of("mentions", ui("RXSegmentedControl.mentions")),
                 RXSegmentedItem.of("me", ui("common.me")));
+        control.getStyleClass().add("compact");
         control.setValue("unread");
         return control;
     }
@@ -171,7 +174,7 @@ public final class RXSegmentedControlSamples {
         }
         // block lets the box stretch all three to the widest one.
         control.setBlock(true);
-        control.getStyleClass().add(color);
+        control.getStyleClass().addAll(color, "compact");
         return control;
     }
 
@@ -183,8 +186,10 @@ public final class RXSegmentedControlSamples {
         disable(color, 3, ui("RXSegmentedControl.outOfStock"));
         Label status = text("", "hint");
         status.textProperty().bind(Bindings.createStringBinding(
-                () -> (size.getValue() == null ? ui("RXSegmentedControl.anySize") : ui("RXSegmentedControl.size") + size.getValue())
-                        + " · " + (color.getValue() == null ? ui("RXSegmentedControl.anyColor") : color.getValue()),
+                () -> String.join(" · ",
+                        size.getValue() == null ? ui("RXSegmentedControl.anySize")
+                                : ui("RXSegmentedControl.size").formatted(size.getValue()),
+                        color.getValue() == null ? ui("RXSegmentedControl.anyColor") : color.getValue()),
                 size.valueProperty(), color.valueProperty()));
         VBox box = new VBox(10.0, size, color, status);
         box.setAlignment(Pos.CENTER);

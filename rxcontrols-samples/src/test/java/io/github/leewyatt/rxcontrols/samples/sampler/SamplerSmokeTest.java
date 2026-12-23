@@ -1,6 +1,8 @@
 package io.github.leewyatt.rxcontrols.samples.sampler;
 
 import io.github.leewyatt.rxcontrols.RXCascaderView;
+import io.github.leewyatt.rxcontrols.RXChipInput;
+import io.github.leewyatt.rxcontrols.RXChipInput.CustomInputPolicy;
 import io.github.leewyatt.rxcontrols.RXHighlightTextView;
 import io.github.leewyatt.rxcontrols.RXMenuButton;
 import io.github.leewyatt.rxcontrols.RXMenuItem;
@@ -241,6 +243,25 @@ public class SamplerSmokeTest {
         assertEquals(text, nav.query());
         nav.reveal(entries.get(0));
         assertEquals("", nav.query());
+    }
+
+    @Test
+    public void chipInputSuggestionsStayDistinctInEveryLanguage() throws Exception {
+        checkPageTranslations("RXChipInput", page -> {
+            List<RXChipInput<?>> inputs = new ArrayList<>();
+            for (Node node : page.lookupAll(".rx-chip-input")) {
+                inputs.add((RXChipInput<?>) node);
+            }
+            RXChipInput<?> topics = inputs.stream()
+                    .filter(input -> input.getCustomInputPolicy() == CustomInputPolicy.CREATE)
+                    .findFirst().orElseThrow();
+            RXChipInput<?> labels = inputs.stream()
+                    .filter(input -> input.getCustomInputPolicy() == CustomInputPolicy.STRICT
+                            && Messages.ui("RXChipInput.addALabel").equals(input.getPromptText()))
+                    .findFirst().orElseThrow();
+            assertEquals(4, new HashSet<>(topics.getSuggestions()).size());
+            assertEquals(5, new HashSet<>(labels.getSuggestions()).size());
+        });
     }
 
     @Test

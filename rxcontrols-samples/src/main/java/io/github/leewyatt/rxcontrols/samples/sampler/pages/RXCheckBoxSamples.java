@@ -97,7 +97,11 @@ public final class RXCheckBoxSamples {
         List<RXCheckBox> files = new ArrayList<>();
         VBox children = new VBox(0.0);
         children.getStyleClass().add("children");
-        String[][] items = {{"Invoice-May.pdf", "214 KB"}, {"Team photo.png", "3.1 MB"}, {"Budget 2026.xlsx", "88 KB"}};
+        String[][] items = {
+                {ui("RXCheckBox.invoice"), ui("RXCheckBox.invoiceSize")},
+                {ui("RXCheckBox.teamPhoto"), ui("RXCheckBox.teamPhotoSize")},
+                {ui("RXCheckBox.budget"), ui("RXCheckBox.budgetSize")}
+        };
         for (int i = 0; i < items.length; i++) {
             RXCheckBox file = new RXCheckBox(items[i][0]);
             file.setSelected(i != 1);

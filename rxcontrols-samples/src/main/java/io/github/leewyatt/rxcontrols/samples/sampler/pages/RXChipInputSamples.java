@@ -11,7 +11,9 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
@@ -27,8 +29,6 @@ public final class RXChipInputSamples {
     private static final List<String> PEOPLE = List.of("Ada Lovelace", "Alan Turing", "Barbara Liskov",
             "Donald Knuth", "Edsger Dijkstra", "Frances Allen", "Grace Hopper", "John Backus",
             "Ken Thompson", "Margaret Hamilton", "Niklaus Wirth", "Radia Perlman");
-
-    private static final List<String> LABELS = List.of("bug", "feature", "docs", "question", "performance");
 
     private RXChipInputSamples() {
     }
@@ -64,7 +64,7 @@ public final class RXChipInputSamples {
         input.setPromptText(ui("RXChipInput.addATag"));
         input.setCustomInputPolicy(CustomInputPolicy.FREE);
         input.getSeparatorKeys().add(KeyCode.COMMA);
-        input.getChips().setAll("javafx", "desktop", "ui");
+        input.getChips().setAll("javafx", ui("common.desktopTag"), ui("common.uiTag"));
         return input;
     }
 
@@ -93,16 +93,22 @@ public final class RXChipInputSamples {
         RXChipInput<String> input = sized(new RXChipInput<>());
         input.setPromptText(ui("RXChipInput.addALabel"));
         input.setCustomInputPolicy(CustomInputPolicy.STRICT);
-        input.getSuggestions().setAll(LABELS);
+        Map<String, String> labels = new LinkedHashMap<>();
+        labels.put(ui("RXChipInput.bug"), "bug");
+        labels.put(ui("RXChipInput.feature"), "feature");
+        labels.put(ui("RXChipInput.docs"), "docs");
+        labels.put(ui("RXChipInput.question"), "question");
+        labels.put(ui("RXChipInput.performance"), "performance");
+        input.getSuggestions().setAll(labels.keySet());
         input.setChipFactory(label -> {
             Region dot = new Region();
-            dot.getStyleClass().addAll("label-dot", label);
+            dot.getStyleClass().addAll("label-dot", labels.get(label));
             RXSizing.lockToPrefSize(dot);
             RXChip chip = new RXChip(label, dot);
             chip.setRemovable(true);
             return chip;
         });
-        input.getChips().setAll("bug", "performance");
+        input.getChips().setAll(ui("RXChipInput.bug"), ui("RXChipInput.performance"));
         return input;
     }
 

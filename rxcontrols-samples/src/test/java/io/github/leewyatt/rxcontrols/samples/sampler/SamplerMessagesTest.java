@@ -105,6 +105,14 @@ class SamplerMessagesTest {
                 checkHint("RXTabPane.editorTabs", "SCROLLABLE", "tabClosingPolicy", "ALL_TABS");
                 checkHint("RXTabPane.iconsAboveText", "TOP", "FULL_WIDTH", "AnimParallax");
                 checkHint("RXToggleButton.joinedGroup", "ToggleGroup");
+                checkHint("RXCheckBox.boxOnTheRight", "boxPosition", "RIGHT");
+                checkHint("RXSwitchButton.switchFirst", "switchPosition", "LEFT", "RIGHT");
+                checkHint("RXChip.removableTags", "removable", "onRemoveRequest");
+                checkHint("RXChipInput.pickFromAList", "STRICT");
+                checkHint("RXChipInput.createNewOptions", "CREATE");
+                checkHint("RXSegmentedControl.optionalAndDisabled", "allowEmptySelection", "XL",
+                        Messages.ui("RXSegmentedControl.red"));
+                checkHint("RXImagePane.videoThumbnail", "setAlignment", "setMargin");
                 checkHint("RXDashboardPane.liveBoard", Messages.ui("RXDashboardPane.editLayout"));
                 checkHint("RXDashboardPane.numberedCards", Messages.ui("common.save"),
                         Messages.ui("RXDashboardPane.restore"));

@@ -22,8 +22,6 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons
  */
 public final class RXChipSamples {
 
-    private static final List<String> TAGS = List.of("javafx", "desktop", "ui", "open-source", "java17");
-
     private RXChipSamples() {
     }
 
@@ -66,7 +64,8 @@ public final class RXChipSamples {
         Label count = text("", "hint");
         Runnable update = () -> {
             long on = row.getChildren().stream().filter(n -> ((RXChip) n).isSelected()).count();
-            count.setText(on == 0 ? ui("RXChip.showingAll124Recipes") : ui("common.showing") + (124 / (on * 3)) + ui("RXChip.recipes"));
+            count.setText(on == 0 ? ui("RXChip.showingAll124Recipes")
+                    : ui("RXChip.recipes").formatted(124 / (on * 3)));
         };
         row.getChildren().forEach(n -> ((RXChip) n).selectedProperty().addListener((obs, was, now) -> update.run()));
         update.run();
@@ -90,7 +89,8 @@ public final class RXChipSamples {
 
     private static void fillTags(RXFlowPane row) {
         row.getChildren().clear();
-        for (String tag : TAGS) {
+        for (String tag : List.of("javafx", ui("common.desktopTag"), ui("common.uiTag"),
+                ui("RXChip.openSourceTag"), "java17")) {
             RXChip chip = new RXChip(tag);
             chip.setRemovable(true);
             chip.setOnRemoveRequest(event -> row.getChildren().remove(chip));
@@ -113,7 +113,7 @@ public final class RXChipSamples {
     }
 
     private static Node statuses() {
-        return flow(status(ui("common.paid"), "lime"), status(ui("RXChip.pending"), "amber"), status(ui("RXChip.overdue"), "rose"),
+        return flow(status(ui("RXChip.paid"), "lime"), status(ui("RXChip.pending"), "amber"), status(ui("RXChip.overdue"), "rose"),
                 status(ui("common.draft"), "sky"), status(ui("common.refunded"), "violet"));
     }
 
@@ -124,11 +124,11 @@ public final class RXChipSamples {
     }
 
     private static Node replies() {
-        Label reply = text(ui("RXChip.noReply"), "reply");
+        Label reply = text(ui("RXChip.reply").formatted("—"), "reply");
         RXFlowPane row = flow();
         for (String text : List.of(ui("RXChip.soundsGood"), ui("RXChip.onMyWay"), ui("RXChip.canWeTalkLater"), ui("RXChip.thanksALot"))) {
             RXChip chip = new RXChip(text);
-            chip.setOnAction(event -> reply.setText(ui("RXChip.reply") + text));
+            chip.setOnAction(event -> reply.setText(ui("RXChip.reply").formatted(text)));
             row.getChildren().add(chip);
         }
         return column(row, reply);

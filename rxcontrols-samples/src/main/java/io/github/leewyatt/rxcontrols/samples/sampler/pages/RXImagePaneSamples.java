@@ -77,7 +77,7 @@ public final class RXImagePaneSamples {
         ring.getStyleClass().addAll("avatar-ring", "thick");
         ring.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         VBox names = new VBox(2.0, text(SampleAuthor.NAME, "hero-name"),
-                text(SampleAuthor.X_HANDLE + ui("RXImagePane.buildingJavafxControls"), "hero-text"));
+                text(ui("RXImagePane.buildingJavafxControls").formatted(SampleAuthor.X_HANDLE), "hero-text"));
         HBox person = new HBox(14.0, ring, names);
         person.setAlignment(Pos.CENTER_LEFT);
         person.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
@@ -89,8 +89,9 @@ public final class RXImagePaneSamples {
         RXImagePane.setMargin(follow, new Insets(0, 20.0, 20.0, 0));
         cover.getOverlayChildren().addAll(shade, person, follow);
 
-        HBox stats = new HBox(28.0, stat("128", ui("RXImagePane.posts")), stat("3.4K", ui("RXImagePane.followers")),
-                stat("210", ui("common.following")));
+        HBox stats = new HBox(28.0, stat("128", ui("RXImagePane.posts")),
+                stat(ui("RXImagePane.followerCount"), ui("RXImagePane.followers")),
+                stat("210", ui("RXImagePane.following")));
         stats.setPadding(new Insets(12.0, 20.0, 12.0, 20.0));
         VBox page = new VBox(cover, stats);
         page.getStyleClass().add("profile");
@@ -150,7 +151,7 @@ public final class RXImagePaneSamples {
 
         thumb.getOverlayChildren().addAll(play, length, quality);
         VBox box = new VBox(8.0, thumb, text(ui("RXImagePane.aRiverWalkThroughAutumn"), "copy-strong"),
-                text(SampleAuthor.NAME + ui("RXImagePane.18KViews"), "muted"));
+                text(ui("RXImagePane.18KViews").formatted(SampleAuthor.NAME), "muted"));
         return box;
     }
 

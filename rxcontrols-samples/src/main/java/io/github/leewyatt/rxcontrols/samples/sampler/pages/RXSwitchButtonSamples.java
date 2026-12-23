@@ -127,7 +127,7 @@ public final class RXSwitchButtonSamples {
 
     private static Node darkMode() {
         Label title = text(SampleAuthor.NAME, "preview-title");
-        Label body = text(SampleAuthor.X_HANDLE + ui("RXSwitchButton.2H"), "preview-hint");
+        Label body = text(ui("RXSwitchButton.2H").formatted(SampleAuthor.X_HANDLE), "preview-hint");
         VBox preview = new VBox(4.0, title, body);
         preview.getStyleClass().add("theme-preview");
         preview.setPrefWidth(200.0);
