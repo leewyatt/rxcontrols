@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.function.DoubleConsumer;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleImages.scenery;
@@ -48,9 +49,6 @@ public final class RXMasonryViewSamples {
     private static final double CAPTION_HEIGHT = 50.0;
 
     private static final double[] RATIOS = {0.75, 1.2, 0.6, 1.0, 1.35, 0.8, 0.55, 1.1};
-    private static final String[] PLACES = {
-            "Quiet beach", "Old bridge", "River bend", "Blossom path", "Palm cove", "Red maples",
-            "Green valley", "Pink canopy"};
     private static final String[] AUTHORS = {"Lee Wyatt", "Mia Chen", "Sam Ortega", "Ada Brooks"};
 
     private record Pin(String title, String author, int image, double ratio, boolean featured) {
@@ -82,10 +80,14 @@ public final class RXMasonryViewSamples {
     // ==================== Photo board ====================
 
     private static Node board() {
+        String[] places = {
+                ui("RXMasonryView.quietBeach"), ui("common.oldBridge"), ui("RXMasonryView.riverBend"),
+                        ui("common.blossomPath"), ui("RXMasonryView.palmCove"), ui("RXMasonryView.redMaples"),
+                ui("RXMasonryView.greenValley"), ui("RXMasonryView.pinkCanopy")};
         List<Image> images = scenery();
         ObservableList<Pin> pins = FXCollections.observableArrayList();
         for (int i = 0; i < 60; i++) {
-            pins.add(new Pin(PLACES[i % PLACES.length], AUTHORS[i % AUTHORS.length], i % images.size(),
+            pins.add(new Pin(places[i % places.length], AUTHORS[i % AUTHORS.length], i % images.size(),
                     RATIOS[i % RATIOS.length], i % 7 == 0));
         }
         RXMasonryView<Pin> board = new RXMasonryView<>(pins);
@@ -114,7 +116,7 @@ public final class RXMasonryViewSamples {
         Label saved = text("", "hint");
         saved.textProperty().bind(Bindings.createStringBinding(() -> {
             int count = board.getSelectionModel().getSelectedItems().size();
-            return count == 0 ? "Click a photo to save it" : count + " saved to your board";
+            return count == 0 ? ui("RXMasonryView.clickAPhotoToSaveIt") : count + ui("RXMasonryView.savedToYourBoard");
         }, board.getSelectionModel().getSelectedItems()));
 
         return new VBox(12.0, toolbar(board), stage, saved);
@@ -130,16 +132,16 @@ public final class RXMasonryViewSamples {
         size.textProperty().bind(Bindings.createStringBinding(() -> {
             int count = board.getActualColumnCount();
             // The board's own width: on a narrow page it is smaller than the slider asks for.
-            return Math.round(board.getWidth()) + " px · " + count + (count == 1 ? " column" : " columns");
+            return Math.round(board.getWidth()) + " px · " + count + (count == 1 ? ui("common.column") : ui("common.columns"));
         }, board.widthProperty(), board.actualColumnCountProperty()));
 
         RXSegmentedControl<SelectionMode> mode = new RXSegmentedControl<>(
-                RXSegmentedItem.of(SelectionMode.SINGLE, "Single"),
-                RXSegmentedItem.of(SelectionMode.MULTIPLE, "Multiple"));
+                RXSegmentedItem.of(SelectionMode.SINGLE, ui("common.single")),
+                RXSegmentedItem.of(SelectionMode.MULTIPLE, ui("common.multiple")));
         mode.setValue(board.getSelectionModel().getSelectionMode());
         mode.valueProperty().addListener((obs, old, picked) -> board.getSelectionModel().setSelectionMode(picked));
 
-        Label caption = text("Width", "body");
+        Label caption = text(ui("common.width"), "body");
         RXMenuButton options = options(board);
         // On a narrow card only the slider gives up room; the labels and buttons keep theirs.
         width.setMinWidth(80.0);
@@ -152,30 +154,30 @@ public final class RXMasonryViewSamples {
     }
 
     private static RXMenuButton options(RXMasonryView<Pin> board) {
-        RXMenuButton options = new RXMenuButton("Options");
-        options.getItems().add(RXMenuItem.header("Column width"));
+        RXMenuButton options = new RXMenuButton(ui("common.options"));
+        options.getItems().add(RXMenuItem.header(ui("common.columnWidth")));
         ToggleGroup columnWidths = new ToggleGroup();
         options.getItems().addAll(
-                choice("Narrow", 120.0, board.getColumnWidth(), columnWidths, board::setColumnWidth),
-                choice("Normal", 150.0, board.getColumnWidth(), columnWidths, board::setColumnWidth),
-                choice("Wide", 200.0, board.getColumnWidth(), columnWidths, board::setColumnWidth));
-        options.getItems().add(RXMenuItem.header("Gap"));
+                choice(ui("RXMasonryView.narrow"), 120.0, board.getColumnWidth(), columnWidths, board::setColumnWidth),
+                choice(ui("RXMasonryView.normal"), 150.0, board.getColumnWidth(), columnWidths, board::setColumnWidth),
+                choice(ui("RXMasonryView.wide"), 200.0, board.getColumnWidth(), columnWidths, board::setColumnWidth));
+        options.getItems().add(RXMenuItem.header(ui("common.gap")));
         ToggleGroup gaps = new ToggleGroup();
         DoubleConsumer setGap = gap -> {
             board.setHgap(gap);
             board.setVgap(gap);
         };
         options.getItems().addAll(
-                choice("None", 0.0, board.getHgap(), gaps, setGap),
-                choice("Small", 10.0, board.getHgap(), gaps, setGap),
-                choice("Large", 20.0, board.getHgap(), gaps, setGap));
+                choice(ui("RXMasonryView.none"), 0.0, board.getHgap(), gaps, setGap),
+                choice(ui("common.small"), 10.0, board.getHgap(), gaps, setGap),
+                choice(ui("common.large"), 20.0, board.getHgap(), gaps, setGap));
 
         BooleanProperty featured = new SimpleBooleanProperty(true);
         featured.addListener((obs, was, on) -> board.setColumnSpanFactory(on ? Pin::span : null));
-        options.getItems().addAll(RXMenuItem.separator(), RXMenuItem.header("Cards"),
-                RXMenuItem.checkbox("Featured photos span two columns", featured),
-                RXMenuItem.checkbox("Columns fill the width", board.fillWidthProperty()),
-                RXMenuItem.checkbox("Animate re-packing", board.animatedProperty()));
+        options.getItems().addAll(RXMenuItem.separator(), RXMenuItem.header(ui("RXMasonryView.cards")),
+                RXMenuItem.checkbox(ui("RXMasonryView.featuredPhotosSpanTwoColumns"), featured),
+                RXMenuItem.checkbox(ui("RXMasonryView.columnsFillTheWidth"), board.fillWidthProperty()),
+                RXMenuItem.checkbox(ui("RXMasonryView.animateRePacking"), board.animatedProperty()));
         return options;
     }
 
@@ -215,8 +217,8 @@ public final class RXMasonryViewSamples {
                 setGraphic(null);
             } else {
                 image.setImage(images.get(pin.image()));
-                title.setText(pin.featured() ? pin.title() + "  ·  Featured" : pin.title());
-                author.setText("by " + pin.author());
+                title.setText(pin.featured() ? pin.title() + ui("RXMasonryView.featured") : pin.title());
+                author.setText(ui("RXMasonryView.by") + pin.author());
                 setGraphic(card);
             }
         }

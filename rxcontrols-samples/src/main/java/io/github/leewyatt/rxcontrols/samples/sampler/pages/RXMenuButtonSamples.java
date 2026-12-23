@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXMenuButton page: an account menu with icons and shortcuts, a single choice, check
@@ -52,7 +53,7 @@ public final class RXMenuButtonSamples {
     }
 
     private static Node withStatus(RXMenuButton button) {
-        Label status = new Label("Pick a command");
+        Label status = new Label(ui("RXMenuButton.pickACommand"));
         status.getStyleClass().add("result");
         for (RXMenuItem item : button.getItems()) {
             if (item.getText() != null && item.getOnAction() == null) {
@@ -66,44 +67,45 @@ public final class RXMenuButtonSamples {
 
     private static RXMenuButton accountMenu() {
         RXMenuButton account = new RXMenuButton("Ada Lovelace", ButtonIcons.icon("person-icon"));
-        RXMenuItem profile = RXMenuItem.of("Profile", ButtonIcons.icon("person-icon"));
+        RXMenuItem profile = RXMenuItem.of(ui("common.profile"), ButtonIcons.icon("person-icon"));
         profile.setAccelerator(KeyCombination.keyCombination("Shortcut+P"));
-        RXMenuItem settings = RXMenuItem.of("Settings", ButtonIcons.icon("settings-icon"));
+        RXMenuItem settings = RXMenuItem.of(ui("common.settings"), ButtonIcons.icon("settings-icon"));
         settings.setAccelerator(KeyCombination.keyCombination("Shortcut+Comma"));
-        RXMenuItem signOut = RXMenuItem.of("Sign out", ButtonIcons.icon("logout-icon"));
+        RXMenuItem signOut = RXMenuItem.of(ui("RXMenuButton.signOut"), ButtonIcons.icon("logout-icon"));
         signOut.setDanger(true);
         account.getItems().addAll(profile, settings, RXMenuItem.separator(), signOut);
         return account;
     }
 
     private static Node sortMenu() {
-        RXMenuButton sort = new RXMenuButton("Sort: Newest", ButtonIcons.icon("sort-icon"));
+        RXMenuButton sort = new RXMenuButton(ui("RXMenuButton.sortNewest"), ButtonIcons.icon("sort-icon"));
         ToggleGroup group = new ToggleGroup();
-        sort.getItems().add(RXMenuItem.header("Sort by"));
-        for (String option : List.of("Newest", "Oldest", "Name", "Size")) {
+        sort.getItems().add(RXMenuItem.header(ui("RXMenuButton.sortBy")));
+        for (String option : List.of(ui("RXMenuButton.newest"), ui("RXMenuButton.oldest"), ui("RXMenuButton.name"),
+                ui("RXMenuButton.sizeHeading"))) {
             RXMenuItem item = RXMenuItem.radio(option, group);
             item.setKeepOpen(false);
-            item.setSelected(option.equals("Newest"));
-            item.setOnAction(event -> sort.setText("Sort: " + option));
+            item.setSelected(option.equals(ui("RXMenuButton.newest")));
+            item.setOnAction(event -> sort.setText(ui("RXMenuButton.sort") + option));
             sort.getItems().add(item);
         }
         return sort;
     }
 
     private static Node columnsMenu() {
-        RXMenuButton columns = new RXMenuButton("Columns");
+        RXMenuButton columns = new RXMenuButton(ui("common.columnHeading"));
         BooleanProperty owner = new SimpleBooleanProperty(true);
         BooleanProperty size = new SimpleBooleanProperty(true);
         BooleanProperty modified = new SimpleBooleanProperty(false);
-        columns.getItems().addAll(RXMenuItem.header("Show columns"),
-                RXMenuItem.checkbox("Owner", owner),
-                RXMenuItem.checkbox("Size", size),
-                RXMenuItem.checkbox("Last modified", modified));
+        columns.getItems().addAll(RXMenuItem.header(ui("RXMenuButton.showColumns")),
+                RXMenuItem.checkbox(ui("common.owner"), owner),
+                RXMenuItem.checkbox(ui("RXMenuButton.sizeHeading"), size),
+                RXMenuItem.checkbox(ui("RXMenuButton.lastModifiedHeading"), modified));
         Label shown = new Label();
         shown.getStyleClass().add("result");
-        Runnable update = () -> shown.setText("Name"
-                + (owner.get() ? " · Owner" : "") + (size.get() ? " · Size" : "")
-                + (modified.get() ? " · Last modified" : ""));
+        Runnable update = () -> shown.setText(ui("RXMenuButton.name")
+                + (owner.get() ? ui("RXMenuButton.owner") : "") + (size.get() ? ui("RXMenuButton.size") : "")
+                + (modified.get() ? ui("RXMenuButton.lastModified") : ""));
         owner.addListener(obs -> update.run());
         size.addListener(obs -> update.run());
         modified.addListener(obs -> update.run());
@@ -116,14 +118,16 @@ public final class RXMenuButtonSamples {
     // Handed to the card as separate nodes: its flow wraps them on a narrow card and
     // centers every row.
     private static Node[] placements() {
-        return new Node[]{placed("Above", RXPlacement.TOP_START), placed("Below", RXPlacement.BOTTOM_END),
-                placed("Left", RXPlacement.LEFT_START), placed("Right", RXPlacement.RIGHT_START)};
+        return new Node[]{placed(ui("RXMenuButton.above"), RXPlacement.TOP_START), placed(ui("RXMenuButton.below"),
+                RXPlacement.BOTTOM_END),
+                placed(ui("common.left"), RXPlacement.LEFT_START), placed(ui("common.right"), RXPlacement.RIGHT_START)};
     }
 
     private static RXMenuButton placed(String text, RXPlacement placement) {
         RXMenuButton button = new RXMenuButton(text);
         button.setPlacement(placement);
-        button.getItems().addAll(RXMenuItem.of("Rename"), RXMenuItem.of("Duplicate"), RXMenuItem.of("Move to…"));
+        button.getItems().addAll(RXMenuItem.of(ui("common.rename")), RXMenuItem.of(ui("RXMenuButton.duplicate")),
+                RXMenuItem.of(ui("RXMenuButton.moveTo")));
         return button;
     }
 }

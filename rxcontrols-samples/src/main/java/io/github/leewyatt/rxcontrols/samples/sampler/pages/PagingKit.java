@@ -15,6 +15,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * Sample data and a pretend server for the RXPagedPane examples.
  */
@@ -33,7 +35,7 @@ final class PagingKit {
     static List<Order> orders(int count) {
         List<Order> orders = new ArrayList<>();
         for (int id = 1; id <= count; id++) {
-            orders.add(new Order(id, "Customer " + id, CITIES[id % CITIES.length]));
+            orders.add(new Order(id, ui("PagingKit.customerPrefix") + id, CITIES[id % CITIES.length]));
         }
         return orders;
     }
@@ -41,9 +43,9 @@ final class PagingKit {
     /** A table of orders whose columns cannot be sorted. */
     static TableView<Order> orderTable() {
         TableView<Order> table = new TableView<>();
-        table.getColumns().add(column("Order", order -> "#" + order.id()));
-        table.getColumns().add(column("Customer", Order::customer));
-        table.getColumns().add(column("City", Order::city));
+        table.getColumns().add(column(ui("common.order"), order -> "#" + order.id()));
+        table.getColumns().add(column(ui("PagingKit.customer"), Order::customer));
+        table.getColumns().add(column(ui("common.city"), Order::city));
         table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         return table;
     }
@@ -102,7 +104,7 @@ final class PagingKit {
 
         private synchronized Result<T> answer(Request request, Predicate<? super T> filter) {
             if (failNext.getAndSet(false)) {
-                throw new IllegalStateException("The server could not be reached");
+                throw new IllegalStateException(ui("PagingKit.theServerCouldNotBeReached"));
             }
             List<T> kept = rows.stream().filter(filter).toList();
             int from = (int) Math.min(kept.size(), request.offset());

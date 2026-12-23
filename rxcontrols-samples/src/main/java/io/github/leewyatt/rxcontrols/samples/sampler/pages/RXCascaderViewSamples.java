@@ -16,6 +16,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.CascaderData.find;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.CascaderData.last;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.icon;
@@ -61,13 +62,13 @@ public final class RXCascaderViewSamples {
     private static Node browser() {
         RXCascaderView<String> view = new RXCascaderView<>();
         view.getRootItems().setAll(CascaderData.categories());
-        view.select(find(view.getRootItems(), "Laptops"));
+        view.select(find(view.getRootItems(), ui("common.laptops")));
         view.revealSelectedPath();
 
         Label result = text("", "body");
         result.textProperty().bind(Bindings.createStringBinding(() -> {
             RXCascaderPath<String> path = view.getSelectedPath();
-            return path == null ? "Pick a category" : "Showing " + String.join(" › ", path.getValues());
+            return path == null ? ui("RXCascaderView.pickACategory") : ui("common.showing") + String.join(" › ", path.getValues());
         }, view.selectedPathProperty()));
         HBox summary = new HBox(8.0, icon("tag-icon"), result);
         summary.setAlignment(Pos.CENTER_LEFT);
@@ -83,15 +84,16 @@ public final class RXCascaderViewSamples {
         view.setSelectionMode(SelectionMode.MULTIPLE);
         view.setPrefColumnWidth(160.0);
         view.getRootItems().setAll(CascaderData.regions());
-        RXCascaderItem<String> europe = find(view.getRootItems(), "Europe");
+        RXCascaderItem<String> europe = find(view.getRootItems(), ui("common.europe"));
         view.seedChecked(List.of(find(view.getRootItems(), "France"), find(view.getRootItems(), "Italy"),
-                find(view.getRootItems(), "Oceania")));
+                find(view.getRootItems(), ui("common.oceania"))));
         view.expand(europe);
 
         Label count = text("", "name");
         Runnable refresh = () -> {
             int size = view.getCheckedPaths().size();
-            count.setText(size == 0 ? "No countries checked" : size + (size == 1 ? " country checked" : " countries checked"));
+            count.setText(size == 0 ? ui("RXCascaderView.noCountriesChecked") : size + (size == 1
+                    ? ui("RXCascaderView.countryChecked") : ui("RXCascaderView.countriesChecked")));
         };
         view.getCheckedPaths().addListener((ListChangeListener<RXCascaderPath<String>>) change -> refresh.run());
         refresh.run();
@@ -110,7 +112,7 @@ public final class RXCascaderViewSamples {
         Label picked = text("", "hint");
         picked.textProperty().bind(Bindings.createStringBinding(() -> {
             RXCascaderPath<String> path = view.getSelectedPath();
-            return path == null ? "Open a department to load its teams" : "Picked " + last(path);
+            return path == null ? ui("RXCascaderView.openADepartmentToLoadIts") : ui("common.picked") + last(path);
         }, view.selectedPathProperty()));
         view.setMaxWidth(Region.USE_PREF_SIZE);
         VBox box = new VBox(12.0, view, picked);

@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.fixedWidth;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.roundClip;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.text;
@@ -44,7 +45,7 @@ public final class RXImageViewSamples {
                 List.of(
                         SampleCard.wide(example("RXImageView.fitModes.title"),
                                 example("RXImageView.fitModes.hint"),
-                                fit(RXImageFit.COVER, "COVER (default)"),
+                                fit(RXImageFit.COVER, ui("RXImageView.coverDefault")),
                                 fit(RXImageFit.CONTAIN, "CONTAIN"),
                                 fit(RXImageFit.STRETCH, "STRETCH")),
                         SampleCard.medium(example("RXImageView.roundedCorners.title"),
@@ -92,7 +93,7 @@ public final class RXImageViewSamples {
         view.setPrefSize(180.0, 150.0);
         view.setImageInsets(new Insets(12.0, 12.0, 12.0, 12.0));
         view.getStyleClass().add("mat");
-        VBox box = new VBox(8.0, view, text("Autumn river, 2024", "muted"));
+        VBox box = new VBox(8.0, view, text(ui("RXImageView.autumnRiver2024"), "muted"));
         box.setAlignment(Pos.CENTER);
         return box;
     }
@@ -138,9 +139,9 @@ public final class RXImageViewSamples {
         RXImageView cover = new RXImageView(scenery(4));
         cover.setPrefSize(280.0, 130.0);
         VBox texts = new VBox(4.0,
-                text("TRAVEL", "eyebrow"),
-                wrapped("Three quiet valleys worth the long drive", "headline"),
-                text("Lee Wyatt  ·  6 min read", "muted"));
+                text(ui("RXImageView.travel"), "eyebrow"),
+                wrapped(ui("RXImageView.threeQuietValleysWorthTheLong"), "headline"),
+                text(ui("RXImageView.leeWyatt6MinRead"), "muted"));
         texts.getStyleClass().add("article-body");
         VBox card = new VBox(cover, texts);
         card.getStyleClass().add("article");

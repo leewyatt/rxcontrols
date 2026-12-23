@@ -16,6 +16,7 @@ import javafx.scene.text.TextAlignment;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.text;
@@ -28,27 +29,6 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.te
 public final class RXTextViewSamples {
 
     private static final double TEXT_WIDTH = 400.0;
-
-    private static final String ARTICLE = "Lighthouses were once kept by families who lived beside the lamp. "
-            + "Every evening they trimmed the wick, polished the lens and wound the clockwork that turned the light. "
-            + "Today most of them run on their own, but many still stand where ships can see them.";
-
-    private static final String ORDER = "Order number    RX-20480-7731\n"
-            + "Tracking code   1Z 999 AA1 01 2345 6784\n"
-            + "Ship to         Ada Brooks, Portland\n"
-            + "Total           $128.40";
-
-    private static final String[] SENTENCES = {
-            "Preheat the oven to 200 degrees. ",
-            "Cut the potatoes into thin slices. ",
-            "Toss them with oil, salt and rosemary. ",
-            "Bake for twenty-five minutes until golden."};
-
-    private static final String QUOTE = "A good tool disappears in your hand, and all you notice is the work you made with it.";
-
-    private static final String JUSTIFIED = "Justified text lines up with both edges of its column, the way a "
-            + "printed book does. The spaces between words grow a little on every line except the last, which "
-            + "keeps its natural spacing and starts at the left edge.";
 
     private RXTextViewSamples() {
     }
@@ -88,14 +68,14 @@ public final class RXTextViewSamples {
     // ==================== Select and copy ====================
 
     private static Node article() {
-        RXTextView view = sized(new RXTextView(ARTICLE));
+        RXTextView view = sized(new RXTextView(ui("RXTextView.lighthousesWereOnceKeptByFamilies")));
         view.setLineSpacing(4.0);
         Label count = text("", "hint");
         count.textProperty().bind(Bindings.createStringBinding(() -> {
             int length = view.getSelectedText().length();
-            return length == 0 ? "Nothing selected" : length + " characters selected";
+            return length == 0 ? ui("common.nothingSelected") : length + ui("common.charactersSelected");
         }, view.selectedTextProperty()));
-        RXCopyButton copy = new RXCopyButton("Copy");
+        RXCopyButton copy = new RXCopyButton(ui("common.copy"));
         copy.setContentFactory(() -> RXCopyButton.textContent(view.getSelectedText()));
         copy.disableProperty().bind(view.selectedTextProperty().isEmpty());
         view.selectRange(0, 11);
@@ -107,17 +87,17 @@ public final class RXTextViewSamples {
     // ==================== Codes to copy ====================
 
     private static Node order() {
-        RXTextView view = sized(new RXTextView(ORDER));
+        RXTextView view = sized(new RXTextView(ui("RXTextView.orderNumberRx204807731Tracking")));
         view.getStyleClass().add("mono");
         view.setLineSpacing(6.0);
-        RXButton all = plain("Select all");
+        RXButton all = plain(ui("RXTextView.selectAll"));
         all.setOnAction(event -> {
             view.requestFocus();
             view.selectAll();
         });
         VBox receipt = new VBox(view);
         receipt.getStyleClass().add("receipt");
-        HBox actions = new HBox(8.0, text("Press Ctrl or Cmd + C to copy", "hint"), spacer(), all);
+        HBox actions = new HBox(8.0, text(ui("RXTextView.pressCtrlOrCmdCTo"), "hint"), spacer(), all);
         actions.setAlignment(Pos.CENTER_LEFT);
         return column(receipt, actions);
     }
@@ -125,21 +105,26 @@ public final class RXTextViewSamples {
     // ==================== Selection colors ====================
 
     private static Node colors() {
-        RXTextView pink = sized(new RXTextView("Select any words in this line to see a pink selection."));
+        RXTextView pink = sized(new RXTextView(ui("RXTextView.selectAnyWordsInThisLine")));
         pink.setSelectionFill(Color.web("#ec4899"));
         pink.setSelectedTextFill(Color.WHITE);
-        select(pink, "pink selection");
-        RXTextView amber = sized(new RXTextView("This one marks text with a soft amber, like a highlighter pen."));
+        select(pink, ui("RXTextView.pinkSelection"));
+        RXTextView amber = sized(new RXTextView(ui("RXTextView.thisOneMarksTextWithA")));
         amber.setSelectionFill(Color.web("#fde68a"));
         amber.setSelectedTextFill(Color.web("#1f2937"));
-        select(amber, "soft amber");
+        select(amber, ui("RXTextView.softAmber"));
         return column(pink, amber);
     }
 
     // ==================== Marked from code ====================
 
     private static Node steps() {
-        RXTextView view = sized(new RXTextView(String.join("", SENTENCES)));
+        String[] sentences = {
+                ui("RXTextView.preheatTheOvenTo200Degrees"),
+                ui("RXTextView.cutThePotatoesIntoThinSlices"),
+                ui("RXTextView.tossThemWithOilSaltAnd"),
+                ui("RXTextView.bakeForTwentyFiveMinutesUntil")};
+        RXTextView view = sized(new RXTextView(String.join("", sentences)));
         view.setSelectable(false);
         view.setLineSpacing(4.0);
         view.setSelectionFill(Color.web("#14b8a6", 0.28));
@@ -148,20 +133,20 @@ public final class RXTextViewSamples {
         Runnable mark = () -> {
             int start = 0;
             for (int i = 0; i < step[0]; i++) {
-                start += SENTENCES[i].length();
+                start += sentences[i].length();
             }
-            view.selectRange(start, start + SENTENCES[step[0]].trim().length());
-            counter.setText("Step " + (step[0] + 1) + " of " + SENTENCES.length);
+            view.selectRange(start, start + sentences[step[0]].trim().length());
+            counter.setText(ui("common.step") + (step[0] + 1) + ui("common.of") + sentences.length);
         };
         mark.run();
-        RXButton back = plain("Back");
+        RXButton back = plain(ui("RXTextView.back"));
         back.setOnAction(event -> {
             step[0] = Math.max(0, step[0] - 1);
             mark.run();
         });
-        RXButton next = plain("Next step");
+        RXButton next = plain(ui("RXTextView.nextStep"));
         next.setOnAction(event -> {
-            step[0] = Math.min(SENTENCES.length - 1, step[0] + 1);
+            step[0] = Math.min(sentences.length - 1, step[0] + 1);
             mark.run();
         });
         HBox actions = new HBox(8.0, counter, spacer(), back, next);
@@ -172,7 +157,7 @@ public final class RXTextViewSamples {
     // ==================== Centered quote ====================
 
     private static Node quote() {
-        RXTextView view = sized(new RXTextView(QUOTE));
+        RXTextView view = sized(new RXTextView(ui("RXTextView.aGoodToolDisappearsInYour")));
         view.getStyleClass().add("quote");
         view.setTextAlignment(TextAlignment.CENTER);
         view.setLineSpacing(8.0);
@@ -185,7 +170,7 @@ public final class RXTextViewSamples {
     // ==================== Justified ====================
 
     private static Node justified() {
-        RXTextView view = sized(new RXTextView(JUSTIFIED));
+        RXTextView view = sized(new RXTextView(ui("RXTextView.justifiedTextLinesUpWithBoth")));
         view.setTextAlignment(TextAlignment.JUSTIFY);
         view.setLineSpacing(4.0);
         return column(view);

@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Set;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXMonth page: month pickers for a card's expiry date and a billing month, and
@@ -59,18 +60,18 @@ public final class RXMonthSamples {
         picker.setPromptText("MM/YY");
         picker.setMinMonth(now);
         picker.setConverter(DateTimeKit.converter("MM/yy", YearMonth::from));
-        return DateTimeKit.field("Expires", DateTimeKit.icon("card-shape", "violet"), picker, FIELD_WIDTH);
+        return DateTimeKit.field(ui("common.expires"), DateTimeKit.icon("card-shape", "violet"), picker, FIELD_WIDTH);
     }
 
     private static Node billingMonth() {
         YearMonth now = YearMonth.now();
         RXMonthPicker picker = new RXMonthPicker(now.minusMonths(1));
         picker.setMaxMonth(now);
-        Label period = DateTimeKit.bound("hint", () -> picker.getValue() == null ? "No month"
-                        : "Invoice period " + DateTimeKit.SHORT_DAY.format(picker.getValue().atDay(1)) + " – "
-                        + DateTimeKit.SHORT_DAY.format(picker.getValue().atEndOfMonth()),
+        Label period = DateTimeKit.bound("hint", () -> picker.getValue() == null ? ui("RXMonth.noMonth")
+                        : ui("RXMonth.invoicePeriod") + DateTimeKit.shortDay(picker.getValue().atDay(1)) + " – "
+                        + DateTimeKit.shortDay(picker.getValue().atEndOfMonth()),
                 picker.valueProperty());
-        return DateTimeKit.field("Billing month", DateTimeKit.icon("doc-shape", "sky"), picker, FIELD_WIDTH, period);
+        return DateTimeKit.field(ui("RXMonth.billingMonth"), DateTimeKit.icon("doc-shape", "sky"), picker, FIELD_WIDTH, period);
     }
 
     private static Node statement() {
@@ -82,9 +83,9 @@ public final class RXMonthSamples {
                 : "$" + String.format("%,d", spent(view.getValue())), view.valueProperty());
         Label count = DateTimeKit.bound("body", () -> view.getValue() == null ? "–"
                 : String.valueOf(18 + view.getValue().getMonthValue() * 3 % 17), view.valueProperty());
-        Label ready = DateTimeKit.text("Statement ready to download", "hint");
+        Label ready = DateTimeKit.text(ui("RXMonth.statementReadyToDownload"), "hint");
         ready.setWrapText(true);
-        VBox panel = DateTimeKit.panel("Spent", 160.0, spent, DateTimeKit.pair("Payments", count), ready);
+        VBox panel = DateTimeKit.panel(ui("RXMonth.spent"), 160.0, spent, DateTimeKit.pair(ui("common.payments"), count), ready);
         return row(view, panel);
     }
 
@@ -99,10 +100,10 @@ public final class RXMonthSamples {
         view.setMaxMonth(now);
         view.setMonthFilter(month -> !NO_ISSUE.contains(month.getMonth()));
         Label issue = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : "Issue " + issueNumber(view.getValue()), view.valueProperty());
-        Label note = DateTimeKit.text("No issues in January and over the summer.", "hint");
+                : ui("RXMonth.issue") + issueNumber(view.getValue()), view.valueProperty());
+        Label note = DateTimeKit.text(ui("RXMonth.noIssuesInJanuaryAndOver"), "hint");
         note.setWrapText(true);
-        VBox panel = DateTimeKit.panel("Archive", 160.0, issue, note);
+        VBox panel = DateTimeKit.panel(ui("common.archive"), 160.0, issue, note);
         return row(view, panel);
     }
 

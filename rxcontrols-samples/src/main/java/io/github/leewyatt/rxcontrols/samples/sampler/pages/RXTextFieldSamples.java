@@ -11,6 +11,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXTextField page: an icon, an action and both slots at once, units and addons, a
@@ -57,7 +58,7 @@ public final class RXTextFieldSamples {
 
     private static Node searchField() {
         RXTextField field = field(null);
-        field.setPromptText("Search components");
+        field.setPromptText(ui("RXTextField.searchComponents"));
         field.setLeading(glyph("search-glyph"));
         return field;
     }
@@ -75,7 +76,7 @@ public final class RXTextFieldSamples {
 
     private static Node clearableField() {
         RXTextField field = field("Ada Lovelace");
-        field.setPromptText("Full name");
+        field.setPromptText(ui("common.fullName"));
         field.setLeading(glyph("user-glyph"));
 
         Region clearGlyph = glyph("clear-glyph");
@@ -102,9 +103,9 @@ public final class RXTextFieldSamples {
 
     private static Node statusField() {
         RXTextField field = field("aurora-team");
-        field.setPromptText("Username");
+        field.setPromptText(ui("common.username"));
         field.setLeading(FieldSlots.unit("@"));
-        Label available = new Label("Available", glyph("check-glyph"));
+        Label available = new Label(ui("common.available"), glyph("check-glyph"));
         available.getStyleClass().add("status");
         field.setTrailing(available);
         return field;
@@ -112,7 +113,7 @@ public final class RXTextFieldSamples {
 
     private static Node shortcutField() {
         RXTextField field = field(null);
-        field.setPromptText("Jump to page");
+        field.setPromptText(ui("RXTextField.jumpToPage"));
         field.setLeading(glyph("search-glyph"));
         Label keys = new Label("Ctrl K");
         keys.getStyleClass().add("keycap");

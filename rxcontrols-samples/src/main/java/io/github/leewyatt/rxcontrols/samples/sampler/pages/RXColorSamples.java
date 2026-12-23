@@ -13,6 +13,7 @@ import javafx.scene.paint.Color;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXColor page: a brand color field with presets and a copy button, an
@@ -56,21 +57,21 @@ public final class RXColorSamples {
         picker.setColorLabelVisible(true);
         picker.setCopyButtonVisible(true);
         picker.setArrowVisible(false);
-        picker.setAccessibleText("Brand color");
-        picker.getPresets().add(new RXColorPresetGroup("Brand", Color.web("#1769AA"), Color.web("#F57C00"),
+        picker.setAccessibleText(ui("RXColor.brandColor"));
+        picker.getPresets().add(new RXColorPresetGroup(ui("common.brand"), Color.web("#1769AA"), Color.web("#F57C00"),
                 Color.web("#2E7D32"), Color.web("#C62828"), Color.web("#6A1B9A")));
-        return row("Brand", picker);
+        return row(ui("common.brand"), picker);
     }
 
     private static Node highlight() {
         RXColorPicker picker = new RXColorPicker(null);
         picker.setClearable(true);
         picker.setColorLabelVisible(true);
-        picker.setPromptText("No highlight");
-        picker.setAccessibleText("Highlight color");
+        picker.setPromptText(ui("RXColor.noHighlight"));
+        picker.setAccessibleText(ui("RXColor.highlightColor"));
         picker.getPresets().add(new RXColorPresetGroup(null, Color.rgb(255, 235, 59, 0.5),
                 Color.rgb(129, 199, 132, 0.5), Color.rgb(100, 181, 246, 0.5)));
-        return row("Highlight", picker);
+        return row(ui("RXColor.highlight"), picker);
     }
 
     private static Node textColor() {
@@ -78,7 +79,7 @@ public final class RXColorSamples {
         view.setAlphaEnabled(false);
         view.setFormat(RXColorFormat.RGB);
         view.setClearable(true);
-        view.setAccessibleText("Text color");
+        view.setAccessibleText(ui("RXColor.textColor"));
         return view;
     }
 

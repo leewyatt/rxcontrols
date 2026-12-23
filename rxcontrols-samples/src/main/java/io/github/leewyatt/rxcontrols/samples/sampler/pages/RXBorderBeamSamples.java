@@ -22,6 +22,7 @@ import javafx.util.Duration;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.AMBER;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.LIME;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.ORANGE;
@@ -82,23 +83,25 @@ public final class RXBorderBeamSamples {
 
     private static Node plans() {
         RXBorderBeam starter = planBeam(
-                plan("Starter", "$0", "For trying things out", "sky",
-                        List.of("3 projects", "Personal calendar", "Community help"), false),
+                plan(ui("common.starter"), "$0", ui("RXBorderBeam.forTryingThingsOut"), "sky",
+                        List.of(ui("RXBorderBeam.3Projects"), ui("RXBorderBeam.personalCalendar"),
+                                ui("RXBorderBeam.communityHelp")), false),
                 gradient(SKY, TEAL));
         starter.activeProperty().bind(starter.hoverProperty());
 
         RXBorderBeam pro = planBeam(
-                plan("Pro", "$12", "For growing teams", "violet",
-                        List.of("Unlimited projects", "Shared calendars", "Priority support"), true),
+                plan(ui("common.pro"), "$12", ui("RXBorderBeam.forGrowingTeams"), "violet",
+                        List.of(ui("RXBorderBeam.unlimitedProjects"), ui("RXBorderBeam.sharedCalendars"),
+                                ui("RXBorderBeam.prioritySupport")), true),
                 gradient(VIOLET, PINK));
         // The ribbon lies over the card instead of in it, so the three plans line up inside.
-        RXRibbonBadge recommended = new RXRibbonBadge(pro, "Hot");
+        RXRibbonBadge recommended = new RXRibbonBadge(pro, ui("common.hot"));
         recommended.setRibbonOffset(15);
         recommended.getStyleClass().add("recommended");
 
         RXBorderBeam business = planBeam(
-                plan("Business", "$29", "For whole companies", "teal",
-                        List.of("Everything in Pro", "Single sign-on", "Audit log"), false),
+                plan(ui("common.business"), "$29", ui("RXBorderBeam.forWholeCompanies"), "teal",
+                        List.of(ui("RXBorderBeam.everythingInPro"), ui("RXBorderBeam.singleSignOn"), ui("RXBorderBeam.auditLog")), false),
                 gradient(TEAL, LIME));
         business.activeProperty().bind(business.hoverProperty());
 
@@ -120,7 +123,7 @@ public final class RXBorderBeamSamples {
                              boolean recommended) {
         VBox plan = new VBox(6.0);
         plan.getStyleClass().add("plan");
-        HBox amount = new HBox(4.0, text(price, "price"), text("/ month", "muted"));
+        HBox amount = new HBox(4.0, text(price, "price"), text(ui("common.perMonth"), "muted"));
         amount.setAlignment(Pos.BASELINE_LEFT);
         plan.getChildren().addAll(text(name, "plan-name", color), amount, text(audience, "muted"));
         for (String feature : features) {
@@ -128,7 +131,7 @@ public final class RXBorderBeamSamples {
             line.setAlignment(Pos.CENTER_LEFT);
             plan.getChildren().add(line);
         }
-        RXButton choose = recommended ? solid("Choose Pro", "violet") : plain("Choose");
+        RXButton choose = recommended ? solid(ui("RXBorderBeam.choosePro"), "violet") : plain(ui("RXBorderBeam.choose"));
         choose.setMaxWidth(Double.MAX_VALUE);
         plan.getChildren().addAll(spacer(), choose);
         plan.setPrefWidth(PLAN_WIDTH);
@@ -139,8 +142,8 @@ public final class RXBorderBeamSamples {
 
     private static Node fields() {
         VBox box = new VBox(14.0,
-                field("Search files", "search-icon", TEAL),
-                field("Ask the assistant", "spark-icon", VIOLET));
+                field(ui("RXBorderBeam.searchFiles"), "search-icon", TEAL),
+                field(ui("RXBorderBeam.askTheAssistant"), "spark-icon", VIOLET));
         return fixedWidth(box, 240.0);
     }
 
@@ -163,7 +166,7 @@ public final class RXBorderBeamSamples {
     // ==================== What's new ====================
 
     private static Node news() {
-        HBox head = new HBox(10.0, iconBadge("gift-icon", "orange"), text("What's new in 4.2", "copy-strong"));
+        HBox head = new HBox(10.0, iconBadge("gift-icon", "orange"), text(ui("RXBorderBeam.whatSNewIn42"), "copy-strong"));
         head.setAlignment(Pos.CENTER_LEFT);
         VBox panel = new VBox(head);
         panel.getStyleClass().add("feature-panel");
@@ -180,7 +183,7 @@ public final class RXBorderBeamSamples {
     // ==================== Hover ====================
 
     private static Node hover() {
-        HBox head = new HBox(10.0, iconBadge("touch-icon", "rose"), text("Hover over me", "copy-strong"));
+        HBox head = new HBox(10.0, iconBadge("touch-icon", "rose"), text(ui("RXBorderBeam.hoverOverMe"), "copy-strong"));
         head.setAlignment(Pos.CENTER_LEFT);
         VBox card = new VBox(head);
         card.getStyleClass().add("feature-panel");
@@ -196,11 +199,11 @@ public final class RXBorderBeamSamples {
     // ==================== Running job ====================
 
     private static Node deploy() {
-        Label status = text("Deploying v2.4", "muted");
+        Label status = text(ui("RXBorderBeam.deployingV24"), "muted");
         RXSwitchButton running = new RXSwitchButton();
         running.setSelected(true);
         running.selectedProperty().addListener((obs, old, on) ->
-                status.setText(on ? "Deploying v2.4" : "Paused"));
+                status.setText(on ? ui("RXBorderBeam.deployingV24") : ui("common.paused")));
 
         HBox head = new HBox(10.0, iconBadge("upload-icon", "lime"),
                 new VBox(2.0, text("api-gateway", "copy-strong"), status), spacer(), running);

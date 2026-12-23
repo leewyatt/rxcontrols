@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.function.IntConsumer;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -33,15 +34,6 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.te
  */
 public final class RXSegmentedStepIndicatorSamples {
 
-    private static final List<String> CHECKOUT = List.of("Cart", "Shipping", "Payment", "Review");
-    private static final List<String> PROFILE_STEPS = List.of("Account", "Profile", "Review");
-    private static final List<String> CHECKOUT_TEXT = List.of(
-            "2 items, $86.00. Edit quantities or remove items.",
-            "Deliver to 12 Harbor Street. Standard shipping, 3 to 5 days.",
-            "Pay with the card ending in 4242.",
-            "Check the order once more, then place it.");
-    private static final List<String> CHAPTERS = List.of("Intro", "Scene graph", "Layout panes",
-            "CSS styling", "Animations", "Wrap-up");
     private static final int SET_COUNT = 5;
 
     private RXSegmentedStepIndicatorSamples() {
@@ -79,27 +71,35 @@ public final class RXSegmentedStepIndicatorSamples {
     // ==================== Checkout ====================
 
     private static Node checkout() {
-        RXSegmentedStepIndicator steps = new RXSegmentedStepIndicator(CHECKOUT.size());
+        List<String> checkoutData = List.of(ui("RXSegmentedStepIndicator.cart"), ui("common.shipping"),
+                ui("common.payment"), ui("RXSegmentedStepIndicator.review"));
+        List<String> checkoutText = List.of(
+                ui("RXSegmentedStepIndicator.2Items8600EditQuantities"),
+                ui("RXSegmentedStepIndicator.deliverTo12HarborStreetStandard"),
+                ui("RXSegmentedStepIndicator.payWithTheCardEndingIn"),
+                ui("RXSegmentedStepIndicator.checkTheOrderOnceMoreThen"));
+        RXSegmentedStepIndicator steps = new RXSegmentedStepIndicator(checkoutData.size());
         steps.setSelectedIndex(1);
         steps.setSegmentHeight(6.0);
         steps.setTitleSide(TitleSide.TOP);
-        steps.setTitleFactory(i -> new Label(CHECKOUT.get(i)));
+        steps.setTitleFactory(i -> new Label(checkoutData.get(i)));
         steps.setMaxWidth(Double.MAX_VALUE);
 
         Label title = text("", "headline");
         Label body = text("", "copy");
-        RXButton back = plain("Back");
-        RXButton next = solid("Continue", "indigo");
+        RXButton back = plain(ui("RXSegmentedStepIndicator.back"));
+        RXButton next = solid(ui("common.continue"), "indigo");
         Runnable update = () -> {
             int index = steps.getSelectedIndex();
             boolean placed = steps.isCompleted();
-            title.setText(placed ? "Order placed" : CHECKOUT.get(index));
-            body.setText(placed ? "We sent the receipt to " + SampleAuthor.EMAIL + "." : CHECKOUT_TEXT.get(index));
+            title.setText(placed ? ui("common.orderPlaced") : checkoutData.get(index));
+            body.setText(placed ? ui("RXSegmentedStepIndicator.weSentTheReceiptTo").formatted(SampleAuthor.EMAIL)
+                    : checkoutText.get(index));
             back.setDisable(index == 0 || placed);
             next.setDisable(placed);
-            next.setText(index == CHECKOUT.size() - 1 ? "Place order" : "Continue");
+            next.setText(index == checkoutData.size() - 1 ? ui("common.placeOrder") : ui("common.continue"));
         };
-        RXButton restart = plain("Start over");
+        RXButton restart = plain(ui("common.startOver"));
         FocusHandOff.onDisable(back, next);
         FocusHandOff.onDisable(next, restart);
         back.setOnAction(event -> {
@@ -108,7 +108,7 @@ public final class RXSegmentedStepIndicatorSamples {
         });
         // Placing the order fills the last step, which completes the indicator.
         next.setOnAction(event -> {
-            if (steps.getSelectedIndex() == CHECKOUT.size() - 1) {
+            if (steps.getSelectedIndex() == checkoutData.size() - 1) {
                 steps.setSegmentProgress(1.0);
             } else {
                 steps.setSelectedIndex(steps.getSelectedIndex() + 1);
@@ -140,10 +140,11 @@ public final class RXSegmentedStepIndicatorSamples {
     // ==================== Onboarding ====================
 
     private static Node onboarding() {
-        String[] titles = {"Welcome aboard", "Invite your team", "Connect a calendar"};
-        String[] texts = {"Boards keep every project in one place.",
-                "Work goes faster together; add people by email.",
-                "See due dates next to your meetings."};
+        String[] titles = {ui("RXSegmentedStepIndicator.welcomeAboard"), ui("common.inviteYourTeam"),
+                ui("RXSegmentedStepIndicator.connectACalendar")};
+        String[] texts = {ui("RXSegmentedStepIndicator.boardsKeepEveryProjectInOne"),
+                ui("RXSegmentedStepIndicator.workGoesFasterTogetherAddPeople"),
+                ui("RXSegmentedStepIndicator.seeDueDatesNextToYour")};
         String[] icons = {"star-icon", "person-icon", "calendar-icon"};
 
         RXSegmentedStepIndicator steps = new RXSegmentedStepIndicator(titles.length);
@@ -156,8 +157,8 @@ public final class RXSegmentedStepIndicatorSamples {
         symbol.getStyleClass().addAll("hero", "teal");
         Label title = text(titles[0], "headline");
         Label body = text(texts[0], "muted");
-        RXButton skip = plain("Skip");
-        RXButton next = solid("Next", "teal");
+        RXButton skip = plain(ui("RXSegmentedStepIndicator.skip"));
+        RXButton next = solid(ui("RXSegmentedStepIndicator.next"), "teal");
         Runnable update = () -> {
             int index = steps.getSelectedIndex();
             symbol.getStyleClass().removeAll(List.of(icons));
@@ -165,7 +166,7 @@ public final class RXSegmentedStepIndicatorSamples {
             title.setText(titles[index]);
             body.setText(texts[index]);
             boolean last = index == titles.length - 1;
-            next.setText(last ? "Start over" : "Next");
+            next.setText(last ? ui("common.startOver") : ui("RXSegmentedStepIndicator.next"));
             skip.setDisable(last);
         };
         next.setOnAction(event -> {
@@ -193,18 +194,19 @@ public final class RXSegmentedStepIndicatorSamples {
     // ==================== Step in progress ====================
 
     private static Node profileStep() {
-        RXSegmentedStepIndicator steps = new RXSegmentedStepIndicator(PROFILE_STEPS.size());
+        List<String> profileSteps = List.of(ui("common.account"), ui("common.profile"), ui("RXSegmentedStepIndicator.review"));
+        RXSegmentedStepIndicator steps = new RXSegmentedStepIndicator(profileSteps.size());
         steps.getStyleClass().add("violet");
-        steps.setTitleFactory(i -> new Label(PROFILE_STEPS.get(i), stepMark()));
+        steps.setTitleFactory(i -> new Label(profileSteps.get(i), stepMark()));
         steps.setMaxWidth(Double.MAX_VALUE);
 
-        TextField email = field(SampleAuthor.EMAIL, "Email");
+        TextField email = field(SampleAuthor.EMAIL, ui("common.email"));
         PasswordField password = new PasswordField();
         password.setText("lighthouse42");
-        password.setPromptText("Password");
-        TextField name = field(SampleAuthor.NAME, "Full name");
-        TextField handle = field(SampleAuthor.X_HANDLE, "Handle");
-        TextField city = field("", "City");
+        password.setPromptText(ui("common.password"));
+        TextField name = field(SampleAuthor.NAME, ui("common.fullName"));
+        TextField handle = field(SampleAuthor.X_HANDLE, ui("common.handle"));
+        TextField city = field("", ui("common.city"));
         Label summary = text("", "copy");
         summary.setWrapText(true);
         // The fields that fill each step's segment; Review has none.
@@ -220,8 +222,8 @@ public final class RXSegmentedStepIndicatorSamples {
         }
 
         Label filled = text("", "muted");
-        RXButton back = plain("Back");
-        RXButton next = solid("Next", "violet");
+        RXButton back = plain(ui("RXSegmentedStepIndicator.back"));
+        RXButton next = solid(ui("RXSegmentedStepIndicator.next"), "violet");
         boolean[] saved = {false};
 
         Runnable update = () -> {
@@ -234,17 +236,17 @@ public final class RXSegmentedStepIndicatorSamples {
             for (int i = 0; i < pages.size(); i++) {
                 pages.get(i).setVisible(i == index);
             }
-            summary.setText(saved[0] ? "Profile saved for " + name.getText() + "."
+            summary.setText(saved[0] ? ui("RXSegmentedStepIndicator.profileSavedFor").formatted(name.getText())
                     : email.getText() + "\n" + name.getText() + "  ·  " + handle.getText() + "  ·  " + city.getText());
-            filled.setText(review ? "" : count + " of " + fields.size() + " fields");
+            filled.setText(review ? "" : count + ui("common.of") + fields.size() + ui("RXSegmentedStepIndicator.fields"));
             back.setVisible(index > 0);
             back.setDisable(saved[0]);
-            next.setText(review ? "Save" : "Next");
+            next.setText(review ? ui("common.save") : ui("RXSegmentedStepIndicator.next"));
             next.setDisable(review ? saved[0] : count < fields.size());
         };
         stepFields.forEach(fields -> fields.forEach(f -> f.textProperty().addListener((obs, o, n) -> update.run())));
 
-        HBox header = new HBox(text("New account", "copy"), spacer(), filled);
+        HBox header = new HBox(text(ui("RXSegmentedStepIndicator.newAccount"), "copy"), spacer(), filled);
         HBox actions = new HBox(10.0, back, spacer(), next);
         VBox box = new VBox(10.0, header, steps, content, actions);
         // A button that is disabled or hidden while it holds focus hands the focus on by
@@ -263,7 +265,7 @@ public final class RXSegmentedStepIndicatorSamples {
         };
         back.setOnAction(event -> goTo.accept(steps.getSelectedIndex() - 1));
         next.setOnAction(event -> {
-            if (steps.getSelectedIndex() == PROFILE_STEPS.size() - 1) {
+            if (steps.getSelectedIndex() == profileSteps.size() - 1) {
                 box.requestFocus();
                 saved[0] = true;
                 update.run();
@@ -280,8 +282,6 @@ public final class RXSegmentedStepIndicatorSamples {
         VBox.setMargin(actions, new Insets(6.0, 0, 0, 0));
         return box;
     }
-
-
 
     // Focuses the first empty field, or the first field, or the fallback when there is none.
     private static void focusFirstEmpty(List<TextField> fields, Node fallback) {
@@ -309,7 +309,10 @@ public final class RXSegmentedStepIndicatorSamples {
     // ==================== Video chapters ====================
 
     private static Node chapters() {
-        RXSegmentedStepIndicator steps = new RXSegmentedStepIndicator(CHAPTERS.size());
+        List<String> chaptersData = List.of(ui("common.intro"), ui("RXSegmentedStepIndicator.sceneGraph"),
+                ui("RXSegmentedStepIndicator.layoutPanes"),
+                ui("RXSegmentedStepIndicator.cssStyling"), ui("RXSegmentedStepIndicator.animations"), ui("common.wrapUp"));
+        RXSegmentedStepIndicator steps = new RXSegmentedStepIndicator(chaptersData.size());
         steps.getStyleClass().add("rose");
         steps.setSelectedIndex(2);
         steps.setSegmentProgress(0.4);
@@ -320,16 +323,18 @@ public final class RXSegmentedStepIndicatorSamples {
         Label playing = text("", "headline");
         Label hover = text("", "muted");
         Runnable showPlaying = () -> playing.setText(
-                "Chapter " + (steps.getSelectedIndex() + 1) + ": " + CHAPTERS.get(steps.getSelectedIndex()));
-        steps.setOnSegmentEntered(event -> hover.setText("Jump to " + CHAPTERS.get(event.getSegmentIndex())));
-        steps.setOnMouseExited(event -> hover.setText("Point at a segment"));
+                ui("RXSegmentedStepIndicator.chapter") + (steps.getSelectedIndex() + 1) + ": "
+                        + chaptersData.get(steps.getSelectedIndex()));
+        steps.setOnSegmentEntered(event -> hover.setText(ui("RXSegmentedStepIndicator.jumpTo")
+                + chaptersData.get(event.getSegmentIndex())));
+        steps.setOnMouseExited(event -> hover.setText(ui("RXSegmentedStepIndicator.pointAtASegment")));
         steps.setOnSegmentClicked(event -> {
             steps.setSelectedIndex(event.getSegmentIndex());
             steps.setSegmentProgress(0.0);
             showPlaying.run();
         });
         showPlaying.run();
-        hover.setText("Point at a segment");
+        hover.setText(ui("RXSegmentedStepIndicator.pointAtASegment"));
 
         HBox header = new HBox(10.0, icon("play-icon"), playing);
         header.setAlignment(Pos.CENTER_LEFT);
@@ -351,12 +356,13 @@ public final class RXSegmentedStepIndicatorSamples {
         steps.setMaxWidth(Double.MAX_VALUE);
 
         Label state = text("", "copy");
-        RXButton finish = solid("Finish set", "lime");
+        RXButton finish = solid(ui("RXSegmentedStepIndicator.finishSet"), "lime");
         Runnable update = () -> {
             boolean done = steps.isCompleted();
-            state.setText(done ? "Workout done, well played" : "Set " + (steps.getSelectedIndex() + 1)
-                    + " of " + SET_COUNT + ": 12 push-ups");
-            finish.setText(done ? "Again" : "Finish set");
+            state.setText(done ? ui("RXSegmentedStepIndicator.workoutDoneWellPlayed") : ui("RXSegmentedStepIndicator.set")
+                    + (steps.getSelectedIndex() + 1)
+                    + ui("common.of") + SET_COUNT + ui("RXSegmentedStepIndicator.12PushUps"));
+            finish.setText(done ? ui("RXSegmentedStepIndicator.again") : ui("RXSegmentedStepIndicator.finishSet"));
         };
         // Finishing the last set fills it, which completes the indicator.
         finish.setOnAction(event -> {

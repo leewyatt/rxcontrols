@@ -13,6 +13,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.fixedWidth;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.iconBadge;
@@ -62,11 +63,11 @@ public final class RXRipplePaneSamples {
     // ==================== Project cards ====================
 
     private static Node projects() {
-        Label status = text("Pick a project to open it", "muted");
+        Label status = text(ui("RXRipplePane.pickAProjectToOpenIt"), "muted");
         HBox row = new HBox(14.0,
-                project("Website redesign", "12 tasks  ·  due Friday", "palette-icon", "rose", status),
-                project("Mobile app", "28 tasks  ·  in review", "phone-icon", "teal", status),
-                project("Payments API", "7 tasks  ·  on track", "code-icon", "indigo", status));
+                project(ui("common.websiteRedesign"), ui("RXRipplePane.12TasksDueFriday"), "palette-icon", "rose", status),
+                project(ui("common.mobileApp"), ui("RXRipplePane.28TasksInReview"), "phone-icon", "teal", status),
+                project(ui("common.paymentsApi"), ui("RXRipplePane.7TasksOnTrack"), "code-icon", "indigo", status));
         row.setAlignment(Pos.CENTER);
         VBox box = new VBox(12.0, row, status);
         box.setAlignment(Pos.CENTER);
@@ -78,19 +79,19 @@ public final class RXRipplePaneSamples {
         RXRipplePane card = new RXRipplePane(content);
         card.getStyleClass().addAll("project-card", color);
         card.setPrefWidth(170.0);
-        card.setOnMouseClicked(event -> status.setText("Opened " + name));
+        card.setOnMouseClicked(event -> status.setText(ui("RXRipplePane.opened") + name));
         return card;
     }
 
     // ==================== Settings rows ====================
 
     private static Node settings() {
-        Label status = text("Pick a setting to open it", "muted");
+        Label status = text(ui("RXRipplePane.pickASettingToOpenIt"), "muted");
         VBox list = new VBox(
-                row("Notifications", "Sounds and badges", "bell-icon", "rose", status),
-                row("Privacy", "Who can see your profile", "lock-icon", "teal", status),
-                row("Storage", "18.4 GB of 50 GB used", "cloud-icon", "sky", status),
-                row("Appearance", "Light, dark or automatic", "palette-icon", "violet", status));
+                row(ui("common.notifications"), ui("RXRipplePane.soundsAndBadges"), "bell-icon", "rose", status),
+                row(ui("common.privacy"), ui("RXRipplePane.whoCanSeeYourProfile"), "lock-icon", "teal", status),
+                row(ui("common.storage"), ui("RXRipplePane.184GbOf50Gb"), "cloud-icon", "sky", status),
+                row(ui("common.appearance"), ui("RXRipplePane.lightDarkOrAutomatic"), "palette-icon", "violet", status));
         list.getStyleClass().add("settings-list");
         VBox box = new VBox(12.0, list, status);
         box.setAlignment(Pos.CENTER);
@@ -104,19 +105,19 @@ public final class RXRipplePaneSamples {
         content.setAlignment(Pos.CENTER_LEFT);
         RXRipplePane row = new RXRipplePane(content);
         row.getStyleClass().add("settings-row");
-        row.setOnMouseClicked(event -> status.setText("Opened " + title));
+        row.setOnMouseClicked(event -> status.setText(ui("RXRipplePane.opened") + title));
         return row;
     }
 
     // ==================== Quick actions ====================
 
     private static Node quickActions() {
-        Label status = text("Pick an action", "muted");
+        Label status = text(ui("common.pickAnAction"), "muted");
         TilePane tiles = new TilePane(10.0, 10.0,
-                tile("Scan", "scan-icon", "sky", status),
-                tile("Pay", "card-icon", "violet", status),
-                tile("Transfer", "swap-icon", "orange", status),
-                tile("Top up", "plus-icon", "lime", status));
+                tile(ui("RXRipplePane.scan"), "scan-icon", "sky", status),
+                tile(ui("RXRipplePane.pay"), "card-icon", "violet", status),
+                tile(ui("RXRipplePane.transfer"), "swap-icon", "orange", status),
+                tile(ui("RXRipplePane.topUp"), "plus-icon", "lime", status));
         tiles.setPrefColumns(2);
         tiles.setMaxWidth(Region.USE_PREF_SIZE);
         VBox box = new VBox(12.0, tiles, status);
@@ -130,14 +131,14 @@ public final class RXRipplePaneSamples {
         RXRipplePane tile = new RXRipplePane(content);
         tile.getStyleClass().addAll("action-tile", color);
         tile.setPrefSize(112.0, 76.0);
-        tile.setOnMouseClicked(event -> status.setText("Picked " + name));
+        tile.setOnMouseClicked(event -> status.setText(ui("common.picked") + name));
         return tile;
     }
 
     // ==================== Round buttons ====================
 
     private static Node player() {
-        Label status = text("Press play", "muted");
+        Label status = text(ui("RXRipplePane.pressPlay"), "muted");
         RXRipplePane play = roundButton("play-icon", "big");
         boolean[] playing = {false};
         play.setOnMouseClicked(event -> {
@@ -145,12 +146,12 @@ public final class RXRipplePaneSamples {
             Node glyph = play.getContent();
             glyph.getStyleClass().removeAll("play-icon", "pause-icon");
             glyph.getStyleClass().add(playing[0] ? "pause-icon" : "play-icon");
-            status.setText(playing[0] ? "Playing" : "Paused");
+            status.setText(playing[0] ? ui("RXRipplePane.playing") : ui("common.paused"));
         });
         RXRipplePane previous = roundButton("previous-icon", "small");
-        previous.setOnMouseClicked(event -> status.setText("Previous song"));
+        previous.setOnMouseClicked(event -> status.setText(ui("RXRipplePane.previousSong")));
         RXRipplePane next = roundButton("next-icon", "small");
-        next.setOnMouseClicked(event -> status.setText("Next song"));
+        next.setOnMouseClicked(event -> status.setText(ui("RXRipplePane.nextSong")));
         HBox controls = new HBox(16.0, previous, play, next);
         controls.setAlignment(Pos.CENTER);
         VBox box = new VBox(12.0, text("Paper Boats", "headline"), text("The Quiet Hours", "muted"), controls,
@@ -172,22 +173,22 @@ public final class RXRipplePaneSamples {
     // ==================== Ripple from code ====================
 
     private static Node inbox() {
-        Label count = text("2 unread", "muted");
-        Label preview = wrapped("Lee Wyatt: The cabin is booked for the weekend!", "copy");
-        HBox content = new HBox(10.0, iconBadge("mail-icon", "amber"), new VBox(2.0, text("Inbox", "copy-strong"),
+        Label count = text(ui("RXRipplePane.2Unread"), "muted");
+        Label preview = wrapped(ui("RXRipplePane.leeWyattTheCabinIsBooked"), "copy");
+        HBox content = new HBox(10.0, iconBadge("mail-icon", "amber"), new VBox(2.0, text(ui("common.inbox"), "copy-strong"),
                 count, preview));
         content.setAlignment(Pos.TOP_LEFT);
         RXRipplePane card = new RXRipplePane(content);
         card.getStyleClass().add("message-card");
 
-        String[] messages = {"Mia Chen: Can you send the photos?", "Sam Ortiz: Lunch at 1 at the usual place?",
-            "Lee Wyatt: Bring the blue tent, please."};
+        String[] messages = {ui("RXRipplePane.miaChenCanYouSendThe"), ui("RXRipplePane.samOrtizLunchAt1At"),
+            ui("RXRipplePane.leeWyattBringTheBlueTent")};
         int[] unread = {2};
-        RXButton simulate = plain("Simulate a new message");
+        RXButton simulate = plain(ui("RXRipplePane.simulateANewMessage"));
         simulate.setOnAction(event -> {
             preview.setText(messages[unread[0] % messages.length]);
             unread[0]++;
-            count.setText(unread[0] + " unread");
+            count.setText(unread[0] + ui("RXRipplePane.unread"));
             card.playRipple();
         });
         VBox box = new VBox(14.0, card, simulate);

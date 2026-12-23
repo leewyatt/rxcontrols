@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.text;
@@ -53,29 +54,35 @@ public final class RXCommandPaletteSamples {
     // ==================== Mail client ====================
 
     private static Node mailClient() {
-        Label folder = text("Inbox", "copy-strong");
-        RXButton open = solid("Find a command");
-        StackPane screen = screen(new VBox(6.0, text("Quarterly report", "headline"), folder), open);
+        Label folder = text(ui("common.inbox"), "copy-strong");
+        RXButton open = solid(ui("RXCommandPalette.findACommand"));
+        StackPane screen = screen(new VBox(6.0, text(ui("RXCommandPalette.quarterlyReport"), "headline"), folder), open);
 
-        RXCommand reply = command("Reply", "Message", "send-icon", "Shortcut+R", open, "Replying to the message");
+        RXCommand reply = command(ui("RXCommandPalette.reply"), ui("common.message"), "send-icon", "Shortcut+R", open,
+                ui("RXCommandPalette.replyingToTheMessage"));
         reply.getKeywords().add("answer");
-        RXCommand flag = command("Flag message", "Message", "star-icon", "Shortcut+L", open, "Message flagged");
+        RXCommand flag = command(ui("RXCommandPalette.flagMessage"), ui("common.message"), "star-icon", "Shortcut+L", open,
+                ui("RXCommandPalette.messageFlagged"));
         flag.getKeywords().addAll("urgent", "important", "star");
-        RXCommand delete = command("Delete message", "Message", "delete-icon", null, open, "Message deleted");
+        RXCommand delete = command(ui("RXCommandPalette.deleteMessage"), ui("common.message"), "delete-icon", null, open,
+                ui("RXCommandPalette.messageDeleted"));
         delete.getKeywords().addAll("remove", "trash");
 
-        RXCommand move = new RXCommand("Move to folder");
-        move.setSection("Message");
+        RXCommand move = new RXCommand(ui("common.moveToFolder"));
+        move.setSection(ui("common.message"));
         move.setGraphic(icon("folder-icon"));
-        for (String name : List.of("Inbox", "Invoices", "Travel", "Archive")) {
+        for (String name : List.of(ui("common.inbox"), ui("RXCommandPalette.invoices"), ui("common.travel"), ui("common.archive"))) {
             move.getChildren().add(new RXCommand(name, event -> folder.setText(name)));
         }
 
-        RXCommand compose = command("New message", "Mailbox", "mail-icon", "Shortcut+N", open, "New message started");
+        RXCommand compose = command(ui("RXCommandPalette.newMessage"), ui("RXCommandPalette.mailbox"), "mail-icon",
+                "Shortcut+N", open, ui("RXCommandPalette.newMessageStarted"));
         compose.getKeywords().addAll("compose", "write");
-        RXCommand snooze = command("Mute notifications", "Mailbox", "bell-icon", null, open, "Notifications muted");
+        RXCommand snooze = command(ui("RXCommandPalette.muteNotifications"), ui("RXCommandPalette.mailbox"), "bell-icon",
+                null, open, ui("RXCommandPalette.notificationsMuted"));
         snooze.getKeywords().addAll("silent", "do not disturb");
-        RXCommand offline = command("Work offline", "Mailbox", "cloud-off-icon", null, open, "Working offline");
+        RXCommand offline = command(ui("RXCommandPalette.workOffline"), ui("RXCommandPalette.mailbox"), "cloud-off-icon",
+                null, open, ui("RXCommandPalette.workingOffline"));
 
         RXCommandPalette palette = new RXCommandPalette();
         palette.getCommands().addAll(reply, flag, move, delete, compose, snooze, offline);
@@ -97,21 +104,21 @@ public final class RXCommandPaletteSamples {
     // ==================== Projects ====================
 
     private static Node projects() {
-        Label current = text("Website relaunch", "headline");
-        Label team = text("Marketing", "muted");
-        RXButton open = solid("Switch project");
+        Label current = text(ui("RXCommandPalette.websiteRelaunch"), "headline");
+        Label team = text(ui("common.marketing"), "muted");
+        RXButton open = solid(ui("RXCommandPalette.switchProject"));
         StackPane screen = screen(new VBox(6.0, current, team), open);
 
         RXCommandPalette palette = new RXCommandPalette();
-        palette.setPromptText("Project, team or short code");
+        palette.setPromptText(ui("RXCommandPalette.projectTeamOrShortCode"));
         palette.setRecentCapacity(2);
         String[][] projects = {
-                {"Website relaunch", "Marketing", "wr"},
-                {"Mobile banking app", "Finance", "mba"},
-                {"Customer survey", "Marketing", "cs"},
-                {"Warehouse robots", "Logistics", "whr"},
-                {"Annual report", "Finance", "ar"},
-                {"Delivery tracking", "Logistics", "dt"}};
+                {ui("RXCommandPalette.websiteRelaunch"), ui("common.marketing"), "wr"},
+                {ui("RXCommandPalette.mobileBankingApp"), ui("RXCommandPalette.finance"), "mba"},
+                {ui("RXCommandPalette.customerSurvey"), ui("common.marketing"), "cs"},
+                {ui("RXCommandPalette.warehouseRobots"), ui("common.logistics"), "whr"},
+                {ui("RXCommandPalette.annualReport"), ui("RXCommandPalette.finance"), "ar"},
+                {ui("RXCommandPalette.deliveryTracking"), ui("common.logistics"), "dt"}};
         for (String[] project : projects) {
             RXCommand command = new RXCommand(project[0], event -> {
                 current.setText(project[0]);

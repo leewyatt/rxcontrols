@@ -12,6 +12,7 @@ import javafx.util.Duration;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXHoldButton page: a destructive action behind a hold, custom faces, short and long
@@ -41,12 +42,12 @@ public final class RXHoldButtonSamples {
                                 publish()),
                         SampleCard.medium(example("RXHoldButton.holdDuration.title"),
                                 example("RXHoldButton.holdDuration.hint"),
-                                row(hold("Quick 0.6 s", "bolt-icon", "orange", 600.0),
-                                        hold("Slow 3 s", "timer-icon", "indigo", 3000.0))),
+                                row(hold(ui("RXHoldButton.quick06S"), "bolt-icon", "orange", 600.0),
+                                        hold(ui("RXHoldButton.slow3S"), "timer-icon", "indigo", 3000.0))),
                         SampleCard.medium(example("RXHoldButton.fillDirection.title"),
                                 example("RXHoldButton.fillDirection.hint"),
-                                row(directed("Unlock", "lock-icon", "teal", FillAnimation.BOTTOM_TO_TOP),
-                                        directed("Launch", "send-icon", "violet", FillAnimation.CENTER_OUT)))),
+                                row(directed(ui("RXHoldButton.unlock"), "lock-icon", "teal", FillAnimation.BOTTOM_TO_TOP),
+                                        directed(ui("common.launch"), "send-icon", "violet", FillAnimation.CENTER_OUT)))),
                 ButtonIcons.STYLESHEET);
     }
 
@@ -55,21 +56,21 @@ public final class RXHoldButtonSamples {
     }
 
     private static Node confirm() {
-        RXHoldButton button = faces(new RXHoldButton("Delete project"), "delete-icon", "danger");
-        button.setHoldingText("Keep holding to delete…");
-        button.setCompletedText("Deleted");
-        Label result = new Label("The project is still here");
+        RXHoldButton button = faces(new RXHoldButton(ui("RXHoldButton.deleteProject")), "delete-icon", "danger");
+        button.setHoldingText(ui("RXHoldButton.keepHoldingToDelete"));
+        button.setCompletedText(ui("common.deleted"));
+        Label result = new Label(ui("RXHoldButton.theProjectIsStillHere"));
         result.getStyleClass().add("result");
-        button.setOnAction(event -> result.setText("Deleted (not really)"));
+        button.setOnAction(event -> result.setText(ui("RXHoldButton.deletedNotReally")));
         VBox box = new VBox(10.0, button, result);
         box.setAlignment(Pos.CENTER);
         return box;
     }
 
     private static Node publish() {
-        RXHoldButton button = faces(new RXHoldButton("Publish now"), "send-icon", "sky");
-        button.setHoldingText("Publishing in a moment…");
-        button.setCompletedText("Published");
+        RXHoldButton button = faces(new RXHoldButton(ui("RXHoldButton.publishNow")), "send-icon", "sky");
+        button.setHoldingText(ui("RXHoldButton.publishingInAMoment"));
+        button.setCompletedText(ui("common.published"));
         return button;
     }
 

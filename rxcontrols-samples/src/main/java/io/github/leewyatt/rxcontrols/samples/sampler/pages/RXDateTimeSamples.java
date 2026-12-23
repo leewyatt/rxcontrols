@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXDateTime page: date-time pickers for a meeting on quarter hours and a departure
@@ -57,7 +58,7 @@ public final class RXDateTimeSamples {
         RXDateTimePicker picker = new RXDateTimePicker(LocalDate.now().plusDays(1).atTime(10, 0));
         picker.setMinuteStep(15);
         picker.setMinDateTime(LocalDateTime.now());
-        return DateTimeKit.field("Starts at", DateTimeKit.icon("calendar-shape", "sky"), picker, FIELD_WIDTH);
+        return DateTimeKit.field(ui("RXDateTime.startsAt"), DateTimeKit.icon("calendar-shape", "sky"), picker, FIELD_WIDTH);
     }
 
     private static Node departure() {
@@ -65,7 +66,7 @@ public final class RXDateTimeSamples {
         picker.setLocale(Locale.US);
         picker.setTwelveHourClock(true);
         picker.setShowSeconds(true);
-        return DateTimeKit.field("Departure", DateTimeKit.icon("clock-shape", "amber"), picker, FIELD_WIDTH);
+        return DateTimeKit.field(ui("RXDateTime.departure"), DateTimeKit.icon("clock-shape", "amber"), picker, FIELD_WIDTH);
     }
 
     private static Node[] schedulePost() {
@@ -73,10 +74,10 @@ public final class RXDateTimeSamples {
         view.getStyleClass().add("accent-pink");
         view.setMinuteStep(5);
         view.setMinDateTime(LocalDateTime.now());
-        Label when = DateTimeKit.bound("result", () -> view.getValue() == null ? "Pick a time"
-                : "Goes live " + DateTimeKit.DAY_TIME.format(view.getValue()), view.valueProperty());
+        Label when = DateTimeKit.bound("result", () -> view.getValue() == null ? ui("RXDateTime.pickATime")
+                : ui("RXDateTime.goesLive") + DateTimeKit.dayTime(view.getValue()), view.valueProperty());
         when.setWrapText(true);
-        Label post = DateTimeKit.text("Our new date pickers are out: ranges, weeks, quarters and more.",
+        Label post = DateTimeKit.text(ui("RXDateTime.ourNewDatePickersAreOut"),
                 "agenda-item");
         post.setWrapText(true);
         VBox panel = DateTimeKit.panel(SampleAuthor.NAME + "  " + SampleAuthor.X_HANDLE, 220.0, post, when);
@@ -90,11 +91,11 @@ public final class RXDateTimeSamples {
         view.setDateFilter(DateTimeKit::isWeekday);
         view.setTimeFilter(time -> !time.isBefore(LocalTime.of(9, 0)) && time.isBefore(LocalTime.of(17, 0)));
         Label slot = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : DateTimeKit.DAY_TIME.format(view.getValue()), view.valueProperty());
+                : DateTimeKit.dayTime(view.getValue()), view.valueProperty());
         slot.setWrapText(true);
-        VBox panel = DateTimeKit.panel("Support call", 200.0, slot,
-                DateTimeKit.text("Weekdays, 9:00 to 17:00", "hint"),
-                DateTimeKit.text("30-minute slots", "hint"));
+        VBox panel = DateTimeKit.panel(ui("RXDateTime.supportCall"), 200.0, slot,
+                DateTimeKit.text(ui("RXDateTime.weekdays900To1700"), "hint"),
+                DateTimeKit.text(ui("RXDateTime.30MinuteSlots"), "hint"));
         return new Node[] {view, panel};
     }
 

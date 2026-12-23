@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.area;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.pill;
@@ -71,17 +72,17 @@ public final class RXTitledPaneSamples {
     private static Node appearance() {
         ToggleGroup theme = new ToggleGroup();
         HBox themes = new HBox(14.0);
-        for (String name : List.of("Light", "Dark", "System")) {
+        for (String name : List.of(ui("common.light"), ui("common.dark"), ui("RXTitledPane.system"))) {
             RXRadioButton radio = new RXRadioButton(name);
             radio.setToggleGroup(theme);
             themes.getChildren().add(radio);
         }
         theme.selectToggle(theme.getToggles().get(2));
         VBox content = new VBox(12.0,
-                text("Theme", "muted"), themes,
-                row("Compact lists", false),
-                row("Show file extensions", true));
-        RXTitledPane pane = new RXTitledPane("Appearance", content);
+                text(ui("RXTitledPane.theme"), "muted"), themes,
+                row(ui("RXTitledPane.compactLists"), false),
+                row(ui("RXTitledPane.showFileExtensions"), true));
+        RXTitledPane pane = new RXTitledPane(ui("common.appearance"), content);
         pane.setGraphic(icon("palette-icon", "violet"));
         pane.setExpanded(true);
         pane.setPrefWidth(AREA_WIDTH);
@@ -95,14 +96,14 @@ public final class RXTitledPaneSamples {
         enabled.setSelected(true);
         Label state = text("", "muted");
         state.textProperty().bind(Bindings.when(enabled.selectedProperty())
-                .then("Next backup tonight at 02:00").otherwise("Backups are off"));
+                .then(ui("RXTitledPane.nextBackupTonightAt0200")).otherwise(ui("RXTitledPane.backupsAreOff")));
         VBox content = new VBox(12.0,
                 state,
-                row("Include photos", true),
-                row("Only on Wi-Fi", true),
-                row("Keep 30 days of versions", false));
+                row(ui("RXTitledPane.includePhotos"), true),
+                row(ui("RXTitledPane.onlyOnWiFi"), true),
+                row(ui("RXTitledPane.keep30DaysOfVersions"), false));
         content.disableProperty().bind(enabled.selectedProperty().not());
-        RXTitledPane pane = new RXTitledPane("Automatic backup", content);
+        RXTitledPane pane = new RXTitledPane(ui("RXTitledPane.automaticBackup"), content);
         pane.setGraphic(icon("cloud-icon", "sky"));
         pane.setHeaderTrailing(enabled);
         pane.setExpanded(true);
@@ -119,18 +120,18 @@ public final class RXTitledPaneSamples {
                 text("> Task :test  412 tests passed", "code"),
                 text("> Task :jar", "code"),
                 text("BUILD SUCCESSFUL in 38s", "code", "success"));
-        RXTitledPane pane = new RXTitledPane("Build #1842 on main", log);
+        RXTitledPane pane = new RXTitledPane(ui("RXTitledPane.build1842OnMain"), log);
         pane.setGraphic(icon("check-icon", "lime"));
-        pane.setHeaderTrailing(pill("Passed", "lime"));
+        pane.setHeaderTrailing(pill(ui("RXTitledPane.passed"), "lime"));
         pane.setToggleTrigger(ToggleTrigger.INDICATOR);
         pane.setIndicatorPosition(IndicatorPosition.END);
         pane.setExpanded(true);
 
-        RXTitledPane failed = new RXTitledPane("Build #1841 on feature/login", new VBox(3.0,
+        RXTitledPane failed = new RXTitledPane(ui("RXTitledPane.build1841OnFeatureLogin"), new VBox(3.0,
                 text("> Task :test", "code"),
                 text("LoginTest > rejectsEmptyPassword FAILED", "code", "failure")));
         failed.setGraphic(icon("close-icon", "rose"));
-        failed.setHeaderTrailing(pill("Failed", "rose"));
+        failed.setHeaderTrailing(pill(ui("RXTitledPane.failed"), "rose"));
         failed.setToggleTrigger(ToggleTrigger.INDICATOR);
         failed.setIndicatorPosition(IndicatorPosition.END);
 
@@ -142,20 +143,20 @@ public final class RXTitledPaneSamples {
     // ==================== Built on first open ====================
 
     private static Node activity() {
-        RXTitledPane week = lazy("Activity this week", "chart-icon", "orange", RXTitledPaneSamples::chart);
-        RXTitledPane pages = lazy("Top pages", "file-icon", "sky", RXTitledPaneSamples::topPages);
+        RXTitledPane week = lazy(ui("RXTitledPane.activityThisWeek"), "chart-icon", "orange", RXTitledPaneSamples::chart);
+        RXTitledPane pages = lazy(ui("RXTitledPane.topPages"), "file-icon", "sky", RXTitledPaneSamples::topPages);
         VBox box = new VBox(12.0, week, pages);
         box.setPrefWidth(AREA_WIDTH);
         return area(AREA_WIDTH, AREA_HEIGHT, box);
     }
 
     private static RXTitledPane lazy(String title, String iconClass, String color, Supplier<Node> content) {
-        Label built = text("not built yet", "muted");
+        Label built = text(ui("RXTitledPane.notBuiltYet"), "muted");
         RXTitledPane pane = new RXTitledPane(title);
         pane.setGraphic(icon(iconClass, color));
         pane.setHeaderTrailing(built);
         pane.setContentFactory(() -> {
-            built.setText("built at " + LocalTime.now().format(CLOCK));
+            built.setText(ui("RXTitledPane.builtAt") + LocalTime.now().format(CLOCK));
             return content.get();
         });
         return pane;
@@ -172,7 +173,8 @@ public final class RXTitledPaneSamples {
     }
 
     private static Node chart() {
-        String[] days = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+        String[] days = {ui("common.mon"), ui("common.tue"), ui("common.wed"), ui("common.thu"), ui("common.fri"),
+                ui("common.sat"), ui("common.sun")};
         int[] values = {42, 66, 54, 80, 71, 30, 22};
         HBox bars = new HBox(14.0);
         bars.setAlignment(Pos.BOTTOM_CENTER);

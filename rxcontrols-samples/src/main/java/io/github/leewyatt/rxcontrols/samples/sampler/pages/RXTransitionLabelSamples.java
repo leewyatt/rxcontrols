@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Random;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.text;
@@ -35,12 +36,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.text;
  */
 public final class RXTransitionLabelSamples {
 
-    private static final List<String> ANNOUNCEMENTS = List.of(
-            "Free shipping on every order over $50 this week",
-            "New: dark mode is now on for every theme",
-            "Live workshop on Thursday, 18:00, sign up below",
-            "Version 3.2 is out, see what changed");
-    private static final List<String> WORDS = List.of("faster", "lighter", "friendlier", "calmer");
+    private static final List<String> WORD_KEYS = List.of("RXTransitionLabel.faster", "RXTransitionLabel.lighter", "RXTransitionLabel.friendlier", "RXTransitionLabel.calmer");
     private static final double START_PRICE = 182.40;
 
     private RXTransitionLabelSamples() {
@@ -79,15 +75,20 @@ public final class RXTransitionLabelSamples {
     // ==================== Announcement bar ====================
 
     private static Node announcements(SampleLifecycle life) {
-        RXTransitionLabel message = new RXTransitionLabel(ANNOUNCEMENTS.get(0));
+        List<String> announcementsData = List.of(
+                ui("RXTransitionLabel.freeShippingOnEveryOrderOver"),
+                ui("RXTransitionLabel.newDarkModeIsNowOn"),
+                ui("RXTransitionLabel.liveWorkshopOnThursday1800"),
+                ui("RXTransitionLabel.version32IsOutSee"));
+        RXTransitionLabel message = new RXTransitionLabel(announcementsData.get(0));
         message.setAnimation(new AnimSlide(Orientation.VERTICAL));
         message.setAlignment(Pos.CENTER_LEFT);
         message.setPrefSize(420.0, 24.0);
         message.getStyleClass().add("announcement");
         int[] index = {0};
         Timeline timeline = new Timeline(new KeyFrame(Duration.seconds(3.0), event -> {
-            index[0] = (index[0] + 1) % ANNOUNCEMENTS.size();
-            message.setText(ANNOUNCEMENTS.get(index[0]));
+            index[0] = (index[0] + 1) % announcementsData.size();
+            message.setText(announcementsData.get(index[0]));
         }));
         timeline.setCycleCount(Animation.INDEFINITE);
         life.playWhileShown(timeline);
@@ -163,7 +164,7 @@ public final class RXTransitionLabelSamples {
         plus.getStyleClass().add("step-button");
         HBox row = new HBox(12.0, minus, value, plus);
         row.setAlignment(Pos.CENTER);
-        VBox box = new VBox(6.0, row, text("Guests", "muted"));
+        VBox box = new VBox(6.0, row, text(ui("common.guests"), "muted"));
         box.setAlignment(Pos.CENTER);
         return box;
     }
@@ -171,19 +172,19 @@ public final class RXTransitionLabelSamples {
     // ==================== Save status ====================
 
     private static Node saveStatus() {
-        RXTransitionLabel status = new RXTransitionLabel("All changes saved");
+        RXTransitionLabel status = new RXTransitionLabel(ui("common.allChangesSaved"));
         status.setPrefSize(170.0, 24.0);
         status.setAlignment(Pos.CENTER_LEFT);
         status.getStyleClass().add("status");
-        RXButton save = solid("Save", "violet");
+        RXButton save = solid(ui("common.save"), "violet");
         PauseTransition saving = new PauseTransition(Duration.seconds(1.2));
         saving.setOnFinished(event -> {
-            status.setText("Saved just now");
+            status.setText(ui("RXTransitionLabel.savedJustNow"));
             save.setDisable(false);
         });
         save.setOnAction(event -> {
             save.setDisable(true);
-            status.setText("Saving…");
+            status.setText(ui("common.savingProgress"));
             saving.playFromStart();
         });
         HBox row = new HBox(14.0, save, status);
@@ -200,8 +201,8 @@ public final class RXTransitionLabelSamples {
         RXTransitionLabel flip = word(new AnimFlip(Orientation.VERTICAL));
         int[] index = {0};
         Timeline timeline = new Timeline(new KeyFrame(Duration.seconds(2.0), event -> {
-            index[0] = (index[0] + 1) % WORDS.size();
-            String next = WORDS.get(index[0]);
+            index[0] = (index[0] + 1) % WORD_KEYS.size();
+            String next = ui(WORD_KEYS.get(index[0]));
             slide.setText(next);
             box3d.setText(next);
             flip.setText(next);
@@ -214,7 +215,7 @@ public final class RXTransitionLabelSamples {
     }
 
     private static RXTransitionLabel word(PageAnimation animation) {
-        RXTransitionLabel word = new RXTransitionLabel(WORDS.get(0));
+        RXTransitionLabel word = new RXTransitionLabel(ui(WORD_KEYS.get(0)));
         word.setAnimation(animation);
         word.setPrefSize(96.0, 26.0);
         word.setAlignment(Pos.CENTER_LEFT);
@@ -225,7 +226,7 @@ public final class RXTransitionLabelSamples {
     private static Node sentence(String animation, RXTransitionLabel word) {
         Label name = text(animation, "code");
         name.setPrefWidth(80.0);
-        HBox row = new HBox(6.0, name, text("Make it", "copy-large"), word);
+        HBox row = new HBox(6.0, name, text(ui("RXTransitionLabel.makeIt"), "copy-large"), word);
         row.setAlignment(Pos.CENTER_LEFT);
         return row;
     }

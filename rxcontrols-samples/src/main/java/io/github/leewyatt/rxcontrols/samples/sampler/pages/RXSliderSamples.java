@@ -22,6 +22,7 @@ import javafx.util.StringConverter;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -156,7 +157,7 @@ public final class RXSliderSamples {
             }
         });
         size.setPrefWidth(260.0);
-        Label caption = text("Text size in the reader", "hint");
+        Label caption = text(ui("RXSlider.textSizeInTheReader"), "hint");
         VBox box = new VBox(8.0, caption, size);
         box.setMaxWidth(Region.USE_PREF_SIZE);
         return box;
@@ -167,8 +168,8 @@ public final class RXSliderSamples {
         RXSlider always = percent(70.0, RXSliderIndicatorDisplay.ALWAYS);
         always.setIndicatorPosition(RXSliderIndicatorPosition.END);
         always.getStyleClass().add("violet");
-        VBox box = new VBox(8.0, text("Brightness, bubble on hover", "hint"), hover,
-                text("Opacity, bubble always shown below", "hint"), always);
+        VBox box = new VBox(8.0, text(ui("RXSlider.brightnessBubbleOnHover"), "hint"), hover,
+                text(ui("RXSlider.opacityBubbleAlwaysShownBelow"), "hint"), always);
         VBox.setMargin(always, new Insets(0.0, 0.0, 30.0, 0.0));
         box.setMaxWidth(Region.USE_PREF_SIZE);
         return box;

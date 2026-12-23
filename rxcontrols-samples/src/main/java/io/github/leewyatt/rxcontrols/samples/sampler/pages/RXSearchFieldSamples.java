@@ -15,6 +15,7 @@ import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXSearchField page: a word search that records each search, a file catalog that returns the selected file
@@ -57,31 +58,31 @@ public final class RXSearchFieldSamples {
 
     private static Node wordSearch() {
         RXSearchField<String> search = sized(new RXSearchField<>());
-        search.setPromptText("Search, e.g. \"java\"");
+        search.setPromptText(ui("RXSearchField.searchEGJava"));
         search.getHistory().setAll("javafx css", "virtual threads");
         search.setSuggestionFactory(query -> {
             String needle = query.toLowerCase(Locale.ROOT);
             return CompletableFuture.completedFuture(WORDS.stream().filter(word -> word.contains(needle)).toList());
         });
-        Label searched = picked("Press Enter or pick a row to search");
-        search.setOnSubmitted(event -> searched.setText("Searched for \"" + event.getQuery() + "\""));
+        Label searched = picked(ui("RXSearchField.pressEnterOrPickARow"));
+        search.setOnSubmitted(event -> searched.setText(ui("RXSearchField.searchedFor").formatted(event.getQuery())));
         return new VBox(10.0, search, searched);
     }
 
     private static Node fileSearch() {
         RXSearchField<SampleFile> search = sized(new RXSearchField<>());
-        search.setPromptText("Search sample files, e.g. \"check\"");
+        search.setPromptText(ui("RXSearchField.searchSampleFilesEGCheck"));
         search.getHistory().setAll("packing", "meeting notes");
         search.setConverter(FileCatalog.FILE_NAME);
         search.setCellFactory(view -> new FileCell());
         search.setSuggestionFactory(FileCatalog::search);
-        Label result = picked("Choose a file to see its full path");
+        Label result = picked(ui("RXSearchField.chooseAFileToSeeIts"));
         search.setOnSubmitted(event -> {
             SampleFile file = event.getItem();
             if (file != null) {
                 result.setText(file.path());
             } else {
-                result.setText("Searched for \"" + event.getQuery() + "\"");
+                result.setText(ui("RXSearchField.searchedFor").formatted(event.getQuery()));
             }
         });
         return new VBox(10.0, search, result);
@@ -89,11 +90,11 @@ public final class RXSearchFieldSamples {
 
     private static Node historyOnly() {
         RXSearchField<String> search = sized(new RXSearchField<>());
-        search.setPromptText("Search your files");
+        search.setPromptText(ui("RXSearchField.searchYourFiles"));
         search.getHistory().setAll("quarterly report", "budget 2027", "team offsite", "invoice 1043",
                 "design review", "release notes", "onboarding checklist", "travel policy");
-        Label searched = picked("Click into the field to see the recent searches");
-        search.setOnSubmitted(event -> searched.setText("Searched for \"" + event.getQuery() + "\""));
+        Label searched = picked(ui("RXSearchField.clickIntoTheFieldToSee"));
+        search.setOnSubmitted(event -> searched.setText(ui("RXSearchField.searchedFor").formatted(event.getQuery())));
         return new VBox(10.0, search, searched);
     }
 

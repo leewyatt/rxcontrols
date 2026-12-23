@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXQuarterRange page: quarter range pickers for a roadmap phase and a read-only,
@@ -63,9 +64,9 @@ public final class RXQuarterRangeSamples {
         RXQuarterRangePicker picker = new RXQuarterRangePicker(RXQuarterRange.of(now.plusQuarters(1),
                 now.plusQuarters(2)));
         picker.setMinQuarter(now);
-        Label length = DateTimeKit.bound("result", () -> picker.getValue() == null ? "No phase"
-                : DateTimeKit.plural(picker.getValue().lengthInQuarters(), "quarter"), picker.valueProperty());
-        return DateTimeKit.field("Phase 2: mobile app", DateTimeKit.icon("flag-shape", "sky"), picker, FIELD_WIDTH,
+        Label length = DateTimeKit.bound("result", () -> picker.getValue() == null ? ui("RXQuarterRange.noPhase")
+                : DateTimeKit.plural(picker.getValue().lengthInQuarters(), ui("RXQuarterRange.quarter")), picker.valueProperty());
+        return DateTimeKit.field(ui("RXQuarterRange.phase2MobileApp"), DateTimeKit.icon("flag-shape", "sky"), picker, FIELD_WIDTH,
                 length);
     }
 
@@ -75,7 +76,7 @@ public final class RXQuarterRangeSamples {
                 RXYearQuarter.of(now.year() + 1, 1), RXYearQuarter.of(now.year() + 1, 4)));
         picker.setEditable(false);
         picker.setClearable(true);
-        return DateTimeKit.field("Budget period", DateTimeKit.icon("chart-shape", "rose"), picker, FIELD_WIDTH);
+        return DateTimeKit.field(ui("RXQuarterRange.budgetPeriod"), DateTimeKit.icon("chart-shape", "rose"), picker, FIELD_WIDTH);
     }
 
     private static Node[] revenue() {
@@ -94,7 +95,7 @@ public final class RXQuarterRangeSamples {
         mark.run();
         Label total = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
                 : "$" + String.format("%.1f", total(view.getValue(), year)) + "M", view.valueProperty());
-        VBox chart = new VBox(12.0, DateTimeKit.text("Revenue " + year + " – " + (year + 1), "panel-heading"),
+        VBox chart = new VBox(12.0, DateTimeKit.text(ui("common.revenuePrefix") + year + " – " + (year + 1), "panel-heading"),
                 total, bars);
         chart.getStyleClass().add("side-panel");
         return new Node[] {view, chart};
@@ -107,10 +108,10 @@ public final class RXQuarterRangeSamples {
         view.setMinQuarter(now);
         view.setDisplayedYear(Year.of(now.year()));
         Label length = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : DateTimeKit.plural(view.getValue().lengthInQuarters(), "quarter"), view.valueProperty());
-        Label note = DateTimeKit.text("Hiring plan for the support team.", "hint");
+                : DateTimeKit.plural(view.getValue().lengthInQuarters(), ui("RXQuarterRange.quarter")), view.valueProperty());
+        Label note = DateTimeKit.text(ui("RXQuarterRange.hiringPlanForTheSupportTeam"), "hint");
         note.setWrapText(true);
-        VBox panel = DateTimeKit.panel("Hiring", 160.0, length, note);
+        VBox panel = DateTimeKit.panel(ui("RXQuarterRange.hiring"), 160.0, length, note);
         return new Node[] {view, panel};
     }
 

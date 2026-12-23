@@ -10,6 +10,7 @@ import javafx.scene.layout.HBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXToggleButton page: round icon toggles, format toggles, a joined single-choice
@@ -37,7 +38,8 @@ public final class RXToggleButtonSamples {
                                         iconToggle("pin-icon", false))),
                         SampleCard.medium(example("RXToggleButton.formatToggles.title"),
                                 example("RXToggleButton.formatToggles.hint"),
-                                row(6.0, toggle("Bold", true), toggle("Italic", false), toggle("Underline", false))),
+                                row(6.0, toggle(ui("RXToggleButton.bold"), true), toggle(ui("RXToggleButton.italic"),
+                                        false), toggle(ui("RXToggleButton.underline"), false))),
                         SampleCard.medium(example("RXToggleButton.joinedGroup.title"),
                                 example("RXToggleButton.joinedGroup.hint"),
                                 joinedGroup()),
@@ -63,7 +65,7 @@ public final class RXToggleButtonSamples {
         ToggleGroup group = new ToggleGroup();
         HBox bar = new HBox();
         bar.getStyleClass().add("joined");
-        List<String> options = List.of("Day", "Week", "Month", "Year");
+        List<String> options = List.of(ui("common.dayLabel"), ui("common.weekLabel"), ui("common.monthLabel"), ui("common.yearLabel"));
         for (int i = 0; i < options.size(); i++) {
             RXToggleButton toggle = toggle(options.get(i), i == 1);
             toggle.setToggleGroup(group);
@@ -87,7 +89,7 @@ public final class RXToggleButtonSamples {
     private static RXToggleButton follow(boolean selected) {
         RXToggleButton toggle = new RXToggleButton();
         toggle.getStyleClass().add("follow");
-        toggle.textProperty().bind(Bindings.when(toggle.selectedProperty()).then("Following").otherwise("Follow"));
+        toggle.textProperty().bind(Bindings.when(toggle.selectedProperty()).then(ui("common.following")).otherwise(ui("common.follow")));
         toggle.setSelected(selected);
         return toggle;
     }

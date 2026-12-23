@@ -17,6 +17,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.spacer;
@@ -73,7 +74,7 @@ public final class RXBadgeSamples {
         HBox tools = new HBox(28.0, bell, mail, cart);
         tools.setAlignment(Pos.CENTER);
 
-        RXButton receive = plain("Receive new items");
+        RXButton receive = plain(ui("RXBadge.receiveNewItems"));
         receive.setOnAction(event -> {
             bell.setCount(bell.getCount() + 1);
             mail.setCount(mail.getCount() + 4);
@@ -100,10 +101,10 @@ public final class RXBadgeSamples {
 
     private static Node avatars() {
         HBox row = new HBox(22.0,
-                person("LW", "Lee Wyatt", "Online", "teal", "success"),
-                person("RV", "Reviewer", "Away", "violet", "warning"),
-                person("SP", "Support", "Busy", "orange", "danger"),
-                person("GU", "Guest", "Offline", "sky", "info"));
+                person("LW", "Lee Wyatt", ui("RXBadge.online"), "teal", "success"),
+                person("RV", ui("RXBadge.reviewer"), ui("RXBadge.away"), "violet", "warning"),
+                person("SP", ui("common.support"), ui("RXBadge.busy"), "orange", "danger"),
+                person("GU", ui("RXBadge.guest"), ui("RXBadge.offline"), "sky", "info"));
         row.setAlignment(Pos.CENTER);
         return row;
     }
@@ -128,10 +129,10 @@ public final class RXBadgeSamples {
 
     private static Node services() {
         VBox list = new VBox(0.0,
-                service("API", "Operational", "success", false),
-                service("Search", "Slow responses", "warning", false),
-                service("Payments", "Outage", "danger", false),
-                service("Deploy", "Rolling out v2.4", "primary", true));
+                service("API", ui("RXBadge.operational"), "success", false),
+                service(ui("common.search"), ui("RXBadge.slowResponses"), "warning", false),
+                service(ui("common.payments"), ui("RXBadge.outage"), "danger", false),
+                service(ui("common.deploy"), ui("RXBadge.rollingOutV24"), "primary", true));
         list.getStyleClass().add("sample-panel");
         list.setPrefWidth(340.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
@@ -156,10 +157,10 @@ public final class RXBadgeSamples {
 
     private static Node menu() {
         VBox list = new VBox(0.0,
-                menuRow("inbox-icon", "Inbox", countPill(24, "primary")),
-                menuRow("note-icon", "Drafts", countPill(2, "info")),
-                menuRow("chart-icon", "Reports", textPill("New", "success")),
-                menuRow("bolt-icon", "Automations", textPill("Beta", "warning")));
+                menuRow("inbox-icon", ui("common.inbox"), countPill(24, "primary")),
+                menuRow("note-icon", ui("common.drafts"), countPill(2, "info")),
+                menuRow("chart-icon", ui("common.reports"), textPill(ui("common.new"), "success")),
+                menuRow("bolt-icon", ui("RXBadge.automations"), textPill(ui("common.beta"), "warning")));
         list.getStyleClass().add("sample-panel");
         list.setPrefWidth(300.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
@@ -205,13 +206,13 @@ public final class RXBadgeSamples {
         plus.setOnAction(event -> count.set(count.get() + 1));
         Label value = new Label();
         value.getStyleClass().add("figure");
-        value.textProperty().bind(count.asString("%d in cart"));
+        value.textProperty().bind(count.asString(ui("RXBadge.inCart")));
         value.setMinWidth(90.0);
         value.setAlignment(Pos.CENTER);
         HBox stepper = new HBox(10.0, minus, value, plus);
         stepper.setAlignment(Pos.CENTER);
 
-        HBox carts = new HBox(56.0, labeled(hidden, "Default"), labeled(shown, "showZero"));
+        HBox carts = new HBox(56.0, labeled(hidden, ui("common.default")), labeled(shown, "showZero"));
         carts.setAlignment(Pos.CENTER);
         VBox box = new VBox(22.0, carts, stepper);
         box.setAlignment(Pos.CENTER);
@@ -251,9 +252,9 @@ public final class RXBadgeSamples {
         roundCircle.setOverlap(RXBadge.Overlap.CIRCULAR);
 
         HBox row = new HBox(40.0,
-                labeled(square, "Square, RECTANGULAR"),
-                labeled(roundRect, "Round, RECTANGULAR"),
-                labeled(roundCircle, "Round, CIRCULAR"));
+                labeled(square, ui("RXBadge.squareRectangular")),
+                labeled(roundRect, ui("RXBadge.roundRectangular")),
+                labeled(roundCircle, ui("RXBadge.roundCircular")));
         row.setAlignment(Pos.CENTER);
         return row;
     }

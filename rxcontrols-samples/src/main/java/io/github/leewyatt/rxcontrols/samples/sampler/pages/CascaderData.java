@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * Option trees shared by the RXCascader and RXCascaderView pages, and a loader that
  * answers after a short delay as a server would.
@@ -18,12 +20,6 @@ import java.util.concurrent.CompletionStage;
 final class CascaderData {
 
     private static final Duration LOAD_DELAY = Duration.millis(700.0);
-
-    private static final Map<String, List<String>> TEAMS = Map.of(
-            "Engineering", List.of("Platform", "Mobile", "Web"),
-            "Design", List.of("Brand", "Product", "Research"),
-            "Sales", List.of("Europe", "Americas", "Asia"),
-            "Support", List.of("Tier 1", "Tier 2", "Billing"));
 
     private static final List<String> PEOPLE = List.of(
             "Lee Wyatt", "Mia Chen", "Sam Ortega", "Ada Brooks", "Hana Sato", "Ravi Patel", "Omar Haddad");
@@ -50,24 +46,28 @@ final class CascaderData {
 
     static List<RXCascaderItem<String>> categories() {
         return List.of(
-                branch("Electronics",
-                        branch("Computers", leaves("Laptops", "Desktops", "Monitors", "Keyboards")),
-                        branch("Phones", leaves("Smartphones", "Cases", "Chargers")),
-                        branch("Audio", leaves("Headphones", "Speakers"))),
-                branch("Home",
-                        branch("Kitchen", leaves("Cookware", "Knives", "Coffee makers")),
-                        branch("Furniture", leaves("Chairs", "Desks", "Shelves"))),
-                branch("Sports",
-                        branch("Cycling", leaves("Bikes", "Helmets", "Lights")),
-                        branch("Running", leaves("Shoes", "Watches"))));
+                branch(ui("common.electronics"),
+                        branch(ui("CascaderData.computers"), leaves(ui("common.laptops"), ui("CascaderData.desktops"),
+                                ui("CascaderData.monitors"), ui("CascaderData.keyboards"))),
+                        branch(ui("common.phones"), leaves(ui("CascaderData.smartphones"), ui("CascaderData.cases"),
+                                ui("CascaderData.chargers"))),
+                        branch(ui("common.audio"), leaves(ui("common.headphones"), ui("common.speakers")))),
+                branch(ui("common.home"),
+                        branch(ui("common.kitchen"), leaves(ui("CascaderData.cookware"), ui("CascaderData.knives"),
+                                ui("CascaderData.coffeeMakers"))),
+                        branch(ui("CascaderData.furniture"), leaves(ui("CascaderData.chairs"), ui("CascaderData.desks"),
+                                ui("CascaderData.shelves")))),
+                branch(ui("common.sports"),
+                        branch(ui("common.cycling"), leaves(ui("CascaderData.bikes"), ui("CascaderData.helmets"), ui("common.lights"))),
+                        branch(ui("common.running"), leaves(ui("CascaderData.shoes"), ui("CascaderData.watches")))));
     }
 
     static List<RXCascaderItem<String>> regions() {
         return List.of(
-                branch("Europe", leaves("France", "Germany", "Italy", "Spain", "Netherlands")),
-                branch("Asia", leaves("Japan", "South Korea", "Singapore", "India")),
-                branch("Americas", leaves("United States", "Canada", "Brazil", "Mexico")),
-                branch("Oceania", leaves("Australia", "New Zealand")));
+                branch(ui("common.europe"), leaves("France", "Germany", "Italy", "Spain", "Netherlands")),
+                branch(ui("common.asia"), leaves("Japan", "South Korea", "Singapore", "India")),
+                branch(ui("CascaderData.americas"), leaves("United States", "Canada", "Brazil", "Mexico")),
+                branch(ui("common.oceania"), leaves("Australia", "New Zealand")));
     }
 
     /**
@@ -75,16 +75,21 @@ final class CascaderData {
      */
     static List<RXCascaderItem<String>> departments() {
         List<RXCascaderItem<String>> items = new ArrayList<>();
-        for (String name : List.of("Engineering", "Design", "Sales", "Support")) {
+        for (String name : List.of(ui("common.engineering"), ui("common.design"), ui("common.sales"), ui("common.support"))) {
             items.add(new RXCascaderItem<>(name));
         }
         return items;
     }
 
     static CompletionStage<List<RXCascaderItem<String>>> loadChildren(RXCascaderItem<String> item) {
+        Map<String, List<String>> teams = Map.of(
+                ui("common.engineering"), List.of(ui("common.platform"), ui("CascaderData.mobile"), ui("CascaderData.web")),
+                ui("common.design"), List.of(ui("common.brand"), ui("common.product"), ui("common.research")),
+                ui("common.sales"), List.of(ui("common.europe"), ui("CascaderData.americas"), ui("common.asia")),
+                ui("common.support"), List.of(ui("CascaderData.tier1"), ui("CascaderData.tier2"), ui("common.billing")));
         List<RXCascaderItem<String>> children = new ArrayList<>();
         if (item.getParent() == null) {
-            for (String team : TEAMS.get(item.getValue())) {
+            for (String team : teams.get(item.getValue())) {
                 children.add(new RXCascaderItem<>(team));
             }
         } else {

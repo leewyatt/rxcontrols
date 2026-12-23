@@ -14,6 +14,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXChipInput page: free tags, picking only from a list, adding new options to the
@@ -60,7 +61,7 @@ public final class RXChipInputSamples {
 
     private static Node freeTags() {
         RXChipInput<String> input = sized(new RXChipInput<>());
-        input.setPromptText("Add a tag");
+        input.setPromptText(ui("RXChipInput.addATag"));
         input.setCustomInputPolicy(CustomInputPolicy.FREE);
         input.getSeparatorKeys().add(KeyCode.COMMA);
         input.getChips().setAll("javafx", "desktop", "ui");
@@ -69,7 +70,7 @@ public final class RXChipInputSamples {
 
     private static Node strictPicker() {
         RXChipInput<String> input = sized(new RXChipInput<>());
-        input.setPromptText("Add a reviewer");
+        input.setPromptText(ui("RXChipInput.addAReviewer"));
         input.setCustomInputPolicy(CustomInputPolicy.STRICT);
         input.getSuggestions().setAll(PEOPLE);
         input.getChips().setAll("Grace Hopper", "Alan Turing");
@@ -78,19 +79,19 @@ public final class RXChipInputSamples {
 
     private static Node creatingInput() {
         RXChipInput<String> input = sized(new RXChipInput<>());
-        input.setPromptText("Add a topic");
+        input.setPromptText(ui("RXChipInput.addATopic"));
         input.setCustomInputPolicy(CustomInputPolicy.CREATE);
-        input.getSuggestions().setAll("Layout", "Styling", "Animation", "Accessibility");
-        input.getChips().setAll("Layout");
+        input.getSuggestions().setAll(ui("common.layout"), ui("common.styling"), ui("common.animation"), ui("common.accessibility"));
+        input.getChips().setAll(ui("common.layout"));
         Label count = new Label();
         count.getStyleClass().add("chip-count");
-        count.textProperty().bind(Bindings.size(input.getSuggestions()).asString("%d topics to choose from"));
+        count.textProperty().bind(Bindings.size(input.getSuggestions()).asString(ui("RXChipInput.topicsToChooseFrom")));
         return new VBox(10.0, input, count);
     }
 
     private static Node labelInput() {
         RXChipInput<String> input = sized(new RXChipInput<>());
-        input.setPromptText("Add a label");
+        input.setPromptText(ui("RXChipInput.addALabel"));
         input.setCustomInputPolicy(CustomInputPolicy.STRICT);
         input.getSuggestions().setAll(LABELS);
         input.setChipFactory(label -> {

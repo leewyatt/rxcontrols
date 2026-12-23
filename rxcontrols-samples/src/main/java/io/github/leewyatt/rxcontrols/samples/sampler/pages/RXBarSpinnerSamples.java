@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.text;
@@ -130,13 +131,13 @@ public final class RXBarSpinnerSamples {
         bars.setBarGap(4.0);
         bars.setCycleDuration(null);
 
-        Label state = text("Tap the microphone and speak", "muted");
+        Label state = text(ui("RXBarSpinner.tapTheMicrophoneAndSpeak"), "muted");
         RXButton mic = new RXButton(null, icon("mic-icon"));
         mic.getStyleClass().addAll("round-action", "rose");
         mic.setOnAction(event -> {
             boolean listening = bars.getCycleDuration() == null;
             bars.setCycleDuration(listening ? DEFAULT_CYCLE : null);
-            state.setText(listening ? "Listening..." : "Tap the microphone and speak");
+            state.setText(listening ? ui("RXBarSpinner.listening") : ui("RXBarSpinner.tapTheMicrophoneAndSpeak"));
             mic.getStyleClass().remove("active");
             if (listening) {
                 mic.getStyleClass().add("active");
@@ -166,7 +167,7 @@ public final class RXBarSpinnerSamples {
     // ==================== In a button ====================
 
     private static Node summary() {
-        Label result = text("Summarize the meeting notes in three lines.", "copy");
+        Label result = text(ui("RXBarSpinner.summarizeTheMeetingNotesInThree"), "copy");
         result.setWrapText(true);
         result.setPrefWidth(300.0);
         RXBarSpinner bars = new RXBarSpinner(AnimationMode.BOUNCE);
@@ -180,10 +181,10 @@ public final class RXBarSpinnerSamples {
         bars.setFocusTraversable(false);
         bars.setMouseTransparent(true);
 
-        RXTaskButton generate = new RXTaskButton("Write summary", icon("spark-icon"));
+        RXTaskButton generate = new RXTaskButton(ui("RXBarSpinner.writeSummary"), icon("spark-icon"));
         generate.getStyleClass().addAll("solid", "violet");
         generate.setPendingIndicator(bars);
-        generate.setPendingText("Writing");
+        generate.setPendingText(ui("RXBarSpinner.writing"));
         // The new summary below is the result; the button goes straight back.
         generate.setSucceededDuration(Duration.ZERO);
         generate.setOnAction(event -> {
@@ -191,8 +192,8 @@ public final class RXBarSpinnerSamples {
             PauseTransition work = new PauseTransition(Duration.seconds(2.0));
             work.setOnFinished(done -> {
                 run.succeed();
-                generate.setText("Write again");
-                result.setText("The release moves to Friday. Lee owns the docs. Tests must pass before merge.");
+                generate.setText(ui("RXBarSpinner.writeAgain"));
+                result.setText(ui("RXBarSpinner.theReleaseMovesToFridayLee"));
             });
             work.play();
         });
@@ -220,7 +221,7 @@ public final class RXBarSpinnerSamples {
         thin.setBarGap(3.0);
         thin.setMinBarHeightRatio(0.05);
 
-        HBox row = new HBox(56.0, captioned(thick, "3 bars, 12 px wide"), captioned(thin, "9 bars, ratio 0.05"));
+        HBox row = new HBox(56.0, captioned(thick, ui("RXBarSpinner.3Bars12PxWide")), captioned(thin, ui("RXBarSpinner.9BarsRatio005")));
         row.setAlignment(Pos.CENTER);
         return row;
     }

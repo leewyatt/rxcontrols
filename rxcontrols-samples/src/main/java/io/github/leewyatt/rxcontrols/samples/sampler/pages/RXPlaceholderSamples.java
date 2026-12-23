@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -89,9 +90,9 @@ public final class RXPlaceholderSamples {
     // ==================== Empty inbox ====================
 
     private static Node inbox() {
-        RXPlaceholder placeholder = new RXPlaceholder("You're all caught up", graphic("inbox-icon", "sky"));
-        placeholder.setDescription("New messages will show up here.");
-        RXButton compose = solid("Compose", "sky");
+        RXPlaceholder placeholder = new RXPlaceholder(ui("RXPlaceholder.youReAllCaughtUp"), graphic("inbox-icon", "sky"));
+        placeholder.setDescription(ui("common.newMessagesWillShowUpHere"));
+        RXButton compose = solid(ui("RXPlaceholder.compose"), "sky");
         compose.setGraphic(icon("note-icon"));
         placeholder.getActions().add(compose);
         return framed(placeholder);
@@ -100,12 +101,12 @@ public final class RXPlaceholderSamples {
     // ==================== Load failed ====================
 
     private static Node failed() {
-        RXPlaceholder placeholder = new RXPlaceholder("Couldn't load comments", graphic("cloud-off-icon", "rose"));
-        placeholder.setDescription("Check your connection and try again.");
-        RXButton retry = solid("Retry", "rose");
+        RXPlaceholder placeholder = new RXPlaceholder(ui("RXPlaceholder.couldnTLoadComments"), graphic("cloud-off-icon", "rose"));
+        placeholder.setDescription(ui("RXPlaceholder.checkYourConnectionAndTryAgain"));
+        RXButton retry = solid(ui("common.retry"), "rose");
         retry.setOnAction(event -> placeholder.setDescription(
-                "Still offline. Last try at " + LocalTime.now().format(TIME) + "."));
-        placeholder.getActions().addAll(retry, plain("Report a problem"));
+                ui("RXPlaceholder.stillOfflineLastTryAt").formatted(LocalTime.now().format(TIME))));
+        placeholder.getActions().addAll(retry, plain(ui("common.reportAProblem")));
         return framed(placeholder);
     }
 
@@ -117,18 +118,18 @@ public final class RXPlaceholderSamples {
         list.setPrefSize(340.0, 200.0);
 
         RXPlaceholder placeholder = new RXPlaceholder("", graphic("search-icon", "amber"));
-        RXButton clear = plain("Clear search");
+        RXButton clear = plain(ui("RXPlaceholder.clearSearch"));
         placeholder.getActions().add(clear);
         list.setPlaceholder(placeholder);
 
         RXTextField field = new RXTextField();
-        field.setPromptText("Search cities");
+        field.setPromptText(ui("common.searchCities"));
         field.setLeading(icon("search-icon"));
         field.textProperty().addListener((obs, oldValue, newValue) -> {
             String query = newValue == null ? "" : newValue.trim().toLowerCase(Locale.ROOT);
             filtered.setPredicate(city -> city.toLowerCase(Locale.ROOT).contains(query));
-            placeholder.setTitle("No results for “" + newValue.trim() + "”");
-            placeholder.setDescription("Check the spelling or try a shorter word.");
+            placeholder.setTitle(ui("RXPlaceholder.noResultsFor") + newValue.trim() + "”");
+            placeholder.setDescription(ui("RXPlaceholder.checkTheSpellingOrTryA"));
         });
         // The placeholder hides its button as the results come back, so the focus goes
         // back to the field first instead of wandering off with the page's scroll.
@@ -151,20 +152,20 @@ public final class RXPlaceholderSamples {
         RXListView<String> list = new RXListView<>(items);
         list.setPrefSize(340.0, 200.0);
 
-        RXPlaceholder placeholder = new RXPlaceholder("No tasks yet", graphic("task-icon", "lime"));
-        placeholder.setDescription("Tasks you add will be listed here.");
+        RXPlaceholder placeholder = new RXPlaceholder(ui("RXPlaceholder.noTasksYet"), graphic("task-icon", "lime"));
+        placeholder.setDescription(ui("RXPlaceholder.tasksYouAddWillBeListed"));
         // A button that is hidden or disabled while it holds focus hands the focus on by
         // traversal, and the page's scroll pane scrolls to wherever it lands. So each
         // button first moves the focus itself, to where the user goes on.
-        RXButton add = solid("Add a task", "lime");
+        RXButton add = solid(ui("RXPlaceholder.addATask"), "lime");
         add.setOnAction(event -> {
             list.requestFocus();
-            items.addAll("Book the venue", "Send invitations", "Order the cake");
+            items.addAll(ui("RXPlaceholder.bookTheVenue"), ui("RXPlaceholder.sendInvitations"), ui("RXPlaceholder.orderTheCake"));
         });
         placeholder.getActions().add(add);
         list.setPlaceholder(placeholder);
 
-        RXButton clearAll = plain("Clear all");
+        RXButton clearAll = plain(ui("RXPlaceholder.clearAll"));
         clearAll.setOnAction(event -> {
             items.clear();
             add.requestFocus();
@@ -179,9 +180,9 @@ public final class RXPlaceholderSamples {
     // ==================== Only some slots ====================
 
     private static Node partial() {
-        RXPlaceholder titleOnly = new RXPlaceholder("No files yet");
-        RXPlaceholder withText = new RXPlaceholder("No comments");
-        withText.setDescription("Be the first to say something.");
+        RXPlaceholder titleOnly = new RXPlaceholder(ui("RXPlaceholder.noFilesYet"));
+        RXPlaceholder withText = new RXPlaceholder(ui("RXPlaceholder.noComments"));
+        withText.setDescription(ui("RXPlaceholder.beTheFirstToSaySomething"));
         HBox row = new HBox(14.0, small(titleOnly), small(withText));
         row.setAlignment(Pos.CENTER);
         return row;
@@ -198,11 +199,11 @@ public final class RXPlaceholderSamples {
     // ==================== No access ====================
 
     private static Node access() {
-        RXPlaceholder placeholder = new RXPlaceholder("You need access", graphic("lock-icon", "violet"));
-        placeholder.setDescription("Ask the owner of “Q3 budget” to share it with you.");
-        RXButton request = solid("Request access", "violet");
+        RXPlaceholder placeholder = new RXPlaceholder(ui("RXPlaceholder.youNeedAccess"), graphic("lock-icon", "violet"));
+        placeholder.setDescription(ui("RXPlaceholder.askTheOwnerOfQ3Budget"));
+        RXButton request = solid(ui("RXPlaceholder.requestAccess"), "violet");
         request.setOnAction(event -> {
-            placeholder.setDescription("Request sent. You'll get an email when the owner answers.");
+            placeholder.setDescription(ui("RXPlaceholder.requestSentYouLlGetAn"));
             placeholder.requestFocus();
             request.setDisable(true);
         });

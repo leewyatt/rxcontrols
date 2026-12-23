@@ -12,6 +12,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -60,12 +61,12 @@ public final class RXChipSamples {
 
     private static Node filters() {
         RXFlowPane row = flow(
-                filter("Vegetarian", true), filter("Gluten free", false), filter("Spicy", false),
-                filter("Under 30 min", true), filter("Kids", false));
+                filter(ui("RXChip.vegetarian"), true), filter(ui("RXChip.glutenFree"), false), filter(ui("RXChip.spicy"), false),
+                filter(ui("RXChip.under30Min"), true), filter(ui("RXChip.kids"), false));
         Label count = text("", "hint");
         Runnable update = () -> {
             long on = row.getChildren().stream().filter(n -> ((RXChip) n).isSelected()).count();
-            count.setText(on == 0 ? "Showing all 124 recipes" : "Showing " + (124 / (on * 3)) + " recipes");
+            count.setText(on == 0 ? ui("RXChip.showingAll124Recipes") : ui("common.showing") + (124 / (on * 3)) + ui("RXChip.recipes"));
         };
         row.getChildren().forEach(n -> ((RXChip) n).selectedProperty().addListener((obs, was, now) -> update.run()));
         update.run();
@@ -81,7 +82,7 @@ public final class RXChipSamples {
 
     private static Node tags() {
         RXFlowPane row = flow();
-        RXButton reset = new RXButton("Restore tags");
+        RXButton reset = new RXButton(ui("RXChip.restoreTags"));
         reset.setOnAction(event -> fillTags(row));
         fillTags(row);
         return column(row, reset);
@@ -105,15 +106,15 @@ public final class RXChipSamples {
         RXChip person = new RXChip("Lee Wyatt", avatar);
         person.getStyleClass().add("person");
         return flow(
-                new RXChip("Add to calendar", icon("calendar-icon")),
-                new RXChip("Directions", icon("directions-icon")),
-                new RXChip("Share", icon("share-icon")),
+                new RXChip(ui("RXChip.addToCalendar"), icon("calendar-icon")),
+                new RXChip(ui("RXChip.directions"), icon("directions-icon")),
+                new RXChip(ui("common.share"), icon("share-icon")),
                 person);
     }
 
     private static Node statuses() {
-        return flow(status("Paid", "lime"), status("Pending", "amber"), status("Overdue", "rose"),
-                status("Draft", "sky"), status("Refunded", "violet"));
+        return flow(status(ui("common.paid"), "lime"), status(ui("RXChip.pending"), "amber"), status(ui("RXChip.overdue"), "rose"),
+                status(ui("common.draft"), "sky"), status(ui("common.refunded"), "violet"));
     }
 
     private static RXChip status(String text, String color) {
@@ -123,18 +124,19 @@ public final class RXChipSamples {
     }
 
     private static Node replies() {
-        Label reply = text("Reply: —", "reply");
+        Label reply = text(ui("RXChip.noReply"), "reply");
         RXFlowPane row = flow();
-        for (String text : List.of("Sounds good!", "On my way", "Can we talk later?", "Thanks a lot")) {
+        for (String text : List.of(ui("RXChip.soundsGood"), ui("RXChip.onMyWay"), ui("RXChip.canWeTalkLater"), ui("RXChip.thanksALot"))) {
             RXChip chip = new RXChip(text);
-            chip.setOnAction(event -> reply.setText("Reply: " + text));
+            chip.setOnAction(event -> reply.setText(ui("RXChip.reply") + text));
             row.getChildren().add(chip);
         }
         return column(row, reply);
     }
 
     private static Node sizes() {
-        RXFlowPane row = flow(sized("Small", "chip-small"), sized("Default", null), sized("Large", "chip-large"));
+        RXFlowPane row = flow(sized(ui("common.small"), "chip-small"), sized(ui("common.default"), null),
+                sized(ui("common.large"), "chip-large"));
         row.setAlignment(Pos.CENTER);
         return row;
     }

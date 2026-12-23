@@ -13,6 +13,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXLineButton page: every underline and every two-line animation on text long
@@ -20,12 +21,6 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
  * article, line color, thickness and gap, and buttons with an icon.
  */
 public final class RXLineButtonSamples {
-
-    private static final String ARTICLE_START =
-            "Quiet controls keep the attention on the content and speak up only when pointed at.";
-    private static final String ARTICLE_REST =
-            " A line that grows under the text is enough to say it can be clicked, without the weight"
-                    + " of a filled button.";
 
     private RXLineButtonSamples() {
     }
@@ -44,30 +39,30 @@ public final class RXLineButtonSamples {
                         SampleCard.wide(example("RXLineButton.underlines.title"),
                                 example("RXLineButton.underlines.hint"),
                                 grid(4,
-                                        named("Read the full story", LineAnimation.UNDERLINE_LEFT_TO_RIGHT,
+                                        named(ui("RXLineButton.readTheFullStory"), LineAnimation.UNDERLINE_LEFT_TO_RIGHT,
                                                 "UNDERLINE_LEFT_TO_RIGHT"),
-                                        named("Back to all articles", LineAnimation.UNDERLINE_RIGHT_TO_LEFT,
+                                        named(ui("RXLineButton.backToAllArticles"), LineAnimation.UNDERLINE_RIGHT_TO_LEFT,
                                                 "UNDERLINE_RIGHT_TO_LEFT"),
-                                        named("Explore the gallery", LineAnimation.UNDERLINE_CENTER_OUT,
-                                                "UNDERLINE_CENTER_OUT (default)"),
-                                        named("Browse the archive", LineAnimation.UNDERLINE_EDGES_IN,
+                                        named(ui("RXLineButton.exploreTheGallery"), LineAnimation.UNDERLINE_CENTER_OUT,
+                                                ui("RXLineButton.underlineCenterOutDefault")),
+                                        named(ui("RXLineButton.browseTheArchive"), LineAnimation.UNDERLINE_EDGES_IN,
                                                 "UNDERLINE_EDGES_IN"),
-                                        named("Subscribe to updates", LineAnimation.UNDERLINE_SLIDE_UP,
+                                        named(ui("RXLineButton.subscribeToUpdates"), LineAnimation.UNDERLINE_SLIDE_UP,
                                                 "UNDERLINE_SLIDE_UP"),
-                                        named("Show more details", LineAnimation.UNDERLINE_SLIDE_DOWN,
+                                        named(ui("RXLineButton.showMoreDetails"), LineAnimation.UNDERLINE_SLIDE_DOWN,
                                                 "UNDERLINE_SLIDE_DOWN"),
-                                        named("Learn how it works", LineAnimation.UNDERLINE_FADE,
+                                        named(ui("RXLineButton.learnHowItWorks"), LineAnimation.UNDERLINE_FADE,
                                                 "UNDERLINE_FADE"))),
                         SampleCard.medium(example("RXLineButton.twoLines.title"),
                                 example("RXLineButton.twoLines.hint"),
                                 grid(2,
-                                        named("Featured collection", LineAnimation.TOP_BOTTOM_CENTER_OUT,
+                                        named(ui("RXLineButton.featuredCollection"), LineAnimation.TOP_BOTTOM_CENTER_OUT,
                                                 "TOP_BOTTOM_CENTER_OUT"),
-                                        named("Editor's picks", LineAnimation.TOP_BOTTOM_CONVERGE,
+                                        named(ui("RXLineButton.editorSPicks"), LineAnimation.TOP_BOTTOM_CONVERGE,
                                                 "TOP_BOTTOM_CONVERGE"),
-                                        named("Choose a plan", LineAnimation.LEFT_RIGHT_CENTER_OUT,
+                                        named(ui("common.chooseAPlan"), LineAnimation.LEFT_RIGHT_CENTER_OUT,
                                                 "LEFT_RIGHT_CENTER_OUT"),
-                                        named("Start a free trial", LineAnimation.LEFT_RIGHT_CONVERGE,
+                                        named(ui("RXLineButton.startAFreeTrial"), LineAnimation.LEFT_RIGHT_CONVERGE,
                                                 "LEFT_RIGHT_CONVERGE"))),
                         SampleCard.medium(example("RXLineButton.navigationBar.title"),
                                 example("RXLineButton.navigationBar.hint"),
@@ -80,8 +75,8 @@ public final class RXLineButtonSamples {
                                 styles()),
                         SampleCard.medium(example("RXLineButton.withAnIcon.title"),
                                 example("RXLineButton.withAnIcon.hint"),
-                                column(withIcon("Download the installer", "download-icon"),
-                                        withIcon("Share this page", "share-icon")))),
+                                column(withIcon(ui("RXLineButton.downloadTheInstaller"), "download-icon"),
+                                        withIcon(ui("RXLineButton.shareThisPage"), "share-icon")))),
                 ButtonIcons.STYLESHEET);
     }
 
@@ -118,31 +113,33 @@ public final class RXLineButtonSamples {
 
     private static Node navigation() {
         HBox bar = new HBox(2.0);
-        for (String item : List.of("Home", "Components", "Themes", "Documentation", "Community")) {
+        for (String item : List.of(ui("common.home"), ui("common.components"), ui("RXLineButton.themes"),
+                ui("common.documentation"), ui("common.community"))) {
             bar.getChildren().add(line(item, LineAnimation.UNDERLINE_CENTER_OUT));
         }
         return bar;
     }
 
     private static Node article() {
-        Label title = new Label("Designing calm interfaces");
+        Label title = new Label(ui("common.designingCalmInterfaces"));
         title.getStyleClass().add("post-title");
-        Label body = new Label(ARTICLE_START);
+        String introduction = ui("RXLineButton.quietControlsKeepTheAttentionOn");
+        Label body = new Label(introduction);
         body.getStyleClass().add("post-body");
         body.setWrapText(true);
 
         boolean[] open = {false};
-        RXLineButton more = line("Continue reading", LineAnimation.UNDERLINE_LEFT_TO_RIGHT);
+        RXLineButton more = line(ui("RXLineButton.continueReading"), LineAnimation.UNDERLINE_LEFT_TO_RIGHT);
         more.setOnAction(event -> {
             open[0] = !open[0];
-            body.setText(open[0] ? ARTICLE_START + ARTICLE_REST : ARTICLE_START);
-            more.setText(open[0] ? "Show less" : "Continue reading");
+            body.setText(open[0] ? introduction + ui("RXLineButton.aLineThatGrowsUnderThe") : introduction);
+            more.setText(open[0] ? ui("RXLineButton.showLess") : ui("RXLineButton.continueReading"));
         });
         boolean[] saved = {false};
-        RXLineButton save = line("Save for later", LineAnimation.UNDERLINE_LEFT_TO_RIGHT);
+        RXLineButton save = line(ui("RXLineButton.saveForLater"), LineAnimation.UNDERLINE_LEFT_TO_RIGHT);
         save.setOnAction(event -> {
             saved[0] = !saved[0];
-            save.setText(saved[0] ? "Saved" : "Save for later");
+            save.setText(saved[0] ? ui("common.saved") : ui("RXLineButton.saveForLater"));
         });
 
         HBox actions = new HBox(18.0, more, save);
@@ -154,10 +151,10 @@ public final class RXLineButtonSamples {
     }
 
     private static Node styles() {
-        RXLineButton gap = new RXLineButton("Underline 6 px below");
+        RXLineButton gap = new RXLineButton(ui("RXLineButton.underline6PxBelow"));
         gap.setLineGap(6.0);
-        return column(styled("Approve the request", "success"), styled("Report a problem", "warning"),
-                styled("Bold underline, 4 px", "thick"), gap);
+        return column(styled(ui("RXLineButton.approveTheRequest"), "success"), styled(ui("common.reportAProblem"), "warning"),
+                styled(ui("RXLineButton.boldUnderline4Px"), "thick"), gap);
     }
 
     private static RXLineButton styled(String text, String styleClass) {

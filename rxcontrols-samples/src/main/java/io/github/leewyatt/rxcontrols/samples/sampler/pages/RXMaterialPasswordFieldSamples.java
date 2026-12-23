@@ -13,6 +13,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXMaterialPasswordField page: the built-in reveal and clear buttons, a length rule
@@ -55,20 +56,20 @@ public final class RXMaterialPasswordFieldSamples {
     }
 
     private static Node revealField() {
-        RXMaterialPasswordField field = field("Password");
+        RXMaterialPasswordField field = field(ui("common.password"));
         field.setText("open-sesame");
         return field;
     }
 
     private static Node ruleField(SampleLifecycle life) {
-        RXMaterialPasswordField field = field("New password");
+        RXMaterialPasswordField field = field(ui("common.newPassword"));
         field.setText("abc12");
         Label message = new Label();
 
         RXValidator validator = new RXValidator();
         RXCheck lengthCheck = validator.check(field.textProperty())
                 .rule(text -> (text.isEmpty() || text.length() >= MIN_LENGTH) ? null
-                        : RXValidationMessage.error((MIN_LENGTH - text.length()) + " more characters needed"));
+                        : RXValidationMessage.error((MIN_LENGTH - text.length()) + ui("RXMaterialPasswordField.moreCharactersNeeded")));
         // Shown from the start, so the message follows every key instead of
         // waiting until the user stops typing or leaves the field.
         lengthCheck.setRevealed(true);
@@ -81,13 +82,13 @@ public final class RXMaterialPasswordFieldSamples {
     }
 
     private static Node lockField() {
-        RXMaterialPasswordField field = field("Master password");
+        RXMaterialPasswordField field = field(ui("RXMaterialPasswordField.masterPassword"));
         field.setLeading(FieldSlots.glyph("lock-glyph"));
         return field;
     }
 
     private static Node codeField() {
-        RXMaterialPasswordField field = field("One-time code");
+        RXMaterialPasswordField field = field(ui("RXMaterialPasswordField.oneTimeCode"));
         field.setText("482913");
         field.setClearable(false);
         field.setRevealButtonVisible(false);

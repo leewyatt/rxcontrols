@@ -19,6 +19,7 @@ import javafx.util.Duration;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -94,9 +95,9 @@ public final class RXStatePaneSamples {
     }
 
     private static Node articles() {
-        return rows("Designing calm interfaces", "6 min read",
-                "A field guide to empty states", "4 min read",
-                "Loading without the flicker", "8 min read");
+        return rows(ui("common.designingCalmInterfaces"), ui("RXStatePane.6MinRead"),
+                ui("RXStatePane.aFieldGuideToEmptyStates"), ui("RXStatePane.4MinRead"),
+                ui("RXStatePane.loadingWithoutTheFlicker"), ui("RXStatePane.8MinRead"));
     }
 
     private static Node withActions(Node pane, Node... actions) {
@@ -111,12 +112,12 @@ public final class RXStatePaneSamples {
 
     private static Node requests() {
         RXStatePane pane = pane(articles());
-        pane.setLoadingText("Fetching articles");
+        pane.setLoadingText(ui("RXStatePane.fetchingArticles"));
         pane.setLoadingDelay(Duration.millis(300.0));
         pane.setLoadingMinDuration(Duration.millis(600.0));
-        RXButton fast = plain("Fast request (0.1 s)");
+        RXButton fast = plain(ui("RXStatePane.fastRequest01S"));
         fast.setOnAction(event -> fetch(pane, Duration.millis(100.0)));
-        RXButton slow = solid("Slow request (1.5 s)", "indigo");
+        RXButton slow = solid(ui("RXStatePane.slowRequest15S"), "indigo");
         slow.setOnAction(event -> fetch(pane, Duration.seconds(1.5)));
         return withActions(pane, fast, slow);
     }
@@ -134,12 +135,13 @@ public final class RXStatePaneSamples {
     // ==================== Error and retry ====================
 
     private static Node retry() {
-        RXStatePane pane = pane(rows("Order #2041", "Shipped today", "Order #2038", "Delivered",
-                "Order #2032", "Delivered"));
-        pane.setLoadingText("Trying again");
+        RXStatePane pane = pane(rows(ui("RXStatePane.order2041"), ui("RXStatePane.shippedToday"),
+                ui("RXStatePane.order2038"), ui("common.delivered"),
+                ui("RXStatePane.order2032"), ui("common.delivered")));
+        pane.setLoadingText(ui("RXStatePane.tryingAgain"));
         pane.setOnRetry(event -> fetch(pane, Duration.seconds(1.2)));
         pane.showError();
-        RXButton fail = plain("Fail again");
+        RXButton fail = plain(ui("RXStatePane.failAgain"));
         fail.setOnAction(event -> pane.showError());
         fail.disableProperty().bind(pane.stateProperty().isEqualTo(RXStatePane.State.ERROR));
         FocusHandOff.onDisable(fail, pane);
@@ -149,12 +151,12 @@ public final class RXStatePaneSamples {
     // ==================== Empty result ====================
 
     private static Node empty() {
-        RXStatePane pane = pane(rows("invoice-1042.pdf", "Paid", "invoice-1043.pdf", "Due in 5 days",
-                "invoice-1044.pdf", "Draft"));
+        RXStatePane pane = pane(rows("invoice-1042.pdf", ui("common.paid"), "invoice-1043.pdf", ui("RXStatePane.dueIn5Days"),
+                "invoice-1044.pdf", ui("common.draft")));
         pane.showEmpty();
-        RXButton show = solid("Show invoices", "teal");
+        RXButton show = solid(ui("RXStatePane.showInvoices"), "teal");
         show.setOnAction(event -> pane.showContent());
-        RXButton clear = plain("Delete all");
+        RXButton clear = plain(ui("RXStatePane.deleteAll"));
         clear.setOnAction(event -> pane.showEmpty());
         show.disableProperty().bind(pane.stateProperty().isEqualTo(RXStatePane.State.CONTENT));
         clear.disableProperty().bind(pane.stateProperty().isEqualTo(RXStatePane.State.EMPTY));
@@ -166,9 +168,9 @@ public final class RXStatePaneSamples {
     // ==================== Import with progress ====================
 
     private static Node importing() {
-        RXStatePane pane = pane(rows(SampleAuthor.NAME, SampleAuthor.X_HANDLE, "Design team", "12 members",
-                "Support desk", "support@example.com"));
-        RXButton start = solid("Import contacts", "orange");
+        RXStatePane pane = pane(rows(SampleAuthor.NAME, SampleAuthor.X_HANDLE, ui("common.designTeam"), ui("RXStatePane.12Members"),
+                ui("RXStatePane.supportDesk"), "support@example.com"));
+        RXButton start = solid(ui("RXStatePane.importContacts"), "orange");
         start.setGraphic(icon("upload-icon"));
         FocusHandOff.onDisable(start, pane);
         start.setOnAction(event -> {
@@ -184,38 +186,39 @@ public final class RXStatePaneSamples {
             timeline.play();
         });
         pane.progressProperty().addListener((obs, oldValue, newValue) -> pane.setLoadingText(
-                "Importing " + Math.round(newValue.doubleValue() * CONTACT_COUNT) + " of " + CONTACT_COUNT));
+                ui("RXStatePane.importing") + Math.round(newValue.doubleValue() * CONTACT_COUNT) + ui("common.of") + CONTACT_COUNT));
         return withActions(pane, start);
     }
 
     // ==================== Saving in the background ====================
 
     private static Node saving() {
-        TextArea editor = new TextArea("Meeting notes\n\n- Ship the beta on Friday\n- Lee writes the release notes");
+        TextArea editor = new TextArea(ui("RXStatePane.meetingNotesShipTheBetaOn"));
         editor.setWrapText(true);
         RXStatePane pane = pane(editor);
         pane.setDimmed(false);
         pane.setBlocking(false);
-        pane.setLoadingText("Saving");
-        RXButton save = solid("Save", "violet");
+        pane.setLoadingText(ui("common.saving"));
+        RXButton save = solid(ui("common.save"), "violet");
         save.setOnAction(event -> fetch(pane, Duration.seconds(2.0)));
-        return withActions(pane, text("Keep typing while it saves", "muted"), spacer(), save);
+        return withActions(pane, text(ui("RXStatePane.keepTypingWhileItSaves"), "muted"), spacer(), save);
     }
 
     // ==================== Custom empty view ====================
 
     private static Node customEmpty() {
-        RXStatePane pane = pane(rows("Website redesign", "Due next week", "Mobile app", "In review",
-                "Brand refresh", "Planning"));
+        RXStatePane pane = pane(rows(ui("common.websiteRedesign"), ui("RXStatePane.dueNextWeek"), ui("common.mobileApp"),
+                ui("RXStatePane.inReview"),
+                ui("common.brandRefresh"), ui("common.planning")));
         Region graphic = icon("folder-icon");
         graphic.getStyleClass().addAll("hero", "amber");
-        RXPlaceholder placeholder = new RXPlaceholder("No projects yet", graphic);
-        placeholder.setDescription("Projects group your boards and files.");
-        RXButton create = solid("Create project", "amber");
+        RXPlaceholder placeholder = new RXPlaceholder(ui("RXStatePane.noProjectsYet"), graphic);
+        placeholder.setDescription(ui("RXStatePane.projectsGroupYourBoardsAndFiles"));
+        RXButton create = solid(ui("RXStatePane.createProject"), "amber");
         placeholder.getActions().add(create);
         pane.setEmptyContent(placeholder);
         pane.showEmpty();
-        RXButton reset = plain("Archive all");
+        RXButton reset = plain(ui("RXStatePane.archiveAll"));
         reset.disableProperty().bind(pane.stateProperty().isEqualTo(RXStatePane.State.EMPTY));
         FocusHandOff.onDisable(reset, pane);
         // The empty view, Create project with it, goes away with the projects back, so

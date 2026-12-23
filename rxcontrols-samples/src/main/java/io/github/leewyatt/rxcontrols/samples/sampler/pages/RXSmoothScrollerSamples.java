@@ -24,6 +24,7 @@ import javafx.util.Duration;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.menu;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.picker;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.plain;
@@ -84,16 +85,16 @@ public final class RXSmoothScrollerSamples {
         ScrollPane pane = verticalPane(tracks);
         RXSmoothScroller scroller = RXSmoothScrollSupport.install(pane);
 
-        RXCheckBox smooth = new RXCheckBox("Smooth");
+        RXCheckBox smooth = new RXCheckBox(ui("RXSmoothScroller.smooth"));
         smooth.setSelected(scroller.isEnabled());
         smooth.selectedProperty().bindBidirectional(scroller.enabledProperty());
         RXSegmentedControl<RXSmoothScrollMode> mode = picker(scroller::setMode,
                 RXSmoothScrollMode.MOMENTUM, RXSmoothScrollMode.TARGET);
-        RXMenuButton speed = menu("Speed", 1, scroller::setWheelMultiplier,
+        RXMenuButton speed = menu(ui("RXSmoothScroller.speed"), 1, scroller::setWheelMultiplier,
                 new Choice<>("0.65x", 0.65),
                 new Choice<>("1x", RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER),
                 new Choice<>("1.75x", 1.75));
-        RXMenuButton duration = menu("Duration", 1, scroller::setDuration,
+        RXMenuButton duration = menu(ui("RXSmoothScroller.duration"), 1, scroller::setDuration,
                 new Choice<>("120 ms", Duration.millis(120.0)),
                 new Choice<>("200 ms", RXSmoothScrollOptions.DEFAULT_DURATION),
                 new Choice<>("360 ms", Duration.millis(360.0)));
@@ -105,11 +106,11 @@ public final class RXSmoothScrollerSamples {
         RXFlowPane options = toolbar(smooth, mode, speed, duration);
         int middle = tracks.getChildren().size() / 2;
         Node track = tracks.getChildren().get(middle - 1);
-        RXButton top = plain("Top");
+        RXButton top = plain(ui("common.top"));
         top.setOnAction(event -> scroller.scrollToTop());
-        RXButton locate = solid("Track " + middle);
+        RXButton locate = solid(ui("RXSmoothScroller.track") + middle);
         locate.setOnAction(event -> scroller.scrollTo(track, RXScrollAlignment.CENTER));
-        RXButton bottom = plain("Bottom");
+        RXButton bottom = plain(ui("common.bottom"));
         bottom.setOnAction(event -> scroller.scrollToBottom());
         return new VBox(12.0, options, pane, toolbar(top, locate, bottom));
     }
@@ -152,11 +153,11 @@ public final class RXSmoothScrollerSamples {
                 .wheelMultiplier(1.25)
                 .build());
 
-        RXButton previous = plain("Previous");
+        RXButton previous = plain(ui("common.previous"));
         previous.setOnAction(event -> scroller.scrollBy(-pane.getViewportBounds().getWidth(), 0));
-        RXButton next = plain("Next");
+        RXButton next = plain(ui("common.next"));
         next.setOnAction(event -> scroller.scrollBy(pane.getViewportBounds().getWidth(), 0));
-        return new VBox(10.0, toolbar(previous, next, text("Shift + wheel", "gesture-chip")), pane);
+        return new VBox(10.0, toolbar(previous, next, text(ui("RXSmoothScroller.shiftWheel"), "gesture-chip")), pane);
     }
 
     // ==================== Helpers ====================

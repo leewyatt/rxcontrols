@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXYearRange page: year range pickers for a job on a résumé and a warranty that
@@ -55,10 +56,10 @@ public final class RXYearRangeSamples {
 
     private static Node experience() {
         RXYearRangePicker picker = new RXYearRangePicker(RXYearRange.of(Year.of(2019), Year.of(2024)));
-        picker.setStartPromptText("From");
-        picker.setEndPromptText("To");
+        picker.setStartPromptText(ui("common.from"));
+        picker.setEndPromptText(ui("common.to"));
         picker.setMaxYear(Year.now());
-        return DateTimeKit.field("Senior designer, Northwind", DateTimeKit.icon("work-shape", "amber"), picker,
+        return DateTimeKit.field(ui("RXYearRange.seniorDesignerNorthwind"), DateTimeKit.icon("work-shape", "amber"), picker,
                 FIELD_WIDTH);
     }
 
@@ -66,10 +67,10 @@ public final class RXYearRangeSamples {
         Year now = Year.now();
         RXYearRangePicker picker = new RXYearRangePicker(RXYearRange.of(now, now.plusYears(2)));
         picker.setMinYear(now);
-        Label years = DateTimeKit.bound("result", () -> picker.getValue() == null ? "No coverage"
-                : DateTimeKit.plural(picker.getValue().lengthInYears(), "year") + " of coverage",
+        Label years = DateTimeKit.bound("result", () -> picker.getValue() == null ? ui("RXYearRange.noCoverage")
+                : DateTimeKit.plural(picker.getValue().lengthInYears(), ui("common.year")) + ui("RXYearRange.ofCoverage"),
                 picker.valueProperty());
-        return DateTimeKit.field("Laptop warranty", DateTimeKit.icon("doc-shape", "teal"), picker, FIELD_WIDTH, years);
+        return DateTimeKit.field(ui("RXYearRange.laptopWarranty"), DateTimeKit.icon("doc-shape", "teal"), picker, FIELD_WIDTH, years);
     }
 
     private static Node[] downloads() {
@@ -86,8 +87,8 @@ public final class RXYearRangeSamples {
         view.valueProperty().addListener(observable -> mark.run());
         mark.run();
         Label total = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : total(view.getValue()) + "k downloads", view.valueProperty());
-        VBox chart = new VBox(12.0, DateTimeKit.text("Downloads " + FIRST_CHART_YEAR + " – "
+                : total(view.getValue()) + ui("RXYearRange.kDownloads"), view.valueProperty());
+        VBox chart = new VBox(12.0, DateTimeKit.text(ui("RXYearRange.downloads") + FIRST_CHART_YEAR + " – "
                 + (FIRST_CHART_YEAR + DOWNLOADS.length - 1), "panel-heading"), total, bars);
         chart.getStyleClass().add("side-panel");
         return new Node[] {view, chart};
@@ -97,10 +98,10 @@ public final class RXYearRangeSamples {
         RXYearRangeView view = new RXYearRangeView(RXYearRange.of(Year.of(2008), Year.of(2021)));
         view.getStyleClass().add("accent-violet");
         Label length = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : DateTimeKit.plural(view.getValue().lengthInYears(), "year"), view.valueProperty());
-        Label note = DateTimeKit.text("Mia Chen, chess club member.", "hint");
+                : DateTimeKit.plural(view.getValue().lengthInYears(), ui("common.year")), view.valueProperty());
+        Label note = DateTimeKit.text(ui("RXYearRange.miaChenChessClubMember"), "hint");
         note.setWrapText(true);
-        VBox panel = DateTimeKit.panel("Membership", 160.0, length, note);
+        VBox panel = DateTimeKit.panel(ui("RXYearRange.membership"), 160.0, length, note);
         return new Node[] {view, panel};
     }
 

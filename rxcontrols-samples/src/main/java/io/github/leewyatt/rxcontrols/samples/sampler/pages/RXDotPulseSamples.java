@@ -21,6 +21,7 @@ import javafx.util.Duration;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.text;
@@ -31,10 +32,6 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.te
  */
 public final class RXDotPulseSamples {
 
-    private static final List<String> QUESTIONS = List.of("Is the build green?", "Can we ship on Friday?",
-            "Who reviews the docs?");
-    private static final List<String> ANSWERS = List.of("Yes, all tests passed.", "Friday works for me.",
-            "Lee will take a look.");
     private static final int MAX_MESSAGES = 4;
 
     private RXDotPulseSamples() {
@@ -73,9 +70,13 @@ public final class RXDotPulseSamples {
     // ==================== Typing indicator ====================
 
     private static Node chat() {
+        List<String> questions = List.of(ui("RXDotPulse.isTheBuildGreen"), ui("RXDotPulse.canWeShipOnFriday"),
+                ui("RXDotPulse.whoReviewsTheDocs"));
+        List<String> answers = List.of(ui("RXDotPulse.yesAllTestsPassed"), ui("RXDotPulse.fridayWorksForMe"),
+                ui("RXDotPulse.leeWillTakeALook"));
         VBox messages = new VBox(8.0);
-        messages.getChildren().addAll(bubble("Morning! Ready for the review?", false),
-                bubble("Almost, give me ten minutes.", true));
+        messages.getChildren().addAll(bubble(ui("RXDotPulse.morningReadyForTheReview"), false),
+                bubble(ui("RXDotPulse.almostGiveMeTenMinutes"), true));
 
         RXDotPulse dots = new RXDotPulse();
         dots.getStyleClass().add("caption-dots");
@@ -87,13 +88,13 @@ public final class RXDotPulseSamples {
         messages.getChildren().add(typing);
 
         int[] turn = {0};
-        RXButton send = solid("Send next message", "indigo");
+        RXButton send = solid(ui("RXDotPulse.sendNextMessage"), "indigo");
         send.setGraphic(icon("send-icon"));
         send.setOnAction(event -> {
-            int index = turn[0] % QUESTIONS.size();
+            int index = turn[0] % questions.size();
             turn[0]++;
             messages.getChildren().remove(typing);
-            messages.getChildren().add(bubble(QUESTIONS.get(index), true));
+            messages.getChildren().add(bubble(questions.get(index), true));
             messages.getChildren().add(typing);
             typing.setVisible(true);
             typing.setManaged(true);
@@ -102,7 +103,7 @@ public final class RXDotPulseSamples {
             PauseTransition reply = new PauseTransition(Duration.seconds(1.8));
             reply.setOnFinished(done -> {
                 messages.getChildren().remove(typing);
-                messages.getChildren().add(bubble(ANSWERS.get(index), false));
+                messages.getChildren().add(bubble(answers.get(index), false));
                 typing.setVisible(false);
                 typing.setManaged(false);
                 trim(messages);
@@ -158,10 +159,10 @@ public final class RXDotPulseSamples {
         dots.setFocusTraversable(false);
         dots.setMouseTransparent(true);
 
-        RXTaskButton signIn = new RXTaskButton("Sign in");
+        RXTaskButton signIn = new RXTaskButton(ui("common.signIn"));
         signIn.getStyleClass().addAll("solid", "teal");
         signIn.setPendingIndicator(dots);
-        signIn.setSucceededText("Signed in");
+        signIn.setSucceededText(ui("RXDotPulse.signedIn"));
         signIn.setMaxWidth(Double.MAX_VALUE);
         signIn.setOnAction(event -> {
             RXTaskButton.Run run = signIn.start();
@@ -169,12 +170,13 @@ public final class RXDotPulseSamples {
             PauseTransition request = new PauseTransition(Duration.seconds(1.8));
             request.setOnFinished(done -> {
                 run.succeed();
-                welcome.setText("Welcome back, " + SampleAuthor.NAME + ".");
+                welcome.setText(ui("RXDotPulse.welcomeBack").formatted(SampleAuthor.NAME));
             });
             request.play();
         });
         signIn.setPrefHeight(34.0);
-        VBox form = new VBox(8.0, text("Email", "muted"), email, text("Password", "muted"), password, signIn, welcome);
+        VBox form = new VBox(8.0, text(ui("common.email"), "muted"), email, text(ui("common.password"), "muted"), password,
+                signIn, welcome);
         form.setPrefWidth(280.0);
         form.setMaxWidth(Region.USE_PREF_SIZE);
         VBox.setMargin(signIn, new Insets(8.0, 0, 0, 0));
@@ -198,9 +200,9 @@ public final class RXDotPulseSamples {
 
     private static Node statuses() {
         VBox list = new VBox(0.0,
-                status("cloud-icon", "Connecting to the server", AnimationMode.FADE, "sky"),
-                status("upload-icon", "Uploading 3 photos", AnimationMode.BOUNCE, "violet"),
-                status("search-icon", "Searching 1,204 files", AnimationMode.PULSE, "amber"));
+                status("cloud-icon", ui("RXDotPulse.connectingToTheServer"), AnimationMode.FADE, "sky"),
+                status("upload-icon", ui("RXDotPulse.uploading3Photos"), AnimationMode.BOUNCE, "violet"),
+                status("search-icon", ui("RXDotPulse.searching1204Files"), AnimationMode.PULSE, "amber"));
         list.getStyleClass().add("sample-panel");
         list.setPrefWidth(320.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
@@ -238,7 +240,7 @@ public final class RXDotPulseSamples {
         two.setDotGap(12.0);
         two.setAmplitude(1.5);
 
-        HBox row = new HBox(56.0, captioned(many, "5 dots, amplitude 0.5"), captioned(two, "2 dots, amplitude 1.5"));
+        HBox row = new HBox(56.0, captioned(many, ui("RXDotPulse.5DotsAmplitude05")), captioned(two, ui("RXDotPulse.2DotsAmplitude15")));
         row.setAlignment(Pos.CENTER);
         return row;
     }

@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -25,8 +26,6 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons
  * colored to-do list, boxes placed after their labels and a role permissions grid.
  */
 public final class RXCheckBoxSamples {
-
-    private static final List<String> PERMISSIONS = List.of("View", "Comment", "Edit", "Delete", "Invite");
 
     private RXCheckBoxSamples() {
     }
@@ -61,22 +60,24 @@ public final class RXCheckBoxSamples {
     }
 
     private static Node permissions() {
+        List<String> permissionsData = List.of(ui("RXCheckBox.view"), ui("RXCheckBox.comment"), ui("common.edit"),
+                ui("common.delete"), ui("common.invite"));
         GridPane grid = new GridPane();
         grid.getStyleClass().add("permission-grid");
         grid.setHgap(18.0);
         grid.setVgap(2.0);
-        grid.add(text("Role", "hint"), 0, 0);
-        for (int c = 0; c < PERMISSIONS.size(); c++) {
-            Label header = text(PERMISSIONS.get(c), "hint");
+        grid.add(text(ui("common.role"), "hint"), 0, 0);
+        for (int c = 0; c < permissionsData.size(); c++) {
+            Label header = text(permissionsData.get(c), "hint");
             GridPane.setHalignment(header, HPos.CENTER);
             grid.add(header, c + 1, 0);
         }
-        String[] roles = {"Viewer", "Commenter", "Editor", "Owner"};
+        String[] roles = {ui("common.viewer"), ui("RXCheckBox.commenter"), ui("common.editor"), ui("common.owner")};
         for (int r = 0; r < roles.length; r++) {
             Label role = text(roles[r], "body");
             role.setMinWidth(Region.USE_PREF_SIZE);
             grid.add(role, 0, r + 1);
-            for (int c = 0; c < PERMISSIONS.size(); c++) {
+            for (int c = 0; c < permissionsData.size(); c++) {
                 RXCheckBox box = new RXCheckBox();
                 box.setSelected(c <= r || r == roles.length - 1);
                 if (r == roles.length - 1) {
@@ -91,7 +92,7 @@ public final class RXCheckBoxSamples {
     }
 
     private static Node selectAll() {
-        RXCheckBox all = new RXCheckBox("All files");
+        RXCheckBox all = new RXCheckBox(ui("RXCheckBox.allFiles"));
         all.getStyleClass().add("parent");
         List<RXCheckBox> files = new ArrayList<>();
         VBox children = new VBox(0.0);
@@ -135,10 +136,10 @@ public final class RXCheckBoxSamples {
     }
 
     private static Node signUp() {
-        RXCheckBox terms = new RXCheckBox("I agree to the terms of service");
-        RXCheckBox news = new RXCheckBox("Send me the monthly newsletter");
+        RXCheckBox terms = new RXCheckBox(ui("RXCheckBox.iAgreeToTheTermsOf"));
+        RXCheckBox news = new RXCheckBox(ui("RXCheckBox.sendMeTheMonthlyNewsletter"));
         news.setSelected(true);
-        RXButton create = new RXButton("Create account");
+        RXButton create = new RXButton(ui("common.createAccount"));
         create.getStyleClass().add("solid");
         create.disableProperty().bind(terms.selectedProperty().not());
         VBox form = new VBox(2.0, terms, news);
@@ -150,10 +151,10 @@ public final class RXCheckBoxSamples {
 
     private static Node todo() {
         VBox list = new VBox(0.0,
-                task("Sketch the onboarding screens", "Design", "rose", true),
-                task("Fix the login timeout", "Backend", "teal", false),
-                task("Write the release notes", "Docs", "amber", false),
-                task("Review the pricing page", "Marketing", "violet", true));
+                task(ui("RXCheckBox.sketchTheOnboardingScreens"), ui("common.design"), "rose", true),
+                task(ui("RXCheckBox.fixTheLoginTimeout"), ui("RXCheckBox.backend"), "teal", false),
+                task(ui("RXCheckBox.writeTheReleaseNotes"), ui("common.docs"), "amber", false),
+                task(ui("RXCheckBox.reviewThePricingPage"), ui("common.marketing"), "violet", true));
         list.setPrefWidth(320.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
         return list;
@@ -174,9 +175,9 @@ public final class RXCheckBoxSamples {
 
     private static Node rightSide() {
         VBox list = new VBox(0.0,
-                trailing("Email me when someone replies", "mail-icon", true),
-                trailing("Weekly summary", "calendar-icon", false),
-                trailing("Product updates", "bell-icon", true));
+                trailing(ui("RXCheckBox.emailMeWhenSomeoneReplies"), "mail-icon", true),
+                trailing(ui("common.weeklySummary"), "calendar-icon", false),
+                trailing(ui("RXCheckBox.productUpdates"), "bell-icon", true));
         list.getStyleClass().add("option-list");
         list.setPrefWidth(300.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);

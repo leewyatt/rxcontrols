@@ -16,6 +16,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.PORTRAIT;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.roundClip;
@@ -76,19 +77,20 @@ public final class RXImagePaneSamples {
         ring.getStyleClass().addAll("avatar-ring", "thick");
         ring.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         VBox names = new VBox(2.0, text(SampleAuthor.NAME, "hero-name"),
-                text(SampleAuthor.X_HANDLE + "  ·  Building JavaFX controls", "hero-text"));
+                text(SampleAuthor.X_HANDLE + ui("RXImagePane.buildingJavafxControls"), "hero-text"));
         HBox person = new HBox(14.0, ring, names);
         person.setAlignment(Pos.CENTER_LEFT);
         person.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         RXImagePane.setAlignment(person, Pos.BOTTOM_LEFT);
         RXImagePane.setMargin(person, new Insets(0, 0, 16.0, 20.0));
 
-        RXButton follow = solid("Follow", "indigo");
+        RXButton follow = solid(ui("common.follow"), "indigo");
         RXImagePane.setAlignment(follow, Pos.BOTTOM_RIGHT);
         RXImagePane.setMargin(follow, new Insets(0, 20.0, 20.0, 0));
         cover.getOverlayChildren().addAll(shade, person, follow);
 
-        HBox stats = new HBox(28.0, stat("128", "Posts"), stat("3.4K", "Followers"), stat("210", "Following"));
+        HBox stats = new HBox(28.0, stat("128", ui("RXImagePane.posts")), stat("3.4K", ui("RXImagePane.followers")),
+                stat("210", ui("common.following")));
         stats.setPadding(new Insets(12.0, 20.0, 12.0, 20.0));
         VBox page = new VBox(cover, stats);
         page.getStyleClass().add("profile");
@@ -111,10 +113,10 @@ public final class RXImagePaneSamples {
         Region shade = new Region();
         shade.getStyleClass().add("shade");
 
-        Label headline = text("Find your next quiet place", "hero-title");
-        Label body = wrapped("Cabins, lakes and trails picked by people who went there first.", "hero-text");
+        Label headline = text(ui("RXImagePane.findYourNextQuietPlace"), "hero-title");
+        Label body = wrapped(ui("RXImagePane.cabinsLakesAndTrailsPickedBy"), "hero-text");
         body.setMaxWidth(380.0);
-        RXButton explore = solid("Explore trips", "orange");
+        RXButton explore = solid(ui("RXImagePane.exploreTrips"), "orange");
         VBox copy = new VBox(10.0, headline, body, explore);
         copy.setAlignment(Pos.CENTER_LEFT);
         copy.setPadding(new Insets(0, 28.0, 0, 28.0));
@@ -147,8 +149,8 @@ public final class RXImagePaneSamples {
         RXImagePane.setMargin(quality, new Insets(8.0));
 
         thumb.getOverlayChildren().addAll(play, length, quality);
-        VBox box = new VBox(8.0, thumb, text("A river walk through autumn", "copy-strong"),
-                text(SampleAuthor.NAME + "  ·  18K views", "muted"));
+        VBox box = new VBox(8.0, thumb, text(ui("RXImagePane.aRiverWalkThroughAutumn"), "copy-strong"),
+                text(SampleAuthor.NAME + ui("RXImagePane.18KViews"), "muted"));
         return box;
     }
 
@@ -160,12 +162,13 @@ public final class RXImagePaneSamples {
         card.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         card.setImageRadius(14.0);
 
-        VBox caption = new VBox(2.0, text("Blossom river", "caption-title"), text("Day 3 of 5", "caption-text"));
+        VBox caption = new VBox(2.0, text(ui("RXImagePane.blossomRiver"), "caption-title"), text(ui("RXImagePane.day3Of5"),
+                "caption-text"));
         caption.getStyleClass().add("caption");
         caption.setMaxHeight(Region.USE_PREF_SIZE);
         RXImagePane.setAlignment(caption, Pos.BOTTOM_LEFT);
 
-        Label tag = text("Featured", "chip-tag");
+        Label tag = text(ui("RXImagePane.featured"), "chip-tag");
         RXImagePane.setAlignment(tag, Pos.TOP_RIGHT);
         RXImagePane.setMargin(tag, new Insets(10.0));
 

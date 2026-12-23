@@ -11,6 +11,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXRibbonBadge page: a pricing table, color classes on both sides, a long ribbon
@@ -19,8 +20,6 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 public final class RXRibbonBadgeSamples {
 
     private static final List<String> COLORS = List.of("primary", "success", "warning", "danger");
-    private static final List<String> PLANS = List.of("Starter", "Team", "Trial", "Archive");
-    private static final List<String> NOTES = List.of("One seat", "Up to 10 seats", "14 days left", "Read only");
 
     private RXRibbonBadgeSamples() {
     }
@@ -38,9 +37,10 @@ public final class RXRibbonBadgeSamples {
                 List.of(
                         SampleCard.wide(example("RXRibbonBadge.pricingTable.title"),
                                 example("RXRibbonBadge.pricingTable.hint"),
-                                plan("Basic", "$0", "For personal notes.", "Free", "info", false),
-                                plan("Pro", "$12", "Unlimited projects.", "Most popular", "primary", true),
-                                plan("Team", "$29", "Shared workspaces.", "-30%", "danger", true)),
+                                plan(ui("common.basic"), "$0", ui("RXRibbonBadge.forPersonalNotes"), ui("common.free"), "info", false),
+                                plan(ui("common.pro"), "$12", ui("RXRibbonBadge.unlimitedProjects"),
+                                        ui("RXRibbonBadge.mostPopular"), "primary", true),
+                                plan(ui("common.team"), "$29", ui("RXRibbonBadge.sharedWorkspaces"), "-30%", "danger", true)),
                         SampleCard.large(example("RXRibbonBadge.startSide.title"),
                                 example("RXRibbonBadge.startSide.hint"),
                                 colorRibbons(Position.START)),
@@ -49,8 +49,8 @@ public final class RXRibbonBadgeSamples {
                                 colorRibbons(Position.END)),
                         SampleCard.large(example("RXRibbonBadge.longText.title"),
                                 example("RXRibbonBadge.longText.hint"),
-                                ribbon(note("Spring sale", "Ends on Sunday."),
-                                        "Free shipping on every order over $50 until Sunday night", "success", Position.END)),
+                                ribbon(note(ui("RXRibbonBadge.springSale"), ui("RXRibbonBadge.endsOnSunday")),
+                                        ui("RXRibbonBadge.freeShippingOnEveryOrderOver"), "success", Position.END)),
                         SampleCard.large(example("RXRibbonBadge.flatRibbon.title"),
                                 example("RXRibbonBadge.flatRibbon.hint"),
                                 flatRibbon())),
@@ -58,13 +58,16 @@ public final class RXRibbonBadgeSamples {
     }
 
     private static Node colorRibbons(Position position) {
+        List<String> plans = List.of(ui("common.starter"), ui("common.team"), ui("RXRibbonBadge.trial"), ui("common.archive"));
+        List<String> notes = List.of(ui("RXRibbonBadge.oneSeat"), ui("RXRibbonBadge.upTo10Seats"),
+                ui("RXRibbonBadge.14DaysLeft"), ui("RXRibbonBadge.readOnly"));
         GridPane grid = new GridPane();
         grid.setHgap(20.0);
         grid.setVgap(20.0);
         for (int i = 0; i < COLORS.size(); i++) {
             String color = COLORS.get(i);
             String text = Character.toUpperCase(color.charAt(0)) + color.substring(1);
-            grid.add(ribbon(tile(PLANS.get(i), NOTES.get(i)), text, color, position), i % 2, i / 2);
+            grid.add(ribbon(tile(plans.get(i), notes.get(i)), text, color, position), i % 2, i / 2);
         }
         return grid;
     }
@@ -77,8 +80,8 @@ public final class RXRibbonBadgeSamples {
     }
 
     private static Node flatRibbon() {
-        RXRibbonBadge ribbon = ribbon(note("Weekly report", "Generated every Monday at 09:00."),
-                "Draft", "warning", Position.END);
+        RXRibbonBadge ribbon = ribbon(note(ui("RXRibbonBadge.weeklyReport"), ui("RXRibbonBadge.generatedEveryMondayAt0900")),
+                ui("common.draft"), "warning", Position.END);
         ribbon.setOverhang(0.0);
         ribbon.setRibbonOffset(14.0);
         return ribbon;

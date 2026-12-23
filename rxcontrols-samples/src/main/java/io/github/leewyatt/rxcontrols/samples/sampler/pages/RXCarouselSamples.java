@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Random;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.solid;
@@ -62,11 +63,11 @@ public final class RXCarouselSamples {
     private static final double FRAME_WIDTH = 440.0;
     private static final double FRAME_HEIGHT = 280.0;
 
-    private static final String[][] PLACES = {
-            {"Palm beach", "White sand and warm water all year"},
-            {"Autumn garden", "A wooden bridge under red maples"},
-            {"River walk", "Easy paths along the water in the fall"},
-            {"Blossom lane", "Cherry trees in bloom every April"}};
+    private static final String[][] PLACE_KEYS = {
+            {"common.palmBeach", "RXCarousel.whiteSandAndWarmWaterAll"},
+            {"RXCarousel.autumnGarden", "RXCarousel.aWoodenBridgeUnderRedMaples"},
+            {"common.riverWalk", "RXCarousel.easyPathsAlongTheWaterIn"},
+            {"RXCarousel.blossomLane", "RXCarousel.cherryTreesInBloomEveryApril"}};
 
     private RXCarouselSamples() {
     }
@@ -166,8 +167,8 @@ public final class RXCarouselSamples {
             decorations.getStylesheets().add(FallingLeaves.STYLESHEET);
             caption = new VBox(4.0,
                     text(String.format("%02d / %02d", index + 1, count), "slide-kicker"),
-                    text(PLACES[index][0], "slide-title"),
-                    text(PLACES[index][1], "slide-text"));
+                    text(ui(PLACE_KEYS[index][0]), "slide-title"),
+                    text(ui(PLACE_KEYS[index][1]), "slide-text"));
             caption.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
             caption.setMouseTransparent(true);
             StackPane.setAlignment(caption, Pos.BOTTOM_LEFT);
@@ -413,7 +414,7 @@ public final class RXCarouselSamples {
         List<Image> images = scenery();
         RXCarousel carousel = new RXCarousel();
         carousel.setPageCount(images.size());
-        carousel.setPageFactory(index -> banner(images.get(index), PLACES[index][0], PLACES[index][1]));
+        carousel.setPageFactory(index -> banner(images.get(index), ui(PLACE_KEYS[index][0]), ui(PLACE_KEYS[index][1])));
         carousel.setAnimation(AnimSelector.random(new AnimFade(), new AnimWipe(), new AnimBlinds(),
                 new AnimFlip(), new AnimShatter(), new AnimCube()));
         carousel.setAnimationDuration(Duration.millis(900.0));
@@ -427,7 +428,7 @@ public final class RXCarouselSamples {
         Region shade = new Region();
         shade.getStyleClass().add("banner-shade");
         shade.setMouseTransparent(true);
-        RXButton book = solid("Plan a trip", "orange");
+        RXButton book = solid(ui("RXCarousel.planATrip"), "orange");
         VBox caption = new VBox(6.0, text(title, "banner-title"), text(subtitle, "banner-text"), book);
         caption.setAlignment(Pos.BOTTOM_LEFT);
         caption.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
@@ -445,7 +446,7 @@ public final class RXCarouselSamples {
         String[] prices = {"$48", "$56", "$42", "$64"};
         RXCarousel carousel = new RXCarousel();
         carousel.setPageCount(images.size());
-        carousel.setPageFactory(index -> product(images.get(index), PLACES[index][0], prices[index]));
+        carousel.setPageFactory(index -> product(images.get(index), ui(PLACE_KEYS[index][0]), prices[index]));
         carousel.setAnimation(new AnimSlide());
         carousel.setWrapAround(false);
         carousel.setNavigator(new ThumbnailNavigator(images));
@@ -455,8 +456,8 @@ public final class RXCarouselSamples {
 
     private static Node product(Image image, String name, String price) {
         RXImagePane pane = new RXImagePane(image);
-        VBox tag = new VBox(2.0, text(name + " print", "product-name"),
-                text("Fine-art print, 50 × 70 cm · " + price, "product-price"));
+        VBox tag = new VBox(2.0, text(name + ui("RXCarousel.print"), "product-name"),
+                text(ui("RXCarousel.fineArtPrint5070Cm") + price, "product-price"));
         tag.getStyleClass().add("product-tag");
         tag.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         pane.getOverlayChildren().add(tag);
@@ -540,7 +541,7 @@ public final class RXCarouselSamples {
         List<Image> images = scenery();
         RXCarousel carousel = new RXCarousel();
         carousel.setPageCount(images.size());
-        carousel.setPageFactory(index -> story(images.get(index), PLACES[index][0]));
+        carousel.setPageFactory(index -> story(images.get(index), ui(PLACE_KEYS[index][0])));
         carousel.goToPage(2, false);
         carousel.setAnimation(new AnimFade());
         carousel.setAnimationDuration(Duration.millis(450.0));
@@ -574,11 +575,11 @@ public final class RXCarouselSamples {
 
     private static Node onboarding() {
         String[][] steps = {
-                {"Welcome to Northwind", "Plan trips with friends and keep every booking in one place.",
+                {ui("RXCarousel.welcomeToNorthwind"), ui("RXCarousel.planTripsWithFriendsAndKeep"),
                         "map-icon", "sky"},
-                {"Invite your group", "Share a link and everyone can add places and vote on dates.",
+                {ui("RXCarousel.inviteYourGroup"), ui("RXCarousel.shareALinkAndEveryoneCan"),
                         "people-icon", "violet"},
-                {"Book together", "Split costs as you go; the app keeps the totals fair.", "card-icon", "teal"}};
+                {ui("RXCarousel.bookTogether"), ui("RXCarousel.splitCostsAsYouGoThe"), "card-icon", "teal"}};
         RXCarousel carousel = new RXCarousel();
         carousel.setWrapAround(false);
         carousel.setArrowDisplayMode(RXCarousel.DisplayMode.NEVER);
@@ -593,7 +594,7 @@ public final class RXCarouselSamples {
             Label body = wrapped(step[1], "copy", "centered");
             body.setMaxWidth(300.0);
             boolean last = index == steps.length - 1;
-            RXButton next = solid(last ? "Get started" : "Next", step[3]);
+            RXButton next = solid(last ? ui("RXCarousel.getStarted") : ui("common.next"), step[3]);
             next.setOnAction(event -> {
                 if (last) {
                     carousel.goToPage(0);

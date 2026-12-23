@@ -25,13 +25,13 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXTaskButton page: the four faces side by side, work of different lengths, a
@@ -87,17 +87,17 @@ public final class RXTaskButtonSamples {
                                 row(dots(), bars())),
                         SampleCard.medium(example("RXTaskButton.colors.title"),
                                 example("RXTaskButton.colors.hint"),
-                                row(solid("Publish", "Published", "primary"),
-                                        solid("Approve", "Approved", "success"),
-                                        solid("Delete", "Deleted", "danger"))),
+                                row(solid(ui("common.publish"), ui("common.published"), "primary"),
+                                        solid(ui("common.approve"), ui("RXTaskButton.approved"), "success"),
+                                        solid(ui("common.delete"), ui("common.deleted"), "danger"))),
                         SampleCard.wide(example("RXTaskButton.animatedSwap.title"),
                                 example("RXTaskButton.animatedSwap.hint"),
-                                animated("Slide", new AnimSlide(Orientation.VERTICAL)),
-                                animated("Flip", new AnimFlip(Orientation.HORIZONTAL)),
-                                animated("Cube", new AnimCube(Orientation.VERTICAL)),
-                                animated("Bounce", new AnimBounce(Orientation.VERTICAL)),
-                                animated("Fade", new AnimFade()),
-                                animated("Wipe", new AnimWipe()))),
+                                animated(ui("common.slide"), new AnimSlide(Orientation.VERTICAL)),
+                                animated(ui("common.flip"), new AnimFlip(Orientation.HORIZONTAL)),
+                                animated(ui("common.cube"), new AnimCube(Orientation.VERTICAL)),
+                                animated(ui("common.bounce"), new AnimBounce(Orientation.VERTICAL)),
+                                animated(ui("common.fade"), new AnimFade()),
+                                animated(ui("common.wipe"), new AnimWipe()))),
                 ButtonIcons.STYLESHEET);
     }
 
@@ -157,10 +157,10 @@ public final class RXTaskButtonSamples {
     }
 
     private static RXTaskButton saveButton() {
-        RXTaskButton button = new RXTaskButton("Save");
-        button.setPendingText("Saving…");
-        button.setSucceededText("Saved");
-        button.setFailedText("Not saved");
+        RXTaskButton button = new RXTaskButton(ui("common.save"));
+        button.setPendingText(ui("common.savingProgress"));
+        button.setSucceededText(ui("common.saved"));
+        button.setFailedText(ui("RXTaskButton.notSaved"));
         return button;
     }
 
@@ -184,24 +184,28 @@ public final class RXTaskButtonSamples {
 
     // PENDING -> "Pending"
     private static String title(RXTaskButton.State state) {
-        String name = state.name();
-        return name.charAt(0) + name.substring(1).toLowerCase(Locale.ROOT);
+        return switch (state) {
+            case IDLE -> ui("RXTaskButton.idle");
+            case PENDING -> ui("RXTaskButton.pending");
+            case SUCCEEDED -> ui("RXTaskButton.succeeded");
+            case FAILED -> ui("RXTaskButton.failed");
+        };
     }
 
     // ==================== Fast and slow ====================
 
     private static Node timed(String text, double millis) {
         RXTaskButton button = succeeding(text, millis);
-        button.setSucceededText("Done");
+        button.setSucceededText(ui("common.done"));
         return button;
     }
 
     // ==================== Progress ====================
 
     private static Node upload() {
-        RXTaskButton button = new RXTaskButton("Upload", ButtonIcons.icon("upload-icon"));
-        button.setPendingText("Uploading");
-        button.setSucceededText("Uploaded");
+        RXTaskButton button = new RXTaskButton(ui("common.upload"), ButtonIcons.icon("upload-icon"));
+        button.setPendingText(ui("RXTaskButton.uploading"));
+        button.setSucceededText(ui("RXTaskButton.uploaded"));
         button.setOnAction(event -> {
             Task<Void> upload = new Task<>() {
                 @Override
@@ -223,9 +227,9 @@ public final class RXTaskButtonSamples {
     }
 
     private static Node export() {
-        RXTaskButton button = new RXTaskButton("Export", ButtonIcons.icon("download-icon"));
-        button.setPendingText("Exporting");
-        button.setSucceededText("Exported");
+        RXTaskButton button = new RXTaskButton(ui("RXTaskButton.export"), ButtonIcons.icon("download-icon"));
+        button.setPendingText(ui("RXTaskButton.exporting"));
+        button.setSucceededText(ui("RXTaskButton.exported"));
         button.setOnAction(event -> {
             RXTaskButton.Run run = button.start();
             after(1200.0, () -> reportInSteps(run));
@@ -247,33 +251,33 @@ public final class RXTaskButtonSamples {
     // ==================== Text and icons ====================
 
     private static Node withTexts() {
-        RXTaskButton button = succeeding("Save", WORK_MILLIS);
-        button.setPendingText("Saving…");
-        button.setSucceededText("Saved");
+        RXTaskButton button = succeeding(ui("common.save"), WORK_MILLIS);
+        button.setPendingText(ui("common.savingProgress"));
+        button.setSucceededText(ui("common.saved"));
         return button;
     }
 
     private static Node iconOnly() {
         RXTaskButton button = succeeding(null, WORK_MILLIS);
         button.setGraphic(ButtonIcons.icon("share-icon"));
-        button.setAccessibleText("Share");
+        button.setAccessibleText(ui("common.share"));
         return button;
     }
 
     private static Node iconAndText() {
-        RXTaskButton button = succeeding("Share", WORK_MILLIS);
+        RXTaskButton button = succeeding(ui("common.share"), WORK_MILLIS);
         button.setGraphic(ButtonIcons.icon("share-icon"));
-        button.setPendingText("Sharing…");
-        button.setSucceededText("Shared");
+        button.setPendingText(ui("RXTaskButton.sharing"));
+        button.setSucceededText(ui("RXTaskButton.shared"));
         return button;
     }
 
     // ==================== Fail and retry ====================
 
     private static Node retry() {
-        RXTaskButton button = new RXTaskButton("Connect");
-        button.setPendingText("Connecting…");
-        button.setFailedText("Retry");
+        RXTaskButton button = new RXTaskButton(ui("RXTaskButton.connect"));
+        button.setPendingText(ui("RXTaskButton.connecting"));
+        button.setFailedText(ui("common.retry"));
         button.setOnAction(event -> button.track(failingRequest()));
         return button;
     }
@@ -281,25 +285,25 @@ public final class RXTaskButtonSamples {
     // Completes exceptionally on a background thread, like a request that fails.
     private static CompletableFuture<Void> failingRequest() {
         return CompletableFuture.runAsync(() -> {
-            throw new IllegalStateException("No connection");
+            throw new IllegalStateException(ui("RXTaskButton.noConnection"));
         }, CompletableFuture.delayedExecutor(WORK_MILLIS, TimeUnit.MILLISECONDS));
     }
 
     // ==================== Cancellable ====================
 
     private static Node cancellable() {
-        HBox row = new HBox(32.0, labelled(download(true), "Cancellable"),
-                labelled(download(false), "Not cancellable"));
+        HBox row = new HBox(32.0, labelled(download(true), ui("RXTaskButton.cancellable")),
+                labelled(download(false), ui("RXTaskButton.notCancellable")));
         row.setAlignment(Pos.CENTER);
         return row;
     }
 
     private static RXTaskButton download(boolean cancellable) {
-        RXTaskButton button = succeeding("Download", 5000.0);
+        RXTaskButton button = succeeding(ui("common.download"), 5000.0);
         button.setGraphic(ButtonIcons.icon("download-icon"));
         button.setCancellable(cancellable);
-        button.setPendingText("Downloading…");
-        button.setSucceededText("Downloaded");
+        button.setPendingText(ui("RXTaskButton.downloading"));
+        button.setSucceededText(ui("RXTaskButton.downloaded"));
         return button;
     }
 
@@ -314,14 +318,14 @@ public final class RXTaskButtonSamples {
     // ==================== Pending state only ====================
 
     private static Node pendingOnly() {
-        RXTaskButton button = new RXTaskButton("Apply settings");
+        RXTaskButton button = new RXTaskButton(ui("RXTaskButton.applySettings"));
         button.setSucceededDuration(Duration.ZERO);
         button.setFailedDuration(Duration.ZERO);
         button.setOnAction(event -> {
             RXTaskButton.Run run = button.start();
             after(WORK_MILLIS, () -> {
                 run.succeed();
-                RXSnackbars.success(button, "Settings applied");
+                RXSnackbars.success(button, ui("RXTaskButton.settingsApplied"));
             });
         });
         return button;
@@ -333,9 +337,9 @@ public final class RXTaskButtonSamples {
         RXDotPulse indicator = new RXDotPulse();
         indicator.setDotSize(4.0);
         indicator.setDotGap(3.0);
-        RXTaskButton button = succeeding("Send", 2500.0);
+        RXTaskButton button = succeeding(ui("common.send"), 2500.0);
         button.setPendingIndicator(decorative(indicator));
-        button.setSucceededText("Sent");
+        button.setSucceededText(ui("common.sent"));
         return button;
     }
 
@@ -344,10 +348,10 @@ public final class RXTaskButtonSamples {
         indicator.setBarWidth(3.0);
         indicator.setBarHeight(14.0);
         indicator.setBarGap(2.0);
-        RXTaskButton button = succeeding("Record", 2500.0);
+        RXTaskButton button = succeeding(ui("RXTaskButton.record"), 2500.0);
         button.setPendingIndicator(decorative(indicator));
-        button.setPendingText("Listening");
-        button.setSucceededText("Recorded");
+        button.setPendingText(ui("RXTaskButton.listening"));
+        button.setSucceededText(ui("RXTaskButton.recorded"));
         return button;
     }
 
@@ -372,7 +376,7 @@ public final class RXTaskButtonSamples {
 
     private static Node animated(String name, PageAnimation animation) {
         RXTaskButton button = succeeding(name, WORK_MILLIS);
-        button.setSucceededText("Done");
+        button.setSucceededText(ui("common.done"));
         button.setAnimation(animation);
         button.setPrefWidth(110.0);
         return button;

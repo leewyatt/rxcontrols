@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Locale;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The number fields page: one card per field type, each with a value that suits it, and
@@ -64,7 +65,7 @@ public final class NumberFieldSamples {
         RXIntegerField field = new RXIntegerField(25);
         field.setMin(1);
         field.setMax(999);
-        field.setTrailing(FieldSlots.trailingAddon(field, "pcs"));
+        field.setTrailing(FieldSlots.trailingAddon(field, ui("NumberField.pcs")));
         return sized(field);
     }
 
@@ -74,7 +75,7 @@ public final class NumberFieldSamples {
         glyph.getStyleClass().addAll("glyph", "storage-glyph");
         RXSizing.lockToPrefSize(glyph);
         field.setLeading(glyph);
-        field.setTrailing(FieldSlots.unit("bytes"));
+        field.setTrailing(FieldSlots.unit(ui("NumberField.bytes")));
         return sized(field);
     }
 
@@ -94,7 +95,7 @@ public final class NumberFieldSamples {
 
     private static Node committedValue() {
         RXIntegerField field = new RXIntegerField(520);
-        field.setPromptText("Quantity");
+        field.setPromptText(ui("NumberField.quantity"));
         Label value = new Label();
         value.getStyleClass().add("committed-value");
         value.textProperty().bind(Bindings.createStringBinding(

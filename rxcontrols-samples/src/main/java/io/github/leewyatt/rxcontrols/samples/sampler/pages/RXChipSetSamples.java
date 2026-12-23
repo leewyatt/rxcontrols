@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
 /**
@@ -30,16 +31,6 @@ public final class RXChipSetSamples {
 
     private record Job(String title, String company, Set<String> tags) {
     }
-
-    private static final List<Job> JOBS = List.of(
-            new Job("Frontend engineer", "Northwind", Set.of("Remote", "Full time", "Senior")),
-            new Job("Product designer", "Bluebird Labs", Set.of("Hybrid", "Full time")),
-            new Job("Support specialist", "Kettle & Co", Set.of("Remote", "Part time", "Junior")),
-            new Job("Data analyst", "Orbit", Set.of("On site", "Contract", "Senior")),
-            new Job("QA tester", "Northwind", Set.of("Remote", "Contract", "Junior")));
-
-    private static final List<String> FILTERS =
-            List.of("Remote", "Hybrid", "On site", "Full time", "Part time", "Contract", "Junior", "Senior");
 
     private RXChipSetSamples() {
     }
@@ -74,8 +65,21 @@ public final class RXChipSetSamples {
     }
 
     private static Node jobFilter() {
+        List<Job> jobs = List.of(
+                new Job(ui("RXChipSet.frontendEngineer"), "Northwind", Set.of(ui("RXChipSet.remote"),
+                        ui("RXChipSet.fullTime"), ui("RXChipSet.senior"))),
+                new Job(ui("common.productDesigner"), "Bluebird Labs", Set.of(ui("RXChipSet.hybrid"), ui("RXChipSet.fullTime"))),
+                new Job(ui("RXChipSet.supportSpecialist"), "Kettle & Co", Set.of(ui("RXChipSet.remote"),
+                        ui("RXChipSet.partTime"), ui("RXChipSet.junior"))),
+                new Job(ui("RXChipSet.dataAnalyst"), "Orbit", Set.of(ui("RXChipSet.onSite"), ui("RXChipSet.contract"),
+                        ui("RXChipSet.senior"))),
+                new Job(ui("RXChipSet.qaTester"), "Northwind", Set.of(ui("RXChipSet.remote"), ui("RXChipSet.contract"),
+                        ui("RXChipSet.junior"))));
+        List<String> filterOptions = List.of(ui("RXChipSet.remote"), ui("RXChipSet.hybrid"), ui("RXChipSet.onSite"),
+                ui("RXChipSet.fullTime"), ui("RXChipSet.partTime"), ui("RXChipSet.contract"), ui("RXChipSet.junior"),
+                ui("RXChipSet.senior"));
         RXChipSet filters = new RXChipSet();
-        for (String filter : FILTERS) {
+        for (String filter : filterOptions) {
             filters.getChips().add(selectable(filter));
         }
         filters.setSelectionMode(SelectionMode.MULTIPLE);
@@ -83,11 +87,11 @@ public final class RXChipSetSamples {
 
         VBox list = new VBox(0.0);
         list.getStyleClass().add("job-list");
-        Label empty = text("No jobs match all the selected tags", "hint");
+        Label empty = text(ui("RXChipSet.noJobsMatchAllTheSelected"), "hint");
         Runnable update = () -> {
             Set<String> wanted = filters.getSelectedChips().stream().map(RXChip::getText).collect(Collectors.toSet());
             list.getChildren().clear();
-            for (Job job : JOBS) {
+            for (Job job : jobs) {
                 if (job.tags().containsAll(wanted)) {
                     list.getChildren().add(jobRow(job));
                 }
@@ -121,20 +125,21 @@ public final class RXChipSetSamples {
         set.setAllowEmptySelection(false);
         set.getChips().get(2).setSelected(true);
         set.getStyleClass().add("teal");
-        return withStatus(set, "Size: ");
+        return withStatus(set, ui("RXChipSet.size"));
     }
 
     private static Node delivery() {
-        RXChipSet set = new RXChipSet(selectable("Morning"), selectable("Afternoon"), selectable("Evening"));
+        RXChipSet set = new RXChipSet(selectable(ui("RXChipSet.morning")), selectable(ui("RXChipSet.afternoon")),
+                selectable(ui("RXChipSet.evening")));
         set.setSelectionMode(SelectionMode.SINGLE);
         set.getStyleClass().add("orange");
-        return withStatus(set, "Delivery slot: ");
+        return withStatus(set, ui("RXChipSet.deliverySlot"));
     }
 
     private static Node withStatus(RXChipSet set, String prefix) {
         Label status = text("", "hint");
         status.textProperty().bind(Bindings.createStringBinding(
-                () -> prefix + (set.getSelectedChips().isEmpty() ? "any" : set.getSelectedChips().get(0).getText()),
+                () -> prefix + (set.getSelectedChips().isEmpty() ? ui("RXChipSet.any") : set.getSelectedChips().get(0).getText()),
                 set.selectedChipsProperty()));
         VBox box = new VBox(10.0, set, status);
         box.setAlignment(Pos.CENTER_LEFT);
@@ -149,7 +154,7 @@ public final class RXChipSetSamples {
             set.getChips().add(removable(tag));
         }
         TextField field = new TextField();
-        field.setPromptText("Add a tag and press Enter");
+        field.setPromptText(ui("RXChipSet.addATagAndPressEnter"));
         field.setOnAction(event -> {
             String tag = field.getText().trim();
             if (!tag.isEmpty()) {
@@ -158,7 +163,7 @@ public final class RXChipSetSamples {
             }
         });
         Label count = text("", "hint");
-        count.textProperty().bind(Bindings.size(set.getChips()).asString("%d tags"));
+        count.textProperty().bind(Bindings.size(set.getChips()).asString(ui("RXChipSet.tags")));
         VBox box = new VBox(10.0, set, field, count);
         box.setPrefWidth(300.0);
         box.setMaxWidth(Region.USE_PREF_SIZE);
@@ -173,8 +178,8 @@ public final class RXChipSetSamples {
         VBox names = new VBox(1.0, text(SampleAuthor.NAME, "body"), text(SampleAuthor.X_HANDLE, "hint"));
         HBox head = new HBox(12.0, avatar, names);
         head.setAlignment(Pos.CENTER_LEFT);
-        RXChipSet skills = new RXChipSet(new RXChip("JavaFX"), new RXChip("CSS"), new RXChip("UI design"),
-                new RXChip("Open source"), new RXChip("Java 17"));
+        RXChipSet skills = new RXChipSet(new RXChip("JavaFX"), new RXChip("CSS"), new RXChip(ui("RXChipSet.uiDesign")),
+                new RXChip(ui("common.openSource")), new RXChip("Java 17"));
         skills.setHgap(6.0);
         skills.setVgap(6.0);
         VBox card = new VBox(12.0, head, skills);

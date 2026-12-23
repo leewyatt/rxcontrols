@@ -17,6 +17,7 @@ import javafx.util.StringConverter;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -36,9 +37,6 @@ public final class RXSelectBoxSamples {
             "Europe/London", "Europe/Paris", "Europe/Berlin", "Africa/Cairo", "Europe/Moscow",
             "Asia/Dubai", "Asia/Kolkata", "Asia/Bangkok", "Asia/Shanghai", "Asia/Tokyo",
             "Australia/Sydney", "Pacific/Auckland");
-
-    private static final List<String> LABELS = List.of(
-            "Bug", "Feature", "Design", "Docs", "Performance", "Security", "Good first issue", "Help wanted");
 
     private static final List<String[]> CITIES = List.of(
             new String[]{"Canada", "Montreal"}, new String[]{"Canada", "Toronto"}, new String[]{"Canada", "Vancouver"},
@@ -86,24 +84,27 @@ public final class RXSelectBoxSamples {
 
     private static Node timeZone() {
         RXSelectBox<String> box = sized(new RXSelectBox<>(FXCollections.observableArrayList(TIME_ZONES)));
-        box.setPromptText("Choose a time zone");
-        box.setSearchPromptText("Search time zones");
-        box.setPlaceholder(noMatches("time zones"));
+        box.setPromptText(ui("RXSelectBox.chooseATimeZone"));
+        box.setSearchPromptText(ui("RXSelectBox.searchTimeZones"));
+        box.setPlaceholder(noMatches(ui("RXSelectBox.timeZones")));
         box.getSelectionModel().select("Europe/Berlin");
-        return withSummary(box, "Meetings are shown in ");
+        return withSummary(box, ui("RXSelectBox.meetingsAreShownIn"));
     }
 
     private static Node labels() {
-        RXSelectBox<String> box = sized(new RXSelectBox<>(FXCollections.observableArrayList(LABELS)));
+        List<String> labelsData = List.of(
+                ui("common.bug"), ui("common.feature"), ui("common.design"), ui("common.docs"), ui("common.performance"),
+                        ui("common.security"), ui("RXSelectBox.goodFirstIssue"), ui("RXSelectBox.helpWanted"));
+        RXSelectBox<String> box = sized(new RXSelectBox<>(FXCollections.observableArrayList(labelsData)));
         box.setSelectionMode(SelectionMode.MULTIPLE);
-        box.setPromptText("Add labels");
-        box.setPlaceholder(noMatches("labels"));
+        box.setPromptText(ui("RXSelectBox.addLabels"));
+        box.setPlaceholder(noMatches(ui("RXSelectBox.labelFilter")));
         box.setSelectAllButtonVisible(true);
         box.setClearButtonVisible(true);
         box.setSelectedItemsConverter(new StringConverter<>() {
             @Override
             public String toString(List<String> items) {
-                String count = items.size() == 1 ? "1 label" : items.size() + " labels";
+                String count = items.size() == 1 ? ui("RXSelectBox.1Label") : items.size() + ui("RXSelectBox.labels");
                 return count + " · " + String.join(", ", items);
             }
 
@@ -112,9 +113,9 @@ public final class RXSelectBoxSamples {
                 return List.of();
             }
         });
-        List<String> defaults = List.of("Bug", "Performance");
+        List<String> defaults = List.of(ui("common.bug"), ui("common.performance"));
         box.clearAndSelectItems(defaults);
-        RXButton restore = new RXButton("Restore defaults");
+        RXButton restore = new RXButton(ui("RXSelectBox.restoreDefaults"));
         restore.getStyleClass().add("flat");
         restore.setOnAction(event -> box.clearAndSelectItems(defaults));
         return column(box, restore);
@@ -126,54 +127,55 @@ public final class RXSelectBoxSamples {
             items.add(city[1] + ", " + city[0]);
         }
         RXSelectBox<String> box = sized(new RXSelectBox<>(items));
-        box.setPromptText("Pick an office");
-        box.setPlaceholder(noMatches("offices"));
+        box.setPromptText(ui("RXSelectBox.pickAnOffice"));
+        box.setPlaceholder(noMatches(ui("RXSelectBox.offices")));
         box.setSectionKeyFactory(item -> item.substring(item.indexOf(", ") + 2));
         box.getSelectionModel().select("New York, United States");
-        return withSummary(box, "Office: ");
+        return withSummary(box, ui("RXSelectBox.office"));
     }
 
     private static Node orders() {
         ObservableList<String> items = FXCollections.observableArrayList();
         for (int i = 1; i <= 10_000; i++) {
-            items.add(String.format("Order #%05d", i));
+            items.add(String.format(ui("RXSelectBox.order"), i));
         }
         RXSelectBox<String> box = sized(new RXSelectBox<>(items));
-        box.setPromptText("Find an order");
-        box.setSearchPromptText("Type an order number");
-        box.setPlaceholder(noMatches("orders"));
+        box.setPromptText(ui("RXSelectBox.findAnOrder"));
+        box.setSearchPromptText(ui("RXSelectBox.typeAnOrderNumber"));
+        box.setPlaceholder(noMatches(ui("RXSelectBox.orders")));
         box.setVisibleRowCount(10);
-        return withSummary(box, "Selected: ");
+        return withSummary(box, ui("common.selectionPrefix"));
     }
 
     private static Node assignees() {
         List<String> people = List.of("Lee Wyatt", "Ada Brooks", "Sam Ortega", "Mia Chen");
         RXSelectBox<String> owner = sized(new RXSelectBox<>(FXCollections.observableArrayList(people)));
         owner.setGraphic(icon("person-icon"));
-        owner.setPromptText("Assign to");
-        owner.setPlaceholder(noMatches("people"));
+        owner.setPromptText(ui("common.assignTo"));
+        owner.setPlaceholder(noMatches(ui("RXSelectBox.people")));
         owner.getSelectionModel().select("Lee Wyatt");
         RXSelectBox<String> reporter = sized(new RXSelectBox<>(FXCollections.observableArrayList(people)));
         reporter.setGraphic(icon("flag-icon"));
         reporter.getSelectionModel().select("Mia Chen");
         reporter.setReadOnly(true);
-        return column(text("Assignee", "hint"), owner, text("Reporter (read-only)", "hint"), reporter);
+        return column(text(ui("RXSelectBox.assignee"), "hint"), owner, text(ui("RXSelectBox.reporterReadOnly"), "hint"), reporter);
     }
 
     private static Node footer() {
         RXSelectBox<String> box = sized(new RXSelectBox<>(FXCollections.observableArrayList(
-                "Inbox", "Receipts", "Travel", "Newsletters", "Work")));
-        box.setPromptText("Move to folder");
+                ui("common.inbox"), ui("RXSelectBox.receipts"), ui("common.travel"), ui("RXSelectBox.newsletters"),
+                        ui("RXSelectBox.work"))));
+        box.setPromptText(ui("common.moveToFolder"));
         box.setSearchable(false);
         box.setGraphic(icon("folder-icon"));
-        RXButton manage = new RXButton("Manage folders…");
+        RXButton manage = new RXButton(ui("RXSelectBox.manageFolders"));
         manage.getStyleClass().add("flat");
         manage.setMaxWidth(Double.MAX_VALUE);
         manage.setAlignment(Pos.CENTER_LEFT);
         manage.setOnAction(event -> box.hide());
         box.setPopupFooter(manage);
-        box.getSelectionModel().select("Receipts");
-        return withSummary(box, "Folder: ");
+        box.getSelectionModel().select(ui("RXSelectBox.receipts"));
+        return withSummary(box, ui("RXSelectBox.folder"));
     }
 
     private static RXSelectBox<String> sized(RXSelectBox<String> box) {
@@ -183,7 +185,7 @@ public final class RXSelectBoxSamples {
 
     // A single row: the popup leaves one row of room for an empty list.
     private static Node noMatches(String what) {
-        HBox row = new HBox(6.0, icon("search-icon"), text("No matching " + what, "hint"));
+        HBox row = new HBox(6.0, icon("search-icon"), text(ui("RXSelectBox.noMatching") + what, "hint"));
         row.setAlignment(Pos.CENTER);
         return row;
     }
@@ -191,7 +193,7 @@ public final class RXSelectBoxSamples {
     private static Node withSummary(RXSelectBox<String> box, String prefix) {
         Label summary = text("", "hint");
         summary.textProperty().bind(Bindings.createStringBinding(
-                () -> box.getSelectedItem() == null ? prefix + "nothing yet" : prefix + box.getSelectedItem(),
+                () -> box.getSelectedItem() == null ? prefix + ui("RXSelectBox.nothingYet") : prefix + box.getSelectedItem(),
                 box.getSelectionModel().selectedItemProperty()));
         return column(box, summary);
     }

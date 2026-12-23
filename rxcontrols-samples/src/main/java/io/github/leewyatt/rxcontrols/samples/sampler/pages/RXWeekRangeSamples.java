@@ -14,6 +14,7 @@ import java.time.temporal.WeekFields;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXWeekRange page: week range pickers for a sprint and for comparing two periods,
@@ -57,9 +58,9 @@ public final class RXWeekRangeSamples {
         LocalDate monday = thisMonday();
         RXWeekRangePicker picker = new RXWeekRangePicker(RXDateRange.of(monday, monday.plusDays(13)));
         picker.setWeekFields(WeekFields.ISO);
-        Label weeks = DateTimeKit.bound("result", () -> picker.getValue() == null ? "No sprint"
-                : DateTimeKit.plural(weeks(picker.getValue()), "week"), picker.valueProperty());
-        return DateTimeKit.field("Sprint 24", DateTimeKit.icon("flag-shape", "orange"), picker, FIELD_WIDTH, weeks);
+        Label weeks = DateTimeKit.bound("result", () -> picker.getValue() == null ? ui("RXWeekRange.noSprint")
+                : DateTimeKit.plural(weeks(picker.getValue()), ui("common.week")), picker.valueProperty());
+        return DateTimeKit.field(ui("common.sprint24"), DateTimeKit.icon("flag-shape", "orange"), picker, FIELD_WIDTH, weeks);
     }
 
     private static Node compare() {
@@ -70,8 +71,8 @@ public final class RXWeekRangeSamples {
         current.setWeekFields(WeekFields.ISO);
         previous.setWeekFields(WeekFields.ISO);
         VBox box = new VBox(14.0,
-                DateTimeKit.field("This period", DateTimeKit.icon("chart-shape", "indigo"), current, FIELD_WIDTH),
-                DateTimeKit.field("Compared with", DateTimeKit.icon("chart-shape", "pink"), previous, FIELD_WIDTH));
+                DateTimeKit.field(ui("RXWeekRange.thisPeriod"), DateTimeKit.icon("chart-shape", "indigo"), current, FIELD_WIDTH),
+                DateTimeKit.field(ui("RXWeekRange.comparedWith"), DateTimeKit.icon("chart-shape", "pink"), previous, FIELD_WIDTH));
         box.setFillWidth(false);
         return box;
     }
@@ -82,13 +83,13 @@ public final class RXWeekRangeSamples {
         view.getStyleClass().add("accent-indigo");
         view.setWeekFields(WeekFields.ISO);
         Label length = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : DateTimeKit.plural(weeks(view.getValue()), "week"), view.valueProperty());
+                : DateTimeKit.plural(weeks(view.getValue()), ui("common.week")), view.valueProperty());
         Label first = DateTimeKit.bound("body", () -> view.getValue() == null ? "–"
                 : "W" + view.getValue().start().get(WeekFields.ISO.weekOfWeekBasedYear()), view.valueProperty());
         Label last = DateTimeKit.bound("body", () -> view.getValue() == null ? "–"
                 : "W" + view.getValue().end().get(WeekFields.ISO.weekOfWeekBasedYear()), view.valueProperty());
-        VBox panel = DateTimeKit.panel("Release 3.2", 160.0, length,
-                DateTimeKit.pair("From", first), DateTimeKit.pair("To", last));
+        VBox panel = DateTimeKit.panel(ui("common.release32"), 160.0, length,
+                DateTimeKit.pair(ui("common.from"), first), DateTimeKit.pair(ui("common.to"), last));
         return new Node[] {view, panel};
     }
 
@@ -100,10 +101,10 @@ public final class RXWeekRangeSamples {
         view.setWeekFields(WeekFields.ISO);
         view.setMinWeek(monday);
         Label length = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : DateTimeKit.plural(weeks(view.getValue()), "week"), view.valueProperty());
-        Label note = DateTimeKit.text("Holiday campaign: social posts and two newsletters.", "hint");
+                : DateTimeKit.plural(weeks(view.getValue()), ui("common.week")), view.valueProperty());
+        Label note = DateTimeKit.text(ui("RXWeekRange.holidayCampaignSocialPostsAndTwo"), "hint");
         note.setWrapText(true);
-        VBox panel = DateTimeKit.panel("Campaign", 180.0, length, note);
+        VBox panel = DateTimeKit.panel(ui("RXWeekRange.campaign"), 180.0, length, note);
         return new Node[] {view, panel};
     }
 

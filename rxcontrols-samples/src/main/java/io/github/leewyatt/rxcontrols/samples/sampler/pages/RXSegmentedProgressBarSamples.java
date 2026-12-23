@@ -24,6 +24,7 @@ import javafx.util.Duration;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -39,7 +40,6 @@ public final class RXSegmentedProgressBarSamples {
     private static final int STORY_COUNT = 4;
     private static final double STORY_SECONDS = 3.0;
     private static final int LESSON_COUNT = 8;
-    private static final List<String> STRENGTHS = List.of("Too weak", "Weak", "Fair", "Good", "Strong");
     private static final List<String> STRENGTH_COLORS = List.of("rose", "rose", "amber", "lime", "teal");
 
     private RXSegmentedProgressBarSamples() {
@@ -103,7 +103,7 @@ public final class RXSegmentedProgressBarSamples {
         RXImageView view = new RXImageView(images[1]);
         view.setImageFit(RXImageFit.COVER);
         view.setImageRadius(12.0);
-        Label caption = text("Story 2 of 4", "on-image-text");
+        Label caption = text(ui("RXSegmentedProgressBar.story2Of4"), "on-image-text");
         StackPane.setAlignment(caption, Pos.BOTTOM_LEFT);
         StackPane.setMargin(caption, new Insets(edge, edge, edge + barHeight + 8.0, edge));
 
@@ -116,11 +116,11 @@ public final class RXSegmentedProgressBarSamples {
         bar.progressProperty().addListener((obs, oldValue, newValue) -> {
             int index = Math.min(STORY_COUNT - 1, (int) (newValue.doubleValue() * STORY_COUNT));
             view.setImage(images[index]);
-            caption.setText("Story " + (index + 1) + " of " + STORY_COUNT);
+            caption.setText(ui("RXSegmentedProgressBar.story") + (index + 1) + ui("common.of") + STORY_COUNT);
         });
 
         Region glyph = icon("play-icon");
-        RXButton play = solid("Play", "pink");
+        RXButton play = solid(ui("RXSegmentedProgressBar.play"), "pink");
         play.setGraphic(glyph);
         // Wide enough for Pause, so Previous and Next stay put when it toggles.
         play.setMinWidth(100.0);
@@ -147,13 +147,13 @@ public final class RXSegmentedProgressBarSamples {
             timeline.play();
             showPlaying(play, glyph, true);
         });
-        RXButton previous = plain("Previous");
+        RXButton previous = plain(ui("common.previous"));
         previous.setOnAction(event -> {
             pause.run();
             int index = Math.min(STORY_COUNT - 1, (int) (bar.getProgress() * STORY_COUNT));
             bar.setProgress(Math.max(0, index - 1) / (double) STORY_COUNT);
         });
-        RXButton next = plain("Next");
+        RXButton next = plain(ui("common.next"));
         next.setOnAction(event -> {
             pause.run();
             int index = (int) (bar.getProgress() * STORY_COUNT);
@@ -167,7 +167,7 @@ public final class RXSegmentedProgressBarSamples {
     }
 
     private static void showPlaying(RXButton play, Region glyph, boolean playing) {
-        play.setText(playing ? "Pause" : "Play");
+        play.setText(playing ? ui("RXSegmentedProgressBar.pause") : ui("RXSegmentedProgressBar.play"));
         glyph.getStyleClass().removeAll("play-icon", "pause-icon");
         glyph.getStyleClass().add(playing ? "pause-icon" : "play-icon");
     }
@@ -182,6 +182,8 @@ public final class RXSegmentedProgressBarSamples {
     // ==================== Password strength ====================
 
     private static Node strength() {
+        List<String> strengths = List.of(ui("RXSegmentedProgressBar.tooWeak"), ui("common.weak"), ui("common.fair"),
+                ui("RXSegmentedProgressBar.good"), ui("common.strong"));
         RXPasswordField field = new RXPasswordField();
         field.setText("sunnyday42");
         field.setPrefColumnCount(18);
@@ -195,14 +197,14 @@ public final class RXSegmentedProgressBarSamples {
             bar.setProgress(score / 4.0);
             bar.getStyleClass().removeAll(STRENGTH_COLORS);
             bar.getStyleClass().add(STRENGTH_COLORS.get(score));
-            verdict.setText(STRENGTHS.get(score));
+            verdict.setText(strengths.get(score));
         };
         field.textProperty().addListener((obs, oldValue, newValue) -> update.run());
         update.run();
 
-        HBox header = new HBox(text("New password", "muted"), spacer(), verdict);
+        HBox header = new HBox(text(ui("common.newPassword"), "muted"), spacer(), verdict);
         VBox form = new VBox(8.0, header, field, bar,
-                text("Use 8+ characters with upper case, digits and symbols.", "muted"));
+                text(ui("RXSegmentedProgressBar.use8CharactersWithUpperCase"), "muted"));
         form.setPrefWidth(320.0);
         form.setMaxWidth(Region.USE_PREF_SIZE);
         return form;
@@ -239,17 +241,17 @@ public final class RXSegmentedProgressBarSamples {
         lesson.textProperty().bind(Bindings.createStringBinding(() -> {
             double done = bar.getProgress() * LESSON_COUNT;
             if (done >= LESSON_COUNT) {
-                return "Course complete";
+                return ui("RXSegmentedProgressBar.courseComplete");
             }
-            return "Lesson " + ((int) done + 1) + " of " + LESSON_COUNT + ", "
-                    + Math.round(bar.getProgress() * 100) + "% done";
+            return ui("RXSegmentedProgressBar.lesson") + ((int) done + 1) + ui("common.of") + LESSON_COUNT + ", "
+                    + Math.round(bar.getProgress() * 100) + ui("RXSegmentedProgressBar.done");
         }, bar.progressProperty()));
-        RXButton watch = solid("Watch 10 minutes", "violet");
+        RXButton watch = solid(ui("RXSegmentedProgressBar.watch10Minutes"), "violet");
         watch.setGraphic(icon("play-icon"));
         watch.setOnAction(event -> bar.setProgress(Math.min(1.0, bar.getProgress() + 0.5 / LESSON_COUNT)));
-        RXButton restart = plain("Restart");
+        RXButton restart = plain(ui("RXSegmentedProgressBar.restart"));
         restart.setOnAction(event -> bar.setProgress(0.0));
-        VBox box = new VBox(10.0, text("JavaFX layout basics", "headline"), lesson, bar,
+        VBox box = new VBox(10.0, text(ui("RXSegmentedProgressBar.javafxLayoutBasics"), "headline"), lesson, bar,
                 new HBox(8.0, watch, restart));
         box.setPrefWidth(340.0);
         box.setMaxWidth(Region.USE_PREF_SIZE);
@@ -269,8 +271,8 @@ public final class RXSegmentedProgressBarSamples {
         bar.setMaxWidth(Double.MAX_VALUE);
         Label state = text("", "muted");
         state.textProperty().bind(Bindings.createStringBinding(
-                () -> Math.round(bar.getProgress() * 640) + " of 640 MB", bar.progressProperty()));
-        RXButton start = solid("Download", "sky");
+                () -> Math.round(bar.getProgress() * 640) + ui("RXSegmentedProgressBar.of640Mb"), bar.progressProperty()));
+        RXButton start = solid(ui("common.download"), "sky");
         start.setGraphic(icon("download-icon"));
         start.setOnAction(event -> {
             start.setDisable(true);
@@ -304,8 +306,8 @@ public final class RXSegmentedProgressBarSamples {
         three.setSegmentHeight(6.0);
         three.setMaxWidth(Double.MAX_VALUE);
 
-        VBox box = new VBox(10.0, text("Checking for updates", "copy"), single,
-                text("Preparing three reports", "copy"), three);
+        VBox box = new VBox(10.0, text(ui("RXSegmentedProgressBar.checkingForUpdates"), "copy"), single,
+                text(ui("RXSegmentedProgressBar.preparingThreeReports"), "copy"), three);
         box.setPrefWidth(320.0);
         box.setMaxWidth(Region.USE_PREF_SIZE);
         VBox.setMargin(single, new Insets(0, 0, 14.0, 0));

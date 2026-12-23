@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXTime page: time pickers for an alarm on a 12-hour clock and appointment slots
@@ -55,8 +56,8 @@ public final class RXTimeSamples {
         RXTimePicker picker = new RXTimePicker(LocalTime.of(6, 30));
         picker.setLocale(Locale.US);
         picker.setTwelveHourClock(true);
-        return DateTimeKit.field("Wake me at", DateTimeKit.icon("alarm-shape", "rose"), picker, FIELD_WIDTH,
-                DateTimeKit.text("Weekdays", "hint"));
+        return DateTimeKit.field(ui("RXTime.wakeMeAt"), DateTimeKit.icon("alarm-shape", "rose"), picker, FIELD_WIDTH,
+                DateTimeKit.text(ui("RXTime.weekdays"), "hint"));
     }
 
     private static Node appointment() {
@@ -65,19 +66,19 @@ public final class RXTimeSamples {
         picker.setMaxTime(LocalTime.of(17, 0));
         picker.setMinuteStep(30);
         picker.setTimeFilter(time -> time.getHour() != 12);
-        return DateTimeKit.field("Appointment", DateTimeKit.icon("clock-shape", "teal"), picker, FIELD_WIDTH,
-                DateTimeKit.text("9:00 to 17:00, closed for lunch", "hint"));
+        return DateTimeKit.field(ui("RXTime.appointment"), DateTimeKit.icon("clock-shape", "teal"), picker, FIELD_WIDTH,
+                DateTimeKit.text(ui("RXTime.900To1700Closed"), "hint"));
     }
 
     private static Node digest() {
         RXTimeView view = new RXTimeView(LocalTime.of(8, 0));
         view.getStyleClass().add("accent-indigo");
         view.setMinuteStep(15);
-        Label next = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "Off"
-                : DateTimeKit.TIME.format(view.getValue()), view.valueProperty());
-        Label note = DateTimeKit.text("A summary of new comments and mentions, once a day.", "hint");
+        Label next = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? ui("common.off")
+                : DateTimeKit.time(view.getValue()), view.valueProperty());
+        Label note = DateTimeKit.text(ui("RXTime.aSummaryOfNewCommentsAnd"), "hint");
         note.setWrapText(true);
-        VBox panel = DateTimeKit.panel("Daily digest", 170.0, next, note);
+        VBox panel = DateTimeKit.panel(ui("RXTime.dailyDigest"), 170.0, next, note);
         return row(view, panel);
     }
 
@@ -87,8 +88,8 @@ public final class RXTimeSamples {
         view.setShowSeconds(true);
         Label start = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
                 : view.getValue().toString(), view.valueProperty());
-        VBox panel = DateTimeKit.panel("Wave 2 start", 150.0, start,
-                DateTimeKit.text("City half marathon", "hint"));
+        VBox panel = DateTimeKit.panel(ui("RXTime.wave2Start"), 150.0, start,
+                DateTimeKit.text(ui("RXTime.cityHalfMarathon"), "hint"));
         return row(view, panel);
     }
 

@@ -30,6 +30,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.pill;
@@ -99,12 +100,12 @@ public final class RXTabPaneSamples {
             tabs.getTabs().add(fileTab(file[0], file[1]));
         }
         Label status = text("", "muted");
-        status.textProperty().bind(Bindings.size(tabs.getTabs()).asString("%d files open"));
-        RXButton add = plain("New file");
+        status.textProperty().bind(Bindings.size(tabs.getTabs()).asString(ui("RXTabPane.filesOpen")));
+        RXButton add = plain(ui("common.newFile"));
         add.setGraphic(icon("add-icon"));
         int[] next = {1};
         add.setOnAction(event -> {
-            RXTab tab = fileTab("Untitled-" + next[0]++ + ".txt", "violet");
+            RXTab tab = fileTab(ui("RXTabPane.untitled") + next[0]++ + ".txt", "violet");
             tabs.getTabs().add(tab);
             tabs.getSelectionModel().select(tab);
         });
@@ -132,10 +133,13 @@ public final class RXTabPaneSamples {
 
     private static Node media() {
         RXTabPane tabs = new RXTabPane(
-                iconTab("Photos", "photo-icon", page("photo-icon", "amber", "1,284 photos", "Last added today")),
-                iconTab("Music", "music-icon", page("music-icon", "pink", "312 songs", "18 hours of music")),
-                iconTab("Videos", "play-icon", page("play-icon", "violet", "46 videos", "Longest: 12 min")),
-                iconTab("Files", "folder-icon", page("folder-icon", "sky", "2.4 GB used", "Of 15 GB")));
+                iconTab(ui("common.photos"), "photo-icon", page("photo-icon", "amber", ui("RXTabPane.1284Photos"),
+                        ui("RXTabPane.lastAddedToday"))),
+                iconTab(ui("common.music"), "music-icon", page("music-icon", "pink", ui("RXTabPane.312Songs"),
+                        ui("RXTabPane.18HoursOfMusic"))),
+                iconTab(ui("common.videos"), "play-icon", page("play-icon", "violet", ui("RXTabPane.46Videos"),
+                        ui("RXTabPane.longest12Min"))),
+                iconTab(ui("common.files"), "folder-icon", page("folder-icon", "sky", ui("RXTabPane.24GbUsed"), ui("RXTabPane.of15Gb"))));
         tabs.setVariant(Variant.FULL_WIDTH);
         tabs.setContentAnimation(new AnimParallax());
         return frame(FRAME_WIDTH, FRAME_HEIGHT, tabs);
@@ -161,27 +165,27 @@ public final class RXTabPaneSamples {
     private static Node settings() {
         RXTextField name = new RXTextField(SampleAuthor.NAME);
         RXTextField handle = new RXTextField(SampleAuthor.X_HANDLE);
-        VBox profile = section("Profile", new VBox(6.0, text("Name", "muted"), name,
-                text("Handle", "muted"), handle));
+        VBox profile = section(ui("common.profile"), new VBox(6.0, text(ui("common.name"), "muted"), name,
+                text(ui("common.handle"), "muted"), handle));
 
-        VBox alerts = section("Notifications",
-                switchRow("Email me about replies", true),
-                switchRow("Weekly summary", false),
-                switchRow("Sounds", true));
+        VBox alerts = section(ui("common.notifications"),
+                switchRow(ui("RXTabPane.emailMeAboutReplies"), true),
+                switchRow(ui("common.weeklySummary"), false),
+                switchRow(ui("common.sounds"), true));
 
-        VBox privacy = section("Privacy",
-                switchRow("Public profile", true),
-                switchRow("Show when I'm online", false));
+        VBox privacy = section(ui("common.privacy"),
+                switchRow(ui("RXTabPane.publicProfile"), true),
+                switchRow(ui("RXTabPane.showWhenIMOnline"), false));
 
-        Label plan = text("Free plan", "headline");
-        VBox billing = section("Billing", new HBox(10.0, plan, pill("Active", "lime")),
-                wrapped("Upgrade to get more storage and shared folders.", "copy"), solid("Upgrade", "indigo"));
+        Label plan = text(ui("RXTabPane.freePlan"), "headline");
+        VBox billing = section(ui("common.billing"), new HBox(10.0, plan, pill(ui("RXTabPane.active"), "lime")),
+                wrapped(ui("RXTabPane.upgradeToGetMoreStorageAnd"), "copy"), solid(ui("common.upgrade"), "indigo"));
 
         RXTabPane tabs = new RXTabPane(
-                RXTab.of("Profile", icon("person-icon", "nav-icon"), profile),
-                RXTab.of("Alerts", icon("bell-icon", "nav-icon"), alerts),
-                RXTab.of("Privacy", icon("lock-icon", "nav-icon"), privacy),
-                RXTab.of("Billing", icon("card-icon", "nav-icon"), billing));
+                RXTab.of(ui("common.profile"), icon("person-icon", "nav-icon"), profile),
+                RXTab.of(ui("common.alerts"), icon("bell-icon", "nav-icon"), alerts),
+                RXTab.of(ui("common.privacy"), icon("lock-icon", "nav-icon"), privacy),
+                RXTab.of(ui("common.billing"), icon("card-icon", "nav-icon"), billing));
         tabs.setSide(Side.LEFT);
         tabs.setContentAnimation(new AnimSlide(Orientation.VERTICAL));
         return frame(FRAME_WIDTH, FRAME_HEIGHT, tabs);
@@ -207,10 +211,13 @@ public final class RXTabPaneSamples {
 
     private static Node phone() {
         RXTabPane tabs = new RXTabPane(
-                iconTab("Home", "home-icon", page("home-icon", "teal", "Good morning", "3 things on today")),
-                iconTab("Search", "search-icon", page("search-icon", "sky", "Find anything", "Places, people, notes")),
-                iconTab("Inbox", "inbox-icon", page("inbox-icon", "rose", "2 new messages", "From the design team")),
-                iconTab("Me", "person-icon", page("person-icon", "violet", SampleAuthor.NAME, SampleAuthor.X_HANDLE)));
+                iconTab(ui("common.home"), "home-icon", page("home-icon", "teal", ui("RXTabPane.goodMorning"),
+                        ui("RXTabPane.3ThingsOnToday"))),
+                iconTab(ui("common.search"), "search-icon", page("search-icon", "sky", ui("RXTabPane.findAnything"),
+                        ui("RXTabPane.placesPeopleNotes"))),
+                iconTab(ui("common.inbox"), "inbox-icon", page("inbox-icon", "rose", ui("RXTabPane.2NewMessages"),
+                        ui("RXTabPane.fromTheDesignTeam"))),
+                iconTab(ui("common.me"), "person-icon", page("person-icon", "violet", SampleAuthor.NAME, SampleAuthor.X_HANDLE)));
         tabs.setSide(Side.BOTTOM);
         tabs.setVariant(Variant.FULL_WIDTH);
         tabs.setContentAnimation(new AnimFade());
@@ -224,9 +231,9 @@ public final class RXTabPaneSamples {
 
     private static Node pills() {
         RXTabPane tabs = new RXTabPane(
-                RXTab.of("Monthly", plan("$12", "per month", "Cancel any time")),
-                RXTab.of("Yearly", plan("$120", "per year", "Two months free")),
-                RXTab.of("Lifetime", plan("$290", "once", "Every future update")));
+                RXTab.of(ui("RXTabPane.monthly"), plan("$12", ui("RXTabPane.perMonth"), ui("RXTabPane.cancelAnyTime"))),
+                RXTab.of(ui("RXTabPane.yearly"), plan("$120", ui("RXTabPane.perYear"), ui("RXTabPane.twoMonthsFree"))),
+                RXTab.of(ui("RXTabPane.lifetime"), plan("$290", ui("RXTabPane.once"), ui("RXTabPane.everyFutureUpdate"))));
         tabs.setTabAlignment(TabAlignment.CENTER);
         tabs.getStyleClass().add("pills");
         tabs.getSelectionModel().select(1);
@@ -239,7 +246,7 @@ public final class RXTabPaneSamples {
         line.setAlignment(Pos.BASELINE_CENTER);
         HBox perkRow = new HBox(6.0, icon("check-icon", "lime"), text(perk, "copy"));
         perkRow.setAlignment(Pos.CENTER);
-        RXButton choose = solid("Choose plan", "indigo");
+        RXButton choose = solid(ui("RXTabPane.choosePlan"), "indigo");
         VBox box = new VBox(12.0, line, perkRow, choose);
         box.setAlignment(Pos.CENTER);
         return box;
@@ -249,10 +256,10 @@ public final class RXTabPaneSamples {
 
     private static Node report() {
         RXTabPane tabs = new RXTabPane(
-                RXTab.of("Day", chart("Visitors today", "orange", 30, 45, 38, 60, 52, 75, 68)),
-                RXTab.of("Week", chart("Visitors this week", "teal", 55, 62, 48, 80, 90, 72, 40)),
-                RXTab.of("Month", chart("Visitors this month", "indigo", 70, 64, 82, 76, 88, 95, 84)),
-                RXTab.of("Year", chart("Visitors this year", "pink", 40, 52, 61, 58, 73, 85, 92)));
+                RXTab.of(ui("common.dayLabel"), chart(ui("RXTabPane.visitorsToday"), "orange", 30, 45, 38, 60, 52, 75, 68)),
+                RXTab.of(ui("common.weekLabel"), chart(ui("RXTabPane.visitorsThisWeek"), "teal", 55, 62, 48, 80, 90, 72, 40)),
+                RXTab.of(ui("common.monthLabel"), chart(ui("RXTabPane.visitorsThisMonth"), "indigo", 70, 64, 82, 76, 88, 95, 84)),
+                RXTab.of(ui("common.yearLabel"), chart(ui("RXTabPane.visitorsThisYear"), "pink", 40, 52, 61, 58, 73, 85, 92)));
         tabs.setContentAnimation(new AnimSlide());
         return frame(FRAME_WIDTH, FRAME_HEIGHT, tabs);
     }

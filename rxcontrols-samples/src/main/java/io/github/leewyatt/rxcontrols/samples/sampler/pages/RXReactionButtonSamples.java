@@ -18,6 +18,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXReactionButton page: a photo post liked by double click, a text post with like,
@@ -50,14 +51,14 @@ public final class RXReactionButtonSamples {
                                 textPost()),
                         SampleCard.wide(example("RXReactionButton.burstEffects.title"),
                                 example("RXReactionButton.burstEffects.hint"),
-                                burst("Classic", BurstAnimation.CLASSIC, "rose"),
-                                burst("Sparkles", BurstAnimation.SPARKLES, "orange"),
-                                burst("Confetti", BurstAnimation.CONFETTI, "amber"),
-                                burst("Fireworks", BurstAnimation.FIREWORKS, "lime"),
-                                burst("Hearts", BurstAnimation.HEARTS, "teal"),
-                                burst("Bubbles", BurstAnimation.BUBBLES, "sky"),
-                                burst("Rays", BurstAnimation.RAYS, "violet"),
-                                burst("Explosion", BurstAnimation.EXPLOSION, "pink"))),
+                                burst(ui("RXReactionButton.classic"), BurstAnimation.CLASSIC, "rose"),
+                                burst(ui("RXReactionButton.sparkles"), BurstAnimation.SPARKLES, "orange"),
+                                burst(ui("RXReactionButton.confetti"), BurstAnimation.CONFETTI, "amber"),
+                                burst(ui("RXReactionButton.fireworks"), BurstAnimation.FIREWORKS, "lime"),
+                                burst(ui("common.hearts"), BurstAnimation.HEARTS, "teal"),
+                                burst(ui("RXReactionButton.bubbles"), BurstAnimation.BUBBLES, "sky"),
+                                burst(ui("RXReactionButton.rays"), BurstAnimation.RAYS, "violet"),
+                                burst(ui("RXReactionButton.explosion"), BurstAnimation.EXPLOSION, "pink"))),
                 ButtonIcons.STYLESHEET);
     }
 
@@ -78,7 +79,7 @@ public final class RXReactionButtonSamples {
         RXImageView photo = new RXImageView(SampleImages.scenery(1));
         photo.setImageRadius(12.0);
         photo.setPrefSize(POST_WIDTH, 190.0);
-        RXRibbonBadge ribbon = new RXRibbonBadge(photo, "Double-click the photo");
+        RXRibbonBadge ribbon = new RXRibbonBadge(photo, ui("RXReactionButton.doubleClickThePhoto"));
         ribbon.getStyleClass().add("warning");
 
         RXReactionButton like = counted(new RXReactionButton(), 86);
@@ -92,7 +93,7 @@ public final class RXReactionButtonSamples {
                 }
             }
         });
-        Label caption = new Label("Morning at the beach");
+        Label caption = new Label(ui("RXReactionButton.morningAtTheBeach"));
         caption.getStyleClass().add("post-title");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -109,13 +110,12 @@ public final class RXReactionButtonSamples {
         avatar.setPrefSize(40.0, 40.0);
         Label name = new Label(SampleAuthor.NAME);
         name.getStyleClass().add("post-title");
-        Label meta = new Label(SampleAuthor.X_HANDLE + "  ·  2h");
+        Label meta = new Label(SampleAuthor.X_HANDLE + ui("RXReactionButton.2H"));
         meta.getStyleClass().add("result");
         HBox author = new HBox(10.0, avatar, new VBox(1.0, name, meta));
         author.setAlignment(Pos.CENTER_LEFT);
 
-        Label body = new Label("Finally finished the cabin trip photo book. Forty pages of lakes, pine trees"
-                + " and far too many sunsets.");
+        Label body = new Label(ui("RXReactionButton.finallyFinishedTheCabinTripPhoto"));
         body.getStyleClass().add("post-body");
         body.setWrapText(true);
 

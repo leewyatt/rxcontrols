@@ -13,6 +13,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXSpeedDial page: the card stage is the canvas, with a dial in every corner, each
@@ -42,9 +43,9 @@ public final class RXSpeedDialSamples {
     }
 
     private static Node canvas() {
-        Label title = new Label("Pick an action");
+        Label title = new Label(ui("common.pickAnAction"));
         title.getStyleClass().add("dial-status");
-        Label hint = new Label("The action you pick shows here");
+        Label hint = new Label(ui("RXSpeedDial.theActionYouPickShowsHere"));
         hint.getStyleClass().add("result");
         VBox status = new VBox(6.0, title, hint);
         status.setAlignment(Pos.CENTER);
@@ -69,7 +70,7 @@ public final class RXSpeedDialSamples {
             action.setOnAction(event -> status.setText(action.getText()));
         }
         Label caption = new Label(dial.getShowTrigger() == RXSpeedDial.ShowTrigger.HOVER
-                ? "Hover to open" : "Click to open");
+                ? ui("RXSpeedDial.hoverToOpen") : ui("RXSpeedDial.clickToOpen"));
         caption.getStyleClass().add("caption");
         // The caption takes the edge side: the actions and their labels open toward the middle.
         VBox spot = corner.getVpos() == VPos.TOP
@@ -84,9 +85,9 @@ public final class RXSpeedDialSamples {
     private static RXSpeedDial dial(RXSpeedDial.Direction direction, RXSpeedDial.LabelMode labels,
                                     String icon, String color) {
         RXSpeedDial dial = new RXSpeedDial(ButtonIcons.icon(icon),
-                new RXSpeedDialAction("New note", ButtonIcons.icon("note-icon")),
-                new RXSpeedDialAction("Add photo", ButtonIcons.icon("photo-icon")),
-                new RXSpeedDialAction("Share link", ButtonIcons.icon("link-icon")));
+                new RXSpeedDialAction(ui("common.newNote"), ButtonIcons.icon("note-icon")),
+                new RXSpeedDialAction(ui("common.addPhoto"), ButtonIcons.icon("photo-icon")),
+                new RXSpeedDialAction(ui("RXSpeedDial.shareLink"), ButtonIcons.icon("link-icon")));
         dial.setDirection(direction);
         dial.setLabelMode(labels);
         if (color != null) {

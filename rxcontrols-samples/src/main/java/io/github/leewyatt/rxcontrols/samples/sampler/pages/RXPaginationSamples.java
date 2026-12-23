@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
 
 /**
@@ -111,7 +112,7 @@ public final class RXPaginationSamples {
         RXPagination bottom = new RXPagination(top.getModel());
         bottom.setDisplayMode(DisplayMode.COMPACT_EDITABLE);
         bottom.setTotalVisible(true);
-        bottom.setTotalTextFactory(range -> range.from() + "–" + range.to() + " of " + range.total());
+        bottom.setTotalTextFactory(range -> range.from() + "–" + range.to() + ui("common.of") + range.total());
         return column(top, bottom);
     }
 
@@ -133,13 +134,13 @@ public final class RXPaginationSamples {
 
         Map<String, PageTexts> translations = translations();
         ComboBox<String> language = new ComboBox<>();
-        language.getItems().add("System default");
+        language.getItems().add(ui("RXPagination.systemDefault"));
         language.getItems().addAll(translations.keySet());
         language.setVisibleRowCount(language.getItems().size());
         language.getSelectionModel().selectFirst();
         language.valueProperty().addListener((observable, oldValue, value) -> applyTexts(bar, translations.get(value)));
 
-        Label label = text("Language", "muted");
+        Label label = text(ui("RXPagination.language"), "muted");
         label.setLabelFor(language);
         HBox picker = new HBox(10.0, label, language);
         picker.setAlignment(Pos.CENTER);

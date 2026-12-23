@@ -14,6 +14,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.PORTRAIT;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.SHIBA;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.fixedWidth;
@@ -73,7 +74,7 @@ public final class RXAvatarSamples {
                 ringed(initials("JS", "orange", 48.0)),
                 ringed(initials("+5", "more", 48.0)));
         stack.setAlignment(Pos.CENTER);
-        VBox box = new VBox(10.0, stack, text("Design team, 10 members", "muted"));
+        VBox box = new VBox(10.0, stack, text(ui("RXAvatar.designTeam10Members"), "muted"));
         box.setAlignment(Pos.CENTER);
         return box;
     }
@@ -94,10 +95,10 @@ public final class RXAvatarSamples {
         RXAvatar icon = new RXAvatar();
         icon.setPrefSize(56.0, 56.0);
         HBox row = new HBox(22.0,
-                labeled(photo(PORTRAIT, 56.0), "Image"),
-                labeled(initials("LW", "indigo", 56.0), "Text"),
-                labeled(broken, "Broken link"),
-                labeled(icon, "Nothing set"));
+                labeled(photo(PORTRAIT, 56.0), ui("RXAvatar.image")),
+                labeled(initials("LW", "indigo", 56.0), ui("RXAvatar.text")),
+                labeled(broken, ui("RXAvatar.brokenLink")),
+                labeled(icon, ui("RXAvatar.nothingSet")));
         row.setAlignment(Pos.CENTER);
         return row;
     }
@@ -121,10 +122,10 @@ public final class RXAvatarSamples {
 
     private static Node squares() {
         HBox row = new HBox(16.0,
-                labeled(square(initials("DS", "violet", 56.0), 14.0), "Design"),
-                labeled(square(initials("MK", "amber", 56.0), 14.0), "Marketing"),
-                labeled(square(photo(SHIBA, 56.0), 14.0), "Mascot"),
-                labeled(square(photo(PORTRAIT, 56.0), 28.0), "Arc 28"));
+                labeled(square(initials("DS", "violet", 56.0), 14.0), ui("common.design")),
+                labeled(square(initials("MK", "amber", 56.0), 14.0), ui("common.marketing")),
+                labeled(square(photo(SHIBA, 56.0), 14.0), ui("RXAvatar.mascot")),
+                labeled(square(photo(PORTRAIT, 56.0), 28.0), ui("RXAvatar.arc28")));
         row.setAlignment(Pos.CENTER);
         return row;
     }
@@ -141,8 +142,8 @@ public final class RXAvatarSamples {
     private static Node contacts() {
         VBox list = new VBox(12.0,
                 contact(photo(PORTRAIT, 40.0), SampleAuthor.NAME, SampleAuthor.X_HANDLE, "success"),
-                contact(initials("AN", "teal", 40.0), "Ana Novak", "Product designer", "warning"),
-                contact(initials("TO", "pink", 40.0), "Tom Okafor", "Support lead", "info"));
+                contact(initials("AN", "teal", 40.0), "Ana Novak", ui("common.productDesigner"), "warning"),
+                contact(initials("TO", "pink", 40.0), "Tom Okafor", ui("RXAvatar.supportLead"), "info"));
         return fixedWidth(list, 230.0);
     }
 
@@ -161,10 +162,10 @@ public final class RXAvatarSamples {
     // ==================== Comment thread ====================
 
     private static Node thread() {
-        Node first = comment(photo(PORTRAIT, 32.0), SampleAuthor.NAME, "2 h",
-                "The new palette reads much better on dark screens.");
-        Node reply = comment(initials("AN", "teal", 28.0), "Ana Novak", "1 h",
-                "Agreed, shipping it with the next build.");
+        Node first = comment(photo(PORTRAIT, 32.0), SampleAuthor.NAME, ui("common.2H"),
+                ui("RXAvatar.theNewPaletteReadsMuchBetter"));
+        Node reply = comment(initials("AN", "teal", 28.0), "Ana Novak", ui("common.1H"),
+                ui("RXAvatar.agreedShippingItWithTheNext"));
         VBox.setMargin(reply, new Insets(0, 0, 0, 42.0));
         VBox thread = new VBox(12.0, first, reply);
         return fixedWidth(thread, 260.0);

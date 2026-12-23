@@ -45,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.plain;
@@ -66,12 +67,6 @@ public final class RXTransitionPaneSamples {
     private static final double FRAME_HEIGHT = 300.0;
     private static final double NOTICE_WIDTH = 560.0;
     private static final double NOTICE_HEIGHT = 30.0;
-
-    private static final String[][] QUOTES = {
-            {"Simplicity is a great virtue but it requires hard work to achieve it.", "amber"},
-            {"Make it work, make it right, make it fast.", "teal"},
-            {"The best way to get a project done faster is to start sooner.", "violet"},
-            {"Weeks of coding can save you hours of planning.", "rose"}};
 
     private RXTransitionPaneSamples() {
     }
@@ -110,12 +105,12 @@ public final class RXTransitionPaneSamples {
 
     private static Node notifications(SampleLifecycle life) {
         List<Node> notices = List.of(
-                notice("truck-icon", "Your order #1042 has shipped", track()),
-                notice("person-icon", "Mia Chen started following you", followBack()),
-                notice("drive-icon", "Your storage is almost full", storage()),
-                notice("star-icon", "How was your stay in Lisbon?", stars()),
-                notice("palette-icon", "Dark mode is here", darkMode()),
-                notice("calendar-icon", "Design review starts in 5 minutes", meeting()));
+                notice("truck-icon", ui("RXTransitionPane.yourOrder1042HasShipped"), track()),
+                notice("person-icon", ui("RXTransitionPane.miaChenStartedFollowingYou"), followBack()),
+                notice("drive-icon", ui("RXTransitionPane.yourStorageIsAlmostFull"), storage()),
+                notice("star-icon", ui("RXTransitionPane.howWasYourStayInLisbon"), stars()),
+                notice("palette-icon", ui("RXTransitionPane.darkModeIsHere"), darkMode()),
+                notice("calendar-icon", ui("RXTransitionPane.designReviewStartsIn5Minutes"), meeting()));
         RXTransitionPane pane = new RXTransitionPane(notices.get(0));
         pane.setAnimation(new AnimSlide(Orientation.VERTICAL));
         pane.setAnimationDuration(Duration.millis(400.0));
@@ -159,8 +154,8 @@ public final class RXTransitionPaneSamples {
     }
 
     private static Node track() {
-        RXButton track = noticeButton("Track", true);
-        track.setOnAction(event -> track.setText("Opening…"));
+        RXButton track = noticeButton(ui("RXTransitionPane.track"), true);
+        track.setOnAction(event -> track.setText(ui("RXTransitionPane.opening")));
         return track;
     }
 
@@ -168,8 +163,9 @@ public final class RXTransitionPaneSamples {
         RXAvatar avatar = new RXAvatar();
         avatar.setText("MC");
         avatar.setPrefSize(24.0, 24.0);
-        RXButton follow = noticeButton("Follow back", true);
-        follow.setOnAction(event -> follow.setText("Following".equals(follow.getText()) ? "Follow back" : "Following"));
+        RXButton follow = noticeButton(ui("RXTransitionPane.followBack"), true);
+        follow.setOnAction(event -> follow.setText(ui("common.following").equals(follow.getText())
+                ? ui("RXTransitionPane.followBack") : ui("common.following")));
         HBox box = new HBox(8.0, avatar, follow);
         box.setAlignment(Pos.CENTER_LEFT);
         return box;
@@ -181,7 +177,7 @@ public final class RXTransitionPaneSamples {
         ring.setTrackStrokeWidth(3.0);
         ring.setProgressStrokeWidth(3.0);
         ring.setTextFactory(value -> "");
-        HBox box = new HBox(8.0, ring, text("92%", "notice-count"), noticeButton("Upgrade", true));
+        HBox box = new HBox(8.0, ring, text("92%", "notice-count"), noticeButton(ui("common.upgrade"), true));
         box.setAlignment(Pos.CENTER_LEFT);
         return box;
     }
@@ -191,15 +187,15 @@ public final class RXTransitionPaneSamples {
     }
 
     private static Node darkMode() {
-        RXSwitchButton toggle = new RXSwitchButton("Try it");
+        RXSwitchButton toggle = new RXSwitchButton(ui("RXTransitionPane.tryIt"));
         toggle.getStyleClass().add("notice-switch");
         return toggle;
     }
 
     private static Node meeting() {
-        RXButton snooze = noticeButton("Snooze", false);
-        snooze.setOnAction(event -> snooze.setText("Snoozed"));
-        HBox box = new HBox(8.0, snooze, noticeButton("Join", true));
+        RXButton snooze = noticeButton(ui("RXTransitionPane.snooze"), false);
+        snooze.setOnAction(event -> snooze.setText(ui("RXTransitionPane.snoozed")));
+        HBox box = new HBox(8.0, snooze, noticeButton(ui("RXTransitionPane.join"), true));
         box.setAlignment(Pos.CENTER_LEFT);
         return box;
     }
@@ -216,21 +212,22 @@ public final class RXTransitionPaneSamples {
 
     private static Node wizard() {
         List<Node> steps = List.of(
-                step("Your account", field("Email", SampleAuthor.EMAIL), field("Username", SampleAuthor.X_USERNAME)),
-                step("About you", field("Full name", SampleAuthor.NAME), field("City", "")),
+                step(ui("RXTransitionPane.yourAccount"), field(ui("common.email"), SampleAuthor.EMAIL),
+                        field(ui("common.username"), SampleAuthor.X_USERNAME)),
+                step(ui("RXTransitionPane.aboutYou"), field(ui("common.fullName"), SampleAuthor.NAME), field(ui("common.city"), "")),
                 done());
         RXTransitionPane pane = new RXTransitionPane(steps.get(0));
         pane.setAnimation(new AnimSlide());
         pane.setAnimationDuration(Duration.millis(400.0));
 
         int[] index = {0};
-        Label progress = text("Step 1 of 3", "muted");
-        RXButton back = plain("Back");
-        RXButton next = solid("Next", "indigo");
+        Label progress = text(ui("RXTransitionPane.step1Of3"), "muted");
+        RXButton back = plain(ui("common.back"));
+        RXButton next = solid(ui("common.next"), "indigo");
         Runnable update = () -> {
-            progress.setText("Step " + (index[0] + 1) + " of " + steps.size());
+            progress.setText(ui("common.step") + (index[0] + 1) + ui("common.of") + steps.size());
             back.setDisable(index[0] == 0);
-            next.setText(index[0] == steps.size() - 1 ? "Start over" : "Next");
+            next.setText(index[0] == steps.size() - 1 ? ui("common.startOver") : ui("common.next"));
         };
         back.setOnAction(event -> {
             index[0]--;
@@ -274,8 +271,8 @@ public final class RXTransitionPaneSamples {
         StackPane badge = new StackPane(icon("check-icon", "on-color", "large"));
         badge.getStyleClass().addAll("round-tile", "big", "lime");
         badge.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        VBox box = new VBox(10.0, badge, text("You're all set", "page-title"),
-                text("Confirmation sent to " + SampleAuthor.EMAIL, "muted"));
+        VBox box = new VBox(10.0, badge, text(ui("RXTransitionPane.youReAllSet"), "page-title"),
+                text(ui("RXTransitionPane.confirmationSentTo") + SampleAuthor.EMAIL, "muted"));
         box.setAlignment(Pos.CENTER);
         box.getStyleClass().add("face");
         return box;
@@ -284,16 +281,21 @@ public final class RXTransitionPaneSamples {
     // ==================== Pick an animation ====================
 
     private static Node quotes() {
+        String[][] quotesData = {
+                {ui("RXTransitionPane.simplicityIsAGreatVirtueBut"), "amber"},
+                {ui("RXTransitionPane.makeItWorkMakeItRight"), "teal"},
+                {ui("RXTransitionPane.theBestWayToGetA"), "violet"},
+                {ui("RXTransitionPane.weeksOfCodingCanSaveYou"), "rose"}};
         Map<String, PageAnimation> animations = Map.of(
                 "fade", new AnimFade(), "swap", new AnimSwap(), "wipe", new AnimWipe(),
                 "cube", new AnimCube(), "shatter", new AnimShatter());
         RXSegmentedControl<String> picker = new RXSegmentedControl<>(
-                RXSegmentedItem.of("fade", "Fade"), RXSegmentedItem.of("swap", "Swap"),
-                RXSegmentedItem.of("wipe", "Wipe"), RXSegmentedItem.of("cube", "Cube"),
-                RXSegmentedItem.of("shatter", "Shatter"));
+                RXSegmentedItem.of("fade", ui("common.fade")), RXSegmentedItem.of("swap", ui("RXTransitionPane.swap")),
+                RXSegmentedItem.of("wipe", ui("common.wipe")), RXSegmentedItem.of("cube", ui("common.cube")),
+                RXSegmentedItem.of("shatter", ui("RXTransitionPane.shatter")));
 
         List<Node> cards = new ArrayList<>();
-        for (String[] quote : QUOTES) {
+        for (String[] quote : quotesData) {
             cards.add(quote(quote[0], quote[1]));
         }
         RXTransitionPane pane = new RXTransitionPane(cards.get(0));
@@ -303,7 +305,7 @@ public final class RXTransitionPaneSamples {
         picker.setValue("fade");
 
         int[] index = {0};
-        RXButton next = solid("Next quote", "amber");
+        RXButton next = solid(ui("RXTransitionPane.nextQuote"), "amber");
         next.setOnAction(event -> {
             index[0] = (index[0] + 1) % cards.size();
             pane.setContent(cards.get(index[0]));
@@ -334,7 +336,7 @@ public final class RXTransitionPaneSamples {
         pane.setAnimationDuration(Duration.millis(350.0));
 
         int[] round = {0};
-        RXButton refresh = plain("Refresh");
+        RXButton refresh = plain(ui("common.refresh"));
         refresh.setGraphic(icon("refresh-icon"));
         PauseTransition wait = new PauseTransition(Duration.seconds(1.2));
         wait.setOnFinished(event -> {
@@ -357,21 +359,22 @@ public final class RXTransitionPaneSamples {
     }
 
     private static Node loading() {
-        VBox box = new VBox(12.0, new RXDotPulse(), text("Fetching the forecast", "muted"));
+        VBox box = new VBox(12.0, new RXDotPulse(), text(ui("RXTransitionPane.fetchingTheForecast"), "muted"));
         box.setAlignment(Pos.CENTER);
         return box;
     }
 
     private static Node forecast(int round) {
-        String[][] states = {{"Sunny", "21°", "sun-icon", "amber"}, {"Cloudy", "17°", "cloud-icon", "sky"},
-                {"Rain", "14°", "drop-icon", "indigo"}};
+        String[][] states = {{ui("RXTransitionPane.sunny"), "21°", "sun-icon", "amber"}, {ui("RXTransitionPane.cloudy"),
+                "17°", "cloud-icon", "sky"},
+                {ui("RXTransitionPane.rain"), "14°", "drop-icon", "indigo"}};
         String[] state = states[round % states.length];
         HBox now = new HBox(14.0, icon(state[2], state[3], "huge"),
                 new VBox(2.0, text(state[1], "temperature"), text(state[0], "copy")));
         now.setAlignment(Pos.CENTER);
         HBox days = new HBox(18.0);
         days.setAlignment(Pos.CENTER);
-        String[] names = {"Tue", "Wed", "Thu", "Fri"};
+        String[] names = {ui("common.tue"), ui("common.wed"), ui("common.thu"), ui("common.fri")};
         for (int i = 0; i < names.length; i++) {
             String[] day = states[(round + i + 1) % states.length];
             VBox column = new VBox(4.0, text(names[i], "muted"), icon(day[2], day[3]), text(day[1], "copy"));

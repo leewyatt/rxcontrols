@@ -7,6 +7,7 @@ import javafx.scene.layout.HBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXButton page: a centered ripple on icon buttons, the ripple on plain and filled
@@ -34,15 +35,15 @@ public final class RXButtonSamples {
                                         iconButton("underline-icon"), iconButton("link-icon"))),
                         SampleCard.medium(example("RXButton.ripple.title"),
                                 example("RXButton.ripple.hint"),
-                                row(new RXButton("Cancel"), new RXButton("Save draft"),
-                                        new RXButton("Upload", ButtonIcons.icon("upload-icon")))),
+                                row(new RXButton(ui("common.cancel")), new RXButton(ui("RXButton.saveDraft")),
+                                        new RXButton(ui("common.upload"), ButtonIcons.icon("upload-icon")))),
                         SampleCard.medium(example("RXButton.filledButtons.title"),
                                 example("RXButton.filledButtons.hint"),
-                                row(solid("Publish", "primary"), solid("Approve", "success"),
-                                        solid("Delete", "danger"))),
+                                row(solid(ui("common.publish"), "primary"), solid(ui("common.approve"), "success"),
+                                        solid(ui("common.delete"), "danger"))),
                         SampleCard.medium(example("RXButton.overlayOnly.title"),
                                 example("RXButton.overlayOnly.hint"),
-                                row(quiet("Previous"), quiet("Next")))),
+                                row(quiet(ui("common.previous")), quiet(ui("common.next"))))),
                 ButtonIcons.STYLESHEET);
     }
 

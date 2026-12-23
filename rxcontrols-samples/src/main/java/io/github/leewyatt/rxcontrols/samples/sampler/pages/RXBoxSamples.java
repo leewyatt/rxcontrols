@@ -16,6 +16,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.chip;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.picker;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.solid;
@@ -85,11 +86,11 @@ public final class RXBoxSamples {
         photo.setPrefSize(220.0, 150.0);
         photo.setImageRadius(10.0);
 
-        Label name = text("Lakeside cabin, 2 nights", "headline");
-        Label body = wrapped("A quiet wooden cabin by the water, with a fire pit, two kayaks and a view of the hills.",
+        Label name = text(ui("RXBox.lakesideCabin2Nights"), "headline");
+        Label body = wrapped(ui("RXBox.aQuietWoodenCabinByThe"),
                 "muted");
-        RXButton book = solid("Book for $240", "teal");
-        VBox copy = new VBox(8.0, chip("Free cancellation", "lime"), name, body, book);
+        RXButton book = solid(ui("RXBox.bookFor240"), "teal");
+        VBox copy = new VBox(8.0, chip(ui("RXBox.freeCancellation"), "lime"), name, body, book);
 
         RXBox card = new RXBox(Orientation.HORIZONTAL, 16.0, photo, copy);
         card.getStyleClass().add("panel");
@@ -150,9 +151,9 @@ public final class RXBoxSamples {
     // ==================== Per-item alignment ====================
 
     private static Node itemAlignment() {
-        Label top = block("Top", "rose", 104.0, 52.0);
-        Label center = block("Center", "amber", 104.0, 52.0);
-        Label bottom = block("Bottom", "teal", 104.0, 52.0);
+        Label top = block(ui("common.top"), "rose", 104.0, 52.0);
+        Label center = block(ui("common.center"), "amber", 104.0, 52.0);
+        Label bottom = block(ui("common.bottom"), "teal", 104.0, 52.0);
         for (Label item : List.of(top, center, bottom)) {
             item.setMaxHeight(Double.MAX_VALUE);
         }
@@ -175,7 +176,7 @@ public final class RXBoxSamples {
 
     private static Node baselineAlignment() {
         RXBox box = frame(180.0,
-                baselineBlock("Layout", "amber", "size-l"),
+                baselineBlock(ui("common.layout"), "amber", "size-l"),
                 baselineBlock("Css", "sky", "size-xl"),
                 baselineBlock("JavaFX", "indigo", "size-m"),
                 baselineBlock("RXBox", "rose", "size-xl"),

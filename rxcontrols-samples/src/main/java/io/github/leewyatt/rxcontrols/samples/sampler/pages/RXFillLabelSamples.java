@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.roundClip;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleImages.scenery;
 
@@ -22,10 +23,6 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleImages.s
  * Shows fill animations on topic tags, a photo caption, section headings and a changing value.
  */
 public final class RXFillLabelSamples {
-
-    private static final String[][] TAGS = {
-            {"JavaFX", "indigo"}, {"Design", "pink"}, {"Animation", "violet"}, {"Open source", "teal"},
-            {"Performance", "orange"}, {"Accessibility", "sky"}, {"Testing", "lime"}, {"Release notes", "rose"}};
 
     private RXFillLabelSamples() {
     }
@@ -62,11 +59,16 @@ public final class RXFillLabelSamples {
     // ==================== Topic tags ====================
 
     private static Node tags() {
+        String[][] tagsData = {
+                {"JavaFX", "indigo"}, {ui("common.design"), "pink"}, {ui("common.animation"), "violet"},
+                        {ui("common.openSource"), "teal"},
+                {ui("common.performance"), "orange"}, {ui("common.accessibility"), "sky"}, {ui("RXFillLabel.testing"),
+                        "lime"}, {ui("RXFillLabel.releaseNotes"), "rose"}};
         RXFlowPane flow = new RXFlowPane(10.0, 10.0);
         flow.setAlignment(Pos.CENTER);
         flow.setPrefWrapLength(450.0);
         flow.setMaxWidth(Region.USE_PREF_SIZE);
-        for (String[] tag : TAGS) {
+        for (String[] tag : tagsData) {
             RXFillLabel label = new RXFillLabel("#" + tag[0]);
             label.getStyleClass().addAll("tag", tag[1]);
             label.setFillAnimation(FillAnimation.CENTER_OUT);
@@ -78,7 +80,7 @@ public final class RXFillLabelSamples {
     // ==================== Photo caption ====================
 
     private static Node photoCaption() {
-        RXFillLabel caption = new RXFillLabel("Cherry blossom season");
+        RXFillLabel caption = new RXFillLabel(ui("RXFillLabel.cherryBlossomSeason"));
         caption.getStyleClass().add("photo-caption");
         caption.setMaxWidth(Double.MAX_VALUE);
         caption.setAlignment(Pos.CENTER);
@@ -93,8 +95,8 @@ public final class RXFillLabelSamples {
     // ==================== Section headings ====================
 
     private static Node headings() {
-        VBox box = new VBox(14.0, heading("Getting started", "orange"), heading("Components", "teal"),
-                heading("Theming", "violet"));
+        VBox box = new VBox(14.0, heading(ui("common.gettingStarted"), "orange"), heading(ui("common.components"), "teal"),
+                heading(ui("RXFillLabel.theming"), "violet"));
         box.setAlignment(Pos.CENTER_LEFT);
         return box;
     }
@@ -112,10 +114,10 @@ public final class RXFillLabelSamples {
         GridPane grid = new GridPane();
         grid.setHgap(10.0);
         grid.setVgap(10.0);
-        grid.add(direction("Left to right", FillAnimation.LEFT_TO_RIGHT, "sky"), 0, 0);
-        grid.add(direction("Circle", FillAnimation.CIRCLE, "pink"), 1, 0);
-        grid.add(direction("Edges in", FillAnimation.EDGES_IN, "amber"), 0, 1);
-        grid.add(direction("Zigzag", FillAnimation.ZIGZAG, "lime"), 1, 1);
+        grid.add(direction(ui("common.leftToRight"), FillAnimation.LEFT_TO_RIGHT, "sky"), 0, 0);
+        grid.add(direction(ui("common.circle"), FillAnimation.CIRCLE, "pink"), 1, 0);
+        grid.add(direction(ui("common.edgesIn"), FillAnimation.EDGES_IN, "amber"), 0, 1);
+        grid.add(direction(ui("common.zigzag"), FillAnimation.ZIGZAG, "lime"), 1, 1);
         grid.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         return grid;
     }
@@ -132,15 +134,15 @@ public final class RXFillLabelSamples {
     // ==================== Flash from code ====================
 
     private static Node flash() {
-        RXFillLabel orders = new RXFillLabel("Orders today: 24");
+        RXFillLabel orders = new RXFillLabel(ui("RXFillLabel.ordersToday24"));
         orders.getStyleClass().addAll("tag", "square", "lime");
         orders.setAnimationTrigger(RXAnimationTrigger.NONE);
         orders.setFillAnimation(FillAnimation.CENTER_OUT);
         int[] count = {24};
-        RXButton order = new RXButton("Simulate an order");
+        RXButton order = new RXButton(ui("RXFillLabel.simulateAnOrder"));
         order.setOnAction(event -> {
             count[0]++;
-            orders.setText("Orders today: " + count[0]);
+            orders.setText(ui("RXFillLabel.ordersToday") + count[0]);
             orders.playAnimation();
         });
         VBox box = new VBox(14.0, orders, order);

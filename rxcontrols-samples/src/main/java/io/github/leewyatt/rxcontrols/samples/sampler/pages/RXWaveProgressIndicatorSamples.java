@@ -18,6 +18,7 @@ import javafx.util.Duration;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -73,26 +74,26 @@ public final class RXWaveProgressIndicatorSamples {
         tank.setPrefSize(130.0, 130.0);
         tank.setProgressTransitionDuration(Duration.ZERO);
 
-        Label state = text("Unplugged", "copy");
-        RXButton charge = solid("Plug in", "lime");
+        Label state = text(ui("RXWaveProgressIndicator.unplugged"), "copy");
+        RXButton charge = solid(ui("RXWaveProgressIndicator.plugIn"), "lime");
         charge.setGraphic(icon("bolt-icon"));
         charge.setOnAction(event -> {
             charge.setDisable(true);
-            state.setText("Charging");
+            state.setText(ui("RXWaveProgressIndicator.charging"));
             Timeline timeline = new Timeline(new KeyFrame(Duration.seconds(5.0 * (1.0 - tank.getProgress())),
                     new KeyValue(tank.progressProperty(), 1.0, Interpolator.LINEAR)));
-            timeline.setOnFinished(done -> state.setText("Fully charged"));
+            timeline.setOnFinished(done -> state.setText(ui("RXWaveProgressIndicator.fullyCharged")));
             timeline.play();
         });
-        RXButton reset = plain("Use it");
+        RXButton reset = plain(ui("RXWaveProgressIndicator.useIt"));
         reset.setOnAction(event -> {
             // Plug in comes back first, so it can take the focus as Use it disables.
             charge.setDisable(false);
             tank.setProgress(0.24);
-            state.setText("Unplugged");
+            state.setText(ui("RXWaveProgressIndicator.unplugged"));
         });
         reset.disableProperty().bind(tank.progressProperty().lessThan(1.0));
-        VBox side = new VBox(12.0, text("Phone battery", "headline"), state, new HBox(8.0, charge, reset));
+        VBox side = new VBox(12.0, text(ui("RXWaveProgressIndicator.phoneBattery"), "headline"), state, new HBox(8.0, charge, reset));
         FocusHandOff.onDisable(charge, side);
         FocusHandOff.onDisable(reset, charge);
         side.setAlignment(Pos.CENTER_LEFT);
@@ -108,19 +109,19 @@ public final class RXWaveProgressIndicatorSamples {
         tank.getStyleClass().add("sky");
         tank.setPrefSize(130.0, 130.0);
         tank.setProgressTransitionDuration(Duration.millis(700.0));
-        tank.setTextFactory(value -> Math.round(value * WATER_GOAL_ML) + " ml");
+        tank.setTextFactory(value -> Math.round(value * WATER_GOAL_ML) + ui("RXWaveProgressIndicator.ml"));
 
         Label left = text("", "copy");
         left.textProperty().bind(Bindings.createStringBinding(() -> {
             long rest = Math.round((1.0 - tank.getProgress()) * WATER_GOAL_ML);
-            return rest <= 0 ? "Goal reached" : rest + " ml to go";
+            return rest <= 0 ? ui("RXWaveProgressIndicator.goalReached") : rest + ui("RXWaveProgressIndicator.mlToGo");
         }, tank.progressProperty()));
-        RXButton glass = solid("+ 1 glass", "sky");
+        RXButton glass = solid(ui("RXWaveProgressIndicator.1Glass"), "sky");
         glass.setGraphic(icon("drop-icon"));
         glass.setOnAction(event -> tank.setProgress(Math.min(1.0, tank.getProgress() + GLASS_ML / WATER_GOAL_ML)));
-        RXButton reset = plain("New day");
+        RXButton reset = plain(ui("RXWaveProgressIndicator.newDay"));
         reset.setOnAction(event -> tank.setProgress(0.0));
-        VBox side = new VBox(12.0, text("Today", "headline"), left, new HBox(8.0, glass, reset));
+        VBox side = new VBox(12.0, text(ui("RXWaveProgressIndicator.today"), "headline"), left, new HBox(8.0, glass, reset));
         side.setAlignment(Pos.CENTER_LEFT);
         HBox row = new HBox(28.0, tank, side);
         row.setAlignment(Pos.CENTER);
@@ -145,8 +146,8 @@ public final class RXWaveProgressIndicatorSamples {
         RXWaveProgressIndicator tank = new RXWaveProgressIndicator();
         tank.getStyleClass().add("indigo");
         tank.setPrefSize(120.0, 120.0);
-        VBox side = new VBox(6.0, text("Syncing photos", "headline"),
-                text("Counting files on the server", "muted"));
+        VBox side = new VBox(6.0, text(ui("RXWaveProgressIndicator.syncingPhotos"), "headline"),
+                text(ui("RXWaveProgressIndicator.countingFilesOnTheServer"), "muted"));
         side.setAlignment(Pos.CENTER_LEFT);
         HBox row = new HBox(28.0, tank, side);
         row.setAlignment(Pos.CENTER);
@@ -170,8 +171,8 @@ public final class RXWaveProgressIndicatorSamples {
         choppy.setWaveLength(50.0);
         choppy.setWaveCycleDuration(Duration.seconds(1.2));
 
-        HBox row = new HBox(40.0, captioned(calm, "Amplitude 2, length 220"),
-                captioned(choppy, "Amplitude 10, length 50"));
+        HBox row = new HBox(40.0, captioned(calm, ui("RXWaveProgressIndicator.amplitude2Length220")),
+                captioned(choppy, ui("RXWaveProgressIndicator.amplitude10Length50")));
         row.setAlignment(Pos.CENTER);
         return row;
     }

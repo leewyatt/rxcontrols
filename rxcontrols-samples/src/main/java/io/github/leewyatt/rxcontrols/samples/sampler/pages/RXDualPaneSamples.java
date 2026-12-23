@@ -29,6 +29,7 @@ import javafx.util.Duration;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.iconButton;
@@ -46,13 +47,6 @@ public final class RXDualPaneSamples {
     private static final double FRAME_WIDTH = 440.0;
     private static final double SWITCH_LINK_PADDING = 10.0;
     private static final double FRAME_HEIGHT = 300.0;
-
-    private static final String[][] CONTACTS = {
-            {SampleAuthor.NAME, SampleAuthor.X_HANDLE, SampleAuthor.ROLE, "teal"},
-            {"Ana Kowalski", "@ana.k", "Engineering lead", "orange"},
-            {"Marco Rossi", "@marcor", "Sales", "violet"},
-            {"Jun Sato", "@jun", "Support", "sky"},
-            {"Nora Berg", "@nberg", "Marketing", "pink"}};
 
     private RXDualPaneSamples() {
     }
@@ -86,6 +80,12 @@ public final class RXDualPaneSamples {
     // ==================== List and detail ====================
 
     private static Node contacts() {
+        String[][] contactsData = {
+                {SampleAuthor.NAME, SampleAuthor.X_HANDLE, ui("common.javafxDeveloper"), "teal"},
+                {"Ana Kowalski", "@ana.k", ui("RXDualPane.engineeringLead"), "orange"},
+                {"Marco Rossi", "@marcor", ui("common.sales"), "violet"},
+                {"Jun Sato", "@jun", ui("common.support"), "sky"},
+                {"Nora Berg", "@nberg", ui("common.marketing"), "pink"}};
         RXDualPane pane = new RXDualPane();
         pane.setAnimation(new AnimSlide());
 
@@ -95,10 +95,10 @@ public final class RXDualPaneSamples {
         Label role = text("", "copy");
         StackPane back = iconButton("back-icon");
         back.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> pane.setShowingSecond(false));
-        HBox bar = new HBox(10.0, back, text("Contacts", "copy"));
+        HBox bar = new HBox(10.0, back, text(ui("RXDualPane.contacts"), "copy"));
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("frame-bar");
-        RXButton backButton = solid("Back", "teal");
+        RXButton backButton = solid(ui("common.back"), "teal");
         backButton.setOnAction(event -> pane.setShowingSecond(false));
         VBox card = new VBox(8.0, avatar, name, handle, role, backButton);
         card.setAlignment(Pos.CENTER);
@@ -108,8 +108,8 @@ public final class RXDualPaneSamples {
 
         VBox list = new VBox(2.0);
         list.setPadding(new Insets(10.0, 12.0, 10.0, 12.0));
-        list.getChildren().add(text("Contacts", "headline", "list-title"));
-        for (String[] contact : CONTACTS) {
+        list.getChildren().add(text(ui("RXDualPane.contacts"), "headline", "list-title"));
+        for (String[] contact : contactsData) {
             HBox row = new HBox(12.0, avatar(contact[0], contact[3], 32.0),
                     new VBox(1.0, text(contact[0], "copy-strong"), text(contact[2], "muted")),
                     spacer(), icon("chevron-icon"));
@@ -134,9 +134,9 @@ public final class RXDualPaneSamples {
 
     private static Node profile() {
         RXTextField nameField = new RXTextField(SampleAuthor.NAME);
-        RXTextField roleField = new RXTextField(SampleAuthor.ROLE);
+        RXTextField roleField = new RXTextField(ui("common.javafxDeveloper"));
         RXTextField cityField = new RXTextField();
-        cityField.setPromptText("City");
+        cityField.setPromptText(ui("common.city"));
 
         Label name = text("", "page-title");
         name.textProperty().bind(nameField.textProperty());
@@ -152,8 +152,8 @@ public final class RXDualPaneSamples {
         view.setAlignment(Pos.CENTER);
         view.getStyleClass().add("face");
 
-        VBox edit = new VBox(6.0, text("Name", "muted"), nameField, text("Role", "muted"), roleField,
-                text("City", "muted"), cityField);
+        VBox edit = new VBox(6.0, text(ui("common.name"), "muted"), nameField, text(ui("common.role"), "muted"), roleField,
+                text(ui("common.city"), "muted"), cityField);
         edit.setPadding(new Insets(16.0, 20.0, 16.0, 20.0));
         edit.setAlignment(Pos.CENTER_LEFT);
         edit.getStyleClass().add("face");
@@ -161,10 +161,10 @@ public final class RXDualPaneSamples {
         RXDualPane pane = new RXDualPane(view, edit);
         pane.setAnimation(new AnimFade());
         pane.setAnimationDuration(Duration.millis(300.0));
-        RXSwitchButton editing = new RXSwitchButton("Edit");
+        RXSwitchButton editing = new RXSwitchButton(ui("common.edit"));
         pane.showingSecondProperty().bind(editing.selectedProperty());
 
-        HBox bar = new HBox(10.0, text("Profile", "headline"), spacer(), editing);
+        HBox bar = new HBox(10.0, text(ui("common.profile"), "headline"), spacer(), editing);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("frame-bar");
         BorderPane window = new BorderPane(pane);
@@ -177,19 +177,19 @@ public final class RXDualPaneSamples {
     private static Node paymentCard() {
         Label number = text("5858  5858  5858  5858", "card-number");
         HBox top = new HBox(text("Northwind Bank", "card-text"), spacer(), icon("card-icon", "on-color"));
-        HBox bottom = new HBox(new VBox(2.0, text("Card holder", "card-caption"), text("ADA BROOKS", "card-text")),
-                spacer(), new VBox(2.0, text("Expires", "card-caption"), text("09/29", "card-text")));
+        HBox bottom = new HBox(new VBox(2.0, text(ui("RXDualPane.cardHolder"), "card-caption"), text("ADA BROOKS", "card-text")),
+                spacer(), new VBox(2.0, text(ui("common.expires"), "card-caption"), text("09/29", "card-text")));
         VBox front = new VBox(top, spacer(), number, spacer(), bottom);
         front.getStyleClass().addAll("bank-card", "front");
 
         Region stripe = new Region();
         stripe.getStyleClass().add("stripe");
         stripe.setPrefHeight(36.0);
-        HBox cvc = new HBox(10.0, text("Security code", "card-caption"), text("123", "cvc"));
+        HBox cvc = new HBox(10.0, text(ui("RXDualPane.securityCode"), "card-caption"), text("123", "cvc"));
         cvc.setAlignment(Pos.CENTER_RIGHT);
         cvc.setPadding(new Insets(0.0, 18.0, 0.0, 18.0));
         VBox back = new VBox(14.0, stripe, cvc,
-                text("Call 0800 123 456 if this card is lost.", "card-caption", "back-note"));
+                text(ui("RXDualPane.call0800123456IfThis"), "card-caption", "back-note"));
         back.getStyleClass().addAll("bank-card", "back");
 
         RXDualPane pane = new RXDualPane(front, back);
@@ -198,7 +198,7 @@ public final class RXDualPaneSamples {
         pane.getStyleClass().add("clickable");
         pane.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> pane.toggle());
 
-        VBox box = new VBox(14.0, pane, text("Click the card to turn it over", "muted"));
+        VBox box = new VBox(14.0, pane, text(ui("RXDualPane.clickTheCardToTurnIt"), "muted"));
         box.setAlignment(Pos.CENTER);
         StackPane holder = new StackPane(box);
         holder.setPrefSize(FRAME_WIDTH, FRAME_HEIGHT);
@@ -208,12 +208,13 @@ public final class RXDualPaneSamples {
     // ==================== Sign in or sign up ====================
 
     private static Node account() {
-        Hyperlink toSignUp = new Hyperlink("Create an account");
-        Hyperlink toSignIn = new Hyperlink("I already have an account");
-        VBox signIn = form("Welcome back", "Sign in", "indigo", toSignUp,
-                field("Email", SampleAuthor.EMAIL), password("Password"));
-        VBox signUp = form("Create an account", "Sign up", "pink", toSignIn,
-                field("Name", SampleAuthor.NAME), field("Email", SampleAuthor.EMAIL), password("Choose a password"));
+        Hyperlink toSignUp = new Hyperlink(ui("common.createAnAccount"));
+        Hyperlink toSignIn = new Hyperlink(ui("RXDualPane.iAlreadyHaveAnAccount"));
+        VBox signIn = form(ui("RXDualPane.welcomeBack"), ui("common.signIn"), "indigo", toSignUp,
+                field(ui("common.email"), SampleAuthor.EMAIL), password(ui("common.password")));
+        VBox signUp = form(ui("common.createAnAccount"), ui("RXDualPane.signUp"), "pink", toSignIn,
+                field(ui("common.name"), SampleAuthor.NAME), field(ui("common.email"), SampleAuthor.EMAIL),
+                        password(ui("common.chooseAPassword")));
 
         RXDualPane pane = new RXDualPane(signIn, signUp);
         pane.setAnimation(new AnimCube());

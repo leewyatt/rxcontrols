@@ -34,6 +34,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /** Shows a zoomable photo and a searchable team chart with a separate overview. */
 public final class RXZoomPaneSamples {
@@ -81,7 +82,7 @@ public final class RXZoomPaneSamples {
             thumb.setFitWidth(52);
             thumb.setFitHeight(29);
             ToggleButton select = new ToggleButton(null, thumb);
-            select.setAccessibleText("Photo " + (strip.getChildren().size() + 1));
+            select.setAccessibleText(ui("RXZoomPane.photo") + (strip.getChildren().size() + 1));
             select.getStyleClass().add("photo-choice");
             select.setToggleGroup(selection);
             select.setSelected(photo == photos.get(0));
@@ -102,16 +103,16 @@ public final class RXZoomPaneSamples {
         wheel.setValue(WheelZoom.ALWAYS);
         pane.wheelZoomProperty().bind(wheel.valueProperty());
 
-        Label title = new Label("Wheel zoom");
+        Label title = new Label(ui("RXZoomPane.wheelZoom"));
         title.setLabelFor(wheel);
         HBox selector = new HBox(8, title, wheel);
         selector.setAlignment(Pos.CENTER_LEFT);
         Label wheelHint = new Label();
         wheelHint.getStyleClass().add("wheel-hint");
         wheelHint.textProperty().bind(Bindings.createStringBinding(() -> switch (wheel.getValue()) {
-            case ALWAYS -> "Scroll over the photo to zoom.";
-            case SHORTCUT -> "Hold " + (RXOS.isMacOS() ? "Command" : "Ctrl") + " and scroll to zoom.";
-            case NEVER -> "Scrolling moves the page without zooming.";
+            case ALWAYS -> ui("RXZoomPane.scrollOverThePhotoToZoom");
+            case SHORTCUT -> ui("RXZoomPane.hold") + (RXOS.isMacOS() ? "Command" : "Ctrl") + ui("RXZoomPane.andScrollToZoom");
+            case NEVER -> ui("RXZoomPane.scrollingMovesThePageWithoutZooming");
         }, wheel.valueProperty()));
         return new FlowPane(12, 6, selector, wheelHint);
     }
@@ -122,13 +123,13 @@ public final class RXZoomPaneSamples {
         chart.setPrefSize(4 * COLUMN, 2 * TOP + 2 * ROW + CARD_HEIGHT);
         chart.getStyleClass().add("team-chart");
         ToggleGroup selection = new ToggleGroup();
-        person(chart, cards, selection, 2, 0, "Ada Chen", "Director", "violet");
-        person(chart, cards, selection, 1, 1, "Jon Bell", "Design lead", "teal");
-        person(chart, cards, selection, 3, 1, "Mia Lee", "Product lead", "blue");
-        person(chart, cards, selection, 0.5, 2, "Eli Ross", "Illustration", "teal");
-        person(chart, cards, selection, 1.5, 2, "Sara Kim", "UX research", "teal");
-        person(chart, cards, selection, 2.5, 2, "Sam Ito", "Engineering", "blue");
-        person(chart, cards, selection, 3.5, 2, "Mina Park", "Analytics", "blue");
+        person(chart, cards, selection, 2, 0, "Ada Chen", ui("RXZoomPane.director"), "violet");
+        person(chart, cards, selection, 1, 1, "Jon Bell", ui("RXZoomPane.designLead"), "teal");
+        person(chart, cards, selection, 3, 1, "Mia Lee", ui("RXZoomPane.productLead"), "blue");
+        person(chart, cards, selection, 0.5, 2, "Eli Ross", ui("RXZoomPane.illustration"), "teal");
+        person(chart, cards, selection, 1.5, 2, "Sara Kim", ui("RXZoomPane.uxResearch"), "teal");
+        person(chart, cards, selection, 2.5, 2, "Sam Ito", ui("common.engineering"), "blue");
+        person(chart, cards, selection, 3.5, 2, "Mina Park", ui("common.analytics"), "blue");
         branch(chart, 2, 0, 1);
         branch(chart, 1, 1, 0.5);
         branch(chart, 3, 1, 0.5);
@@ -146,14 +147,14 @@ public final class RXZoomPaneSamples {
         }
         RXZoomNavigator map = new RXZoomNavigator(pane);
         map.setPrefWidth(168);
-        CheckBox snapshot = new CheckBox("Snapshot");
+        CheckBox snapshot = new CheckBox(ui("RXZoomPane.snapshot"));
         snapshot.setSelected(true);
-        Button refresh = new Button("Refresh map");
+        Button refresh = new Button(ui("RXZoomPane.refreshMap"));
         refresh.disableProperty().bind(snapshot.selectedProperty().not());
         refresh.setOnAction(event -> map.refreshPreview());
         snapshot.setOnAction(event -> map.setPreviewMode(snapshot.isSelected()
                 ? PreviewMode.SNAPSHOT : PreviewMode.OUTLINE));
-        Label heading = new Label("Overview");
+        Label heading = new Label(ui("common.overview"));
         heading.getStyleClass().add("map-title");
         FlowPane sidebar = new FlowPane(12, 12, heading, map, snapshot, refresh);
         sidebar.setPrefWrapLength(map.getPrefWidth());
@@ -162,8 +163,8 @@ public final class RXZoomPaneSamples {
 
         TextField search = new TextField("Mina Park");
         search.setPrefColumnCount(11);
-        search.setPromptText("Name");
-        Button find = new Button("Find");
+        search.setPromptText(ui("common.name"));
+        Button find = new Button(ui("RXZoomPane.find"));
         Label result = new Label();
         result.setVisible(false);
         result.managedProperty().bind(result.visibleProperty());
@@ -174,7 +175,7 @@ public final class RXZoomPaneSamples {
                     .map(Map.Entry::getValue).findFirst().orElse(null);
             result.setVisible(card == null);
             if (card == null) {
-                result.setText("No match");
+                result.setText(ui("RXZoomPane.noMatch"));
             } else {
                 card.setSelected(true);
                 pane.zoomTo(card);

@@ -20,6 +20,7 @@ import javafx.scene.layout.StackPane;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXCopyButton page: a copy button on a code block, a choice of swap animations,
@@ -52,15 +53,15 @@ public final class RXCopyButtonSamples {
                                 codeBlock()),
                         SampleCard.wide(example("RXCopyButton.animatedSwap.title"),
                                 example("RXCopyButton.animatedSwap.hint"),
-                                animated("Slide", new AnimSlide(Orientation.VERTICAL)),
-                                animated("Flip", new AnimFlip(Orientation.HORIZONTAL)),
-                                animated("Cube", new AnimCube(Orientation.VERTICAL)),
-                                animated("Bounce", new AnimBounce(Orientation.VERTICAL)),
-                                animated("Fade", new AnimFade()),
-                                animated("Wipe", new AnimWipe())),
+                                animated(ui("common.slide"), new AnimSlide(Orientation.VERTICAL)),
+                                animated(ui("common.flip"), new AnimFlip(Orientation.HORIZONTAL)),
+                                animated(ui("common.cube"), new AnimCube(Orientation.VERTICAL)),
+                                animated(ui("common.bounce"), new AnimBounce(Orientation.VERTICAL)),
+                                animated(ui("common.fade"), new AnimFade()),
+                                animated(ui("common.wipe"), new AnimWipe())),
                         SampleCard.medium(example("RXCopyButton.textAndIcon.title"),
                                 example("RXCopyButton.textAndIcon.hint"),
-                                row(copy("Copy link", "https://example.com/r/42"), iconOnly("ORDER-20817"))),
+                                row(copy(ui("common.copyLink"), "https://example.com/r/42"), iconOnly("ORDER-20817"))),
                         SampleCard.medium(example("RXCopyButton.successColor.title"),
                                 example("RXCopyButton.successColor.hint"),
                                 success()),
@@ -107,22 +108,22 @@ public final class RXCopyButtonSamples {
     }
 
     private static Node success() {
-        RXCopyButton button = copy("Copy API key", "sk-live-51Hq8wXk");
+        RXCopyButton button = copy(ui("RXCopyButton.copyApiKey"), "sk-live-51Hq8wXk");
         button.getStyleClass().add("success");
-        button.setCopiedText("Key copied");
+        button.setCopiedText(ui("RXCopyButton.keyCopied"));
         return button;
     }
 
     private static Node animated(String name, PageAnimation animation) {
         RXCopyButton button = copy(name, "SPRING-30");
-        button.setCopiedText("Copied!");
+        button.setCopiedText(ui("RXCopyButton.copied"));
         button.setAnimation(animation);
         button.setPrefWidth(110.0);
         return button;
     }
 
     private static Node inline() {
-        Label label = new Label("Order");
+        Label label = new Label(ui("common.order"));
         label.getStyleClass().add("result");
         Label number = new Label("#20817-KX");
         number.getStyleClass().add("order-number");
@@ -132,7 +133,7 @@ public final class RXCopyButtonSamples {
     }
 
     private static Node richCopy() {
-        RXCopyButton button = new RXCopyButton("Copy as table");
+        RXCopyButton button = new RXCopyButton(ui("RXCopyButton.copyAsTable"));
         button.setContentFactory(() -> {
             ClipboardContent content = RXCopyButton.textContent("Plan\tPrice\nPro\t$12");
             content.putHtml("<table><tr><th>Plan</th><th>Price</th></tr><tr><td>Pro</td><td>$12</td></tr></table>");

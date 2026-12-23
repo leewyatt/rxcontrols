@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The Material number fields page: one card per field type, each with a label, a helper
@@ -55,20 +56,20 @@ public final class MaterialNumberFieldSamples {
     private static Node integerField() {
         RXMaterialIntegerField field = new RXMaterialIntegerField(8);
         field.setRange(1, 12);
-        field.setLabelText("Guests");
+        field.setLabelText(ui("common.guests"));
         return sized(field);
     }
 
     private static Node longField() {
         RXMaterialLongField field = new RXMaterialLongField(3_200_000_000L);
-        field.setLabelText("Monthly page views");
+        field.setLabelText(ui("MaterialNumberField.monthlyPageViews"));
         return sized(field);
     }
 
     private static Node doubleField() {
         RXMaterialDoubleField field = new RXMaterialDoubleField(1.75);
         field.setRange(0.5, 2.5);
-        field.setLabelText("Height");
+        field.setLabelText(ui("common.height"));
         field.setClearable(false);
         field.setTrailing(FieldSlots.unit("m"));
         return sized(field);
@@ -77,7 +78,7 @@ public final class MaterialNumberFieldSamples {
     private static Node decimalField() {
         RXMaterialDecimalField field = new RXMaterialDecimalField(new BigDecimal("39.90"));
         field.setNumberFormat(NumberFormat.getCurrencyInstance(Locale.US));
-        field.setLabelText("Price");
+        field.setLabelText(ui("common.price"));
         return sized(field);
     }
 

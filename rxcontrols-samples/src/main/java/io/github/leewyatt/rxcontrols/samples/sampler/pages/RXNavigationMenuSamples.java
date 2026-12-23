@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wideFrame;
@@ -58,33 +59,33 @@ public final class RXNavigationMenuSamples {
     // ==================== Site header ====================
 
     private static Node siteHeader() {
-        Label location = text("Location: Home", "page-title");
-        RXNavigationMenuItem pricing = RXNavigationMenuItem.of("Pricing");
-        pricing.setOnAction(event -> location.setText("Location: Pricing"));
+        Label location = text(ui("RXNavigationMenu.locationHome"), "page-title");
+        RXNavigationMenuItem pricing = RXNavigationMenuItem.of(ui("common.pricing"));
+        pricing.setOnAction(event -> location.setText(ui("RXNavigationMenu.locationPricing")));
         RXNavigationMenu menu = new RXNavigationMenu(
-                RXNavigationMenuItem.of("Products", links(180.0, 2,
-                        title -> location.setText("Location: Products / " + title),
-                        "Analytics", "Live reports and charts",
-                        "Automation", "Run tasks on a schedule",
-                        "Storage", "Files and backups",
-                        "Messaging", "Email, chat and push",
-                        "Identity", "Sign-in and accounts",
-                        "Monitoring", "Alerts when things break")),
-                RXNavigationMenuItem.of("Resources", links(165.0, 2,
-                        title -> location.setText("Location: Resources / " + title),
-                        "Documentation", "Guides and API reference",
-                        "Tutorials", "Learn step by step",
-                        "Blog", "News and stories",
-                        "Community", "Ask and share ideas")),
+                RXNavigationMenuItem.of(ui("RXNavigationMenu.products"), links(180.0, 2,
+                        title -> location.setText(ui("RXNavigationMenu.locationProducts") + title),
+                        ui("common.analytics"), ui("RXNavigationMenu.liveReportsAndCharts"),
+                        ui("RXNavigationMenu.automation"), ui("RXNavigationMenu.runTasksOnASchedule"),
+                        ui("common.storage"), ui("RXNavigationMenu.filesAndBackups"),
+                        ui("RXNavigationMenu.messaging"), ui("RXNavigationMenu.emailChatAndPush"),
+                        ui("RXNavigationMenu.identity"), ui("RXNavigationMenu.signInAndAccounts"),
+                        ui("RXNavigationMenu.monitoring"), ui("RXNavigationMenu.alertsWhenThingsBreak"))),
+                RXNavigationMenuItem.of(ui("RXNavigationMenu.resources"), links(165.0, 2,
+                        title -> location.setText(ui("RXNavigationMenu.locationResources") + title),
+                        ui("common.documentation"), ui("RXNavigationMenu.guidesAndApiReference"),
+                        ui("RXNavigationMenu.tutorials"), ui("RXNavigationMenu.learnStepByStep"),
+                        ui("RXNavigationMenu.blog"), ui("RXNavigationMenu.newsAndStories"),
+                        ui("common.community"), ui("RXNavigationMenu.askAndShareIdeas"))),
                 pricing);
         HBox bar = new HBox(menu);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("frame-bar");
         bar.setPadding(new Insets(8.0, 16.0, 8.0, 16.0));
         VBox body = new VBox(6.0, location,
-                text("Rest the pointer on Products to open its panel.", "muted"),
-                text("Move to Resources: the panel slides over instead of closing.", "muted"),
-                text("Choose a link, or click Pricing, to go there.", "muted"));
+                text(ui("RXNavigationMenu.restThePointerOnProductsTo"), "muted"),
+                text(ui("RXNavigationMenu.moveToResourcesThePanelSlides"), "muted"),
+                text(ui("RXNavigationMenu.chooseALinkOrClickPricing"), "muted"));
         body.setPadding(new Insets(24.0));
         BorderPane page = new BorderPane(body);
         page.setTop(bar);
@@ -95,16 +96,16 @@ public final class RXNavigationMenuSamples {
 
     private static Node clickMenu() {
         RXNavigationMenu menu = new RXNavigationMenu(
-                RXNavigationMenuItem.of("File", links(180.0, 1,
-                        "New project", "Start from a template",
-                        "Open", "Recent projects")),
-                RXNavigationMenuItem.of("Share", links(190.0, 1,
-                        "Invite", "Add people by email",
-                        "Copy link", "Anyone with it can view")),
-                RXNavigationMenuItem.of("Help", links(200.0, 1,
-                        "Docs", "How it works",
-                        "Shortcuts", "Work faster",
-                        "Support", "Talk to us")));
+                RXNavigationMenuItem.of(ui("RXNavigationMenu.file"), links(180.0, 1,
+                        ui("common.newProject"), ui("RXNavigationMenu.startFromATemplate"),
+                        ui("common.open"), ui("RXNavigationMenu.recentProjects"))),
+                RXNavigationMenuItem.of(ui("common.share"), links(190.0, 1,
+                        ui("common.invite"), ui("RXNavigationMenu.addPeopleByEmail"),
+                        ui("common.copyLink"), ui("RXNavigationMenu.anyoneWithItCanView"))),
+                RXNavigationMenuItem.of(ui("common.help"), links(200.0, 1,
+                        ui("common.docs"), ui("RXNavigationMenu.howItWorks"),
+                        ui("common.shortcuts"), ui("RXNavigationMenu.workFaster"),
+                        ui("common.support"), ui("RXNavigationMenu.talkToUs"))));
         menu.setShowTrigger(RXNavigationMenu.ShowTrigger.CLICK);
         return bar(menu);
     }
@@ -113,14 +114,14 @@ public final class RXNavigationMenuSamples {
 
     private static Node noArrow() {
         RXNavigationMenu menu = new RXNavigationMenu(
-                RXNavigationMenuItem.of("Explore", links(190.0, 1,
-                        "Trending", "What people read today",
-                        "Topics", "Browse by subject")),
-                RXNavigationMenuItem.of("Learn", links(200.0, 1,
-                        "Courses", "Guided paths",
-                        "Articles", "Short reads",
-                        "Videos", "Watch and follow")),
-                RXNavigationMenuItem.of("About"));
+                RXNavigationMenuItem.of(ui("RXNavigationMenu.explore"), links(190.0, 1,
+                        ui("RXNavigationMenu.trending"), ui("RXNavigationMenu.whatPeopleReadToday"),
+                        ui("RXNavigationMenu.topics"), ui("RXNavigationMenu.browseBySubject"))),
+                RXNavigationMenuItem.of(ui("RXNavigationMenu.learn"), links(200.0, 1,
+                        ui("RXNavigationMenu.courses"), ui("RXNavigationMenu.guidedPaths"),
+                        ui("RXNavigationMenu.articles"), ui("RXNavigationMenu.shortReads"),
+                        ui("common.videos"), ui("RXNavigationMenu.watchAndFollow"))),
+                RXNavigationMenuItem.of(ui("common.about")));
         menu.setStyle("-rx-arrow-visible: false;");
         return bar(menu);
     }

@@ -23,6 +23,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.iconButton;
@@ -98,20 +99,21 @@ public final class RXSidebarSamples {
         header.getStyleClass().add("sidebar-header");
         sidebar.setHeader(header);
 
-        RXSidebarItem dashboard = page("Dashboard", "home-icon");
-        RXSidebarItem inbox = page("Inbox", "inbox-icon");
+        RXSidebarItem dashboard = page(ui("RXSidebar.dashboard"), "home-icon");
+        RXSidebarItem inbox = page(ui("common.inbox"), "inbox-icon");
         inbox.setTrailing(pill("12", "rose"));
-        RXSidebarItem mobile = RXSidebarItem.of("Mobile app");
+        RXSidebarItem mobile = RXSidebarItem.of(ui("common.mobileApp"));
         mobile.setTrailing(pill("3", "amber"));
-        RXSidebarItem projects = RXSidebarItem.group("Projects", icon("folder-icon"),
-                RXSidebarItem.of("Website redesign"), mobile);
+        RXSidebarItem projects = RXSidebarItem.group(ui("common.projects"), icon("folder-icon"),
+                RXSidebarItem.of(ui("common.websiteRedesign")), mobile);
         projects.setExpanded(true);
-        RXSidebarItem reports = RXSidebarItem.group("Reports", icon("chart-icon"),
-                RXSidebarItem.of("Sales"), RXSidebarItem.of("Traffic"), RXSidebarItem.of("Customers"));
-        RXSidebarItem calendar = page("Calendar", "calendar-icon");
-        calendar.setTrailing(pill("New", "teal"));
-        sidebar.getItems().addAll(dashboard, inbox, new RXSidebarCaption("Workspace"), projects, reports, calendar);
-        sidebar.getBottomItems().addAll(page("Settings", "settings-icon"), page("Help", "help-icon"));
+        RXSidebarItem reports = RXSidebarItem.group(ui("common.reports"), icon("chart-icon"),
+                RXSidebarItem.of(ui("common.sales")), RXSidebarItem.of(ui("RXSidebar.traffic")),
+                        RXSidebarItem.of(ui("common.customers")));
+        RXSidebarItem calendar = page(ui("common.calendar"), "calendar-icon");
+        calendar.setTrailing(pill(ui("common.new"), "teal"));
+        sidebar.getItems().addAll(dashboard, inbox, new RXSidebarCaption(ui("common.workspace")), projects, reports, calendar);
+        sidebar.getBottomItems().addAll(page(ui("common.settings"), "settings-icon"), page(ui("common.help"), "help-icon"));
         sidebar.setFooter(profile(expanded));
         sidebar.selectItem(mobile);
 
@@ -139,13 +141,15 @@ public final class RXSidebarSamples {
     private static Node rail() {
         RXSidebar sidebar = new RXSidebar();
         sidebar.setMode(Mode.MINI);
-        RXSidebarItem music = page("Listen now", "music-icon");
-        sidebar.getItems().addAll(music, page("Browse", "search-icon"),
-                RXSidebarItem.group("Library", icon("folder-icon"),
-                        RXSidebarItem.of("Albums"), RXSidebarItem.of("Artists"), RXSidebarItem.of("Songs")),
-                RXSidebarItem.group("Playlists", icon("note-icon"),
-                        RXSidebarItem.of("Morning run"), RXSidebarItem.of("Focus"), RXSidebarItem.of("Road trip")));
-        sidebar.getBottomItems().add(page("Settings", "settings-icon"));
+        RXSidebarItem music = page(ui("RXSidebar.listenNow"), "music-icon");
+        sidebar.getItems().addAll(music, page(ui("RXSidebar.browse"), "search-icon"),
+                RXSidebarItem.group(ui("RXSidebar.library"), icon("folder-icon"),
+                        RXSidebarItem.of(ui("common.albums")), RXSidebarItem.of(ui("RXSidebar.artists")),
+                                RXSidebarItem.of(ui("RXSidebar.songs"))),
+                RXSidebarItem.group(ui("RXSidebar.playlists"), icon("note-icon"),
+                        RXSidebarItem.of(ui("RXSidebar.morningRun")), RXSidebarItem.of(ui("common.focus")),
+                                RXSidebarItem.of(ui("RXSidebar.roadTrip"))));
+        sidebar.getBottomItems().add(page(ui("common.settings"), "settings-icon"));
         sidebar.selectItem(music);
         BorderPane app = new BorderPane(content(sidebar));
         app.setLeft(sidebar);
@@ -157,27 +161,27 @@ public final class RXSidebarSamples {
     private static Node search() {
         RXSidebar sidebar = new RXSidebar();
         sidebar.setExpandedWidth(NARROW_SIDEBAR);
-        RXSidebarItem invoices = RXSidebarItem.of("Billing");
-        invoices.getKeywords().addAll("Invoice", "Payment");
-        RXSidebarItem account = RXSidebarItem.group("Account", icon("person-icon"),
-                RXSidebarItem.of("Profile"), invoices, RXSidebarItem.of("Security"));
-        RXSidebarItem start = RXSidebarItem.of("Install");
-        RXSidebarItem guides = RXSidebarItem.group("Guides", icon("note-icon"),
-                start, RXSidebarItem.of("First project"), RXSidebarItem.of("Deploy"));
+        RXSidebarItem invoices = RXSidebarItem.of(ui("common.billing"));
+        invoices.getKeywords().addAll("Invoice", "Payment", ui("RXSidebar.invoice"), ui("common.payment"));
+        RXSidebarItem account = RXSidebarItem.group(ui("common.account"), icon("person-icon"),
+                RXSidebarItem.of(ui("common.profile")), invoices, RXSidebarItem.of(ui("common.security")));
+        RXSidebarItem start = RXSidebarItem.of(ui("RXSidebar.install"));
+        RXSidebarItem guides = RXSidebarItem.group(ui("RXSidebar.guides"), icon("note-icon"),
+                start, RXSidebarItem.of(ui("RXSidebar.firstProject")), RXSidebarItem.of(ui("common.deploy")));
         guides.setExpanded(true);
         RXSidebarItem api = RXSidebarItem.group("API", icon("code-icon"),
-                RXSidebarItem.of("Requests"), RXSidebarItem.of("Webhooks"), RXSidebarItem.of("Rate limits"));
+                RXSidebarItem.of(ui("RXSidebar.requests")), RXSidebarItem.of("Webhooks"), RXSidebarItem.of(ui("RXSidebar.rateLimits")));
         sidebar.getItems().addAll(guides, api, account);
         sidebar.selectItem(start);
 
         RXTextField field = new RXTextField();
-        field.setPromptText("Search docs");
+        field.setPromptText(ui("RXSidebar.searchDocs"));
         field.setLeading(icon("search-icon", "field-icon"));
         field.textProperty().addListener((obs, old, query) -> sidebar.setFilter(RXSidebar.textFilter(query)));
         StackPane header = new StackPane(field);
         header.setPadding(new Insets(10.0));
         sidebar.setHeader(header);
-        sidebar.setPlaceholder(text("No pages match", "muted"));
+        sidebar.setPlaceholder(text(ui("RXSidebar.noPagesMatch"), "muted"));
 
         BorderPane app = new BorderPane(content(sidebar));
         app.setLeft(sidebar);
@@ -189,18 +193,18 @@ public final class RXSidebarSamples {
     private static Node actions() {
         RXSidebar sidebar = new RXSidebar();
         sidebar.setExpandedWidth(NARROW_SIDEBAR);
-        Label status = text("Click New note or Import", "muted");
-        RXSidebarItem notes = page("All notes", "note-icon");
-        RXSidebarItem billing = page("Billing", "card-icon");
+        Label status = text(ui("RXSidebar.clickNewNoteOrImport"), "muted");
+        RXSidebarItem notes = page(ui("RXSidebar.allNotes"), "note-icon");
+        RXSidebarItem billing = page(ui("common.billing"), "card-icon");
         billing.setDisable(true);
         sidebar.getTopItems().addAll(
-                RXSidebarItem.action("New note", icon("add-icon", "teal"),
-                        event -> status.setText("Created “Untitled note”")),
-                RXSidebarItem.action("Import", icon("upload-icon", "sky"),
-                        event -> status.setText("Import started")),
+                RXSidebarItem.action(ui("common.newNote"), icon("add-icon", "teal"),
+                        event -> status.setText(ui("RXSidebar.createdUntitledNote"))),
+                RXSidebarItem.action(ui("RXSidebar.import"), icon("upload-icon", "sky"),
+                        event -> status.setText(ui("RXSidebar.importStarted"))),
                 new RXSidebarSeparator());
-        sidebar.getItems().addAll(notes, page("Starred", "star-icon"), page("Shared", "people-icon"),
-                new RXSidebarSeparator(), page("Trash", "delete-icon"), billing);
+        sidebar.getItems().addAll(notes, page(ui("common.starred"), "star-icon"), page(ui("RXSidebar.shared"), "people-icon"),
+                new RXSidebarSeparator(), page(ui("RXSidebar.trash"), "delete-icon"), billing);
         sidebar.selectItem(notes);
 
         VBox content = content(sidebar);
@@ -245,15 +249,15 @@ public final class RXSidebarSamples {
         Label title = text("", "page-title");
         title.textProperty().bind(Bindings.createStringBinding(() -> {
             RXSidebarItem selected = sidebar.getSelectedItem();
-            return selected == null ? "Nothing selected" : selected.getText();
+            return selected == null ? ui("RXSidebar.noPageSelected") : selected.getText();
         }, sidebar.selectedItemProperty()));
         Label path = text("", "muted");
         path.textProperty().bind(Bindings.createStringBinding(() -> {
             RXSidebarItem selected = sidebar.getSelectedItem();
             if (selected == null || selected.getParent() == null) {
-                return "Home";
+                return ui("common.home");
             }
-            return "Home / " + selected.getParent().getText();
+            return ui("RXSidebar.home") + selected.getParent().getText();
         }, sidebar.selectedItemProperty()));
         Region line1 = placeholderLine(0.9);
         Region line2 = placeholderLine(0.7);

@@ -18,6 +18,7 @@ import javafx.util.Duration;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.LYRICS;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.SONG_ARTIST;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.SONG_LENGTH;
@@ -169,11 +170,11 @@ public final class RXLrcViewSamples {
 
         Label value = text("", "time-code");
         value.textProperty().bind(Bindings.createStringBinding(
-                () -> String.format("Offset %+.1f s", lyrics.getTimeOffset().toSeconds()),
+                () -> String.format(ui("RXLrcView.offset1FS"), lyrics.getTimeOffset().toSeconds()),
                 lyrics.timeOffsetProperty()));
-        RXButton later = new RXButton("Later");
+        RXButton later = new RXButton(ui("RXLrcView.later"));
         later.setOnAction(event -> lyrics.setTimeOffset(lyrics.getTimeOffset().subtract(OFFSET_STEP)));
-        RXButton earlier = new RXButton("Earlier");
+        RXButton earlier = new RXButton(ui("RXLrcView.earlier"));
         earlier.setOnAction(event -> lyrics.setTimeOffset(lyrics.getTimeOffset().add(OFFSET_STEP)));
         HBox controls = new HBox(10.0, later, value, earlier);
         controls.setAlignment(Pos.CENTER);
@@ -190,7 +191,7 @@ public final class RXLrcViewSamples {
     private static Node noLyrics() {
         RXLrcView lyrics = new RXLrcView();
         lyrics.setPrefSize(220.0, 130.0);
-        VBox placeholder = new VBox(8.0, icon("music-icon"), text("No lyrics for this song yet", "muted"));
+        VBox placeholder = new VBox(8.0, icon("music-icon"), text(ui("RXLrcView.noLyricsForThisSongYet"), "muted"));
         placeholder.setAlignment(Pos.CENTER);
         lyrics.setPlaceholder(placeholder);
         StackPane sheet = new StackPane(lyrics);

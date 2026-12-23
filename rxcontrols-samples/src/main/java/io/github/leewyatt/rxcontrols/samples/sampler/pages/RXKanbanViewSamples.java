@@ -23,6 +23,7 @@ import javafx.util.Callback;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.avatar;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.colorOf;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.icon;
@@ -41,7 +42,6 @@ public final class RXKanbanViewSamples {
 
     private static final double BOARD_HEIGHT = 560.0;
 
-    private static final String[] NEW_TAGS = {"Feature", "Bug", "Design", "Docs"};
     private static final String[] NEW_OWNERS = {"Lee Wyatt", "Mia Chen", "Sam Ortega", "Ada Brooks"};
 
     private record Task(String title, String tag, String owner, int points) {
@@ -70,31 +70,32 @@ public final class RXKanbanViewSamples {
     // ==================== Sprint board ====================
 
     private static Node sprint() {
+        String[] newTags = {ui("common.feature"), ui("common.bug"), ui("common.design"), ui("common.docs")};
         RXKanbanView<Task> board = new RXKanbanView<>();
         board.setColumns(FXCollections.observableArrayList(
-                column("To do",
-                        new Task("Write release notes", "Docs", "Lee Wyatt", 2),
-                        new Task("Empty state for search", "Design", "Hana Sato", 3),
-                        new Task("Retry failed uploads", "Bug", "Ravi Patel", 5),
-                        new Task("Export to CSV", "Feature", "Mia Chen", 3),
-                        new Task("Keyboard shortcuts page", "Docs", "Sam Ortega", 2),
-                        new Task("Bulk edit tags", "Feature", "Ada Brooks", 5),
-                        new Task("Slow search on large boards", "Bug", "Omar Haddad", 3)),
-                column("In progress",
-                        new Task("Dark theme colors", "Design", "Ada Brooks", 5),
-                        new Task("Login rate limit", "Security", "Omar Haddad", 3),
-                        new Task("Drag cards between boards", "Feature", "Lee Wyatt", 8),
-                        new Task("Avatar upload crops", "Bug", "Hana Sato", 2)),
-                column("Review",
-                        new Task("Cache user avatars", "Feature", "Sam Ortega", 2),
-                        new Task("Onboarding copy", "Docs", "Mia Chen", 1),
-                        new Task("Session timeout dialog", "Design", "Ravi Patel", 3)),
-                column("Done",
-                        new Task("Fix date parsing", "Bug", "Lee Wyatt", 1),
-                        new Task("Onboarding tour", "Feature", "Mia Chen", 8),
-                        new Task("Two-factor sign in", "Security", "Omar Haddad", 5),
-                        new Task("Faster board loading", "Feature", "Ada Brooks", 3),
-                        new Task("Typo in settings", "Bug", "Sam Ortega", 1))));
+                column(ui("common.toDo"),
+                        new Task(ui("RXKanbanView.writeReleaseNotes"), ui("common.docs"), "Lee Wyatt", 2),
+                        new Task(ui("RXKanbanView.emptyStateForSearch"), ui("common.design"), "Hana Sato", 3),
+                        new Task(ui("RXKanbanView.retryFailedUploads"), ui("common.bug"), "Ravi Patel", 5),
+                        new Task(ui("RXKanbanView.exportToCsv"), ui("common.feature"), "Mia Chen", 3),
+                        new Task(ui("RXKanbanView.keyboardShortcutsPage"), ui("common.docs"), "Sam Ortega", 2),
+                        new Task(ui("RXKanbanView.bulkEditTags"), ui("common.feature"), "Ada Brooks", 5),
+                        new Task(ui("RXKanbanView.slowSearchOnLargeBoards"), ui("common.bug"), "Omar Haddad", 3)),
+                column(ui("common.inProgress"),
+                        new Task(ui("RXKanbanView.darkThemeColors"), ui("common.design"), "Ada Brooks", 5),
+                        new Task(ui("RXKanbanView.loginRateLimit"), ui("common.security"), "Omar Haddad", 3),
+                        new Task(ui("RXKanbanView.dragCardsBetweenBoards"), ui("common.feature"), "Lee Wyatt", 8),
+                        new Task(ui("RXKanbanView.avatarUploadCrops"), ui("common.bug"), "Hana Sato", 2)),
+                column(ui("common.review"),
+                        new Task(ui("RXKanbanView.cacheUserAvatars"), ui("common.feature"), "Sam Ortega", 2),
+                        new Task(ui("RXKanbanView.onboardingCopy"), ui("common.docs"), "Mia Chen", 1),
+                        new Task(ui("RXKanbanView.sessionTimeoutDialog"), ui("common.design"), "Ravi Patel", 3)),
+                column(ui("common.done"),
+                        new Task(ui("RXKanbanView.fixDateParsing"), ui("common.bug"), "Lee Wyatt", 1),
+                        new Task(ui("RXKanbanView.onboardingTour"), ui("common.feature"), "Mia Chen", 8),
+                        new Task(ui("RXKanbanView.twoFactorSignIn"), ui("common.security"), "Omar Haddad", 5),
+                        new Task(ui("RXKanbanView.fasterBoardLoading"), ui("common.feature"), "Ada Brooks", 3),
+                        new Task(ui("RXKanbanView.typoInSettings"), ui("common.bug"), "Sam Ortega", 1))));
         board.setPrefColumnWidth(190.0);
         board.setColumnsJustify(RXItemsJustify.STRETCH);
         board.setPrefCardHeight(92.0);
@@ -104,13 +105,13 @@ public final class RXKanbanViewSamples {
         board.getColumns().get(2).setVisible(false);
         int[] added = {0};
         Callback<RXKanbanColumn<Task>, Node> addButtons = column -> {
-            RXButton add = new RXButton("Add task");
+            RXButton add = new RXButton(ui("RXKanbanView.addTask"));
             add.getStyleClass().add("add-button");
             add.setGraphic(icon("plus-icon"));
             add.setMaxWidth(Double.MAX_VALUE);
             add.setOnAction(event -> {
                 int n = added[0]++;
-                column.getCards().add(new Task("New task " + (n + 1), NEW_TAGS[n % NEW_TAGS.length],
+                column.getCards().add(new Task(ui("RXKanbanView.newTask") + (n + 1), newTags[n % newTags.length],
                         NEW_OWNERS[n % NEW_OWNERS.length], 1 + n % 5));
             });
             return add;
@@ -119,12 +120,13 @@ public final class RXKanbanViewSamples {
         board.setPrefHeight(BOARD_HEIGHT);
         board.setMinHeight(BOARD_HEIGHT);
 
-        Label log = text("Drag a card to another column, or a column by its header", "hint");
+        Label log = text(ui("RXKanbanView.dragACardToAnotherColumn"), "hint");
         board.setOnCardMoved(event -> log.setText(event.isReorder()
-                ? "Reordered “" + event.getCard().title() + "” in " + event.getToColumn().getTitle()
-                : "Moved “" + event.getCard().title() + "” from " + event.getFromColumn().getTitle()
-                + " to " + event.getToColumn().getTitle()));
-        board.setOnColumnMoved(event -> log.setText("Moved the " + event.getColumn().getTitle() + " column"));
+                ? ui("RXKanbanView.reordered").formatted(event.getCard().title(), event.getToColumn().getTitle())
+                : ui("RXKanbanView.moved").formatted(event.getCard().title(),
+                        event.getFromColumn().getTitle(), event.getToColumn().getTitle())));
+        board.setOnColumnMoved(event ->
+                log.setText(ui("RXKanbanView.movedColumn").formatted(event.getColumn().getTitle())));
         RXMenuButton options = options(board, addButtons);
         options.setMinWidth(Region.USE_PREF_SIZE);
         HBox toolbar = new HBox(8.0, log, spacer(), options);
@@ -134,19 +136,19 @@ public final class RXKanbanViewSamples {
     }
 
     private static RXMenuButton options(RXKanbanView<Task> board, Callback<RXKanbanColumn<Task>, Node> addButtons) {
-        RXMenuButton options = new RXMenuButton("Options");
-        options.getItems().addAll(RXMenuItem.header("Dragging"),
-                RXMenuItem.checkbox("Drag cards", board.cardDragEnabledProperty()),
-                RXMenuItem.checkbox("Drag columns by the header", board.columnReorderEnabledProperty()),
-                RXMenuItem.separator(), RXMenuItem.header("Columns"));
+        RXMenuButton options = new RXMenuButton(ui("common.options"));
+        options.getItems().addAll(RXMenuItem.header(ui("RXKanbanView.dragging")),
+                RXMenuItem.checkbox(ui("RXKanbanView.dragCards"), board.cardDragEnabledProperty()),
+                RXMenuItem.checkbox(ui("RXKanbanView.dragColumnsByTheHeader"), board.columnReorderEnabledProperty()),
+                RXMenuItem.separator(), RXMenuItem.header(ui("common.columnHeading")));
         for (RXKanbanColumn<Task> column : board.getColumns()) {
             options.getItems().add(RXMenuItem.checkbox(column.getTitle(), column.visibleProperty()));
         }
         BooleanProperty adding = new SimpleBooleanProperty(true);
         adding.addListener((obs, was, on) -> board.setColumnFooterFactory(on ? addButtons : null));
         options.getItems().addAll(RXMenuItem.separator(),
-                RXMenuItem.checkbox("Add task buttons", adding),
-                RXMenuItem.checkbox("Animate moves", board.animatedProperty()));
+                RXMenuItem.checkbox(ui("RXKanbanView.addTaskButtons"), adding),
+                RXMenuItem.checkbox(ui("RXKanbanView.animateMoves"), board.animatedProperty()));
         return options;
     }
 
@@ -181,7 +183,7 @@ public final class RXKanbanViewSamples {
                 title.setText(task.title());
                 owner.setText(initials(task.owner()));
                 paint(owner, colorOf(task.owner()));
-                points.setText(task.points() + " pt");
+                points.setText(task.points() + ui("RXKanbanView.pt"));
                 setGraphic(card);
             }
         }

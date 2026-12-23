@@ -60,6 +60,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.picker;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.plain;
@@ -77,18 +78,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wideFra
  */
 public final class RXPagedPaneSamples {
 
-    private static final String ALL_ALBUMS = "All";
-    private static final String CUSTOMERS = "Customers";
-    private static final String SUPPLIERS = "Suppliers";
     private static final String CAROUSEL_PHOTO = "/io/github/leewyatt/rxcontrols/samples/demo/carousel/images/%d.png";
-    private static final String[][] PHOTO_TITLES = {
-        {"Palm beach", "Turquoise bay", "Low tide"},
-        {"Maple bridge", "Old bridge", "Red canopy"},
-        {"River walk", "Autumn bank", "Quiet river"},
-        {"Cherry lane", "Blossom path", "Pink morning"},
-        {"Hidden falls", "Mossy stones", "Forest pool"},
-        {"Lotus pond", "Lily pads", "Summer bloom"}};
-    private static final String[] PHOTO_ALBUMS = {"Coast", "Autumn", "Autumn", "Blossom", "Forest", "Blossom"};
     private static final double[] PHOTO_HEIGHTS = {120.0, 170.0, 100.0, 150.0, 110.0, 160.0, 130.0};
     private static final String[] MOODS = {"Coral", "Misty", "Golden", "Velvet", "Arctic", "Ember", "Lagoon",
         "Dusky", "Citrus", "Orchid", "Sage", "Cobalt"};
@@ -144,10 +134,19 @@ public final class RXPagedPaneSamples {
     }
 
     private static Node photoWall() {
+        String[][] photoTitles = {
+            {ui("common.palmBeach"), ui("common.turquoiseBay"), ui("RXPagedPane.lowTide")},
+            {ui("common.mapleBridge"), ui("common.oldBridge"), ui("RXPagedPane.redCanopy")},
+            {ui("common.riverWalk"), ui("RXPagedPane.autumnBank"), ui("RXPagedPane.quietRiver")},
+            {ui("common.cherryLane"), ui("common.blossomPath"), ui("RXPagedPane.pinkMorning")},
+            {ui("RXPagedPane.hiddenFalls"), ui("RXPagedPane.mossyStones"), ui("RXPagedPane.forestPool")},
+            {ui("RXPagedPane.lotusPond"), ui("RXPagedPane.lilyPads"), ui("RXPagedPane.summerBloom")}};
+        String[] photoAlbums = {ui("RXPagedPane.coast"), ui("RXPagedPane.autumn"), ui("RXPagedPane.autumn"),
+                ui("RXPagedPane.blossom"), ui("RXPagedPane.forest"), ui("RXPagedPane.blossom")};
         List<Photo> photos = new ArrayList<>();
         for (int i = 0; i < 72; i++) {
-            int image = i % PHOTO_ALBUMS.length;
-            photos.add(new Photo(i + 1, PHOTO_TITLES[image][i / PHOTO_ALBUMS.length % 3], PHOTO_ALBUMS[image],
+            int image = i % photoAlbums.length;
+            photos.add(new Photo(i + 1, photoTitles[image][i / photoAlbums.length % 3], photoAlbums[image],
                     image + 1, PHOTO_HEIGHTS[i % PHOTO_HEIGHTS.length]));
         }
         PretendServer<Photo> server = new PretendServer<>(photos, 500);
@@ -156,8 +155,8 @@ public final class RXPagedPaneSamples {
         paged.getModel().setPageSize(12);
         paged.setPaginationHalignment(HPos.CENTER);
         paged.setPadding(new Insets(12.0));
-        RXPlaceholder empty = new RXPlaceholder("No photos in this album yet", icon("folder-icon", "large"));
-        empty.setDescription("Pick another album.");
+        RXPlaceholder empty = new RXPlaceholder(ui("RXPagedPane.noPhotosInThisAlbumYet"), icon("folder-icon", "large"));
+        empty.setDescription(ui("RXPagedPane.pickAnotherAlbum"));
         paged.getStatePane().setEmptyContent(empty);
 
         RXMasonryPane wall = new RXMasonryPane();
@@ -166,16 +165,17 @@ public final class RXPagedPaneSamples {
         wall.setVgap(10.0);
         paged.setContent(scrolled(wall, paged.getItems(), RXPagedPaneSamples::photoTile));
 
-        String[] album = {ALL_ALBUMS};
+        String[] album = {ui("common.all")};
         RXSegmentedControl<String> albums = picker(value -> {
             album[0] = value;
             paged.reloadFirstPage();
-        }, ALL_ALBUMS, "Coast", "Autumn", "Blossom", "Forest", "Night");
+        }, ui("common.all"), ui("RXPagedPane.coast"), ui("RXPagedPane.autumn"), ui("RXPagedPane.blossom"),
+                ui("RXPagedPane.forest"), ui("RXPagedPane.night"));
         // Set last: it loads the first page. The album is read on the FX thread when a request
         // is made; the filter the server runs holds only its name.
         paged.setPageFactory(request -> {
             String wanted = album[0];
-            return server.find(request, photo -> ALL_ALBUMS.equals(wanted) || photo.album().equals(wanted));
+            return server.find(request, photo -> ui("common.all").equals(wanted) || photo.album().equals(wanted));
         });
 
         HBox header = new HBox(albums);
@@ -190,7 +190,7 @@ public final class RXPagedPaneSamples {
         image.setPrefHeight(photo.height());
         image.setMinHeight(photo.height());
         image.setImageRadius(8.0);
-        HBox caption = new HBox(6.0, text(photo.title(), "copy"), spacer(), text("No. " + photo.number(), "muted"));
+        HBox caption = new HBox(6.0, text(photo.title(), "copy"), spacer(), text(ui("RXPagedPane.no") + photo.number(), "muted"));
         caption.setAlignment(Pos.BASELINE_LEFT);
         return new VBox(6.0, image, caption);
     }
@@ -232,7 +232,7 @@ public final class RXPagedPaneSamples {
         paged.setContent(scrolled(tiles, paged.getItems(), RXPagedPaneSamples::swatchTile));
         paged.setPageFactory(server);
 
-        RXCheckBox wait = new RXCheckBox("Wait 250 ms before covering the tiles");
+        RXCheckBox wait = new RXCheckBox(ui("RXPagedPane.wait250MsBeforeCoveringThe"));
         wait.selectedProperty().addListener((observable, was, is) -> {
             // Once shown, the overlay stays a moment, so an answer just after the wait does
             // not make it blink.
@@ -281,9 +281,9 @@ public final class RXPagedPaneSamples {
         paged.setPadding(new Insets(12.0));
         paged.setPageFactory(server);
 
-        RXButton failNext = plain("Fail the next request");
+        RXButton failNext = plain(ui("RXPagedPane.failTheNextRequest"));
         failNext.setOnAction(event -> server.failNext.set(true));
-        RXButton delete = plain("Delete the first row");
+        RXButton delete = plain(ui("RXPagedPane.deleteTheFirstRow"));
         delete.setOnAction(event -> {
             // The rows are the current page's only when no page is loading and the last load
             // did not fail.
@@ -300,7 +300,7 @@ public final class RXPagedPaneSamples {
                 paged.reload();
             }
         });
-        RXButton last = plain("Go to the last page");
+        RXButton last = plain(ui("RXPagedPane.goToTheLastPage"));
         last.setOnAction(event -> model.setCurrentPageIndex(model.getPageCount() - 1));
 
         HBox tools = new HBox(8.0, failNext, delete, last);
@@ -361,27 +361,28 @@ public final class RXPagedPaneSamples {
         };
 
         RXPlaceholder failed = new RXPlaceholder();
-        RXButton retry = plain("Retry");
+        RXButton retry = plain(ui("common.retry"));
         retry.setOnAction(event -> paged.reload());
         failed.getActions().add(retry);
         // Written when an error arrives, not cleared with it: the view stays under the overlay
         // while the retry loads.
         paged.errorProperty().addListener((observable, was, is) -> {
             if (is instanceof CancellationException) {
-                failed.setTitle("Loading stopped");
-                failed.setDescription("The page was not loaded.");
+                failed.setTitle(ui("RXPagedPane.loadingStopped"));
+                failed.setDescription(ui("RXPagedPane.thePageWasNotLoaded"));
             } else if (is != null) {
-                failed.setTitle("Could not load the contacts");
+                failed.setTitle(ui("RXPagedPane.couldNotLoadTheContacts"));
                 failed.setDescription(is.getMessage());
             }
         });
         paged.getStatePane().setErrorContent(failed);
 
         RXSegmentedControl<String> source = picker(value ->
-                paged.setPageFactory(CUSTOMERS.equals(value) ? customers : suppliers), CUSTOMERS, SUPPLIERS);
+                paged.setPageFactory(ui("common.customers").equals(value) ? customers : suppliers), ui("common.customers"),
+                        ui("RXPagedPane.suppliers"));
         // Set last: it loads the first page.
         paged.setPageFactory(customers);
-        RXButton stop = plain("Stop loading");
+        RXButton stop = plain(ui("RXPagedPane.stopLoading"));
         stop.setOnAction(event -> inFlight.get().cancel(true));
         stop.disableProperty().bind(paged.loadingProperty().not());
         FocusHandOff.onDisable(stop, source);
@@ -447,8 +448,8 @@ public final class RXPagedPaneSamples {
         bar.setTotalVisible(true);
         paged.setPaginationHalignment(HPos.LEFT);
         paged.setPadding(new Insets(12.0));
-        RXPlaceholder empty = new RXPlaceholder("No time zones match", icon("search-icon", "large"));
-        empty.setDescription("Try a city, such as Paris or Lima.");
+        RXPlaceholder empty = new RXPlaceholder(ui("RXPagedPane.noTimeZonesMatch"), icon("search-icon", "large"));
+        empty.setDescription(ui("RXPagedPane.tryACitySuchAsParis"));
         paged.getStatePane().setEmptyContent(empty);
 
         ListView<Zone> list = new ListView<>(paged.getItems());
@@ -456,7 +457,7 @@ public final class RXPagedPaneSamples {
         paged.setContent(list);
 
         RXTextField search = new RXTextField();
-        search.setPromptText("Search, for example paris or new york");
+        search.setPromptText(ui("RXPagedPane.searchForExampleParisOrNew"));
         HBox.setHgrow(search, Priority.ALWAYS);
         search.textProperty().addListener((observable, was, is) -> paged.reloadFirstPage());
         paged.setPageFactory(request -> {

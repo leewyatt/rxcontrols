@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXDateTimeRange page: a maintenance window on half hours, a car rental within
@@ -58,9 +59,9 @@ public final class RXDateTimeRangeSamples {
         RXDateTimeRangePicker picker = new RXDateTimeRangePicker(
                 RXDateTimeRange.of(saturday.atTime(22, 0), saturday.plusDays(1).atTime(2, 30)));
         picker.setMinuteStep(30);
-        Label length = DateTimeKit.bound("result", () -> picker.getValue() == null ? "No window"
-                : "Down for " + DateTimeKit.duration(picker.getValue().duration()), picker.valueProperty());
-        return DateTimeKit.field("Planned downtime", DateTimeKit.icon("bell-shape", "rose"), picker, FIELD_WIDTH,
+        Label length = DateTimeKit.bound("result", () -> picker.getValue() == null ? ui("RXDateTimeRange.noWindow")
+                : ui("RXDateTimeRange.downFor") + DateTimeKit.duration(picker.getValue().duration()), picker.valueProperty());
+        return DateTimeKit.field(ui("RXDateTimeRange.plannedDowntime"), DateTimeKit.icon("bell-shape", "rose"), picker, FIELD_WIDTH,
                 length);
     }
 
@@ -68,16 +69,16 @@ public final class RXDateTimeRangeSamples {
         LocalDate pickUp = LocalDate.now().plusDays(3);
         RXDateTimeRangePicker picker = new RXDateTimeRangePicker(
                 RXDateTimeRange.of(pickUp.atTime(9, 0), pickUp.plusDays(4).atTime(18, 0)));
-        picker.setStartPromptText("Pick-up");
-        picker.setEndPromptText("Drop-off");
+        picker.setStartPromptText(ui("RXDateTimeRange.pickUp"));
+        picker.setEndPromptText(ui("RXDateTimeRange.dropOff"));
         picker.setMinuteStep(30);
         picker.setMinDateTime(LocalDateTime.now());
         picker.setTimeFilter(time -> !time.isBefore(LocalTime.of(8, 0)) && !time.isAfter(LocalTime.of(20, 0)));
-        Label days = DateTimeKit.bound("result", () -> picker.getValue() == null ? "Pick your dates"
-                        : DateTimeKit.plural(rentalDays(picker.getValue()), "rental day"),
+        Label days = DateTimeKit.bound("result", () -> picker.getValue() == null ? ui("common.pickYourDates")
+                        : DateTimeKit.plural(rentalDays(picker.getValue()), ui("RXDateTimeRange.rentalDay")),
                 picker.valueProperty());
-        return DateTimeKit.field("Rental period", DateTimeKit.icon("car-shape", "orange"), picker, FIELD_WIDTH,
-                days, DateTimeKit.text("Desk open 8:00 to 20:00", "hint"));
+        return DateTimeKit.field(ui("RXDateTimeRange.rentalPeriod"), DateTimeKit.icon("car-shape", "orange"), picker, FIELD_WIDTH,
+                days, DateTimeKit.text(ui("RXDateTimeRange.deskOpen800To20"), "hint"));
     }
 
     private static Node logSearch() {
@@ -86,7 +87,7 @@ public final class RXDateTimeRangeSamples {
         picker.setShowSeconds(true);
         picker.setMaxDateTime(now);
         picker.setClearable(true);
-        return DateTimeKit.field("Search logs between", DateTimeKit.icon("search-shape", "indigo"), picker,
+        return DateTimeKit.field(ui("RXDateTimeRange.searchLogsBetween"), DateTimeKit.icon("search-shape", "indigo"), picker,
                 FIELD_WIDTH, DateTimeKit.text("level:error  service:checkout", "hint"));
     }
 
@@ -97,7 +98,7 @@ public final class RXDateTimeRangeSamples {
         picker.setLocale(Locale.US);
         picker.setTwelveHourClock(true);
         picker.setMinuteStep(15);
-        return DateTimeKit.field("Launch party", DateTimeKit.icon("calendar-shape", "pink"), picker, FIELD_WIDTH);
+        return DateTimeKit.field(ui("RXDateTimeRange.launchParty"), DateTimeKit.icon("calendar-shape", "pink"), picker, FIELD_WIDTH);
     }
 
     private static long rentalDays(RXDateTimeRange range) {

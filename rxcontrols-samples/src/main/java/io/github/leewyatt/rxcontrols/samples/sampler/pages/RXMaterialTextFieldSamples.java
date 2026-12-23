@@ -14,6 +14,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXMaterialTextField page: the floating label, a check shown with the validation
@@ -58,23 +59,23 @@ public final class RXMaterialTextFieldSamples {
     }
 
     private static Node floatingLabels() {
-        RXMaterialTextField empty = field("Email");
+        RXMaterialTextField empty = field(ui("common.email"));
         empty.setLabelGraphic(FieldSlots.glyph("mail-glyph"));
-        RXMaterialTextField filled = field("Full name");
+        RXMaterialTextField filled = field(ui("common.fullName"));
         filled.setText("Ada Lovelace");
         filled.setLabelGraphic(FieldSlots.glyph("person-glyph"));
         return new VBox(16.0, empty, filled);
     }
 
     private static Node validatedField(SampleLifecycle life) {
-        RXMaterialTextField field = field("Email");
+        RXMaterialTextField field = field(ui("common.email"));
         field.setText("ada@example");
         Label message = new Label();
 
         RXValidator validator = new RXValidator();
         RXCheck emailCheck = validator.check(field.textProperty())
                 .errorIf(text -> !text.isEmpty() && !text.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"),
-                        "Enter an address like name@example.com");
+                        ui("RXMaterialTextField.enterAnAddressLikeNameExample"));
         // Shown from the start, so the message follows every key instead of
         // waiting until the user stops typing or leaves the field.
         emailCheck.setRevealed(true);
@@ -87,17 +88,17 @@ public final class RXMaterialTextFieldSamples {
     }
 
     private static Node clearableField() {
-        RXMaterialTextField field = field("Full name");
+        RXMaterialTextField field = field(ui("common.fullName"));
         field.setText("Grace Hopper");
         field.setLeading(FieldSlots.glyph("person-glyph"));
         return field;
     }
 
     private static Node counterField() {
-        RXMaterialTextField field = field("Short bio");
+        RXMaterialTextField field = field(ui("RXMaterialTextField.shortBio"));
         field.setTextFormatter(new TextFormatter<String>(change ->
                 change.getControlNewText().length() <= BIO_LIMIT ? change : null));
-        field.setText("Writes compilers for fun");
+        field.setText(ui("RXMaterialTextField.writesCompilersForFun"));
         Label counter = new Label();
         counter.textProperty().bind(Bindings.createStringBinding(
                 () -> field.getText().length() + " / " + BIO_LIMIT, field.textProperty()));
@@ -105,7 +106,7 @@ public final class RXMaterialTextFieldSamples {
     }
 
     private static Node unitField() {
-        RXMaterialTextField field = field("Weight");
+        RXMaterialTextField field = field(ui("RXMaterialTextField.weight"));
         field.setText("72");
         field.setClearable(false);
         field.setTrailing(FieldSlots.unit("kg"));

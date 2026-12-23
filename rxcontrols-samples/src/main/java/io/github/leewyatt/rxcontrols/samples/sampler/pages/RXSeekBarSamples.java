@@ -19,6 +19,7 @@ import javafx.util.Duration;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -31,7 +32,6 @@ public final class RXSeekBarSamples {
 
     private static final double VIDEO_SECONDS = 754.0;
     private static final double SONG_SECONDS = 214.0;
-    private static final String[] CHAPTERS = {"Intro", "Getting started", "Layouts", "Styling", "Wrap-up"};
 
     private RXSeekBarSamples() {
     }
@@ -180,23 +180,26 @@ public final class RXSeekBarSamples {
         RXSeekBar ahead = new RXSeekBar(0.75);
         ahead.setSecondaryProgress(0.5);
         VBox box = new VBox(8.0,
-                text("Played 20 %, loaded 35 %", "hint"), loading,
-                text("Seeked to 75 %, still loading from 50 %", "hint"), ahead);
+                text(ui("RXSeekBar.played20Loaded35"), "hint"), loading,
+                text(ui("RXSeekBar.seekedTo75StillLoadingFrom"), "hint"), ahead);
         box.setPrefWidth(300.0);
         box.setMaxWidth(Region.USE_PREF_SIZE);
         return box;
     }
 
     private static Node chapters() {
+        String[] chaptersData = {ui("common.intro"), ui("common.gettingStarted"), ui("RXSeekBar.layouts"),
+                ui("common.styling"), ui("common.wrapUp")};
         RXSeekBar seek = new RXSeekBar(0.3);
         seek.setSecondaryProgress(0.6);
-        seek.setIndicatorTextFactory(p -> CHAPTERS[Math.min(CHAPTERS.length - 1, (int) (p * CHAPTERS.length))]);
+        seek.setIndicatorTextFactory(p -> chaptersData[Math.min(chaptersData.length - 1, (int) (p * chaptersData.length))]);
         seek.getStyleClass().add("teal");
         Label current = text("", "body");
         current.textProperty().bind(Bindings.createStringBinding(
-                () -> "Now: " + CHAPTERS[Math.min(CHAPTERS.length - 1, (int) (seek.getProgress() * CHAPTERS.length))],
+                () -> ui("RXSeekBar.now") + chaptersData[Math.min(chaptersData.length - 1,
+                        (int) (seek.getProgress() * chaptersData.length))],
                 seek.progressProperty()));
-        VBox box = new VBox(10.0, current, seek, text("Hover the bar to see each chapter", "hint"));
+        VBox box = new VBox(10.0, current, seek, text(ui("RXSeekBar.hoverTheBarToSeeEach"), "hint"));
         box.setPrefWidth(300.0);
         box.setMaxWidth(Region.USE_PREF_SIZE);
         return box;
@@ -204,9 +207,9 @@ public final class RXSeekBarSamples {
 
     private static Node colors() {
         VBox box = new VBox(6.0,
-                text("Podcast", "hint"), colored("orange", 0.25),
-                text("Audiobook", "hint"), colored("sky", 0.5),
-                text("Lecture", "hint"), colored("violet", 0.8));
+                text(ui("RXSeekBar.podcast"), "hint"), colored("orange", 0.25),
+                text(ui("RXSeekBar.audiobook"), "hint"), colored("sky", 0.5),
+                text(ui("RXSeekBar.lecture"), "hint"), colored("violet", 0.8));
         box.setPrefWidth(300.0);
         box.setMaxWidth(Region.USE_PREF_SIZE);
         return box;

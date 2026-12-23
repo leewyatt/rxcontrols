@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.avatar;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.colorOf;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.initials;
@@ -48,28 +49,6 @@ public final class RXListViewSamples {
 
     private static final double LIST_WIDTH = 600.0;
     private static final double LIST_HEIGHT = 520.0;
-
-    private static final List<String[]> PEOPLE = List.of(
-            new String[]{SampleAuthor.NAME, SampleAuthor.ROLE}, new String[]{"Ada Brooks", "Frontend Engineer"},
-            new String[]{"Alma Reyes", "Data Analyst"}, new String[]{"Ben Carter", "Support Lead"},
-            new String[]{"Bianca Moss", "QA Engineer"}, new String[]{"Caleb Stone", "Platform Engineer"},
-            new String[]{"Clara Dunn", "Recruiter"}, new String[]{"Dario Field", "Sales Engineer"},
-            new String[]{"Dana Hill", "Finance Partner"}, new String[]{"Elena Frost", "Technical Writer"},
-            new String[]{"Ethan Price", "Mobile Engineer"}, new String[]{"Fiona Grant", "Research Lead"},
-            new String[]{"Felix Hart", "Security Engineer"}, new String[]{"Grace Holt", "Program Manager"},
-            new String[]{"Gavin Lake", "Backend Engineer"}, new String[]{"Hana Sato", "UX Researcher"},
-            new String[]{"Hugo Lane", "Release Manager"}, new String[]{"Iris Vale", "Brand Designer"},
-            new String[]{"Ivan Cole", "Site Reliability"}, new String[]{"Jade North", "People Partner"},
-            new String[]{"Jonas Reed", "Data Engineer"}, new String[]{"Kara West", "Customer Success"},
-            new String[]{"Liam Ford", "Solutions Architect"}, new String[]{"Lena Park", "Content Designer"},
-            new String[]{"Mia Chen", "Engineering Manager"}, new String[]{"Marco Rossi", "Growth Analyst"},
-            new String[]{"Nora Quinn", "Office Manager"}, new String[]{"Omar Haddad", "DevOps Engineer"},
-            new String[]{"Paula Diaz", "Legal Counsel"}, new String[]{"Ravi Patel", "ML Engineer"},
-            new String[]{"Rosa Lind", "Illustrator"}, new String[]{"Sam Ortega", "Developer Advocate"},
-            new String[]{"Sofia Berg", "Product Manager"}, new String[]{"Theo Grey", "Game Designer"},
-            new String[]{"Uma Shah", "Copywriter"}, new String[]{"Victor Wolfe", "Hardware Engineer"},
-            new String[]{"Wendy Nash", "Event Planner"}, new String[]{"Yara Nolan", "Data Scientist"},
-            new String[]{"Zoe Mills", "Motion Designer"});
 
     private record Person(String name, String role) {
         String letter() {
@@ -100,10 +79,46 @@ public final class RXListViewSamples {
     // ==================== Contacts ====================
 
     private static Node contacts() {
-        ObservableList<Person> people = FXCollections.observableArrayList();
-        for (String[] person : PEOPLE) {
-            people.add(new Person(person[0], person[1]));
-        }
+        ObservableList<Person> people = FXCollections.observableArrayList(
+                new Person(SampleAuthor.NAME, ui("common.javafxDeveloper")),
+                new Person("Ada Brooks", ui("RXListView.frontendEngineer")),
+                new Person("Alma Reyes", ui("RXListView.dataAnalyst")),
+                new Person("Ben Carter", ui("RXListView.supportLead")),
+                new Person("Bianca Moss", ui("RXListView.qAEngineer")),
+                new Person("Caleb Stone", ui("RXListView.platformEngineer")),
+                new Person("Clara Dunn", ui("RXListView.recruiter")),
+                new Person("Dario Field", ui("RXListView.salesEngineer")),
+                new Person("Dana Hill", ui("RXListView.financePartner")),
+                new Person("Elena Frost", ui("RXListView.technicalWriter")),
+                new Person("Ethan Price", ui("RXListView.mobileEngineer")),
+                new Person("Fiona Grant", ui("RXListView.researchLead")),
+                new Person("Felix Hart", ui("RXListView.securityEngineer")),
+                new Person("Grace Holt", ui("RXListView.programManager")),
+                new Person("Gavin Lake", ui("RXListView.backendEngineer")),
+                new Person("Hana Sato", ui("RXListView.uXResearcher")),
+                new Person("Hugo Lane", ui("RXListView.releaseManager")),
+                new Person("Iris Vale", ui("RXListView.brandDesigner")),
+                new Person("Ivan Cole", ui("RXListView.siteReliability")),
+                new Person("Jade North", ui("RXListView.peoplePartner")),
+                new Person("Jonas Reed", ui("RXListView.dataEngineer")),
+                new Person("Kara West", ui("RXListView.customerSuccess")),
+                new Person("Liam Ford", ui("RXListView.solutionsArchitect")),
+                new Person("Lena Park", ui("RXListView.contentDesigner")),
+                new Person("Mia Chen", ui("RXListView.engineeringManager")),
+                new Person("Marco Rossi", ui("RXListView.growthAnalyst")),
+                new Person("Nora Quinn", ui("RXListView.officeManager")),
+                new Person("Omar Haddad", ui("RXListView.devOpsEngineer")),
+                new Person("Paula Diaz", ui("RXListView.legalCounsel")),
+                new Person("Ravi Patel", ui("RXListView.mLEngineer")),
+                new Person("Rosa Lind", ui("RXListView.illustrator")),
+                new Person("Sam Ortega", ui("RXListView.developerAdvocate")),
+                new Person("Sofia Berg", ui("RXListView.productManager")),
+                new Person("Theo Grey", ui("RXListView.gameDesigner")),
+                new Person("Uma Shah", ui("RXListView.copywriter")),
+                new Person("Victor Wolfe", ui("RXListView.hardwareEngineer")),
+                new Person("Wendy Nash", ui("RXListView.eventPlanner")),
+                new Person("Yara Nolan", ui("RXListView.dataScientist")),
+                new Person("Zoe Mills", ui("RXListView.motionDesigner")));
         SortedList<Person> sorted = new SortedList<>(people, Comparator.comparing(Person::name));
         RXListView<Person> list = sized(new RXListView<>(sorted), LIST_WIDTH, LIST_HEIGHT);
         list.getStyleClass().add("contacts");
@@ -117,9 +132,10 @@ public final class RXListViewSamples {
         selected.textProperty().bind(Bindings.createStringBinding(() -> {
             List<Person> picked = list.getSelectionModel().getSelectedItems();
             if (picked.isEmpty()) {
-                return "Nobody selected";
+                return ui("RXListView.nobodySelected");
             }
-            return picked.size() == 1 ? "Selected: " + picked.get(0).name() : picked.size() + " people selected";
+            return picked.size() == 1 ? ui("common.selectionPrefix") + picked.get(0).name() : picked.size()
+                    + ui("RXListView.peopleSelected");
         }, list.getSelectionModel().getSelectedItems()));
 
         VBox box = new VBox(12.0, toolbar(list), list, selected);
@@ -132,8 +148,8 @@ public final class RXListViewSamples {
     private static Node toolbar(RXListView<Person> list) {
         list.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
         RXSegmentedControl<SelectionMode> mode = new RXSegmentedControl<>(
-                RXSegmentedItem.of(SelectionMode.SINGLE, "Single"),
-                RXSegmentedItem.of(SelectionMode.MULTIPLE, "Multiple"));
+                RXSegmentedItem.of(SelectionMode.SINGLE, ui("common.single")),
+                RXSegmentedItem.of(SelectionMode.MULTIPLE, ui("common.multiple")));
         mode.setValue(SelectionMode.SINGLE);
         mode.valueProperty().addListener((obs, old, picked) -> {
             list.setSelectionMode(picked);
@@ -155,11 +171,11 @@ public final class RXListViewSamples {
         BooleanProperty grouped = new SimpleBooleanProperty(true);
         grouped.addListener((obs, was, on) -> list.setSectionKeyFactory(on ? Person::letter : null));
 
-        RXMenuItem collapsible = RXMenuItem.checkbox("Collapsible groups", list.collapsibleSectionsProperty());
-        RXMenuItem sticky = RXMenuItem.checkbox("Sticky headers", list.stickySectionHeaderProperty());
-        RXMenuItem expand = RXMenuItem.of("Expand all");
+        RXMenuItem collapsible = RXMenuItem.checkbox(ui("RXListView.collapsibleGroups"), list.collapsibleSectionsProperty());
+        RXMenuItem sticky = RXMenuItem.checkbox(ui("RXListView.stickyHeaders"), list.stickySectionHeaderProperty());
+        RXMenuItem expand = RXMenuItem.of(ui("common.expandAll"));
         expand.setOnAction(event -> list.expandAllSections());
-        RXMenuItem collapse = RXMenuItem.of("Collapse all");
+        RXMenuItem collapse = RXMenuItem.of(ui("common.collapseAll"));
         collapse.setOnAction(event -> list.collapseAllSections());
         // Folding needs groups that fold; the headers need groups at all.
         BooleanBinding foldable = grouped.and(list.collapsibleSectionsProperty());
@@ -168,9 +184,9 @@ public final class RXListViewSamples {
         collapsible.disableProperty().bind(grouped.not());
         sticky.disableProperty().bind(grouped.not());
 
-        RXMenuButton options = new RXMenuButton("Options");
-        options.getItems().addAll(RXMenuItem.header("Groups"),
-                RXMenuItem.checkbox("Group by first letter", grouped), collapsible, sticky,
+        RXMenuButton options = new RXMenuButton(ui("common.options"));
+        options.getItems().addAll(RXMenuItem.header(ui("RXListView.groups")),
+                RXMenuItem.checkbox(ui("RXListView.groupByFirstLetter"), grouped), collapsible, sticky,
                 RXMenuItem.separator(), expand, collapse);
         return options;
     }
@@ -224,7 +240,7 @@ public final class RXListViewSamples {
                 setGraphic(null);
             } else {
                 letter.setText(String.valueOf(section.key()));
-                count.setText(section.itemCount() == 1 ? "1 person" : section.itemCount() + " people");
+                count.setText(section.itemCount() == 1 ? ui("RXListView.1Person") : section.itemCount() + ui("RXListView.people"));
                 setGraphic(row);
             }
         }

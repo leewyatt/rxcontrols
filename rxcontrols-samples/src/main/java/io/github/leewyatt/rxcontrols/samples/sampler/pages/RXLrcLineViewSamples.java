@@ -23,6 +23,7 @@ import javafx.util.Duration;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.LYRICS;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.SONG_ARTIST;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.SONG_LENGTH;
@@ -124,9 +125,9 @@ public final class RXLrcLineViewSamples {
         PlaybackClock clock = new PlaybackClock(SONG_LENGTH);
         clock.seek(Duration.seconds(3.0));
         addRow(grid, 0, "AnimFade", new AnimFade(), clock);
-        addRow(grid, 1, "AnimSlide vertical", new AnimSlide(Orientation.VERTICAL), clock);
-        addRow(grid, 2, "AnimBounce vertical", new AnimBounce(Orientation.VERTICAL), clock);
-        addRow(grid, 3, "AnimFlip vertical", new AnimFlip(Orientation.VERTICAL), clock);
+        addRow(grid, 1, ui("RXLrcLineView.animslideVertical"), new AnimSlide(Orientation.VERTICAL), clock);
+        addRow(grid, 2, ui("RXLrcLineView.animbounceVertical"), new AnimBounce(Orientation.VERTICAL), clock);
+        addRow(grid, 3, ui("RXLrcLineView.animflipVertical"), new AnimFlip(Orientation.VERTICAL), clock);
         clock.attach(life, true);
         return grid;
     }
@@ -160,7 +161,7 @@ public final class RXLrcLineViewSamples {
     private static Node instrumental() {
         RXLrcLineView line = new RXLrcLineView();
         line.setPrefSize(240.0, 30.0);
-        HBox placeholder = new HBox(8.0, icon("music-icon"), text("Instrumental, enjoy the music", "muted"));
+        HBox placeholder = new HBox(8.0, icon("music-icon"), text(ui("RXLrcLineView.instrumentalEnjoyTheMusic"), "muted"));
         placeholder.setAlignment(Pos.CENTER);
         line.setPlaceholder(placeholder);
         StackPane box = new StackPane(line);

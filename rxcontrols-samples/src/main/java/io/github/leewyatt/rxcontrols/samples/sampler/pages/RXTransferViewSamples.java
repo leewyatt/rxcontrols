@@ -17,20 +17,13 @@ import java.util.Locale;
 import java.util.function.Function;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /** Shows project members in a horizontal layout and a meeting agenda in a vertical layout. */
 public final class RXTransferViewSamples {
 
     private record Member(String id, String name, String department) {
     }
-
-    private static final List<Member> DIRECTORY = List.of(
-            new Member("01", "Alex", "Sales"),
-            new Member("02", "Alex", "Design"),
-            new Member("03", "Mei", "Design"),
-            new Member("04", "Lin", "Design"),
-            new Member("05", "Bo", "Sales"),
-            new Member("06", "Sam", "Design"));
 
     private RXTransferViewSamples() {
     }
@@ -52,9 +45,16 @@ public final class RXTransferViewSamples {
     }
 
     private static Node projectMembers() {
+        List<Member> directory = List.of(
+                new Member("01", "Alex", ui("common.sales")),
+                new Member("02", "Alex", ui("common.design")),
+                new Member("03", "Mei", ui("common.design")),
+                new Member("04", "Lin", ui("common.design")),
+                new Member("05", "Bo", ui("common.sales")),
+                new Member("06", "Sam", ui("common.design")));
         RXTransferView<Member, String> view = new RXTransferView<>(Member::id);
-        view.setSourceHeaderText("Available people");
-        view.setTargetHeaderText("Project members");
+        view.setSourceHeaderText(ui("RXTransferView.availablePeople"));
+        view.setTargetHeaderText(ui("RXTransferView.projectMembers"));
         view.setConverter(new StringConverter<>() {
             @Override
             public String toString(Member member) {
@@ -71,22 +71,21 @@ public final class RXTransferViewSamples {
             return member -> member.name().toLowerCase(Locale.ROOT).contains(term)
                     || member.department().toLowerCase(Locale.ROOT).contains(term);
         });
-        view.setSearchPromptText("Name or department");
-        view.load(DIRECTORY, List.of("05", "06"));
+        view.setSearchPromptText(ui("RXTransferView.nameOrDepartment"));
+        view.load(directory, List.of("05", "06"));
 
         Label result = new Label();
         result.textProperty().bind(Bindings.createStringBinding(
-                () -> "Assigned IDs   " + String.join(", ", view.getTargetKeys()), view.targetKeysProperty()));
+                () -> ui("RXTransferView.assignedIds") + String.join(", ", view.getTargetKeys()), view.targetKeysProperty()));
         result.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(result, Priority.ALWAYS);
-        RXCheckBox showReorderButtons = new RXCheckBox("Show reorder buttons");
+        RXCheckBox showReorderButtons = new RXCheckBox(ui("RXTransferView.showReorderButtons"));
         showReorderButtons.setSelected(true);
         view.sourceReorderableProperty().bind(showReorderButtons.selectedProperty());
         view.targetReorderableProperty().bind(showReorderButtons.selectedProperty());
         HBox header = new HBox(16, result, showReorderButtons);
         header.setAlignment(Pos.CENTER_LEFT);
-        Label instructions = new Label("Use the middle arrows to move selected people between lists. "
-                + "The optional outer arrows change their order.");
+        Label instructions = new Label(ui("RXTransferView.useTheMiddleArrowsToMove"));
         instructions.setWrapText(true);
         VBox example = new VBox(14, header, instructions, view);
         VBox.setVgrow(view, Priority.ALWAYS);
@@ -96,12 +95,12 @@ public final class RXTransferViewSamples {
     private static Node meetingAgenda() {
         RXTransferView<String, String> view = new RXTransferView<>(Function.identity());
         view.setOrientation(Orientation.VERTICAL);
-        view.setSourceHeaderText("Available topics");
-        view.setTargetHeaderText("Meeting agenda");
+        view.setSourceHeaderText(ui("RXTransferView.availableTopics"));
+        view.setTargetHeaderText(ui("RXTransferView.meetingAgenda"));
         view.setSearchable(false);
-        view.load(List.of("Project updates", "Customer feedback", "Design review",
-                        "Release plan", "Budget", "Next steps"),
-                List.of("Project updates", "Release plan", "Next steps"));
+        view.load(List.of(ui("RXTransferView.projectUpdates"), ui("RXTransferView.customerFeedback"), ui("common.designReview"),
+                        ui("RXTransferView.releasePlan"), ui("RXTransferView.budget"), ui("RXTransferView.nextSteps")),
+                List.of(ui("RXTransferView.projectUpdates"), ui("RXTransferView.releasePlan"), ui("RXTransferView.nextSteps")));
         return view;
     }
 }

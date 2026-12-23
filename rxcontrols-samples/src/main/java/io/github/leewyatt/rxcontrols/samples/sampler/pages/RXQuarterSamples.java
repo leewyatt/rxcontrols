@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXQuarter page: quarter pickers for a report and with a custom text, and
@@ -59,11 +60,11 @@ public final class RXQuarterSamples {
     private static Node report() {
         RXQuarterPicker picker = new RXQuarterPicker(current().minusQuarters(1));
         picker.setMaxQuarter(current());
-        Label days = DateTimeKit.bound("hint", () -> picker.getValue() == null ? "No quarter"
-                        : DateTimeKit.SHORT_DAY.format(picker.getValue().firstDay()) + " – "
-                        + DateTimeKit.SHORT_DAY.format(picker.getValue().lastDay()),
+        Label days = DateTimeKit.bound("hint", () -> picker.getValue() == null ? ui("RXQuarter.noQuarter")
+                        : DateTimeKit.shortDay(picker.getValue().firstDay()) + " – "
+                        + DateTimeKit.shortDay(picker.getValue().lastDay()),
                 picker.valueProperty());
-        return DateTimeKit.field("Report for", DateTimeKit.icon("chart-shape", "indigo"), picker, FIELD_WIDTH, days);
+        return DateTimeKit.field(ui("RXQuarter.reportFor"), DateTimeKit.icon("chart-shape", "indigo"), picker, FIELD_WIDTH, days);
     }
 
     private static Node customText() {
@@ -81,22 +82,22 @@ public final class RXQuarterSamples {
                 }
                 String[] parts = text.trim().split("\\s+");
                 if (parts.length != 2 || !parts[0].toUpperCase(Locale.ROOT).startsWith("Q")) {
-                    throw new IllegalArgumentException("Expected Q1 2026");
+                    throw new IllegalArgumentException(ui("RXQuarter.expectedQ12026"));
                 }
                 return RXYearQuarter.of(Integer.parseInt(parts[1]), Integer.parseInt(parts[0].substring(1)));
             }
         });
-        return DateTimeKit.field("Tax filing", DateTimeKit.icon("doc-shape", "lime"), picker, FIELD_WIDTH);
+        return DateTimeKit.field(ui("RXQuarter.taxFiling"), DateTimeKit.icon("doc-shape", "lime"), picker, FIELD_WIDTH);
     }
 
     private static Node goals() {
         RXQuarterView view = new RXQuarterView(current());
         view.getStyleClass().add("accent-violet");
         Label heading = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : "Q" + view.getValue().quarter() + " goals", view.valueProperty());
+                : "Q" + view.getValue().quarter() + ui("RXQuarter.goals"), view.valueProperty());
         Label first = DateTimeKit.bound("agenda-item", () -> goal(view.getValue(), 0), view.valueProperty());
         Label second = DateTimeKit.bound("agenda-item", () -> goal(view.getValue(), 1), view.valueProperty());
-        VBox panel = DateTimeKit.panel("Design team", 246.0, heading, first, second);
+        VBox panel = DateTimeKit.panel(ui("common.designTeam"), 246.0, heading, first, second);
         return new VBox(12.0, view, panel);
     }
 
@@ -106,7 +107,7 @@ public final class RXQuarterSamples {
         view.getStyleClass().add("accent-orange");
         view.setMinQuarter(latest.minusQuarters(5));
         view.setMaxQuarter(latest);
-        Label note = DateTimeKit.text("Results are published a few weeks after a quarter ends.", "hint");
+        Label note = DateTimeKit.text(ui("RXQuarter.resultsArePublishedAFewWeeks"), "hint");
         note.setWrapText(true);
         note.setMaxWidth(246.0);
         return new VBox(12.0, view, note);
@@ -117,10 +118,10 @@ public final class RXQuarterSamples {
             return "";
         }
         String[][] goals = {
-                {"•  Refresh the icon set", "•  Usability study for search"},
-                {"•  Ship the dark theme", "•  Audit color contrast"},
-                {"•  New onboarding flow", "•  Motion guidelines"},
-                {"•  Design tokens 2.0", "•  Year-end review"}};
+                {ui("RXQuarter.refreshTheIconSet"), ui("RXQuarter.usabilityStudyForSearch")},
+                {ui("RXQuarter.shipTheDarkTheme"), ui("RXQuarter.auditColorContrast")},
+                {ui("RXQuarter.newOnboardingFlow"), ui("RXQuarter.motionGuidelines")},
+                {ui("RXQuarter.designTokens20"), ui("RXQuarter.yearEndReview")}};
         return goals[quarter.quarter() - 1][slot];
     }
 }

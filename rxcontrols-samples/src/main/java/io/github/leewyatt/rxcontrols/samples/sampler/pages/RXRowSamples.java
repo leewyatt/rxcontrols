@@ -20,6 +20,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.COMPACT_PROFILE;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.breakpointBadge;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.columnGuide;
@@ -85,10 +86,10 @@ public final class RXRowSamples {
         row.setVgap(12.0);
 
         row.getChildren().addAll(
-                stat("Revenue", "$48.2K", "+12%", "teal"),
-                stat("Orders", "1,284", "+4%", "indigo"),
-                stat("Visitors", "32.9K", "+18%", "sky"),
-                stat("Refunds", "0.8%", "-2%", "rose"));
+                stat(ui("common.revenue"), "$48.2K", "+12%", "teal"),
+                stat(ui("RXRow.orders"), "1,284", "+4%", "indigo"),
+                stat(ui("RXRow.visitors"), "32.9K", "+18%", "sky"),
+                stat(ui("RXRow.refunds"), "0.8%", "-2%", "rose"));
 
         RXCol chart = new RXCol(chart());
         chart.setXs(RXColSpec.of(24));
@@ -125,7 +126,8 @@ public final class RXRowSamples {
 
     private static Node chart() {
         double[] values = {0.45, 0.62, 0.38, 0.8, 0.7, 0.92, 0.58};
-        String[] days = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+        String[] days = {ui("common.mon"), ui("common.tue"), ui("common.wed"), ui("common.thu"), ui("common.fri"),
+                ui("common.sat"), ui("common.sun")};
         HBox bars = new HBox(10.0);
         bars.setAlignment(Pos.BOTTOM_CENTER);
         for (int i = 0; i < values.length; i++) {
@@ -139,16 +141,16 @@ public final class RXRowSamples {
             column.setPrefWidth(0.0);
             bars.getChildren().add(column);
         }
-        VBox box = new VBox(12.0, text("Sales this week", "copy-strong"), bars);
+        VBox box = new VBox(12.0, text(ui("RXRow.salesThisWeek"), "copy-strong"), bars);
         box.getStyleClass().add("tile");
         return box;
     }
 
     private static Node alerts() {
-        VBox box = new VBox(10.0, text("Alerts", "copy-strong"),
-                alert("Payment service is slow", "amber"),
-                alert("3 orders need review", "rose"),
-                alert("Backup finished", "lime"));
+        VBox box = new VBox(10.0, text(ui("common.alerts"), "copy-strong"),
+                alert(ui("RXRow.paymentServiceIsSlow"), "amber"),
+                alert(ui("RXRow.3OrdersNeedReview"), "rose"),
+                alert(ui("RXRow.backupFinished"), "lime"));
         box.getStyleClass().add("tile");
         return box;
     }
@@ -163,8 +165,8 @@ public final class RXRowSamples {
     }
 
     private static Node shortcuts() {
-        HBox box = new HBox(10.0, icon("bolt-icon", "violet"), text("Shortcuts", "copy-strong"), spacer(),
-                plain("New invoice"), plain("Export CSV"), solid("Invite team", "violet"));
+        HBox box = new HBox(10.0, icon("bolt-icon", "violet"), text(ui("common.shortcuts"), "copy-strong"), spacer(),
+                plain(ui("RXRow.newInvoice")), plain(ui("RXRow.exportCsv")), solid(ui("RXRow.inviteTeam"), "violet"));
         box.setAlignment(Pos.CENTER_LEFT);
         box.getStyleClass().add("tile");
         return box;
@@ -179,14 +181,14 @@ public final class RXRowSamples {
         row.setVgap(12.0);
 
         row.getChildren().addAll(
-                field("First name", SampleAuthor.FIRST_NAME, 24, 12, 12),
-                field("Last name", SampleAuthor.LAST_NAME, 24, 12, 12),
-                field("Email", SampleAuthor.EMAIL, 24, 24, 24),
-                field("City", "City", 24, 24, 12),
-                field("Country", "Country", 12, 12, 6),
-                field("Postal code", "Code", 12, 12, 6));
+                field(ui("RXRow.firstName"), SampleAuthor.FIRST_NAME, 24, 12, 12),
+                field(ui("RXRow.lastName"), SampleAuthor.LAST_NAME, 24, 12, 12),
+                field(ui("common.email"), SampleAuthor.EMAIL, 24, 24, 24),
+                field(ui("common.city"), ui("common.city"), 24, 24, 12),
+                field(ui("RXRow.country"), ui("RXRow.country"), 12, 12, 6),
+                field(ui("RXRow.postalCode"), ui("common.code"), 12, 12, 6));
 
-        RXButton create = solid("Create account", "indigo");
+        RXButton create = solid(ui("common.createAccount"), "indigo");
         create.setMaxWidth(Double.MAX_VALUE);
         RXCol submit = new RXCol(create);
         submit.setXs(RXColSpec.of(24));
@@ -212,8 +214,8 @@ public final class RXRowSamples {
     private static Node centered() {
         RXRow row = new RXRow();
         row.setHgap(8.0);
-        VBox panel = new VBox(8.0, icon("inbox-icon", "sky", "large"), text("All caught up", "headline"),
-                wrapped("New messages will show up here.", "muted"));
+        VBox panel = new VBox(8.0, icon("inbox-icon", "sky", "large"), text(ui("RXRow.allCaughtUp"), "headline"),
+                wrapped(ui("common.newMessagesWillShowUpHere"), "muted"));
         panel.setAlignment(Pos.CENTER);
         panel.getStyleClass().add("tile");
         RXCol col = new RXCol(panel);
@@ -252,7 +254,7 @@ public final class RXRowSamples {
 
     private static Node justify() {
         RXRow row = new RXRow();
-        String[] names = {"Draft", "Review", "Done"};
+        String[] names = {ui("common.draft"), ui("common.review"), ui("common.done")};
         String[] colors = {"amber", "sky", "lime"};
         for (int i = 0; i < names.length; i++) {
             Label cell = text(names[i], "cell", colors[i]);

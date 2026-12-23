@@ -16,6 +16,7 @@ import javafx.scene.layout.HBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXTransitionButton page: details revealed on hover, a choice of transitions, a
@@ -45,17 +46,17 @@ public final class RXTransitionButtonSamples {
                                 cart()),
                         SampleCard.wide(example("RXTransitionButton.transitions.title"),
                                 example("RXTransitionButton.transitions.hint"),
-                                animated("Slide", new AnimSlide(Orientation.HORIZONTAL), "indigo"),
-                                animated("Flip", new AnimFlip(), "teal"),
-                                animated("Cube", new AnimCube(Orientation.VERTICAL), "orange"),
-                                animated("Squeeze", new AnimSqueeze(), "pink"),
-                                animated("Fade", new AnimFade(), "violet")),
+                                animated(ui("common.slide"), new AnimSlide(Orientation.HORIZONTAL), "indigo"),
+                                animated(ui("common.flip"), new AnimFlip(), "teal"),
+                                animated(ui("common.cube"), new AnimCube(Orientation.VERTICAL), "orange"),
+                                animated(ui("RXTransitionButton.squeeze"), new AnimSqueeze(), "pink"),
+                                animated(ui("common.fade"), new AnimFade(), "violet")),
                         SampleCard.medium(example("RXTransitionButton.pressToSwap.title"),
                                 example("RXTransitionButton.pressToSwap.hint"),
                                 pressed()),
                         SampleCard.medium(example("RXTransitionButton.shortcutHint.title"),
                                 example("RXTransitionButton.shortcutHint.hint"),
-                                row(shortcut("Search", "Ctrl K"), shortcut("New file", "Ctrl N")))),
+                                row(shortcut(ui("common.search"), "Ctrl K"), shortcut(ui("common.newFile"), "Ctrl N")))),
                 ButtonIcons.STYLESHEET);
     }
 
@@ -64,14 +65,14 @@ public final class RXTransitionButtonSamples {
     }
 
     private static Node download() {
-        RXTransitionButton button = new RXTransitionButton("Download", ButtonIcons.icon("download-icon"));
+        RXTransitionButton button = new RXTransitionButton(ui("common.download"), ButtonIcons.icon("download-icon"));
         button.getStyleClass().add("solid-transition");
         button.setAlternateContent(face("12.4 MB · ZIP"));
         return button;
     }
 
     private static Node cart() {
-        RXTransitionButton button = new RXTransitionButton("Add to cart", ButtonIcons.icon("cart-icon"));
+        RXTransitionButton button = new RXTransitionButton(ui("RXTransitionButton.addToCart"), ButtonIcons.icon("cart-icon"));
         button.getStyleClass().add("solid-transition");
         Label price = face("$29.00");
         price.setGraphic(ButtonIcons.icon("tag-icon"));
@@ -84,15 +85,15 @@ public final class RXTransitionButtonSamples {
         RXTransitionButton button = new RXTransitionButton(text);
         button.getStyleClass().addAll("solid-transition", color);
         button.setPrefWidth(130.0);
-        button.setAlternateContent(face("Hello!"));
+        button.setAlternateContent(face(ui("RXTransitionButton.hello")));
         button.setAnimation(animation);
         return button;
     }
 
     private static Node pressed() {
-        RXTransitionButton button = new RXTransitionButton("Hold to peek");
+        RXTransitionButton button = new RXTransitionButton(ui("RXTransitionButton.holdToPeek"));
         button.getStyleClass().add("solid-transition");
-        button.setAlternateContent(face("Secret: 4096"));
+        button.setAlternateContent(face(ui("RXTransitionButton.secret4096")));
         button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         return button;
     }

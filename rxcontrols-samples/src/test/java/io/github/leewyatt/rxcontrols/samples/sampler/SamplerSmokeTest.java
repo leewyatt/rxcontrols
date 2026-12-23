@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXMenuButton;
 import io.github.leewyatt.rxcontrols.RXMenuItem;
 import io.github.leewyatt.rxcontrols.RXSidebar;
 import io.github.leewyatt.rxcontrols.RXSidebarItem;
+import io.github.leewyatt.rxcontrols.RXTitledPane;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSpeedDialDemo;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSpeedDialShowcase;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
@@ -110,6 +111,29 @@ public class SamplerSmokeTest {
             assertTrue(labels.size() > 1);
             assertEquals(labels, items);
             several.dispose();
+        });
+    }
+
+    @Test
+    public void rebuildingAnExamplePicksUpTheCurrentLanguage() throws Exception {
+        runOnFx(() -> {
+            Locale original = Locale.getDefault();
+            try {
+                for (Locale locale : List.of(Locale.US, Locale.SIMPLIFIED_CHINESE, Locale.US)) {
+                    Locale.setDefault(locale);
+                    SamplerPage page = new SamplerPage(entry("RXAccordion"));
+                    try {
+                        mount(page);
+                        String question = locale.equals(Locale.US) ? "How do I reset my password?" : "如何重置密码？";
+                        assertTrue(page.lookupAll(".rx-titled-pane").stream()
+                                .map(RXTitledPane.class::cast).anyMatch(pane -> question.equals(pane.getText())));
+                    } finally {
+                        page.dispose();
+                    }
+                }
+            } finally {
+                Locale.setDefault(original);
+            }
         });
     }
 

@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.AMBER;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.LIME;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.ORANGE;
@@ -83,18 +84,18 @@ public final class RXBurstsSamples {
     // ==================== Order placed ====================
 
     private static Node order() {
-        Label status = text("2 items  ·  $86.00", "muted");
-        RXButton place = solid("Click here", "violet");
+        Label status = text(ui("RXBursts.2Items8600"), "muted");
+        RXButton place = solid(ui("RXBursts.clickHere"), "violet");
         place.setMaxWidth(Double.MAX_VALUE);
         int[] number = {1041};
         place.setOnAction(event -> {
             number[0]++;
-            status.setText("Order #" + number[0] + " is on its way");
+            status.setText(ui("RXBursts.order") + number[0] + ui("RXBursts.isOnItsWay"));
             status.getStyleClass().add("success");
             RXBursts.play(place, CONFETTI);
         });
         HBox line = new HBox(10.0, MotionKit.iconBadge("bag-icon", "amber"),
-                new VBox(2.0, text("Checkout", "headline"), status));
+                new VBox(2.0, text(ui("RXBursts.checkout"), "headline"), status));
         line.setAlignment(Pos.CENTER_LEFT);
         VBox box = new VBox(16.0, line, place);
         box.getStyleClass().add("panel");
@@ -106,8 +107,8 @@ public final class RXBurstsSamples {
     private static Node rating() {
         HBox stars = new HBox(4.0);
         stars.setAlignment(Pos.CENTER);
-        Label caption = text("Tap a star to rate", "muted");
-        String[] words = {"Poor", "Fair", "Good", "Great", "Loved it"};
+        Label caption = text(ui("common.tapAStarToRate"), "muted");
+        String[] words = {ui("common.poor"), ui("common.fair"), ui("common.good"), ui("RXBursts.great"), ui("RXBursts.lovedIt")};
         List<StackPane> buttons = new ArrayList<>();
         for (int i = 0; i < words.length; i++) {
             StackPane star = iconButton("star-icon");
@@ -123,7 +124,7 @@ public final class RXBurstsSamples {
             buttons.add(star);
             stars.getChildren().add(star);
         }
-        VBox box = new VBox(10.0, text("How was your stay?", "headline"), stars, caption);
+        VBox box = new VBox(10.0, text(ui("common.howWasYourStay"), "headline"), stars, caption);
         box.setAlignment(Pos.CENTER);
         return box;
     }
@@ -137,7 +138,7 @@ public final class RXBurstsSamples {
                 RXBurstOptions.builder().animation(BurstAnimation.SPARKLES).color(AMBER).build(),
                 RXBurstOptions.builder().animation(BurstAnimation.CLASSIC).color(LIME).build(),
                 RXBurstOptions.builder().animation(BurstAnimation.EXPLOSION).color(ORANGE).build());
-        VBox hint = new VBox(8.0, icon("touch-icon", "large"), text("Click anywhere in this area", "muted"));
+        VBox hint = new VBox(8.0, icon("touch-icon", "large"), text(ui("RXBursts.clickAnywhereInThisArea"), "muted"));
         hint.setAlignment(Pos.CENTER);
         hint.setMouseTransparent(true);
         StackPane pad = new StackPane(hint);

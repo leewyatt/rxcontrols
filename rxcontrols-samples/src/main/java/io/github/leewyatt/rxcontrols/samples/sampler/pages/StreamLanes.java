@@ -18,6 +18,8 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * Lanes that plot stream events against time, like a marble diagram that keeps moving: the right edge of a lane
  * is now, and marks drift to the left until they leave it. A mark is a dot for a single event, or a span for work
@@ -85,8 +87,8 @@ final class StreamLanes extends VBox {
     StreamLanes(Duration window) {
         windowNanos = (long) (window.toMillis() * 1_000_000L);
         getStyleClass().add("stream-lanes");
-        Label start = new Label((long) window.toSeconds() + " s ago");
-        Label now = new Label("now");
+        Label start = new Label((long) window.toSeconds() + ui("StreamLanes.sAgo"));
+        Label now = new Label(ui("StreamLanes.now"));
         Region headerSpace = new Region();
         headerSpace.getStyleClass().add("header-space");
         Region countSpace = new Region();

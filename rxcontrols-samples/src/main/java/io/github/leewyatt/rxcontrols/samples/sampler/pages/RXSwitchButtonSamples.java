@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -64,10 +65,10 @@ public final class RXSwitchButtonSamples {
 
     private static Node settings() {
         VBox list = new VBox(0.0,
-                setting("wifi-icon", "sky", "Wi-Fi", "Home network", true),
-                setting("bluetooth-icon", "indigo", "Bluetooth", "2 devices connected", true),
-                setting("airplane-icon", "orange", "Airplane mode", "Turns off all radios", false),
-                setting("location-icon", "rose", "Location", "Used by Maps and Weather", false));
+                setting("wifi-icon", "sky", "Wi-Fi", ui("RXSwitchButton.homeNetwork"), true),
+                setting("bluetooth-icon", "indigo", ui("RXSwitchButton.bluetooth"), ui("RXSwitchButton.2DevicesConnected"), true),
+                setting("airplane-icon", "orange", ui("RXSwitchButton.airplaneMode"), ui("RXSwitchButton.turnsOffAllRadios"), false),
+                setting("location-icon", "rose", ui("RXSwitchButton.location"), ui("RXSwitchButton.usedByMapsAndWeather"), false));
         list.getStyleClass().add("settings-list");
         list.setPrefWidth(340.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
@@ -93,12 +94,12 @@ public final class RXSwitchButtonSamples {
     private static Node master() {
         RXSwitchButton all = new RXSwitchButton();
         all.setSelected(true);
-        HBox head = row("Allow notifications", all);
+        HBox head = row(ui("RXSwitchButton.allowNotifications"), all);
         head.getStyleClass().add("master-row");
         VBox options = new VBox(0.0,
-                option("Sounds", true),
-                option("Badges on the app icon", true),
-                option("Show previews", false));
+                option(ui("common.sounds"), true),
+                option(ui("RXSwitchButton.badgesOnTheAppIcon"), true),
+                option(ui("RXSwitchButton.showPreviews"), false));
         options.getStyleClass().add("dependent");
         options.disableProperty().bind(all.selectedProperty().not());
         VBox box = new VBox(4.0, head, options);
@@ -126,13 +127,13 @@ public final class RXSwitchButtonSamples {
 
     private static Node darkMode() {
         Label title = text(SampleAuthor.NAME, "preview-title");
-        Label body = text(SampleAuthor.X_HANDLE + " · 2 h", "preview-hint");
+        Label body = text(SampleAuthor.X_HANDLE + ui("RXSwitchButton.2H"), "preview-hint");
         VBox preview = new VBox(4.0, title, body);
         preview.getStyleClass().add("theme-preview");
         preview.setPrefWidth(200.0);
         preview.setMaxWidth(Region.USE_PREF_SIZE);
 
-        RXSwitchButton dark = new RXSwitchButton("Dark mode");
+        RXSwitchButton dark = new RXSwitchButton(ui("RXSwitchButton.darkMode"));
         dark.getStyleClass().add("theme-switch");
         dark.selectedProperty().addListener((obs, was, now) -> preview.pseudoClassStateChanged(DARK, now));
         dark.setSelected(true);
@@ -143,9 +144,9 @@ public final class RXSwitchButtonSamples {
 
     private static Node insetThumbs() {
         VBox column = new VBox(10.0,
-                insetSwitch("Auto-save", "teal", true),
-                insetSwitch("Focus mode", "violet", true),
-                insetSwitch("Low power", "amber", true));
+                insetSwitch(ui("RXSwitchButton.autoSave"), "teal", true),
+                insetSwitch(ui("RXSwitchButton.focusMode"), "violet", true),
+                insetSwitch(ui("RXSwitchButton.lowPower"), "amber", true));
         column.setAlignment(Pos.CENTER_RIGHT);
         column.setMaxWidth(Region.USE_PREF_SIZE);
         return column;
@@ -159,9 +160,9 @@ public final class RXSwitchButtonSamples {
     }
 
     private static Node small() {
-        RXSwitchButton regular = new RXSwitchButton("Default");
+        RXSwitchButton regular = new RXSwitchButton(ui("common.default"));
         regular.setSelected(true);
-        RXSwitchButton compact = new RXSwitchButton("Small");
+        RXSwitchButton compact = new RXSwitchButton(ui("common.small"));
         compact.getStyleClass().add("small");
         compact.setSelected(true);
         VBox column = new VBox(10.0, regular, compact);
@@ -172,8 +173,8 @@ public final class RXSwitchButtonSamples {
 
     private static Node leading() {
         VBox column = new VBox(8.0,
-                first("Remember me", true),
-                first("Keep me signed in for 30 days", false));
+                first(ui("RXSwitchButton.rememberMe"), true),
+                first(ui("RXSwitchButton.keepMeSignedInFor30"), false));
         column.setMaxWidth(Region.USE_PREF_SIZE);
         return column;
     }

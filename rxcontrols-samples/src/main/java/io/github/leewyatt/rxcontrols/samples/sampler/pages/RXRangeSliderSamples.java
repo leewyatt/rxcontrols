@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.function.Function;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
 /**
@@ -74,11 +75,11 @@ public final class RXRangeSliderSamples {
                 range.lowValueProperty(), range.highValueProperty()));
         Label count = text("", "hint");
         count.textProperty().bind(Bindings.createStringBinding(
-                () -> matches(range.getLowValue(), range.getHighValue()) + " of " + PRICES.length + " products",
+                () -> matches(range.getLowValue(), range.getHighValue()) + ui("common.of") + PRICES.length + ui("common.products"),
                 range.lowValueProperty(), range.highValueProperty()));
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox header = new HBox(8.0, text("Price", "body"), spacer, span);
+        HBox header = new HBox(8.0, text(ui("common.price"), "body"), spacer, span);
         header.setAlignment(Pos.BASELINE_LEFT);
         VBox box = new VBox(10.0, header, range, count);
         box.getStyleClass().add("form-panel");
@@ -110,8 +111,8 @@ public final class RXRangeSliderSamples {
         hours.setPrefWidth(320.0);
         Label shift = text("", "hint");
         shift.textProperty().bind(Bindings.createStringBinding(
-                () -> "Shift " + clock(hours.getLowValue()) + " to " + clock(hours.getHighValue())
-                        + ", " + Math.round(hours.getHighValue() - hours.getLowValue()) + " hours",
+                () -> ui("RXRangeSlider.shift") + clock(hours.getLowValue()) + ui("common.toSeparator") + clock(hours.getHighValue())
+                        + ", " + Math.round(hours.getHighValue() - hours.getLowValue()) + ui("RXRangeSlider.hours"),
                 hours.lowValueProperty(), hours.highValueProperty()));
         VBox box = new VBox(10.0, hours, shift);
         box.setMaxWidth(Region.USE_PREF_SIZE);
@@ -130,7 +131,7 @@ public final class RXRangeSliderSamples {
         clip.setPrefWidth(280.0);
         Label length = text("", "hint");
         length.textProperty().bind(Bindings.createStringBinding(
-                () -> String.format("Clip 0:%02d to 0:%02d, %d s", Math.round(clip.getLowValue()),
+                () -> String.format(ui("RXRangeSlider.clip0To0S"), Math.round(clip.getLowValue()),
                         Math.round(clip.getHighValue()), Math.round(clip.getHighValue() - clip.getLowValue())),
                 clip.lowValueProperty(), clip.highValueProperty()));
         VBox box = new VBox(10.0, clip, length);
@@ -147,7 +148,7 @@ public final class RXRangeSliderSamples {
         age.setSnapToTicks(true);
         age.getStyleClass().add("indigo");
         age.setPrefWidth(280.0);
-        Label caption = text("Audience age", "hint");
+        Label caption = text(ui("RXRangeSlider.audienceAge"), "hint");
         VBox box = new VBox(8.0, caption, age);
         box.setMaxWidth(Region.USE_PREF_SIZE);
         return box;
@@ -157,9 +158,9 @@ public final class RXRangeSliderSamples {
         GridPane grid = new GridPane();
         grid.setHgap(14.0);
         grid.setVgap(16.0);
-        grid.addRow(0, text("Small", "hint"), sized("small", "orange", 20.0, 55.0));
-        grid.addRow(1, text("Default", "hint"), sized(null, "lime", 30.0, 70.0));
-        grid.addRow(2, text("Large", "hint"), sized("large", "violet", 40.0, 85.0));
+        grid.addRow(0, text(ui("common.small"), "hint"), sized("small", "orange", 20.0, 55.0));
+        grid.addRow(1, text(ui("common.default"), "hint"), sized(null, "lime", 30.0, 70.0));
+        grid.addRow(2, text(ui("common.large"), "hint"), sized("large", "violet", 40.0, 85.0));
         grid.setMaxWidth(Region.USE_PREF_SIZE);
         return grid;
     }
@@ -186,9 +187,9 @@ public final class RXRangeSliderSamples {
         comfort.getStyleClass().add("orange");
         comfort.setPrefHeight(170.0);
         Label heat = text("", "hint");
-        heat.textProperty().bind(Bindings.format("Heat below %.0f °C", comfort.lowValueProperty()));
+        heat.textProperty().bind(Bindings.format(ui("RXRangeSlider.heatBelowC"), comfort.lowValueProperty()));
         Label cool = text("", "hint");
-        cool.textProperty().bind(Bindings.format("Cool above %.0f °C", comfort.highValueProperty()));
+        cool.textProperty().bind(Bindings.format(ui("RXRangeSlider.coolAboveC"), comfort.highValueProperty()));
         VBox notes = new VBox(8.0, cool, heat);
         HBox row = new HBox(24.0, comfort, notes);
         row.setAlignment(Pos.CENTER);

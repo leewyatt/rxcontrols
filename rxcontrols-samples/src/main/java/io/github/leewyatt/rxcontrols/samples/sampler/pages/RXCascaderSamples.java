@@ -17,6 +17,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.CascaderData.branch;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.CascaderData.find;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.CascaderData.last;
@@ -71,27 +72,27 @@ public final class RXCascaderSamples {
     // ==================== Shipping address ====================
 
     private static Node address() {
-        RXCascader<String> field = field("Country / State / City");
+        RXCascader<String> field = field(ui("RXCascader.countryStateCity"));
         field.getRootItems().setAll(CascaderData.places());
         field.setClearable(true);
         field.select(find(field.getRootItems(), "Toronto"));
-        return form("Ship to", field, icon("pin-icon"));
+        return form(ui("common.shipTo"), field, icon("pin-icon"));
     }
 
     // ==================== Last level only ====================
 
     private static Node category() {
-        RXCascader<String> field = field("Choose a category");
+        RXCascader<String> field = field(ui("RXCascader.chooseACategory"));
         field.getRootItems().setAll(CascaderData.categories());
         field.setShowAllLevels(false);
-        field.select(find(field.getRootItems(), "Headphones"));
-        return form("Category", field, icon("tag-icon"));
+        field.select(find(field.getRootItems(), ui("common.headphones")));
+        return form(ui("RXCascader.category"), field, icon("tag-icon"));
     }
 
     // ==================== Multiple selection ====================
 
     private static Node regions() {
-        RXCascader<String> field = field("Where do you ship?");
+        RXCascader<String> field = field(ui("RXCascader.whereDoYouShip"));
         field.setSelectionMode(SelectionMode.MULTIPLE);
         field.getRootItems().setAll(CascaderData.regions());
         field.setClearable(true);
@@ -101,49 +102,51 @@ public final class RXCascaderSamples {
         Label count = text("", "hint");
         count.textProperty().bind(Bindings.createStringBinding(() -> {
             int size = field.getCheckedPaths().size();
-            return size == 0 ? "No countries yet" : size + (size == 1 ? " country" : " countries") + " selected";
+            return size == 0 ? ui("RXCascader.noCountriesYet") : size + (size == 1 ? ui("RXCascader.country")
+                    : ui("RXCascader.countries")) + ui("common.selected");
         }, field.getCheckedPaths()));
-        return form("Ship to", field, icon("globe-icon"), count);
+        return form(ui("common.shipTo"), field, icon("globe-icon"), count);
     }
 
     // ==================== Lazy loading ====================
 
     private static Node lazy() {
-        RXCascader<String> field = field("Department / Team / Person");
+        RXCascader<String> field = field(ui("RXCascader.departmentTeamPerson"));
         field.setChildrenLoader(CascaderData::loadChildren);
         field.getRootItems().setAll(CascaderData.departments());
         Label picked = text("", "hint");
         picked.textProperty().bind(Bindings.createStringBinding(() -> {
             RXCascaderPath<String> path = field.getSelectedPath();
-            return path == null ? "Each level loads in about 0.7 s" : "Assigned to " + last(path);
+            return path == null ? ui("RXCascader.eachLevelLoadsInAbout0") : ui("RXCascader.assignedTo") + last(path);
         }, field.selectedPathProperty()));
-        return form("Assign to", field, icon("person-icon"), picked);
+        return form(ui("common.assignTo"), field, icon("person-icon"), picked);
     }
 
     // ==================== Disabled and empty ====================
 
     private static Node courses() {
-        RXCascaderItem<String> design = branch("Design 101 (full)");
+        RXCascaderItem<String> design = branch(ui("RXCascader.design101Full"));
         design.setDisable(true);
-        RXCascaderItem<String> art = branch("Arts", leaves("Drawing basics", "Color theory"));
+        RXCascaderItem<String> art = branch(ui("RXCascader.arts"), leaves(ui("RXCascader.drawingBasics"), ui("RXCascader.colorTheory")));
         art.getChildren().add(1, design);
-        RXCascaderItem<String> ai = branch("Machine learning (full)");
+        RXCascaderItem<String> ai = branch(ui("RXCascader.machineLearningFull"));
         ai.setDisable(true);
-        RXCascaderItem<String> science = branch("Computer science", leaves("Algorithms", "Databases"));
+        RXCascaderItem<String> science = branch(ui("RXCascader.computerScience"), leaves(ui("RXCascader.algorithms"),
+                ui("RXCascader.databases")));
         science.getChildren().add(ai);
-        RXCascaderItem<String> music = new RXCascaderItem<>("Music");
+        RXCascaderItem<String> music = new RXCascaderItem<>(ui("common.music"));
         music.setLeafHint(false);
 
-        RXCascader<String> field = field("Pick a course");
+        RXCascader<String> field = field(ui("RXCascader.pickACourse"));
         field.getRootItems().setAll(art, science, music);
-        field.setEmptyText("No courses yet");
-        return form("Course", field, icon("book-icon"));
+        field.setEmptyText(ui("RXCascader.noCoursesYet"));
+        return form(ui("RXCascader.course"), field, icon("book-icon"));
     }
 
     // ==================== Saved value, custom text ====================
 
     private static Node savedCity() {
-        RXCascader<String> field = field("Choose a city");
+        RXCascader<String> field = field(ui("RXCascader.chooseACity"));
         field.getRootItems().setAll(CascaderData.places());
         field.setPathTextFactory(path -> {
             List<String> values = new ArrayList<>(path.getValues());
@@ -151,7 +154,7 @@ public final class RXCascaderSamples {
             return String.join(", ", values);
         });
         field.select(find(field.getRootItems(), "Kyoto"));
-        return form("Home city", field, icon("home-icon"));
+        return form(ui("RXCascader.homeCity"), field, icon("home-icon"));
     }
 
     // ==================== Helpers ====================

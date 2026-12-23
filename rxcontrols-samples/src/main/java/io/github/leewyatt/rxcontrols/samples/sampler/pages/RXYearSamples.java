@@ -12,6 +12,7 @@ import java.time.Year;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXYear page: year pickers for a car's model year and a clearable graduation year,
@@ -56,15 +57,15 @@ public final class RXYearSamples {
         RXYearPicker picker = new RXYearPicker(Year.of(2021));
         picker.setMinYear(Year.of(1990));
         picker.setMaxYear(now.plusYears(1));
-        return DateTimeKit.field("Model year", DateTimeKit.icon("car-shape", "sky"), picker, FIELD_WIDTH,
+        return DateTimeKit.field(ui("RXYear.modelYear"), DateTimeKit.icon("car-shape", "sky"), picker, FIELD_WIDTH,
                 DateTimeKit.text("1990 – " + now.plusYears(1), "hint"));
     }
 
     private static Node graduation() {
         RXYearPicker picker = new RXYearPicker(Year.now().plusYears(2));
         picker.setClearable(true);
-        picker.setPromptText("Optional");
-        return DateTimeKit.field("Graduation year", DateTimeKit.icon("school-shape", "violet"), picker, FIELD_WIDTH);
+        picker.setPromptText(ui("RXYear.optional"));
+        return DateTimeKit.field(ui("RXYear.graduationYear"), DateTimeKit.icon("school-shape", "violet"), picker, FIELD_WIDTH);
     }
 
     private static Node photos() {
@@ -75,9 +76,9 @@ public final class RXYearSamples {
         view.setMaxYear(now);
         view.setYearFilter(year -> year.getValue() != 2020);
         Label count = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : String.format("%,d photos", photoCount(view.getValue())), view.valueProperty());
-        Label note = DateTimeKit.text("No photos from 2020.", "hint");
-        VBox panel = DateTimeKit.panel("Lee Wyatt's library", 170.0, count, note);
+                : String.format(ui("RXYear.dPhotos"), photoCount(view.getValue())), view.valueProperty());
+        Label note = DateTimeKit.text(ui("RXYear.noPhotosFrom2020"), "hint");
+        VBox panel = DateTimeKit.panel(ui("RXYear.leeWyattSLibrary"), 170.0, count, note);
         return row(view, panel);
     }
 
@@ -87,10 +88,10 @@ public final class RXYearSamples {
         view.getStyleClass().add("accent-indigo");
         view.setMaxYear(now.plusYears(1));
         Label name = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : "FY" + view.getValue().getValue(), view.valueProperty());
+                : ui("RXYear.fy") + view.getValue().getValue(), view.valueProperty());
         Label span = DateTimeKit.bound("hint", () -> view.getValue() == null ? ""
-                : "Apr " + view.getValue().minusYears(1) + " – Mar " + view.getValue(), view.valueProperty());
-        VBox panel = DateTimeKit.panel("Fiscal year", 170.0, name, span);
+                : ui("RXYear.apr") + view.getValue().minusYears(1) + ui("RXYear.mar") + view.getValue(), view.valueProperty());
+        VBox panel = DateTimeKit.panel(ui("RXYear.fiscalYear"), 170.0, name, span);
         return row(view, panel);
     }
 

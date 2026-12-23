@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -92,11 +93,10 @@ public final class RXSkeletonSamples {
         realAvatar.setText("LW");
         realAvatar.getStyleClass().add("teal");
         realAvatar.setPrefSize(48.0, 48.0);
-        Label body = text("Found a quiet cafe near the station. Good coffee, fast Wi-Fi and a window seat. "
-                + "Working from here today.", "copy");
+        Label body = text(ui("RXSkeleton.foundAQuietCafeNearThe"), "copy");
         body.setWrapText(true);
         VBox realText = new VBox(4.0, text(SampleAuthor.NAME, "headline"),
-                text(SampleAuthor.X_HANDLE + " · 5 min", "muted"), body);
+                text(SampleAuthor.X_HANDLE + ui("RXSkeleton.5Min"), "muted"), body);
         HBox.setHgrow(realText, Priority.ALWAYS);
         HBox content = new HBox(14.0, realAvatar, realText);
 
@@ -105,7 +105,7 @@ public final class RXSkeletonSamples {
         pane.setPrefWidth(360.0);
         pane.setMaxWidth(Region.USE_PREF_SIZE);
 
-        RXButton load = solid("Load", "teal");
+        RXButton load = solid(ui("RXSkeleton.load"), "teal");
         load.setOnAction(event -> reload(pane, load));
         VBox box = new VBox(14.0, pane, load);
         FocusHandOff.onDisable(load, box);
@@ -120,7 +120,7 @@ public final class RXSkeletonSamples {
         wait.setOnFinished(event -> {
             pane.setLoading(false);
             trigger.setDisable(false);
-            trigger.setText("Reload");
+            trigger.setText(ui("RXSkeleton.reload"));
         });
         wait.play();
     }
@@ -130,15 +130,15 @@ public final class RXSkeletonSamples {
     private static Node inbox() {
         VBox skeleton = new VBox(0.0, messageSkeleton(0.8), messageSkeleton(0.6), messageSkeleton(0.7));
         VBox content = new VBox(0.0,
-                message("P", "Payment reminder", "Invoice #1042 is ready for review.", "orange"),
-                message("D", "Design handoff", "Three new assets were added to the board.", "violet"),
-                message("B", "Build status", "The nightly build finished cleanly.", "lime"));
+                message("P", ui("RXSkeleton.paymentReminder"), ui("RXSkeleton.invoice1042IsReadyForReview"), "orange"),
+                message("D", ui("RXSkeleton.designHandoff"), ui("RXSkeleton.threeNewAssetsWereAddedTo"), "violet"),
+                message("B", ui("RXSkeleton.buildStatus"), ui("RXSkeleton.theNightlyBuildFinishedCleanly"), "lime"));
         RXSkeletonPane pane = new RXSkeletonPane(skeleton, content, false);
         pane.getStyleClass().add("sample-panel");
         pane.setPrefWidth(360.0);
         pane.setMaxWidth(Region.USE_PREF_SIZE);
 
-        RXButton refresh = plain("Refresh");
+        RXButton refresh = plain(ui("common.refresh"));
         refresh.setOnAction(event -> reload(pane, refresh));
         VBox box = new VBox(14.0, pane, refresh);
         FocusHandOff.onDisable(refresh, box);
@@ -218,7 +218,7 @@ public final class RXSkeletonSamples {
             tiles.add(tile);
             grid.add(tile, i % 2, i / 2);
         }
-        RXButton load = solid("Load photos", "sky");
+        RXButton load = solid(ui("RXSkeleton.loadPhotos"), "sky");
         load.setGraphic(icon("photo-icon"));
         load.setOnAction(event -> {
             load.setDisable(true);
@@ -261,7 +261,7 @@ public final class RXSkeletonSamples {
         HBox row = new HBox(16.0, cover, lines);
         row.setAlignment(Pos.CENTER_LEFT);
 
-        Label title = text("Up next", "on-dark-text");
+        Label title = text(ui("RXSkeleton.upNext"), "on-dark-text");
         StackPane card = new StackPane(new VBox(14.0, title, row));
         card.getStyleClass().add("dark-card");
         card.setPrefWidth(340.0);

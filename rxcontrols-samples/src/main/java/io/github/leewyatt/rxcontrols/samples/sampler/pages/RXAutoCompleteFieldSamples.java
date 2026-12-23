@@ -15,6 +15,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXAutoCompleteField page: matching anywhere in the text, matching from the start,
@@ -65,14 +66,14 @@ public final class RXAutoCompleteFieldSamples {
     }
 
     private static Node countryField() {
-        RXAutoCompleteField field = field("Country, try \"land\"");
+        RXAutoCompleteField field = field(ui("RXAutoCompleteField.countryTryLand"));
         field.getSuggestions().setAll(COUNTRIES);
         field.setLeading(FieldSlots.glyph("search-glyph"));
         return field;
     }
 
     private static Node prefixField() {
-        RXAutoCompleteField field = field("Country, try \"s\"");
+        RXAutoCompleteField field = field(ui("RXAutoCompleteField.countryTryS"));
         field.getSuggestions().setAll(COUNTRIES);
         field.setFilterFactory(query -> {
             String prefix = query.toLowerCase(Locale.ROOT);
@@ -82,16 +83,16 @@ public final class RXAutoCompleteFieldSamples {
     }
 
     private static Node pickField() {
-        RXAutoCompleteField field = field("Ship to");
+        RXAutoCompleteField field = field(ui("common.shipTo"));
         field.getSuggestions().setAll(COUNTRIES);
-        Label picked = new Label("Nothing picked yet");
+        Label picked = new Label(ui("RXAutoCompleteField.nothingPickedYet"));
         picked.getStyleClass().add("picked");
-        field.setOnAutoCompleted(event -> picked.setText("Shipping to " + event.getCompletion()));
+        field.setOnAutoCompleted(event -> picked.setText(ui("RXAutoCompleteField.shippingTo") + event.getCompletion()));
         return new VBox(10.0, field, picked);
     }
 
     private static Node languageField() {
-        RXAutoCompleteField field = field("Language, try \"ja\"");
+        RXAutoCompleteField field = field(ui("RXAutoCompleteField.languageTryJa"));
         field.getSuggestions().setAll(LANGUAGES.keySet().stream().sorted().toList());
         field.setSuggestionCellFactory(list -> new LanguageCell());
         return field;

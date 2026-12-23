@@ -27,6 +27,7 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -66,19 +67,19 @@ public final class RXDialogSamples {
     // ==================== Project settings ====================
 
     private static Node projectSettings(BooleanProperty dialogOpen) {
-        Label workspaceName = text("Weekly planning", "copy-strong");
-        Label currentPlan = text("Pro", "copy-strong");
-        Label status = text("Workspace settings are up to date", "workspace-status");
+        Label workspaceName = text(ui("RXDialog.weeklyPlanning"), "copy-strong");
+        Label currentPlan = text(ui("common.pro"), "copy-strong");
+        Label status = text(ui("RXDialog.workspaceSettingsAreUpToDate"), "workspace-status");
 
-        RXButton rename = trigger(plain("Rename"), dialogOpen);
-        RXButton changePlan = trigger(plain("Change plan"), dialogOpen);
-        RXButton delete = trigger(solid("Delete workspace", "danger"), dialogOpen);
+        RXButton rename = trigger(plain(ui("common.rename")), dialogOpen);
+        RXButton changePlan = trigger(plain(ui("RXDialog.changePlan")), dialogOpen);
+        RXButton delete = trigger(solid(ui("RXDialog.deleteWorkspace"), "danger"), dialogOpen);
 
         VBox rows = new VBox(
-                settingRow("note-icon", "Workspace name", workspaceName, highlighted(rename, "rename-beam")),
-                settingRow("star-icon", "Current plan", currentPlan, highlighted(changePlan, "plan-beam")),
-                settingRow("delete-icon", "Danger zone",
-                        text("Permanently remove this workspace and its files", "muted"),
+                settingRow("note-icon", ui("common.workspaceName"), workspaceName, highlighted(rename, "rename-beam")),
+                settingRow("star-icon", ui("RXDialog.currentPlan"), currentPlan, highlighted(changePlan, "plan-beam")),
+                settingRow("delete-icon", ui("RXDialog.dangerZone"),
+                        text(ui("RXDialog.permanentlyRemoveThisWorkspaceAndIts"), "muted"),
                         highlighted(delete, "delete-beam")));
         rows.getStyleClass().add("workspace-rows");
 
@@ -86,7 +87,7 @@ public final class RXDialogSamples {
         brand.getStyleClass().add("workspace-brand");
         brand.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         VBox heading = new VBox(2.0, text("Northwind Studio", "headline"),
-                text("Project settings", "muted"));
+                text(ui("RXDialog.projectSettings"), "muted"));
         HBox header = new HBox(12.0, brand, heading);
         header.setAlignment(Pos.CENTER_LEFT);
         header.getStyleClass().add("workspace-header");
@@ -125,7 +126,7 @@ public final class RXDialogSamples {
     private static void showRenameDialog(Node owner, BooleanProperty dialogOpen,
                                          Label workspaceName, Label status) {
         TextField field = new TextField(workspaceName.getText());
-        Label error = text("The name cannot be empty.", "error-text");
+        Label error = text(ui("RXDialog.theNameCannotBeEmpty"), "error-text");
         error.setVisible(false);
         error.managedProperty().bind(error.visibleProperty());
         field.textProperty().addListener((obs, old, name) -> {
@@ -134,10 +135,10 @@ public final class RXDialogSamples {
             }
         });
         RXDialogContent content = new RXDialogContent();
-        content.setHeaderText("Rename workspace");
+        content.setHeaderText(ui("RXDialog.renameWorkspace"));
         content.setContent(new VBox(6.0, field, error));
 
-        ButtonType saveType = new ButtonType("Save", ButtonData.OK_DONE);
+        ButtonType saveType = new ButtonType(ui("common.save"), ButtonData.OK_DONE);
         RXDialog<ButtonType> dialog = new RXDialog<>();
         dialog.setContent(content);
         dialog.getButtonTypes().setAll(ButtonType.CANCEL, saveType);
@@ -151,7 +152,7 @@ public final class RXDialogSamples {
         dialog.setResultHandler(type -> {
             if (type == saveType) {
                 workspaceName.setText(field.getText().trim());
-                status.setText("Workspace renamed to “" + workspaceName.getText() + "”");
+                status.setText(ui("RXDialog.workspaceRenamedTo") + workspaceName.getText() + "”");
             }
         });
         open(dialog, owner, dialogOpen);
@@ -162,7 +163,7 @@ public final class RXDialogSamples {
                                        Label currentPlan, Label status) {
         ToggleGroup group = new ToggleGroup();
         VBox options = new VBox(10.0);
-        for (String name : List.of("Basic", "Pro", "Team")) {
+        for (String name : List.of(ui("common.basic"), ui("common.pro"), ui("common.team"))) {
             RXRadioButton radio = new RXRadioButton(name);
             radio.setToggleGroup(group);
             radio.setSelected(currentPlan.getText().equals(name));
@@ -170,7 +171,7 @@ public final class RXDialogSamples {
         }
 
         RXDialogContent content = new RXDialogContent();
-        content.setHeaderText("Choose a plan");
+        content.setHeaderText(ui("common.chooseAPlan"));
         content.setContent(options);
         RXDialog<String> dialog = new RXDialog<>();
         dialog.setContent(content);
@@ -180,16 +181,16 @@ public final class RXDialogSamples {
         dialog.setResultHandler(name -> {
             if (name != null) {
                 currentPlan.setText(name);
-                status.setText("Plan changed to " + name);
+                status.setText(ui("RXDialog.planChangedTo") + name);
             }
         });
         open(dialog, owner, dialogOpen);
     }
 
     private static void showDeleteDialog(Node owner, BooleanProperty dialogOpen, Label status) {
-        ButtonType deleteType = new ButtonType("Delete", ButtonData.OK_DONE);
-        RXDialogContent content = new RXDialogContent("Delete this workspace?",
-                "Northwind Studio and all of its files will be permanently removed. This cannot be undone.");
+        ButtonType deleteType = new ButtonType(ui("common.delete"), ButtonData.OK_DONE);
+        RXDialogContent content = new RXDialogContent(ui("RXDialog.deleteThisWorkspace"),
+                ui("RXDialog.northwindStudioAndAllOfIts"));
         Region warning = icon("warning-icon");
         warning.getStyleClass().add("danger");
         content.setGraphic(warning);
@@ -199,29 +200,29 @@ public final class RXDialogSamples {
         dialog.getButtonTypes().setAll(ButtonType.CANCEL, deleteType);
         dialog.setResultConverter(type -> type);
         dialog.setResultHandler(type -> status.setText(type == deleteType
-                ? "Delete requested for Northwind Studio" : "Workspace kept"));
+                ? ui("RXDialog.deleteRequestedForNorthwindStudio") : ui("RXDialog.workspaceKept")));
         open(dialog, owner, dialogOpen);
     }
 
     // ==================== Playground ====================
 
     private static Node playground(BooleanProperty dialogOpen) {
-        RXCheckBox closeButton = option("Close button", false);
-        RXCheckBox backdropClose = option("Backdrop closes", true);
-        RXCheckBox draggable = option("Draggable", false);
-        RXCheckBox resizable = option("Resizable", false);
+        RXCheckBox closeButton = option(ui("RXDialog.closeButton"), false);
+        RXCheckBox backdropClose = option(ui("RXDialog.backdropCloses"), true);
+        RXCheckBox draggable = option(ui("RXDialog.draggable"), false);
+        RXCheckBox resizable = option(ui("RXDialog.resizable"), false);
 
         RXFlowPane controls = new RXFlowPane(8.0, 8.0,
                 closeButton, backdropClose, draggable, resizable);
         controls.setAnimated(false);
         controls.getStyleClass().add("dialog-toolbar");
 
-        Label result = text("No decision yet", "muted");
-        RXButton top = directionButton("Top", false, dialogOpen);
-        RXButton right = directionButton("Right", false, dialogOpen);
-        RXButton bottom = directionButton("Bottom", false, dialogOpen);
-        RXButton left = directionButton("Left", false, dialogOpen);
-        RXButton center = directionButton("Center", true, dialogOpen);
+        Label result = text(ui("RXDialog.noDecisionYet"), "muted");
+        RXButton top = directionButton(ui("common.top"), false, dialogOpen);
+        RXButton right = directionButton(ui("common.right"), false, dialogOpen);
+        RXButton bottom = directionButton(ui("common.bottom"), false, dialogOpen);
+        RXButton left = directionButton(ui("common.left"), false, dialogOpen);
+        RXButton center = directionButton(ui("common.center"), true, dialogOpen);
         GridPane directions = new GridPane();
         directions.setHgap(10.0);
         directions.setVgap(10.0);
@@ -234,7 +235,7 @@ public final class RXDialogSamples {
         directions.add(bottom, 1, 2);
 
         VBox canvas = new VBox(14.0,
-                text("Choose an entry direction", "playground-title"), directions, result);
+                text(ui("RXDialog.chooseAnEntryDirection"), "playground-title"), directions, result);
         canvas.setAlignment(Pos.CENTER);
         canvas.getStyleClass().add("dialog-playground");
         StackPane screen = screen(canvas, 340.0);
@@ -272,8 +273,8 @@ public final class RXDialogSamples {
                                           BooleanProperty dialogOpen, Label result,
                                           RXCheckBox closeButton, RXCheckBox backdropClose,
                                           RXCheckBox draggable, RXCheckBox resizable) {
-        RXDialogContent content = new RXDialogContent("Publish these changes?",
-                "Members will see the new workspace settings immediately after you publish.");
+        RXDialogContent content = new RXDialogContent(ui("RXDialog.publishTheseChanges"),
+                ui("RXDialog.membersWillSeeTheNewWorkspace"));
         content.setGraphic(icon("spark-icon"));
         RXDialog<ButtonType> dialog = new RXDialog<>();
         dialog.setContent(content);
@@ -285,7 +286,7 @@ public final class RXDialogSamples {
         dialog.setResizeEnabled(resizable.isSelected());
         dialog.setResultConverter(type -> type);
         dialog.setResultHandler(type -> result.setText(type == ButtonType.OK
-                ? "Changes published" : "No changes published"));
+                ? ui("RXDialog.changesPublished") : ui("RXDialog.noChangesPublished")));
         open(dialog, owner, dialogOpen);
     }
 

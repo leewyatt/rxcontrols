@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXFilterField page: a list filtered on every keystroke, a field whose earlier filters come back on request,
@@ -56,26 +57,26 @@ public final class RXFilterFieldSamples {
 
     private static Node liveFilter() {
         RXFilterField filter = sized(new RXFilterField());
-        filter.setPromptText("Filter, e.g. \"java\"");
+        filter.setPromptText(ui("RXFilterField.filterEGJava"));
         return new VBox(10.0, filter, filteredList(filter));
     }
 
     private static Node earlierFilters() {
         RXFilterField filter = sized(new RXFilterField());
-        filter.setPromptText("Filter the list");
+        filter.setPromptText(ui("RXFilterField.filterTheList"));
         filter.getHistory().setAll("javafx", "virtual threads", "classes");
         Label remembered = new Label();
         remembered.getStyleClass().add("readout");
         remembered.setWrapText(true);
         remembered.setMaxWidth(FIELD_WIDTH);
         remembered.textProperty().bind(Bindings.createStringBinding(
-                () -> "Remembered: " + String.join(", ", filter.getHistory()), filter.getHistory()));
+                () -> ui("RXFilterField.remembered") + String.join(", ", filter.getHistory()), filter.getHistory()));
         return new VBox(10.0, filter, filteredList(filter), remembered);
     }
 
     private static Node matchCount() {
         RXFilterField filter = sized(new RXFilterField());
-        filter.setPromptText("Filter the list");
+        filter.setPromptText(ui("RXFilterField.filterTheList"));
         ListView<String> list = filteredList(filter);
         Label count = new Label();
         count.getStyleClass().add("match-count");
@@ -93,7 +94,7 @@ public final class RXFilterFieldSamples {
         });
         ListView<String> list = sized(new ListView<>(shown));
         list.setPrefHeight(150.0);
-        list.setPlaceholder(new Label("Nothing matches"));
+        list.setPlaceholder(new Label(ui("RXFilterField.nothingMatches")));
         return list;
     }
 
