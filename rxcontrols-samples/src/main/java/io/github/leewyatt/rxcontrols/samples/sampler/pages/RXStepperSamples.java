@@ -391,9 +391,9 @@ public final class RXStepperSamples {
 
     private static Node headersOnly() {
         String[][] sections = {
-                {ui("common.profile"), ui("RXStepper.yourPhotoNameAndTheWay")},
-                {ui("common.notifications"), ui("RXStepper.whichUpdatesArriveByEmailAnd")},
-                {ui("common.privacy"), ui("RXStepper.whoCanFindYouMessageYou")},
+                {ui("RXStepper.profile"), ui("RXStepper.yourPhotoNameAndTheWay")},
+                {ui("RXStepper.notifications"), ui("RXStepper.whichUpdatesArriveByEmailAnd")},
+                {ui("RXStepper.privacy"), ui("RXStepper.whoCanFindYouMessageYou")},
                 {ui("RXStepper.done"), ui("RXStepper.everythingIsSetYouCanChange")}};
         RXStepper stepper = new RXStepper();
         stepper.setLinear(false);

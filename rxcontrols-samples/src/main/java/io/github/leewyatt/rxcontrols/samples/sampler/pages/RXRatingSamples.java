@@ -9,6 +9,7 @@ import javafx.beans.binding.Bindings;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -123,7 +124,8 @@ public final class RXRatingSamples {
         RXRating average = new RXRating(3.7);
         average.setReadOnly(true);
         average.setAccessibleText(ui("RXRating.averageRating"));
-        HBox score = new HBox(8.0, average, text(ui("RXRating.37128Reviews"), "hint"));
+        FlowPane score = new FlowPane(8.0, 4.0, average, text(ui("RXRating.37128Reviews"), "hint"));
+        score.setPrefWrapLength(264.0);
         score.setAlignment(Pos.CENTER_LEFT);
 
         VBox details = new VBox(6.0, text(ui("RXRating.lakesideCabin"), "heading"), score, text(ui("RXRating.from129ANight"), "body"));

@@ -73,6 +73,7 @@ public final class RXDashboardPaneSamples {
     private static final PseudoClass NARROW = PseudoClass.getPseudoClass("narrow");
     private static final PseudoClass OFF = PseudoClass.getPseudoClass("off");
 
+    private static final double FOUR_COLUMN_BOARD_WIDTH = 968.0;
     private static final int NUMBERED_CARDS = 11;
     private static final RXDashboardLayout NUMBERED = RXDashboardLayout.builder(6)
             .card("1", 0, 0, 2, 1).card("2", 2, 0, 2, 2).card("3", 4, 0, 1, 1).card("4", 5, 0, 1, 1)
@@ -241,7 +242,7 @@ public final class RXDashboardPaneSamples {
                 team(),
                 card("revenue", ui("common.revenue"), "money-icon", "success", revenue()));
         board.applyLayout(LIVE);
-        followWidth(board, width -> width >= 760.0 ? 4 : 2);
+        followWidth(board, width -> width >= FOUR_COLUMN_BOARD_WIDTH ? 4 : 2);
 
         RXSwitchButton edit = new RXSwitchButton(ui("RXDashboardPane.editLayout"));
         edit.selectedProperty().bindBidirectional(board.editableProperty());

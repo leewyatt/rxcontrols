@@ -144,7 +144,7 @@ final class HomeTiles {
         open.setTooltip(new Tooltip(msg("tile.openPage", type)));
         open.setAccessibleText(msg("tile.openPage", type));
         open.setOnAction(event -> openType.accept(type));
-        HBox footer = new HBox(10.0, words, open);
+        HBox footer = new HBox(6.0, words, open);
         footer.getStyleClass().add("footer");
         footer.setAlignment(Pos.CENTER_LEFT);
 
