@@ -179,7 +179,9 @@ mvn -pl rxcontrols -am install -DskipTests
 mvn -pl rxcontrols-samples javafx:run
 ```
 
-RXSampler 启动时跟随系统语言。中文系统使用简体中文，其他系统使用英文。点击工具栏的 **English** 或 **中文** 可即时切换，仅本次运行有效。切换后保留当前页面、主题、转场和侧栏设置，内嵌示例恢复初始状态。独立的 Demo 和 Showcase 窗口保留原文。
+RXSampler 启动时跟随系统语言，未支持的语言默认使用英文。点击工具栏的地球图标，可在简体中文、繁体中文、英语、日语、韩语、德语、西班牙语、法语、意大利语、葡萄牙语（巴西）和瑞典语之间切换。选择仅在本次运行中有效。
+
+切换后保留当前页面、主题、转场和侧栏设置，内嵌示例恢复初始状态。在**页面转场**中选择**无动画**也会关闭语言切换的淡入淡出。独立的 Demo 和 Showcase 窗口保留原文。
 
 按 **Ctrl+Shift+P**（macOS 上为 **⌘⇧P**）可以打开命令面板。依次输入 `switch` 打开页面、`dark` 选择深色主题、`fade` 更换页面转场，每次按 **Enter** 确认。它就是一个 [`RXCommandPalette`](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/SamplerCommands.java)，你也可以加到自己的窗口里。
 

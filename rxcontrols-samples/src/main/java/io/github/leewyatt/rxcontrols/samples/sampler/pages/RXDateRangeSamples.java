@@ -16,6 +16,7 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.function.Supplier;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
@@ -65,8 +66,8 @@ public final class RXDateRangeSamples {
         picker.setMinDate(today);
         picker.setValue(RXDateRange.of(today.plusDays(14), today.plusDays(17)));
         Label nights = DateTimeKit.bound("result", () -> picker.getValue() == null ? ui("common.pickYourDates")
-                        : DateTimeKit.plural(ChronoUnit.DAYS.between(picker.getValue().start(), picker.getValue().end()),
-                        ui("RXDateRange.night")),
+                        : count("RXDateRange.night",
+                                ChronoUnit.DAYS.between(picker.getValue().start(), picker.getValue().end())),
                 picker.valueProperty());
         return DateTimeKit.field(ui("RXDateRange.yourStay"), DateTimeKit.icon("bed-shape", "teal"), picker, FIELD_WIDTH, nights);
     }
@@ -104,8 +105,8 @@ public final class RXDateRangeSamples {
         Label to = DateTimeKit.bound("body", () -> view.getValue() == null ? "–"
                 : DateTimeKit.day(view.getValue().end()), view.valueProperty());
         Label days = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                        : DateTimeKit.plural(DateTimeKit.workdays(view.getValue().start(), view.getValue().end()),
-                        ui("RXDateRange.workday")),
+                        : count("RXDateRange.workday",
+                                DateTimeKit.workdays(view.getValue().start(), view.getValue().end())),
                 view.valueProperty());
         VBox panel = DateTimeKit.panel(ui("RXDateRange.leaveRequest"), 190.0, days,
                 DateTimeKit.pair(ui("common.from"), from), DateTimeKit.pair(ui("common.to"), to),
@@ -120,7 +121,7 @@ public final class RXDateRangeSamples {
         view.setMonthCount(1);
         view.setShowWeekNumbers(true);
         Label length = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : DateTimeKit.plural(view.getValue().lengthInDays(), ui("common.day")), view.valueProperty());
+                : count("common.day", view.getValue().lengthInDays()), view.valueProperty());
         Label first = DateTimeKit.bound("body", () -> view.getValue() == null ? "–"
                 : DateTimeKit.day(view.getValue().start()), view.valueProperty());
         Label last = DateTimeKit.bound("body", () -> view.getValue() == null ? "–"

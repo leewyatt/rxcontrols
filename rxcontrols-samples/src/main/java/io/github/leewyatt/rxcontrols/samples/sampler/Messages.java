@@ -1,37 +1,23 @@
 package io.github.leewyatt.rxcontrols.samples.sampler;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.MissingResourceException;
 import java.util.ResourceBundle;
 
-/** Looks up the sampler's interface and example text in English or simplified Chinese. */
+/** Looks up the sampler's interface and example text in the active language. */
 public final class Messages {
 
     private static final String BASE = Messages.class.getPackageName() + ".";
     private static final String SHELL = BASE + "sampler";
     private static final String EXAMPLES = BASE + "examples";
-
-    private static final ResourceBundle ENGLISH = bundle(BASE + "controls", Locale.US);
-    private static final ResourceBundle CHINESE = bundle(BASE + "controls", Locale.CHINESE);
+    private static final String CONTROLS = BASE + "controls";
 
     private Messages() {
     }
 
-    static Locale language(Locale locale) {
-        return Locale.CHINESE.getLanguage().equals(locale.getLanguage()) ? Locale.SIMPLIFIED_CHINESE : Locale.US;
-    }
-
-    /**
-     * Checks the language used for the sampler's unit and plural forms.
-     *
-     * @return whether the sampler uses Chinese
-     */
-    public static boolean isChinese() {
-        return language(Locale.getDefault()).equals(Locale.SIMPLIFIED_CHINESE);
-    }
-
-    static String otherLanguage(Locale locale, String key) {
-        return in(language(locale).equals(Locale.US) ? Locale.SIMPLIFIED_CHINESE : Locale.US, key);
+    static List<String> translations(String key) {
+        return SamplerLanguage.ALL.stream().map(language -> in(language.locale, key)).distinct().toList();
     }
 
     static String in(Locale locale, String key) {
@@ -39,8 +25,26 @@ public final class Messages {
     }
 
     private static ResourceBundle bundle(String name, Locale locale) {
-        Locale target = language(locale).equals(Locale.US) ? Locale.ROOT : Locale.CHINESE;
-        return ResourceBundle.getBundle(name, target);
+        SamplerLanguage language = SamplerLanguage.from(locale);
+        // English lives in the root bundle. Requesting en_US would let the JVM
+        // fall back to the active language first when building search aliases.
+        return ResourceBundle.getBundle(name, language == SamplerLanguage.ENGLISH ? Locale.ROOT : language.locale);
+    }
+
+    /**
+     * Formats a count with the singular or plural wording of the active language.
+     *
+     * @param key the base key for the two forms
+     * @param value the non-negative count
+     * @return the number and localized unit
+     * @throws MissingResourceException if the selected form is missing
+     */
+    public static String count(String key, long value) {
+        boolean singular = value == 1 || value == 0 && switch (SamplerLanguage.current()) {
+            case FRENCH, PORTUGUESE -> true;
+            default -> false;
+        };
+        return ui(key + (singular ? ".one" : ".other")).formatted(value);
     }
 
     /**
@@ -51,7 +55,7 @@ public final class Messages {
      * @throws MissingResourceException if the key is missing
      */
     public static String ui(String key) {
-        return (isChinese() ? CHINESE : ENGLISH).getString(key);
+        return bundle(CONTROLS, Locale.getDefault()).getString(key);
     }
 
     /**

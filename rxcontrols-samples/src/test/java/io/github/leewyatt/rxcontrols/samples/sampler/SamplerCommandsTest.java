@@ -3,6 +3,8 @@ package io.github.leewyatt.rxcontrols.samples.sampler;
 import io.github.leewyatt.rxcontrols.RXCommand;
 import io.github.leewyatt.rxcontrols.RXCommandPalette;
 import io.github.leewyatt.rxcontrols.RXHighlightTextView;
+import io.github.leewyatt.rxcontrols.RXMenuButton;
+import io.github.leewyatt.rxcontrols.RXMenuItem;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXTransitionPane;
 import io.github.leewyatt.rxcontrols.animation.page.AnimCards;
@@ -286,9 +288,9 @@ public class SamplerCommandsTest {
                 Scene scene = sampler.stage.getScene();
                 Runnable shortcut = scene.getAccelerators().get(COMMAND_KEYS);
                 assertFalse(sampler.languageHost.isTransitioning());
-                Button language = (Button) sampler.root.lookup(".language-button");
-                language.requestFocus();
-                language.fire();
+                sampler.chooseLanguage(SamplerLanguage.ENGLISH);
+                assertSame(sampler.root, sampler.languageHost.getContent());
+                sampler.chooseLanguage(SamplerLanguage.SIMPLIFIED_CHINESE);
 
                 RunningSampler chinese = new RunningSampler(sampler.stage);
                 assertSame(scene, sampler.stage.getScene());
@@ -316,7 +318,7 @@ public class SamplerCommandsTest {
                 chinese.run("数字输入框");
                 assertEquals("数字输入框", chinese.nav.currentProperty().get().name());
 
-                ((Button) chinese.root.lookup(".language-button")).fire();
+                chinese.chooseLanguage(SamplerLanguage.ENGLISH);
                 RunningSampler english = new RunningSampler(sampler.stage);
                 assertNull(sampler.root.getScene());
                 assertTrue(english.languageHost.isTransitioning());
@@ -340,13 +342,16 @@ public class SamplerCommandsTest {
         try {
             runOnFx(() -> withSampler(sampler -> {
                 sampler.run("none");
-                ((Button) sampler.root.lookup(".language-button")).fire();
+                sampler.chooseLanguage(SamplerLanguage.GERMAN);
 
-                RunningSampler chinese = new RunningSampler(sampler.stage);
-                assertNull(chinese.host.getAnimation());
-                assertFalse(chinese.languageHost.isTransitioning());
+                RunningSampler german = new RunningSampler(sampler.stage);
+                assertNull(german.host.getAnimation());
+                assertFalse(german.languageHost.isTransitioning());
                 assertNull(sampler.root.getScene());
-                assertEquals(Locale.SIMPLIFIED_CHINESE, Locale.getDefault());
+                assertEquals(Locale.GERMANY, Locale.getDefault());
+                assertEquals("Übersicht", german.nav.currentProperty().get().name());
+                german.run("Number fields");
+                assertEquals("Zahlenfelder", german.nav.currentProperty().get().name());
             }));
         } finally {
             Locale.setDefault(original);
@@ -411,6 +416,18 @@ public class SamplerCommandsTest {
 
         private RXCommandPalette palette() {
             return palette;
+        }
+
+        private void chooseLanguage(SamplerLanguage language) {
+            RXMenuButton menu = (RXMenuButton) root.lookup(".language-button");
+            assertEquals(SamplerLanguage.ALL.stream().map(item -> item.label).toList(),
+                    menu.getItems().stream().map(RXMenuItem::getText).toList());
+            assertEquals(List.of(SamplerLanguage.current().label), menu.getItems().stream()
+                    .filter(RXMenuItem::isSelected).map(RXMenuItem::getText).toList());
+            menu.requestFocus();
+            RXMenuItem option = menu.getItems().get(SamplerLanguage.ALL.indexOf(language));
+            assertFalse(option.isKeepOpen());
+            option.fire();
         }
 
         private void openPalette() {

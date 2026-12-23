@@ -26,7 +26,6 @@ import java.util.Locale;
 import java.util.function.IntPredicate;
 import java.util.function.Supplier;
 
-import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.isChinese;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
@@ -116,10 +115,6 @@ final class DateTimeKit {
         }
         return minutes == 0 ? hours + ui("DateTimeKit.hours") : hours + ui("DateTimeKit.hoursAndMinutes") + minutes
                 + ui("DateTimeKit.minutes");
-    }
-
-    static String plural(long count, String unit) {
-        return count + " " + unit + (count == 1 || isChinese() ? "" : "s");
     }
 
     /**

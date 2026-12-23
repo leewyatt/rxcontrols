@@ -13,6 +13,7 @@ import java.time.temporal.TemporalAdjusters;
 import java.time.temporal.WeekFields;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
@@ -59,7 +60,7 @@ public final class RXWeekRangeSamples {
         RXWeekRangePicker picker = new RXWeekRangePicker(RXDateRange.of(monday, monday.plusDays(13)));
         picker.setWeekFields(WeekFields.ISO);
         Label weeks = DateTimeKit.bound("result", () -> picker.getValue() == null ? ui("RXWeekRange.noSprint")
-                : DateTimeKit.plural(weeks(picker.getValue()), ui("common.week")), picker.valueProperty());
+                : count("common.week", weeks(picker.getValue())), picker.valueProperty());
         return DateTimeKit.field(ui("common.sprint24"), DateTimeKit.icon("flag-shape", "orange"), picker, FIELD_WIDTH, weeks);
     }
 
@@ -83,7 +84,7 @@ public final class RXWeekRangeSamples {
         view.getStyleClass().add("accent-indigo");
         view.setWeekFields(WeekFields.ISO);
         Label length = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : DateTimeKit.plural(weeks(view.getValue()), ui("common.week")), view.valueProperty());
+                : count("common.week", weeks(view.getValue())), view.valueProperty());
         Label first = DateTimeKit.bound("body", () -> view.getValue() == null ? "–"
                 : "W" + view.getValue().start().get(WeekFields.ISO.weekOfWeekBasedYear()), view.valueProperty());
         Label last = DateTimeKit.bound("body", () -> view.getValue() == null ? "–"
@@ -101,7 +102,7 @@ public final class RXWeekRangeSamples {
         view.setWeekFields(WeekFields.ISO);
         view.setMinWeek(monday);
         Label length = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : DateTimeKit.plural(weeks(view.getValue()), ui("common.week")), view.valueProperty());
+                : count("common.week", weeks(view.getValue())), view.valueProperty());
         Label note = DateTimeKit.text(ui("RXWeekRange.holidayCampaignSocialPostsAndTwo"), "hint");
         note.setWrapText(true);
         VBox panel = DateTimeKit.panel(ui("RXWeekRange.campaign"), 180.0, length, note);

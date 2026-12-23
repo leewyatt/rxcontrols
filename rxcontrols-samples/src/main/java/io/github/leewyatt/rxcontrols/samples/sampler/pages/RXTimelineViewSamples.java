@@ -170,12 +170,12 @@ public final class RXTimelineViewSamples {
         return fixed(timeline);
     }
 
-    private static RXTimelineItem comment(String author, String ago, String message) {
+    private static RXTimelineItem comment(String author, String elapsed, String message) {
         Label avatar = avatar(30.0);
         avatar.setText(initials(author));
         paint(avatar, colorOf(author));
         Label name = text(author, "name");
-        Label time = text(ago + ui("RXTimelineView.ago"), "note");
+        Label time = text(ui("RXTimelineView.ago").formatted(elapsed), "note");
         HBox meta = new HBox(8.0, name, time);
         meta.setAlignment(Pos.BASELINE_LEFT);
         Label body = text(message, "body");

@@ -526,6 +526,8 @@ import javafx.application.Application;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
@@ -535,14 +537,13 @@ import java.util.function.Supplier;
  */
 final class SamplerCatalog {
 
-    private static final List<SamplerEntry> ENGLISH = build(Locale.US);
-    private static final List<SamplerEntry> CHINESE = build(Locale.SIMPLIFIED_CHINESE);
+    private static final Map<Locale, List<SamplerEntry>> CATALOGS = new ConcurrentHashMap<>();
 
     private SamplerCatalog() {
     }
 
     static List<SamplerEntry> entries() {
-        return Messages.isChinese() ? CHINESE : ENGLISH;
+        return CATALOGS.computeIfAbsent(SamplerLanguage.current().locale, SamplerCatalog::build);
     }
 
     private static List<SamplerEntry> build(Locale locale) {
@@ -914,13 +915,13 @@ final class SamplerCatalog {
     }
 
     private static SamplerEntry family(SamplerCategory category, String name, SamplerVariant... variants) {
-        return SamplerEntry.named(name, category, List.of(variants));
+        return SamplerEntry.named(name, category, List.of(variants), List.of());
     }
 
     private static SamplerEntry localized(Locale locale, SamplerCategory category, String key,
                                           SamplerVariant... variants) {
         return SamplerEntry.named(Messages.in(locale, key), category, List.of(variants),
-                Messages.otherLanguage(locale, key));
+                Messages.translations(key));
     }
 
     private static SamplerVariant variant(String label, Class<?> type, Supplier<RXShowcaseApplication> showcase,

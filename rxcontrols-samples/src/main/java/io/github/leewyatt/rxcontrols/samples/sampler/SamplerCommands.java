@@ -47,12 +47,13 @@ final class SamplerCommands {
         List<RXCommand> commands = new ArrayList<>();
         RXCommand theme = new RXCommand(msg("commands.theme"));
         theme.setSection(msg("commands.appearance"));
-        theme.getKeywords().addAll("theme", "主题");
+        theme.getKeywords().addAll(Messages.translations("theme.title"));
         for (ThemeChoice choice : ShowcaseThemes.all()) {
             String name = choice.label().replaceFirst("^AtlantaFX — ", "");
             RXCommand option = command(msg("commands.switchTo", name), () -> ShowcaseThemes.apply(choice));
             if (name.endsWith("Dark")) {
-                option.getKeywords().addAll("night", "深色");
+                option.getKeywords().add("night");
+                option.getKeywords().addAll(Messages.translations("theme.dark"));
             }
             theme.getChildren().add(option);
         }
@@ -61,9 +62,10 @@ final class SamplerCommands {
         RXCommand transition = new RXCommand(msg("commands.transition"));
         transition.setSection(msg("commands.appearance"));
         transition.getKeywords().addAll("transition", "动画");
+        transition.getKeywords().addAll(Messages.translations("transition.title"));
         transitions.forEach((key, select) -> {
             RXCommand option = command(msg(key), select);
-            option.getKeywords().add(Messages.otherLanguage(Locale.getDefault(), key));
+            option.getKeywords().addAll(Messages.translations(key));
             transition.getChildren().add(option);
         });
         commands.add(transition);

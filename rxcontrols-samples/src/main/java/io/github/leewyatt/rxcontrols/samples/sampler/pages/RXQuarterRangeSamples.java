@@ -13,6 +13,7 @@ import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
@@ -65,7 +66,7 @@ public final class RXQuarterRangeSamples {
                 now.plusQuarters(2)));
         picker.setMinQuarter(now);
         Label length = DateTimeKit.bound("result", () -> picker.getValue() == null ? ui("RXQuarterRange.noPhase")
-                : DateTimeKit.plural(picker.getValue().lengthInQuarters(), ui("RXQuarterRange.quarter")), picker.valueProperty());
+                : count("RXQuarterRange.quarter", picker.getValue().lengthInQuarters()), picker.valueProperty());
         return DateTimeKit.field(ui("RXQuarterRange.phase2MobileApp"), DateTimeKit.icon("flag-shape", "sky"), picker, FIELD_WIDTH,
                 length);
     }
@@ -108,7 +109,7 @@ public final class RXQuarterRangeSamples {
         view.setMinQuarter(now);
         view.setDisplayedYear(Year.of(now.year()));
         Label length = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : DateTimeKit.plural(view.getValue().lengthInQuarters(), ui("RXQuarterRange.quarter")), view.valueProperty());
+                : count("RXQuarterRange.quarter", view.getValue().lengthInQuarters()), view.valueProperty());
         Label note = DateTimeKit.text(ui("RXQuarterRange.hiringPlanForTheSupportTeam"), "hint");
         note.setWrapText(true);
         VBox panel = DateTimeKit.panel(ui("RXQuarterRange.hiring"), 160.0, length, note);

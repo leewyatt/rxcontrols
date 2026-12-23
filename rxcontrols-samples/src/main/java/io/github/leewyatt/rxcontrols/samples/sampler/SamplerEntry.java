@@ -16,7 +16,7 @@ import java.util.function.Supplier;
  * @param name     the navigation label
  * @param category the navigation group
  * @param variants the controls shown on the page, in switch order
- * @param keywords category titles in both languages, variant types and any alternate page name
+ * @param keywords localized category titles, variant types and any alternate page name
  * @param samples  builds the page's example cards for the lifecycle of the page, or
  *                 {@code null} for a page that still hosts the showcase of each variant
  */
@@ -24,10 +24,10 @@ record SamplerEntry(String name, SamplerCategory category, List<SamplerVariant> 
                     List<String> keywords, Function<SampleLifecycle, SampleContent> samples) {
 
     static SamplerEntry named(String name, SamplerCategory category, List<SamplerVariant> variants,
-                              String... aliases) {
+                              List<String> aliases) {
         List<String> keywords = new ArrayList<>(category.titles());
         variants.forEach(variant -> keywords.add(variant.typeName()));
-        keywords.addAll(List.of(aliases));
+        keywords.addAll(aliases);
         return new SamplerEntry(name, category, variants, List.copyOf(keywords), null);
     }
 

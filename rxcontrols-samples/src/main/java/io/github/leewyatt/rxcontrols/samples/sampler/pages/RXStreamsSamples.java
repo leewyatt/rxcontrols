@@ -57,8 +57,8 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
-import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.isChinese;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.spacer;
@@ -182,7 +182,7 @@ public final class RXStreamsSamples {
         RXSubscription preview = opened.subscribe(file -> {
             current.display(sequence[0], file);
             content.setText(file.preview());
-            updates.setText(count(++previewCount[0], ui("RXStreams.update")));
+            updates.setText(count("RXStreams.update", ++previewCount[0]));
             previewBranch.flash();
         });
 
@@ -709,7 +709,7 @@ public final class RXStreamsSamples {
             pseudoClassStateChanged(SAVING, saving);
             pseudoClassStateChanged(UNSAVED, dirty && !saving);
             setText(saving ? ui("common.saving") : dirty ? ui("RXStreams.unsavedChanges") : ui("common.allChangesSaved"));
-            tally.setText(count(changes, ui("RXStreams.change")) + " · " + count(saves, ui("RXStreams.save")));
+            tally.setText(count("RXStreams.change", changes) + " · " + count("RXStreams.save", saves));
         }
     }
 
@@ -749,7 +749,8 @@ public final class RXStreamsSamples {
 
         int[] ticks = {0};
         int[] requests = {0};
-        Runnable count = () -> tally.setText(count(ticks[0], ui("common.tick")) + " · " + count(requests[0], ui("RXStreams.request")));
+        Runnable updateCount = () -> tally.setText(count("common.tick", ticks[0]) + " · "
+                + count("RXStreams.request", requests[0]));
         RXSubscription subscription = RXStreams.combineLatest(
                         RXStreams.values(rates.valueProperty(), true),
                         RXStreams.values(pageShown, true),
@@ -758,11 +759,11 @@ public final class RXStreamsSamples {
                 .switchMap(RXStreamsSamples::ticks)
                 .doOnNext(tick -> {
                     ticks[0]++;
-                    count.run();
+                    updateCount.run();
                 })
                 .exhaustMapAsync(tick -> {
                     requests[0]++;
-                    count.run();
+                    updateCount.run();
                     return serverLoad();
                 }, busy::setVisible)
                 .subscribe(load -> {
@@ -850,10 +851,6 @@ public final class RXStreamsSamples {
     private static <T> CompletableFuture<T> later(long minMillis, long maxMillis, Supplier<T> answer) {
         long millis = ThreadLocalRandom.current().nextLong(minMillis, maxMillis + 1L);
         return CompletableFuture.supplyAsync(answer, CompletableFuture.delayedExecutor(millis, TimeUnit.MILLISECONDS));
-    }
-
-    private static String count(int value, String noun) {
-        return value + " " + noun + (value == 1 || isChinese() ? "" : "s");
     }
 
     private static RXCircularProgressIndicator spinner() {

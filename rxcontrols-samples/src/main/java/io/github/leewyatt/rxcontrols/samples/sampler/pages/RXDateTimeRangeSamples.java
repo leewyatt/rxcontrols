@@ -14,6 +14,7 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
@@ -75,7 +76,7 @@ public final class RXDateTimeRangeSamples {
         picker.setMinDateTime(LocalDateTime.now());
         picker.setTimeFilter(time -> !time.isBefore(LocalTime.of(8, 0)) && !time.isAfter(LocalTime.of(20, 0)));
         Label days = DateTimeKit.bound("result", () -> picker.getValue() == null ? ui("common.pickYourDates")
-                        : DateTimeKit.plural(rentalDays(picker.getValue()), ui("RXDateTimeRange.rentalDay")),
+                        : count("RXDateTimeRange.rentalDay", rentalDays(picker.getValue())),
                 picker.valueProperty());
         return DateTimeKit.field(ui("RXDateTimeRange.rentalPeriod"), DateTimeKit.icon("car-shape", "orange"), picker, FIELD_WIDTH,
                 days, DateTimeKit.text(ui("RXDateTimeRange.deskOpen800To20"), "hint"));

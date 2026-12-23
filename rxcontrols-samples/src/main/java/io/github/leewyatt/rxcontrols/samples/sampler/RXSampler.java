@@ -3,6 +3,8 @@ package io.github.leewyatt.rxcontrols.samples.sampler;
 import atlantafx.base.theme.PrimerDark;
 import io.github.leewyatt.rxcontrols.RXBreadcrumbBar;
 import io.github.leewyatt.rxcontrols.RXCommandPalette;
+import io.github.leewyatt.rxcontrols.RXMenuButton;
+import io.github.leewyatt.rxcontrols.RXMenuItem;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.RXPopover;
@@ -31,6 +33,7 @@ import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.Clipboard;
@@ -104,7 +107,7 @@ public class RXSampler extends Application {
     private Label position;
     private RXCommandPalette palette;
     private Button commandsButton;
-    private Button languageButton;
+    private RXMenuButton languageButton;
     private Label commandKeys;
     private final Map<String, Runnable> transitions = new LinkedHashMap<>();
 
@@ -117,7 +120,7 @@ public class RXSampler extends Application {
     /** {@inheritDoc} */
     @Override
     public void init() {
-        Locale.setDefault(Messages.language(Locale.getDefault()));
+        Locale.setDefault(SamplerLanguage.current().locale);
     }
 
     /** {@inheritDoc} */
@@ -207,16 +210,30 @@ public class RXSampler extends Application {
 
     // ==================== Language ====================
 
-    private Button buildLanguageButton(Stage stage) {
-        languageButton = new Button(Messages.isChinese() ? "English" : "中文");
+    private RXMenuButton buildLanguageButton(Stage stage) {
+        SamplerLanguage currentLanguage = SamplerLanguage.current();
+        languageButton = new RXMenuButton(currentLanguage.caption, glyph("language-glyph"));
         languageButton.getStyleClass().add("language-button");
         languageButton.setMinWidth(Region.USE_PREF_SIZE);
-        languageButton.setTooltip(new Tooltip(msg("app.language")));
-        languageButton.setOnAction(event -> switchLanguage(stage));
+        String description = msg("app.language") + " · " + currentLanguage.label;
+        languageButton.setAccessibleText(description);
+        languageButton.setTooltip(new Tooltip(description));
+
+        ToggleGroup group = new ToggleGroup();
+        for (SamplerLanguage language : SamplerLanguage.ALL) {
+            RXMenuItem item = RXMenuItem.radio(language.label, group);
+            item.setKeepOpen(false);
+            item.setSelected(language == currentLanguage);
+            item.setOnAction(event -> switchLanguage(stage, language));
+            languageButton.getItems().add(item);
+        }
         return languageButton;
     }
 
-    private void switchLanguage(Stage stage) {
+    private void switchLanguage(Stage stage, SamplerLanguage language) {
+        if (language == SamplerLanguage.current()) {
+            return;
+        }
         int index = entries.indexOf(current);
         SamplerNav.Mode mode = nav.getMode();
         String query = nav.query();
@@ -229,8 +246,7 @@ public class RXSampler extends Application {
 
         // Controls read their default captions at construction. Rebuild the view
         // inside the same scene so the window never loses its rendering surface.
-        Locale target = Messages.isChinese() ? Locale.US : Locale.SIMPLIFIED_CHINESE;
-        Locale.setDefault(target);
+        Locale.setDefault(language.locale);
         RXOverlayPane view = buildView(stage, index);
         nav.setMode(mode);
         nav.restoreQuery(query);

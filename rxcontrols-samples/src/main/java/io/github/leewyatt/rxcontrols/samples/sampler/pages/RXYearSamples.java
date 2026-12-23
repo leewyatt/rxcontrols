@@ -90,7 +90,8 @@ public final class RXYearSamples {
         Label name = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
                 : ui("RXYear.fy") + view.getValue().getValue(), view.valueProperty());
         Label span = DateTimeKit.bound("hint", () -> view.getValue() == null ? ""
-                : ui("RXYear.apr") + view.getValue().minusYears(1) + ui("RXYear.mar") + view.getValue(), view.valueProperty());
+                : ui("RXYear.fiscalPeriod").formatted(view.getValue().minusYears(1), view.getValue()),
+                view.valueProperty());
         VBox panel = DateTimeKit.panel(ui("RXYear.fiscalYear"), 170.0, name, span);
         return row(view, panel);
     }

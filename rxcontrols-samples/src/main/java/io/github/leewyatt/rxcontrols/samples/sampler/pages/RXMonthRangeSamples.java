@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
@@ -62,7 +63,7 @@ public final class RXMonthRangeSamples {
         RXMonthRangePicker picker = new RXMonthRangePicker(RXMonthRange.of(now, now.plusMonths(11)));
         picker.setMinMonth(now);
         Label months = DateTimeKit.bound("result", () -> picker.getValue() == null ? ui("RXMonthRange.noTerm")
-                : DateTimeKit.plural(picker.getValue().lengthInMonths(), ui("common.month")), picker.valueProperty());
+                : count("common.month", picker.getValue().lengthInMonths()), picker.valueProperty());
         return DateTimeKit.field(ui("RXMonthRange.proPlan"), DateTimeKit.icon("card-shape", "teal"), picker, FIELD_WIDTH, months);
     }
 
@@ -101,7 +102,7 @@ public final class RXMonthRangeSamples {
                 RXMonthRange.of(YearMonth.of(year, 12), YearMonth.of(year + 1, 3)));
         view.getStyleClass().add("accent-indigo");
         Label length = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : DateTimeKit.plural(view.getValue().lengthInMonths(), ui("common.month")), view.valueProperty());
+                : count("common.month", view.getValue().lengthInMonths()), view.valueProperty());
         Label note = DateTimeKit.text(ui("RXMonthRange.liftsOpenDailySnowPermitting"), "hint");
         note.setWrapText(true);
         VBox panel = DateTimeKit.panel(ui("RXMonthRange.seasonPass"), 160.0, length, note);
