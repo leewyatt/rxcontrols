@@ -52,14 +52,17 @@ class SamplerMessagesTest {
                 Locale.setDefault(language.locale);
                 assertEquals(3, List.of("morning", "afternoon", "evening").stream()
                         .map(key -> Messages.ui("RXChipSet." + key)).distinct().count(), language.label);
+                checkHint("RXCommandPalette.mailClient", "urgent", Messages.ui("RXCommandPalette.flagMessage"),
+                        Messages.ui("common.moveToFolder"));
+                checkHint("RXCommandPalette.switchProject", "wr");
+                String menu = Messages.example("RXSidebar.searchTheMenu.hint").toLowerCase(Locale.ROOT);
+                assertTrue(menu.contains(Messages.ui("RXSidebar.invoice").toLowerCase(Locale.ROOT)), language.label);
+                String actions = Messages.ui("RXSidebar.clickNewNoteOrImport");
+                assertTrue(actions.contains(Messages.ui("common.newNote")), language.label);
+                assertTrue(actions.contains(Messages.ui("RXSidebar.import")), language.label);
+                assertTrue(Messages.ui("RXSearchField.searchSampleFilesEGCheck").contains("check"), language.label);
+                assertTrue(Messages.ui("RXFilterField.filterEGJava").contains("java"), language.label);
             }
-            Locale.setDefault(Locale.KOREA);
-            String mail = Messages.example("RXCommandPalette.mailClient.hint");
-            assertTrue(mail.contains("urgent"));
-            assertTrue(mail.contains(Messages.ui("RXCommandPalette.flagMessage")));
-            assertTrue(mail.contains(Messages.ui("common.moveToFolder")));
-            Locale.setDefault(Locale.JAPAN);
-            assertTrue(Messages.example("RXSidebar.searchTheMenu.hint").contains(Messages.ui("RXSidebar.invoice")));
         }
     }
 
@@ -113,6 +116,10 @@ class SamplerMessagesTest {
                 checkHint("RXSegmentedControl.optionalAndDisabled", "allowEmptySelection", "XL",
                         Messages.ui("RXSegmentedControl.red"));
                 checkHint("RXImagePane.videoThumbnail", "setAlignment", "setMargin");
+                checkHint("RXTextView.markedFromCode", "selectable", "selectRange");
+                checkHint("RXHighlightTextView.filterQuestions", "matched");
+                checkHint("RXHighlightTextView.selectAndCopy", "setSelectable(true)", "setFocusTraversable(true)");
+                checkHint("RXSidebar.nestedFolders", "indent", "14");
                 checkHint("RXDashboardPane.liveBoard", Messages.ui("RXDashboardPane.editLayout"));
                 checkHint("RXDashboardPane.numberedCards", Messages.ui("common.save"),
                         Messages.ui("RXDashboardPane.restore"));

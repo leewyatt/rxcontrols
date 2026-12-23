@@ -15,6 +15,7 @@ import javafx.scene.text.TextAlignment;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.plain;
@@ -73,7 +74,7 @@ public final class RXTextViewSamples {
         Label count = text("", "hint");
         count.textProperty().bind(Bindings.createStringBinding(() -> {
             int length = view.getSelectedText().length();
-            return length == 0 ? ui("common.nothingSelected") : length + ui("common.charactersSelected");
+            return length == 0 ? ui("common.nothingSelected") : count("common.charactersSelected", length);
         }, view.selectedTextProperty()));
         RXCopyButton copy = new RXCopyButton(ui("common.copy"));
         copy.setContentFactory(() -> RXCopyButton.textContent(view.getSelectedText()));
@@ -136,7 +137,7 @@ public final class RXTextViewSamples {
                 start += sentences[i].length();
             }
             view.selectRange(start, start + sentences[step[0]].trim().length());
-            counter.setText(ui("common.step") + (step[0] + 1) + ui("common.of") + sentences.length);
+            counter.setText(ui("RXTextView.step").formatted(step[0] + 1, sentences.length));
         };
         mark.run();
         RXButton back = plain(ui("RXTextView.back"));

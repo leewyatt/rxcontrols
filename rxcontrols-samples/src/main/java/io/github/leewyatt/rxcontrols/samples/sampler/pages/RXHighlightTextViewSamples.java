@@ -17,6 +17,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.icon;
@@ -84,7 +85,7 @@ public final class RXHighlightTextViewSamples {
         Label count = text("", "hint");
         count.textProperty().bind(Bindings.createStringBinding(() -> {
             int matches = view.getHighlightRanges().size();
-            return matches == 1 ? ui("RXHighlightTextView.1Match") : matches + ui("RXHighlightTextView.matches");
+            return count("RXHighlightTextView.matches", matches);
         }, view.highlightRangesProperty()));
         return column(field, view, count);
     }
@@ -104,7 +105,7 @@ public final class RXHighlightTextViewSamples {
         Label count = text("", "hint");
         count.textProperty().bind(Bindings.createStringBinding(() -> {
             int length = view.getSelectedText().length();
-            return length == 0 ? ui("common.nothingSelected") : length + ui("common.charactersSelected");
+            return length == 0 ? ui("common.nothingSelected") : count("common.charactersSelected", length);
         }, view.selectedTextProperty()));
         RXCopyButton copy = new RXCopyButton(ui("common.copy"));
         copy.setContentFactory(() -> RXCopyButton.textContent(view.getSelectedText()));

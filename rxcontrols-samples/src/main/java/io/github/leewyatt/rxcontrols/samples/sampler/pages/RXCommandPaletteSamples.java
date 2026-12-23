@@ -58,18 +58,18 @@ public final class RXCommandPaletteSamples {
         RXButton open = solid(ui("RXCommandPalette.findACommand"));
         StackPane screen = screen(new VBox(6.0, text(ui("RXCommandPalette.quarterlyReport"), "headline"), folder), open);
 
-        RXCommand reply = command(ui("RXCommandPalette.reply"), ui("common.message"), "send-icon", "Shortcut+R", open,
+        RXCommand reply = command(ui("RXCommandPalette.reply"), ui("RXCommandPalette.message"), "send-icon", "Shortcut+R", open,
                 ui("RXCommandPalette.replyingToTheMessage"));
         reply.getKeywords().add("answer");
-        RXCommand flag = command(ui("RXCommandPalette.flagMessage"), ui("common.message"), "star-icon", "Shortcut+L", open,
+        RXCommand flag = command(ui("RXCommandPalette.flagMessage"), ui("RXCommandPalette.message"), "star-icon", "Shortcut+L", open,
                 ui("RXCommandPalette.messageFlagged"));
         flag.getKeywords().addAll("urgent", "important", "star");
-        RXCommand delete = command(ui("RXCommandPalette.deleteMessage"), ui("common.message"), "delete-icon", null, open,
+        RXCommand delete = command(ui("RXCommandPalette.deleteMessage"), ui("RXCommandPalette.message"), "delete-icon", null, open,
                 ui("RXCommandPalette.messageDeleted"));
         delete.getKeywords().addAll("remove", "trash");
 
         RXCommand move = new RXCommand(ui("common.moveToFolder"));
-        move.setSection(ui("common.message"));
+        move.setSection(ui("RXCommandPalette.message"));
         move.setGraphic(icon("folder-icon"));
         for (String name : List.of(ui("common.inbox"), ui("RXCommandPalette.invoices"), ui("common.travel"), ui("common.archive"))) {
             move.getChildren().add(new RXCommand(name, event -> folder.setText(name)));

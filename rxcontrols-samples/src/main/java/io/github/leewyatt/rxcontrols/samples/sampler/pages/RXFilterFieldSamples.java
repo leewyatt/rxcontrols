@@ -70,7 +70,8 @@ public final class RXFilterFieldSamples {
         remembered.setWrapText(true);
         remembered.setMaxWidth(FIELD_WIDTH);
         remembered.textProperty().bind(Bindings.createStringBinding(
-                () -> ui("RXFilterField.remembered") + String.join(", ", filter.getHistory()), filter.getHistory()));
+                () -> ui("RXFilterField.remembered").formatted(String.join(", ", filter.getHistory())),
+                filter.getHistory()));
         return new VBox(10.0, filter, filteredList(filter), remembered);
     }
 

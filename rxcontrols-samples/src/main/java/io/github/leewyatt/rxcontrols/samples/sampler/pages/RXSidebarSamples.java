@@ -31,6 +31,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.pill;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wideFrame;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wrapped;
 
 /**
  * The RXSidebar page: an app sidebar with groups, counts, a profile footer and a
@@ -193,7 +194,7 @@ public final class RXSidebarSamples {
     private static Node actions() {
         RXSidebar sidebar = new RXSidebar();
         sidebar.setExpandedWidth(NARROW_SIDEBAR);
-        Label status = text(ui("RXSidebar.clickNewNoteOrImport"), "muted");
+        Label status = wrapped(ui("RXSidebar.clickNewNoteOrImport"), "muted");
         RXSidebarItem notes = page(ui("RXSidebar.allNotes"), "note-icon");
         RXSidebarItem billing = page(ui("common.billing"), "card-icon");
         billing.setDisable(true);
@@ -257,7 +258,7 @@ public final class RXSidebarSamples {
             if (selected == null || selected.getParent() == null) {
                 return ui("common.home");
             }
-            return ui("RXSidebar.home") + selected.getParent().getText();
+            return ui("RXSidebar.home").formatted(selected.getParent().getText());
         }, sidebar.selectedItemProperty()));
         Region line1 = placeholderLine(0.9);
         Region line2 = placeholderLine(0.7);
