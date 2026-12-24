@@ -9,6 +9,7 @@ import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
@@ -97,7 +98,14 @@ public class AnimCube4 extends CachingPageAnimationBase {
             currentPage.setVisible(true);
         }
 
-        beginPageCache(currentPage, nextPage);
+        // A face is narrowed on one axis only. Its bitmap then needs the same
+        // scale factor on both axes only while nothing above the content pane
+        // enlarges it; JavaFX draws an enlarged face with the wrong height.
+        if (isEnlarged(animContentPane)) {
+            endPageCache();
+        } else {
+            beginPageCache(currentPage, nextPage);
+        }
 
         Runnable finish = () -> {
             endPageCache();
@@ -190,6 +198,13 @@ public class AnimCube4 extends CachingPageAnimationBase {
             }
             nextPage.setViewOrder(p < 0.5 ? 0 : -1);
         }
+    }
+
+    private static boolean isEnlarged(Node contentPane) {
+        final double enlargedFrom = 1.001;
+        Point2D origin = contentPane.localToScene(0, 0);
+        return origin.distance(contentPane.localToScene(1, 0)) > enlargedFrom
+                || origin.distance(contentPane.localToScene(0, 1)) > enlargedFrom;
     }
 
     private void resetNode(Node node) {

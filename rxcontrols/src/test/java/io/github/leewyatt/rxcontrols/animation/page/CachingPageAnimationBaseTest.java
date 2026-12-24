@@ -4,6 +4,7 @@ import javafx.animation.Animation;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
+import javafx.geometry.Orientation;
 import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.layout.StackPane;
@@ -26,28 +27,33 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests that the page animations which scale or rotate the pages cache them
- * as bitmaps only while a transition plays, and give the pages their own
- * cache settings back on every way a transition can end.
+ * as bitmaps only while a transition plays, give the pages their own cache
+ * settings back on every way a transition can end, and draw the pages live
+ * where JavaFX would draw a cached page with the wrong height.
  */
 public class CachingPageAnimationBaseTest {
 
     private static final Duration DURATION = Duration.millis(300.0);
 
-    private static final List<Supplier<CachingPageAnimationBase>> PRESETS = List.of(
-            AnimAround::new,
-            AnimCards::new,
-            AnimConveyor::new,
-            AnimCube4::new,
-            AnimDoorway::new,
-            AnimDrain::new,
-            AnimGallery::new,
-            AnimNewspaper::new,
-            AnimRotate::new,
-            AnimShrink::new,
-            AnimSqueeze::new,
-            AnimStack::new,
-            AnimSwap::new,
-            AnimZoom::new);
+    private static final List<Preset> PRESETS = List.of(
+            new Preset(AnimAround::new, true, true, true),
+            new Preset(AnimCards::new, true, true, false),
+            new Preset(AnimConveyor::new, true, true, false),
+            new Preset(AnimCube4::new, true, true, false),
+            new Preset(AnimDoorway::new, true, true, false),
+            new Preset(AnimDrain::new, true, false, false),
+            new Preset(AnimGallery::new, true, true, false),
+            new Preset(AnimNewspaper::new, true, true, false),
+            new Preset(AnimRotate::new, true, false, false),
+            new Preset(AnimShrink::new, true, false, false),
+            new Preset(AnimStack::new, false, true, false),
+            new Preset(AnimSwap::new, true, true, false),
+            new Preset(AnimZoom::new, true, false, false));
+
+    /** A preset with the pages it caches in a forward transition from the first page to the second. */
+    private record Preset(Supplier<CachingPageAnimationBase> factory, boolean current, boolean next,
+                          boolean third) {
+    }
 
     @BeforeAll
     public static void startToolkit() throws InterruptedException {
@@ -84,12 +90,14 @@ public class CachingPageAnimationBaseTest {
 
     private static void endsTheCache(BiConsumer<CachingPageAnimationBase, Fixture> end) throws Exception {
         onFx(() -> {
-            for (Supplier<CachingPageAnimationBase> supplier : PRESETS) {
-                CachingPageAnimationBase preset = supplier.get();
+            for (Preset expected : PRESETS) {
+                CachingPageAnimationBase preset = expected.factory().get();
                 String name = preset.getClass().getSimpleName();
                 Fixture fixture = new Fixture();
                 fixture.start(preset);
-                assertTrue(fixture.cachedForSpeed(fixture.current) || fixture.cachedForSpeed(fixture.next), name);
+                assertEquals(expected.current(), fixture.cachedForSpeed(fixture.current), name);
+                assertEquals(expected.next(), fixture.cachedForSpeed(fixture.next), name);
+                assertEquals(expected.third(), fixture.cachedForSpeed(fixture.third), name);
                 end.accept(preset, fixture);
                 for (Node page : fixture.pages) {
                     assertFalse(page.isCache(), name);
@@ -165,8 +173,8 @@ public class CachingPageAnimationBaseTest {
     @Test
     public void pageCacheOffLeavesThePagesAlone() throws Exception {
         onFx(() -> {
-            for (Supplier<CachingPageAnimationBase> supplier : PRESETS) {
-                CachingPageAnimationBase preset = supplier.get();
+            for (Preset expected : PRESETS) {
+                CachingPageAnimationBase preset = expected.factory().get();
                 String name = preset.getClass().getSimpleName();
                 assertTrue(preset.isPageCache(), name);
                 preset.setPageCache(false);
@@ -177,6 +185,74 @@ public class CachingPageAnimationBaseTest {
                     assertEquals(CacheHint.DEFAULT, page.getCacheHint(), name);
                 }
                 preset.jumpToEnd();
+            }
+            return null;
+        });
+    }
+
+    @Test
+    public void pagesUnderUnevenlyScaledParentsAreDrawnLive() throws Exception {
+        onFx(() -> {
+            AnimCards cards = new AnimCards();
+            Fixture fixture = new Fixture();
+            fixture.contentPane.setScaleX(1.5);
+            fixture.contentPane.setScaleY(1.5);
+            fixture.start(cards);
+            assertTrue(fixture.cachedForSpeed(fixture.current));
+            assertTrue(fixture.cachedForSpeed(fixture.next));
+            cards.jumpToEnd();
+
+            // JavaFX draws a cached page with the wrong height under such parents.
+            StackPane parent = new StackPane(fixture.contentPane);
+            parent.setScaleX(1.3);
+            fixture.start(cards);
+            for (Node page : fixture.pages) {
+                assertFalse(page.isCache());
+                assertEquals(CacheHint.DEFAULT, page.getCacheHint());
+            }
+            cards.jumpToEnd();
+            return null;
+        });
+    }
+
+    @Test
+    public void cube4DrawsEnlargedFacesLive() throws Exception {
+        onFx(() -> {
+            AnimCube4 cube = new AnimCube4();
+            Fixture fixture = new Fixture();
+            fixture.contentPane.setScaleX(0.8);
+            fixture.contentPane.setScaleY(0.8);
+            fixture.start(cube);
+            assertTrue(fixture.cachedForSpeed(fixture.current));
+            assertTrue(fixture.cachedForSpeed(fixture.next));
+
+            // Enlarged before the first transition ended: its cache must not stay on.
+            fixture.contentPane.setScaleX(1.5);
+            fixture.contentPane.setScaleY(1.5);
+            fixture.start(cube);
+            for (Node page : fixture.pages) {
+                assertFalse(page.isCache());
+                assertEquals(CacheHint.DEFAULT, page.getCacheHint());
+            }
+            cube.jumpToEnd();
+            return null;
+        });
+    }
+
+    @Test
+    public void squeezeDrawsItsPagesLive() throws Exception {
+        onFx(() -> {
+            // The squeeze shrinks a page on one axis while it bulges past the page's
+            // own size on the other; JavaFX draws such a page from a cache with the
+            // wrong height.
+            for (Orientation orientation : Orientation.values()) {
+                AnimSqueeze squeeze = new AnimSqueeze(orientation);
+                Fixture fixture = new Fixture();
+                fixture.start(squeeze);
+                for (Node page : fixture.pages) {
+                    assertFalse(page.isCache(), orientation.name());
+                }
+                squeeze.jumpToEnd();
             }
             return null;
         });
