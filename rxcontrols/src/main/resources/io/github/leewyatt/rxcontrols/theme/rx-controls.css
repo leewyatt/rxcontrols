@@ -32,7 +32,7 @@
 .rx-skeleton, .rx-skeleton-pane, .rx-state-pane, .rx-switch-button, .rx-task-button, .rx-text-field, .rx-text-view,
 .rx-kanban-view, .rx-list-view, .rx-menu-button, .rx-menu-list,
 .rx-tab-pane, .rx-tile-pane, .rx-tile-view, .rx-titled-pane, .rx-time-picker, .rx-time-range-picker, .rx-time-view, .rx-timeline-view, .rx-toggle-button, .rx-tour, .rx-transfer-view, .rx-transition-button,
-.rx-transition-label, .rx-transition-pane, .rx-wave-progress-indicator, .rx-week-picker, .rx-week-range-picker,
+.rx-transition-label, .rx-transition-pane, .rx-tree-view, .rx-wave-progress-indicator, .rx-week-picker, .rx-week-range-picker,
 .rx-week-range-view, .rx-week-view, .rx-year-picker, .rx-year-range-picker, .rx-year-range-view,
 .rx-year-view, .rx-zoom-navigator, .rx-zoom-pane {
     /* brand / primary: the Modena accent, so RX controls follow an application that
@@ -342,6 +342,8 @@
 .rx-theme-atlantafx.rx-transfer-view,
 .rx-theme-atlantafx .rx-transition-pane,
 .rx-theme-atlantafx.rx-transition-pane,
+.rx-theme-atlantafx .rx-tree-view,
+.rx-theme-atlantafx.rx-tree-view,
 .rx-theme-atlantafx .rx-wave-progress-indicator,
 .rx-theme-atlantafx.rx-wave-progress-indicator,
 .rx-theme-atlantafx .rx-week-picker,
@@ -4457,25 +4459,29 @@
 
 /*******************************************************************************
  *                                                                             *
- * RXListView                                                                  *
+ * RXListView / RXTreeView                                                     *
  *                                                                             *
  ******************************************************************************/
-.rx-list-view {
+.rx-list-view,
+.rx-tree-view {
     -rx-focus-fill: -rx-surface;
     -fx-background-color: -fx-box-border, -rx-surface;
     -fx-background-insets: 0, 1;
     -fx-padding: 1;
 }
 
-/* AtlantaFX's own ListView keeps its plain frame when focused. */
+/* AtlantaFX's own ListView and TreeView keep their plain frame when focused. */
 .rx-theme-atlantafx .rx-list-view:focused,
-.rx-theme-atlantafx.rx-list-view:focused {
+.rx-theme-atlantafx.rx-list-view:focused,
+.rx-theme-atlantafx .rx-tree-view:focused,
+.rx-theme-atlantafx.rx-tree-view:focused {
     -fx-background-color: -fx-box-border, -rx-surface;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 0;
 }
 
-.rx-list-view:disabled {
+.rx-list-view:disabled,
+.rx-tree-view:disabled {
     -fx-opacity: 0.4;
 }
 
@@ -4484,30 +4490,36 @@
     -fx-opacity: 1;
 }
 
-.rx-list-view > .viewport {
+.rx-list-view > .viewport,
+.rx-tree-view > .viewport {
     -fx-background-color: -rx-surface;
 }
 
-.rx-list-view > .viewport > .scroll-bar:vertical {
+.rx-list-view > .viewport > .scroll-bar:vertical,
+.rx-tree-view > .viewport > .scroll-bar:vertical {
     -fx-background-insets: 1 1 1 0, 1;
     -fx-padding: 1 0 1 0;
 }
 
 .rx-list-view > .viewport > .scroll-bar:vertical > .increment-button,
-.rx-list-view > .viewport > .scroll-bar:vertical > .decrement-button {
+.rx-list-view > .viewport > .scroll-bar:vertical > .decrement-button,
+.rx-tree-view > .viewport > .scroll-bar:vertical > .increment-button,
+.rx-tree-view > .viewport > .scroll-bar:vertical > .decrement-button {
     -fx-padding: 0.25em 0.25em 0.25em 0.166667em; /* 3 3 3 2 */
 }
 
-.rx-list-view > .placeholder {
+.rx-list-view > .placeholder,
+.rx-tree-view > .placeholder {
     -fx-alignment: center;
 }
 
-.rx-list-cell {
+.rx-list-cell,
+.rx-tree-cell {
     -fx-background-color: transparent;
     -fx-padding: 0;
     -fx-text-fill: -rx-on-surface;
     /* Breathing room of the Labeled text/graphic content area, between the leading
-       selection indicator and the right edge. */
+       part of the row and the right edge. */
     -fx-label-padding: 0 0.75em 0 0.25em;
     -rx-ripple-fill: -rx-state-overlay-color;
     -rx-ripple-opacity: 0.18;
@@ -4515,31 +4527,37 @@
     -rx-state-overlay-enabled: true;
 }
 
-.rx-list-cell:selected {
+.rx-list-cell:selected,
+.rx-tree-cell:selected {
     -fx-background: -fx-selection-bar-non-focused;
     -fx-background-color: -fx-background;
     -fx-text-fill: -fx-text-background-color;
 }
 
 /* Like a Modena ListView: the accent selection and the faint focus inner border only
-   while the list itself holds keyboard focus. */
-.rx-list-view:focused > .viewport > .content > .rx-list-cell:selected {
+   while the view itself holds keyboard focus. */
+.rx-list-view:focused > .viewport > .content > .rx-list-cell:selected,
+.rx-tree-view:focused > .viewport > .content > .rx-tree-cell:selected {
     -fx-background: -fx-selection-bar;
 }
 
-.rx-list-view:focused > .viewport > .content > .rx-list-cell:focused {
+.rx-list-view:focused > .viewport > .content > .rx-list-cell:focused,
+.rx-tree-view:focused > .viewport > .content > .rx-tree-cell:focused {
     -fx-background-color: -rx-surface, -fx-cell-focus-inner-border, -rx-surface;
     -fx-background-insets: 0, 1, 2;
 }
 
-.rx-list-view:focused > .viewport > .content > .rx-list-cell:selected:focused {
+.rx-list-view:focused > .viewport > .content > .rx-list-cell:selected:focused,
+.rx-tree-view:focused > .viewport > .content > .rx-tree-cell:selected:focused {
     -fx-background-color: -fx-background, -fx-cell-focus-inner-border, -fx-background;
 }
 
-/* AtlantaFX's own ListView keeps its selected-cell gray when focused and draws no
-   focus ring. */
+/* AtlantaFX's own ListView and TreeView keep the selected-cell gray when focused and
+   draw no focus ring. */
 .rx-theme-atlantafx .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected,
-.rx-theme-atlantafx.rx-list-view:focused > .viewport > .content > .rx-list-cell:selected {
+.rx-theme-atlantafx.rx-list-view:focused > .viewport > .content > .rx-list-cell:selected,
+.rx-theme-atlantafx .rx-tree-view:focused > .viewport > .content > .rx-tree-cell:selected,
+.rx-theme-atlantafx.rx-tree-view:focused > .viewport > .content > .rx-tree-cell:selected {
     -fx-background: -fx-selection-bar-non-focused;
 }
 
@@ -4550,22 +4568,53 @@
 }
 
 .rx-theme-atlantafx .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected:focused,
-.rx-theme-atlantafx.rx-list-view:focused > .viewport > .content > .rx-list-cell:selected:focused {
+.rx-theme-atlantafx.rx-list-view:focused > .viewport > .content > .rx-list-cell:selected:focused,
+.rx-theme-atlantafx .rx-tree-view:focused > .viewport > .content > .rx-tree-cell:selected:focused,
+.rx-theme-atlantafx.rx-tree-view:focused > .viewport > .content > .rx-tree-cell:selected:focused {
     -fx-background-color: -fx-background;
 }
 
-/* Under multiple selection the arrow keys move only the cursor, so it needs a ring of
-   its own; AtlantaFX's ListView selects as the cursor moves and has none. */
+/* Where the cursor moves without selecting it needs a ring of its own: in a list under
+   multiple selection, in a tree with the shortcut key. AtlantaFX draws none. */
 .rx-theme-atlantafx .rx-list-view:multiple:focused > .viewport > .content > .rx-list-cell:focused,
-.rx-theme-atlantafx.rx-list-view:multiple:focused > .viewport > .content > .rx-list-cell:focused {
+.rx-theme-atlantafx.rx-list-view:multiple:focused > .viewport > .content > .rx-list-cell:focused,
+.rx-theme-atlantafx .rx-tree-view:focused > .viewport > .content > .rx-tree-cell:focused,
+.rx-theme-atlantafx.rx-tree-view:focused > .viewport > .content > .rx-tree-cell:focused {
     -fx-background-color: -rx-focus, -rx-surface;
     -fx-background-insets: 0, 1;
 }
 
 .rx-theme-atlantafx .rx-list-view:multiple:focused > .viewport > .content > .rx-list-cell:selected:focused,
-.rx-theme-atlantafx.rx-list-view:multiple:focused > .viewport > .content > .rx-list-cell:selected:focused {
+.rx-theme-atlantafx.rx-list-view:multiple:focused > .viewport > .content > .rx-list-cell:selected:focused,
+.rx-theme-atlantafx .rx-tree-view:multiple:focused > .viewport > .content > .rx-tree-cell:selected:focused,
+.rx-theme-atlantafx.rx-tree-view:multiple:focused > .viewport > .content > .rx-tree-cell:selected:focused {
     -fx-background-color: -rx-focus, -fx-background;
     -fx-background-insets: 0, 1;
+}
+
+/* The disclosure arrow of a tree row. */
+.rx-tree-cell {
+    -fx-indent: 1.5em; /* 18 */
+}
+
+.rx-tree-cell > .arrow-button {
+    -fx-padding: 0 0.5em 0 0.666667em; /* 0 6 0 8 */
+    -fx-background-color: transparent;
+}
+
+.rx-tree-cell > .arrow-button > .arrow {
+    -fx-pref-width: 0.416667em; /* 5 */
+    -fx-pref-height: 0.666667em; /* 8 */
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-shape: "M 0 0 L 5 4 L 0 8 Z";
+}
+
+.rx-tree-cell:expanded > .arrow-button > .arrow {
+    -fx-rotate: 90;
+}
+
+.rx-tree-cell:selected > .arrow-button > .arrow {
+    -fx-background-color: -fx-text-background-color;
 }
 
 /* Leading selection indicator: reserves a constant width for the CHECKBOX / CHECKMARK
@@ -7254,7 +7303,8 @@
 
 .popup-card > *,
 .popup-card > *:focused,
-.popup-card > .rx-list-view:focused {
+.popup-card > .rx-list-view:focused,
+.popup-card > .rx-tree-view:focused {
     -fx-background-color: null;
     -fx-border-color: null;
     -fx-effect: null;
@@ -7731,6 +7781,7 @@
 }
 
 .rx-list-view:focused,
+.rx-tree-view:focused,
 .rx-tile-view:focused,
 .rx-masonry-view:focused,
 .rx-cascader-view:focused,
@@ -7751,6 +7802,7 @@
 }
 
 .rx-list-view:focused,
+.rx-tree-view:focused,
 .rx-tile-view:focused,
 .rx-masonry-view:focused,
 .rx-cascader-view:focused {
