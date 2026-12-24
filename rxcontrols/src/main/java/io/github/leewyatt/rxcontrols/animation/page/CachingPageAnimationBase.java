@@ -13,17 +13,22 @@ import java.util.List;
  *
  * <p>A page whose scale or rotation changes on every frame is redrawn in full
  * on every frame, and its text is rasterized again each time. While
- * {@link #isPageCache() pageCache} is on, the animation has such a page drawn
- * into a bitmap and moves that bitmap for the rest of the transition, which
- * keeps pages with a lot of content smooth. The bitmap is drawn again only
- * when the content of the page changes. The animation sets {@code cache} and
- * {@code cacheHint} of these pages, so neither may be bound, and gives the
- * pages their own values back when the transition ends.</p>
+ * {@link #isPageCache() pageCache} is on, the animation asks JavaFX to draw
+ * such a page into a bitmap and to move that bitmap for the rest of the
+ * transition, which keeps pages with a lot of content smooth. The animation
+ * sets {@code cache} and {@code cacheHint} of these pages, so neither may be
+ * bound, and gives the pages their own values back when the transition
+ * ends.</p>
+ *
+ * <p>JavaFX draws the bitmap again whenever the content of the page changes.
+ * A page that keeps changing therefore gains less, and least when the
+ * animation also enlarges it, because the bitmap grows with the page.</p>
  *
  * <p>Text can look slightly soft while a cached page moves, more so when the
- * animation enlarges the page. Call {@code setPageCache(false)} to draw the
- * live page on every frame instead. A page whose parents scale it by different
- * factors on the two axes is always drawn live.</p>
+ * animation enlarges the page. Call {@code setPageCache(false)} to have the
+ * animation leave the cache settings of the pages alone. A page whose parents
+ * scale it by different factors on the two axes when the transition starts is
+ * not cached.</p>
  *
  * <p>Subclasses call {@link #beginPageCache(Node...)} in
  * {@code getAnimation} and {@link #endPageCache()} in their finish action.</p>
@@ -69,7 +74,7 @@ public abstract class CachingPageAnimationBase extends PageAnimationBase {
      * {@link CacheHint#SPEED} so that the bitmap stays valid while the page is
      * scaled or rotated. Ends the cache of the previous transition first. Does
      * nothing more when {@code pageCache} is off, and skips a page whose
-     * parents scale it by different factors on the two axes.
+     * parents scale it by different factors on the two axes at this moment.
      *
      * <p>JavaFX draws a cached page with the wrong height when the page is
      * scaled by different factors on its two axes and one of them enlarges it.

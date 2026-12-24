@@ -225,11 +225,34 @@ public class CachingPageAnimationBaseTest {
             fixture.start(cube);
             assertTrue(fixture.cachedForSpeed(fixture.current));
             assertTrue(fixture.cachedForSpeed(fixture.next));
+            cube.jumpToEnd();
 
-            // Enlarged before the first transition ended: its cache must not stay on.
             fixture.contentPane.setScaleX(1.5);
             fixture.contentPane.setScaleY(1.5);
             fixture.start(cube);
+            for (Node page : fixture.pages) {
+                assertFalse(page.isCache());
+                assertEquals(CacheHint.DEFAULT, page.getCacheHint());
+            }
+            cube.jumpToEnd();
+            return null;
+        });
+    }
+
+    @Test
+    public void cube4EndsTheCacheWhenEnlargedDuringATurn() throws Exception {
+        onFx(() -> {
+            AnimCube4 cube = new AnimCube4();
+            Fixture fixture = new Fixture();
+            fixture.start(cube);
+            fixture.animation.play();
+            fixture.animation.jumpTo(DURATION.multiply(0.25));
+            assertTrue(fixture.cachedForSpeed(fixture.current));
+            assertTrue(fixture.cachedForSpeed(fixture.next));
+
+            fixture.contentPane.setScaleX(1.25);
+            fixture.contentPane.setScaleY(1.25);
+            fixture.animation.jumpTo(DURATION.multiply(0.3));
             for (Node page : fixture.pages) {
                 assertFalse(page.isCache());
                 assertEquals(CacheHint.DEFAULT, page.getCacheHint());

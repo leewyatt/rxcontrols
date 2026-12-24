@@ -98,14 +98,7 @@ public class AnimCube4 extends CachingPageAnimationBase {
             currentPage.setVisible(true);
         }
 
-        // A face is narrowed on one axis only. Its bitmap then needs the same
-        // scale factor on both axes only while nothing above the content pane
-        // enlarges it; JavaFX draws an enlarged face with the wrong height.
-        if (isEnlarged(animContentPane)) {
-            endPageCache();
-        } else {
-            beginPageCache(currentPage, nextPage);
-        }
+        beginPageCache(currentPage, nextPage);
 
         Runnable finish = () -> {
             endPageCache();
@@ -134,6 +127,14 @@ public class AnimCube4 extends CachingPageAnimationBase {
             double size = horizontal
                     ? animContentPane.getWidth()
                     : animContentPane.getHeight();
+            // A face is narrowed on one axis only. Its bitmap needs the same
+            // scale factor on both axes only while nothing above the content
+            // pane enlarges it; JavaFX draws an enlarged face with the wrong
+            // height. A zoom can start in the middle of a turn, and the bitmap
+            // is drawn again when the faces swap their order.
+            if (isEnlarged(animContentPane)) {
+                endPageCache();
+            }
             updateCube(p, size, currentPage, nextPage, forward, horizontal);
         };
         progress.addListener(progressListener);
