@@ -9,7 +9,6 @@ import javafx.geometry.Point2D;
 import javafx.scene.Cursor;
 import javafx.scene.Scene;
 import javafx.scene.control.IndexRange;
-import javafx.scene.input.Clipboard;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -266,17 +265,20 @@ public class RXTextViewInteractionTest {
         assertTrue(selection.get().getLength() > 0, "dragging should extend the selection");
     }
 
-    @Test
-    public void shortcutCCopiesSelectionToClipboard() throws Exception {
-        AtomicReference<String> clipboard = new AtomicReference<>();
-        onFx(() -> {
-            RXTextView control = laidOut("hello world");
-            control.selectRange(0, 5);
-            control.fireEvent(key(KeyCode.C, false, true));
-            clipboard.set(Clipboard.getSystemClipboard().getString());
-        });
-        assertEquals("hello", clipboard.get());
-    }
+    // Commented out: this test writes to the system clipboard and reads it back, which
+    // replaces whatever the person running the suite had copied. Uncomment it only while
+    // working on the copy path of RXTextView.
+    // @Test
+    // public void shortcutCCopiesSelectionToClipboard() throws Exception {
+    //     AtomicReference<String> clipboard = new AtomicReference<>();
+    //     onFx(() -> {
+    //         RXTextView control = laidOut("hello world");
+    //         control.selectRange(0, 5);
+    //         control.fireEvent(key(KeyCode.C, false, true));
+    //         clipboard.set(Clipboard.getSystemClipboard().getString());
+    //     });
+    //     assertEquals("hello", clipboard.get());
+    // }
 
     @Test
     public void notSelectableIgnoresMouse() throws Exception {
