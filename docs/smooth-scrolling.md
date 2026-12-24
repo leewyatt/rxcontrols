@@ -17,7 +17,7 @@ top.setOnAction(e -> scroller.scrollToTop());
 
 ## Virtualized views
 
-`RXListView`, `RXTileView`, `RXMasonryView` and `RXKanbanView` scroll smoothly on their own, with nothing to install. `smoothScrollMode` chooses the motion: `MOMENTUM`, the default, turns each wheel step into speed that dies away; `TARGET` glides to the new position in 200 ms. `wheelMultiplier` scales how far each wheel or trackpad scroll goes, with smoothing on or off. After `setSmoothScrolling(false)`, wheel input moves at once, though a trackpad flick still coasts with the platform's inertia.
+`RXListView`, `RXTreeView`, `RXTileView`, `RXMasonryView` and `RXKanbanView` scroll smoothly on their own, with nothing to install. `smoothScrollMode` chooses the motion: `MOMENTUM`, the default, turns each wheel step into speed that dies away; `TARGET` glides to the new position in 200 ms. `wheelMultiplier` scales how far each wheel or trackpad scroll goes, with smoothing on or off. After `setSmoothScrolling(false)`, wheel input moves at once, though a trackpad flick still coasts with the platform's inertia.
 
 The three properties can also be set from CSS, which also reaches the lists that other controls contain, such as the two lists of an `RXTransferView`. For example, to reduce motion across an application:
 
