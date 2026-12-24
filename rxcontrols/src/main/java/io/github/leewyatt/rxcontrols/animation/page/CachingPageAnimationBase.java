@@ -21,8 +21,9 @@ import java.util.List;
  * ends.</p>
  *
  * <p>JavaFX draws the bitmap again whenever the content of the page changes.
- * A page that keeps changing therefore gains less, and least when the
- * animation also enlarges it, because the bitmap grows with the page.</p>
+ * A page that keeps changing therefore gains less. Because the bitmap grows
+ * with the page, an animation that enlarges such a page many times can even
+ * play less smoothly than without the cache.</p>
  *
  * <p>Text can look slightly soft while a cached page moves, more so when the
  * animation enlarges the page. Call {@code setPageCache(false)} to have the

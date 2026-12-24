@@ -16,6 +16,15 @@ import javafx.util.Duration;
 /**
  * Zoom transition (scale + rotate + fade). The current page scales up,
  * optionally rotates, and fades out to reveal the next page behind it.
+ *
+ * <p>The current page is drawn from a bitmap while it scales up, see
+ * {@link CachingPageAnimationBase}. A page that keeps repainting during the
+ * transition, for example one with a spinning progress indicator, makes JavaFX
+ * draw that bitmap again each time at the size the page has reached, and the
+ * transition stutters more the larger the scale factor is. For such a page
+ * prefer a small scale factor such as 2, or another animation.
+ * {@code setPageCache(false)} lessens the stutter, but pages that do not
+ * repaint then lose the benefit of the bitmap.</p>
  */
 public class AnimZoom extends CachingPageAnimationBase {
 
