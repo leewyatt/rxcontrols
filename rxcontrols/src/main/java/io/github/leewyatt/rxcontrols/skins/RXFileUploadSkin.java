@@ -27,6 +27,8 @@ import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -39,6 +41,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.HBox;
@@ -64,6 +67,13 @@ import java.util.function.Consumer;
  * reason why files were not added, and the list with one row for each file. A
  * row shows the name, size and state of its file, a button that starts, cancels
  * or retries the upload, and a button that removes the file.
+ *
+ * <p>The drop area and the list are one Tab stop each. In the list the arrow keys,
+ * Home, End, Page Up and Page Down move the current row, Enter and Space start,
+ * cancel or retry its upload, and Delete and Backspace remove its file. The current
+ * row has the {@code :current} pseudo-class. The list has {@code :focus-shown}
+ * while it is focused, unless the focus came from a click and no key has been
+ * pressed since.</p>
  *
  * <p>The list is as tall as its rows up to five of them and scrolls beyond
  * that; it takes the height the control has to spare. Rows enter, leave and
@@ -102,6 +112,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             new KeyCodeCombination(KeyCode.INSERT, KeyCombination.SHIFT_DOWN));
 
     private static final PseudoClass HAS_DROP_CONTENT_PSEUDO = PseudoClass.getPseudoClass("has-drop-content");
+    private static final PseudoClass CURRENT_PSEUDO = PseudoClass.getPseudoClass("current");
 
     private static final PseudoClass READY_PSEUDO = PseudoClass.getPseudoClass("ready");
     private static final PseudoClass QUEUED_PSEUDO = PseudoClass.getPseudoClass("queued");
@@ -155,6 +166,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         }
         activated = true;
         initDropArea();
+        fileList.initInput();
         dropSupport = new FileDropSupport(control, disposer, this::updatePrompt);
         message.getStyleClass().add("message");
         showMessage(null);
@@ -299,6 +311,9 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     private void updateFileListVisible() {
         RXFileUpload control = getSkinnable();
         boolean shown = control.isFileListVisible() && !control.getItems().isEmpty();
+        if (!shown) {
+            fileList.passFocusTo(dropArea);
+        }
         fileList.setVisible(shown);
         fileList.setManaged(shown);
     }
@@ -456,15 +471,31 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
 
     // ==================== File list ====================
 
-    /** The rows in a scroll pane, as tall as a few of them. */
-    private static final class FileList extends StackPane {
+    /**
+     * The rows in a scroll pane, as tall as a few of them. The list is one Tab stop, and
+     * the keys act on its current row.
+     */
+    private final class FileList extends StackPane {
 
         private final Container container = new Container();
         private final ScrollPane scrollPane = new RowScrollPane(container);
         private final RowTimer rowTimer = new RowTimer();
 
+        /** The rows in the order of the items, without those that are fading out. */
+        private List<ItemView> rows = List.of();
+
+        /** Never {@code null} while a list with rows has the focus. */
+        private ItemView current;
+
+        /** The key that ran the action of a row and is still down. */
+        private KeyCode heldKey;
+
         FileList() {
             getStyleClass().add("file-list");
+            setAccessibleRole(AccessibleRole.LIST_VIEW);
+            // Not the rows' pane: the scroll pane scrolls to what gets the focus inside it,
+            // and would jump to the end of a pane taller than its viewport.
+            setFocusTraversable(true);
             getChildren().add(scrollPane);
             scrollPane.vvalueProperty().addListener(observable -> updateRowsNearViewport());
             scrollPane.viewportBoundsProperty().addListener(observable -> updateRowsNearViewport());
@@ -475,6 +506,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
          * the children, out of the layout, until they are gone.
          */
         void showRows(List<ItemView> rows, List<ItemView> removed) {
+            replaceRows(rows);
             container.removeAllAnimated(removed);
             ObservableList<Node> children = container.getChildren();
 
@@ -518,15 +550,181 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         // can see. The translation of a row that is moving to another place is part of its
         // bounds.
         private void updateRowsNearViewport() {
-            double viewportHeight = scrollPane.getViewportBounds().getHeight();
-            double top = Math.max(0.0, container.getHeight() - viewportHeight) * scrollPane.getVvalue();
-            double bottom = top + viewportHeight;
+            double top = viewportTop();
+            double bottom = top + viewportHeight();
             for (Node child : container.getChildren()) {
                 Bounds bounds = child.getBoundsInParent();
                 double spare = bounds.getHeight();
                 ((ItemView) child).setNearViewport(
                         bounds.getMaxY() >= top - spare && bounds.getMinY() <= bottom + spare);
             }
+        }
+
+        private double viewportHeight() {
+            return scrollPane.getViewportBounds().getHeight();
+        }
+
+        private double viewportTop() {
+            return Math.max(0.0, container.getHeight() - viewportHeight()) * scrollPane.getVvalue();
+        }
+
+        // ==================== Current row ====================
+
+        void initInput() {
+            FocusShownTracker.install(this, disposer);
+            // A filter: the scroll pane consumes every press.
+            disposer.registerEventFilter(this, MouseEvent.MOUSE_PRESSED, this::onPressed);
+            disposer.registerEventHandler(this, KeyEvent.KEY_PRESSED, this::onKeyPressed);
+            disposer.registerEventHandler(this, KeyEvent.KEY_RELEASED, event -> heldKey = null);
+            disposer.registerListener(focusedProperty(), live(this::onFocusChanged));
+        }
+
+        private void onFocusChanged() {
+            heldKey = null;
+            if (isFocused() && current == null && !rows.isEmpty()) {
+                double top = Math.floor(viewportTop());
+                setCurrent(rows.stream().filter(row -> row.getLayoutY() >= top).findFirst().orElse(rows.get(0)));
+            }
+        }
+
+        private void replaceRows(List<ItemView> newRows) {
+            List<ItemView> oldRows = rows;
+            rows = newRows;
+            if (current != null && current.detached) {
+                setCurrent(stayingRowNextTo(oldRows.indexOf(current), oldRows));
+            }
+            if (current == null && isFocused() && !rows.isEmpty()) {
+                setCurrent(rows.get(0));
+            }
+        }
+
+        // The next row that stays, or else the previous one.
+        private ItemView stayingRowNextTo(int index, List<ItemView> oldRows) {
+            for (int i = index + 1; i < oldRows.size(); i++) {
+                if (!oldRows.get(i).detached) {
+                    return oldRows.get(i);
+                }
+            }
+            for (int i = index - 1; i >= 0; i--) {
+                if (!oldRows.get(i).detached) {
+                    return oldRows.get(i);
+                }
+            }
+            return null;
+        }
+
+        private void setCurrent(ItemView row) {
+            if (row == current) {
+                return;
+            }
+            if (current != null) {
+                current.pseudoClassStateChanged(CURRENT_PSEUDO, false);
+            }
+            current = row;
+            if (current != null) {
+                current.pseudoClassStateChanged(CURRENT_PSEUDO, true);
+            }
+            notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+        }
+
+        /** Hands the focus on, if this list has it, before the list is hidden. */
+        void passFocusTo(Node node) {
+            Scene scene = getScene();
+            if (scene == null || scene.getFocusOwner() != this) {
+                return;
+            }
+            boolean focusShown = getPseudoClassStates().contains(FocusShownTracker.FOCUS_SHOWN);
+            node.requestFocus();
+            if (!focusShown) {
+                // The list got the focus from a press, for example on the last remove button.
+                FocusShownTracker.pressHandled(node);
+            }
+        }
+
+        // ==================== Input ====================
+
+        private void onPressed(MouseEvent event) {
+            Node node = event.getTarget() instanceof Node target ? target : null;
+            while (node != null && !(node instanceof ItemView)) {
+                node = node.getParent();
+            }
+            if (node != null) {
+                setCurrent((ItemView) node);
+            }
+            requestFocus();
+            FocusShownTracker.pressHandled(this);
+        }
+
+        private void onKeyPressed(KeyEvent event) {
+            if (current == null || event.isShiftDown() || event.isControlDown() || event.isAltDown()
+                    || event.isMetaDown()) {
+                return;
+            }
+            switch (event.getCode()) {
+                case UP, KP_UP -> moveBy(-1);
+                case DOWN, KP_DOWN -> moveBy(1);
+                case PAGE_UP -> moveBy(-rowsPerPage());
+                case PAGE_DOWN -> moveBy(rowsPerPage());
+                case HOME -> moveTo(0);
+                case END -> moveTo(rows.size() - 1);
+                case DELETE, BACK_SPACE -> requestRemove(current.item);
+                case ENTER, SPACE -> {
+                    // A key that is held down repeats, which would start and cancel in turn.
+                    if (heldKey != event.getCode()) {
+                        if (!current.hasAction()) {
+                            return;
+                        }
+                        heldKey = event.getCode();
+                        current.runAction();
+                    }
+                }
+                default -> {
+                    return;
+                }
+            }
+            event.consume();
+        }
+
+        private int rowsPerPage() {
+            double pitch = rows.size() < 2 ? 0.0 : rows.get(1).getLayoutY() - rows.get(0).getLayoutY();
+            return pitch > 0.0 ? Math.max(1, (int) Math.round(viewportHeight() / pitch)) : 1;
+        }
+
+        private void moveBy(int count) {
+            moveTo(rows.indexOf(current) + count);
+        }
+
+        private void moveTo(int index) {
+            setCurrent(rows.get(Math.max(0, Math.min(index, rows.size() - 1))));
+            scrollToCurrent();
+        }
+
+        private void scrollToCurrent() {
+            double range = container.getHeight() - viewportHeight();
+            if (range <= 0.0) {
+                return;
+            }
+            double top = current.getLayoutY();
+            double lowestTop = top + current.getHeight() - viewportHeight();
+            if (top < viewportTop()) {
+                scrollPane.setVvalue(top / range);
+            } else if (lowestTop > viewportTop()) {
+                scrollPane.setVvalue(lowestTop / range);
+            }
+        }
+
+        // ==================== Accessibility ====================
+
+        // Counts the items, not the children: rows that are fading out are still there.
+        @Override
+        public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+            return switch (attribute) {
+                case ITEM_COUNT -> rows.size();
+                case ITEM_AT_INDEX -> parameters.length > 0 && parameters[0] instanceof Integer index
+                        && index >= 0 && index < rows.size() ? rows.get(index) : null;
+                case FOCUS_ITEM -> current;
+                default -> super.queryAccessibleAttribute(attribute, parameters);
+            };
         }
 
         // ==================== List height ====================
@@ -683,6 +881,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         ItemView(RXFileItem item) {
             this.item = item;
             getStyleClass().add("item");
+            setAccessibleRole(AccessibleRole.LIST_ITEM);
             setAlignment(Pos.CENTER_LEFT);
 
             thumbnail = new Thumbnail(IMAGE_EXTENSIONS.contains(extension()));
@@ -837,6 +1036,18 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
                             ? Translations.text("RXFileUpload.stateFailed") : reason;
                 }
                 case CANCELLED -> Translations.text("RXFileUpload.stateCancelled");
+            };
+        }
+
+        // ==================== Accessibility ====================
+
+        // Without its index, screen readers on Windows cannot move from row to row.
+        @Override
+        public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+            return switch (attribute) {
+                case INDEX -> fileList.rows.indexOf(this);
+                case SELECTED -> fileList.current == this;
+                default -> super.queryAccessibleAttribute(attribute, parameters);
             };
         }
 

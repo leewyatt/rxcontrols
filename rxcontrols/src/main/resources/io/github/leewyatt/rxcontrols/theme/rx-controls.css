@@ -7744,6 +7744,14 @@
     -fx-border-color: -rx-danger;
 }
 
+/* The ring lies inside the row: the viewport cuts off what is drawn around it. */
+.rx-file-upload > .file-list:focus-shown > .scroll-pane > .viewport > * > .container > .item:current {
+    -fx-background-color: -rx-focus, -rx-surface;
+    -fx-background-insets: 0, 2px;
+    -fx-background-radius: 0.333333em, 0.166667em; /* 4, 2 */
+    -fx-border-color: -rx-focus;
+}
+
 .rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .thumbnail {
     -fx-pref-width: 3em; /* 36 */
     -fx-pref-height: 3em; /* 36 */
