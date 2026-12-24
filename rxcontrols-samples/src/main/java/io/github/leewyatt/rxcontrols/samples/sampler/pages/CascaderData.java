@@ -27,6 +27,7 @@ final class CascaderData {
     private CascaderData() {
     }
 
+    // Keep to countries, capitals and large cities; leave out any place whose status is disputed.
     static List<RXCascaderItem<String>> places() {
         return List.of(
                 branch("United States",
@@ -36,9 +37,19 @@ final class CascaderData {
                 branch("Canada",
                         branch("Ontario", leaves("Toronto", "Ottawa")),
                         branch("British Columbia", leaves("Vancouver", "Victoria"))),
+                branch("China",
+                        branch("Beijing", leaves("Beijing")),
+                        branch("Shanghai", leaves("Shanghai")),
+                        branch("Guangdong", leaves("Guangzhou", "Shenzhen")),
+                        branch("Zhejiang", leaves("Hangzhou", "Ningbo"))),
                 branch("Germany",
+                        branch("Berlin", leaves("Berlin")),
                         branch("Bavaria", leaves("Munich", "Nuremberg")),
                         branch("Hamburg", leaves("Hamburg"))),
+                branch("India",
+                        branch("Delhi", leaves("New Delhi")),
+                        branch("Maharashtra", leaves("Mumbai", "Pune")),
+                        branch("Karnataka", leaves("Bengaluru", "Mysuru"))),
                 branch("Japan",
                         branch("Kanto", leaves("Tokyo", "Yokohama")),
                         branch("Kansai", leaves("Osaka", "Kyoto", "Kobe"))));
@@ -65,7 +76,7 @@ final class CascaderData {
     static List<RXCascaderItem<String>> regions() {
         return List.of(
                 branch(ui("common.europe"), leaves("France", "Germany", "Italy", "Spain", "Netherlands")),
-                branch(ui("common.asia"), leaves("Japan", "South Korea", "Singapore", "India")),
+                branch(ui("common.asia"), leaves("China", "India", "Japan", "Singapore", "South Korea")),
                 branch(ui("CascaderData.americas"), leaves("United States", "Canada", "Brazil", "Mexico")),
                 branch(ui("common.oceania"), leaves("Australia", "New Zealand")));
     }
