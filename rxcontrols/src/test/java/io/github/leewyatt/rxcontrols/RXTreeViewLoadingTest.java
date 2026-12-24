@@ -582,11 +582,15 @@ class RXTreeViewLoadingTest {
             tree.loader.fail("c");
             tree.view.loadMore(tree.item("a"));
             CompletableFuture<Page<String>> first = tree.loader.latest("b");
+            CompletionStage<LoadState> second = tree.view.loadMore(tree.item("a"));
+            CompletionStage<LoadState> again = tree.view.loadMore(tree.item("b"));
 
             TreeTestLoader other = new TreeTestLoader();
             tree.view.setChildrenLoader(other);
             assertTrue(first.isCancelled());
             assertEquals("b", other.asked());
+            assertEquals(LoadState.LOADED, now(second), "stopped");
+            assertNull(now(again), "asked for again, so not there yet");
             assertEquals("root .a ..a0 ..<MORE> .b .c ..<FAILED>", tree.rows());
             tree.view.loadMore(tree.item("a"));
             assertEquals("b a@1", other.asked());
@@ -620,6 +624,84 @@ class RXTreeViewLoadingTest {
             assertTrue(dropped.isCancelled());
             assertEquals("a root", tree.loader.asked());
             assertEquals(0, old.getChildren().get(0).getChildren().size());
+        });
+    }
+
+    @Test
+    void aRootThatComesBackKnowsHowFarItWasLoaded() throws Exception {
+        runFx(() -> {
+            Tree tree = new Tree(item("a"), item("b"), item("c"));
+            TreeItem<String> browsed = tree.view.getRoot();
+            tree.expand("a");
+            tree.loader.answer("a", 1, "a0");
+            tree.expand("b");
+            tree.loader.fail("b");
+            tree.expand("c");
+            CompletionStage<LoadState> dropped = tree.view.loadMore(tree.item("c"));
+            tree.view.setRoot(open("found", item("a9")));
+            assertEquals(LoadState.NOT_LOADED, now(dropped));
+
+            tree.view.setRoot(browsed);
+            assertEquals("root .a ..a0 ..<MORE> .b ..<FAILED> .c", tree.rows());
+            assertEquals("a b c c", tree.loader.asked(), "only what was on its way is asked for again");
+            tree.view.loadMore(tree.item("a"));
+            tree.loader.answer("a@1", null, "a1");
+            assertEquals("root .a ..a0 ..a1 .b ..<FAILED> .c", tree.rows());
+
+            // A part of the same tree.
+            tree.view.setRoot(tree.item("b"));
+            assertEquals("b .<FAILED>", tree.rows());
+        });
+    }
+
+    @Test
+    void anItemThatSaysItIsNoLeafIsLoadedToo() throws Exception {
+        runFx(() -> {
+            TreeItem<String> department = new TreeItem<>("sales") {
+                @Override
+                public boolean isLeaf() {
+                    return false;
+                }
+            };
+            Tree tree = new Tree(department, item("ann"));
+            tree.view.setBranchFilter(item -> !item.isLeaf());
+            assertTrue(tree.view.hasMore(department));
+            assertFalse(tree.view.hasMore(tree.item("ann")));
+            department.setExpanded(true);
+            assertEquals("sales", tree.loader.asked());
+            tree.loader.fail("sales");
+            assertEquals("root .sales ..<FAILED> .ann", tree.rows());
+            department.setExpanded(false);
+            assertEquals("root .sales .ann", tree.rows());
+            department.setExpanded(true);
+            tree.loader.answer("sales", null);
+            assertEquals("root .sales .ann", tree.rows());
+            tree.view.reload(department);
+            tree.loader.fail("sales");
+            tree.view.loadMore(department);
+            assertEquals("root .sales ..<LOADING> .ann", tree.rows());
+            tree.loader.fail("sales");
+            department.setExpanded(false);
+            department.setExpanded(true);
+            assertEquals("sales sales sales sales sales", tree.loader.asked(), "opened again, tried again");
+            assertEquals("root .sales ..<LOADING> .ann", tree.rows());
+            tree.loader.answer("sales", null, "ben");
+            assertEquals("root .sales ..ben .ann", tree.rows());
+        });
+    }
+
+    @Test
+    void aBranchThatLostItsChildrenCanStillBeClosed() throws Exception {
+        runFx(() -> {
+            Tree tree = new Tree(item("a"));
+            tree.expand("a");
+            tree.loader.answer("a", 1, "a0", "a1");
+            tree.view.setFilter(item -> true);
+            tree.view.setFilter(null);
+            tree.item("a").getChildren().clear();
+            assertEquals("root .a ..<MORE>", tree.rows());
+            tree.collapse("a");
+            assertEquals("root .a", tree.rows());
         });
     }
 

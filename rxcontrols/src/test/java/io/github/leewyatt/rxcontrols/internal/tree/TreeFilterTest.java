@@ -216,6 +216,22 @@ public class TreeFilterTest {
         at("small").getChildren().add(item("x2"));
         assertEquals("small .x .x2", describe(rows));
         assertEquals(2, tests[0], "the new item and its parent");
+
+        // A value that is let through or not as before leaves the rows alone.
+        List<TreeItem<String>> told = new ArrayList<>();
+        rows.addListener(new TreeRowsListener<>() {
+            @Override
+            public void rowsChanged(TreeItem<String> changedBranch) {
+                told.add(changedBranch);
+            }
+        });
+        tests[0] = 0;
+        at("file1").setValue("file1a");
+        assertEquals(1, tests[0]);
+        assertEquals(List.of(), told);
+        at("file1a").setValue("x3");
+        assertEquals("big .x3 small .x .x2", describe(rows));
+        assertEquals(1, told.size());
     }
 
     @Test
@@ -301,10 +317,10 @@ public class TreeFilterTest {
         rows.setFilter(allBut("b"));
         assertEquals("b@-1 [b] []", state());
         assertFalse(model.isEmpty());
-        assertEquals(List.of("indices", "index"), events);
+        assertEquals(List.of("index", "indices"), events);
         rows.setFilter(null);
         assertEquals("b@3 [b] [3]", state());
-        assertEquals(List.of("indices", "index", "indices", "index"), events);
+        assertEquals(List.of("index", "indices", "index", "indices"), events);
     }
 
     @Test

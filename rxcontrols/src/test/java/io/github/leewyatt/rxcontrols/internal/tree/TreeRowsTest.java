@@ -106,6 +106,27 @@ public class TreeRowsTest {
     }
 
     @Test
+    public void anItemAddedElsewhereBeforeItIsRemovedIsShownThere() {
+        TreeItem<String> x = open("x", item("x1"));
+        TreeItem<String> from = open("from", item("a"), x);
+        TreeItem<String> to = open("to", item("b"));
+        rows.setRoot(open("root", from, to), false);
+        to.getChildren().add(x);
+        from.getChildren().remove(x);
+        assertEquals("from .a to .b .x ..x1", describe(rows));
+        from.getChildren().add(0, x);
+        to.getChildren().remove(x);
+        assertEquals("from .x ..x1 .a to .b", describe(rows));
+
+        // One level deeper, still among the rows below the old parent.
+        TreeItem<String> inner = open("inner");
+        from.getChildren().add(inner);
+        inner.getChildren().add(x);
+        from.getChildren().remove(x);
+        assertEquals("from .a .inner ..x ...x1 to .b", describe(rows));
+    }
+
+    @Test
     public void openingTheAncestorsChangesTheRowsOnce() {
         TreeItem<String> deep = item("deep");
         rows.setRoot(closed("root", closed("a", closed("b", deep))), true);

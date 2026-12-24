@@ -27,6 +27,8 @@ final class TreeFilter<T> {
     private TreeItem<T> root;
     private boolean rootShown;
     private Predicate<? super TreeItem<T>> condition;
+    // Counts what is judged otherwise than before.
+    private long changes;
 
     /** Whether there is a condition. */
     boolean isSet() {
@@ -95,6 +97,18 @@ final class TreeFilter<T> {
     }
 
     /**
+     * Judges an item and everything below it again.
+     *
+     * @param item the item
+     * @return {@code true} if anything is judged otherwise than before
+     */
+    boolean judgeAgain(TreeItem<T> item) {
+        long before = changes;
+        judge(item);
+        return changes != before;
+    }
+
+    /**
      * Judges an item and its ancestors again, after its children changed or were judged again.
      *
      * @param item the item
@@ -124,10 +138,8 @@ final class TreeFilter<T> {
     }
 
     private void put(Set<TreeItem<T>> items, TreeItem<T> item, boolean in) {
-        if (in) {
-            items.add(item);
-        } else {
-            items.remove(item);
+        if (in ? items.add(item) : items.remove(item)) {
+            changes++;
         }
     }
 

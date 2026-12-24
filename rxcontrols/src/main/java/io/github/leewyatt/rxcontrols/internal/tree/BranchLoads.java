@@ -45,7 +45,7 @@ public final class BranchLoads<T> {
         private static final Request REFRESH = new Request(null, true);
     }
 
-    private static final class Branch {
+    static final class Branch {
 
         private LoadState state;
         // What the branch goes back to when its request is dropped.
@@ -101,16 +101,10 @@ public final class BranchLoads<T> {
      * @param loader the loader, or {@code null} to load nothing
      */
     public void setLoader(Function<LoadRequest<T>, CompletionStage<Page<T>>> loader) {
-        List<Branch> loading = branches.values().stream().filter(branch -> branch.state == LoadState.LOADING).toList();
-        for (Branch branch : loading) {
-            drop(branch);
-            branch.state = branch.settledState;
-        }
+        List<Branch> stopped = stopRequests();
         this.loader = loader;
         rows.rebuild();
-        for (Branch branch : loading) {
-            settle(branch, branch.state);
-        }
+        stopped.forEach(branch -> settleStopped(branch, branch.state));
     }
 
     /**
@@ -192,14 +186,19 @@ public final class BranchLoads<T> {
             return branch.state == LoadState.NOT_LOADED;
         }
         // A hidden root is there for its children, whatever the application says about it.
-        return item.isLeaf() && (branchFilter == null || rows.isHiddenRoot(item) || branchFilter.test(item));
+        return isEmpty(item) && (branchFilter == null || rows.isHiddenRoot(item) || branchFilter.test(item));
+    }
+
+    // An item of the application may say that it is no leaf although its children are still to come.
+    private static boolean isEmpty(TreeItem<?> item) {
+        return item.isLeaf() || item.getChildren().isEmpty();
     }
 
     /** Whether opening an item asks for its first page: it never came, or it failed. */
     boolean asksWhenOpened(TreeItem<T> item) {
         Branch branch = branches.get(item);
         return isUnloaded(item) || loader != null && branch != null && branch.state == LoadState.FAILED
-                && (item.isLeaf() || branch.request.equals(Request.FIRST_PAGE));
+                && (isEmpty(item) || branch.request.equals(Request.FIRST_PAGE));
     }
 
     /** What the row at the end of an open branch shows, or {@code null} for no such row. */
@@ -215,7 +214,7 @@ public final class BranchLoads<T> {
                 // one keeps the row that offered to try again, and the cursor may be on it. A
                 // hidden root has no arrow.
                 boolean row = branch.request.cursor() != null
-                        || (item.isLeaf() || !branch.request.replacing())
+                        || (isEmpty(item) || !branch.request.replacing())
                         && (rows.isHiddenRoot(item) || branch.settledState == LoadState.FAILED);
                 yield row ? TreeRow.Kind.LOADING : null;
             }
@@ -367,13 +366,25 @@ public final class BranchLoads<T> {
         return settledStageOf(item);
     }
 
-    /** Drops every request and forgets every branch, for another tree. */
-    void clear() {
-        List<Branch> forgotten = List.copyOf(branches.values());
-        branches.clear();
-        for (Branch branch : forgotten) {
+    /**
+     * Drops every request, for another loader or another tree. A branch is again as it was before
+     * the request, so an item that comes back later still knows how far it was loaded.
+     *
+     * @return the branches that were loading, to be told by {@link #settleStopped}
+     */
+    List<Branch> stopRequests() {
+        List<Branch> stopped = branches.values().stream().filter(branch -> branch.state == LoadState.LOADING).toList();
+        for (Branch branch : stopped) {
             drop(branch);
-            settle(branch, LoadState.NOT_LOADED);
+            branch.state = branch.settledState;
+        }
+        return stopped;
+    }
+
+    /** Tells who waits for a stopped request, unless there is a new one to wait for by now. */
+    void settleStopped(Branch branch, LoadState state) {
+        if (branch.state != LoadState.LOADING) {
+            settle(branch, state);
         }
     }
 
@@ -391,16 +402,15 @@ public final class BranchLoads<T> {
         branch.movedIn.clear();
         rows.loadChanged(item);
 
-        CompletionStage<Page<T>> stage;
+        CompletableFuture<Page<T>> source;
         try {
             int loaded = request.cursor() == null ? 0 : item.getChildren().size();
-            stage = Objects.requireNonNull(loader.apply(new LoadRequest<>(item, request.cursor(), loaded)),
-                    "The children loader returned null");
+            // The future of the application itself where it has one, so that cancelling reaches it.
+            source = Objects.requireNonNull(loader.apply(new LoadRequest<>(item, request.cursor(), loaded)),
+                    "The children loader returned null").toCompletableFuture();
         } catch (RuntimeException failure) {
-            stage = CompletableFuture.failedFuture(failure);
+            source = CompletableFuture.failedFuture(failure);
         }
-        // The future of the application itself where it has one, so that cancelling reaches it.
-        CompletableFuture<Page<T>> source = stage.toCompletableFuture();
         branch.source = source;
         source.whenComplete((page, failure) -> onFxThread(() -> finish(item, number, page, failure)));
     }

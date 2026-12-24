@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.tree;
 
+import io.github.leewyatt.rxcontrols.RXTreeView.LoadState;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
 import javafx.beans.WeakInvalidationListener;
@@ -415,12 +416,13 @@ public final class TreeRows<T> {
         if (root != null && !showRoot) {
             root.setExpanded(true);
         }
+        List<BranchLoads.Branch> stopped = List.of();
         if (this.root != root) {
             if (this.root != null) {
                 this.root.removeEventHandler(allEvents(), weakItemHandler);
             }
             this.root = root;
-            loads.clear();
+            stopped = loads.stopRequests();
             if (root != null) {
                 root.addEventHandler(allEvents(), weakItemHandler);
             }
@@ -428,6 +430,7 @@ public final class TreeRows<T> {
         this.showRoot = showRoot;
         filter.setRoot(root, showRoot);
         rebuild();
+        stopped.forEach(branch -> loads.settleStopped(branch, LoadState.NOT_LOADED));
     }
 
     /**
@@ -602,21 +605,30 @@ public final class TreeRows<T> {
             branchToggled(item);
         } else if (event.wasAdded() || event.wasRemoved() || event.wasPermutated()) {
             childrenChanged(item, event);
-        } else if (isFiltered() && event.getEventType().equals(TreeItem.valueChangedEvent())) {
-            // What is below may be judged by it as well.
-            if (item == root) {
-                filter.judgeAll();
-                buildRows();
-            } else {
-                filter.judge(item);
-                refilter(item.getParent());
-            }
+        } else if (isFiltered() && event.getEventType().equals(TreeItem.valueChangedEvent())
+                && filterAnotherValue(item)) {
             tellRowsChanged(null);
         } else if (itemRows.containsKey(item)) {
             // Another value may be one that can have children.
             watch(item);
             tell(TreeRowsListener::itemChanged);
         }
+    }
+
+    // Returns whether the rows were filtered again. A branch that is reloaded gives new values to
+    // many items, most of which are let through or not as before.
+    private boolean filterAnotherValue(TreeItem<T> item) {
+        if (item == root) {
+            filter.judgeAll();
+            buildRows();
+            return true;
+        }
+        // What is below may be judged by it as well.
+        if (!filter.judgeAgain(item)) {
+            return false;
+        }
+        refilter(item.getParent());
+        return true;
     }
 
     private void onExpandedChanged(Observable property) {
@@ -658,8 +670,12 @@ public final class TreeRows<T> {
         if (!isHiddenRoot(parent) && !itemRows.containsKey(parent)) {
             return;
         }
-        if (isOpen(parent) && !spliceAdded(parent, event) && !spliceRemoved(event)) {
+        if (isOpen(parent) && !spliceAdded(parent, event) && !spliceRemoved(parent, event)) {
             rebuildBranch(parent);
+        }
+        if (itemRows.containsKey(parent)) {
+            // Without children it does not tell anymore when it is closed.
+            watch(parent);
         }
         updateStatusRow(parent);
         tellRowsChanged(parent);
@@ -708,17 +724,24 @@ public final class TreeRows<T> {
         return true;
     }
 
-    private boolean spliceRemoved(TreeModificationEvent<T> event) {
+    private boolean spliceRemoved(TreeItem<T> parent, TreeModificationEvent<T> event) {
         if (!event.wasRemoved() || event.wasAdded() || event.getRemovedChildren().size() != 1) {
             return false;
         }
         TreeItem<T> removed = event.getRemovedChildren().get(0);
         TreeRow<T> row = itemRows.get(removed);
-        if (row == null || removed.getParent() != null) {
+        if (row == null || removed.getParent() != null || !isBelow(row, parent)) {
             return false;
         }
         splice(row.index(), blockEnd(row), List.of());
         return true;
+    }
+
+    // Not so for an item that was added elsewhere before it was removed: its row is there already.
+    private boolean isBelow(TreeRow<T> row, TreeItem<T> parent) {
+        TreeRow<T> parentRow = itemRows.get(parent);
+        int end = parentRow == null ? rows.size() : blockEnd(parentRow);
+        return row.depth() == depthBelow(parent) && row.index() > indexOf(parent) && row.index() < end;
     }
 
     // ==================== Changes of the loads ====================

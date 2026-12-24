@@ -92,7 +92,7 @@ public class TreeSelectionModelTest {
         record();
         model.selectRows(3, 1, false);
         assertEquals("a@1 [c, b, a] [1, 2, 3]", state());
-        assertEquals(List.of("items", "indices", "index", "item"), events);
+        assertEquals(List.of("index", "item", "items", "indices"), events);
         model.selectRows(0, 0, true);
         assertEquals("root@0 [c, b, a, root] [0, 1, 2, 3]", state());
     }
@@ -133,6 +133,18 @@ public class TreeSelectionModelTest {
         model.selectIndices(1, 2, 3);
         model.setSelectionMode(SelectionMode.SINGLE);
         assertEquals("c@3 [c] [3]", state());
+    }
+
+    @Test
+    public void whoeverListensSeesTheWholeSelection() {
+        show(open("root", item("a"), item("b")));
+        model.select(1);
+        List<String> seen = new ArrayList<>();
+        model.getSelectedItems().addListener((ListChangeListener<TreeItem<String>>) change -> seen.add(state()));
+        model.getSelectedIndices().addListener((ListChangeListener<Integer>) change -> seen.add(state()));
+        model.selectedItemProperty().addListener((observable, was, now) -> seen.add(state()));
+        model.select(2);
+        assertEquals(List.of("b@2 [b] [2]", "b@2 [b] [2]", "b@2 [b] [2]"), seen);
     }
 
     @Test
@@ -228,6 +240,13 @@ public class TreeSelectionModelTest {
         show(open("root", item("a")));
         model.select(1);
         show(open("other", item("a")));
+        assertEquals("-@-1 [] []", state());
+
+        // Also when the item is in the other tree as well.
+        TreeItem<String> folder = open("folder", item("x"));
+        show(open("root", folder));
+        model.select(folder);
+        show(folder);
         assertEquals("-@-1 [] []", state());
     }
 }

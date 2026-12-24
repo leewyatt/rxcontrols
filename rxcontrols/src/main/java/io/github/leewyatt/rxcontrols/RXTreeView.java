@@ -478,8 +478,9 @@ public class RXTreeView<T> extends Control {
 
     /**
      * The root of the tree, or {@code null} for an empty view. Another root starts without a
-     * selection, and requests for children of the old one are cancelled. Two views that load
-     * children must not share a root.
+     * selection, and requests for children of the old one are cancelled. When an old root is set
+     * again, its items still know how far they were loaded. Two views that load children must not
+     * share a root.
      *
      * @return the root property
      */

@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.tree;
 
 import javafx.collections.FXCollections;
+import javafx.collections.ModifiableObservableListBase;
 import javafx.collections.ObservableList;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.SelectionMode;
@@ -27,12 +28,13 @@ public final class TreeSelectionModel<T> extends MultipleSelectionModel<TreeItem
 
     private final TreeRows<T> rows;
     private final Set<TreeItem<T>> chosen = new LinkedHashSet<>();
-    private final ObservableList<TreeItem<T>> items = FXCollections.observableArrayList();
-    private final ObservableList<Integer> indices = FXCollections.observableArrayList();
+    private final HeldList<TreeItem<T>> items = new HeldList<>();
+    private final HeldList<Integer> indices = new HeldList<>();
     private final ObservableList<TreeItem<T>> itemsView = FXCollections.unmodifiableObservableList(items);
     private final ObservableList<Integer> indicesView = FXCollections.unmodifiableObservableList(indices);
     // Counts the publications, so that one started by a listener ends the one it interrupted.
     private int publications;
+    private TreeItem<T> root;
 
     /**
      * Creates an empty model in single selection mode.
@@ -41,6 +43,7 @@ public final class TreeSelectionModel<T> extends MultipleSelectionModel<TreeItem
      */
     public TreeSelectionModel(TreeRows<T> rows) {
         this.rows = rows;
+        this.root = rows.root();
         rows.addListener(new RowsFollower());
     }
 
@@ -71,7 +74,8 @@ public final class TreeSelectionModel<T> extends MultipleSelectionModel<TreeItem
         return item != null && chosen.contains(item);
     }
 
-    // The lists and the properties change only when their own value does.
+    // The lists and the properties change only when their own value does. All of it is in place
+    // before anyone hears of the lists or of the selected item.
     private void publish(TreeItem<T> lead) {
         int publication = ++publications;
         List<TreeItem<T>> newItems = List.copyOf(chosen);
@@ -83,17 +87,58 @@ public final class TreeSelectionModel<T> extends MultipleSelectionModel<TreeItem
             }
         }
         newIndices.sort(null);
+        items.hold();
+        indices.hold();
         if (!items.equals(newItems)) {
             items.setAll(newItems);
         }
-        if (publication == publications && !indices.equals(newIndices)) {
+        if (!indices.equals(newIndices)) {
             indices.setAll(newIndices);
         }
-        if (publication == publications) {
-            setSelectedIndex(rows.indexOf(lead));
-        }
+        setSelectedIndex(rows.indexOf(lead));
         if (publication == publications) {
             setSelectedItem(lead);
+        }
+        items.release();
+        indices.release();
+    }
+
+    /** A list that tells nobody about its changes while it is held. */
+    private static final class HeldList<E> extends ModifiableObservableListBase<E> {
+
+        private final List<E> elements = new ArrayList<>();
+
+        private void hold() {
+            beginChange();
+        }
+
+        private void release() {
+            endChange();
+        }
+
+        @Override
+        public E get(int index) {
+            return elements.get(index);
+        }
+
+        @Override
+        public int size() {
+            return elements.size();
+        }
+
+        @Override
+        protected void doAdd(int index, E element) {
+            elements.add(index, element);
+        }
+
+        @Override
+        protected E doSet(int index, E element) {
+            return elements.set(index, element);
+        }
+
+        @Override
+        protected E doRemove(int index) {
+            return elements.remove(index);
         }
     }
 
@@ -323,7 +368,13 @@ public final class TreeSelectionModel<T> extends MultipleSelectionModel<TreeItem
         public void rowsChanged(TreeItem<T> changedBranch) {
             TreeItem<T> next = successor;
             successor = null;
+            boolean anotherTree = root != rows.root();
+            root = rows.root();
             if (chosen.isEmpty()) {
+                return;
+            }
+            if (anotherTree) {
+                replaceWith(List.of(), null);
                 return;
             }
             TreeItem<T> lead = getSelectedItem();
