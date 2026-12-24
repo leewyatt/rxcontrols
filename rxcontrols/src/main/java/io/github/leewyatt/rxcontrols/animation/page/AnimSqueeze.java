@@ -31,7 +31,7 @@ import javafx.util.Duration;
  *
  * <p>This animation is resize-safe.</p>
  */
-public class AnimSqueeze extends PageAnimationBase {
+public class AnimSqueeze extends CachingPageAnimationBase {
 
     private final Orientation orientation;
     private Interpolator interpolator = Interpolator.EASE_BOTH;
@@ -123,7 +123,10 @@ public class AnimSqueeze extends PageAnimationBase {
             currentPage.toFront();
         }
 
+        beginPageCache(currentPage, nextPage);
+
         Runnable finish = () -> {
+            endPageCache();
             if (progressListener != null) {
                 progress.removeListener(progressListener);
                 progressListener = null;

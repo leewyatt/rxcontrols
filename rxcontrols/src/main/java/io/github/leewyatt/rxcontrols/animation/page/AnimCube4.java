@@ -35,7 +35,7 @@ import javafx.util.Duration;
  * <p>This animation is resize-safe: it reads the content pane dimensions
  * on every frame.</p>
  */
-public class AnimCube4 extends PageAnimationBase {
+public class AnimCube4 extends CachingPageAnimationBase {
 
     private final Orientation orientation;
     private Interpolator interpolator = Interpolator.EASE_BOTH;
@@ -97,7 +97,10 @@ public class AnimCube4 extends PageAnimationBase {
             currentPage.setVisible(true);
         }
 
+        beginPageCache(currentPage, nextPage);
+
         Runnable finish = () -> {
+            endPageCache();
             if (progressListener != null) {
                 progress.removeListener(progressListener);
                 progressListener = null;

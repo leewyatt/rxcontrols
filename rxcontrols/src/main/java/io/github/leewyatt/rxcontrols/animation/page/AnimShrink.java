@@ -27,7 +27,7 @@ import javafx.util.Duration;
  *
  * <p>This animation is resize-safe.</p>
  */
-public class AnimShrink extends PageAnimationBase {
+public class AnimShrink extends CachingPageAnimationBase {
 
     private Interpolator interpolator = Interpolator.EASE_BOTH;
     private double minScale = 0.15;
@@ -117,7 +117,10 @@ public class AnimShrink extends PageAnimationBase {
             currentPage.toFront();
         }
 
+        beginPageCache(currentPage);
+
         Runnable finish = () -> {
+            endPageCache();
             if (progressListener != null) {
                 progress.removeListener(progressListener);
                 progressListener = null;

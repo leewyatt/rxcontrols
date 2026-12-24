@@ -39,7 +39,7 @@ import javafx.util.Duration;
  *
  * <p>This animation does not use snapshots and is fully resize-safe.</p>
  */
-public class AnimDrain extends PageAnimationBase {
+public class AnimDrain extends CachingPageAnimationBase {
 
     private double totalRotation;
     private Interpolator interpolator = Interpolator.EASE_IN;
@@ -123,7 +123,10 @@ public class AnimDrain extends PageAnimationBase {
             currentPage.toFront();
         }
 
+        beginPageCache(currentPage);
+
         Runnable finish = () -> {
+            endPageCache();
             if (progressListener != null) {
                 progress.removeListener(progressListener);
                 progressListener = null;

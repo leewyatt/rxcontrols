@@ -21,7 +21,7 @@ import javafx.util.Duration;
  * <p>This animation is resize-safe: it reads the content pane width on
  * every frame to compute the translate offset.</p>
  */
-public class AnimCards extends PageAnimationBase {
+public class AnimCards extends CachingPageAnimationBase {
 
     private double maxRotation = 8;
     private double backgroundScale = 0.92;
@@ -120,7 +120,10 @@ public class AnimCards extends PageAnimationBase {
             currentPage.toFront();
         }
 
+        beginPageCache(currentPage, nextPage);
+
         Runnable finish = () -> {
+            endPageCache();
             if (progressListener != null) {
                 progress.removeListener(progressListener);
                 progressListener = null;
