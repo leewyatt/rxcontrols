@@ -597,6 +597,8 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
 
     @Override
     protected void dispose() {
+        // The cells give the graphics of the items back.
+        parkCellsFrom(0);
         super.dispose();
         reveal.stop();
         indicatorDelay.stop();

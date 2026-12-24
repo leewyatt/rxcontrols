@@ -329,6 +329,34 @@ class RXTreeViewInputTest {
     }
 
     @Test
+    void whoeverFollowsTheSelectionMayCloseTheOtherBranches() throws Exception {
+        runFx(() -> {
+            TreeViewTestSupport tree = letters();
+            tree.view.setAnimated(false);
+            tree.selection().selectedItemProperty().addListener((observable, was, now) -> {
+                for (TreeItem<String> branch : tree.view.getRoot().getChildren()) {
+                    branch.setExpanded(branch == now);
+                }
+            });
+            tree.click("a");
+            assertEquals("root a a1 a2 b c", tree.shown());
+            tree.click("b");
+            assertEquals("root a b b1 b2 c", tree.shown());
+            assertEquals("b", tree.selected());
+            assertEquals("b", tree.focused());
+            tree.click("a");
+            tree.multiple();
+            tree.click("b", Held.SHORTCUT);
+            assertEquals("root a b b1 b2 c", tree.shown());
+            assertEquals("a b", tree.selected());
+            assertEquals("b", tree.focused());
+            tree.key(KeyCode.UP);
+            assertEquals("root a a1 a2 b c", tree.shown());
+            assertEquals("a", tree.selected());
+        });
+    }
+
+    @Test
     void theArrowOnlyOpensAndCloses() throws Exception {
         runFx(() -> {
             TreeViewTestSupport tree = letters();

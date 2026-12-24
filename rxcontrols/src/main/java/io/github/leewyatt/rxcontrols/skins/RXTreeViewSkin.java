@@ -628,7 +628,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         if (viewport.cursorBranch() != null) {
             rows.loads().loadMore(viewport.cursorBranch());
         } else if (cursor >= 0) {
-            activate(rows.itemAt(cursor));
+            activateItem(rows.itemAt(cursor));
         }
         return cursor >= 0;
     }
@@ -685,7 +685,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         }
     }
 
-    private void activate(TreeItem<T> item) {
+    private void activateItem(TreeItem<T> item) {
         if (rows.isBranch(item)) {
             rows.setOpen(item, !rows.isOpen(item));
         }
@@ -753,7 +753,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         } else if (event.getClickCount() == 2 && !statusRowPressed && event.isStillSincePress()) {
             RXTreeCell<T> cell = viewport.cellAt(event.getTarget());
             if (cell != null && rows.rowOf(cell.getTreeItem()) != null) {
-                activate(cell.getTreeItem());
+                activateItem(cell.getTreeItem());
             }
         }
     }

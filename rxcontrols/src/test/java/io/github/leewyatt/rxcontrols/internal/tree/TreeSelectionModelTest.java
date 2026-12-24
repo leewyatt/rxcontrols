@@ -98,6 +98,22 @@ public class TreeSelectionModelTest {
     }
 
     @Test
+    public void theListsTellWhatWasReplaced() {
+        show(open("root", item("a"), item("b"), item("c")));
+        model.setSelectionMode(SelectionMode.MULTIPLE);
+        List<String> changes = new ArrayList<>();
+        model.getSelectedIndices().addListener((ListChangeListener<Integer>) change -> {
+            while (change.next()) {
+                changes.add(change.getFrom() + ": " + change.getRemoved() + " -> " + change.getAddedSubList());
+            }
+        });
+        model.selectIndices(0, 1);
+        model.selectRows(3, 2, false);
+        model.clearSelection();
+        assertEquals(List.of("0: [] -> [0, 1]", "0: [0, 1] -> [2, 3]", "0: [2, 3] -> []"), changes);
+    }
+
+    @Test
     public void selectingAnItemOpensItsAncestors() {
         TreeItem<String> deep = item("deep");
         show(closed("root", closed("a", deep), item("b")));

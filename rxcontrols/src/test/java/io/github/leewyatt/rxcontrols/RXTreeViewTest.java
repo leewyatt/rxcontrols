@@ -339,6 +339,18 @@ class RXTreeViewTest {
     }
 
     @Test
+    void aRemovedSkinGivesTheGraphicsBack() throws Exception {
+        runFx(() -> {
+            Circle icon = new Circle(4.0);
+            TreeViewTestSupport tree = new TreeViewTestSupport(open("root", new TreeItem<>("a", icon)));
+            assertSame(tree.cell("a"), icon.getParent());
+            tree.view.setSkin(null);
+            assertNull(icon.getParent());
+            assertSame(icon, tree.item("a").getGraphic());
+        });
+    }
+
+    @Test
     void aViewIsReleasedWhileItsItemsStay() throws Exception {
         TreeItem<String> root = onFx(RXTreeViewTest::letters);
         WeakReference<RXTreeView<String>> view = onFx(() -> {

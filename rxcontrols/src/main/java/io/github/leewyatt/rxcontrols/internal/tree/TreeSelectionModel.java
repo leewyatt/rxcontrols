@@ -126,6 +126,19 @@ public final class TreeSelectionModel<T> extends MultipleSelectionModel<TreeItem
             return elements.size();
         }
 
+        // The inherited one takes the elements out one by one from the front.
+        @Override
+        public boolean setAll(Collection<? extends E> all) {
+            beginChange();
+            List<E> old = List.copyOf(elements);
+            elements.clear();
+            elements.addAll(all);
+            nextReplace(0, elements.size(), old);
+            modCount++;
+            endChange();
+            return true;
+        }
+
         @Override
         protected void doAdd(int index, E element) {
             elements.add(index, element);
