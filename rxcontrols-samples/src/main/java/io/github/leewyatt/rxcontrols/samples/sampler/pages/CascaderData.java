@@ -28,6 +28,7 @@ final class CascaderData {
     }
 
     // Keep to countries, capitals and large cities; leave out any place whose status is disputed.
+    // A city whose state would only repeat its name sits directly under its country.
     static List<RXCascaderItem<String>> places() {
         return List.of(
                 branch("United States",
@@ -38,16 +39,16 @@ final class CascaderData {
                         branch("Ontario", leaves("Toronto", "Ottawa")),
                         branch("British Columbia", leaves("Vancouver", "Victoria"))),
                 branch("China",
-                        branch("Beijing", leaves("Beijing")),
-                        branch("Shanghai", leaves("Shanghai")),
+                        leaf("Beijing"),
+                        leaf("Shanghai"),
                         branch("Guangdong", leaves("Guangzhou", "Shenzhen")),
                         branch("Zhejiang", leaves("Hangzhou", "Ningbo"))),
                 branch("Germany",
-                        branch("Berlin", leaves("Berlin")),
-                        branch("Bavaria", leaves("Munich", "Nuremberg")),
-                        branch("Hamburg", leaves("Hamburg"))),
+                        leaf("Berlin"),
+                        leaf("Hamburg"),
+                        branch("Bavaria", leaves("Munich", "Nuremberg"))),
                 branch("India",
-                        branch("Delhi", leaves("New Delhi")),
+                        leaf("New Delhi"),
                         branch("Maharashtra", leaves("Mumbai", "Pune")),
                         branch("Karnataka", leaves("Bengaluru", "Mysuru"))),
                 branch("Japan",
@@ -130,11 +131,15 @@ final class CascaderData {
         return item;
     }
 
+    static RXCascaderItem<String> leaf(String value) {
+        return new RXCascaderItem<>(value);
+    }
+
     @SuppressWarnings("unchecked")
     static RXCascaderItem<String>[] leaves(String... values) {
         RXCascaderItem<String>[] items = new RXCascaderItem[values.length];
         for (int i = 0; i < values.length; i++) {
-            items[i] = new RXCascaderItem<>(values[i]);
+            items[i] = leaf(values[i]);
         }
         return items;
     }
