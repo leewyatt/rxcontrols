@@ -133,6 +133,12 @@ public class RXFileUpload extends Control {
      * another order, removes none of them. An item that leaves the list while it
      * is queued or uploading is cancelled; adding it again does not resume it.
      *
+     * <p>That cancellation changes the state of the item and may change
+     * {@link #uploadingProperty() uploading} while the list is still reporting
+     * its own change. Changing the list from a listener of these properties is
+     * not supported then; use {@code Platform.runLater}, for example to remove
+     * the uploaded files once {@code uploading} turns {@code false}.</p>
+     *
      * @return the items
      */
     public final ObservableList<RXFileItem> getItems() {
@@ -362,7 +368,8 @@ public class RXFileUpload extends Control {
 
     /**
      * Whether a file is being uploaded or waiting for it. Stays {@code true}
-     * from the first to the last file of an addition.
+     * from the first to the last file of an addition. A listener that changes
+     * the {@link #getItems() items} must do so in {@code Platform.runLater}.
      *
      * @return the read-only uploading property
      */
@@ -1205,7 +1212,7 @@ public class RXFileUpload extends Control {
         private static void runReporting(Runnable action) {
             try {
                 action.run();
-            } catch (RuntimeException e) {
+            } catch (Exception e) {
                 Thread thread = Thread.currentThread();
                 thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
             }

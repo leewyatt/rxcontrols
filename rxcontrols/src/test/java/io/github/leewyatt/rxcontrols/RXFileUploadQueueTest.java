@@ -17,7 +17,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -25,6 +27,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.onFx;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
@@ -171,6 +174,22 @@ public class RXFileUploadQueueTest {
     }
 
     @Test
+    public void aHandlerCanThrowAnUndeclaredCheckedException() throws Exception {
+        runFx(() -> {
+            Fixture f = new Fixture(2);
+            f.upload.setMaxConcurrentUploads(1);
+            IOException error = new IOException("cannot open");
+            f.upload.setUploadHandler(run -> {
+                throw RXFileUploadQueueTest.<RuntimeException>unchecked(error);
+            });
+            f.uploadAllItems();
+            assertEquals(List.of(State.FAILED, State.FAILED), f.states());
+            assertSame(error, f.item(0).getError());
+            assertFalse(f.upload.isUploading());
+        });
+    }
+
+    @Test
     public void onlyTheFirstOutcomeCounts() throws Exception {
         runFx(() -> {
             Fixture f = new Fixture(1);
@@ -197,6 +216,14 @@ public class RXFileUploadQueueTest {
             assertEquals(State.FAILED, f.item(0).getState());
             assertEquals("Not signed in", f.item(0).getErrorMessage());
             assertTrue(returned.isCancelled());
+
+            f.upload.setUploadHandler(run -> {
+                run.fail("Still not signed in");
+                return null;
+            });
+            f.upload.upload(f.item(0));
+            assertEquals("Still not signed in", f.item(0).getErrorMessage());
+            assertNull(f.item(0).getError());
         });
     }
 
@@ -419,13 +446,18 @@ public class RXFileUploadQueueTest {
             Fixture f = new Fixture(2 * each);
             f.upload.setMaxConcurrentUploads(1);
             AtomicInteger calls = new AtomicInteger();
-            f.upload.setUploadHandler(run -> calls.getAndIncrement() < each
-                    ? CompletableFuture.completedFuture("ok")
-                    : CompletableFuture.failedFuture(new IOException("not signed in")));
+            Set<Long> depths = new HashSet<>();
+            f.upload.setUploadHandler(run -> {
+                depths.add(StackWalker.getInstance().walk(Stream::count));
+                return calls.getAndIncrement() < each
+                        ? CompletableFuture.completedFuture("ok")
+                        : CompletableFuture.failedFuture(new IOException("not signed in"));
+            });
             List<Boolean> uploading = new ArrayList<>();
             f.upload.uploadingProperty().addListener((obs, old, value) -> uploading.add(value));
             CompletableFuture<Void> outcome = f.upload.uploadAll().toCompletableFuture();
             assertEquals(2 * each, calls.get(), "one call for each item");
+            assertEquals(1, depths.size(), "every call is made from the same depth");
             assertEquals(each, f.count(State.SUCCEEDED));
             assertEquals(each, f.count(State.FAILED));
             assertEquals(List.of(true, false), uploading);
@@ -481,6 +513,34 @@ public class RXFileUploadQueueTest {
             assertEquals(State.CANCELLED, cancelled.getState());
             assertEquals(State.CANCELLED, removed.getState());
             assertFalse(f.upload.isUploading());
+        });
+    }
+
+    @Test
+    public void nothingStartsWhileSeveralItemsAreBeingQueuedOrCancelled() throws Exception {
+        runFx(() -> {
+            Fixture f = new Fixture(4);
+            f.upload.setMaxConcurrentUploads(1);
+            List<Long> queuedAtStart = new ArrayList<>();
+            f.upload.setUploadHandler(run -> {
+                queuedAtStart.add(f.count(State.QUEUED));
+                return f.handle(run);
+            });
+            f.item(0).stateProperty().addListener((obs, old, state) -> {
+                if (state == State.QUEUED) {
+                    f.upload.setMaxConcurrentUploads(2);
+                }
+            });
+            f.item(2).stateProperty().addListener((obs, old, state) -> {
+                if (state == State.CANCELLED) {
+                    f.upload.setMaxConcurrentUploads(3);
+                }
+            });
+            f.uploadAllItems();
+            assertEquals(List.of(3L, 2L), queuedAtStart, "all four were queued before the first one started");
+            f.upload.cancelAll();
+            assertEquals(2, f.attempts.size(), "the last waiting file did not take the new slot");
+            assertEquals(4, f.count(State.CANCELLED));
         });
     }
 
@@ -614,20 +674,29 @@ public class RXFileUploadQueueTest {
                 throw failure;
             });
             f.attempts.get(1).run.setCancelHandler(() -> log.add("second"));
-            List<Throwable> uncaught = new ArrayList<>();
-            Thread thread = Thread.currentThread();
-            Thread.UncaughtExceptionHandler before = thread.getUncaughtExceptionHandler();
-            thread.setUncaughtExceptionHandler((t, e) -> uncaught.add(e));
-            try {
-                f.upload.cancelAll();
-            } finally {
-                thread.setUncaughtExceptionHandler(before);
-            }
+            List<Throwable> uncaught = uncaughtIn(f.upload::cancelAll);
             assertEquals(List.of("first [CANCELLED, CANCELLED, CANCELLED]", "second"), log);
             assertEquals(List.of(failure), uncaught);
             assertEquals(2, f.attempts.size(), "the waiting file did not take a free slot");
             assertTrue(f.attempts.get(0).future.isCancelled());
             assertFalse(f.upload.isUploading());
+        });
+    }
+
+    @Test
+    public void aCancelHandlerCanThrowAnUndeclaredCheckedException() throws Exception {
+        runFx(() -> {
+            Fixture f = new Fixture(2);
+            f.uploadAllItems();
+            IOException error = new IOException("cannot close");
+            AtomicInteger second = new AtomicInteger();
+            f.attempts.get(0).run.setCancelHandler(() -> {
+                throw RXFileUploadQueueTest.<RuntimeException>unchecked(error);
+            });
+            f.attempts.get(1).run.setCancelHandler(second::incrementAndGet);
+            assertEquals(List.of(error), uncaughtIn(f.upload::cancelAll));
+            assertEquals(1, second.get());
+            assertTrue(f.attempts.get(0).future.isCancelled());
         });
     }
 
@@ -740,6 +809,29 @@ public class RXFileUploadQueueTest {
             automatic.attempts.get(1).future.complete(null);
             assertFalse(withAll.isCompletedExceptionally());
             assertTrue(withAll.isDone());
+        });
+    }
+
+    @Test
+    public void changingTheOrderWhileAFileIsBeingFinishedDoesNotEndTheWait() throws Exception {
+        runFx(() -> {
+            Fixture f = new Fixture(2);
+            RXFileItem last = f.item(0);
+            // Moves a finished file to the end; its progress is written before its state.
+            last.progressProperty().addListener((obs, old, value) -> {
+                if (value.doubleValue() == 1.0) {
+                    f.upload.getItems().sort(Comparator.comparing(item -> item == last));
+                }
+            });
+            List<Boolean> uploading = new ArrayList<>();
+            CompletableFuture<Void> outcome = f.upload.uploadAll().toCompletableFuture();
+            f.upload.uploadingProperty().addListener((obs, old, value) ->
+                    uploading.add(last.getState() == State.SUCCEEDED));
+            f.attempts.get(1).future.complete(null);
+            f.attempts.get(0).future.complete(null);
+            assertTrue(outcome.isDone());
+            assertFalse(outcome.isCompletedExceptionally());
+            assertEquals(List.of(true), uploading, "changes once, after the state");
         });
     }
 
@@ -990,6 +1082,25 @@ public class RXFileUploadQueueTest {
             files.add(Files.write(directory.resolve(name), new byte[10]).toFile());
         }
         return files;
+    }
+
+    // Lets a lambda throw a checked exception it cannot declare, as code in other JVM languages does.
+    @SuppressWarnings("unchecked")
+    private static <E extends Throwable> E unchecked(Throwable error) throws E {
+        throw (E) error;
+    }
+
+    private static List<Throwable> uncaughtIn(Runnable action) {
+        List<Throwable> uncaught = new ArrayList<>();
+        Thread thread = Thread.currentThread();
+        Thread.UncaughtExceptionHandler before = thread.getUncaughtExceptionHandler();
+        thread.setUncaughtExceptionHandler((t, e) -> uncaught.add(e));
+        try {
+            action.run();
+        } finally {
+            thread.setUncaughtExceptionHandler(before);
+        }
+        return uncaught;
     }
 
     private static Object field(Run run, String name) {

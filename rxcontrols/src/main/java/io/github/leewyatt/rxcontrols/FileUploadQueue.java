@@ -224,7 +224,8 @@ final class FileUploadQueue {
         CompletionStage<?> stage;
         try {
             stage = handler.apply(run);
-        } catch (RuntimeException | Error e) {
+        } catch (Exception | Error e) {
+            // Exception: a handler written in another JVM language can throw a checked one.
             failed(run, e, null);
             return;
         }
@@ -322,8 +323,10 @@ final class FileUploadQueue {
         upload.setUploading(isBusy());
     }
 
+    // By state, not by slot: a finished attempt gives its slot back before the
+    // result, the progress and the state of its item are written.
     private boolean isBusy() {
-        return !active.isEmpty() || count(State.QUEUED) > 0;
+        return count(State.QUEUED) > 0 || count(State.UPLOADING) > 0;
     }
 
     private int count(State state) {
