@@ -235,7 +235,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Text &amp; number input</b> · 19 · fields with icon slots, typed number fields, Material fields, autocomplete, search, chips and colors</summary>
+<summary><b>Text &amp; number input</b> · 20 · fields with icon slots, typed number fields, Material fields, autocomplete, search, chips, colors and file upload</summary>
 
 | Component | Purpose |
 |---|---|
