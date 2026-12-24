@@ -22,7 +22,7 @@ top.setOnAction(e -> scroller.scrollToTop());
 The three properties can also be set from CSS, which also reaches the lists that other controls contain, such as the two lists of an `RXTransferView`. For example, to reduce motion across an application:
 
 ```css
-.rx-list-view, .rx-tile-view, .rx-masonry-view, .rx-kanban-view {
+.rx-list-view, .rx-tree-view, .rx-tile-view, .rx-masonry-view, .rx-kanban-view {
     -rx-smooth-scrolling: false;
 }
 ```

@@ -12,6 +12,7 @@ import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.animation.PauseTransition;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
+import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -49,7 +50,6 @@ public class RXTreeViewShowcase extends RXShowcaseApplication {
     private static final int PAGE_SIZE = 25;
     private static final int REMOTE_CHILDREN = 60;
     private static final int MAX_LEVELS = 3;
-    private static final double DEFAULT_INDENT = 18.0;
 
     private enum Source {
         LOCAL("Categories"), REMOTE("Loaded in pages"), LARGE("50,000 rows"), NONE("No root");
@@ -82,7 +82,7 @@ public class RXTreeViewShowcase extends RXShowcaseApplication {
     private final Button undo = new Button("Undo move");
     private final CheckBox failing = new CheckBox("Requests fail");
     private final CheckBox counts = new CheckBox("Show the number of children");
-    private final Slider indent = createSlider(6.0, 48.0, DEFAULT_INDENT);
+    private final Slider indent = createSlider(6.0, 48.0, RXTreeCell.DEFAULT_INDENT);
     private ItemMove<Category> lastMove;
 
     @Override
@@ -217,10 +217,14 @@ public class RXTreeViewShowcase extends RXShowcaseApplication {
     }
 
     private BooleanBinding nothingToRemove() {
-        return Bindings.createBooleanBinding(() -> {
-            TreeItem<Category> item = view.getSelectionModel().getSelectedItem();
-            return item == null || item == view.getRoot();
-        }, view.getSelectionModel().selectedItemProperty(), view.rootProperty());
+        ObservableList<TreeItem<Category>> selected = view.getSelectionModel().getSelectedItems();
+        return Bindings.createBooleanBinding(() -> selected.stream().noneMatch(this::isRemovable),
+                selected, view.filterProperty());
+    }
+
+    // What the filter hides can stay selected; the button leaves it alone.
+    private boolean isRemovable(TreeItem<Category> item) {
+        return item.getParent() != null && view.isItemVisible(item);
     }
 
     private Node filterGrid() {
@@ -375,11 +379,9 @@ public class RXTreeViewShowcase extends RXShowcaseApplication {
     }
 
     private void removeSelected() {
-        for (TreeItem<Category> item : List.copyOf(view.getSelectionModel().getSelectedItems())) {
-            if (item.getParent() != null) {
-                item.getParent().getChildren().remove(item);
-            }
-        }
+        List<TreeItem<Category>> removed = view.getSelectionModel().getSelectedItems().stream()
+                .filter(this::isRemovable).toList();
+        removed.forEach(item -> item.getParent().getChildren().remove(item));
     }
 
     private CompletionStage<Page<Category>> load(LoadRequest<Category> request) {

@@ -22,7 +22,7 @@ top.setOnAction(e -> scroller.scrollToTop());
 这三个属性也可以用 CSS 设置，规则也会作用于其他控件内部的列表，例如 `RXTransferView` 的两个列表。比如在整个应用中减少动效：
 
 ```css
-.rx-list-view, .rx-tile-view, .rx-masonry-view, .rx-kanban-view {
+.rx-list-view, .rx-tree-view, .rx-tile-view, .rx-masonry-view, .rx-kanban-view {
     -rx-smooth-scrolling: false;
 }
 ```

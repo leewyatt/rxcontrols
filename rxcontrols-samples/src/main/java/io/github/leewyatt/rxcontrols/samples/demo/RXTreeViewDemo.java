@@ -22,8 +22,8 @@ import java.util.stream.Stream;
 /**
  * Minimal {@link RXTreeView} demo: a company directory that a server hands out in pages.
  * Expanding a department asks for its first people, and scrolling to the end of a department
- * asks for the next ones, for every open department on its own. Every property of the view is
- * in {@link io.github.leewyatt.rxcontrols.samples.showcase.RXTreeViewShowcase}.
+ * asks for the next ones, for every open department on its own. Filtering, moving items and the
+ * other features are in {@link io.github.leewyatt.rxcontrols.samples.showcase.RXTreeViewShowcase}.
  */
 public class RXTreeViewDemo extends Application {
 

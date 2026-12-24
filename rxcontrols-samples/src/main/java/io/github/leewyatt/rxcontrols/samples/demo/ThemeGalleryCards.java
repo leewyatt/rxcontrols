@@ -1847,8 +1847,9 @@ final class ThemeGalleryCards {
         tree.setBranchFilter(item -> item.getParent() == root);
         tree.setChildrenLoader(request -> request.getParent().getValue().equals("Sales")
                 ? CompletableFuture.failedFuture(new IllegalStateException("offline"))
-                : CompletableFuture.completedFuture(new RXTreeView.Page<>(
-                        List.of(new TreeItem<>("Ada Brooks"), new TreeItem<>("Ben Carter")), 2)));
+                : CompletableFuture.completedFuture(request.getCursor() == null
+                        ? new RXTreeView.Page<>(List.of(new TreeItem<>("Ada Brooks"), new TreeItem<>("Ben Carter")), 2)
+                        : new RXTreeView.Page<>(List.of(new TreeItem<>("Cleo Diaz")), null)));
         root.getChildren().get(0).setExpanded(true);
         root.getChildren().get(1).setExpanded(true);
         tree.getSelectionModel().select(1);

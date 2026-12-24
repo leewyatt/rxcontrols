@@ -33,7 +33,8 @@ With `itemDragEnabled` the user moves items by dragging or with Alt+Shift and th
 
 ```java
 directory.setItemDragEnabled(true);
-directory.setDropValidator(move -> move.getNewParent().getValue().isDepartment());
+// People move between departments, the departments themselves stay.
+directory.setDropValidator(move -> !move.getItem().getValue().isDepartment());
 directory.setOnItemMoved(event -> {
     RXTreeView.ItemMove<Employee> move = event.getMove();
     api.save(move.getItem().getValue(), move.getNewParent().getValue())

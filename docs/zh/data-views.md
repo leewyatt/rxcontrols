@@ -6,7 +6,7 @@
 
 `RXTreeView<T>` 直接显示由 `TreeItem` 组成的树，展开状态保存在条目里。上方的行增加或减少时，选中项和键盘光标跟着原来的条目走，正在看的行也不会移位。
 
-设置过滤条件后，只显示匹配的条目和通向它们的分支。过滤不改动条目，清除后，原来展开的分支仍然展开。
+设置筛选条件后，只显示匹配的条目和通向它们的分支。筛选不改动条目，清除后，原来展开的分支仍然展开。
 
 ```java
 RXTreeView<String> files = new RXTreeView<>(project);
@@ -33,7 +33,8 @@ directory.setChildrenLoader(request -> api
 
 ```java
 directory.setItemDragEnabled(true);
-directory.setDropValidator(move -> move.getNewParent().getValue().isDepartment());
+// 员工可以调换部门，部门本身不能移动。
+directory.setDropValidator(move -> !move.getItem().getValue().isDepartment());
 directory.setOnItemMoved(event -> {
     RXTreeView.ItemMove<Employee> move = event.getMove();
     api.save(move.getItem().getValue(), move.getNewParent().getValue())

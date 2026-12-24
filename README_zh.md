@@ -289,7 +289,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 | 组件 | 用途 |
 |---|---|
 | `RXListView<T>` | 支持可变行高、section、sticky/collapsible header 和多选的单列虚拟列表。 |
-| `RXTreeView<T>` | 直接使用 `TreeItem` 的虚拟化树，支持过滤、按分支分页加载，以及用鼠标或键盘移动条目。 |
+| `RXTreeView<T>` | 直接使用 `TreeItem` 的虚拟化树，支持筛选、按分支分页加载，以及用鼠标或键盘移动条目。 |
 | `RXTileView<T>` | 支持 section、marquee 多选和列数变化动画的按行虚拟化瓦片网格。 |
 | `RXMasonryView<T>` | 面向不等高 Cell 的虚拟化瀑布流。 |
 | `RXKanbanView<T>` | 支持卡片操作与移动事件的列式 Kanban 视图。 |
