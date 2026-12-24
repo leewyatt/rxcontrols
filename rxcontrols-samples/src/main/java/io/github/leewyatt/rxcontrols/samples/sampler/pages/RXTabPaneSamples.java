@@ -52,10 +52,6 @@ public final class RXTabPaneSamples {
     private static final double FRAME_WIDTH = 440.0;
     private static final double FRAME_HEIGHT = 300.0;
 
-    private static final String[][] FILES = {
-            {"App.java", "orange"}, {"Main.css", "sky"}, {"index.html", "rose"}, {"README.md", "teal"},
-            {"build.gradle", "lime"}, {"Config.java", "orange"}, {"theme.css", "sky"}};
-
     private RXTabPaneSamples() {
     }
 
@@ -94,12 +90,37 @@ public final class RXTabPaneSamples {
     // ==================== Editor tabs ====================
 
     private static Node editor() {
-        RXTabPane tabs = new RXTabPane();
+        RXTabPane tabs = new RXTabPane(
+                codeTab("App.java", "orange", """
+                        public class App {
+                            public static void main(String[] args) {
+                                System.out.println("Hello!");
+                            }
+                        }"""),
+                codeTab("Main.css", "sky", """
+                        .button {
+                            -fx-background-radius: 8px;
+                            -fx-font-size: 14px;
+                        }"""),
+                codeTab("index.html", "rose", """
+                        <body>
+                            <h1>Welcome</h1>
+                            <a href="/docs">Read the docs</a>
+                        </body>"""),
+                codeTab("README.md", "teal", """
+                        # Hello App
+
+                        - Run it with `gradle run`
+                        - Needs Java 17"""),
+                codeTab("build.gradle", "lime", """
+                        plugins {
+                            id 'application'
+                        }"""),
+                codeTab("Config.java", "orange", """
+                        public record Config(String host, int port) {
+                        }"""));
         tabs.setVariant(Variant.SCROLLABLE);
         tabs.setTabClosingPolicy(TabClosingPolicy.ALL_TABS);
-        for (String[] file : FILES) {
-            tabs.getTabs().add(fileTab(file[0], file[1]));
-        }
         Label status = text("", "muted");
         status.textProperty().bind(Bindings.createStringBinding(
                 () -> count("RXTabPane.filesOpen", tabs.getTabs().size()), tabs.getTabs()));
@@ -107,7 +128,9 @@ public final class RXTabPaneSamples {
         add.setGraphic(icon("add-icon"));
         int[] next = {1};
         add.setOnAction(event -> {
-            RXTab tab = fileTab(ui("RXTabPane.untitled").formatted(next[0]++), "violet");
+            String name = ui("RXTabPane.untitled").formatted(next[0]++);
+            RXTab tab = fileTab(name, "violet",
+                    text(name, "headline"), text(ui("RXTabPane.emptyFile"), "muted"));
             tabs.getTabs().add(tab);
             tabs.getSelectionModel().select(tab);
         });
@@ -119,16 +142,14 @@ public final class RXTabPaneSamples {
         return frame(FRAME_WIDTH, FRAME_HEIGHT, window);
     }
 
-    private static RXTab fileTab(String name, String color) {
-        VBox code = new VBox(4.0,
-                text("// " + name, "code", "comment"),
-                text("public final class Greeter {", "code"),
-                text("    String greet(String who) {", "code"),
-                text("        return \"Hello, \" + who;", "code"),
-                text("    }", "code"),
-                text("}", "code"));
-        code.setPadding(new Insets(14.0, 16.0, 14.0, 16.0));
-        return RXTab.of(name, icon("file-icon", color), code);
+    private static RXTab codeTab(String name, String color, String code) {
+        return fileTab(name, color, text(code, "code"));
+    }
+
+    private static RXTab fileTab(String name, String color, Node... rows) {
+        VBox content = new VBox(6.0, rows);
+        content.setPadding(new Insets(14.0, 16.0, 14.0, 16.0));
+        return RXTab.of(name, icon("file-icon", color), content);
     }
 
     // ==================== Icons above text ====================
