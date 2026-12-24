@@ -320,50 +320,24 @@
     -fx-padding: 4px 0;
 }
 
-/* Under Modena the focus ring takes the button's own color, one step darker so that it
-   stands out from the body, and turns green with the completed face. A halo is its
-   color at Modena's faint focus alpha (0x22). */
-.example-card .rx-hold-button {
-    -fx-focus-color: derive(-rx-fill, -25%);
-    -fx-faint-focus-color: -sampler-hold-halo;
-}
-
-.example-card .rx-hold-button:completed {
-    -fx-focus-color: derive(-rx-success, -25%);
-    -fx-faint-focus-color: #67c23a22;
-}
-
-.example-card .rx-hold-button.success {
-    -sampler-hold-halo: #67c23a22;
-}
-
-.example-card .rx-hold-button.danger {
-    -sampler-hold-halo: #f56c6c22;
-}
-
 .example-card .rx-hold-button.orange {
     -rx-fill: #f97316;
-    -sampler-hold-halo: #f9731622;
 }
 
 .example-card .rx-hold-button.indigo {
     -rx-fill: #6366f1;
-    -sampler-hold-halo: #6366f122;
 }
 
 .example-card .rx-hold-button.teal {
     -rx-fill: #14b8a6;
-    -sampler-hold-halo: #14b8a622;
 }
 
 .example-card .rx-hold-button.violet {
     -rx-fill: #8b5cf6;
-    -sampler-hold-halo: #8b5cf622;
 }
 
 .example-card .rx-hold-button.sky {
     -rx-fill: #0ea5e9;
-    -sampler-hold-halo: #0ea5e922;
 }
 
 .example-card .rx-hold-button .icon {

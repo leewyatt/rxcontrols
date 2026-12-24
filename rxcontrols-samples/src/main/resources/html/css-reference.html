@@ -2767,12 +2767,19 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <pre class="rules"><code>.rx-hold-button {
     -rx-fill: -rx-primary;
     -rx-focus-fill: -rx-fill;
+    -fx-focus-color: ladder(-fx-background, derive(-rx-fill, 50%) 45%, derive(-rx-fill, -25%) 46%);
+    -fx-faint-focus-color: ladder(-fx-background, derive(-rx-fill, -60%) 45%, derive(derive(-rx-fill, 70%), 70%) 46%);
     -fx-background-color: -rx-fill;
     -fx-background-insets: 0;
     -fx-background-radius: 4px;
     -fx-padding: 0.5em 1.2em;
     -fx-text-fill: -rx-on-primary;
     -fx-alignment: center;
+}
+
+.rx-hold-button:completed {
+    -fx-focus-color: ladder(-fx-background, derive(-rx-success, 50%) 45%, derive(-rx-success, -25%) 46%);
+    -fx-faint-focus-color: ladder(-fx-background, derive(-rx-success, -60%) 45%, derive(derive(-rx-success, 70%), 70%) 46%);
 }
 
 .rx-hold-button:hover {
@@ -2802,12 +2809,9 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 }
 
 .rx-hold-button:focused {
-    -fx-background-color: -fx-focus-color, -rx-focus-fill, -fx-faint-focus-color, -rx-focus-fill;
-    -fx-background-insets: -0.2, 1, -1.4, 2.6;
-}
-
-.rx-hold-button:focused {
-    -fx-background-radius: 4, 3, 5, 2;
+    -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -rx-focus-fill;
+    -fx-background-insets: -1.4, -0.2, 1;
+    -fx-background-radius: 5, 4, 3;
 }</code></pre>
 </details>
 <div class="related"><strong>See also</strong> <a href="#values">Values &amp; inheritance</a> <a href="#colorTokens">Color tokens</a></div>

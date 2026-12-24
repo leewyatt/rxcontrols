@@ -852,12 +852,22 @@
 .rx-hold-button {
     -rx-fill: -rx-primary;
     -rx-focus-fill: -rx-fill;
+    /* The ring follows any -rx-fill, stepped away from it so that it stands out from the
+       body: darker on a light host, brighter on a dark one. A looked-up color cannot be
+       made translucent, so the halo is a tint of the fill close to the host. */
+    -fx-focus-color: ladder(-fx-background, derive(-rx-fill, 50%) 45%, derive(-rx-fill, -25%) 46%);
+    -fx-faint-focus-color: ladder(-fx-background, derive(-rx-fill, -60%) 45%, derive(derive(-rx-fill, 70%), 70%) 46%);
     -fx-background-color: -rx-fill;
     -fx-background-insets: 0;
     -fx-background-radius: 4px;
     -fx-padding: 0.5em 1.2em;
     -fx-text-fill: -rx-on-primary;
     -fx-alignment: center;
+}
+
+.rx-hold-button:completed {
+    -fx-focus-color: ladder(-fx-background, derive(-rx-success, 50%) 45%, derive(-rx-success, -25%) 46%);
+    -fx-faint-focus-color: ladder(-fx-background, derive(-rx-success, -60%) 45%, derive(derive(-rx-success, 70%), 70%) 46%);
 }
 
 .rx-hold-button:hover {
@@ -7631,7 +7641,6 @@
     -fx-background-radius: 3, 2, 4, 0;
 }
 
-.rx-hold-button:focused,
 .rx-chip:focused,
 .rx-chip:selectable:selected:focused,
 .rx-segmented-control:focused {
@@ -7639,8 +7648,12 @@
     -fx-background-insets: -0.2, 1, -1.4, 2.6;
 }
 
+/* The hold button's ring takes the button's own color, not Modena's focus color. Its halo
+   is opaque, so it lies below the ring instead of over it. */
 .rx-hold-button:focused {
-    -fx-background-radius: 4, 3, 5, 2;
+    -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -rx-focus-fill;
+    -fx-background-insets: -1.4, -0.2, 1;
+    -fx-background-radius: 5, 4, 3;
 }
 
 /* The ring takes the place of the resting outline, as on the chip. */
