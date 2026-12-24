@@ -79,7 +79,7 @@ public final class RXTextViewSamples {
         RXCopyButton copy = new RXCopyButton(ui("common.copy"));
         copy.setContentFactory(() -> RXCopyButton.textContent(view.getSelectedText()));
         copy.disableProperty().bind(view.selectedTextProperty().isEmpty());
-        view.selectRange(0, 11);
+        select(view, ui("RXTextView.initialSelection"));
         HBox actions = new HBox(8.0, count, spacer(), copy);
         actions.setAlignment(Pos.CENTER_LEFT);
         return column(view, actions);

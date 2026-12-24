@@ -169,8 +169,8 @@ public final class RXMasonryViewSamples {
         };
         options.getItems().addAll(
                 choice(ui("RXMasonryView.none"), 0.0, board.getHgap(), gaps, setGap),
-                choice(ui("common.small"), 10.0, board.getHgap(), gaps, setGap),
-                choice(ui("common.large"), 20.0, board.getHgap(), gaps, setGap));
+                choice(ui("RXMasonryView.smallGap"), 10.0, board.getHgap(), gaps, setGap),
+                choice(ui("RXMasonryView.largeGap"), 20.0, board.getHgap(), gaps, setGap));
 
         BooleanProperty featured = new SimpleBooleanProperty(true);
         board.columnSpanFactoryProperty().bind(Bindings.createObjectBinding(

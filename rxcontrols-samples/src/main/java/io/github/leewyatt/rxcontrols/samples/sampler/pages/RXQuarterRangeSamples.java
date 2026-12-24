@@ -89,7 +89,7 @@ public final class RXQuarterRangeSamples {
         view.getStyleClass().add("accent-pink");
         List<String> labels = new ArrayList<>();
         for (int i = 0; i < REVENUE.length; i++) {
-            labels.add("Q" + (i % 4 + 1));
+            labels.add(ui("RXQuarterRange.quarterLabel").formatted(i % 4 + 1));
         }
         DateTimeKit.Bars bars = new DateTimeKit.Bars("pink", labels, REVENUE);
         Runnable mark = () -> bars.mark(i -> view.getValue() != null

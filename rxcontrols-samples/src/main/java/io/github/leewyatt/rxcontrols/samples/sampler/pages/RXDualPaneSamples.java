@@ -152,7 +152,7 @@ public final class RXDualPaneSamples {
         view.setAlignment(Pos.CENTER);
         view.getStyleClass().add("face");
 
-        VBox edit = new VBox(6.0, text(ui("common.name"), "muted"), nameField, text(ui("common.role"), "muted"), roleField,
+        VBox edit = new VBox(6.0, text(ui("common.name"), "muted"), nameField, text(ui("RXDualPane.role"), "muted"), roleField,
                 text(ui("common.city"), "muted"), cityField);
         edit.setPadding(new Insets(16.0, 20.0, 16.0, 20.0));
         edit.setAlignment(Pos.CENTER_LEFT);

@@ -109,7 +109,7 @@ public final class RXSidebarSamples {
                 RXSidebarItem.of(ui("common.websiteRedesign")), mobile);
         projects.setExpanded(true);
         RXSidebarItem reports = RXSidebarItem.group(ui("common.reports"), icon("chart-icon"),
-                RXSidebarItem.of(ui("common.sales")), RXSidebarItem.of(ui("RXSidebar.traffic")),
+                RXSidebarItem.of(ui("RXSidebar.sales")), RXSidebarItem.of(ui("RXSidebar.traffic")),
                         RXSidebarItem.of(ui("common.customers")));
         RXSidebarItem calendar = page(ui("common.calendar"), "calendar-icon");
         calendar.setTrailing(pill(ui("common.new"), "teal"));
