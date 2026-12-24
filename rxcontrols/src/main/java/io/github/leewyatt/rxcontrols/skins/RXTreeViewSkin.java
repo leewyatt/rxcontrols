@@ -73,6 +73,8 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
     // The first of two quick clicks loaded more; the second one is no double-click on the row
     // that has come under the pointer.
     private boolean statusRowPressed;
+    // What was in view before there was a filter.
+    private TreeViewport.Position<T> positionBeforeFilter;
 
     /**
      * Creates the skin for a tree view. It adds nothing to the view until it is its skin.
@@ -104,7 +106,8 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         TreeRowsListener<T> rowsListener = new RowsFollower();
         rows.addListener(rowsListener);
         disposer.registerDisposeTask(() -> rows.removeListener(rowsListener));
-        disposer.registerListener(view.rootProperty(), viewport::scrollToTop);
+        disposer.registerListener(view.rootProperty(), this::onRootChanged);
+        disposer.registerListener(view.filterProperty(), this::onFilterChanged);
         disposer.registerListener(view.cellFactoryProperty(), viewport::recreateCells);
         disposer.registerListener(view.converterProperty(), viewport::requestLayout);
         disposer.registerListener(view.fixedCellSizeProperty(), viewport::requestLayout);
@@ -126,6 +129,23 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
 
         observeSelectionModel();
         updatePlaceholder();
+    }
+
+    private void onRootChanged() {
+        viewport.scrollToTop();
+        positionBeforeFilter = rows.isFiltered() ? viewport.position() : null;
+    }
+
+    // The rows changed already, but what was in view is only replaced by the next pass.
+    private void onFilterChanged() {
+        if (rows.isFiltered()) {
+            if (positionBeforeFilter == null) {
+                positionBeforeFilter = viewport.position();
+            }
+        } else if (positionBeforeFilter != null) {
+            viewport.goBackTo(positionBeforeFilter);
+            positionBeforeFilter = null;
+        }
     }
 
     private void onRenderScaleChanged() {
@@ -162,9 +182,10 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
             TreeItem<T> focused = getSkinnable().getFocusedItem();
             if (branch != null) {
                 followFrom(branch, successor != null ? successor : changedBranch);
-            } else if (focused != null && rows.rowOf(focused) == null) {
-                TreeItem<T> next = rows.isInTree(focused) ? focused : successor != null ? successor : changedBranch;
-                setCursor(rows.nearestShown(next));
+            } else if (focused != null && !rows.isInTree(focused)) {
+                setCursor(rows.heirAt(successor != null ? successor : changedBranch));
+            } else if (focused != null && rows.isCovered(focused)) {
+                setCursor(rows.nearestShown(focused));
             }
             if (rangeStart != null && !rows.isInTree(rangeStart)) {
                 rangeStart = null;
@@ -248,10 +269,10 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         }
     }
 
-    // As with TreeView, selecting an item from code moves the cursor to it. A range selected
-    // next starts there as well.
+    // As with TreeView, selecting an item from code moves the cursor to it, also to one the
+    // filter hides. A range selected next starts there as well.
     private void onSelectedItemChanged(TreeItem<T> lead) {
-        if (!cursorKept && rows.rowOf(lead) != null) {
+        if (!cursorKept && (rows.rowOf(lead) != null || rows.isFiltered() && rows.isInTree(lead))) {
             rangeStart = null;
             TreeViewAccess.setFocusedItem(getSkinnable(), lead);
         }
@@ -273,7 +294,9 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
 
     private void toggle(MultipleSelectionModel<TreeItem<T>> model, int row) {
         keepingCursor(() -> {
-            if (model.isSelected(row)) {
+            if (model instanceof TreeSelectionModel<T> treeModel) {
+                treeModel.toggle(row);
+            } else if (model.isSelected(row)) {
                 model.clearSelection(row);
             } else {
                 model.select(row);

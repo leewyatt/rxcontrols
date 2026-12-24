@@ -39,6 +39,8 @@ import javafx.util.StringConverter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
@@ -66,6 +68,10 @@ import java.util.function.Predicate;
  * stay on their items: when a selected item is removed, its next sibling takes over, else
  * the previous one, else the parent; when it is hidden by a collapsed branch, that branch
  * does.
+ *
+ * <p>A {@link #filterProperty() filter} shows only the items that match, with their ancestors.
+ * It leaves the items alone: once it is cleared, the same branches are open and the same rows
+ * are in view as before.
  *
  * <p>The children of a branch can come later, page by page, from a
  * {@link #childrenLoaderProperty() childrenLoader}:
@@ -331,6 +337,7 @@ public class RXTreeView<T> extends Control {
     private final ObjectProperty<TreeItem<T>> root = new SimpleObjectProperty<>(this, "root") {
         @Override
         protected void invalidated() {
+            selectedBeforeFilter.clear();
             rows.setRoot(get(), isShowRoot());
         }
     };
@@ -482,6 +489,12 @@ public class RXTreeView<T> extends Control {
      * tree cannot be selected. The selected indices are in ascending order, the selected items
      * in the order they were selected.
      *
+     * <p>A selected item that the {@link #filterProperty() filter} hides stays selected without
+     * an index. What the user selects next replaces it, also with {@code Shift} or
+     * {@code Shortcut}; until then, an action on the selection should leave out the items that are
+     * not {@linkplain #isItemVisible(TreeItem) visible}. Going from multiple to single selection
+     * mode while the filter hides the last selected item clears the selection.
+     *
      * @return the selection-model property
      */
     public final ObjectProperty<MultipleSelectionModel<TreeItem<T>>> selectionModelProperty() {
@@ -514,7 +527,9 @@ public class RXTreeView<T> extends Control {
     /**
      * The item holding the keyboard cursor, that is the row the arrow keys start from and
      * {@code Enter} activates, or {@code null} when there is none or it is on the status row of
-     * a branch. It follows the keyboard, the pointer and a selection made from code.
+     * a branch. It follows the keyboard, the pointer and a selection made from code. An item that
+     * the {@link #filterProperty() filter} hides stays focused; the arrow keys then start from the
+     * first or the last row.
      *
      * @return the read-only focused-item property
      */
@@ -823,6 +838,93 @@ public class RXTreeView<T> extends Control {
         onActionProperty().set(value);
     }
 
+    // ==================== Filter ====================
+
+    // Weak, as an item may leave the tree meanwhile. Tree items are equal by identity.
+    private final Set<TreeItem<T>> selectedBeforeFilter = Collections.newSetFromMap(new WeakHashMap<>());
+
+    private final ObjectProperty<Predicate<? super TreeItem<T>>> filter = new SimpleObjectProperty<>(this, "filter") {
+        @Override
+        protected void invalidated() {
+            Predicate<? super TreeItem<T>> value = get();
+            boolean filtered = rows.isFiltered();
+            if (value != null && !filtered) {
+                selectedBeforeFilter.addAll(selectedItems());
+            }
+            TreeItem<T> picked = value == null && filtered ? expandToPickedItems() : null;
+            rows.setFilter(value);
+            if (picked != null) {
+                scrollTo(picked);
+            }
+        }
+    };
+
+    /**
+     * Decides which items are shown: those for which it returns {@code true}, and the ancestors
+     * that lead to them. {@code null}, the default, shows everything. A hidden root is not
+     * tested.
+     *
+     * <p>An item with matches below it is open and shows only what leads to them; one that
+     * matches without any below it is closed and shows all its children once the user opens it.
+     * What is opened and closed in the results does not change {@link TreeItem#expandedProperty()}
+     * and is forgotten when the filter is cleared. The view then shows what it showed before,
+     * unless something else was selected in the results: that is expanded to and scrolled to.
+     *
+     * <p>Only what is loaded is searched, and no further pages are loaded meanwhile unless the
+     * user asks for one. An item whose {@code getChildren()} creates the children on demand is
+     * made to create all of them, so use a {@link #childrenLoaderProperty() childrenLoader} for
+     * large or slow trees.
+     *
+     * <p>An item is tested again when its value, its ancestors or something below it changes.
+     * When anything else the condition depends on changes, set a new predicate; setting the same
+     * instance again changes nothing. The predicate must not throw and must not modify the tree.
+     *
+     * @return the filter property
+     */
+    public final ObjectProperty<Predicate<? super TreeItem<T>>> filterProperty() {
+        return filter;
+    }
+
+    /**
+     * Returns the filter.
+     *
+     * @return the filter, or {@code null} while everything is shown
+     */
+    public final Predicate<? super TreeItem<T>> getFilter() {
+        return filter.get();
+    }
+
+    /**
+     * Sets the filter.
+     *
+     * @param value the filter, or {@code null} to show everything
+     */
+    public final void setFilter(Predicate<? super TreeItem<T>> value) {
+        filter.set(value);
+    }
+
+    private List<TreeItem<T>> selectedItems() {
+        MultipleSelectionModel<TreeItem<T>> model = getSelectionModel();
+        return model == null ? List.of() : new ArrayList<>(model.getSelectedItems());
+    }
+
+    // Before the filter goes: an item in a collapsed branch would lose the selection to it.
+    // Returns the last selected item if it was selected under the filter.
+    private TreeItem<T> expandToPickedItems() {
+        TreeItem<T> lead = getSelectionModel() == null ? null : getSelectionModel().getSelectedItem();
+        TreeItem<T> picked = null;
+        for (TreeItem<T> item : selectedItems()) {
+            if (!selectedBeforeFilter.contains(item) && rows.isInTree(item)) {
+                rows.expandAncestors(item);
+                if (item == lead) {
+                    picked = item;
+                }
+            }
+        }
+        selectedBeforeFilter.clear();
+        return picked;
+    }
+
     // ==================== Children Loader ====================
 
     private final ObjectProperty<Function<LoadRequest<T>, CompletionStage<Page<T>>>> childrenLoader =
@@ -1111,8 +1213,9 @@ public class RXTreeView<T> extends Control {
     // ==================== Items ====================
 
     /**
-     * Returns whether an item has a row, that is whether it is in the tree and not hidden by a
-     * collapsed ancestor. The row may be scrolled out of view.
+     * Returns whether an item has a row, that is whether it is in the tree and neither a
+     * collapsed ancestor nor the {@link #filterProperty() filter} hides it. The row may be
+     * scrolled out of view.
      *
      * @param item the item, or {@code null}
      * @return {@code true} if the item has a row
@@ -1139,7 +1242,8 @@ public class RXTreeView<T> extends Control {
 
     /**
      * Expands the collapsed ancestors of an item and scrolls to it on the next layout pass.
-     * Nothing happens for an item that is not in the tree.
+     * Nothing happens for an item that is not in the tree or hidden by the
+     * {@link #filterProperty() filter}.
      *
      * @param item      the item
      * @param alignment where the row should land; {@code null} is treated as

@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * The shown rows of a tree of {@link TreeItem}s, in order, with the row of each shown item and
@@ -34,6 +35,7 @@ public final class TreeRows<T> {
     private final Map<TreeItem<T>, TreeRow<T>> itemRows = new IdentityHashMap<>();
     private final Map<TreeItem<T>, TreeRow<T>> statusRows = new IdentityHashMap<>();
     private final BranchLoads<T> loads = new BranchLoads<>(this);
+    private final TreeFilter<T> filter = new TreeFilter<>();
 
     private final EventHandler<TreeModificationEvent<T>> itemHandler = this::onItemEvent;
     // Weak: the items belong to the application and may outlive the control.
@@ -50,6 +52,8 @@ public final class TreeRows<T> {
     // While the listeners are told about a page: its branch and what it brought.
     private TreeItem<T> pageBranch;
     private List<TreeItem<T>> pageItems = List.of();
+    // While the listeners are told that a branch was closed under a filter: what had a row below it.
+    private Set<TreeItem<T>> covered = Set.of();
 
     private TreeItem<T> root;
     private boolean showRoot;
@@ -191,13 +195,34 @@ public final class TreeRows<T> {
     }
 
     /**
-     * Returns whether the children of an item are shown, provided the item itself is.
+     * Returns whether a filter decides which items are shown.
+     *
+     * @return {@code true} while there is a filter
+     */
+    public boolean isFiltered() {
+        return filter.isSet();
+    }
+
+    /**
+     * Returns whether an item of the tree has no row because a branch above it was closed, and
+     * not because of the filter. Only valid while {@link TreeRowsListener#rowsChanged} runs.
+     *
+     * @param item the item
+     * @return {@code true} if a closed branch covers the item
+     */
+    public boolean isCovered(TreeItem<T> item) {
+        return isFiltered() ? covered.contains(item) : !itemRows.containsKey(item);
+    }
+
+    /**
+     * Returns whether the children of an item are shown, provided the item itself is. While a
+     * filter is set this has nothing to do with {@link TreeItem#isExpanded()}.
      *
      * @param item the item
      * @return {@code true} if the item is open
      */
     public boolean isOpen(TreeItem<T> item) {
-        return isHiddenRoot(item) || item.isExpanded();
+        return isHiddenRoot(item) || (isFiltered() ? filter.isOpen(item) : item.isExpanded());
     }
 
     /**
@@ -255,6 +280,17 @@ public final class TreeRows<T> {
             }
         }
         return branch;
+    }
+
+    /**
+     * Returns the item a selection or a cursor goes to that has lost its own one. A filter may
+     * hide it, as it may hide any selected item.
+     *
+     * @param item the item to go to, or {@code null}
+     * @return the item itself while a filter is set, else the nearest one with a row
+     */
+    public TreeItem<T> heirAt(TreeItem<T> item) {
+        return isFiltered() && isInTree(item) ? item : nearestShown(item);
     }
 
     /** Whether an item is the root and has no row. */
@@ -336,6 +372,18 @@ public final class TreeRows<T> {
             }
         }
         this.showRoot = showRoot;
+        filter.setRoot(root, showRoot);
+        rebuild();
+    }
+
+    /**
+     * Shows only the items that match a condition and what leads to them. Neither the items nor
+     * their {@code expanded} change.
+     *
+     * @param condition the condition, or {@code null} to show everything again
+     */
+    public void setFilter(Predicate<? super TreeItem<T>> condition) {
+        filter.setCondition(condition);
         rebuild();
     }
 
@@ -343,29 +391,55 @@ public final class TreeRows<T> {
      * Builds the rows anew, after a change that no event tells about.
      */
     void rebuild() {
+        buildRows();
+        tellRowsChanged(null);
+    }
+
+    private void buildRows() {
         List<TreeRow<T>> built = new ArrayList<>();
         if (root != null) {
-            if (showRoot) {
-                emit(root, 0, built);
-            } else {
+            if (!showRoot) {
                 emitChildren(root, 0, built);
+            } else if (!isFiltered() || filter.letsThrough(root)) {
+                emit(root, 0, built);
             }
         }
         splice(0, rows.size(), built);
         if (root != null && !showRoot && loads.isUnloaded(root)) {
             toLoad.add(root);
         }
-        tellRowsChanged(null);
     }
 
     /**
-     * Expands or collapses an item.
+     * Expands or collapses an item. While a filter is set only the rows change, and only until it
+     * is cleared.
      *
      * @param item the item
      * @param open {@code true} to show its children
      */
     public void setOpen(TreeItem<T> item, boolean open) {
-        item.setExpanded(open);
+        if (!isFiltered()) {
+            item.setExpanded(open);
+            return;
+        }
+        TreeRow<T> row = itemRows.get(item);
+        filter.setOpen(item, open);
+        if (row == null || collecting) {
+            return;
+        }
+        if (!open) {
+            covered = Collections.newSetFromMap(new IdentityHashMap<>());
+            for (TreeRow<T> below : rows.subList(row.index() + 1, blockEnd(row))) {
+                covered.add(below.item());
+            }
+            // The row of a branch that failed or goes on names the branch itself.
+            covered.remove(item);
+        }
+        try {
+            showToggled(item);
+        } finally {
+            covered = Set.of();
+        }
     }
 
     /**
@@ -390,16 +464,32 @@ public final class TreeRows<T> {
     }
 
     /**
-     * Expands every ancestor of an item.
+     * Opens every ancestor of an item, unless the filter hides the item even then.
      *
      * @param item an item of the tree
      */
     public void openAncestors(TreeItem<T> item) {
-        // From the inside out: only the outermost one that was collapsed changes the rows.
-        for (TreeItem<T> parent = item.getParent(); parent != null; parent = parent.getParent()) {
-            if (!isOpen(parent)) {
-                setOpen(parent, true);
+        if (!isFiltered()) {
+            expandAncestors(item);
+        } else if (itemRows.get(item) == null && filter.canShow(item)) {
+            for (TreeItem<T> up = item; up != root; up = up.getParent()) {
+                if (!isOpen(up.getParent())) {
+                    filter.setOpen(up.getParent(), true);
+                }
             }
+            rebuild();
+        }
+    }
+
+    /**
+     * Expands every ancestor of an item, for when no filter is set anymore.
+     *
+     * @param item an item of the tree
+     */
+    public void expandAncestors(TreeItem<T> item) {
+        // From the inside out: only the outermost one that was collapsed changes the rows.
+        for (TreeItem<T> up = item; up != root; up = up.getParent()) {
+            up.getParent().setExpanded(true);
         }
     }
 
@@ -419,6 +509,16 @@ public final class TreeRows<T> {
             branchToggled(item);
         } else if (event.wasAdded() || event.wasRemoved() || event.wasPermutated()) {
             childrenChanged(item, event);
+        } else if (isFiltered() && event.getEventType().equals(TreeItem.valueChangedEvent())) {
+            // What is below may be judged by it as well.
+            if (item == root) {
+                filter.judgeAll();
+                buildRows();
+            } else {
+                filter.judge(item);
+                refilter(item.getParent());
+            }
+            tellRowsChanged(null);
         } else if (itemRows.containsKey(item)) {
             // Another value may be one that can have children.
             watch(item);
@@ -436,19 +536,29 @@ public final class TreeRows<T> {
     }
 
     private void branchToggled(TreeItem<T> item) {
-        if (itemRows.containsKey(item)) {
-            rebuildBranch(item);
-            if (isOpen(item) && loads.asksWhenOpened(item)) {
-                toLoad.add(item);
-            }
-            tellRowsChanged(item);
+        if (!isFiltered() && itemRows.containsKey(item)) {
+            showToggled(item);
         }
+    }
+
+    private void showToggled(TreeItem<T> item) {
+        rebuildBranch(item);
+        if (isOpen(item) && loads.asksWhenOpened(item)) {
+            toLoad.add(item);
+        }
+        tellRowsChanged(item);
     }
 
     private void childrenChanged(TreeItem<T> parent, TreeModificationEvent<T> event) {
         if (event.wasRemoved()) {
             tell(listener -> listener.childrenRemoved(parent));
             loads.childrenGone(parent);
+        }
+        if (isFiltered()) {
+            event.getAddedChildren().forEach(filter::judge);
+            refilter(parent);
+            tellRowsChanged(parent);
+            return;
         }
         if (!isHiddenRoot(parent) && !itemRows.containsKey(parent)) {
             return;
@@ -458,6 +568,16 @@ public final class TreeRows<T> {
         }
         updateStatusRow(parent);
         tellRowsChanged(parent);
+    }
+
+    // Judges an item whose children changed and its ancestors again, and shows what that changes.
+    private void refilter(TreeItem<T> parent) {
+        TreeItem<T> outermost = filter.judgeUpwards(parent);
+        if (outermost == null) {
+            buildRows();
+        } else if (isHiddenRoot(outermost) || itemRows.containsKey(outermost)) {
+            rebuildBranch(outermost);
+        }
     }
 
     // A page appended to a long branch leaves the rows of the branch as they are. Returns
@@ -608,7 +728,9 @@ public final class TreeRows<T> {
         // A leaf is not asked for its children: an item that creates them on demand would.
         if (!parent.isLeaf()) {
             for (TreeItem<T> child : parent.getChildren()) {
-                emit(child, depth, out);
+                if (!isFiltered() || filter.showsChild(parent, child)) {
+                    emit(child, depth, out);
+                }
             }
         }
         TreeRow.Kind status = statusKindOf(parent);

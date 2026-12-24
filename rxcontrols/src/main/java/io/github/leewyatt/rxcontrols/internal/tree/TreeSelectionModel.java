@@ -18,7 +18,8 @@ import java.util.Set;
  *
  * <p>The indices of the model are row numbers, the same ones the cells carry. A row that
  * shows no item cannot be selected. The selected indices are in ascending order, the
- * selected items in the order they were selected.</p>
+ * selected items in the order they were selected. An item that a filter hides stays selected
+ * without an index; what the user selects next starts from the shown items.</p>
  *
  * @param <T> the value type of the tree items
  */
@@ -127,8 +128,9 @@ public final class TreeSelectionModel<T> extends MultipleSelectionModel<TreeItem
     }
 
     /**
-     * Selects an item of the tree and expands its ancestors, as {@code TreeView} does.
-     * Nothing changes for an item that is not in the tree.
+     * Selects an item of the tree and expands its ancestors, as {@code TreeView} does. An item
+     * the filter hides is selected without a row. Nothing changes for an item that is not in the
+     * tree.
      *
      * @param item the item, or {@code null} to clear the selection
      */
@@ -188,17 +190,42 @@ public final class TreeSelectionModel<T> extends MultipleSelectionModel<TreeItem
     }
 
     /**
-     * Selects the items of a range of rows in one change; the last one becomes the lead.
+     * Selects the item of a row, or deselects it, for the user: items without a row, which the
+     * user cannot see, are not selected anymore.
+     *
+     * @param row the row of an item
+     */
+    public void toggle(int row) {
+        TreeItem<T> item = rows.itemAt(row);
+        boolean select = !chosen.contains(item);
+        if (select && getSelectionMode() == SelectionMode.SINGLE) {
+            chosen.clear();
+        }
+        chosen.removeIf(other -> rows.rowOf(other) == null);
+        if (select) {
+            chosen.add(item);
+        } else {
+            chosen.remove(item);
+        }
+        publish(select ? item : remainingLead());
+    }
+
+    /**
+     * Selects the items of a range of rows in one change, for the user; the last one becomes the
+     * lead. Items without a row are not selected anymore.
      *
      * @param from       the row the range starts at
      * @param to         the row the range ends at, before or behind {@code from}
-     * @param keepOthers {@code true} to keep what is selected already
+     * @param keepOthers {@code true} to keep the other rows that are selected already
      */
     public void selectRows(int from, int to, boolean keepOthers) {
         List<TreeItem<T>> range = new ArrayList<>();
         int step = to >= from ? 1 : -1;
         for (int i = from; i != to + step; i += step) {
             addShown(i, range);
+        }
+        if (!range.isEmpty()) {
+            chosen.removeIf(item -> rows.rowOf(item) == null);
         }
         selectItems(range, keepOthers);
     }
@@ -300,13 +327,13 @@ public final class TreeSelectionModel<T> extends MultipleSelectionModel<TreeItem
                 return;
             }
             TreeItem<T> lead = getSelectedItem();
-            chosen.removeIf(item -> rows.rowOf(item) == null);
+            chosen.removeIf(item -> !rows.isInTree(item) || rows.isCovered(item));
             TreeItem<T> heir = null;
             if (rows.isInTree(lead)) {
                 // Collapsing an item over the selected one selects the collapsed item.
-                heir = rows.rowOf(lead) == null ? rows.nearestShown(lead) : null;
+                heir = rows.isCovered(lead) ? rows.nearestShown(lead) : null;
             } else if (chosen.isEmpty()) {
-                heir = rows.nearestShown(next != null ? next : changedBranch);
+                heir = rows.heirAt(next != null ? next : changedBranch);
             }
             if (heir != null) {
                 chosen.add(heir);

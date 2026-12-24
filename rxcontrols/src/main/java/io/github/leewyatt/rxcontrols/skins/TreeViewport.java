@@ -58,6 +58,12 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
     private record Anchor<T>(TreeItem<T> item, int index) {
     }
 
+    /**
+     * What was in view, to go back to although the rows changed.
+     */
+    record Position<T>(List<Anchor<T>> anchors, double scrollY, double rowHeight) {
+    }
+
     TreeViewport(RXTreeView<T> control) {
         this.control = control;
         this.rows = TreeViewAccess.rows(control);
@@ -161,6 +167,30 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
         stopSmoothScrolling();
         scrollY = 0.0;
         anchors.clear();
+        requestLayout();
+    }
+
+    /**
+     * Returns what is in view since the last pass.
+     *
+     * @return the position
+     */
+    Position<T> position() {
+        return new Position<>(List.copyOf(anchors), scrollY, laidOutRowHeight);
+    }
+
+    /**
+     * Shows on the next pass what was in view earlier: the topmost item that still has a row is
+     * where it was.
+     *
+     * @param position the earlier position
+     */
+    void goBackTo(Position<T> position) {
+        stopSmoothScrolling();
+        anchors.clear();
+        anchors.addAll(position.anchors());
+        scrollY = position.scrollY();
+        laidOutRowHeight = position.rowHeight();
         requestLayout();
     }
 
@@ -328,7 +358,11 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
         }
         // Nothing of what was visible has a row anymore: go to where it was hidden.
         TreeItem<T> hiding = rows.nearestShown(anchors.get(0).item());
-        return hiding == null ? scrollY : rows.indexOf(hiding) * rowHeight;
+        if (hiding != null) {
+            return rows.indexOf(hiding) * rowHeight;
+        }
+        // The offset says nothing about the results of a filter: start with the first one.
+        return rows.isFiltered() ? 0.0 : scrollY;
     }
 
     private void scrollToTarget(double rowHeight, double h) {
@@ -399,10 +433,11 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
     }
 
     // The branches that can go on by themselves and end in the viewport or in the one below it.
-    // One that ends above is behind the reader.
+    // One that ends above is behind the reader. Under a filter few rows may be left of a page,
+    // which would load every page there is.
     private List<TreeItem<T>> endsInReach() {
         List<TreeItem<T>> branches = new ArrayList<>();
-        if (control.isAutoLoadMore() && visibleFirstIndex >= 0) {
+        if (control.isAutoLoadMore() && !rows.isFiltered() && visibleFirstIndex >= 0) {
             int reach = Math.min(rows.size() - 1, 2 * visibleLastIndex - visibleFirstIndex + 1);
             for (int index = visibleFirstIndex; index <= reach; index++) {
                 TreeRow<T> row = rows.get(index);
