@@ -7753,6 +7753,26 @@
     -fx-border-color: -rx-focus;
 }
 
+/* The empty slot of the row that is being dragged; its picture is the ghost. */
+.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item:dragging {
+    -fx-background-color: transparent;
+    -fx-border-color: -rx-outline;
+    -fx-border-style: segments(4, 4);
+}
+
+.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item:dragging > * {
+    -fx-opacity: 0;
+}
+
+/* The stroke sets it off where the page is too dark for a shadow. */
+.rx-file-upload > .file-list > .ghost {
+    -fx-arc-width: 0.666667em; /* 8 */
+    -fx-arc-height: 0.666667em; /* 8 */
+    -fx-stroke: -rx-primary;
+    -fx-stroke-type: inside;
+    -fx-effect: dropshadow(gaussian, -rx-elevation-umbra-color, 8, 0.0, 0, 2);
+}
+
 .rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .thumbnail {
     -fx-pref-width: 3em; /* 36 */
     -fx-pref-height: 3em; /* 36 */

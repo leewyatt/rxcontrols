@@ -74,8 +74,11 @@ import java.util.function.Consumer;
  *
  * <p>The drop area and the list are one Tab stop each. In the list the arrow keys,
  * Home, End, Page Up and Page Down move the current row, Enter and Space start,
- * cancel or retry its upload, and Delete and Backspace remove its file. The current
- * row has the {@code :current} pseudo-class. The list has {@code :focus-shown}
+ * cancel or retry its upload, and Delete and Backspace remove its file. While the
+ * files are {@linkplain RXFileUpload#reorderableProperty() reorderable}, Alt with the
+ * up or down arrow key moves the file itself, and so does dragging its row with the
+ * mouse; the place it would go to has the {@code :dragging} pseudo-class. The current
+ * row has {@code :current}. The list has {@code :focus-shown}
  * while it is focused, unless the focus came from a click and no key has been
  * pressed since.</p>
  *
@@ -197,7 +200,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         }));
         disposer.registerListener(control.uploadHandlerProperty(), live(this::updateActions));
         disposer.registerListener(control.thumbnailsVisibleProperty(), live(this::updateThumbnails));
-        disposer.registerListener(control.animatedProperty(), live(this::finishThumbnailFades));
+        disposer.registerListener(control.animatedProperty(), live(this::finishAnimations));
         disposer.registerListener(control.getItems(), () -> {
             if (!disposed) {
                 syncItems();
@@ -390,11 +393,13 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         }
     }
 
-    private void finishThumbnailFades() {
+    // The pane of the rows does the same for the rows on their way.
+    private void finishAnimations() {
         if (!getSkinnable().isAnimated()) {
             for (ItemView view : viewsByItem.values()) {
                 view.thumbnail.finishFade();
             }
+            fileList.reorderSupport.finishAnimation();
         }
     }
 
@@ -529,11 +534,14 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
      * The rows in a scroll pane, as tall as a few of them. The list is one Tab stop, and
      * the keys act on its current row.
      */
-    private final class FileList extends StackPane {
+    final class FileList extends StackPane {
 
         private final Container container = new Container();
         private final ScrollPane scrollPane = new RowScrollPane(container);
         private final RowTimer rowTimer = new RowTimer();
+
+        /** Created with the activation of the skin. */
+        private FileReorderSupport reorderSupport;
 
         /** The rows in the order of the items, without those that are fading out. */
         private List<ItemView> rows = List.of();
@@ -560,19 +568,12 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
          * the children, out of the layout, until they are gone.
          */
         void showRows(List<ItemView> rows, List<ItemView> removed) {
+            reorderSupport.itemsChanged();
             replaceRows(rows);
             container.removeAllAnimated(removed);
+            orderRows(rows);
+
             ObservableList<Node> children = container.getChildren();
-
-            // Set in one go, so no row counts as removed. The rows that are fading out
-            // keep their places between the others.
-            Iterator<ItemView> staying = rows.stream().filter(row -> row.getParent() == container).iterator();
-            List<Node> ordered = new ArrayList<>(children);
-            ordered.replaceAll(child -> isLeaving(child) ? child : staying.next());
-            if (!ordered.equals(children)) {
-                children.setAll(ordered);
-            }
-
             int index = 0;
             for (int i = 0; i < rows.size(); i++) {
                 while (index < children.size() && isLeaving(children.get(index))) {
@@ -589,11 +590,25 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             }
         }
 
+        // Brings the rows that are shown into the given order. Set in one go, so no row
+        // counts as removed. The rows that are fading out keep their places between the
+        // others.
+        private void orderRows(List<ItemView> order) {
+            ObservableList<Node> children = container.getChildren();
+            Iterator<ItemView> staying = order.stream().filter(row -> row.getParent() == container).iterator();
+            List<Node> ordered = new ArrayList<>(children);
+            ordered.replaceAll(child -> isLeaving(child) ? child : staying.next());
+            if (!ordered.equals(children)) {
+                children.setAll(ordered);
+            }
+        }
+
         private static boolean isLeaving(Node child) {
             return ((ItemView) child).detached;
         }
 
         void release() {
+            reorderSupport.giveUp();
             rowTimer.stop();
             container.getChildren().clear();
         }
@@ -613,11 +628,12 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             }
         }
 
-        private double viewportHeight() {
+        double viewportHeight() {
             return scrollPane.getViewportBounds().getHeight();
         }
 
-        private double viewportTop() {
+        /** The position in the rows' pane that is at the top of the viewport. */
+        double viewportTop() {
             return Math.max(0.0, container.getHeight() - viewportHeight()) * scrollPane.getVvalue();
         }
 
@@ -625,8 +641,14 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
 
         void initInput() {
             FocusShownTracker.install(this, disposer);
-            // A filter: the scroll pane consumes every press.
+            RXFileUpload control = getSkinnable();
+            reorderSupport = new FileReorderSupport(this, control.reorderableProperty()
+                    .and(controlTreeShowingProperty()).and(control.fileListVisibleProperty())
+                    .and(control.disabledProperty().not()), disposer);
+            // Filters: the scroll pane consumes every press and drag.
             disposer.registerEventFilter(this, MouseEvent.MOUSE_PRESSED, this::onPressed);
+            disposer.registerEventFilter(this, MouseEvent.MOUSE_DRAGGED, reorderSupport::onDragged);
+            disposer.registerEventFilter(this, MouseEvent.MOUSE_RELEASED, reorderSupport::onReleased);
             disposer.registerEventHandler(this, KeyEvent.KEY_PRESSED, this::onKeyPressed);
             disposer.registerEventHandler(this, KeyEvent.KEY_RELEASED, event -> heldKey = null);
             disposer.registerListener(focusedProperty(), live(this::onFocusChanged));
@@ -706,9 +728,14 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             }
             requestFocus();
             FocusShownTracker.pressHandled(this);
+            reorderSupport.onPressed(event, (ItemView) node);
         }
 
         private void onKeyPressed(KeyEvent event) {
+            if (event.getCode() == KeyCode.ESCAPE && reorderSupport.cancel()) {
+                event.consume();
+                return;
+            }
             if (current == null || event.isShiftDown() || event.isControlDown() || event.isMetaDown()) {
                 return;
             }
@@ -754,7 +781,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             int index = rows.indexOf(current) + step;
             if (index >= 0 && index < rows.size()) {
                 // Before the move: the rows get their new places in the next layout.
-                scrollTo(rowTop(index));
+                scrollToRow(index);
                 moveItem(current.item, index);
             }
         }
@@ -762,10 +789,6 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         // All rows are as tall as the tallest one.
         private double rowPitch() {
             return rows.get(0).getHeight() + container.snapSpaceY(container.getVgap());
-        }
-
-        private double rowTop(int index) {
-            return container.snappedTopInset() + index * rowPitch();
         }
 
         private int rowsPerPage() {
@@ -781,7 +804,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             scrollTo(current.getLayoutY());
         }
 
-        /** Scrolls as little as it takes to show the row at this position. */
+        // Scrolls as little as it takes to show the row at this position.
         private void scrollTo(double top) {
             double range = container.getHeight() - viewportHeight();
             if (range <= 0.0) {
@@ -793,6 +816,86 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             } else if (lowestTop > viewportTop()) {
                 scrollPane.setVvalue(lowestTop / range);
             }
+        }
+
+        // ==================== Dragging ====================
+
+        // What the drag of a row needs to know. The places of the rows follow from their
+        // height: during a drag the layout is a step behind.
+
+        int getRowCount() {
+            return rows.size();
+        }
+
+        /** The place of the row's item, which a drag does not change. */
+        int indexOf(ItemView row) {
+            return rows.indexOf(row);
+        }
+
+        /** The top of the row at this place, in the rows' pane. */
+        double rowTop(int index) {
+            return container.snappedTopInset() + index * rowPitch();
+        }
+
+        /** The middle of the row at this place, in the rows' pane. */
+        double rowMiddle(int index) {
+            return rowTop(index) + rows.get(0).getHeight() / 2.0;
+        }
+
+        boolean isRowInView(int index) {
+            double distance = rowTop(index) - viewportTop();
+            // Scrolling to a row does not hit it exactly.
+            return distance >= -1.0 && distance + rows.get(0).getHeight() <= viewportHeight() + 1.0;
+        }
+
+        /** The distance of the viewport from the top of the list. */
+        double viewportOffset() {
+            return scrollPane.getLayoutY() + scrollPane.snappedTopInset();
+        }
+
+        /** The position of a point of the scene, seen from the top of the viewport. */
+        double viewportYAt(double sceneX, double sceneY) {
+            return sceneToLocal(sceneX, sceneY).getY() - viewportOffset();
+        }
+
+        void scrollToRow(int index) {
+            scrollTo(rowTop(index));
+        }
+
+        /** Scrolls down by this distance, or up if it is negative; returns whether it did. */
+        boolean scrollBy(double distance) {
+            double range = container.getHeight() - viewportHeight();
+            double value = scrollPane.getVvalue();
+            if (range > 0.0) {
+                scrollPane.setVvalue(Math.max(0.0, Math.min(1.0, value + distance / range)));
+            }
+            return scrollPane.getVvalue() != value;
+        }
+
+        /** Shows a row at another place than its item has. */
+        void showMoved(ItemView row, int index) {
+            List<ItemView> order = new ArrayList<>(rows);
+            order.remove(row);
+            order.add(index, row);
+            orderRows(order);
+        }
+
+        /** Shows every row at the place its item has. */
+        void showItemOrder() {
+            orderRows(rows);
+        }
+
+        /** Moves the item of a row to this place, if it is not there yet. */
+        void commitMove(ItemView row, int index) {
+            if (indexOf(row) != index) {
+                moveItem(row.item, index);
+            }
+        }
+
+        /** The time rows take to change places, or {@code null} while they do so at once. */
+        Duration getGlideDuration() {
+            Duration duration = container.getAnimationDuration();
+            return container.isAnimated() && isPlayable(duration) ? duration : null;
         }
 
         // ==================== Accessibility ====================
@@ -928,7 +1031,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     // ==================== Row ====================
 
     /** The row of one file. */
-    private final class ItemView extends HBox {
+    final class ItemView extends HBox {
 
         private final RXFileItem item;
         private final Thumbnail thumbnail;

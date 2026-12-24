@@ -722,10 +722,12 @@ public class RXFileUpload extends Control {
     private final BooleanProperty reorderable = new SimpleBooleanProperty(this, "reorderable");
 
     /**
-     * Whether the user can change the order of the files: Alt with the up or down
-     * arrow key moves the current file by one place. The {@link #getItems() items}
-     * report each move as a single permutation. Uploads go on; the files that are
-     * waiting start in the new order. Initial value is {@code false}.
+     * Whether the user can change the order of the files: by dragging a file with the
+     * mouse, or with Alt and the up or down arrow key, which moves the current file by
+     * one place. The {@link #getItems() items} change once for each move, when the file
+     * is dropped, and report it as a single permutation; a change of the items during a
+     * drag ends it. Uploads go on, and the files that are waiting start in the new
+     * order. Initial value is {@code false}.
      *
      * @return the reorderable property
      */
