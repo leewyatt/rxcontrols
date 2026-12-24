@@ -4,22 +4,30 @@ import io.github.leewyatt.rxcontrols.RXSearchField;
 import io.github.leewyatt.rxcontrols.RXSearchFieldCell;
 import io.github.leewyatt.rxcontrols.samples.support.FileCatalog;
 import io.github.leewyatt.rxcontrols.samples.support.FileCatalog.SampleFile;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXSearchField page: a word search that records each search, a file catalog that returns the selected file
- * with its folder, and a field with recent searches and no suggestion source.
+ * with its folder, a field with recent searches and no suggestion source, and a search whose requests fail until
+ * the user retries.
  */
 public final class RXSearchFieldSamples {
 
@@ -52,7 +60,10 @@ public final class RXSearchFieldSamples {
                                 fileSearch()),
                         SampleCard.medium(example("RXSearchField.recentSearchesOnly.title"),
                                 example("RXSearchField.recentSearchesOnly.hint"),
-                                historyOnly())),
+                                historyOnly()),
+                        SampleCard.medium(example("RXSearchField.retryAfterAFailure.title"),
+                                example("RXSearchField.retryAfterAFailure.hint"),
+                                retrySearch())),
                 SampleContent.class.getResource("rx-search-field-samples.css").toExternalForm());
     }
 
@@ -60,10 +71,7 @@ public final class RXSearchFieldSamples {
         RXSearchField<String> search = sized(new RXSearchField<>());
         search.setPromptText(ui("RXSearchField.searchEGJava"));
         search.getHistory().setAll("javafx css", "virtual threads");
-        search.setSuggestionFactory(query -> {
-            String needle = query.toLowerCase(Locale.ROOT);
-            return CompletableFuture.completedFuture(WORDS.stream().filter(word -> word.contains(needle)).toList());
-        });
+        search.setSuggestionFactory(query -> CompletableFuture.completedFuture(matchingWords(query)));
         Label searched = picked(ui("RXSearchField.pressEnterOrPickARow"));
         search.setOnSubmitted(event -> searched.setText(ui("RXSearchField.searchedFor").formatted(event.getQuery())));
         return new VBox(10.0, search, searched);
@@ -96,6 +104,52 @@ public final class RXSearchFieldSamples {
         Label searched = picked(ui("RXSearchField.clickIntoTheFieldToSee"));
         search.setOnSubmitted(event -> searched.setText(ui("RXSearchField.searchedFor").formatted(event.getQuery())));
         return new VBox(10.0, search, searched);
+    }
+
+    private static Node retrySearch() {
+        RXSearchField<String> search = sized(new RXSearchField<>());
+        search.setPromptText(ui("RXSearchField.searchEGJava"));
+        search.getHistory().setAll("java records", "gradle");
+        AtomicBoolean retrying = new AtomicBoolean();
+        String reason = ui("common.theServerCouldNotBeReached");
+        Executor service = CompletableFuture.delayedExecutor(400, TimeUnit.MILLISECONDS);
+        search.setSuggestionFactory(query -> {
+            boolean answers = retrying.getAndSet(false);
+            return CompletableFuture.supplyAsync(() -> {
+                if (!answers) {
+                    throw new IllegalStateException(reason);
+                }
+                return matchingWords(query);
+            }, service);
+        });
+        search.setErrorContent(retryContent(reason, () -> {
+            retrying.set(true);
+            // Closing ends the failed request; opening again asks the service at once.
+            search.hideSuggestions();
+            search.showSuggestions();
+        }));
+        Label searched = picked(ui("RXSearchField.pressEnterOrPickARow"));
+        search.setOnSubmitted(event -> searched.setText(ui("RXSearchField.searchedFor").formatted(event.getQuery())));
+        return new VBox(10.0, search, searched);
+    }
+
+    private static Node retryContent(String reason, Runnable onRetry) {
+        Label message = new Label(reason);
+        message.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(message, Priority.ALWAYS);
+        Button retry = new Button(ui("common.retry"));
+        retry.setMinWidth(Region.USE_PREF_SIZE);
+        // Keeps the focus, and with it the keys, in the field.
+        retry.setFocusTraversable(false);
+        retry.setOnAction(event -> onRetry.run());
+        HBox content = new HBox(8.0, message, retry);
+        content.setAlignment(Pos.CENTER_LEFT);
+        return content;
+    }
+
+    private static List<String> matchingWords(String query) {
+        String needle = query.toLowerCase(Locale.ROOT);
+        return WORDS.stream().filter(word -> word.contains(needle)).toList();
     }
 
     private static Label picked(String text) {

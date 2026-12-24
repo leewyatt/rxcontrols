@@ -104,7 +104,7 @@ final class PagingKit {
 
         private synchronized Result<T> answer(Request request, Predicate<? super T> filter) {
             if (failNext.getAndSet(false)) {
-                throw new IllegalStateException(ui("PagingKit.theServerCouldNotBeReached"));
+                throw new IllegalStateException(ui("common.theServerCouldNotBeReached"));
             }
             List<T> kept = rows.stream().filter(filter).toList();
             int from = (int) Math.min(kept.size(), request.offset());

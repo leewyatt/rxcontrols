@@ -137,6 +137,7 @@ class SamplerMessagesTest {
                 checkHint("RXChip.removableTags", "removable", "onRemoveRequest");
                 checkHint("RXChipInput.pickFromAList", "STRICT");
                 checkHint("RXChipInput.createNewOptions", "CREATE");
+                checkHint("RXSearchField.retryAfterAFailure", "errorContent", Messages.ui("common.retry"));
                 checkHint("RXSegmentedControl.optionalAndDisabled", "allowEmptySelection", "XL",
                         Messages.ui("RXSegmentedControl.red"));
                 checkHint("RXImagePane.videoThumbnail", "setAlignment", "setMargin");
