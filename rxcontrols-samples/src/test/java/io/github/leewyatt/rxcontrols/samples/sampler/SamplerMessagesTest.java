@@ -134,8 +134,9 @@ class SamplerMessagesTest {
                         Messages.ui("common.retry"));
                 checkHint("RXFileUpload.form", "autoUpload", "RXTaskButton", "uploadAll()", "RXValidator",
                         "RXFileItem.uploaded(...)", Messages.ui("RXFileUpload.submit"));
-                checkHint("RXFileUpload.batch", "dropTarget", "maxConcurrentUploads", "progress", "FAILED",
-                        Messages.ui("RXFileUpload.retryFailed"));
+                checkHint("RXFileUpload.batch", "dropTarget", "folderDropEnabled", "maxFiles", "reorderable",
+                        "maxConcurrentUploads", "progress", "FAILED", Messages.ui("RXFileUpload.retryFailed"),
+                        Messages.ui("RXFileUpload.stop"));
                 checkHint("RXTabPane.editorTabs", "SCROLLABLE", "tabClosingPolicy", "ALL_TABS");
                 checkHint("RXTabPane.iconsAboveText", "TOP", "FULL_WIDTH", "AnimParallax");
                 checkHint("RXToggleButton.joinedGroup", "ToggleGroup");

@@ -37,8 +37,8 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wrapped
 /**
  * The RXFileUpload page: a single file the application only takes, an avatar that
  * changes once its upload is over, the attachments of a form that uploads when it is
- * submitted, and a batch upload onto the whole card with one progress bar for all
- * files. Every upload is simulated: no file leaves the computer, and only pictures
+ * submitted, and a batch upload onto the whole card that also takes folders, lets the
+ * files be sorted and has one progress bar for all of them. Every upload is simulated: no file leaves the computer, and only pictures
  * are read, to show them.
  */
 public final class RXFileUploadSamples {
@@ -47,6 +47,7 @@ public final class RXFileUploadSamples {
     private static final double LIST_HEIGHT = 420.0;
     private static final long MAX_IMPORT_SIZE = 10_000_000L;
     private static final long SAVE_MILLIS = 700L;
+    private static final int MAX_BATCH_FILES = 500;
 
     private RXFileUploadSamples() {
     }
@@ -212,6 +213,10 @@ public final class RXFileUploadSamples {
         uploads.setFailureRate(0.3);
         RXFileUpload upload = upload(life, uploads);
         upload.setMaxConcurrentUploads(3);
+        upload.setReorderable(true);
+        upload.setFolderDropEnabled(true);
+        // A folder can hold any number of files.
+        upload.setMaxFiles(MAX_BATCH_FILES);
         upload.setMinHeight(LIST_HEIGHT);
 
         ProgressBar total = new ProgressBar();
@@ -233,14 +238,14 @@ public final class RXFileUploadSamples {
                 }
             }
         });
-        RXButton cancel = plain(ui("RXFileUpload.cancelAll"));
-        cancel.disableProperty().bind(upload.uploadingProperty().not());
-        cancel.setOnAction(event -> upload.cancelAll());
+        RXButton stop = plain(ui("RXFileUpload.stop"));
+        stop.disableProperty().bind(upload.checkingProperty().or(upload.uploadingProperty()).not());
+        stop.setOnAction(event -> upload.cancelAll());
         HBox bar = new HBox(12.0, total, percent);
         bar.setAlignment(Pos.CENTER_LEFT);
 
         SampleCard card = SampleCard.large(example("RXFileUpload.batch.title"),
-                example("RXFileUpload.batch.hint"), column(480.0, upload, bar, new HBox(8.0, retry, cancel), note()));
+                example("RXFileUpload.batch.hint"), column(480.0, upload, bar, new HBox(8.0, retry, stop), note()));
         upload.setDropTarget(card);
         return card;
     }

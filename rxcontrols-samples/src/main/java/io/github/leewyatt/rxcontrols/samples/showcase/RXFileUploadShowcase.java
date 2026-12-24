@@ -26,9 +26,9 @@ import java.util.function.Consumer;
 /**
  * Showcase application for {@link RXFileUpload}: the limits, automatic and manual
  * uploads with a handler that only simulates them at a chosen speed and failure rate,
- * the drop area with the application's own content, a larger drop target, the file
- * list and its thumbnails, the animations, and a veto on removing files. The read-only
- * states of the control are written under it.
+ * folders, the drop area with the application's own content, a larger drop target, the
+ * file list, its thumbnails and its order, the animations, and a veto on removing files.
+ * The read-only states of the control are written under it.
  */
 public class RXFileUploadShowcase extends RXShowcaseApplication {
 
@@ -81,7 +81,8 @@ public class RXFileUploadShowcase extends RXShowcaseApplication {
         Label readout = new Label();
         readout.getStyleClass().add("readout");
         readout.textProperty().bind(Bindings.createStringBinding(this::describeState,
-                upload.uploadingProperty(), upload.progressProperty(), upload.failedCountProperty()));
+                upload.checkingProperty(), upload.uploadingProperty(), upload.progressProperty(),
+                upload.failedCountProperty()));
         outcome.getStyleClass().add("readout");
         Label note = new Label("Uploads are simulated. No file leaves this computer.");
         note.getStyleClass().add("readout");
@@ -122,12 +123,18 @@ public class RXFileUploadShowcase extends RXShowcaseApplication {
             default -> List.of();
         }), ANY_TYPE, IMAGES, CSV);
 
+        CheckBox folders = new CheckBox();
+        folders.setSelected(upload.isFolderDropEnabled());
+        upload.folderDropEnabledProperty().bind(folders.selectedProperty());
+
         return createGrid(
                 row("Max files", maxFiles, createValueLabel(maxFiles, "%.0f")),
                 row("Max file size", maxFileSize),
                 row("Extensions", extensions),
+                row("Folders", folders),
                 row(hint("0 files is no limit; with 1 a new file replaces the old one. Changing a limit does"
-                        + " not remove files that are in the list.")));
+                        + " not remove files that are in the list. A dropped folder gives its files, unless"
+                        + " the maximum is 1; set a maximum before dropping a large one.")));
     }
 
     private Node buildUploadGrid() {
@@ -204,6 +211,9 @@ public class RXFileUploadShowcase extends RXShowcaseApplication {
         CheckBox thumbnails = new CheckBox();
         thumbnails.setSelected(upload.isThumbnailsVisible());
         upload.thumbnailsVisibleProperty().bind(thumbnails.selectedProperty());
+        CheckBox reorderable = new CheckBox();
+        reorderable.setSelected(upload.isReorderable());
+        upload.reorderableProperty().bind(reorderable.selectedProperty());
         CheckBox keep = new CheckBox();
         keep.selectedProperty().addListener((observable, oldValue, newValue) ->
                 upload.setOnRemoveRequest(newValue ? Event::consume : null));
@@ -211,6 +221,7 @@ public class RXFileUploadShowcase extends RXShowcaseApplication {
         return createGrid(
                 row("File list", listVisible),
                 row("Thumbnails", thumbnails),
+                row("Reorderable", reorderable),
                 row("Veto removal", keep));
     }
 
@@ -231,7 +242,8 @@ public class RXFileUploadShowcase extends RXShowcaseApplication {
 
     private String describeState() {
         double progress = upload.getProgress();
-        return "uploading " + upload.isUploading()
+        return "checking " + upload.isChecking()
+                + "  ·  uploading " + upload.isUploading()
                 + "  ·  progress " + (progress < 0.0 ? "unknown" : RXFormat.percent(progress))
                 + "  ·  failedCount " + upload.getFailedCount();
     }
