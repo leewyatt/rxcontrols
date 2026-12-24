@@ -46,7 +46,8 @@ public class CachingPageAnimationBaseTest {
             AnimShrink::new,
             AnimSqueeze::new,
             AnimStack::new,
-            AnimSwap::new);
+            AnimSwap::new,
+            AnimZoom::new);
 
     @BeforeAll
     public static void startToolkit() throws InterruptedException {
