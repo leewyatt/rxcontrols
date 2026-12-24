@@ -38,6 +38,7 @@ import javafx.stage.PopupWindow;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
 
@@ -92,7 +93,7 @@ final class SamplerThemeSwitcher extends HBox {
     private ThemeChoice pending;
     private boolean syncing;
 
-    SamplerThemeSwitcher() {
+    SamplerThemeSwitcher(Consumer<ThemeChoice> chooseTheme) {
         super(8.0);
         getStyleClass().add("theme-switcher");
         setAlignment(Pos.CENTER_LEFT);
@@ -101,7 +102,7 @@ final class SamplerThemeSwitcher extends HBox {
         mode.setEqualSegmentWidth(true);
         mode.valueProperty().addListener((obs, old, dark) -> {
             if (!syncing && dark != null) {
-                ShowcaseThemes.apply(counterpart(familyOf(ShowcaseThemes.getCurrent()), dark).choice());
+                chooseTheme.accept(counterpart(familyOf(ShowcaseThemes.getCurrent()), dark).choice());
             }
         });
 
@@ -114,7 +115,7 @@ final class SamplerThemeSwitcher extends HBox {
         familyButton.setAccessibleText(msg("theme.choose"));
         familyButton.setOnAction(event -> togglePanel());
 
-        buildPopup();
+        buildPopup(chooseTheme);
         getChildren().setAll(mode, familyButton);
 
         ShowcaseThemes.currentProperty().addListener(new WeakInvalidationListener(themeListener));
@@ -124,7 +125,7 @@ final class SamplerThemeSwitcher extends HBox {
 
     // ==================== Panel ====================
 
-    private void buildPopup() {
+    private void buildPopup(Consumer<ThemeChoice> chooseTheme) {
         Label title = new Label(msg("theme.title"));
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -165,7 +166,7 @@ final class SamplerThemeSwitcher extends HBox {
             if (pending != null) {
                 ThemeChoice choice = pending;
                 pending = null;
-                ShowcaseThemes.apply(choice);
+                chooseTheme.accept(choice);
             }
         });
     }

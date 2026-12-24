@@ -197,7 +197,7 @@ public class SamplerLifecycleTest {
 
     private static void withSampler(SamplerAction action) {
         Stage stage = new Stage();
-        new RXSampler().start(stage);
+        new RXSampler(new SamplerPreferences(new SamplerPreferenceStore())).start(stage);
         try {
             action.run(new RunningSampler(stage));
         } finally {

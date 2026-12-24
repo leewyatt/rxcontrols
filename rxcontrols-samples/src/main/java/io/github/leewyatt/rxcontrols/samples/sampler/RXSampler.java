@@ -1,6 +1,5 @@
 package io.github.leewyatt.rxcontrols.samples.sampler;
 
-import atlantafx.base.theme.PrimerDark;
 import io.github.leewyatt.rxcontrols.RXBreadcrumbBar;
 import io.github.leewyatt.rxcontrols.RXCommandPalette;
 import io.github.leewyatt.rxcontrols.RXMenuButton;
@@ -84,6 +83,7 @@ public class RXSampler extends Application {
 
     private static final String FADE = "transition.fade";
 
+    private final SamplerPreferences preferences;
     private List<SamplerEntry> entries;
     // In access order the eldest page is never the one on display or the one fading out,
     // which was shown just before it, so a dropped page is out of view when disposed.
@@ -117,10 +117,19 @@ public class RXSampler extends Application {
     private String transitionKey = FADE;
     private final Runnable showPalette = () -> palette.show(commandsButton);
 
+    /** Creates a sampler that remembers this user's language, theme and page transition. */
+    public RXSampler() {
+        this(SamplerPreferences.forUser());
+    }
+
+    RXSampler(SamplerPreferences preferences) {
+        this.preferences = preferences;
+    }
+
     /** {@inheritDoc} */
     @Override
     public void init() {
-        SamplerLanguage language = SamplerLanguage.current();
+        SamplerLanguage language = preferences.language();
         Locale format = Locale.getDefault(Locale.Category.FORMAT);
         Locale.setDefault(language.locale);
         // FORMAT also supplies month and weekday names. An unsupported language
@@ -133,7 +142,8 @@ public class RXSampler extends Application {
     /** {@inheritDoc} */
     @Override
     public void start(Stage stage) {
-        ShowcaseThemes.apply(startTheme());
+        ShowcaseThemes.apply(preferences.theme());
+        transitionKey = preferences.transitionKey();
         stage.setMinWidth(960.0);
         stage.setMinHeight(600.0);
         languageHost = new RXTransitionPane();
@@ -194,7 +204,7 @@ public class RXSampler extends Application {
         root.setLeft(nav);
 
         palette.getStyleClass().add("sampler-commands");
-        palette.getCommands().setAll(SamplerCommands.create(entries, this::openFromPalette, transitions));
+        palette.getCommands().setAll(SamplerCommands.create(entries, this::openFromPalette, this::chooseTheme, transitions));
         // Taken keys stay with what took them, and the button does not name them.
         boolean keysFree = stage.getScene().getAccelerators().get(COMMAND_KEYS) == showPalette;
         commandKeys.setVisible(keysFree);
@@ -238,6 +248,7 @@ public class RXSampler extends Application {
     }
 
     private void switchLanguage(Stage stage, SamplerLanguage language) {
+        preferences.saveLanguage(language);
         if (language == SamplerLanguage.current()) {
             return;
         }
@@ -265,6 +276,11 @@ public class RXSampler extends Application {
 
     // ==================== Chrome ====================
 
+    private void chooseTheme(ThemeChoice choice) {
+        ShowcaseThemes.apply(choice);
+        preferences.saveTheme(choice);
+    }
+
     private HBox buildTopBar(Stage stage) {
         crumbs.setConverter(new StringConverter<>() {
             @Override
@@ -286,7 +302,7 @@ public class RXSampler extends Application {
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         // In a narrow window only the path gives way: it folds into a menu.
-        SamplerThemeSwitcher themes = new SamplerThemeSwitcher();
+        SamplerThemeSwitcher themes = new SamplerThemeSwitcher(this::chooseTheme);
         themes.setMinWidth(Region.USE_PREF_SIZE);
         HBox bar = new HBox(10.0, crumbs, spacer, buildCommandsButton(), buildTransitionButton(),
                 // buildSnapshotButton(),
@@ -347,15 +363,15 @@ public class RXSampler extends Application {
             });
             options.getChildren().add(option);
             transitions.put(transition.key(), () -> selectTransition(button, option, transition));
-            if (transition.key().equals(transitionKey)) {
-                selectTransition(button, option, transition);
-            }
         }
+        transitions.getOrDefault(transitionKey, transitions.get(FADE)).run();
         return button;
     }
 
     private void selectTransition(Button button, Button option, Transition transition) {
+        // Initial selection and language rebuilds have no previous button.
         if (currentTransition != null) {
+            preferences.saveTransition(transition.key());
             currentTransition.pseudoClassStateChanged(CURRENT, false);
             currentTransition.setAccessibleText(null);
         }
@@ -523,16 +539,6 @@ public class RXSampler extends Application {
             return home.snapshotArea();
         }
         return page;
-    }
-
-    private static ThemeChoice startTheme() {
-        String stylesheet = new PrimerDark().getUserAgentStylesheet();
-        for (ThemeChoice choice : ShowcaseThemes.all()) {
-            if (choice.userAgentStylesheet().equals(stylesheet)) {
-                return choice;
-            }
-        }
-        return ShowcaseThemes.getCurrent();
     }
 
     private record Transition(String key, String glyphClass, PageAnimation animation) {

@@ -39,18 +39,19 @@ final class SamplerCommands {
      *
      * @param entries     the pages in navigation order
      * @param open        opens a page
+     * @param chooseTheme applies a theme chosen in the palette
      * @param transitions what selects a page transition, by its resource key, in order
      * @return the commands in the order they are listed
      */
     static List<RXCommand> create(List<SamplerEntry> entries, Consumer<SamplerEntry> open,
-                                  Map<String, Runnable> transitions) {
+                                  Consumer<ThemeChoice> chooseTheme, Map<String, Runnable> transitions) {
         List<RXCommand> commands = new ArrayList<>();
         RXCommand theme = new RXCommand(msg("commands.theme"));
         theme.setSection(msg("commands.appearance"));
         theme.getKeywords().addAll(Messages.translations("theme.title"));
         for (ThemeChoice choice : ShowcaseThemes.all()) {
             String name = choice.label().replaceFirst("^AtlantaFX — ", "");
-            RXCommand option = command(msg("commands.switchTo", name), () -> ShowcaseThemes.apply(choice));
+            RXCommand option = command(msg("commands.switchTo", name), () -> chooseTheme.accept(choice));
             if (name.endsWith("Dark")) {
                 option.getKeywords().add("night");
                 option.getKeywords().addAll(Messages.translations("theme.dark"));

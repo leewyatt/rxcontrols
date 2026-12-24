@@ -37,10 +37,34 @@ class SamplerMessagesTest {
         }
     }
 
+    @Test
+    void savedLanguageOverridesTheSystemButKeepsCompatibleRegionalFormats() {
+        try (SamplerLocale ignored = new SamplerLocale()) {
+            SamplerPreferenceStore store = new SamplerPreferenceStore();
+            for (SamplerLanguage language : SamplerLanguage.ALL) {
+                Locale.setDefault(Locale.FRANCE);
+                new SamplerPreferences(store).saveLanguage(language);
+                new RXSampler(new SamplerPreferences(store)).init();
+                assertEquals(language.locale, Locale.getDefault());
+            }
+            store.put("language", "zh-TW");
+            Locale.setDefault(Locale.US);
+            Locale hongKong = Locale.forLanguageTag("zh-HK");
+            Locale.setDefault(Locale.Category.FORMAT, hongKong);
+            new RXSampler(new SamplerPreferences(store)).init();
+            assertEquals(hongKong, Locale.getDefault(Locale.Category.FORMAT));
+
+            store.put("language", "unknown");
+            Locale.setDefault(Locale.JAPAN);
+            new RXSampler(new SamplerPreferences(store)).init();
+            assertEquals(Locale.JAPAN, Locale.getDefault());
+        }
+    }
+
     private static void checkStartup(Locale language, Locale format, Locale expected) {
         Locale.setDefault(language);
         Locale.setDefault(Locale.Category.FORMAT, format);
-        new RXSampler().init();
+        new RXSampler(new SamplerPreferences(new SamplerPreferenceStore())).init();
         assertEquals(language, Locale.getDefault());
         assertEquals(expected, Locale.getDefault(Locale.Category.FORMAT), language + " / " + format);
     }
