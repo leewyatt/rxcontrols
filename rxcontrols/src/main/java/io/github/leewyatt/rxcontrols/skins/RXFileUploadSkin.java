@@ -32,6 +32,7 @@ import javafx.geometry.VPos;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -125,7 +126,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
 
     // ==================== Nodes ====================
 
-    private final Button dropArea = new Button();
+    private final DropArea dropArea = new DropArea();
     private final VBox prompt = new VBox();
     private final Region promptIcon = new Region();
     private final Label promptLabel = new Label();
@@ -171,8 +172,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         fileList.initInput();
         dropSupport = new FileDropSupport(control, disposer, this::updatePrompt);
         message.getStyleClass().add("message");
-        showMessage(null);
-        getChildren().setAll(dropArea, message, fileList);
+        getChildren().setAll(dropArea, fileList);
 
         // The pane itself only looks at its scene, which a window that is not showing
         // and a hidden list have too: rows would fade where no one sees them.
@@ -180,6 +180,13 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
                 .and(controlTreeShowingProperty()).and(control.fileListVisibleProperty()));
         disposer.registerBinding(fileList.container.animationDurationProperty(), control.animationDurationProperty());
 
+        // The control itself is no Tab stop, but code may focus it, such as a form that
+        // sends the user to its first problem.
+        disposer.registerListener(control.focusedProperty(), live(() -> {
+            if (control.isFocused()) {
+                dropArea.requestFocus();
+            }
+        }));
         disposer.registerListener(control.promptTextProperty(), live(this::updatePrompt));
         disposer.registerListener(control.maxFilesProperty(), live(this::updatePrompt));
         disposer.registerListener(control.dropContentProperty(), live(this::updateDropContent));
@@ -223,7 +230,6 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     // ==================== Drop area ====================
 
     private void initDropArea() {
-        // A button, so a screen reader can press it, without the look of one.
         dropArea.getStyleClass().setAll("drop-area");
         dropArea.setAlignment(Pos.CENTER);
         dropArea.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
@@ -283,11 +289,20 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
 
     // ==================== Message ====================
 
+    // Among the children only while there is something to say. Its visibility is left to
+    // style sheets: an application that shows the reasons in its own way hides it there.
     private void showMessage(String text) {
-        boolean shown = text != null && !text.isEmpty();
         message.setText(text);
-        message.setVisible(shown);
-        message.setManaged(shown);
+        if (text == null || text.isEmpty()) {
+            getChildren().remove(message);
+        } else if (!getChildren().contains(message)) {
+            getChildren().add(1, message);
+        }
+    }
+
+    private double messageHeight(double width) {
+        return getChildren().contains(message) && message.isVisible()
+                ? snapSizeY(message.prefHeight(width)) : 0.0;
     }
 
     // ==================== Items ====================
@@ -377,7 +392,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset,
                                      double leftInset) {
         double width = 0.0;
-        for (Node child : getManagedChildren()) {
+        for (Node child : getShownChildren()) {
             width = Math.max(width, child.minWidth(-1.0));
         }
         return leftInset + snapSizeX(width) + rightInset;
@@ -390,7 +405,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset,
                                       double leftInset) {
         double width = 0.0;
-        for (Node child : getManagedChildren()) {
+        for (Node child : getShownChildren()) {
             width = Math.max(width, child.prefWidth(-1.0));
         }
         return leftInset + snapSizeX(width) + rightInset;
@@ -424,7 +439,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
         double dropAreaHeight = snapSizeY(dropArea.prefHeight(width));
-        double messageHeight = message.isManaged() ? snapSizeY(message.prefHeight(width)) : 0.0;
+        double messageHeight = messageHeight(width);
         double spare = height - dropAreaHeight - messageHeight;
         if (fileList.isManaged()) {
             double listHeight = Math.max(spare, snapSizeY(fileList.minHeight(width)));
@@ -442,12 +457,11 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     }
 
     private double heightAboveList(double width) {
-        double messageHeight = message.isManaged() ? snapSizeY(message.prefHeight(width)) : 0.0;
-        return snapSizeY(dropArea.prefHeight(width)) + messageHeight;
+        return snapSizeY(dropArea.prefHeight(width)) + messageHeight(width);
     }
 
-    private List<Node> getManagedChildren() {
-        return getChildren().stream().filter(Node::isManaged).toList();
+    private List<Node> getShownChildren() {
+        return getChildren().stream().filter(Node::isVisible).toList();
     }
 
     // ==================== Dispose ====================
@@ -472,6 +486,26 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         getSkinnable().pseudoClassStateChanged(HAS_DROP_CONTENT_PSEUDO, false);
         // SkinBase leaves its nodes in the control; the next skin must not find them.
         getChildren().removeAll(dropArea, message, fileList);
+    }
+
+    // ==================== Drop area button ====================
+
+    /** A button, so a screen reader can press it, without the look of one. */
+    private static final class DropArea extends Button {
+
+        // On some platforms Enter presses a button, and a key that a field in the
+        // application's content has no use for bubbles up to this one.
+        @Override
+        public void arm() {
+            Node focusOwner = getScene() == null ? null : getScene().getFocusOwner();
+            Parent ancestor = focusOwner == null ? null : focusOwner.getParent();
+            while (ancestor != null && ancestor != this) {
+                ancestor = ancestor.getParent();
+            }
+            if (ancestor == null) {
+                super.arm();
+            }
+        }
     }
 
     // ==================== File list ====================

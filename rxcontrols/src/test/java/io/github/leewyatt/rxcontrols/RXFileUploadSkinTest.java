@@ -14,6 +14,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
 import javafx.scene.shape.Arc;
 import javafx.scene.shape.Circle;
 import org.junit.jupiter.api.BeforeAll;
@@ -66,11 +67,10 @@ public class RXFileUploadSkinTest {
         runFx(() -> {
             RXFileUpload upload = laidOut(new RXFileUpload());
 
-            assertEquals(List.of("drop-area", "message", "file-list"), upload.getChildrenUnmodifiable().stream()
+            assertEquals(List.of("drop-area", "file-list"), upload.getChildrenUnmodifiable().stream()
                     .map(node -> node.getStyleClass().get(node.getStyleClass().size() - 1))
                     .collect(Collectors.toList()));
             assertEquals(List.of("drop-area"), dropArea(upload).getStyleClass());
-            assertFalse(upload.lookup(".message").isManaged());
             assertFalse(upload.lookup(".file-list").isManaged());
             assertFalse(upload.lookup(".file-list").isVisible());
             assertNotNull(upload.lookup(".drop-area > .prompt > .icon"));
@@ -120,14 +120,36 @@ public class RXFileUploadSkinTest {
             upload.getAcceptedExtensions().add("csv");
             List<String> messages = new ArrayList<>();
             upload.setOnFilesChecked(event -> messages.add(event.getMessage()));
-            Label message = (Label) upload.lookup(".message");
+            assertNull(upload.lookup(".message"));
 
             upload.addFiles(List.of(text));
-            assertEquals(messages.get(0), message.getText());
-            assertTrue(message.isVisible() && message.isManaged());
+            assertEquals(messages.get(0), ((Label) upload.lookup(".message")).getText());
+            upload.addFiles(List.of(text, text));
+            assertEquals(messages.get(1), ((Label) upload.lookup(".message")).getText());
 
             upload.addFiles(List.of(data));
-            assertFalse(message.isVisible() || message.isManaged());
+            assertNull(upload.lookup(".message"));
+        });
+    }
+
+    @Test
+    public void aReasonTheApplicationHidesTakesNoSpace() throws Exception {
+        File text = Files.write(directory.resolve("notes.txt"), new byte[10]).toFile();
+        File styles = Files.writeString(directory.resolve("app.css"),
+                ".rx-file-upload > .message { visibility: hidden; }").toFile();
+        runFx(() -> {
+            RXFileUpload upload = laidOut(new RXFileUpload());
+            upload.getScene().getStylesheets().add(styles.toURI().toString());
+            upload.getAcceptedExtensions().add("csv");
+            double height = upload.prefHeight(300.0);
+
+            for (int i = 0; i < 2; i++) {
+                upload.addFiles(List.of(text));
+                assertNotNull(upload.lookup(".message"));
+                relayout(upload);
+                assertFalse(upload.lookup(".message").isVisible());
+                assertEquals(height, upload.prefHeight(300.0));
+            }
         });
     }
 
@@ -365,6 +387,20 @@ public class RXFileUploadSkinTest {
         });
     }
 
+    @Test
+    public void aDragOutlinesTheDropAreaWhateverTheValidationSays() throws Exception {
+        runFx(() -> {
+            RXFileUpload upload = laidOut(new RXFileUpload());
+            for (String drag : List.of("drag-accept", "drag-reject")) {
+                Paint expected = outline(upload, drag);
+                for (String mark : List.of("rx-invalid", "rx-warning")) {
+                    assertEquals(expected, outline(upload, drag, mark), drag + " with " + mark);
+                }
+            }
+            assertNotEquals(outline(upload, "drag-accept"), outline(upload, "rx-invalid"));
+        });
+    }
+
     // ==================== Replacing the skin ====================
 
     @Test
@@ -381,7 +417,7 @@ public class RXFileUploadSkinTest {
 
             upload.setSkin(new OtherSkin(upload));
             relayout(upload);
-            assertEquals(3, upload.getChildrenUnmodifiable().size(), "no nodes of the old skin stay");
+            assertEquals(2, upload.getChildrenUnmodifiable().size(), "no nodes of the old skin stay");
             assertSame(picture, dropArea(upload).getGraphic());
             assertEquals(names(upload), titles(upload));
             assertTrue(Collections.disjoint(oldRows, rows(upload)));
@@ -494,6 +530,18 @@ public class RXFileUploadSkinTest {
 
     private static Button dropArea(RXFileUpload upload) {
         return (Button) upload.lookup(".drop-area");
+    }
+
+    private static Paint outline(RXFileUpload upload, String... states) {
+        for (String state : states) {
+            upload.pseudoClassStateChanged(PseudoClass.getPseudoClass(state), true);
+        }
+        relayout(upload);
+        Paint outline = dropArea(upload).getBorder().getStrokes().get(0).getTopStroke();
+        for (String state : states) {
+            upload.pseudoClassStateChanged(PseudoClass.getPseudoClass(state), false);
+        }
+        return outline;
     }
 
     private static List<Node> rows(RXFileUpload upload) {

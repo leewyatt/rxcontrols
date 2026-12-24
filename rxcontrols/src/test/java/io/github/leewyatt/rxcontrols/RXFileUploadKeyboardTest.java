@@ -12,6 +12,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -323,6 +324,36 @@ public class RXFileUploadKeyboardTest {
         });
     }
 
+    @Test
+    public void theFocusOfTheControlGoesToTheDropArea() throws Exception {
+        runFx(() -> {
+            FocusableUpload upload = laidOut(new FocusableUpload());
+            // What requestFocus() does in a window that has the focus.
+            upload.focus();
+            assertSame(dropArea(upload), focusOwner(upload));
+        });
+    }
+
+    @Test
+    public void aKeyForTheDropContentDoesNotPressTheDropArea() throws Exception {
+        runFx(() -> {
+            TextField link = new TextField();
+            RXFileUpload upload = new RXFileUpload();
+            upload.setDropContent(new VBox(link));
+            laidOut(upload);
+
+            // Arming is what a key does on its way down; only the release opens the dialog.
+            link.requestFocus();
+            dropArea(upload).arm();
+            assertFalse(dropArea(upload).isArmed());
+
+            dropArea(upload).requestFocus();
+            dropArea(upload).arm();
+            assertTrue(dropArea(upload).isArmed());
+            dropArea(upload).disarm();
+        });
+    }
+
     // ==================== Tab ====================
 
     @Test
@@ -420,6 +451,12 @@ public class RXFileUploadKeyboardTest {
     }
 
     // ==================== Helpers ====================
+
+    private static final class FocusableUpload extends RXFileUpload {
+        private void focus() {
+            setFocused(true);
+        }
+    }
 
     private static RXFileUpload withItems(int count) {
         RXFileUpload upload = new RXFileUpload();

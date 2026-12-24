@@ -429,7 +429,8 @@ public class RXFileUploadInputTest {
                 return attempt;
             });
             laidOut(upload);
-            // What an application does to show only what is left to do.
+            // Changed at once on purpose: during a removal by the user this is safe,
+            // because the control cancels the upload before it changes the list.
             upload.uploadingProperty().addListener((observable, before, uploading) -> {
                 if (!uploading) {
                     upload.getItems().removeIf(item -> item.getState() == State.SUCCEEDED);

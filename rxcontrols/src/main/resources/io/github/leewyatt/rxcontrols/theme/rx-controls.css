@@ -8360,6 +8360,16 @@
     -fx-border-color: -rx-warning;
 }
 
+/* While files are dragged over it, the outline tells whether they can be added. */
+.rx-file-upload:drag-accept:rx-invalid > .drop-area,
+.rx-file-upload:drag-accept:rx-warning > .drop-area {
+    -fx-border-color: -rx-primary;
+}
+
+.rx-file-upload:drag-reject:rx-warning > .drop-area {
+    -fx-border-color: -rx-danger;
+}
+
 /* The material fields draw their lines and floating label themselves. */
 .rx-material-text-field:rx-invalid > .label,
 .rx-material-password-field:rx-invalid > .label {

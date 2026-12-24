@@ -38,7 +38,8 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wrapped
  * The RXFileUpload page: a single file the application only takes, an avatar that
  * changes once its upload is over, the attachments of a form that uploads when it is
  * submitted, and a batch upload onto the whole card with one progress bar for all
- * files. Every upload is simulated: no file is opened or sent.
+ * files. Every upload is simulated: no file leaves the computer, and only pictures
+ * are read, to show them.
  */
 public final class RXFileUploadSamples {
 
@@ -183,6 +184,8 @@ public final class RXFileUploadSamples {
                     }
                     return save(upload.getItems().stream().map(RXFileItem::getResult).toList());
                 }));
+            } else {
+                feedback.focusFirstBlocking(validator);
             }
         });
 

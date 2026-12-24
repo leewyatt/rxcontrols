@@ -642,7 +642,8 @@ public class RXFileUpload extends Control {
     /**
      * The text of the built-in drop area. {@code null} uses a translated text
      * that asks for a file or for files, depending on {@link #maxFilesProperty()
-     * maxFiles}.
+     * maxFiles}. With a {@link #dropContentProperty() dropContent} the text is
+     * not shown, but screen readers still read it as the name of the drop area.
      *
      * @return the prompt text property
      */
@@ -833,9 +834,10 @@ public class RXFileUpload extends Control {
             };
 
     /**
-     * How long the files take to appear, disappear and move in the list. {@code
-     * null}, zero, negative, unknown and indefinite durations change it at once.
-     * Initial value is 200 ms.
+     * How long the files take to appear, disappear and move in the list; a
+     * thumbnail fades in within three quarters of it. {@code null}, zero,
+     * negative, unknown and indefinite durations change the list at once. Initial
+     * value is 200 ms.
      *
      * @return the animation duration property
      */
@@ -873,6 +875,10 @@ public class RXFileUpload extends Control {
      * the program the files come from waits for that. To show a dialog and wait
      * for the user, for example with {@code showAndWait()}, defer it with
      * {@code Platform.runLater}.</p>
+     *
+     * <p>The control also says itself, below the drop area, why files were not
+     * added. To show that in another way, hide the built-in line in a style
+     * sheet: {@code .rx-file-upload > .message { visibility: hidden; }}.</p>
      *
      * @return the on-files-checked property
      */
