@@ -1,0 +1,8 @@
+.tree-view-preview {
+    -fx-padding: 24px;
+}
+
+.hint {
+    -fx-font-size: 11px;
+    -fx-text-fill: -showcase-caption-color;
+}
