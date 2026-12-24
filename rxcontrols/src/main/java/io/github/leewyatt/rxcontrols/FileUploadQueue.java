@@ -110,6 +110,24 @@ final class FileUploadQueue {
         cancelEach(members);
     }
 
+    /**
+     * Takes an item off the list. It is cancelled first: the listeners of the
+     * upload state then run before the list changes, not while it reports the
+     * change, and can change it themselves.
+     *
+     * @param item the item
+     */
+    void remove(RXFileItem item) {
+        holds++;
+        try {
+            cancel(item);
+            upload.getItems().remove(item);
+        } finally {
+            holds--;
+        }
+        advance();
+    }
+
     private void cancelEach(List<RXFileItem> items) {
         List<Run> cancelled = new ArrayList<>();
         holds++;

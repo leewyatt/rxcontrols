@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXFileItem;
 import io.github.leewyatt.rxcontrols.RXFileUpload;
 import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent;
+import io.github.leewyatt.rxcontrols.internal.FileUploadAccess;
 import io.github.leewyatt.rxcontrols.internal.feedback.RingIndicator;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.layout.RXTilePane;
@@ -27,6 +28,11 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.skin.ButtonSkin;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -34,6 +40,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
@@ -65,6 +72,10 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     /** Files with these extensions get the image icon. */
     private static final Set<String> IMAGE_EXTENSIONS = Set.of("png", "jpg", "jpeg", "gif", "bmp", "webp");
 
+    private static final List<KeyCombination> PASTE_KEYS = List.of(
+            new KeyCodeCombination(KeyCode.V, KeyCombination.SHORTCUT_DOWN),
+            new KeyCodeCombination(KeyCode.INSERT, KeyCombination.SHIFT_DOWN));
+
     private static final PseudoClass HAS_DROP_CONTENT_PSEUDO = PseudoClass.getPseudoClass("has-drop-content");
 
     private static final PseudoClass READY_PSEUDO = PseudoClass.getPseudoClass("ready");
@@ -84,6 +95,9 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     private final FileList fileList = new FileList();
 
     private final Map<RXFileItem, ItemView> viewsByItem = new IdentityHashMap<>();
+
+    /** Created with the activation of the skin. */
+    private FileDropSupport dropSupport;
 
     private final InvalidationListener skinListener = observable -> activate();
     private boolean activated;
@@ -115,6 +129,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         }
         activated = true;
         initDropArea();
+        dropSupport = new FileDropSupport(control, disposer, this::updatePrompt);
         message.getStyleClass().add("message");
         showMessage(null);
         getChildren().setAll(dropArea, message, fileList);
@@ -137,9 +152,15 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         });
         disposer.registerEventHandler(control, RXFileUploadEvent.FILES_CHECKED,
                 event -> showMessage(event.getMessage()));
+        disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::pasteFiles);
+        // The target can be a whole page that outlives the control's place on it, so it
+        // takes files only while the control is there to show them.
+        disposer.registerListener(control.dropTargetProperty(), live(this::updateDropTarget));
+        disposer.registerListener(controlTreeShowingProperty(), live(this::updateDropTarget));
 
         updatePrompt();
         updateDropContent();
+        updateDropTarget();
         syncItems();
         control.requestLayout();
     }
@@ -171,6 +192,13 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         // run after the button's own handling of a press.
         dropArea.setSkin(new ButtonSkin(dropArea));
         FocusShownTracker.install(dropArea, disposer);
+        disposer.registerEventHandler(dropArea, ActionEvent.ACTION, event -> {
+            // The action of a button inside the application's content bubbles through here.
+            if (event.getTarget() == dropArea) {
+                event.consume();
+                getSkinnable().browse();
+            }
+        });
     }
 
     private void updatePrompt() {
@@ -180,7 +208,8 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             text = control.getMaxFiles() == 1
                     ? Translations.text("RXFileUpload.promptSingle") : Translations.text("RXFileUpload.prompt");
         }
-        promptLabel.setText(text);
+        String refusal = dropSupport.getRefusalText();
+        promptLabel.setText(refusal == null ? text : refusal);
         dropArea.setAccessibleText(text);
     }
 
@@ -189,6 +218,22 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         Node content = control.getDropContent();
         dropArea.setGraphic(content == null ? prompt : content);
         control.pseudoClassStateChanged(HAS_DROP_CONTENT_PSEUDO, content != null);
+    }
+
+    private void updateDropTarget() {
+        dropSupport.connect(controlTreeShowingProperty().get() ? getSkinnable().getDropTarget() : null);
+    }
+
+    // A text field in the application's content takes these keys itself.
+    private void pasteFiles(KeyEvent event) {
+        if (PASTE_KEYS.stream().noneMatch(keys -> keys.match(event))) {
+            return;
+        }
+        List<File> files = Clipboard.getSystemClipboard().getFiles();
+        if (files != null && !files.isEmpty()) {
+            event.consume();
+            FileUploadAccess.receive(getSkinnable(), files);
+        }
     }
 
     // ==================== Message ====================
@@ -228,6 +273,16 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         boolean shown = control.isFileListVisible() && !control.getItems().isEmpty();
         fileList.setVisible(shown);
         fileList.setManaged(shown);
+    }
+
+    // Asks the application first; it may also remove the item itself while it is asked.
+    private void requestRemove(RXFileItem item) {
+        RXFileUpload control = getSkinnable();
+        RXFileUploadEvent request = new RXFileUploadEvent(control, item);
+        control.fireEvent(request);
+        if (!request.isConsumed()) {
+            FileUploadAccess.remove(control, item);
+        }
     }
 
     private void updateActions() {
@@ -329,6 +384,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         if (!activated) {
             return;
         }
+        dropSupport.dispose();
         for (ItemView view : viewsByItem.values()) {
             view.detach();
         }
@@ -592,6 +648,10 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             viewDisposer.registerEventHandler(actionButton, ActionEvent.ACTION, event -> {
                 event.consume();
                 runAction();
+            });
+            viewDisposer.registerEventHandler(removeButton, ActionEvent.ACTION, event -> {
+                event.consume();
+                requestRemove(item);
             });
             updateState();
         }

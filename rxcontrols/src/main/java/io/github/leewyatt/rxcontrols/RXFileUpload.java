@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent;
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent.Rejection;
+import io.github.leewyatt.rxcontrols.internal.FileUploadAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.upload.FileIntake;
@@ -107,6 +108,20 @@ public class RXFileUpload extends Control {
     private static final PseudoClass SINGLE_PSEUDO = PseudoClass.getPseudoClass("single");
     private static final PseudoClass FULL_PSEUDO = PseudoClass.getPseudoClass("full");
     private static final PseudoClass UPLOADING_PSEUDO = PseudoClass.getPseudoClass("uploading");
+
+    static {
+        FileUploadAccess.install(new FileUploadAccess.Bridge() {
+            @Override
+            public boolean receive(RXFileUpload upload, List<File> files) {
+                return upload.receive(files);
+            }
+
+            @Override
+            public void remove(RXFileUpload upload, RXFileItem item) {
+                upload.queue.remove(item);
+            }
+        });
+    }
 
     private final FileUploadQueue queue = new FileUploadQueue(this);
 
@@ -928,9 +943,10 @@ public class RXFileUpload extends Control {
         receive(List.copyOf(files));
     }
 
-    private void receive(List<File> files) {
+    // Returns whether at least one file was added.
+    private boolean receive(List<File> files) {
         if (files.isEmpty()) {
-            return;
+            return false;
         }
         FileIntake.Limits limits = limits();
         FileIntake.Result result = FileIntake.check(files, limits, localFiles(), items.size());
@@ -950,9 +966,9 @@ public class RXFileUpload extends Control {
         fireEvent(new RXFileUploadEvent(this, accepted, rejected, RejectionTexts.summary(rejected, limits)));
         if (isAutoUpload() && getUploadHandler() != null) {
             // Only the ones the handlers of the event have left as they were.
-            accepted.removeIf(item -> item.getState() != RXFileItem.State.READY);
-            queue.enqueue(accepted);
+            queue.enqueue(accepted.stream().filter(item -> item.getState() == RXFileItem.State.READY).toList());
         }
+        return !accepted.isEmpty();
     }
 
     private FileIntake.Limits limits() {
