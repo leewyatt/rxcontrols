@@ -286,7 +286,7 @@ public class RXTreeView<T> extends Control {
          *                   a server, or the offset of the next page
          * @throws NullPointerException if the list or one of its elements is {@code null}
          */
-        public Page(List<TreeItem<T>> items, Object nextCursor) {
+        public Page(List<? extends TreeItem<T>> items, Object nextCursor) {
             this.items = List.copyOf(items);
             this.nextCursor = nextCursor;
         }
@@ -1103,9 +1103,10 @@ public class RXTreeView<T> extends Control {
      *
      * <p>An item with matches below it is open and shows only what leads to them; one that
      * matches without any below it is closed and shows all its children once the user opens it.
-     * What is opened and closed in the results does not change {@link TreeItem#expandedProperty()}
-     * and is forgotten when the filter is cleared. The view then shows what it showed before,
-     * unless something else was selected in the results: that is expanded to and scrolled to.
+     * What the user opens and closes in the results stays that way under the next filter as well.
+     * It does not change {@link TreeItem#expandedProperty()} and is forgotten when the filter is
+     * cleared. The view then shows what it showed before, unless something else was selected in
+     * the results: that is expanded to and scrolled to.
      *
      * <p>Only what is loaded is searched, and no further pages are loaded meanwhile unless the
      * user asks for one. An item whose {@code getChildren()} creates the children on demand is
@@ -1316,8 +1317,9 @@ public class RXTreeView<T> extends Control {
      * example an id. With a key, {@link #reload(TreeItem) reloading} a branch keeps the items that
      * are still there, and with them what is selected, expanded and loaded below them; only their
      * value is replaced. A page that brings an item the branch already has does not show it twice.
-     * Keys are only compared among the children of one parent, where each has to be another one.
-     * {@code null}, the default, merges nothing.
+     * Keys are only compared among the children of one parent, where each has to be another one; an
+     * item whose key is {@code null} is never taken for another. Without a factory, the default,
+     * nothing is merged.
      *
      * @return the item-key-factory property
      */

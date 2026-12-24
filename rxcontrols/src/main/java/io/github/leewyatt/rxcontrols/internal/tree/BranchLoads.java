@@ -313,7 +313,10 @@ public final class BranchLoads<T> {
         }
         Branch source = branches.get(from);
         if (source != null && source.state == LoadState.LOADING) {
-            source.movedOut.add(keyFactory.apply(item.getValue()));
+            Object key = keyFactory.apply(item.getValue());
+            if (key != null) {
+                source.movedOut.add(key);
+            }
         }
         Branch goal = branches.get(to);
         if (goal != null && goal.state == LoadState.LOADING) {
@@ -480,8 +483,8 @@ public final class BranchLoads<T> {
     private void accept(TreeItem<T> item, Branch branch, Page<T> page) {
         List<TreeItem<T>> children = item.getChildren();
         // The page may bring what was put into the branch before, and tells its place then.
-        boolean first = keyFactory != null && branch.request.cursor() == null;
-        boolean merges = first || branch.request.replacing();
+        boolean replacing = branch.request.replacing();
+        boolean merges = replacing || keyFactory != null && branch.request.cursor() == null;
         List<TreeItem<T>> answered;
         try {
             answered = page.getItems();
@@ -489,8 +492,9 @@ public final class BranchLoads<T> {
                 answered = answered.stream()
                         .filter(child -> !branch.movedOut.contains(keyFactory.apply(child.getValue()))).toList();
             }
-            answered = merges ? merged(children, answered,
-                    branch.request.replacing() ? branch.movedIn : new HashSet<>(children)) : unknown(children, answered);
+            answered = merges
+                    ? merged(children, answered, replacing ? branch.movedIn : new HashSet<>(children))
+                    : unknown(children, answered);
         } catch (RuntimeException failure) {
             // The key factory cannot tell the items apart.
             fail(item, branch, failure);
@@ -510,7 +514,8 @@ public final class BranchLoads<T> {
     }
 
     // Keeps the items that are still there, and with them what is selected and expanded. Those
-    // the answer cannot know stay behind the sibling they are behind now.
+    // the answer cannot know stay behind the sibling they are behind now. An item without a key
+    // is never another one.
     private List<TreeItem<T>> merged(List<TreeItem<T>> children, List<TreeItem<T>> answered,
                                      Set<TreeItem<?>> movedIn) {
         if (keyFactory == null) {
@@ -518,13 +523,16 @@ public final class BranchLoads<T> {
         }
         Map<Object, TreeItem<T>> known = new HashMap<>();
         for (TreeItem<T> child : children) {
-            known.put(keyFactory.apply(child.getValue()), child);
+            Object key = keyFactory.apply(child.getValue());
+            if (key != null) {
+                known.put(key, child);
+            }
         }
         Set<Object> seen = new HashSet<>();
         List<TreeItem<T>> merged = new ArrayList<>(answered.size());
         for (TreeItem<T> item : answered) {
             Object key = keyFactory.apply(item.getValue());
-            if (seen.add(key)) {
+            if (key == null || seen.add(key)) {
                 TreeItem<T> old = known.get(key);
                 if (old != null) {
                     old.setValue(item.getValue());
@@ -553,7 +561,10 @@ public final class BranchLoads<T> {
         for (TreeItem<T> child : children) {
             known.add(keyFactory.apply(child.getValue()));
         }
-        return answered.stream().filter(item -> known.add(keyFactory.apply(item.getValue()))).toList();
+        return answered.stream().filter(item -> {
+            Object key = keyFactory.apply(item.getValue());
+            return key == null || known.add(key);
+        }).toList();
     }
 
     private static Throwable causeOf(Throwable failure) {

@@ -512,6 +512,22 @@ class RXTreeViewPagingTest {
         });
     }
 
+    @Test
+    void aTouchThatScrollsDoesNotUseTheStatusRowItEndsOn() throws Exception {
+        runFx(() -> {
+            Tree tree = waiting();
+            tap(tree.shown.statusRow(), false);
+            assertEquals("a", tree.loader.asked(), "the row went with the finger");
+            tap(tree.shown.statusRow(), true);
+            assertEquals("a a@1", tree.loader.asked());
+        });
+    }
+
+    private static void tap(Node node, boolean stillSincePress) {
+        node.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 0.0, 0.0, 0.0, 0.0, MouseButton.PRIMARY, 1,
+                false, false, false, false, false, false, false, true, false, stillSincePress, null));
+    }
+
     // ==================== Accessibility ====================
 
     @Test

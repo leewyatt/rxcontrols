@@ -746,7 +746,10 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         }
         TreeStatusRow<T> statusRow = viewport.statusRowAt(event.getTarget());
         if (statusRow != null) {
-            statusRow.act();
+            // The row goes along with a finger that scrolls, and is still below it at the end.
+            if (!event.isSynthesized() || event.isStillSincePress()) {
+                statusRow.act();
+            }
         } else if (event.getClickCount() == 2 && !statusRowPressed && event.isStillSincePress()) {
             RXTreeCell<T> cell = viewport.cellAt(event.getTarget());
             if (cell != null && rows.rowOf(cell.getTreeItem()) != null) {

@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXTreeView.Page;
 import io.github.leewyatt.rxcontrols.internal.TreeViewAccess;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems;
 import javafx.application.Platform;
+import javafx.scene.control.CheckBoxTreeItem;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TreeItem;
 import org.junit.jupiter.api.BeforeAll;
@@ -428,6 +429,62 @@ class RXTreeViewLoadingTest {
             assertEquals("root .a ..a0 ..x saved ..y ..a1 ..<MORE>", tree.rows(),
                     "what the page does not bring stays behind its sibling");
             assertSame(x, tree.item("x saved"));
+        });
+    }
+
+    @Test
+    void theFirstPageOnItsWayTellsThePlaceAsWell() throws Exception {
+        runFx(() -> {
+            Tree tree = new Tree(item("a"), item("x"));
+            tree.view.setItemKeyFactory(text -> text);
+            tree.expand("a");
+            tree.view.moveItem(tree.item("x"), tree.item("a"), 0);
+            tree.loader.answer("a", null, "a0", "x", "a1");
+            assertEquals("root .a ..a0 ..x ..a1", tree.rows());
+        });
+    }
+
+    @Test
+    void itemsWithoutAKeyAreNeverTakenForEachOther() throws Exception {
+        runFx(() -> {
+            Tree tree = new Tree(item("a"));
+            tree.view.setItemKeyFactory(text -> text.startsWith("group") ? null : text);
+            tree.expand("a");
+            tree.loader.answer("a", 3, "group1", "group2", "a0");
+            assertEquals("root .a ..group1 ..group2 ..a0 ..<MORE>", tree.rows());
+            tree.view.loadMore(tree.item("a"));
+            tree.loader.answer("a@3", null, "group3", "group4", "a0", "a1");
+            assertEquals("root .a ..group1 ..group2 ..a0 ..group3 ..group4 ..a1", tree.rows());
+            TreeItem<String> kept = tree.item("a0");
+            tree.view.reload(tree.item("a"));
+            tree.loader.answer("a", null, "group1", "group2", "a0");
+            assertEquals("root .a ..group1 ..group2 ..a0", tree.rows());
+            assertSame(kept, tree.item("a0"));
+        });
+    }
+
+    @Test
+    void anItemWithoutAKeyThatLeavesTakesNoOtherWithIt() throws Exception {
+        runFx(() -> {
+            Tree tree = new Tree(item("a"), item("b"));
+            tree.view.setItemKeyFactory(text -> text.startsWith("group") ? null : text);
+            tree.expand("a");
+            tree.loader.answer("a", 1, "group1");
+            tree.view.loadMore(tree.item("a"));
+            tree.view.moveItem(tree.item("group1"), tree.item("b"), 0);
+            tree.loader.answer("a@1", null, "group2", "a0");
+            assertEquals("root .a ..group2 ..a0 .b", tree.rows());
+        });
+    }
+
+    @Test
+    void aPageTakesItemsOfASubclass() throws Exception {
+        runFx(() -> {
+            Tree tree = new Tree(item("a"));
+            List<CheckBoxTreeItem<String>> boxes = List.of(new CheckBoxTreeItem<>("a0"), new CheckBoxTreeItem<>("a1"));
+            tree.view.setChildrenLoader(request -> CompletableFuture.completedFuture(new Page<>(boxes, null)));
+            tree.expand("a");
+            assertEquals("root .a ..a0 ..a1", tree.rows());
         });
     }
 
