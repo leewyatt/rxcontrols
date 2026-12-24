@@ -2,15 +2,19 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXFileItem;
 import io.github.leewyatt.rxcontrols.RXFileUpload;
+import io.github.leewyatt.rxcontrols.RXImageFit;
 import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent;
 import io.github.leewyatt.rxcontrols.internal.FileUploadAccess;
+import io.github.leewyatt.rxcontrols.internal.FittedImageView;
 import io.github.leewyatt.rxcontrols.internal.feedback.RingIndicator;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
+import io.github.leewyatt.rxcontrols.internal.upload.ThumbnailQueue;
 import io.github.leewyatt.rxcontrols.layout.RXTilePane;
 import io.github.leewyatt.rxcontrols.utils.RXFormat;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.animation.AnimationTimer;
+import javafx.animation.FadeTransition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.value.ChangeListener;
@@ -24,20 +28,25 @@ import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.skin.ButtonSkin;
+import javafx.scene.image.Image;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Window;
 import javafx.util.Duration;
 
 import java.io.File;
@@ -48,6 +57,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Default skin of {@link RXFileUpload}: the drop area on top, below it the
@@ -72,6 +82,21 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     /** Files with these extensions get the image icon. */
     private static final Set<String> IMAGE_EXTENSIONS = Set.of("png", "jpg", "jpeg", "gif", "bmp", "webp");
 
+    /**
+     * Files with these extensions get a thumbnail. Not GIF: an {@code Image} plays an
+     * animated one by itself.
+     */
+    private static final Set<String> THUMBNAIL_EXTENSIONS = Set.of("png", "jpg", "jpeg", "bmp");
+
+    /**
+     * The size a thumbnail is loaded at, as a multiple of its box: a picture that is
+     * not square has to cover the box with its shorter side.
+     */
+    private static final double THUMBNAIL_OVERSIZE = 2.0;
+
+    /** The time a thumbnail takes to appear, as a part of the animation duration. */
+    private static final double THUMBNAIL_FADE_RATIO = 0.75;
+
     private static final List<KeyCombination> PASTE_KEYS = List.of(
             new KeyCodeCombination(KeyCode.V, KeyCombination.SHORTCUT_DOWN),
             new KeyCodeCombination(KeyCode.INSERT, KeyCombination.SHIFT_DOWN));
@@ -95,6 +120,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     private final FileList fileList = new FileList();
 
     private final Map<RXFileItem, ItemView> viewsByItem = new IdentityHashMap<>();
+    private final ThumbnailQueue thumbnailQueue = new ThumbnailQueue(RXFileUploadSkin::loadThumbnail);
 
     /** Created with the activation of the skin. */
     private FileDropSupport dropSupport;
@@ -145,6 +171,8 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         disposer.registerListener(control.dropContentProperty(), live(this::updateDropContent));
         disposer.registerListener(control.fileListVisibleProperty(), live(this::updateFileListVisible));
         disposer.registerListener(control.uploadHandlerProperty(), live(this::updateActions));
+        disposer.registerListener(control.thumbnailsVisibleProperty(), live(this::updateThumbnails));
+        disposer.registerListener(control.animatedProperty(), live(this::finishThumbnailFades));
         disposer.registerListener(control.getItems(), () -> {
             if (!disposed) {
                 syncItems();
@@ -291,6 +319,35 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         }
     }
 
+    // ==================== Thumbnails ====================
+
+    private static void loadThumbnail(File file, double size, Consumer<Image> whenDone) {
+        Image image = new Image(file.toURI().toString(), size, size, true, true, true);
+        image.progressProperty().addListener((observable, oldValue, newValue) -> {
+            if (newValue.doubleValue() >= 1.0) {
+                whenDone.accept(image.isError() ? null : image);
+            }
+        });
+    }
+
+    private void updateThumbnails() {
+        if (getSkinnable().isThumbnailsVisible()) {
+            fileList.updateRowsNearViewport();
+        } else {
+            for (ItemView view : viewsByItem.values()) {
+                view.removeThumbnail();
+            }
+        }
+    }
+
+    private void finishThumbnailFades() {
+        if (!getSkinnable().isAnimated()) {
+            for (ItemView view : viewsByItem.values()) {
+                view.thumbnail.finishFade();
+            }
+        }
+    }
+
     // ==================== Layout ====================
 
     /**
@@ -409,8 +466,8 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         FileList() {
             getStyleClass().add("file-list");
             getChildren().add(scrollPane);
-            scrollPane.vvalueProperty().addListener(observable -> hideRowsOutsideViewport());
-            scrollPane.viewportBoundsProperty().addListener(observable -> hideRowsOutsideViewport());
+            scrollPane.vvalueProperty().addListener(observable -> updateRowsNearViewport());
+            scrollPane.viewportBoundsProperty().addListener(observable -> updateRowsNearViewport());
         }
 
         /**
@@ -457,16 +514,18 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         }
 
         // Rows that do not touch the viewport, with one row to spare on either side, are
-        // invisible, so a long list costs no more to draw than the rows one can see. The
-        // translation of a row that is moving to another place is part of its bounds.
-        private void hideRowsOutsideViewport() {
+        // invisible and load no thumbnail, so a long list costs no more than the rows one
+        // can see. The translation of a row that is moving to another place is part of its
+        // bounds.
+        private void updateRowsNearViewport() {
             double viewportHeight = scrollPane.getViewportBounds().getHeight();
             double top = Math.max(0.0, container.getHeight() - viewportHeight) * scrollPane.getVvalue();
             double bottom = top + viewportHeight;
-            for (Node row : container.getChildren()) {
-                Bounds bounds = row.getBoundsInParent();
+            for (Node child : container.getChildren()) {
+                Bounds bounds = child.getBoundsInParent();
                 double spare = bounds.getHeight();
-                row.setVisible(bounds.getMaxY() >= top - spare && bounds.getMinY() <= bottom + spare);
+                ((ItemView) child).setNearViewport(
+                        bounds.getMaxY() >= top - spare && bounds.getMinY() <= bottom + spare);
             }
         }
 
@@ -505,7 +564,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
 
         // ==================== Rows ====================
 
-        /** One column of rows that hides those outside the viewport as part of its layout. */
+        /** One column of rows that updates those near the viewport as part of its layout. */
         private final class Container extends RXTilePane {
 
             Container() {
@@ -526,13 +585,13 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             @Override
             protected void layoutChildren() {
                 super.layoutChildren();
-                hideRowsOutsideViewport();
+                updateRowsNearViewport();
             }
         }
 
         /**
-         * Hides and shows rows on every frame while they move to their places, which
-         * happens without a layout. Stops once the animation is over.
+         * Updates the rows near the viewport on every frame while rows move to their
+         * places, which happens without a layout. Stops once the animation is over.
          */
         private final class RowTimer extends AnimationTimer {
 
@@ -555,7 +614,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
                     started = true;
                     startNanos = now;
                 }
-                hideRowsOutsideViewport();
+                updateRowsNearViewport();
                 Duration elapsed = Duration.millis((now - startNanos) / 1.0e6 - START_DELAY_MILLIS);
                 if (!container.isAnimated() || !elapsed.lessThan(container.getAnimationDuration())) {
                     stop();
@@ -599,8 +658,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     private final class ItemView extends HBox {
 
         private final RXFileItem item;
-        private final StackPane thumbnail = new StackPane();
-        private final Region thumbnailIcon = new Region();
+        private final Thumbnail thumbnail;
         private final VBox labelContainer = new VBox();
         private final Label title = new Label();
         private final Label description = new Label();
@@ -613,6 +671,12 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         /** Created when the file is queued for the first time. */
         private RingIndicator indicator;
 
+        /** The thumbnail being waited for, or {@code null}. */
+        private ThumbnailQueue.Request thumbnailRequest;
+
+        /** Set once the thumbnail was loaded or could not be. */
+        private boolean thumbnailLoaded;
+
         /** Set once the item has left the list; the row may still be fading out. */
         private boolean detached;
 
@@ -621,14 +685,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             getStyleClass().add("item");
             setAlignment(Pos.CENTER_LEFT);
 
-            thumbnail.getStyleClass().add("thumbnail");
-            RXSizing.lockToPrefSize(thumbnail);
-            thumbnailIcon.getStyleClass().add("icon");
-            if (isImage(item.getName())) {
-                thumbnailIcon.getStyleClass().add("image");
-            }
-            RXSizing.lockToPrefSize(thumbnailIcon);
-            thumbnail.getChildren().add(thumbnailIcon);
+            thumbnail = new Thumbnail(IMAGE_EXTENSIONS.contains(extension()));
 
             labelContainer.getStyleClass().add("label-container");
             labelContainer.setMinWidth(0.0);
@@ -672,9 +729,67 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             detached = true;
             setMouseTransparent(true);
             viewDisposer.dispose();
+            discardThumbnailRequest();
+            thumbnail.finishFade();
             if (indicator != null) {
                 indicator.dispose();
             }
+        }
+
+        // ==================== Thumbnail ====================
+
+        void setNearViewport(boolean near) {
+            setVisible(near);
+            // A row without a height has not been placed yet.
+            if (near && getHeight() > 0.0) {
+                requestThumbnail();
+            } else if (thumbnailRequest != null && thumbnailRequest.withdraw()) {
+                thumbnailRequest = null;
+            }
+        }
+
+        private void requestThumbnail() {
+            if (detached || thumbnailLoaded || thumbnailRequest != null || item.getFile() == null
+                    || !THUMBNAIL_EXTENSIONS.contains(extension()) || !getSkinnable().isThumbnailsVisible()) {
+                return;
+            }
+            Scene scene = getScene();
+            Window window = scene == null ? null : scene.getWindow();
+            double scale = window == null ? 1.0 : window.getRenderScaleX();
+            double size = Math.ceil(thumbnail.prefWidth(-1.0) * scale * THUMBNAIL_OVERSIZE);
+            // An image of size 0 would be loaded in full.
+            if (size > 0.0) {
+                thumbnailRequest = thumbnailQueue.request(item.getFile(), size, this::showThumbnail);
+            }
+        }
+
+        private void showThumbnail(Image image) {
+            thumbnailRequest = null;
+            thumbnailLoaded = true;
+            if (image != null) {
+                RXFileUpload control = getSkinnable();
+                Duration duration = control.getAnimationDuration();
+                boolean fade = control.isAnimated() && isPlayable(duration) && controlTreeShowingProperty().get();
+                thumbnail.showPicture(image, fade ? duration.multiply(THUMBNAIL_FADE_RATIO) : null);
+            }
+        }
+
+        void removeThumbnail() {
+            discardThumbnailRequest();
+            thumbnailLoaded = false;
+            thumbnail.removePicture();
+        }
+
+        private void discardThumbnailRequest() {
+            if (thumbnailRequest != null) {
+                thumbnailRequest.discard();
+                thumbnailRequest = null;
+            }
+        }
+
+        private String extension() {
+            String name = item.getName();
+            return name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
         }
 
         // ==================== State ====================
@@ -783,8 +898,82 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         }
     }
 
-    private static boolean isImage(String name) {
-        String extension = name.substring(name.lastIndexOf('.') + 1);
-        return IMAGE_EXTENSIONS.contains(extension.toLowerCase(Locale.ROOT));
+    /** The picture of a file, or an icon while there is none. */
+    private static final class Thumbnail extends StackPane {
+
+        private final Region icon = new Region();
+
+        /** Created with the first picture. */
+        private FittedImageView picture;
+        private FadeTransition fade;
+
+        Thumbnail(boolean image) {
+            getStyleClass().add("thumbnail");
+            RXSizing.lockToPrefSize(this);
+            icon.getStyleClass().add("icon");
+            if (image) {
+                icon.getStyleClass().add("image");
+            }
+            RXSizing.lockToPrefSize(icon);
+            getChildren().add(icon);
+        }
+
+        /**
+         * Shows a picture instead of the icon.
+         *
+         * @param image    the picture
+         * @param duration the time it takes to appear, or {@code null} for none
+         */
+        void showPicture(Image image, Duration duration) {
+            if (picture == null) {
+                picture = new FittedImageView(this::requestLayout);
+                getChildren().add(picture);
+            }
+            finishFade();
+            icon.setVisible(false);
+            picture.setImage(image);
+            if (duration != null) {
+                fade = new FadeTransition(duration, picture);
+                fade.setFromValue(0.0);
+                fade.setToValue(1.0);
+                picture.setOpacity(0.0);
+                fade.play();
+            }
+        }
+
+        void removePicture() {
+            finishFade();
+            icon.setVisible(true);
+            if (picture != null) {
+                picture.setImage(null);
+            }
+        }
+
+        void finishFade() {
+            if (fade != null) {
+                fade.stop();
+                fade = null;
+                picture.setOpacity(1.0);
+            }
+        }
+
+        @Override
+        protected void layoutChildren() {
+            super.layoutChildren();
+            if (picture != null) {
+                picture.layoutIn(0.0, 0.0, getWidth(), getHeight(), RXImageFit.COVER, cornerRadius());
+            }
+        }
+
+        // The picture covers the whole box, so it needs the corners of the background.
+        private double cornerRadius() {
+            Background background = getBackground();
+            if (background == null || background.getFills().isEmpty()) {
+                return 0.0;
+            }
+            CornerRadii radii = background.getFills().get(0).getRadii();
+            double radius = radii.getTopLeftHorizontalRadius();
+            return radii.isTopLeftHorizontalRadiusAsPercentage() ? radius * getWidth() : radius;
+        }
     }
 }
