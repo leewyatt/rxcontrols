@@ -25,7 +25,7 @@ final class SamplerPreferences {
     static SamplerPreferences forUser() {
         try {
             return new SamplerPreferences(Preferences.userNodeForPackage(RXSampler.class));
-        } catch (SecurityException | IllegalStateException e) {
+        } catch (SecurityException e) {
             LOG.log(Level.WARNING, "Sampler preferences are unavailable", e);
             return new SamplerPreferences(null);
         }
@@ -73,19 +73,14 @@ final class SamplerPreferences {
     }
 
     private String read(String key) {
-        try {
-            return node == null ? null : node.get(key, null);
-        } catch (SecurityException | IllegalStateException e) {
-            LOG.log(Level.WARNING, "Could not read sampler preference " + key, e);
-            return null;
-        }
+        return node == null ? null : node.get(key, null);
     }
 
     private void write(String key, String value) {
         if (node != null) {
             try {
                 node.put(key, value);
-            } catch (SecurityException | IllegalStateException e) {
+            } catch (SecurityException e) {
                 LOG.log(Level.WARNING, "Could not save sampler preference " + key, e);
             }
         }

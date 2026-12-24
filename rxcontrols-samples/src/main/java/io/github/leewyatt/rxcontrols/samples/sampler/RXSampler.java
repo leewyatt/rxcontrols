@@ -114,7 +114,7 @@ public class RXSampler extends Application {
     private SamplerNav nav;
     private SamplerEntry current;
     private Button currentTransition;
-    private String transitionKey = FADE;
+    private String transitionKey;
     private final Runnable showPalette = () -> palette.show(commandsButton);
 
     /** Creates a sampler that remembers this user's language, theme and page transition. */

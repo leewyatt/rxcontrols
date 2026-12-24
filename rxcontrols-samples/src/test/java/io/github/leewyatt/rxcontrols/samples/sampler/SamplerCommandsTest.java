@@ -23,7 +23,9 @@ import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
+import javafx.stage.PopupWindow;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -378,6 +380,40 @@ public class SamplerCommandsTest {
             ShowcaseThemes.apply(ShowcaseThemes.all().get(0));
         }));
         assertEquals(0, store.keys().length);
+    }
+
+    @Test
+    public void choosingAThemeInThePanelSavesItWhenThePanelCloses() throws Exception {
+        SamplerPreferenceStore store = new SamplerPreferenceStore();
+        runOnFx(() -> withSampler(store, sampler -> {
+            ((Button) sampler.root.lookup(".family-button")).fire();
+            PopupWindow panel = Window.getWindows().stream()
+                    .filter(PopupWindow.class::isInstance).map(PopupWindow.class::cast)
+                    .filter(window -> window.getOwnerWindow() == sampler.stage
+                            && window.getScene().lookup(".theme-panel") != null)
+                    .findFirst().orElseThrow();
+            Button tile = panel.getScene().getRoot().lookupAll(".theme-tile").stream()
+                    .filter(Button.class::isInstance).map(Button.class::cast)
+                    .filter(button -> button.getUserData() != ShowcaseThemes.getCurrent())
+                    .findFirst().orElseThrow();
+            ShowcaseThemes.ThemeChoice choice = (ShowcaseThemes.ThemeChoice) tile.getUserData();
+            tile.fire();
+            assertFalse(panel.isShowing());
+            assertSame(choice, ShowcaseThemes.getCurrent());
+            assertEquals(choice.userAgentStylesheet(), store.get("theme", null));
+        }));
+    }
+
+    @Test
+    public void reselectingTheCurrentLanguageSavesItWithoutRebuilding() throws Exception {
+        SamplerPreferenceStore store = new SamplerPreferenceStore();
+        runOnFx(() -> withSampler(store, sampler -> {
+            SamplerLanguage current = SamplerLanguage.current();
+            assertNull(store.get("language", null));
+            sampler.chooseLanguage(current);
+            assertSame(sampler.root, sampler.languageHost.getContent());
+            assertEquals(current.locale.toLanguageTag(), store.get("language", null));
+        }));
     }
 
     @Test

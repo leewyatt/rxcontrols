@@ -179,7 +179,7 @@ mvn -pl rxcontrols -am install -DskipTests
 mvn -pl rxcontrols-samples javafx:run
 ```
 
-RXSampler follows your system language and falls back to English. The globe menu in the toolbar lets you switch between English, Simplified or Traditional Chinese, French, German, Italian, Japanese, Korean, Brazilian Portuguese, Spanish and Swedish for the current session.
+Until you choose a language, RXSampler uses your system language or falls back to English if it isn't supported. The globe menu in the toolbar lets you switch between English, Simplified or Traditional Chinese, French, German, Italian, Japanese, Korean, Brazilian Portuguese, Spanish and Swedish. RXSampler remembers your language, theme and page transition the next time you launch it.
 
 Switching languages keeps your page, theme, transition and sidebar settings. Choose **None** under **Page transition** to skip the language fade. Embedded examples start over. Standalone demos and showcases keep their original text.
 
