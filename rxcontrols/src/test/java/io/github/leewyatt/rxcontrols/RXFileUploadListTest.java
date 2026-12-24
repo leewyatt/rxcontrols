@@ -110,6 +110,35 @@ public class RXFileUploadListTest {
         assertVisibleRowsFitTheViewport(upload, "at rest");
     }
 
+    @Test
+    public void noRowIsMissingAfterTheFontHasChanged() throws Exception {
+        RXFileUpload upload = show(60, true);
+        runFx(() -> scrollPane(upload).setVvalue(0.5));
+        waitPulses(100L);
+
+        for (String size : List.of("20px", "9px")) {
+            runFx(() -> upload.setStyle("-fx-font-size: " + size));
+            assertNoRowIsMissing(upload, "with a font of " + size);
+            waitPulses(SETTLED_MILLIS);
+            assertVisibleRowsFitTheViewport(upload, "at rest with a font of " + size);
+        }
+    }
+
+    @Test
+    public void noRowIsMissingWhenTheListIsShownAfterAChange() throws Exception {
+        RXFileUpload upload = show(20, true);
+        runFx(() -> upload.setFileListVisible(false));
+        waitPulses(100L);
+
+        runFx(() -> {
+            upload.getItems().remove(0, 12);
+            upload.setFileListVisible(true);
+        });
+        assertNoRowIsMissing(upload, "after the list is back");
+        waitPulses(SETTLED_MILLIS);
+        assertVisibleRowsFitTheViewport(upload, "at rest");
+    }
+
     // ==================== Animation ====================
 
     @Test

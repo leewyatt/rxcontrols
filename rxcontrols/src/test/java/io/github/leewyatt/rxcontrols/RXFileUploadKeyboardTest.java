@@ -403,6 +403,7 @@ public class RXFileUploadKeyboardTest {
             assertEquals(AccessibleRole.LIST_ITEM, rows.get(0).getAccessibleRole());
             press(rows.get(2));
             assertSame(rows.get(2), list.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+            assertEquals(List.of(rows.get(2)), list.queryAccessibleAttribute(AccessibleAttribute.SELECTED_ITEMS));
             assertEquals(true, rows.get(2).queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             assertEquals(false, rows.get(1).queryAccessibleAttribute(AccessibleAttribute.SELECTED));
 

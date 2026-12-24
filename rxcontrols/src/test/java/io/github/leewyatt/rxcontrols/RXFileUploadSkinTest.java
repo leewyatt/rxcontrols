@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
+import java.lang.ref.WeakReference;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -350,6 +351,20 @@ public class RXFileUploadSkinTest {
         });
     }
 
+    @Test
+    public void aDisabledControlFadesOnce() throws Exception {
+        runFx(() -> {
+            RXFileUpload upload = laidOut(withItems(8));
+            upload.setDisable(true);
+            relayout(upload);
+            assertEquals(0.4, upload.getOpacity(), 0.01);
+            assertTrue(upload.lookup(".scroll-bar:vertical").isVisible());
+            for (Node node : upload.lookupAll("*")) {
+                assertTrue(node == upload || node.getOpacity() == 1.0, "fades by itself: " + node);
+            }
+        });
+    }
+
     // ==================== Replacing the skin ====================
 
     @Test
@@ -401,6 +416,24 @@ public class RXFileUploadSkinTest {
             laidOut(upload);
             assertSame(picture, dropArea(upload).getGraphic());
         });
+    }
+
+    // An application can keep the items of a page that is gone, for example to save them.
+    @Test
+    public void keptItemsDoNotKeepTheControl() throws Exception {
+        List<RXFileItem> items = List.of(item("file-0"), item("file-1"));
+        List<WeakReference<Object>> dropped = new ArrayList<>();
+        runFx(() -> {
+            RXFileUpload upload = new RXFileUpload();
+            upload.getItems().addAll(items);
+            dropped.add(new WeakReference<>(laidOut(upload)));
+        });
+        for (int i = 0; i < 50 && dropped.get(0).get() != null; i++) {
+            System.gc();
+            Thread.sleep(20L);
+        }
+        assertNull(dropped.get(0).get());
+        assertEquals("file-0", items.get(0).getName());
     }
 
     // ==================== Helpers ====================

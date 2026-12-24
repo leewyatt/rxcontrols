@@ -7630,6 +7630,7 @@
 .rx-file-upload:disabled > .drop-area > .prompt > .label,
 .rx-file-upload:disabled > .message,
 .rx-file-upload:disabled > .file-list > .scroll-pane,
+.rx-file-upload:disabled > .file-list > .scroll-pane > .scroll-bar,
 .rx-file-upload:disabled > .file-list > .scroll-pane > .viewport > * > .container > .item > .button,
 .rx-file-upload:disabled > .file-list > .scroll-pane > .viewport > * > .container > .item > .label-container > .label {
     -fx-opacity: 1;

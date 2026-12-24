@@ -125,6 +125,29 @@ public class RXFileUploadThumbnailTest {
         assertFalse(onFx(() -> thumbnails(upload)).get(20), "scrolled past");
     }
 
+    @Test
+    public void aHiddenListLoadsNothingUntilItIsShown() throws Exception {
+        List<File> files = pictures(2);
+        RXFileUpload upload = onFx(() -> laidOut(withFiles(files.subList(0, 1))));
+        waitFor(() -> thumbnailCount(upload) == 1);
+
+        runFx(() -> {
+            upload.setFileListVisible(false);
+            upload.getItems().add(new RXFileItem(files.get(1)));
+            upload.applyCss();
+            upload.layout();
+        });
+        waitPulses(LATE_MILLIS);
+        assertEquals(List.of(true, false), onFx(() -> thumbnails(upload)));
+
+        runFx(() -> {
+            upload.setFileListVisible(true);
+            upload.applyCss();
+            upload.layout();
+        });
+        waitFor(() -> thumbnailCount(upload) == 2);
+    }
+
     // ==================== Late pictures ====================
 
     @Test

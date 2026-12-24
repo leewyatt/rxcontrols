@@ -18,6 +18,8 @@ import javafx.animation.FadeTransition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
+import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
@@ -181,7 +183,10 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         disposer.registerListener(control.promptTextProperty(), live(this::updatePrompt));
         disposer.registerListener(control.maxFilesProperty(), live(this::updatePrompt));
         disposer.registerListener(control.dropContentProperty(), live(this::updateDropContent));
-        disposer.registerListener(control.fileListVisibleProperty(), live(this::updateFileListVisible));
+        disposer.registerListener(control.fileListVisibleProperty(), live(() -> {
+            updateFileListVisible();
+            fileList.updateRowsNearViewport();
+        }));
         disposer.registerListener(control.uploadHandlerProperty(), live(this::updateActions));
         disposer.registerListener(control.thumbnailsVisibleProperty(), live(this::updateThumbnails));
         disposer.registerListener(control.animatedProperty(), live(this::finishThumbnailFades));
@@ -533,7 +538,6 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
                 }
                 index++;
             }
-            rowTimer.followRows();
         }
 
         private static boolean isLeaving(Node child) {
@@ -723,6 +727,9 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
                 case ITEM_AT_INDEX -> parameters.length > 0 && parameters[0] instanceof Integer index
                         && index >= 0 && index < rows.size() ? rows.get(index) : null;
                 case FOCUS_ITEM -> current;
+                // What macOS reads when the current row changes. It has to be an ObservableList.
+                case SELECTED_ITEMS -> current == null ? FXCollections.observableArrayList()
+                        : FXCollections.observableArrayList(current);
                 default -> super.queryAccessibleAttribute(attribute, parameters);
             };
         }
@@ -784,37 +791,27 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             protected void layoutChildren() {
                 super.layoutChildren();
                 updateRowsNearViewport();
+                if (hasMovingRows()) {
+                    rowTimer.start();
+                }
+            }
+
+            // A row that moves to its place is offset from it until it arrives.
+            private boolean hasMovingRows() {
+                return getChildren().stream().anyMatch(row -> row.getTranslateY() != 0.0);
             }
         }
 
         /**
          * Updates the rows near the viewport on every frame while rows move to their
-         * places, which happens without a layout. Stops once the animation is over.
+         * places, which happens without a layout. Runs from the layout that sets them
+         * moving, whatever its cause, until the last one has arrived.
          */
         private final class RowTimer extends AnimationTimer {
-
-            /** The rows start to move with the next layout, not when the list changes. */
-            private static final double START_DELAY_MILLIS = 100.0;
-
-            private boolean started;
-            private long startNanos;
-
-            void followRows() {
-                if (container.isAnimated() && isPlayable(container.getAnimationDuration())) {
-                    started = false;
-                    start();
-                }
-            }
-
             @Override
             public void handle(long now) {
-                if (!started) {
-                    started = true;
-                    startNanos = now;
-                }
                 updateRowsNearViewport();
-                Duration elapsed = Duration.millis((now - startNanos) / 1.0e6 - START_DELAY_MILLIS);
-                if (!container.isAnimated() || !elapsed.lessThan(container.getAnimationDuration())) {
+                if (!container.hasMovingRows()) {
                     stop();
                 }
             }
@@ -865,6 +862,8 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         private final Button removeButton = new Button();
         private final Region removeIcon = new Region();
         private final RXSkinDisposer viewDisposer = new RXSkinDisposer();
+        private final ChangeListener<RXFileItem.State> stateListener = live(this::updateState);
+        private final ChangeListener<Number> progressListener = live(this::updateProgress);
 
         /** Created when the file is queued for the first time. */
         private RingIndicator indicator;
@@ -899,8 +898,9 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             removeButton.setAccessibleText(Translations.text("RXFileUpload.remove"));
             getChildren().addAll(thumbnail, labelContainer, actionButton, removeButton);
 
-            viewDisposer.registerListener(item.stateProperty(), live(this::updateState));
-            viewDisposer.registerListener(item.progressProperty(), live(this::updateProgress));
+            // Weak: an application may keep the item longer than the control.
+            viewDisposer.registerListener(item.stateProperty(), new WeakChangeListener<>(stateListener));
+            viewDisposer.registerListener(item.progressProperty(), new WeakChangeListener<>(progressListener));
             viewDisposer.registerEventHandler(actionButton, ActionEvent.ACTION, event -> {
                 event.consume();
                 runAction();
@@ -948,8 +948,10 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         }
 
         private void requestThumbnail() {
+            RXFileUpload control = getSkinnable();
             if (detached || thumbnailLoaded || thumbnailRequest != null || item.getFile() == null
-                    || !THUMBNAIL_EXTENSIONS.contains(extension()) || !getSkinnable().isThumbnailsVisible()) {
+                    || !THUMBNAIL_EXTENSIONS.contains(extension()) || !control.isThumbnailsVisible()
+                    || !control.isFileListVisible()) {
                 return;
             }
             Scene scene = getScene();
