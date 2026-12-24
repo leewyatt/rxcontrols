@@ -1,0 +1,730 @@
+package io.github.leewyatt.rxcontrols.skins;
+
+import io.github.leewyatt.rxcontrols.RXFileItem;
+import io.github.leewyatt.rxcontrols.RXFileUpload;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
+import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent;
+import io.github.leewyatt.rxcontrols.internal.feedback.RingIndicator;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
+import io.github.leewyatt.rxcontrols.layout.RXTilePane;
+import io.github.leewyatt.rxcontrols.utils.RXFormat;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import javafx.animation.AnimationTimer;
+import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
+import javafx.beans.value.ChangeListener;
+import javafx.collections.ObservableList;
+import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
+import javafx.geometry.Bounds;
+import javafx.geometry.HPos;
+import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
+import javafx.geometry.Pos;
+import javafx.geometry.VPos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.skin.ButtonSkin;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Default skin of {@link RXFileUpload}: the drop area on top, below it the
+ * reason why files were not added, and the list with one row for each file. A
+ * row shows the name, size and state of its file, a button that starts, cancels
+ * or retries the upload, and a button that removes the file.
+ *
+ * <p>The list is as tall as its rows up to five of them and scrolls beyond
+ * that; it takes the height the control has to spare. Rows enter, leave and
+ * change places with the control's animation, while the list of the control and
+ * the state of the files have already changed.</p>
+ */
+public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
+
+    // ==================== Constants ====================
+
+    /** The list asks for the height of this many rows at most. */
+    private static final int PREF_ROW_COUNT = 5;
+
+    private static final int MIN_ROW_COUNT = 1;
+
+    /** Files with these extensions get the image icon. */
+    private static final Set<String> IMAGE_EXTENSIONS = Set.of("png", "jpg", "jpeg", "gif", "bmp", "webp");
+
+    private static final PseudoClass HAS_DROP_CONTENT_PSEUDO = PseudoClass.getPseudoClass("has-drop-content");
+
+    private static final PseudoClass READY_PSEUDO = PseudoClass.getPseudoClass("ready");
+    private static final PseudoClass QUEUED_PSEUDO = PseudoClass.getPseudoClass("queued");
+    private static final PseudoClass UPLOADING_PSEUDO = PseudoClass.getPseudoClass("uploading");
+    private static final PseudoClass SUCCEEDED_PSEUDO = PseudoClass.getPseudoClass("succeeded");
+    private static final PseudoClass FAILED_PSEUDO = PseudoClass.getPseudoClass("failed");
+    private static final PseudoClass CANCELLED_PSEUDO = PseudoClass.getPseudoClass("cancelled");
+
+    // ==================== Nodes ====================
+
+    private final Button dropArea = new Button();
+    private final VBox prompt = new VBox();
+    private final Region promptIcon = new Region();
+    private final Label promptLabel = new Label();
+    private final Label message = new Label();
+    private final FileList fileList = new FileList();
+
+    private final Map<RXFileItem, ItemView> viewsByItem = new IdentityHashMap<>();
+
+    private final InvalidationListener skinListener = observable -> activate();
+    private boolean activated;
+    private boolean disposed;
+
+    /**
+     * Creates the skin.
+     *
+     * @param control the control
+     */
+    public RXFileUploadSkin(RXFileUpload control) {
+        super(control);
+        // Weak: setSkin drops a skin of the installed class without disposing it, and
+        // nothing else may keep such a skin reachable from the control.
+        WeakInvalidationListener weakSkinListener = new WeakInvalidationListener(skinListener);
+        control.skinProperty().addListener(weakSkinListener);
+        disposer.registerDisposeTask(() -> control.skinProperty().removeListener(weakSkinListener));
+    }
+
+    // ==================== Activation ====================
+
+    // A skin is constructed before setSkin installs it, and setSkin ignores a second
+    // skin of the installed class. Taking the control over only once installed keeps
+    // a skin that never gets installed from adding nodes or taking the drop content.
+    private void activate() {
+        RXFileUpload control = getSkinnable();
+        if (activated || disposed || control == null || control.getSkin() != this) {
+            return;
+        }
+        activated = true;
+        initDropArea();
+        message.getStyleClass().add("message");
+        showMessage(null);
+        getChildren().setAll(dropArea, message, fileList);
+
+        // The pane itself only looks at its scene, which a window that is not showing
+        // and a hidden list have too: rows would fade where no one sees them.
+        disposer.registerBinding(fileList.container.animatedProperty(), control.animatedProperty()
+                .and(controlTreeShowingProperty()).and(control.fileListVisibleProperty()));
+        disposer.registerBinding(fileList.container.animationDurationProperty(), control.animationDurationProperty());
+
+        disposer.registerListener(control.promptTextProperty(), live(this::updatePrompt));
+        disposer.registerListener(control.maxFilesProperty(), live(this::updatePrompt));
+        disposer.registerListener(control.dropContentProperty(), live(this::updateDropContent));
+        disposer.registerListener(control.fileListVisibleProperty(), live(this::updateFileListVisible));
+        disposer.registerListener(control.uploadHandlerProperty(), live(this::updateActions));
+        disposer.registerListener(control.getItems(), () -> {
+            if (!disposed) {
+                syncItems();
+            }
+        });
+        disposer.registerEventHandler(control, RXFileUploadEvent.FILES_CHECKED,
+                event -> showMessage(event.getMessage()));
+
+        updatePrompt();
+        updateDropContent();
+        syncItems();
+        control.requestLayout();
+    }
+
+    // A listener removed while its property is notifying still gets that notification,
+    // so an earlier listener that replaced the skin would reach this one after dispose.
+    private <T> ChangeListener<T> live(Runnable action) {
+        return (observable, oldValue, newValue) -> {
+            if (!disposed) {
+                action.run();
+            }
+        };
+    }
+
+    // ==================== Drop area ====================
+
+    private void initDropArea() {
+        // A button, so a screen reader can press it, without the look of one.
+        dropArea.getStyleClass().setAll("drop-area");
+        dropArea.setAlignment(Pos.CENTER);
+        dropArea.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+
+        prompt.getStyleClass().add("prompt");
+        prompt.setAlignment(Pos.CENTER);
+        promptIcon.getStyleClass().add("icon");
+        RXSizing.lockToPrefSize(promptIcon);
+        prompt.getChildren().setAll(promptIcon, promptLabel);
+        // The button gets its skin here, not with the first CSS pass: the tracker has to
+        // run after the button's own handling of a press.
+        dropArea.setSkin(new ButtonSkin(dropArea));
+        FocusShownTracker.install(dropArea, disposer);
+    }
+
+    private void updatePrompt() {
+        RXFileUpload control = getSkinnable();
+        String text = control.getPromptText();
+        if (text == null) {
+            text = control.getMaxFiles() == 1
+                    ? Translations.text("RXFileUpload.promptSingle") : Translations.text("RXFileUpload.prompt");
+        }
+        promptLabel.setText(text);
+        dropArea.setAccessibleText(text);
+    }
+
+    private void updateDropContent() {
+        RXFileUpload control = getSkinnable();
+        Node content = control.getDropContent();
+        dropArea.setGraphic(content == null ? prompt : content);
+        control.pseudoClassStateChanged(HAS_DROP_CONTENT_PSEUDO, content != null);
+    }
+
+    // ==================== Message ====================
+
+    private void showMessage(String text) {
+        boolean shown = text != null && !text.isEmpty();
+        message.setText(text);
+        message.setVisible(shown);
+        message.setManaged(shown);
+    }
+
+    // ==================== Items ====================
+
+    private void syncItems() {
+        Map<RXFileItem, ItemView> kept = new IdentityHashMap<>();
+        List<ItemView> rows = new ArrayList<>();
+        for (RXFileItem item : getSkinnable().getItems()) {
+            ItemView view = viewsByItem.remove(item);
+            if (view == null) {
+                view = new ItemView(item);
+            }
+            kept.put(item, view);
+            rows.add(view);
+        }
+        List<ItemView> removed = new ArrayList<>(viewsByItem.values());
+        for (ItemView view : removed) {
+            view.detach();
+        }
+        viewsByItem.clear();
+        viewsByItem.putAll(kept);
+        updateFileListVisible();
+        fileList.showRows(rows, removed);
+    }
+
+    private void updateFileListVisible() {
+        RXFileUpload control = getSkinnable();
+        boolean shown = control.isFileListVisible() && !control.getItems().isEmpty();
+        fileList.setVisible(shown);
+        fileList.setManaged(shown);
+    }
+
+    private void updateActions() {
+        for (ItemView view : viewsByItem.values()) {
+            view.updateAction();
+        }
+    }
+
+    // ==================== Layout ====================
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset,
+                                     double leftInset) {
+        double width = 0.0;
+        for (Node child : getManagedChildren()) {
+            width = Math.max(width, child.minWidth(-1.0));
+        }
+        return leftInset + snapSizeX(width) + rightInset;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset,
+                                      double leftInset) {
+        double width = 0.0;
+        for (Node child : getManagedChildren()) {
+            width = Math.max(width, child.prefWidth(-1.0));
+        }
+        return leftInset + snapSizeX(width) + rightInset;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset,
+                                      double leftInset) {
+        double contentWidth = contentWidth(width, leftInset, rightInset);
+        double listHeight = fileList.isManaged() ? snapSizeY(fileList.minHeight(contentWidth)) : 0.0;
+        return topInset + heightAboveList(contentWidth) + listHeight + bottomInset;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset,
+                                       double leftInset) {
+        double contentWidth = contentWidth(width, leftInset, rightInset);
+        double listHeight = fileList.isManaged() ? snapSizeY(fileList.prefHeight(contentWidth)) : 0.0;
+        return topInset + heightAboveList(contentWidth) + listHeight + bottomInset;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected void layoutChildren(double x, double y, double width, double height) {
+        double dropAreaHeight = snapSizeY(dropArea.prefHeight(width));
+        double messageHeight = message.isManaged() ? snapSizeY(message.prefHeight(width)) : 0.0;
+        double spare = height - dropAreaHeight - messageHeight;
+        if (fileList.isManaged()) {
+            double listHeight = Math.max(spare, snapSizeY(fileList.minHeight(width)));
+            layoutInArea(fileList, x, y + dropAreaHeight + messageHeight, width, listHeight, 0.0,
+                    HPos.CENTER, VPos.TOP);
+        } else {
+            dropAreaHeight += Math.max(spare, 0.0);
+        }
+        layoutInArea(dropArea, x, y, width, dropAreaHeight, 0.0, HPos.CENTER, VPos.CENTER);
+        layoutInArea(message, x, y + dropAreaHeight, width, messageHeight, 0.0, HPos.LEFT, VPos.TOP);
+    }
+
+    private static double contentWidth(double width, double leftInset, double rightInset) {
+        return width < 0.0 ? -1.0 : Math.max(0.0, width - leftInset - rightInset);
+    }
+
+    private double heightAboveList(double width) {
+        double messageHeight = message.isManaged() ? snapSizeY(message.prefHeight(width)) : 0.0;
+        return snapSizeY(dropArea.prefHeight(width)) + messageHeight;
+    }
+
+    private List<Node> getManagedChildren() {
+        return getChildren().stream().filter(Node::isManaged).toList();
+    }
+
+    // ==================== Dispose ====================
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected void disposeSkin() {
+        disposed = true;
+        if (!activated) {
+            return;
+        }
+        for (ItemView view : viewsByItem.values()) {
+            view.detach();
+        }
+        viewsByItem.clear();
+        fileList.release();
+        // Leaves the application's node free for the next skin.
+        dropArea.setGraphic(null);
+        getSkinnable().pseudoClassStateChanged(HAS_DROP_CONTENT_PSEUDO, false);
+        // SkinBase leaves its nodes in the control; the next skin must not find them.
+        getChildren().removeAll(dropArea, message, fileList);
+    }
+
+    // ==================== File list ====================
+
+    /** The rows in a scroll pane, as tall as a few of them. */
+    private static final class FileList extends StackPane {
+
+        private final Container container = new Container();
+        private final ScrollPane scrollPane = new RowScrollPane(container);
+        private final RowTimer rowTimer = new RowTimer();
+
+        FileList() {
+            getStyleClass().add("file-list");
+            getChildren().add(scrollPane);
+            scrollPane.vvalueProperty().addListener(observable -> hideRowsOutsideViewport());
+            scrollPane.viewportBoundsProperty().addListener(observable -> hideRowsOutsideViewport());
+        }
+
+        /**
+         * Shows the rows in the given order. The removed ones fade out and stay among
+         * the children, out of the layout, until they are gone.
+         */
+        void showRows(List<ItemView> rows, List<ItemView> removed) {
+            container.removeAllAnimated(removed);
+            ObservableList<Node> children = container.getChildren();
+
+            // Set in one go, so no row counts as removed. The rows that are fading out
+            // keep their places between the others.
+            Iterator<ItemView> staying = rows.stream().filter(row -> row.getParent() == container).iterator();
+            List<Node> ordered = new ArrayList<>(children);
+            ordered.replaceAll(child -> isLeaving(child) ? child : staying.next());
+            if (!ordered.equals(children)) {
+                children.setAll(ordered);
+            }
+
+            int index = 0;
+            for (int i = 0; i < rows.size(); i++) {
+                while (index < children.size() && isLeaving(children.get(index))) {
+                    index++;
+                }
+                if (index == children.size()) {
+                    container.addAllAnimated(rows.subList(i, rows.size()));
+                    break;
+                }
+                if (children.get(index) != rows.get(i)) {
+                    container.addAnimated(index, rows.get(i));
+                }
+                index++;
+            }
+            rowTimer.followRows();
+        }
+
+        private static boolean isLeaving(Node child) {
+            return ((ItemView) child).detached;
+        }
+
+        void release() {
+            rowTimer.stop();
+            container.getChildren().clear();
+        }
+
+        // Rows that do not touch the viewport, with one row to spare on either side, are
+        // invisible, so a long list costs no more to draw than the rows one can see. The
+        // translation of a row that is moving to another place is part of its bounds.
+        private void hideRowsOutsideViewport() {
+            double viewportHeight = scrollPane.getViewportBounds().getHeight();
+            double top = Math.max(0.0, container.getHeight() - viewportHeight) * scrollPane.getVvalue();
+            double bottom = top + viewportHeight;
+            for (Node row : container.getChildren()) {
+                Bounds bounds = row.getBoundsInParent();
+                double spare = bounds.getHeight();
+                row.setVisible(bounds.getMaxY() >= top - spare && bounds.getMinY() <= bottom + spare);
+            }
+        }
+
+        // ==================== List height ====================
+
+        @Override
+        public Orientation getContentBias() {
+            return Orientation.HORIZONTAL;
+        }
+
+        @Override
+        protected double computeMinHeight(double width) {
+            return heightOfRows(MIN_ROW_COUNT, width);
+        }
+
+        @Override
+        protected double computePrefHeight(double width) {
+            return heightOfRows(PREF_ROW_COUNT, width);
+        }
+
+        private double heightOfRows(int limit, double width) {
+            Insets scrollInsets = scrollPane.getInsets();
+            double rowsWidth = width < 0.0 ? -1.0 : Math.max(0.0, width - snappedLeftInset() - snappedRightInset()
+                    - scrollInsets.getLeft() - scrollInsets.getRight());
+            double height = container.prefHeight(rowsWidth);
+            long count = container.getChildren().stream().filter(Node::isManaged).count();
+            if (count > limit) {
+                // All rows are as tall as the tallest one.
+                double padding = container.snappedTopInset() + container.snappedBottomInset();
+                double gap = container.snapSpaceY(container.getVgap());
+                height = padding + (height - padding + gap) / count * limit - gap;
+            }
+            return snappedTopInset() + scrollInsets.getTop() + height + scrollInsets.getBottom()
+                    + snappedBottomInset();
+        }
+
+        // ==================== Rows ====================
+
+        /** One column of rows that hides those outside the viewport as part of its layout. */
+        private final class Container extends RXTilePane {
+
+            Container() {
+                // Without the pane's own style class, which defines the color roles anew: the
+                // rows take the colors an application gives the control.
+                getStyleClass().setAll("container");
+                setMaxColumns(1);
+                setItemsJustify(RXItemsJustify.STRETCH);
+            }
+
+            // The preferred width of a row is no minimum: in a narrow list the names get
+            // shorter instead of the buttons being cut off.
+            @Override
+            protected double computeMinWidth(double height) {
+                return 0.0;
+            }
+
+            @Override
+            protected void layoutChildren() {
+                super.layoutChildren();
+                hideRowsOutsideViewport();
+            }
+        }
+
+        /**
+         * Hides and shows rows on every frame while they move to their places, which
+         * happens without a layout. Stops once the animation is over.
+         */
+        private final class RowTimer extends AnimationTimer {
+
+            /** The rows start to move with the next layout, not when the list changes. */
+            private static final double START_DELAY_MILLIS = 100.0;
+
+            private boolean started;
+            private long startNanos;
+
+            void followRows() {
+                if (container.isAnimated() && isPlayable(container.getAnimationDuration())) {
+                    started = false;
+                    start();
+                }
+            }
+
+            @Override
+            public void handle(long now) {
+                if (!started) {
+                    started = true;
+                    startNanos = now;
+                }
+                hideRowsOutsideViewport();
+                Duration elapsed = Duration.millis((now - startNanos) / 1.0e6 - START_DELAY_MILLIS);
+                if (!container.isAnimated() || !elapsed.lessThan(container.getAnimationDuration())) {
+                    stop();
+                }
+            }
+        }
+    }
+
+    private static boolean isPlayable(Duration duration) {
+        return duration != null && !duration.isUnknown() && !duration.isIndefinite()
+                && duration.greaterThan(Duration.ZERO);
+    }
+
+    /** Scrolls the rows vertically and leaves the focus to the list around it. */
+    private static final class RowScrollPane extends ScrollPane {
+
+        RowScrollPane(Node content) {
+            super(content);
+            setFitToWidth(true);
+            setHbarPolicy(ScrollBarPolicy.NEVER);
+            setFocusTraversable(false);
+        }
+
+        // Fitted to its width with no horizontal bar, so its height depends on its
+        // width; ScrollPane does not say so itself.
+        @Override
+        public Orientation getContentBias() {
+            return Orientation.HORIZONTAL;
+        }
+
+        // Never takes the focus: the scroll pane's behavior requests it on every press
+        // and would then take the arrow keys to scroll.
+        @Override
+        public void requestFocus() {
+        }
+    }
+
+    // ==================== Row ====================
+
+    /** The row of one file. */
+    private final class ItemView extends HBox {
+
+        private final RXFileItem item;
+        private final StackPane thumbnail = new StackPane();
+        private final Region thumbnailIcon = new Region();
+        private final VBox labelContainer = new VBox();
+        private final Label title = new Label();
+        private final Label description = new Label();
+        private final Button actionButton = new Button();
+        private final Region actionIcon = new Region();
+        private final Button removeButton = new Button();
+        private final Region removeIcon = new Region();
+        private final RXSkinDisposer viewDisposer = new RXSkinDisposer();
+
+        /** Created when the file is queued for the first time. */
+        private RingIndicator indicator;
+
+        /** Set once the item has left the list; the row may still be fading out. */
+        private boolean detached;
+
+        ItemView(RXFileItem item) {
+            this.item = item;
+            getStyleClass().add("item");
+            setAlignment(Pos.CENTER_LEFT);
+
+            thumbnail.getStyleClass().add("thumbnail");
+            RXSizing.lockToPrefSize(thumbnail);
+            thumbnailIcon.getStyleClass().add("icon");
+            if (isImage(item.getName())) {
+                thumbnailIcon.getStyleClass().add("image");
+            }
+            RXSizing.lockToPrefSize(thumbnailIcon);
+            thumbnail.getChildren().add(thumbnailIcon);
+
+            labelContainer.getStyleClass().add("label-container");
+            labelContainer.setMinWidth(0.0);
+            HBox.setHgrow(labelContainer, Priority.ALWAYS);
+            title.getStyleClass().add("title");
+            title.setText(item.getName());
+            description.getStyleClass().add("description");
+            labelContainer.getChildren().addAll(title, description);
+
+            initIconButton(actionButton, "action-button", actionIcon);
+            initIconButton(removeButton, "remove-button", removeIcon);
+            removeButton.setAccessibleText(Translations.text("RXFileUpload.remove"));
+            getChildren().addAll(thumbnail, labelContainer, actionButton, removeButton);
+
+            viewDisposer.registerListener(item.stateProperty(), live(this::updateState));
+            viewDisposer.registerListener(item.progressProperty(), live(this::updateProgress));
+            viewDisposer.registerEventHandler(actionButton, ActionEvent.ACTION, event -> {
+                event.consume();
+                runAction();
+            });
+            updateState();
+        }
+
+        private void initIconButton(Button button, String styleClass, Region icon) {
+            button.getStyleClass().add(styleClass);
+            // The list is a single Tab stop; the keyboard reaches the buttons' actions there.
+            button.setFocusTraversable(false);
+            RXSizing.lockToPrefSize(button);
+            icon.getStyleClass().add("icon");
+            icon.setMouseTransparent(true);
+            RXSizing.lockToPrefSize(icon);
+            button.setGraphic(icon);
+        }
+
+        /** Lets go of the item. The row can no longer be used, also while it fades out. */
+        void detach() {
+            detached = true;
+            setMouseTransparent(true);
+            viewDisposer.dispose();
+            if (indicator != null) {
+                indicator.dispose();
+            }
+        }
+
+        // ==================== State ====================
+
+        private void updateState() {
+            RXFileItem.State state = item.getState();
+            pseudoClassStateChanged(READY_PSEUDO, state == RXFileItem.State.READY);
+            pseudoClassStateChanged(QUEUED_PSEUDO, state == RXFileItem.State.QUEUED);
+            pseudoClassStateChanged(UPLOADING_PSEUDO, state == RXFileItem.State.UPLOADING);
+            pseudoClassStateChanged(SUCCEEDED_PSEUDO, state == RXFileItem.State.SUCCEEDED);
+            pseudoClassStateChanged(FAILED_PSEUDO, state == RXFileItem.State.FAILED);
+            pseudoClassStateChanged(CANCELLED_PSEUDO, state == RXFileItem.State.CANCELLED);
+            updateTexts();
+            updateAction();
+        }
+
+        private void updateTexts() {
+            String size = item.getSize() < 0L ? null : RXFormat.fileSize(item.getSize());
+            String status = statusText();
+            if (size == null || item.getState() == RXFileItem.State.FAILED) {
+                description.setText(status);
+            } else {
+                description.setText(status == null ? size
+                        : Translations.format("RXFileUpload.itemDetails", size, status));
+            }
+            if (size != null && status != null) {
+                setAccessibleText(Translations.format("RXFileUpload.itemText", item.getName(), size, status));
+            } else if (size != null || status != null) {
+                setAccessibleText(Translations.format("RXFileUpload.itemTextShort", item.getName(),
+                        size != null ? size : status));
+            } else {
+                setAccessibleText(item.getName());
+            }
+        }
+
+        private String statusText() {
+            return switch (item.getState()) {
+                case READY -> null;
+                case QUEUED -> Translations.text("RXFileUpload.stateQueued");
+                case UPLOADING -> Translations.text("RXFileUpload.stateUploading");
+                case SUCCEEDED -> Translations.text("RXFileUpload.stateSucceeded");
+                case FAILED -> {
+                    String reason = item.getErrorMessage();
+                    yield reason == null || reason.isEmpty()
+                            ? Translations.text("RXFileUpload.stateFailed") : reason;
+                }
+                case CANCELLED -> Translations.text("RXFileUpload.stateCancelled");
+            };
+        }
+
+        // ==================== Action ====================
+
+        private boolean isCancellable() {
+            RXFileItem.State state = item.getState();
+            return state == RXFileItem.State.QUEUED || state == RXFileItem.State.UPLOADING;
+        }
+
+        // Without a handler nothing can start, but what is waiting or uploading can
+        // still be cancelled.
+        private boolean hasAction() {
+            return isCancellable()
+                    || item.getState() != RXFileItem.State.SUCCEEDED && getSkinnable().getUploadHandler() != null;
+        }
+
+        private void runAction() {
+            if (isCancellable()) {
+                getSkinnable().cancel(item);
+            } else {
+                getSkinnable().upload(item);
+            }
+        }
+
+        private void updateAction() {
+            boolean shown = hasAction();
+            actionButton.setVisible(shown);
+            actionButton.setManaged(shown);
+            if (isCancellable()) {
+                if (indicator == null) {
+                    indicator = createIndicator();
+                }
+                actionButton.setGraphic(indicator);
+                actionButton.setAccessibleText(Translations.text("RXFileUpload.cancel"));
+            } else {
+                actionButton.setGraphic(actionIcon);
+                actionButton.setAccessibleText(item.getState() == RXFileItem.State.READY
+                        ? Translations.text("RXFileUpload.upload") : Translations.text("RXFileUpload.retry"));
+            }
+            updateProgress();
+        }
+
+        // A waiting file has an empty ring; one that is not uploading leaves it empty
+        // for the next attempt.
+        private void updateProgress() {
+            if (indicator != null) {
+                indicator.setProgress(item.getState() == RXFileItem.State.UPLOADING ? item.getProgress() : 0.0);
+            }
+        }
+
+        private RingIndicator createIndicator() {
+            RingIndicator ring = new RingIndicator();
+            RXSizing.lockToPrefSize(ring);
+            ring.setStopMarkVisible(true);
+            viewDisposer.registerBinding(ring.paintProperty(), actionButton.textFillProperty());
+            viewDisposer.registerBinding(ring.animatedProperty(), getSkinnable().animatedProperty());
+            return ring;
+        }
+    }
+
+    private static boolean isImage(String name) {
+        String extension = name.substring(name.lastIndexOf('.') + 1);
+        return IMAGE_EXTENSIONS.contains(extension.toLowerCase(Locale.ROOT));
+    }
+}

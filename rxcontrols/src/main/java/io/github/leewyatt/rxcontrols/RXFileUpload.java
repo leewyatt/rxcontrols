@@ -2,9 +2,11 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent;
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent.Rejection;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.upload.FileIntake;
 import io.github.leewyatt.rxcontrols.internal.upload.RejectionTexts;
+import io.github.leewyatt.rxcontrols.skins.RXFileUploadSkin;
 import javafx.application.Platform;
 import javafx.beans.Observable;
 import javafx.beans.property.BooleanProperty;
@@ -35,9 +37,11 @@ import javafx.css.StyleableProperty;
 import javafx.css.converter.BooleanConverter;
 import javafx.css.converter.DurationConverter;
 import javafx.event.EventHandler;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Control;
+import javafx.scene.control.Skin;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.util.Duration;
@@ -120,6 +124,33 @@ public class RXFileUpload extends Control {
             queue.itemsChanged();
         });
         updateListPseudoClasses();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String getUserAgentStylesheet() {
+        return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected Skin<?> createDefaultSkin() {
+        return new RXFileUploadSkin(this);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Always {@link Orientation#HORIZONTAL}: the texts can wrap, so the
+     * height depends on the width.</p>
+     */
+    @Override
+    public Orientation getContentBias() {
+        return Orientation.HORIZONTAL;
     }
 
     // ==================== Items ====================
