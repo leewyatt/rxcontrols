@@ -27,7 +27,9 @@ public class RXFileUploadEvent extends Event {
      * Fired once for each addition of files, whether they were dropped, pasted,
      * chosen in the dialog or added in code: after the accepted files are in
      * the list and before their upload starts. Carries the accepted items and
-     * the rejected files.
+     * the rejected files. An addition with folders is checked in the background
+     * and fires the event when that is done; both lists are empty if there was
+     * nothing to add in the folders.
      */
     public static final EventType<RXFileUploadEvent> FILES_CHECKED =
             new EventType<>(ANY, "RX_FILE_UPLOAD_FILES_CHECKED");
@@ -81,7 +83,7 @@ public class RXFileUploadEvent extends Event {
      * @param upload   the control firing the event
      * @param accepted the items that were added
      * @param rejected the files that were not added
-     * @param message  a summary of the rejected files to show, or {@code null}
+     * @param message  why files were not added, to show, or {@code null}
      */
     public RXFileUploadEvent(RXFileUpload upload, List<RXFileItem> accepted, List<Rejection> rejected,
                              String message) {
@@ -128,9 +130,10 @@ public class RXFileUploadEvent extends Event {
 
     /**
      * Returns a translated summary of the rejected files that can be shown as
-     * it is, for {@link #FILES_CHECKED}.
+     * it is, for {@link #FILES_CHECKED}. It also tells that folders contained
+     * nothing to add.
      *
-     * @return the summary, or {@code null} when nothing was rejected
+     * @return the summary, or {@code null} when every file was added
      */
     public String getMessage() {
         return message;

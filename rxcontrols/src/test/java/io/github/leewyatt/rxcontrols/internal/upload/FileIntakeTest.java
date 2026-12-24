@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  */
 public class FileIntakeTest {
 
-    private static final Limits NO_LIMITS = Limits.of(0, 0L, List.of());
+    private static final Limits NO_LIMITS = Limits.of(0, 0L, List.of(), false);
 
     @TempDir
     Path directory;
@@ -40,7 +40,7 @@ public class FileIntakeTest {
     @Test
     public void extensionsAreWrittenInThreeWaysAndInAnyCase() {
         for (String extension : List.of("csv", ".csv", "*.csv", "CSV", ".Csv", " *.CSV ")) {
-            Limits limits = Limits.of(0, 0L, List.of(extension));
+            Limits limits = Limits.of(0, 0L, List.of(extension), false);
             assertEquals(List.of(".csv"), limits.suffixes(), extension);
             assertTrue(limits.acceptsName("data.csv"), extension);
             assertTrue(limits.acceptsName("DATA.CSV"), extension);
@@ -51,7 +51,7 @@ public class FileIntakeTest {
 
     @Test
     public void anExtensionCanHaveTwoParts() {
-        Limits limits = Limits.of(0, 0L, List.of("tar.gz"));
+        Limits limits = Limits.of(0, 0L, List.of("tar.gz"), false);
         assertTrue(limits.acceptsName("backup.TAR.GZ"));
         assertFalse(limits.acceptsName("backup.gz"));
     }
@@ -64,7 +64,7 @@ public class FileIntakeTest {
 
     @Test
     public void dialogPatternsHaveBothCases() {
-        Limits limits = Limits.of(0, 0L, List.of("csv", "*.csv", "7z", "001"));
+        Limits limits = Limits.of(0, 0L, List.of("csv", "*.csv", "7z", "001"), false);
         assertEquals(List.of("*.csv", "*.CSV", "*.7z", "*.7Z", "*.001"), limits.dialogPatterns());
     }
 
@@ -197,10 +197,19 @@ public class FileIntakeTest {
         assertNull(FileIntake.certainRefusal(List.of(text), NO_LIMITS, 0));
     }
 
+    @Test
+    public void anyNameCanBeAFolderWhereFoldersAreTaken() {
+        List<File> files = List.of(new File("pictures"), new File("a.txt"));
+        assertNull(FileIntake.certainRefusal(files, Limits.of(0, 0L, List.of("csv"), true), 0));
+        assertEquals(Reason.COUNT, FileIntake.certainRefusal(files, Limits.of(2, 0L, List.of("csv"), true), 2));
+        assertEquals(Reason.TYPE, FileIntake.certainRefusal(
+                files.subList(0, 1), Limits.of(1, 0L, List.of("csv"), true), 0), "a single file is no folder");
+    }
+
     // ==================== Helpers ====================
 
     private static Limits limits(int maxFiles, long maxFileSize, String... extensions) {
-        return Limits.of(maxFiles, maxFileSize, List.of(extensions));
+        return Limits.of(maxFiles, maxFileSize, List.of(extensions), false);
     }
 
     private static Result check(Limits limits, File... files) {

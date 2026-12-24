@@ -68,7 +68,8 @@ import java.util.function.Consumer;
 
 /**
  * Default skin of {@link RXFileUpload}: the drop area on top, below it the
- * reason why files were not added, and the list with one row for each file. A
+ * reason why files were not added, and the list with one row for each file. While
+ * the control looks into folders, a ring turns in place of the icon of the drop area. A
  * row shows the name, size and state of its file, a button that starts, cancels
  * or retries the upload, and a button that removes the file.
  *
@@ -133,6 +134,8 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     private final DropArea dropArea = new DropArea();
     private final VBox prompt = new VBox();
     private final Region promptIcon = new Region();
+    /** Takes the place of the icon during a check; created with the first one. */
+    private RingIndicator promptIndicator;
     private final Label promptLabel = new Label();
     private final Label message = new Label();
     private final FileList fileList = new FileList();
@@ -193,6 +196,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         }));
         disposer.registerListener(control.promptTextProperty(), live(this::updatePrompt));
         disposer.registerListener(control.maxFilesProperty(), live(this::updatePrompt));
+        disposer.registerListener(control.checkingProperty(), live(this::updatePromptIcon));
         disposer.registerListener(control.dropContentProperty(), live(this::updateDropContent));
         disposer.registerListener(control.fileListVisibleProperty(), live(() -> {
             updateFileListVisible();
@@ -215,6 +219,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         disposer.registerListener(controlTreeShowingProperty(), live(this::updateDropTarget));
 
         updatePrompt();
+        updatePromptIcon();
         updateDropContent();
         updateDropTarget();
         syncItems();
@@ -242,7 +247,6 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         prompt.setAlignment(Pos.CENTER);
         promptIcon.getStyleClass().add("icon");
         RXSizing.lockToPrefSize(promptIcon);
-        prompt.getChildren().setAll(promptIcon, promptLabel);
         // The button gets its skin here, not with the first CSS pass: the tracker has to
         // run after the button's own handling of a press.
         dropArea.setSkin(new ButtonSkin(dropArea));
@@ -266,6 +270,19 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         String refusal = dropSupport.getRefusalText();
         promptLabel.setText(refusal == null ? text : refusal);
         dropArea.setAccessibleText(text);
+    }
+
+    private void updatePromptIcon() {
+        boolean checking = getSkinnable().isChecking();
+        if (checking && promptIndicator == null) {
+            promptIndicator = new RingIndicator();
+            RXSizing.lockToPrefSize(promptIndicator);
+            promptIndicator.setProgress(-1.0);
+            disposer.registerBinding(promptIndicator.paintProperty(), dropArea.textFillProperty());
+            disposer.registerBinding(promptIndicator.animatedProperty(), getSkinnable().animatedProperty());
+            disposer.registerDisposeTask(promptIndicator::dispose);
+        }
+        prompt.getChildren().setAll(checking ? promptIndicator : promptIcon, promptLabel);
     }
 
     private void updateDropContent() {

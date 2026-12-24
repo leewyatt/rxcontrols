@@ -1,12 +1,10 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent;
-import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent.Rejection;
 import io.github.leewyatt.rxcontrols.internal.FileUploadAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.upload.FileIntake;
-import io.github.leewyatt.rxcontrols.internal.upload.RejectionTexts;
 import io.github.leewyatt.rxcontrols.skins.RXFileUploadSkin;
 import javafx.application.Platform;
 import javafx.beans.Observable;
@@ -69,7 +67,9 @@ import java.util.function.Function;
  * added. The others are added together, and one
  * {@link RXFileUploadEvent#FILES_CHECKED} event reports both. With a
  * {@code maxFiles} of 1 the control holds a single file, and a new one replaces
- * it. Items the application writes into the list itself are not checked.</p>
+ * it. Items the application writes into the list itself are not checked. With
+ * {@link #folderDropEnabledProperty() folderDropEnabled} the files of a folder are
+ * added in its place, after a check in the background.</p>
  *
  * <p><b>Uploading.</b> The control transfers nothing itself. It calls the
  * {@link #uploadHandlerProperty() uploadHandler} of the application once for
@@ -183,12 +183,13 @@ public class RXFileUpload extends Control {
     private static final PseudoClass SINGLE_PSEUDO = PseudoClass.getPseudoClass("single");
     private static final PseudoClass FULL_PSEUDO = PseudoClass.getPseudoClass("full");
     private static final PseudoClass UPLOADING_PSEUDO = PseudoClass.getPseudoClass("uploading");
+    private static final PseudoClass CHECKING_PSEUDO = PseudoClass.getPseudoClass("checking");
 
     static {
         FileUploadAccess.install(new FileUploadAccess.Bridge() {
             @Override
             public boolean receive(RXFileUpload upload, List<File> files) {
-                return upload.receive(files);
+                return upload.queue.receive(files);
             }
 
             @Override
@@ -356,6 +357,51 @@ public class RXFileUpload extends Control {
         return acceptedExtensions;
     }
 
+    // ==================== Folder Drop Enabled ====================
+
+    private final BooleanProperty folderDropEnabled = new SimpleBooleanProperty(this, "folderDropEnabled");
+
+    /**
+     * Whether the files of a folder are added in its place, with those of its
+     * subfolders, each folder in the order of the names. Otherwise folders are not
+     * added. Has no effect with a {@link #maxFilesProperty() maxFiles} of 1. Initial
+     * value is {@code false}.
+     *
+     * <p>Set {@code maxFiles} too: nothing else keeps a user from dropping a folder
+     * with a hundred thousand files. Once the list is full, the control stops looking
+     * for more. Hidden files and subfolders, symbolic links and files of a type that is
+     * not accepted are left out without being reported.</p>
+     *
+     * <p>Looking into folders happens in the background, and
+     * {@link #checkingProperty() checking} is {@code true} until the files are in the
+     * list. Files added in the meantime, with or without folders, wait for their turn.
+     * The limits that count are those of the moment the check of an addition
+     * starts.</p>
+     *
+     * @return the folder drop enabled property
+     */
+    public final BooleanProperty folderDropEnabledProperty() {
+        return folderDropEnabled;
+    }
+
+    /**
+     * Returns whether the files of a folder are added in its place.
+     *
+     * @return {@code true} if they are
+     */
+    public final boolean isFolderDropEnabled() {
+        return folderDropEnabled.get();
+    }
+
+    /**
+     * Sets whether the files of a folder are added in its place.
+     *
+     * @param value {@code true} to add them
+     */
+    public final void setFolderDropEnabled(boolean value) {
+        folderDropEnabled.set(value);
+    }
+
     // ==================== Upload Handler ====================
 
     private final ObjectProperty<Function<Run, CompletionStage<?>>> uploadHandler =
@@ -476,6 +522,42 @@ public class RXFileUpload extends Control {
      */
     public final void setMaxConcurrentUploads(int value) {
         maxConcurrentUploads.set(value);
+    }
+
+    // ==================== Checking (read-only) ====================
+
+    private final ReadOnlyBooleanWrapper checking = new ReadOnlyBooleanWrapper(this, "checking") {
+        @Override
+        protected void invalidated() {
+            pseudoClassStateChanged(CHECKING_PSEUDO, get());
+        }
+    };
+
+    /**
+     * Whether the control is looking for files in folders, or added files are waiting
+     * for that to end; see {@link #folderDropEnabledProperty() folderDropEnabled}. Turns
+     * {@code false} after the last {@link RXFileUploadEvent#FILES_CHECKED} event. Such
+     * files are not in the list yet and do not count as {@link #uploadingProperty()
+     * uploading}; a form can disable its submit button meanwhile. {@link #cancelAll()}
+     * ends the check.
+     *
+     * @return the read-only checking property
+     */
+    public final ReadOnlyBooleanProperty checkingProperty() {
+        return checking.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns whether added files are still being checked.
+     *
+     * @return {@code true} while there are any
+     */
+    public final boolean isChecking() {
+        return checking.get();
+    }
+
+    void setChecking(boolean value) {
+        checking.set(value);
     }
 
     // ==================== Uploading (read-only) ====================
@@ -910,7 +992,9 @@ public class RXFileUpload extends Control {
      * <p>For dropped files it runs while the drop is still being handled, and
      * the program the files come from waits for that. To show a dialog and wait
      * for the user, for example with {@code showAndWait()}, defer it with
-     * {@code Platform.runLater}.</p>
+     * {@code Platform.runLater}. For files that had to wait for the
+     * {@linkplain #checkingProperty() check} of a folder it runs later, when that is
+     * done.</p>
      *
      * <p>The control also says itself, below the drop area, why files were not
      * added. To show that in another way, hide the built-in line in a style
@@ -1033,12 +1117,12 @@ public class RXFileUpload extends Control {
         if (limits.single()) {
             File file = chooser.showOpenDialog(owner);
             if (file != null) {
-                receive(List.of(file));
+                queue.receive(List.of(file));
             }
         } else {
             List<File> files = chooser.showOpenMultipleDialog(owner);
             if (files != null) {
-                receive(files);
+                queue.receive(files);
             }
         }
     }
@@ -1050,6 +1134,11 @@ public class RXFileUpload extends Control {
      * {@link #autoUploadProperty() autoUpload}, queues them. Does nothing for an
      * empty list. Works without a skin and outside a window too.
      *
+     * <p>With {@link #folderDropEnabledProperty() folderDropEnabled}, the method
+     * returns before the files are in the list if there is a folder among them, or if
+     * the control is still {@linkplain #checkingProperty() checking} files that were
+     * added before.</p>
+     *
      * @param files the files
      * @throws NullPointerException  if the list or a file is {@code null}
      * @throws IllegalStateException if not called on the JavaFX application
@@ -1057,49 +1146,12 @@ public class RXFileUpload extends Control {
      */
     public final void addFiles(List<File> files) {
         checkFxThread();
-        receive(List.copyOf(files));
+        queue.receive(List.copyOf(files));
     }
 
-    // Returns whether at least one file was added.
-    private boolean receive(List<File> files) {
-        if (files.isEmpty()) {
-            return false;
-        }
-        FileIntake.Limits limits = limits();
-        FileIntake.Result result = FileIntake.check(files, limits, localFiles(), items.size());
-        List<RXFileItem> accepted = new ArrayList<>();
-        for (FileIntake.Accepted file : result.accepted()) {
-            accepted.add(new RXFileItem(file.file(), file.size()));
-        }
-        if (!accepted.isEmpty()) {
-            if (limits.single()) {
-                queue.cancelAll();
-                items.setAll(accepted);
-            } else {
-                items.addAll(accepted);
-            }
-        }
-        List<Rejection> rejected = result.rejected();
-        fireEvent(new RXFileUploadEvent(this, accepted, rejected, RejectionTexts.summary(rejected, limits)));
-        if (isAutoUpload() && getUploadHandler() != null) {
-            // Only the ones the handlers of the event have left as they were.
-            queue.enqueue(accepted.stream().filter(item -> item.getState() == RXFileItem.State.READY).toList());
-        }
-        return !accepted.isEmpty();
-    }
-
-    private FileIntake.Limits limits() {
-        return FileIntake.Limits.of(getMaxFiles(), getMaxFileSize(), acceptedExtensions);
-    }
-
-    private List<File> localFiles() {
-        List<File> files = new ArrayList<>();
-        for (RXFileItem item : items) {
-            if (item.getFile() != null) {
-                files.add(item.getFile());
-            }
-        }
-        return files;
+    /** The limits as they are now. */
+    FileIntake.Limits limits() {
+        return FileIntake.Limits.of(getMaxFiles(), getMaxFileSize(), acceptedExtensions, isFolderDropEnabled());
     }
 
     private static void checkFxThread() {
@@ -1142,6 +1194,13 @@ public class RXFileUpload extends Control {
      * run, so check once more what the form needs, for example that there is a
      * file at all, before saving.</p>
      *
+     * <p>Files that were added before the call and are still being
+     * {@linkplain #checkingProperty() checked} belong to it: they are uploaded once they
+     * are in the list, whatever {@link #autoUploadProperty() autoUpload} says, and the
+     * stage waits for them. The stage also waits for the check of files added after the
+     * call, but whether those are uploaded is up to {@code autoUpload}. If
+     * {@link #cancelAll()} ends the check, the stage completes exceptionally.</p>
+     *
      * <p>If there are files to upload but no
      * {@link #uploadHandlerProperty() uploadHandler}, nothing starts and the
      * returned stage has already failed in the same way.
@@ -1175,7 +1234,9 @@ public class RXFileUpload extends Control {
 
     /**
      * Cancels every file that is queued or uploading, as
-     * {@link #cancel(RXFileItem)} does.
+     * {@link #cancel(RXFileItem)} does. Files that are still being
+     * {@linkplain #checkingProperty() checked} are given up: they are not added to the
+     * list, and no {@link RXFileUploadEvent#FILES_CHECKED} event is fired for them.
      *
      * @throws IllegalStateException if not called on the JavaFX application
      *                               thread
@@ -1373,7 +1434,7 @@ public class RXFileUpload extends Control {
         }
 
         // Code of the application that must not keep the control from finishing its work.
-        private static void runReporting(Runnable action) {
+        static void runReporting(Runnable action) {
             try {
                 action.run();
             } catch (Exception e) {

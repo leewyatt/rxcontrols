@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.RXFileItem.State;
 import io.github.leewyatt.rxcontrols.RXFileUpload.Run;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -28,6 +29,7 @@ import java.util.function.Function;
 final class FileUploadQueue {
 
     private final RXFileUpload upload;
+    private final FileAdditions additions;
     // The attempts in flight. An item with an entry holds one upload slot.
     private final Map<RXFileItem, Run> active = new IdentityHashMap<>();
     private final List<CompletableFuture<Void>> waiting = new ArrayList<>();
@@ -45,9 +47,21 @@ final class FileUploadQueue {
      */
     FileUploadQueue(RXFileUpload upload) {
         this.upload = upload;
+        additions = new FileAdditions(upload, this);
     }
 
     // ==================== Commands ====================
+
+    /**
+     * Adds files to the list of the control and queues them if they are to be uploaded
+     * by themselves.
+     *
+     * @param files the files
+     * @return {@code true} if at least one of them was added, or if that is decided later
+     */
+    boolean receive(List<File> files) {
+        return additions.receive(files);
+    }
 
     /**
      * Queues the items that are in the list, have a local file and are not
@@ -70,7 +84,8 @@ final class FileUploadQueue {
     }
 
     /**
-     * Queues every item that is not uploaded and waits for the queue to empty.
+     * Queues every item that is not uploaded, and the files that are still being
+     * checked once they are in the list, and waits for all of them.
      *
      * @return the stage {@link RXFileUpload#uploadAll()} returns
      */
@@ -87,6 +102,7 @@ final class FileUploadQueue {
                     "There is no uploadHandler to upload " + startable.size() + " file(s) with"));
         } else {
             waiting.add(outcome);
+            additions.requestUpload();
             enqueue(startable);
         }
         return outcome.minimalCompletionStage();
@@ -106,8 +122,33 @@ final class FileUploadQueue {
     /**
      * Cancels every item that is queued or uploading.
      */
-    void cancelAll() {
+    void cancelUploads() {
         cancelEach(members);
+    }
+
+    /**
+     * Drops the additions that are still being checked and cancels every item that is
+     * queued or uploading. The stages of {@code uploadAll} that wait for those additions
+     * fail, also when the list is empty: what they were to upload never came.
+     */
+    void cancelAll() {
+        List<CompletableFuture<Void>> failed = List.of();
+        holds++;
+        try {
+            if (additions.abandon()) {
+                failed = List.copyOf(waiting);
+                waiting.clear();
+            }
+            cancelUploads();
+            additions.updateChecking();
+        } finally {
+            holds--;
+        }
+        for (CompletableFuture<Void> outcome : failed) {
+            outcome.completeExceptionally(new IllegalStateException(
+                    "The added files were still being checked when everything was cancelled"));
+        }
+        advance();
     }
 
     /**
@@ -179,8 +220,8 @@ final class FileUploadQueue {
 
     /**
      * Fills the slots that are free now, updates the summary of the control
-     * and completes the stages of {@code uploadAll} once nothing is queued or
-     * uploading.
+     * and completes the stages of {@code uploadAll} once nothing is being checked,
+     * queued or uploading.
      */
     void advance() {
         if (holds > 0) {
@@ -384,7 +425,7 @@ final class FileUploadQueue {
 
     private void completeWaiting() {
         // The code that waits for a stage runs in here and may start an upload again.
-        while (!waiting.isEmpty() && !isBusy()) {
+        while (!waiting.isEmpty() && !isBusy() && !additions.isPending()) {
             CompletableFuture<Void> outcome = waiting.remove(0);
             int missing = members.size() - count(State.SUCCEEDED);
             if (missing == 0) {

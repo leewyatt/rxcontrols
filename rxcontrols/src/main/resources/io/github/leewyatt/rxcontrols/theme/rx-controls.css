@@ -7638,6 +7638,7 @@
 
 .rx-file-upload > .drop-area {
     -fx-padding: 1.333333em; /* 16 */
+    -fx-text-fill: -rx-primary;
     -fx-background-color: -rx-surface;
     -fx-background-radius: 0.5em; /* 6 */
     -fx-border-color: -rx-outline;
@@ -7688,6 +7689,11 @@
     -fx-pref-height: 2em; /* 24 */
     -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M12 3 L17 8 L15.94 9.06 L12.75 5.87 L12.75 16 L11.25 16 L11.25 5.87 L8.06 9.06 L7 8 Z M3 15 L4.5 15 L4.5 19.5 L19.5 19.5 L19.5 15 L21 15 L21 21 L3 21 Z";
+}
+
+.rx-file-upload > .drop-area > .prompt > .indicator {
+    -fx-pref-width: 2em; /* 24 */
+    -fx-pref-height: 2em; /* 24 */
 }
 
 .rx-file-upload > .drop-area > .prompt > .label {

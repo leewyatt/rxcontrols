@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent.Reason;
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent.Rejection;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.upload.FileIntake.Limits;
+import io.github.leewyatt.rxcontrols.internal.upload.FileIntake.Result;
 import io.github.leewyatt.rxcontrols.utils.RXFormat;
 
 import java.util.List;
@@ -35,16 +36,22 @@ public final class RejectionTexts {
     }
 
     /**
-     * Returns the summary of the files that were not added: their number, and
-     * the reason when it is the same for all of them.
+     * Returns the summary of an addition: the number of the files that were not
+     * added, and the reason when it is the same for all of them.
      *
-     * @param rejected the files that were not added
-     * @param limits   the limits they were checked against
-     * @return the summary, or {@code null} when there are none
+     * @param result the outcome of the check
+     * @param limits the limits the files were checked against
+     * @return the summary, or {@code null} when every file was added
      */
-    public static String summary(List<Rejection> rejected, Limits limits) {
+    public static String summary(Result result, Limits limits) {
+        List<Rejection> rejected = result.rejected();
         if (rejected.isEmpty()) {
-            return null;
+            // Only folders can come without a single file.
+            return result.accepted().isEmpty() ? Translations.text("RXFileUpload.nothingAdded") : null;
+        }
+        if (result.cutShort()) {
+            // Nobody has counted the files that are left in the folder.
+            return reason(Reason.COUNT, limits);
         }
         Reason first = rejected.get(0).reason();
         if (rejected.stream().allMatch(rejection -> rejection.reason() == first)) {

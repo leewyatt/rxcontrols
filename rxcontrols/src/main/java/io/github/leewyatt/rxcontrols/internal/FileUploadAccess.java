@@ -22,7 +22,8 @@ public final class FileUploadAccess {
          *
          * @param upload the control
          * @param files the files
-         * @return {@code true} if at least one of them was added
+         * @return {@code true} if at least one of them was added, or if that is decided
+         *         later
          */
         boolean receive(RXFileUpload upload, List<File> files);
 
@@ -55,7 +56,8 @@ public final class FileUploadAccess {
      *
      * @param upload the control
      * @param files the files
-     * @return {@code true} if at least one of them was added
+     * @return {@code true} if at least one of them was added, or if that is decided later
+     *         because folders have to be looked into first
      */
     public static boolean receive(RXFileUpload upload, List<File> files) {
         return bridge.receive(upload, files);

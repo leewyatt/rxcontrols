@@ -30,8 +30,9 @@ public final class FileIntake {
      * @param maxFileSize the largest size in bytes; 0 or negative for no limit
      * @param suffixes    the accepted endings of a file name, in lower case with
      *                    the leading dot; empty for any name
+     * @param folders     whether the files of a folder are taken in its place
      */
-    public record Limits(int maxFiles, long maxFileSize, List<String> suffixes) {
+    public record Limits(int maxFiles, long maxFileSize, List<String> suffixes, boolean folders) {
 
         /**
          * Creates the limits from the values of the control.
@@ -40,9 +41,11 @@ public final class FileIntake {
          * @param maxFileSize the largest size in bytes
          * @param extensions  the accepted extensions as the application wrote
          *                    them: {@code "csv"}, {@code ".csv"} or {@code "*.csv"}
+         * @param folders     whether folders may be dropped; has no effect in
+         *                    single-file mode
          * @return the limits
          */
-        public static Limits of(int maxFiles, long maxFileSize, Collection<String> extensions) {
+        public static Limits of(int maxFiles, long maxFileSize, Collection<String> extensions, boolean folders) {
             List<String> suffixes = new ArrayList<>();
             for (String extension : extensions) {
                 String suffix = suffixOf(extension);
@@ -50,7 +53,7 @@ public final class FileIntake {
                     suffixes.add(suffix);
                 }
             }
-            return new Limits(maxFiles, maxFileSize, List.copyOf(suffixes));
+            return new Limits(maxFiles, maxFileSize, List.copyOf(suffixes), folders && maxFiles != SINGLE);
         }
 
         /**
@@ -128,13 +131,89 @@ public final class FileIntake {
      *
      * @param accepted the files to add
      * @param rejected the files not to add
+     * @param cutShort whether a folder was left out in whole or in part because the list
+     *                 is full; the folder then stands among the rejected files for all that
+     *                 is left in it
      */
-    public record Result(List<Accepted> accepted, List<Rejection> rejected) {
+    public record Result(List<Accepted> accepted, List<Rejection> rejected, boolean cutShort) {
+    }
+
+    /**
+     * Applies the rules that depend on the other files, one file after the other.
+     */
+    static final class Check {
+
+        private final Limits limits;
+        private final int count;
+        private final Set<Path> seen = new HashSet<>();
+        private final List<Accepted> accepted = new ArrayList<>();
+        private final List<Rejection> rejected = new ArrayList<>();
+        private boolean cutShort;
+
+        Check(Limits limits, Collection<File> existing, int count) {
+            this.limits = limits;
+            this.count = count;
+            if (!limits.single()) {
+                for (File file : existing) {
+                    seen.add(pathKey(file));
+                }
+            }
+        }
+
+        boolean isFull() {
+            return limits.full(count + accepted.size());
+        }
+
+        /** Takes a file the user or the application chose, or records why not. */
+        void add(File file) {
+            if (limits.folders() && file.isDirectory()) {
+                cutShort(file);
+                return;
+            }
+            long size = file.length();
+            Reason reason = refusal(file, size, limits);
+            if (reason != null) {
+                reject(file, reason);
+            } else if (!take(file, size)) {
+                reject(file, Reason.COUNT);
+            }
+        }
+
+        /**
+         * Takes a file that is fine by itself, unless it is a duplicate, which is
+         * recorded. Returns {@code false} if there is no room for it.
+         */
+        boolean take(File file, long size) {
+            if (!limits.single() && !seen.add(pathKey(file))) {
+                reject(file, Reason.DUPLICATE);
+                return true;
+            }
+            if (isFull()) {
+                return false;
+            }
+            accepted.add(new Accepted(file, size));
+            return true;
+        }
+
+        void reject(File file, Reason reason) {
+            rejected.add(new Rejection(file, reason));
+        }
+
+        /** Records that a folder, or the rest of it, was left out because the list is full. */
+        void cutShort(File folder) {
+            reject(folder, Reason.COUNT);
+            cutShort = true;
+        }
+
+        Result result() {
+            return new Result(accepted, rejected, cutShort);
+        }
     }
 
     /**
      * Returns why files being dragged are certain to be refused as a whole.
-     * Looks only at their names and number, not at the disk.
+     * Looks only at their names and number, not at the disk: where folders are
+     * taken, any name can be the one of a folder.
      *
      * @param files  the files being dragged, not empty
      * @param limits the limits
@@ -146,7 +225,7 @@ public final class FileIntake {
             return Reason.COUNT;
         }
         for (File file : files) {
-            if (limits.acceptsName(file.getName())) {
+            if (limits.folders() || limits.acceptsName(file.getName())) {
                 return null;
             }
         }
@@ -154,7 +233,22 @@ public final class FileIntake {
     }
 
     /**
-     * Checks an addition.
+     * Returns whether the check of an addition has to look into folders, which may
+     * take long; see {@link FolderExpansion}. There is no need to while the list is
+     * full.
+     *
+     * @param files  the files to add
+     * @param limits the limits
+     * @param count  the number of files in the list
+     * @return {@code true} if there are folders to look into
+     */
+    public static boolean hasFoldersToExpand(List<File> files, Limits limits, int count) {
+        return limits.folders() && !limits.full(count) && files.stream().anyMatch(File::isDirectory);
+    }
+
+    /**
+     * Checks an addition without looking into folders. A folder is refused as such, or,
+     * where folders are taken, because the list is full.
      *
      * @param files    the files to add, not empty
      * @param limits   the limits
@@ -163,36 +257,38 @@ public final class FileIntake {
      * @return the outcome
      */
     public static Result check(List<File> files, Limits limits, Collection<File> existing, int count) {
-        List<Accepted> accepted = new ArrayList<>();
-        List<Rejection> rejected = new ArrayList<>();
-        if (limits.single() && files.size() > SINGLE) {
-            for (File file : files) {
-                rejected.add(new Rejection(file, Reason.COUNT));
-            }
-            return new Result(accepted, rejected);
-        }
-        Set<Path> seen = new HashSet<>();
-        if (!limits.single()) {
-            for (File file : existing) {
-                seen.add(pathKey(file));
-            }
-        }
+        Check check = new Check(limits, existing, count);
+        boolean tooMany = limits.single() && files.size() > SINGLE;
         for (File file : files) {
-            long size = file.length();
-            Reason reason = refusal(file, size, limits);
-            if (reason == null && !limits.single() && !seen.add(pathKey(file))) {
-                reason = Reason.DUPLICATE;
-            }
-            if (reason == null && limits.full(count + accepted.size())) {
-                reason = Reason.COUNT;
-            }
-            if (reason == null) {
-                accepted.add(new Accepted(file, size));
+            if (tooMany) {
+                check.reject(file, Reason.COUNT);
             } else {
-                rejected.add(new Rejection(file, reason));
+                check.add(file);
             }
         }
-        return new Result(accepted, rejected);
+        return check.result();
+    }
+
+    /**
+     * Brings an earlier outcome up to date with a list that may have changed since.
+     * Does not look at the disk again.
+     *
+     * @param result   the earlier outcome
+     * @param limits   the limits it was checked against
+     * @param existing the local files in the list now
+     * @param count    the number of files in the list now, with or without a local file
+     * @return the outcome for the list as it is now
+     */
+    public static Result recheck(Result result, Limits limits, Collection<File> existing, int count) {
+        Check check = new Check(limits, existing, count);
+        check.rejected.addAll(result.rejected());
+        check.cutShort = result.cutShort();
+        for (Accepted file : result.accepted()) {
+            if (!check.take(file.file(), file.size())) {
+                check.reject(file.file(), Reason.COUNT);
+            }
+        }
+        return check.result();
     }
 
     // The first reason that applies to the file itself, whatever else is in the list.
@@ -203,13 +299,15 @@ public final class FileIntake {
         if (!limits.acceptsName(file.getName())) {
             return Reason.TYPE;
         }
-        if (!file.isFile() || !file.canRead()) {
+        return file.isFile() ? contentRefusal(file, size, limits) : Reason.UNREADABLE;
+    }
+
+    /** The first reason that applies to a file that exists and has an accepted name. */
+    static Reason contentRefusal(File file, long size, Limits limits) {
+        if (!file.canRead()) {
             return Reason.UNREADABLE;
         }
-        if (limits.maxFileSize() > 0 && size > limits.maxFileSize()) {
-            return Reason.SIZE;
-        }
-        return null;
+        return limits.maxFileSize() > 0 && size > limits.maxFileSize() ? Reason.SIZE : null;
     }
 
     private static Path pathKey(File file) {

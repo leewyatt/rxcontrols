@@ -164,7 +164,8 @@ final class FileDropSupport {
     }
 
     private FileIntake.Limits limits() {
-        return FileIntake.Limits.of(control.getMaxFiles(), control.getMaxFileSize(), control.getAcceptedExtensions());
+        return FileIntake.Limits.of(control.getMaxFiles(), control.getMaxFileSize(), control.getAcceptedExtensions(),
+                control.isFolderDropEnabled());
     }
 
     private static List<File> filesToCopy(Dragboard dragboard) {
