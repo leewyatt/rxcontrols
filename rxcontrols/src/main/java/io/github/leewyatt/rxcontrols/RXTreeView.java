@@ -283,7 +283,9 @@ public class RXTreeView<T> extends Control {
          * @param items      the new children, in order; without {@code null} elements
          * @param nextCursor where the next page starts, or {@code null} if this is the last page.
          *                   The view only hands it back in the next request: it can be a token of
-         *                   a server, or the offset of the next page
+         *                   a server, or the offset of the next page. After items were added,
+         *                   removed or moved on the server an offset can skip or repeat some, so
+         *                   {@linkplain RXTreeView#reload(TreeItem) reload} the parent then
          * @throws NullPointerException if the list or one of its elements is {@code null}
          */
         public Page(List<? extends TreeItem<T>> items, Object nextCursor) {
@@ -387,8 +389,8 @@ public class RXTreeView<T> extends Control {
 
         /**
          * Returns whether the index is the one the item has in the complete list. It is not for an
-         * item put into a parent that {@linkplain RXTreeView#hasMore(TreeItem) has more children}:
-         * where its end is, only the server knows.
+         * item put into a parent that {@linkplain RXTreeView#hasMore(TreeItem) has more children},
+         * not even once they are loaded: where its end is, only the server knows.
          *
          * @return {@code true} if the index can be relied on
          */
@@ -411,7 +413,9 @@ public class RXTreeView<T> extends Control {
          * since at the item or below it stays. No event is fired.
          *
          * @return {@code false} if nothing was moved: this is not the last move of the item, the
-         *         item was removed, or its old parent is gone. Reload both parents then
+         *         item was removed, its old parent is gone, or, without an
+         *         {@link RXTreeView#itemKeyFactoryProperty() itemKeyFactory}, one of the two
+         *         parents is being reloaded. Reload both parents then
          */
         boolean undo();
     }
@@ -484,7 +488,8 @@ public class RXTreeView<T> extends Control {
      * The root of the tree, or {@code null} for an empty view. Another root starts without a
      * selection, and requests for children of the old one are cancelled. When an old root is set
      * again, its items still know how far they were loaded. Two views that load children must not
-     * share a root.
+     * share a root; when the items outlive the view, set its root to {@code null} before another
+     * view shows them.
      *
      * @return the root property
      */
@@ -1316,10 +1321,10 @@ public class RXTreeView<T> extends Control {
      * Returns the key by which a loaded value is recognized as one that is there already, for
      * example an id. With a key, {@link #reload(TreeItem) reloading} a branch keeps the items that
      * are still there, and with them what is selected, expanded and loaded below them; only their
-     * value is replaced. A page that brings an item the branch already has does not show it twice.
-     * Keys are only compared among the children of one parent, where each has to be another one; an
-     * item whose key is {@code null} is never taken for another. Without a factory, the default,
-     * nothing is merged.
+     * value is replaced. A later page that brings an item the branch already has does not show it
+     * twice; the item stays where it is. Keys are only compared among the children of one parent,
+     * where each has to be another one; an item whose key is {@code null} is never taken for
+     * another. Without a factory, the default, nothing is merged.
      *
      * @return the item-key-factory property
      */

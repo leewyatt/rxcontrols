@@ -29,6 +29,8 @@ final class TreeMove<T> implements ItemMove<T> {
     // The last move of the item before this one was made.
     private long numberBefore;
     private boolean made;
+    // Whether the new parent had more children when the item was put behind those it has.
+    private boolean endUnknown;
 
     TreeMove(TreeMoves<T> moves, long number, TreeItem<T> item, TreeItem<T> target, DropPosition position) {
         this.moves = moves;
@@ -99,7 +101,11 @@ final class TreeMove<T> implements ItemMove<T> {
     /** {@inheritDoc} */
     @Override
     public boolean isIndexFinal() {
-        return position != DropPosition.INSIDE || !moves.hasMore(newParent);
+        return !(made ? endUnknown : isEndUnknown());
+    }
+
+    private boolean isEndUnknown() {
+        return position == DropPosition.INSIDE && moves.hasMore(newParent);
     }
 
     /** {@inheritDoc} */
@@ -112,6 +118,7 @@ final class TreeMove<T> implements ItemMove<T> {
         // An earlier move may have been made since this one was asked for.
         noteOldPlace();
         int index = getIndex();
+        endUnknown = isEndUnknown();
         made = true;
         moves.make(item, newParent, index, number);
         moves.tellMoved(this);
@@ -122,7 +129,7 @@ final class TreeMove<T> implements ItemMove<T> {
     @Override
     public boolean undo() {
         if (!made || moves.lastMoveOf(item) != number || item.getParent() != newParent
-                || !moves.isInTree(newParent) || !moves.isInTree(oldParent) || TreeMoves.isAtOrBelow(oldParent, item)) {
+                || !moves.isReturnPossible(item, oldParent)) {
             return false;
         }
         made = false;

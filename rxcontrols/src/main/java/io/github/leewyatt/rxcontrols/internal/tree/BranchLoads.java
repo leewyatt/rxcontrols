@@ -295,11 +295,21 @@ public final class BranchLoads<T> {
      * parent must not be loaded again meanwhile.
      */
     boolean allowsMove(TreeItem<T> from, TreeItem<T> to) {
-        if (keyFactory != null) {
-            return true;
-        }
-        Branch source = branches.get(from);
-        return !hasMore(to) && (source == null || source.state != LoadState.LOADING || !source.request.replacing());
+        return keyFactory != null || !hasMore(to) && !isReloading(from);
+    }
+
+    /**
+     * Whether an item may go back to the parent it was moved from. That one does not have to be
+     * complete, as the item was there before, but without keys neither of the two may be loaded
+     * again meanwhile.
+     */
+    boolean allowsReturn(TreeItem<T> from, TreeItem<T> to) {
+        return keyFactory != null || !isReloading(from) && !isReloading(to);
+    }
+
+    private boolean isReloading(TreeItem<T> item) {
+        Branch branch = branches.get(item);
+        return branch != null && branch.state == LoadState.LOADING && branch.request.replacing();
     }
 
     /** Notes a move that is about to be made, for the answers that are on their way. */

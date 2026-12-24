@@ -131,6 +131,13 @@ public final class TreeMoves<T> {
                 && rows.loads().allowsMove(item.getParent(), parent);
     }
 
+    /** Whether an item may go back to the parent it was moved from. */
+    boolean isReturnPossible(TreeItem<T> item, TreeItem<T> oldParent) {
+        TreeItem<T> parent = item.getParent();
+        return rows.isInTree(parent) && rows.isInTree(oldParent) && !isAtOrBelow(oldParent, item)
+                && rows.loads().allowsReturn(parent, oldParent);
+    }
+
     /**
      * Returns whether an item is another one or below it.
      *
@@ -145,10 +152,6 @@ public final class TreeMoves<T> {
             up = up.getParent();
         }
         return up != null;
-    }
-
-    boolean isInTree(TreeItem<T> item) {
-        return rows.isInTree(item);
     }
 
     boolean hasMore(TreeItem<T> item) {

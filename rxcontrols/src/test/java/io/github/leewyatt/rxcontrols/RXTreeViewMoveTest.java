@@ -560,10 +560,10 @@ class RXTreeViewMoveTest {
             TreeTestLoader loader = new TreeTestLoader();
             TreeItem<String> x = item("x");
             TreeViewTestSupport support = loading(loader, open("root", open("p", x, item("y")), item("q")));
-            List<Boolean> known = new ArrayList<>();
-            support.view.setOnItemMoved(event -> known.add(event.getMove().isIndexFinal()));
+            List<ItemMove<String>> moves = new ArrayList<>();
+            support.view.setOnItemMoved(event -> moves.add(event.getMove()));
             drag(support, "x", "q", 0.5, 0);
-            assertEquals(List.of(false), known, "only the server knows the end");
+            assertFalse(moves.get(0).isIndexFinal(), "only the server knows the end");
             TreeItem<String> q = support.item("q");
             assertEquals(LoadState.NOT_LOADED, support.view.getLoadState(q));
             assertEquals("", loader.asked());
@@ -580,6 +580,8 @@ class RXTreeViewMoveTest {
             support.layout();
             assertEquals("p y q x q1 q2", support.shown());
             assertSame(q, x.getParent());
+            assertFalse(support.view.hasMore(q));
+            assertFalse(moves.get(0).isIndexFinal(), "what came later does not tell where it was put");
         });
     }
 
@@ -609,6 +611,39 @@ class RXTreeViewMoveTest {
             assertFalse(support.view.moveItem(x, support.item("p"), 0), "the answer would bring it back");
             loader.answer("q", null, "q1");
             assertEquals("p y q q1", describeShown(support));
+        });
+    }
+
+    @Test
+    void withoutKeysNothingGoesBackIntoAnAnswer() throws InterruptedException {
+        runFx(() -> {
+            TreeTestLoader loader = new TreeTestLoader();
+            TreeItem<String> x = item("x");
+            TreeItem<String> p = open("p", x, item("y"));
+            TreeItem<String> q = open("q", item("q1"));
+            TreeViewTestSupport support = loading(loader, open("root", p, q));
+            support.view.setItemKeyFactory(null);
+            List<ItemMove<String>> moves = new ArrayList<>();
+            support.view.setOnItemMoved(event -> moves.add(event.getMove()));
+            drag(support, "x", "q1", 0.9, 1);
+            support.view.reload(p);
+            assertFalse(moves.get(0).undo(), "the answer would take it away again");
+            loader.answer("p", null, "y");
+            assertEquals("p y q q1 x", describeShown(support));
+            support.view.reload(q);
+            assertFalse(moves.get(0).undo(), "the answer would bring a second one");
+            loader.answer("q", null, "q1", "x");
+            assertEquals("p y q q1 x", describeShown(support));
+
+            // The next page of the old parent does not matter.
+            support.view.reload(p);
+            loader.answer("p", "2", "a", "b");
+            assertEquals("p a b q q1 x", describeShown(support));
+            drag(support, "a", "q1", 0.9, 1);
+            support.view.loadMore(p);
+            assertTrue(moves.get(1).undo());
+            loader.answer("p@2", null, "c");
+            assertEquals("p a b c q q1 x", describeShown(support));
         });
     }
 
