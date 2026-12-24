@@ -145,23 +145,33 @@ public final class FileIntake {
 
         private final Limits limits;
         private final int count;
-        private final Set<Path> seen = new HashSet<>();
+        private final boolean provisional;
+        private final Set<Path> listed = new HashSet<>();
+        private final Set<Path> added = new HashSet<>();
         private final List<Accepted> accepted = new ArrayList<>();
         private final List<Rejection> rejected = new ArrayList<>();
         private boolean cutShort;
 
-        Check(Limits limits, Collection<File> existing, int count) {
+        /**
+         * Creates a check.
+         *
+         * @param provisional whether {@link FileIntake#recheck} follows. A file that is in
+         *                    the list then passes without taking room: by the time of the
+         *                    second check it may have left the list
+         */
+        Check(Limits limits, Collection<File> existing, int count, boolean provisional) {
             this.limits = limits;
             this.count = count;
+            this.provisional = provisional;
             if (!limits.single()) {
                 for (File file : existing) {
-                    seen.add(pathKey(file));
+                    listed.add(pathKey(file));
                 }
             }
         }
 
         boolean isFull() {
-            return limits.full(count + accepted.size());
+            return limits.full(count + added.size());
         }
 
         /** Takes a file the user or the application chose, or records why not. */
@@ -184,13 +194,20 @@ public final class FileIntake {
          * recorded. Returns {@code false} if there is no room for it.
          */
         boolean take(File file, long size) {
-            if (!limits.single() && !seen.add(pathKey(file))) {
+            Path key = pathKey(file);
+            boolean inList = listed.contains(key);
+            if (inList && provisional) {
+                accepted.add(new Accepted(file, size));
+                return true;
+            }
+            if (inList || added.contains(key)) {
                 reject(file, Reason.DUPLICATE);
                 return true;
             }
             if (isFull()) {
                 return false;
             }
+            added.add(key);
             accepted.add(new Accepted(file, size));
             return true;
         }
@@ -257,7 +274,7 @@ public final class FileIntake {
      * @return the outcome
      */
     public static Result check(List<File> files, Limits limits, Collection<File> existing, int count) {
-        Check check = new Check(limits, existing, count);
+        Check check = new Check(limits, existing, count, false);
         boolean tooMany = limits.single() && files.size() > SINGLE;
         for (File file : files) {
             if (tooMany) {
@@ -270,17 +287,17 @@ public final class FileIntake {
     }
 
     /**
-     * Brings an earlier outcome up to date with a list that may have changed since.
-     * Does not look at the disk again.
+     * Brings the outcome of a provisional check up to date with a list that may have
+     * changed since. Does not look at the disk again.
      *
-     * @param result   the earlier outcome
+     * @param result   the outcome of the provisional check
      * @param limits   the limits it was checked against
      * @param existing the local files in the list now
      * @param count    the number of files in the list now, with or without a local file
      * @return the outcome for the list as it is now
      */
     public static Result recheck(Result result, Limits limits, Collection<File> existing, int count) {
-        Check check = new Check(limits, existing, count);
+        Check check = new Check(limits, existing, count, false);
         check.rejected.addAll(result.rejected());
         check.cutShort = result.cutShort();
         for (Accepted file : result.accepted()) {

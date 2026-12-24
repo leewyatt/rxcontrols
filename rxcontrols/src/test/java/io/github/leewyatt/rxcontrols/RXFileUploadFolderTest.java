@@ -18,11 +18,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.onFx;
@@ -217,6 +220,23 @@ public class RXFileUploadFolderTest {
     }
 
     @Test
+    public void aFileThatLeavesTheListDuringTheCheckIsNoDuplicate() throws Exception {
+        File album = folder("album", "a.txt", "b.txt", "c.txt");
+        File first = new File(album, "a.txt");
+        RXFileUpload upload = onFx(() -> {
+            RXFileUpload control = control();
+            control.setMaxFiles(3);
+            control.getItems().add(new RXFileItem(first));
+            control.addFiles(List.of(album, first));
+            control.getItems().clear();
+            return control;
+        });
+        awaitChecked(upload);
+        assertEquals("a.txt b.txt c.txt", names(upload));
+        assertEquals(List.of(new Rejection(first, Reason.DUPLICATE)), events.get(0).getRejected());
+    }
+
+    @Test
     public void newLimitsApplyToTheNextAddition() throws Exception {
         File album = folder("album", "a.txt", "b.txt");
         File next = file("c.txt");
@@ -342,6 +362,48 @@ public class RXFileUploadFolderTest {
         awaitChecked(upload);
         assertEquals("c.txt", names(upload));
         assertEquals(List.of("c.txt"), handled);
+    }
+
+    @Test
+    public void cancelAllEndsASearchThatIsGoingOn() throws Exception {
+        CountDownLatch searching = new CountDownLatch(1);
+        CountDownLatch cancelled = new CountDownLatch(1);
+        List<String> asked = Collections.synchronizedList(new ArrayList<>());
+        File slow = new File(file("b.txt").getPath()) {
+            @Override
+            public boolean isDirectory() {
+                searching.countDown();
+                try {
+                    cancelled.await(10L, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    asked.add("interrupted");
+                }
+                return false;
+            }
+        };
+        File next = new File(file("c.txt").getPath()) {
+            @Override
+            public boolean isDirectory() {
+                asked.add(getName());
+                return false;
+            }
+        };
+        RXFileUpload upload = onFx(() -> {
+            RXFileUpload control = control();
+            // The folder comes first: it alone makes this a check in the background.
+            control.addFiles(List.of(folder("album", "a.txt"), slow, next));
+            return control;
+        });
+        assertTrue(searching.await(10L, TimeUnit.SECONDS));
+        runFx(() -> {
+            upload.cancelAll();
+            assertFalse(upload.isChecking());
+            cancelled.countDown();
+        });
+        PulseTestSupport.waitPulses(200L);
+        assertEquals("", names(upload));
+        assertEquals(List.of(), events);
+        assertFalse(asked.contains("c.txt"), "the search went on");
     }
 
     @Test

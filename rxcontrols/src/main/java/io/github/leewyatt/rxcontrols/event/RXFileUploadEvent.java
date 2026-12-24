@@ -49,20 +49,20 @@ public class RXFileUploadEvent extends Event {
         TYPE,
         /** It is larger than allowed. */
         SIZE,
-        /** There is no room for it in the list. */
+        /** There is no room for it in the list; for a folder, not for all of its files. */
         COUNT,
         /** It is in the list already. */
         DUPLICATE,
-        /** It is a folder. */
+        /** It is a folder, and folders are not accepted. */
         DIRECTORY,
         /** It does not exist or cannot be read. */
         UNREADABLE
     }
 
     /**
-     * A file that was not added.
+     * A file or a folder that was not added.
      *
-     * @param file   the file
+     * @param file   the file or folder
      * @param reason why it was not added
      */
     public record Rejection(File file, Reason reason) {
@@ -119,7 +119,10 @@ public class RXFileUploadEvent extends Event {
     }
 
     /**
-     * Returns the files that were not added, for {@link #FILES_CHECKED}.
+     * Returns the files that were not added, for {@link #FILES_CHECKED}. A
+     * folder that did not fit completely, or could not be read, stands here once
+     * for all the files that are missing from it, so the size of the list is not
+     * always the number of files that were left out.
      *
      * @return the rejected files with their reasons, unmodifiable; empty for
      *         the other events

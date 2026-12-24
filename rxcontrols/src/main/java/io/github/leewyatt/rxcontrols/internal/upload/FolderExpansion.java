@@ -49,9 +49,10 @@ public final class FolderExpansion extends Service<Result> {
      * @param limits        the limits
      * @param existing      the local files in the list now
      * @param count         the number of files in the list now, with or without a local file
-     * @param resultHandler receives the outcome on the JavaFX application thread, also
-     *                      when the check fails; may still be called after a
-     *                      cancellation that comes when the check is already done
+     * @param resultHandler receives the outcome, for {@link FileIntake#recheck}, on the
+     *                      JavaFX application thread, also when the check fails; may still
+     *                      be called after a cancellation that comes when the check is
+     *                      already done
      */
     public FolderExpansion(List<File> files, Limits limits, Collection<File> existing, int count,
                            Consumer<Result> resultHandler) {
@@ -70,7 +71,7 @@ public final class FolderExpansion extends Service<Result> {
         return new Task<>() {
             @Override
             protected Result call() {
-                Check check = new Check(limits, existing, count);
+                Check check = new Check(limits, existing, count, true);
                 for (File file : files) {
                     if (isCancelled()) {
                         break;
