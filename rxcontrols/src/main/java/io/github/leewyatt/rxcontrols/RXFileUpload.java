@@ -81,6 +81,81 @@ import java.util.function.Function;
  * it. Without a handler the control only collects files: it reads their names
  * and sizes, and the content only to show a thumbnail of an image.</p>
  *
+ * <p>A handler that sends the file with the HTTP client of the JDK. It lets the
+ * stage fail when the server refuses the file, reports the progress, and stops the
+ * request when the upload is cancelled:</p>
+ *
+ * <pre>{@code
+ * upload.setUploadHandler(this::send);
+ *
+ * CompletionStage<String> send(RXFileUpload.Run run) {
+ *     BodyPublisher file;
+ *     try {
+ *         file = BodyPublishers.ofFile(run.getItem().getFile().toPath());
+ *     } catch (FileNotFoundException e) {
+ *         return CompletableFuture.failedFuture(e);
+ *     }
+ *     HttpRequest request = HttpRequest.newBuilder(URI.create("https://example.com/upload"))
+ *             .PUT(new ProgressBody(file, run::updateProgress))
+ *             .build();
+ *     CompletableFuture<HttpResponse<String>> response =
+ *             client.sendAsync(request, BodyHandlers.ofString());
+ *     // Cancelling the stage returned below would not stop the request.
+ *     run.setCancelHandler(() -> response.cancel(true));
+ *     return response.thenApply(answer -> {
+ *         if (answer.statusCode() / 100 != 2) {
+ *             throw new IllegalStateException("The server answered " + answer.statusCode());
+ *         }
+ *         return answer.body();
+ *     });
+ * }
+ *
+ * // Passes the content on and reports how much of it the client has taken.
+ * record ProgressBody(BodyPublisher body, DoubleConsumer progress) implements BodyPublisher {
+ *     public long contentLength() {
+ *         return body.contentLength();
+ *     }
+ *
+ *     public void subscribe(Flow.Subscriber<? super ByteBuffer> subscriber) {
+ *         body.subscribe(new Flow.Subscriber<ByteBuffer>() {
+ *             private long sent;
+ *
+ *             public void onSubscribe(Flow.Subscription subscription) {
+ *                 subscriber.onSubscribe(subscription);
+ *             }
+ *
+ *             public void onNext(ByteBuffer bytes) {
+ *                 sent += bytes.remaining();
+ *                 subscriber.onNext(bytes);
+ *                 progress.accept((double) sent / contentLength());
+ *             }
+ *
+ *             public void onError(Throwable error) {
+ *                 subscriber.onError(error);
+ *             }
+ *
+ *             public void onComplete() {
+ *                 subscriber.onComplete();
+ *             }
+ *         });
+ *     }
+ * }
+ * }</pre>
+ *
+ * <p>A form that uploads its attachments when it is submitted, here with an
+ * {@link RXTaskButton}. It checks the list again before it saves, because the user
+ * may have removed files while the others were uploading:</p>
+ *
+ * <pre>{@code
+ * upload.setAutoUpload(false);
+ * submit.setOnAction(event -> submit.track(upload.uploadAll().thenCompose(uploaded -> {
+ *     if (upload.getItems().isEmpty()) {
+ *         return CompletableFuture.failedStage(new IllegalStateException("No attachment"));
+ *     }
+ *     return save(upload.getItems().stream().map(RXFileItem::getResult).toList());
+ * })));
+ * }</pre>
+ *
  * <p>Uploads go on when the control leaves the scene, and a control that is
  * uploading is not garbage collected. Call {@link #cancelAll()} when the user
  * leaves the page and the uploads should stop.</p>
