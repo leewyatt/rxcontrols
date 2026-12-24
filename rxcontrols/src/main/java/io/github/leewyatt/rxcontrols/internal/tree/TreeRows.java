@@ -380,8 +380,10 @@ public final class TreeRows<T> {
 
     /**
      * Returns the item that takes the place of one that has just left the tree: the next
-     * sibling, else the previous one, else the parent. Only valid while
-     * {@link TreeRowsListener#childrenRemoved} runs, as it reads the rows from before the removal.
+     * sibling, else the previous one, else the parent. When a first page took the place of the
+     * children and more are to come, it is the parent, as the item may be among those. Only valid
+     * while {@link TreeRowsListener#childrenRemoved} runs, as it reads the rows from before the
+     * removal.
      *
      * @param item   the item that left, or an item below it
      * @param parent the item the children were removed from
@@ -393,7 +395,7 @@ public final class TreeRows<T> {
             removed = removed.getParent();
         }
         TreeRow<T> row = itemRows.get(removed);
-        if (row == null) {
+        if (row == null || parent == pageBranch && loads.hasMore(parent)) {
             return parent;
         }
         int next = blockEnd(row);

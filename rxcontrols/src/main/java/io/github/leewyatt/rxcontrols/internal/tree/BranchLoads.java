@@ -479,6 +479,9 @@ public final class BranchLoads<T> {
 
     private void accept(TreeItem<T> item, Branch branch, Page<T> page) {
         List<TreeItem<T>> children = item.getChildren();
+        // The page may bring what was put into the branch before, and tells its place then.
+        boolean first = keyFactory != null && branch.request.cursor() == null;
+        boolean merges = first || branch.request.replacing();
         List<TreeItem<T>> answered;
         try {
             answered = page.getItems();
@@ -486,8 +489,8 @@ public final class BranchLoads<T> {
                 answered = answered.stream()
                         .filter(child -> !branch.movedOut.contains(keyFactory.apply(child.getValue()))).toList();
             }
-            answered = branch.request.replacing()
-                    ? merged(children, answered, branch.movedIn) : unknown(children, answered);
+            answered = merges ? merged(children, answered,
+                    branch.request.replacing() ? branch.movedIn : new HashSet<>(children)) : unknown(children, answered);
         } catch (RuntimeException failure) {
             // The key factory cannot tell the items apart.
             fail(item, branch, failure);
@@ -497,8 +500,8 @@ public final class BranchLoads<T> {
         branch.state = LoadState.LOADED;
         branch.error = null;
         branch.nextCursor = page.getNextCursor();
-        branch.paused = answered.isEmpty();
-        if (branch.request.replacing()) {
+        branch.paused = answered.isEmpty() || page.getItems().isEmpty();
+        if (merges) {
             rows.replaceChildren(item, answered);
         } else {
             rows.appendChildren(item, answered);
@@ -507,7 +510,7 @@ public final class BranchLoads<T> {
     }
 
     // Keeps the items that are still there, and with them what is selected and expanded. Those
-    // that came meanwhile stay behind the sibling they are behind now.
+    // the answer cannot know stay behind the sibling they are behind now.
     private List<TreeItem<T>> merged(List<TreeItem<T>> children, List<TreeItem<T>> answered,
                                      Set<TreeItem<?>> movedIn) {
         if (keyFactory == null) {

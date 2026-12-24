@@ -108,7 +108,7 @@ public final class TreeMoves<T> {
             return next.isItem() ? propose(item, next.item(), DropPosition.BEFORE)
                     : propose(item, target, DropPosition.INSIDE);
         }
-        int lowest = Math.max(level, next == null ? 0 : next.depth());
+        int lowest = Math.max(level, next == null ? rows.depthBelow(rows.root()) : next.depth());
         for (int depth = row.depth(); depth > lowest; depth--) {
             target = target.getParent();
         }

@@ -416,6 +416,54 @@ class RXTreeViewLoadingTest {
     }
 
     @Test
+    void theFirstPageTellsThePlaceOfWhatWasPutInBefore() throws Exception {
+        runFx(() -> {
+            Tree tree = new Tree(item("a"), item("x"), item("y"));
+            tree.view.setItemKeyFactory(text -> text.split(" ")[0]);
+            TreeItem<String> x = tree.item("x");
+            tree.view.moveItem(tree.item("y"), tree.item("a"), 0);
+            tree.view.moveItem(x, tree.item("a"), 0);
+            tree.expand("a");
+            tree.loader.answer("a", 2, "a0", "x saved", "a1");
+            assertEquals("root .a ..a0 ..x saved ..y ..a1 ..<MORE>", tree.rows(),
+                    "what the page does not bring stays behind its sibling");
+            assertSame(x, tree.item("x saved"));
+        });
+    }
+
+    @Test
+    void anEmptyFirstPageDoesNotAskForTheNextOneAlone() throws Exception {
+        runFx(() -> {
+            Tree tree = new Tree(item("a"), item("x"));
+            tree.view.setItemKeyFactory(text -> text);
+            tree.view.moveItem(tree.item("x"), tree.item("a"), 0);
+            tree.expand("a");
+            tree.loader.answer("a", 2);
+            assertEquals("root .a ..x ..<MORE>", tree.rows());
+            assertFalse(TreeViewAccess.rows(tree.view).loads().continuesAlone(tree.item("a")));
+        });
+    }
+
+    @Test
+    void reloadingSelectsTheBranchOfAnItemThatIsNotLoadedAgainYet() throws Exception {
+        runFx(() -> {
+            Tree tree = new Tree(item("a"));
+            tree.view.setItemKeyFactory(text -> text);
+            tree.expand("a");
+            tree.loader.answer("a", 2, "a0", "a1");
+            tree.view.loadMore(tree.item("a"));
+            tree.loader.answer("a@2", null, "a2", "a3", "a4");
+            tree.view.getSelectionModel().select(tree.item("a3"));
+            tree.view.reload(tree.item("a"));
+            tree.loader.answer("a", null, "a0", "a1", "a2", "a4");
+            assertSame(tree.item("a4"), tree.view.getSelectionModel().getSelectedItem(), "a3 is gone");
+            tree.view.reload(tree.item("a"));
+            tree.loader.answer("a", 2, "a0", "a1");
+            assertSame(tree.item("a"), tree.view.getSelectionModel().getSelectedItem(), "a4 may come again");
+        });
+    }
+
+    @Test
     void withKeysReloadingKeepsWhatIsStillThere() throws Exception {
         runFx(() -> {
             Tree tree = new Tree(item("a"));

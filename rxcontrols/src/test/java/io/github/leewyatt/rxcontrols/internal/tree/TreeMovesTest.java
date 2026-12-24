@@ -141,6 +141,15 @@ public class TreeMovesTest {
     }
 
     @Test
+    public void nothingGoesNextToAShownRoot() {
+        root = open("root", open("outer", item("a")), item("x"), open("last", item("b")));
+        rows.setRoot(root, true);
+        assertEquals("AFTER last", place("x", "b", 0.9, 0), "as far out as there is a place");
+        assertEquals("AFTER outer", place("b", "a", 0.9, 0));
+        assertEquals("nowhere", place("b", "root", 0.1, 0));
+    }
+
+    @Test
     public void theHeightInTheRowAndTheLevelTellThePlace() {
         show(open("root", open("outer", open("inner", item("a"), item("b"))), item("next"), item("x")));
         assertEquals("BEFORE inner", place("x", "inner", 0.1, 9));

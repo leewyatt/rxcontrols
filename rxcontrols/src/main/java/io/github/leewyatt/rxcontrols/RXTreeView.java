@@ -1316,8 +1316,8 @@ public class RXTreeView<T> extends Control {
      * example an id. With a key, {@link #reload(TreeItem) reloading} a branch keeps the items that
      * are still there, and with them what is selected, expanded and loaded below them; only their
      * value is replaced. A page that brings an item the branch already has does not show it twice.
-     * Keys are only compared among the children of one parent. {@code null}, the default, merges
-     * nothing.
+     * Keys are only compared among the children of one parent, where each has to be another one.
+     * {@code null}, the default, merges nothing.
      *
      * @return the item-key-factory property
      */
@@ -1401,7 +1401,8 @@ public class RXTreeView<T> extends Control {
      * Loads the children of an item again, from the first page. The present ones stay until the
      * answer is there and are replaced by it then; pages after the first are loaded again when
      * they are needed. With an {@link #itemKeyFactoryProperty() itemKeyFactory} items that are
-     * still there are kept, and what is loaded below them is not loaded again.
+     * still there are kept, and what is loaded below them is not loaded again. When the selected
+     * item is not on the first page and there are more, the branch is selected in its place.
      *
      * @param item the item; nothing happens if it is not in the tree or there is no
      *             {@link #childrenLoaderProperty() childrenLoader}
