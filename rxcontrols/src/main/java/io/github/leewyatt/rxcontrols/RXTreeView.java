@@ -39,6 +39,12 @@ import javafx.util.StringConverter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.CompletionStage;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * A virtualized tree of {@link TreeItem}s. An existing tree of items is shown as it is:
@@ -61,6 +67,23 @@ import java.util.List;
  * the previous one, else the parent; when it is hidden by a collapsed branch, that branch
  * does.
  *
+ * <p>The children of a branch can come later, page by page, from a
+ * {@link #childrenLoaderProperty() childrenLoader}:
+ *
+ * <pre>{@code
+ * tree.setChildrenLoader(request -> api
+ *         .employees(request.getParent().getValue().id(), (String) request.getCursor())
+ *         .thenApply(reply -> new RXTreeView.Page<>(
+ *                 reply.items().stream().map(TreeItem::new).toList(), reply.nextCursor())));
+ * tree.setBranchFilter(item -> item.getValue().isDepartment());
+ * }</pre>
+ *
+ * <p>A branch asks for its first page when it is expanded, and for the next one when its end
+ * comes close to the visible rows. Every branch loads, fails and is tried again on its own. An
+ * open branch that is not complete ends in a status row, which says that children are on their
+ * way, or offers to load more or to try again; the arrow keys stop at it, but it is never
+ * selected and has no {@link RXTreeCell}. Row numbers count it.
+ *
  * <p>Selection is held by a {@link #selectionModelProperty() selectionModel}, for a single
  * item by default. A click replaces the selection; in multiple selection mode a click with
  * {@code Shortcut} toggles one row and a click with {@code Shift} selects a range. A click on
@@ -71,8 +94,9 @@ import java.util.List;
  * {@code Shift}, and with {@code Shortcut} only move the cursor. {@code Right} expands a
  * branch or goes to its first child, {@code Left} collapses it or goes to the parent; the two
  * swap in a right-to-left orientation. {@code Space} toggles the selection of the row,
- * {@code Shortcut+A} selects every shown item, {@code *} expands the branch and its siblings,
- * and {@code Enter} does what a double-click does. There is no property to switch the keyboard
+ * {@code Shortcut+A} selects every shown item, {@code *} expands the branch and its siblings
+ * as far as they are loaded, and {@code Enter} does what a double-click does. On a status row
+ * {@code Enter} and {@code Space} load more or try again. There is no property to switch the keyboard
  * handling off; to disable a key, add a consuming filter for
  * {@link javafx.scene.input.KeyEvent#KEY_PRESSED}.
  *
@@ -92,6 +116,7 @@ public class RXTreeView<T> extends Control {
     public static final double DEFAULT_FIXED_CELL_SIZE = 28.0;
 
     private static final boolean DEFAULT_SHOW_ROOT = true;
+    private static final boolean DEFAULT_AUTO_LOAD_MORE = true;
     private static final boolean DEFAULT_SMOOTH_SCROLLING = true;
     private static final RXSmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
 
@@ -125,6 +150,127 @@ public class RXTreeView<T> extends Control {
     }
 
     private final TreeRows<T> rows = new TreeRows<>();
+
+    // ==================== Nested Types ====================
+
+    /**
+     * How far the children of an item are loaded, see {@link RXTreeView#getLoadState(TreeItem)}.
+     */
+    public enum LoadState {
+
+        /** The first page has not been asked for. */
+        NOT_LOADED,
+
+        /** A page is on its way. */
+        LOADING,
+
+        /**
+         * Nothing is on its way and nothing failed. There may be more pages, see
+         * {@link RXTreeView#hasMore(TreeItem)}.
+         */
+        LOADED,
+
+        /** The last request failed; see {@link RXTreeView#getLoadError(TreeItem)}. */
+        FAILED
+    }
+
+    /**
+     * What a {@link RXTreeView#childrenLoaderProperty() childrenLoader} is asked for: one page of
+     * the children of one item.
+     *
+     * @param <T> the value type of the tree items
+     */
+    public static final class LoadRequest<T> {
+
+        private final TreeItem<T> parent;
+        private final Object cursor;
+        private final int loadedCount;
+
+        /**
+         * Creates a request.
+         *
+         * @param parent      the item whose children are asked for
+         * @param cursor      where the page starts, or {@code null} for the first page
+         * @param loadedCount the number of children loaded before this page
+         */
+        public LoadRequest(TreeItem<T> parent, Object cursor, int loadedCount) {
+            this.parent = parent;
+            this.cursor = cursor;
+            this.loadedCount = loadedCount;
+        }
+
+        /**
+         * Returns the item whose children are asked for.
+         *
+         * @return the parent item
+         */
+        public TreeItem<T> getParent() {
+            return parent;
+        }
+
+        /**
+         * Returns where the page starts: the {@linkplain Page#getNextCursor() next cursor} of the
+         * page before it.
+         *
+         * @return the cursor, or {@code null} for the first page
+         */
+        public Object getCursor() {
+            return cursor;
+        }
+
+        /**
+         * Returns the number of children the parent has when this page is asked for.
+         *
+         * @return the number of children, {@code 0} for the first page
+         */
+        public int getLoadedCount() {
+            return loadedCount;
+        }
+    }
+
+    /**
+     * One page of children, the answer of a
+     * {@link RXTreeView#childrenLoaderProperty() childrenLoader}.
+     *
+     * @param <T> the value type of the tree items
+     */
+    public static final class Page<T> {
+
+        private final List<TreeItem<T>> items;
+        private final Object nextCursor;
+
+        /**
+         * Creates a page.
+         *
+         * @param items      the new children, in order; without {@code null} elements
+         * @param nextCursor where the next page starts, or {@code null} if this is the last page.
+         *                   The view only hands it back in the next request: it can be a token of
+         *                   a server, or the offset of the next page
+         * @throws NullPointerException if the list or one of its elements is {@code null}
+         */
+        public Page(List<TreeItem<T>> items, Object nextCursor) {
+            this.items = List.copyOf(items);
+            this.nextCursor = nextCursor;
+        }
+
+        /**
+         * Returns the new children.
+         *
+         * @return the items, unmodifiable
+         */
+        public List<TreeItem<T>> getItems() {
+            return items;
+        }
+
+        /**
+         * Returns where the next page starts.
+         *
+         * @return the cursor, or {@code null} if this is the last page
+         */
+        public Object getNextCursor() {
+            return nextCursor;
+        }
+    }
 
     // ==================== Constructors ====================
 
@@ -191,7 +337,8 @@ public class RXTreeView<T> extends Control {
 
     /**
      * The root of the tree, or {@code null} for an empty view. Another root starts without a
-     * selection.
+     * selection, and requests for children of the old one are cancelled. Two views that load
+     * children must not share a root.
      *
      * @return the root property
      */
@@ -227,8 +374,8 @@ public class RXTreeView<T> extends Control {
     };
 
     /**
-     * Whether the root has a row. A hidden root is expanded, and its children are the first
-     * level of the tree. The default is {@code true}.
+     * Whether the root has a row. A hidden root is expanded, so its first page is loaded at
+     * once, and its children are the first level of the tree. The default is {@code true}.
      *
      * @return the show-root property
      */
@@ -366,8 +513,8 @@ public class RXTreeView<T> extends Control {
 
     /**
      * The item holding the keyboard cursor, that is the row the arrow keys start from and
-     * {@code Enter} activates, or {@code null} when there is none. It follows the
-     * keyboard, the pointer and a selection made from code.
+     * {@code Enter} activates, or {@code null} when there is none or it is on the status row of
+     * a branch. It follows the keyboard, the pointer and a selection made from code.
      *
      * @return the read-only focused-item property
      */
@@ -674,6 +821,291 @@ public class RXTreeView<T> extends Control {
      */
     public final void setOnAction(EventHandler<RXTreeViewActionEvent<T>> value) {
         onActionProperty().set(value);
+    }
+
+    // ==================== Children Loader ====================
+
+    private final ObjectProperty<Function<LoadRequest<T>, CompletionStage<Page<T>>>> childrenLoader =
+            new SimpleObjectProperty<>(this, "childrenLoader") {
+                @Override
+                protected void invalidated() {
+                    rows.loads().setLoader(get());
+                }
+            };
+
+    /**
+     * Loads one page of the children of an item. It is called on the JavaFX thread and must not
+     * block; the stage it returns may complete on any thread. {@code null}, the default, loads
+     * nothing.
+     *
+     * <p>An item without children counts as not loaded unless the
+     * {@link #branchFilterProperty() branchFilter} says that it has none; children the
+     * application added are never asked for. A stage that completes exceptionally or with
+     * {@code null}, a loader that throws or returns {@code null}, and a future the application
+     * cancels itself are failures: the branch stays open and offers to try again. The view never
+     * does so on its own, but expanding a branch whose first page failed once more does.
+     *
+     * <p>A request that is no longer wanted, because the branch is {@link #reload(TreeItem)
+     * reloaded} or the root or the loader is replaced, is cancelled if the stage is a
+     * {@link CompletableFuture}, and its answer is ignored in any case. The answer for an item
+     * that was moved to another parent meanwhile is still accepted; for one that left the tree
+     * it is not.
+     *
+     * <p>Another loader keeps what is loaded, and open branches that wait for their first page
+     * ask the new one. For another source of data set another root as well.
+     *
+     * @return the children-loader property
+     */
+    public final ObjectProperty<Function<LoadRequest<T>, CompletionStage<Page<T>>>> childrenLoaderProperty() {
+        return childrenLoader;
+    }
+
+    /**
+     * Returns the children loader.
+     *
+     * @return the children loader, or {@code null}
+     */
+    public final Function<LoadRequest<T>, CompletionStage<Page<T>>> getChildrenLoader() {
+        return childrenLoader.get();
+    }
+
+    /**
+     * Sets the children loader.
+     *
+     * @param value the children loader, or {@code null} to load nothing
+     */
+    public final void setChildrenLoader(Function<LoadRequest<T>, CompletionStage<Page<T>>> value) {
+        childrenLoader.set(value);
+    }
+
+    // ==================== Children Load Error Handler ====================
+
+    private final ObjectProperty<BiConsumer<TreeItem<T>, Throwable>> childrenLoadErrorHandler =
+            new SimpleObjectProperty<>(this, "childrenLoadErrorHandler") {
+                @Override
+                protected void invalidated() {
+                    rows.loads().setErrorHandler(get());
+                }
+            };
+
+    /**
+     * Callback invoked on the JavaFX thread when loading children fails, with the item and the
+     * cause, for example to log it or to show a message. A failure wrapped in a
+     * {@link CompletionException} is unwrapped. The branch offers to try again whether there is
+     * a handler or not.
+     *
+     * @return the children-load-error-handler property
+     */
+    public final ObjectProperty<BiConsumer<TreeItem<T>, Throwable>> childrenLoadErrorHandlerProperty() {
+        return childrenLoadErrorHandler;
+    }
+
+    /**
+     * Returns the children-load-error handler.
+     *
+     * @return the handler, or {@code null}
+     */
+    public final BiConsumer<TreeItem<T>, Throwable> getChildrenLoadErrorHandler() {
+        return childrenLoadErrorHandler.get();
+    }
+
+    /**
+     * Sets the children-load-error handler.
+     *
+     * @param value the handler, or {@code null} for none
+     */
+    public final void setChildrenLoadErrorHandler(BiConsumer<TreeItem<T>, Throwable> value) {
+        childrenLoadErrorHandler.set(value);
+    }
+
+    // ==================== Branch Filter ====================
+
+    private final ObjectProperty<Predicate<TreeItem<T>>> branchFilter =
+            new SimpleObjectProperty<>(this, "branchFilter") {
+                @Override
+                protected void invalidated() {
+                    rows.loads().setBranchFilter(get());
+                }
+            };
+
+    /**
+     * Decides which items without children may get some: they have an arrow, and expanding them
+     * asks the {@link #childrenLoaderProperty() childrenLoader}. Without a loader the filter has
+     * no effect on the arrows. It is only asked about items without children, and not about a
+     * hidden root. {@code null}, the default, stands for not known: every item has an arrow until
+     * its first page turns out to be empty.
+     *
+     * <p>The filter is called often and must be fast. For items of a class that overrides
+     * {@link TreeItem#isLeaf()}, {@code item -> !item.isLeaf()} keeps the answer of the class.
+     *
+     * @return the branch-filter property
+     */
+    public final ObjectProperty<Predicate<TreeItem<T>>> branchFilterProperty() {
+        return branchFilter;
+    }
+
+    /**
+     * Returns the branch filter.
+     *
+     * @return the branch filter, or {@code null}
+     */
+    public final Predicate<TreeItem<T>> getBranchFilter() {
+        return branchFilter.get();
+    }
+
+    /**
+     * Sets the branch filter.
+     *
+     * @param value the branch filter, or {@code null} if it is not known which items have children
+     */
+    public final void setBranchFilter(Predicate<TreeItem<T>> value) {
+        branchFilter.set(value);
+    }
+
+    // ==================== Item Key Factory ====================
+
+    private final ObjectProperty<Function<T, Object>> itemKeyFactory =
+            new SimpleObjectProperty<>(this, "itemKeyFactory") {
+                @Override
+                protected void invalidated() {
+                    rows.loads().setKeyFactory(get());
+                }
+            };
+
+    /**
+     * Returns the key by which a loaded value is recognized as one that is there already, for
+     * example an id. With a key, {@link #reload(TreeItem) reloading} a branch keeps the items that
+     * are still there, and with them what is selected, expanded and loaded below them; only their
+     * value is replaced. A page that brings an item the branch already has does not show it twice.
+     * Keys are only compared among the children of one parent. {@code null}, the default, merges
+     * nothing.
+     *
+     * @return the item-key-factory property
+     */
+    public final ObjectProperty<Function<T, Object>> itemKeyFactoryProperty() {
+        return itemKeyFactory;
+    }
+
+    /**
+     * Returns the item-key factory.
+     *
+     * @return the key factory, or {@code null}
+     */
+    public final Function<T, Object> getItemKeyFactory() {
+        return itemKeyFactory.get();
+    }
+
+    /**
+     * Sets the item-key factory.
+     *
+     * @param value the key factory, or {@code null} to merge nothing
+     */
+    public final void setItemKeyFactory(Function<T, Object> value) {
+        itemKeyFactory.set(value);
+    }
+
+    // ==================== Auto Load More ====================
+
+    private final BooleanProperty autoLoadMore =
+            new SimpleBooleanProperty(this, "autoLoadMore", DEFAULT_AUTO_LOAD_MORE);
+
+    /**
+     * Whether an open branch asks for its next page when its end comes close to the visible rows.
+     * Otherwise its last row offers to load more. After a failure or an empty page the user is
+     * asked in any case. The default is {@code true}.
+     *
+     * @return the auto-load-more property
+     */
+    public final BooleanProperty autoLoadMoreProperty() {
+        return autoLoadMore;
+    }
+
+    /**
+     * Returns whether the next page is asked for automatically.
+     *
+     * @return {@code true} if scrolling loads more
+     */
+    public final boolean isAutoLoadMore() {
+        return autoLoadMore.get();
+    }
+
+    /**
+     * Sets whether the next page is asked for automatically.
+     *
+     * @param value {@code true} to load more while scrolling
+     */
+    public final void setAutoLoadMore(boolean value) {
+        autoLoadMore.set(value);
+    }
+
+    // ==================== Loading ====================
+
+    /**
+     * Loads more children of an item: the first page if there is none yet, without expanding the
+     * item, else the next one, or the page that failed. While a page is on its way nothing new is
+     * asked for.
+     *
+     * <p>The returned stage completes on the JavaFX thread once the answer is in the tree, with
+     * the state the item has then. It never completes exceptionally: after a failure the state is
+     * {@link LoadState#FAILED}. If the request is replaced by a {@link #reload(TreeItem)}, the
+     * stage waits for that one; if the item leaves the tree or the root is replaced, the state is
+     * {@link LoadState#NOT_LOADED}. It is complete already when there is nothing to load.
+     *
+     * @param item the item; nothing happens if it is not in the tree
+     * @return completes with the state after loading
+     */
+    public final CompletionStage<LoadState> loadMore(TreeItem<T> item) {
+        return rows.isInTree(item) ? rows.loads().loadMore(item) : notInTree();
+    }
+
+    /**
+     * Loads the children of an item again, from the first page. The present ones stay until the
+     * answer is there and are replaced by it then; pages after the first are loaded again when
+     * they are needed. With an {@link #itemKeyFactoryProperty() itemKeyFactory} items that are
+     * still there are kept, and what is loaded below them is not loaded again.
+     *
+     * @param item the item; nothing happens if it is not in the tree or there is no
+     *             {@link #childrenLoaderProperty() childrenLoader}
+     * @return completes like that of {@link #loadMore(TreeItem)}
+     */
+    public final CompletionStage<LoadState> reload(TreeItem<T> item) {
+        return rows.isInTree(item) ? rows.loads().reload(item) : notInTree();
+    }
+
+    private static CompletionStage<LoadState> notInTree() {
+        return CompletableFuture.completedStage(LoadState.NOT_LOADED);
+    }
+
+    /**
+     * Returns how far the children of an item are loaded. An item whose children the application
+     * added, or that cannot have any, is {@link LoadState#LOADED}.
+     *
+     * @param item the item
+     * @return the state, {@link LoadState#NOT_LOADED} for an item that is not in the tree
+     */
+    public final LoadState getLoadState(TreeItem<T> item) {
+        return rows.isInTree(item) ? rows.loads().stateOf(item) : LoadState.NOT_LOADED;
+    }
+
+    /**
+     * Returns why the last request for children of an item failed.
+     *
+     * @param item the item
+     * @return the cause, or {@code null} unless the state is {@link LoadState#FAILED}
+     */
+    public final Throwable getLoadError(TreeItem<T> item) {
+        return rows.isInTree(item) ? rows.loads().errorOf(item) : null;
+    }
+
+    /**
+     * Returns whether an item may have children that are not in the tree yet: its first page has
+     * not been asked for, a request is on its way or failed, or there is a next page.
+     *
+     * @param item the item
+     * @return {@code true} if {@link #loadMore(TreeItem)} may bring more children
+     */
+    public final boolean hasMore(TreeItem<T> item) {
+        return rows.isInTree(item) && rows.loads().hasMore(item);
     }
 
     // ==================== Items ====================

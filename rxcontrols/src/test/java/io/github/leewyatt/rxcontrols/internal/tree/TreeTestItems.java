@@ -43,11 +43,12 @@ public final class TreeTestItems {
         return null;
     }
 
-    /** The rows as texts, each behind one dot for each level. */
-    static String describe(TreeRows<String> rows) {
+    /** The rows as texts, each behind one dot for each level; a status row as its kind. */
+    public static String describe(TreeRows<String> rows) {
         List<String> texts = new ArrayList<>();
         for (int i = 0; i < rows.size(); i++) {
-            texts.add(".".repeat(rows.get(i).depth()) + rows.get(i).item().getValue());
+            TreeRow<String> row = rows.get(i);
+            texts.add(".".repeat(row.depth()) + (row.isItem() ? row.item().getValue() : "<" + row.kind() + ">"));
         }
         return String.join(" ", texts);
     }

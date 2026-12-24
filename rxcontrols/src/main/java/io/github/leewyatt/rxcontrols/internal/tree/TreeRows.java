@@ -1,20 +1,29 @@
 package io.github.leewyatt.rxcontrols.internal.tree;
 
+import javafx.beans.InvalidationListener;
+import javafx.beans.Observable;
+import javafx.beans.WeakInvalidationListener;
+import javafx.beans.property.ReadOnlyProperty;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.event.WeakEventHandler;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeItem.TreeModificationEvent;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * The shown rows of a tree of {@link TreeItem}s, in order, with the row of each shown item.
- * It follows every change of the items through one weak handler on the root.
+ * The shown rows of a tree of {@link TreeItem}s, in order, with the row of each shown item and
+ * the status row of each branch that has one. It follows every change of the items through one
+ * weak handler on the root.
  *
  * @param <T> the value type of the tree items
  */
@@ -23,10 +32,24 @@ public final class TreeRows<T> {
     private final List<TreeRowsListener<T>> listeners = new ArrayList<>();
     private final List<TreeRow<T>> rows = new ArrayList<>();
     private final Map<TreeItem<T>, TreeRow<T>> itemRows = new IdentityHashMap<>();
+    private final Map<TreeItem<T>, TreeRow<T>> statusRows = new IdentityHashMap<>();
+    private final BranchLoads<T> loads = new BranchLoads<>(this);
 
     private final EventHandler<TreeModificationEvent<T>> itemHandler = this::onItemEvent;
     // Weak: the items belong to the application and may outlive the control.
     private final WeakEventHandler<TreeModificationEvent<T>> weakItemHandler = new WeakEventHandler<>(itemHandler);
+
+    // An item without children changes its expanded property without an event. These are the
+    // shown ones that may get children from the loader.
+    private final Set<TreeItem<T>> watched = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final InvalidationListener expandedListener = this::onExpandedChanged;
+    private final WeakInvalidationListener weakExpandedListener = new WeakInvalidationListener(expandedListener);
+
+    // Open branches without their first page, asked for once the rows are complete.
+    private final Deque<TreeItem<T>> toLoad = new ArrayDeque<>();
+    // While the listeners are told about a page: its branch and what it brought.
+    private TreeItem<T> pageBranch;
+    private List<TreeItem<T>> pageItems = List.of();
 
     private TreeItem<T> root;
     private boolean showRoot;
@@ -62,7 +85,23 @@ public final class TreeRows<T> {
         }
     }
 
+    private void tellRowsChanged(TreeItem<T> changedBranch) {
+        tell(listener -> listener.rowsChanged(changedBranch));
+        while (!toLoad.isEmpty()) {
+            loads.loadFirst(toLoad.poll());
+        }
+    }
+
     // ==================== Lookup ====================
+
+    /**
+     * Returns what is known about loading the children of the items.
+     *
+     * @return the loads
+     */
+    public BranchLoads<T> loads() {
+        return loads;
+    }
 
     /**
      * Returns the number of rows.
@@ -97,11 +136,11 @@ public final class TreeRows<T> {
      * Returns the item the row at an index shows.
      *
      * @param index the row index
-     * @return the item, or {@code null} if the row does not exist or shows no item
+     * @return the item, or {@code null} if the row does not exist or is a status row
      */
     public TreeItem<T> itemAt(int index) {
         TreeRow<T> row = get(index);
-        return row == null ? null : row.item();
+        return row == null || !row.isItem() ? null : row.item();
     }
 
     /**
@@ -112,6 +151,17 @@ public final class TreeRows<T> {
      */
     public int indexOf(TreeItem<?> item) {
         TreeRow<T> row = rowOf(item);
+        return row == null ? -1 : row.index();
+    }
+
+    /**
+     * Returns the index of the status row of a branch.
+     *
+     * @param branch the branch, or {@code null}
+     * @return the row index, or {@code -1} without such a row
+     */
+    public int statusIndexOf(TreeItem<?> branch) {
+        TreeRow<T> row = branch == null ? null : statusRows.get(branch);
         return row == null ? -1 : row.index();
     }
 
@@ -154,13 +204,61 @@ public final class TreeRows<T> {
      * Returns whether an item can be opened.
      *
      * @param item the item
-     * @return {@code true} if the item is not a leaf
+     * @return {@code true} if the item has children or some may still be loaded
      */
     public boolean isBranch(TreeItem<T> item) {
-        return !item.isLeaf();
+        return !item.isLeaf() || loads.hasMore(item);
     }
 
-    private boolean isHiddenRoot(TreeItem<T> item) {
+    /**
+     * Returns whether the arrow of a shown item stands for a request: its first page is on its
+     * way, and no status row says so.
+     *
+     * @param item the item
+     * @return {@code true} if the item loads
+     */
+    public boolean isLoadingAtArrow(TreeItem<T> item) {
+        return loads.isLoadingFirstPage(item) && !statusRows.containsKey(item);
+    }
+
+    /**
+     * Returns the first shown item of the page that has just been put into a branch. Only valid
+     * while {@link TreeRowsListener#rowsChanged} runs.
+     *
+     * @param branch the branch
+     * @return the item, or {@code null} if the rows changed for another reason
+     */
+    public TreeItem<T> firstArrivedIn(TreeItem<T> branch) {
+        if (branch == pageBranch) {
+            for (TreeItem<T> item : pageItems) {
+                if (itemRows.containsKey(item)) {
+                    return item;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Returns the last child of a branch that has a row.
+     *
+     * @param branch the branch
+     * @return the child, or the branch itself if no child is shown
+     */
+    public TreeItem<T> lastShownChild(TreeItem<T> branch) {
+        if (!branch.isLeaf()) {
+            List<TreeItem<T>> children = branch.getChildren();
+            for (int i = children.size() - 1; i >= 0; i--) {
+                if (itemRows.containsKey(children.get(i))) {
+                    return children.get(i);
+                }
+            }
+        }
+        return branch;
+    }
+
+    /** Whether an item is the root and has no row. */
+    boolean isHiddenRoot(TreeItem<T> item) {
         return item == root && !showRoot;
     }
 
@@ -212,7 +310,7 @@ public final class TreeRows<T> {
     }
 
     private boolean isChild(TreeRow<T> row, TreeItem<T> parent) {
-        return row.item().getParent() == parent;
+        return row.isItem() && row.item().getParent() == parent;
     }
 
     // ==================== Changes from outside ====================
@@ -232,12 +330,32 @@ public final class TreeRows<T> {
                 this.root.removeEventHandler(allEvents(), weakItemHandler);
             }
             this.root = root;
+            loads.clear();
             if (root != null) {
                 root.addEventHandler(allEvents(), weakItemHandler);
             }
         }
         this.showRoot = showRoot;
-        rebuildAll();
+        rebuild();
+    }
+
+    /**
+     * Builds the rows anew, after a change that no event tells about.
+     */
+    void rebuild() {
+        List<TreeRow<T>> built = new ArrayList<>();
+        if (root != null) {
+            if (showRoot) {
+                emit(root, 0, built);
+            } else {
+                emitChildren(root, 0, built);
+            }
+        }
+        splice(0, rows.size(), built);
+        if (root != null && !showRoot && loads.isUnloaded(root)) {
+            toLoad.add(root);
+        }
+        tellRowsChanged(null);
     }
 
     /**
@@ -251,7 +369,8 @@ public final class TreeRows<T> {
     }
 
     /**
-     * Expands an item and its siblings in one change of the rows.
+     * Expands an item and its siblings in one change of the rows. Those without their first page
+     * stay as they are: one key press is not meant to ask for that many.
      *
      * @param item a shown item
      */
@@ -260,14 +379,14 @@ public final class TreeRows<T> {
         collecting = true;
         try {
             for (TreeItem<T> sibling : parent == null ? List.of(item) : List.copyOf(parent.getChildren())) {
-                if (isBranch(sibling) && !isOpen(sibling)) {
+                if (isBranch(sibling) && !isOpen(sibling) && !loads.asksWhenOpened(sibling)) {
                     setOpen(sibling, true);
                 }
             }
         } finally {
             collecting = false;
         }
-        rebuildAll();
+        rebuild();
     }
 
     /**
@@ -301,20 +420,35 @@ public final class TreeRows<T> {
         } else if (event.wasAdded() || event.wasRemoved() || event.wasPermutated()) {
             childrenChanged(item, event);
         } else if (itemRows.containsKey(item)) {
+            // Another value may be one that can have children.
+            watch(item);
             tell(TreeRowsListener::itemChanged);
+        }
+    }
+
+    private void onExpandedChanged(Observable property) {
+        @SuppressWarnings("unchecked")
+        TreeItem<T> item = (TreeItem<T>) ((ReadOnlyProperty<?>) property).getBean();
+        // With children there is an event as well.
+        if (item.isLeaf() && !collecting) {
+            branchToggled(item);
         }
     }
 
     private void branchToggled(TreeItem<T> item) {
         if (itemRows.containsKey(item)) {
             rebuildBranch(item);
-            tell(listener -> listener.rowsChanged(item));
+            if (isOpen(item) && loads.asksWhenOpened(item)) {
+                toLoad.add(item);
+            }
+            tellRowsChanged(item);
         }
     }
 
     private void childrenChanged(TreeItem<T> parent, TreeModificationEvent<T> event) {
         if (event.wasRemoved()) {
             tell(listener -> listener.childrenRemoved(parent));
+            loads.childrenGone(parent);
         }
         if (!isHiddenRoot(parent) && !itemRows.containsKey(parent)) {
             return;
@@ -322,7 +456,8 @@ public final class TreeRows<T> {
         if (isOpen(parent) && !spliceAdded(parent, event) && !spliceRemoved(event)) {
             rebuildBranch(parent);
         }
-        tell(listener -> listener.rowsChanged(parent));
+        updateStatusRow(parent);
+        tellRowsChanged(parent);
     }
 
     // A page appended to a long branch leaves the rows of the branch as they are. Returns
@@ -371,6 +506,71 @@ public final class TreeRows<T> {
         return true;
     }
 
+    // ==================== Changes of the loads ====================
+
+    /** Shows a new load state of a branch. */
+    void loadChanged(TreeItem<T> branch) {
+        if (itemRows.containsKey(branch)) {
+            watch(branch);
+        }
+        if (updateStatusRow(branch)) {
+            tellRowsChanged(branch);
+        } else {
+            tell(TreeRowsListener::itemChanged);
+        }
+    }
+
+    /** Puts a loaded page behind the children of a branch. */
+    void appendChildren(TreeItem<T> branch, List<TreeItem<T>> page) {
+        if (!page.isEmpty()) {
+            showPage(branch, page, () -> branch.getChildren().addAll(page));
+        }
+    }
+
+    /** Puts a loaded page in the place of the children of a branch. */
+    void replaceChildren(TreeItem<T> branch, List<TreeItem<T>> page) {
+        if (!branch.getChildren().equals(page)) {
+            showPage(branch, page, () -> branch.getChildren().setAll(page));
+        }
+    }
+
+    private void showPage(TreeItem<T> branch, List<TreeItem<T>> page, Runnable change) {
+        pageBranch = branch;
+        pageItems = page;
+        try {
+            change.run();
+        } finally {
+            pageBranch = null;
+            pageItems = List.of();
+        }
+    }
+
+    private TreeRow.Kind statusKindOf(TreeItem<T> branch) {
+        return loads.statusKindOf(branch);
+    }
+
+    // Returns whether the rows changed.
+    private boolean updateStatusRow(TreeItem<T> branch) {
+        TreeRow<T> row = itemRows.get(branch);
+        boolean shown = isHiddenRoot(branch) || row != null;
+        TreeRow.Kind kind = shown && isOpen(branch) ? statusKindOf(branch) : null;
+        TreeRow<T> old = statusRows.get(branch);
+        if (kind == (old == null ? null : old.kind())) {
+            return false;
+        }
+        int end = old != null ? old.index() + 1 : row == null ? rows.size() : blockEnd(row);
+        splice(old != null ? old.index() : end, end,
+                kind == null ? List.of() : List.of(new TreeRow<>(kind, branch, depthOf(branch) + 1)));
+        return true;
+    }
+
+    // Weak, as the items may outlive the control.
+    private void watch(TreeItem<T> item) {
+        if (item.isLeaf() && loads.hasMore(item) && watched.add(item)) {
+            item.expandedProperty().addListener(weakExpandedListener);
+        }
+    }
+
     // ==================== Building ====================
 
     // -1 for a hidden root, whose children are the topmost level.
@@ -388,19 +588,6 @@ public final class TreeRows<T> {
         return end;
     }
 
-    private void rebuildAll() {
-        List<TreeRow<T>> built = new ArrayList<>();
-        if (root != null) {
-            if (showRoot) {
-                emit(root, 0, built);
-            } else {
-                emitChildren(root, 0, built);
-            }
-        }
-        splice(0, rows.size(), built);
-        tell(listener -> listener.rowsChanged(null));
-    }
-
     private void rebuildBranch(TreeItem<T> item) {
         TreeRow<T> row = itemRows.get(item);
         List<TreeRow<T>> block = new ArrayList<>();
@@ -411,7 +598,7 @@ public final class TreeRows<T> {
     }
 
     private void emit(TreeItem<T> item, int depth, List<TreeRow<T>> out) {
-        out.add(new TreeRow<>(item, depth));
+        out.add(new TreeRow<>(TreeRow.Kind.ITEM, item, depth));
         if (isOpen(item)) {
             emitChildren(item, depth + 1, out);
         }
@@ -424,12 +611,19 @@ public final class TreeRows<T> {
                 emit(child, depth, out);
             }
         }
+        TreeRow.Kind status = statusKindOf(parent);
+        if (status != null) {
+            out.add(new TreeRow<>(status, parent, depth));
+        }
     }
 
     private void splice(int from, int to, List<TreeRow<T>> added) {
         List<TreeRow<T>> removed = rows.subList(from, to);
         for (TreeRow<T> row : removed) {
-            itemRows.remove(row.item(), row);
+            rowMapOf(row).remove(row.item(), row);
+            if (row.isItem() && watched.remove(row.item())) {
+                row.item().expandedProperty().removeListener(weakExpandedListener);
+            }
         }
         removed.clear();
         rows.addAll(from, added);
@@ -437,7 +631,17 @@ public final class TreeRows<T> {
             rows.get(i).setIndex(i);
         }
         for (TreeRow<T> row : added) {
-            itemRows.put(row.item(), row);
+            rowMapOf(row).put(row.item(), row);
+            if (row.isItem()) {
+                watch(row.item());
+                if (isOpen(row.item()) && loads.isUnloaded(row.item())) {
+                    toLoad.add(row.item());
+                }
+            }
         }
+    }
+
+    private Map<TreeItem<T>, TreeRow<T>> rowMapOf(TreeRow<T> row) {
+        return row.isItem() ? itemRows : statusRows;
     }
 }
