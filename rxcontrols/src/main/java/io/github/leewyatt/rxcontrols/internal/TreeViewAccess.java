@@ -2,13 +2,14 @@ package io.github.leewyatt.rxcontrols.internal;
 
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXTreeView;
+import io.github.leewyatt.rxcontrols.internal.tree.TreeMoves;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeRows;
 import javafx.scene.control.TreeItem;
 
 /**
  * Lets the skin and the cells of a tree view, some of which live in another package, read
- * its rows, publish the keyboard cursor and take the scroll request the view records for
- * the next layout pass.
+ * its rows and make its moves, publish the keyboard cursor and take the scroll request the
+ * view records for the next layout pass.
  */
 public final class TreeViewAccess {
 
@@ -25,6 +26,15 @@ public final class TreeViewAccess {
          * @return the rows
          */
         <T> TreeRows<T> rows(RXTreeView<T> view);
+
+        /**
+         * Returns the moves of the items of a tree view.
+         *
+         * @param view the tree view
+         * @param <T>  the value type of the tree items
+         * @return the moves
+         */
+        <T> TreeMoves<T> moves(RXTreeView<T> view);
 
         /**
          * Sets the item holding the keyboard cursor.
@@ -83,6 +93,17 @@ public final class TreeViewAccess {
      */
     public static <T> TreeRows<T> rows(RXTreeView<T> view) {
         return bridge.rows(view);
+    }
+
+    /**
+     * Returns the moves of the items of a tree view.
+     *
+     * @param view the tree view
+     * @param <T>  the value type of the tree items
+     * @return the moves
+     */
+    public static <T> TreeMoves<T> moves(RXTreeView<T> view) {
+        return bridge.moves(view);
     }
 
     /**

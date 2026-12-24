@@ -19,6 +19,15 @@ public interface TreeRowsListener<T> {
     }
 
     /**
+     * An item is about to be moved, but the rows still show it where it was. One
+     * {@link #rowsChanged} follows once it is in its new place.
+     *
+     * @param item the item
+     */
+    default void itemMoves(TreeItem<T> item) {
+    }
+
+    /**
      * The rows changed.
      *
      * @param changedBranch the item whose children or state changed them, or {@code null}

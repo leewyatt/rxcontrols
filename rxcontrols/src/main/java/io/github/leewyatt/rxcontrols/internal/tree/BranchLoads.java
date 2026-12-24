@@ -60,6 +60,10 @@ public final class BranchLoads<T> {
         private Throwable error;
         // After an empty page only the user asks for the next one.
         private boolean paused;
+        // What was moved since the request was made, whose answer may be from before that: the
+        // keys of the items that left, and the items that came or changed their place.
+        private final Set<Object> movedOut = new HashSet<>();
+        private final Set<TreeItem<?>> movedIn = new HashSet<>();
         // Completed once the branch does not load anymore, whichever request ended it.
         private CompletableFuture<LoadState> settled;
 
@@ -194,8 +198,8 @@ public final class BranchLoads<T> {
     /** Whether opening an item asks for its first page: it never came, or it failed. */
     boolean asksWhenOpened(TreeItem<T> item) {
         Branch branch = branches.get(item);
-        return isUnloaded(item)
-                || loader != null && branch != null && branch.state == LoadState.FAILED && item.isLeaf();
+        return isUnloaded(item) || loader != null && branch != null && branch.state == LoadState.FAILED
+                && (item.isLeaf() || branch.request.equals(Request.FIRST_PAGE));
     }
 
     /** What the row at the end of an open branch shows, or {@code null} for no such row. */
@@ -211,7 +215,8 @@ public final class BranchLoads<T> {
                 // one keeps the row that offered to try again, and the cursor may be on it. A
                 // hidden root has no arrow.
                 boolean row = branch.request.cursor() != null
-                        || item.isLeaf() && (rows.isHiddenRoot(item) || branch.settledState == LoadState.FAILED);
+                        || (item.isLeaf() || !branch.request.replacing())
+                        && (rows.isHiddenRoot(item) || branch.settledState == LoadState.FAILED);
                 yield row ? TreeRow.Kind.LOADING : null;
             }
             case FAILED -> TreeRow.Kind.FAILED;
@@ -275,6 +280,45 @@ public final class BranchLoads<T> {
     void childrenGone(TreeItem<T> item) {
         if (loader != null && item.isLeaf()) {
             branches.computeIfAbsent(item, key -> new Branch(LoadState.LOADED));
+        }
+    }
+
+    // ==================== Moves ====================
+
+    /** Whether something can be put into an item: not into one the application calls a leaf. */
+    boolean mayHaveChildren(TreeItem<T> item) {
+        return !item.isLeaf() || branchFilter == null || rows.isHiddenRoot(item) || branchFilter.test(item);
+    }
+
+    /**
+     * Whether an item may move from one parent to another. Without keys an answer cannot be
+     * matched with an item that was moved, so everything has to be there already, and the old
+     * parent must not be loaded again meanwhile.
+     */
+    boolean allowsMove(TreeItem<T> from, TreeItem<T> to) {
+        if (keyFactory != null) {
+            return true;
+        }
+        Branch source = branches.get(from);
+        return !hasMore(to) && (source == null || source.state != LoadState.LOADING || !source.request.replacing());
+    }
+
+    /** Notes a move that is about to be made, for the answers that are on their way. */
+    void itemMoves(TreeItem<T> item, TreeItem<T> from, TreeItem<T> to) {
+        if (isUnloaded(to)) {
+            // With its first child it would count as loaded.
+            branches.putIfAbsent(to, new Branch(LoadState.NOT_LOADED));
+        }
+        if (keyFactory == null) {
+            return;
+        }
+        Branch source = branches.get(from);
+        if (source != null && source.state == LoadState.LOADING) {
+            source.movedOut.add(keyFactory.apply(item.getValue()));
+        }
+        Branch goal = branches.get(to);
+        if (goal != null && goal.state == LoadState.LOADING) {
+            goal.movedIn.add(item);
         }
     }
 
@@ -343,6 +387,8 @@ public final class BranchLoads<T> {
         branch.state = LoadState.LOADING;
         branch.request = request;
         branch.requestedAt = System.nanoTime();
+        branch.movedOut.clear();
+        branch.movedIn.clear();
         rows.loadChanged(item);
 
         CompletionStage<Page<T>> stage;
@@ -425,8 +471,13 @@ public final class BranchLoads<T> {
         List<TreeItem<T>> children = item.getChildren();
         List<TreeItem<T>> answered;
         try {
+            answered = page.getItems();
+            if (!branch.movedOut.isEmpty()) {
+                answered = answered.stream()
+                        .filter(child -> !branch.movedOut.contains(keyFactory.apply(child.getValue()))).toList();
+            }
             answered = branch.request.replacing()
-                    ? merged(children, page.getItems()) : unknown(children, page.getItems());
+                    ? merged(children, answered, branch.movedIn) : unknown(children, answered);
         } catch (RuntimeException failure) {
             // The key factory cannot tell the items apart.
             fail(item, branch, failure);
@@ -445,8 +496,10 @@ public final class BranchLoads<T> {
         rows.loadChanged(item);
     }
 
-    // Keeps the items that are still there, and with them what is selected and expanded.
-    private List<TreeItem<T>> merged(List<TreeItem<T>> children, List<TreeItem<T>> answered) {
+    // Keeps the items that are still there, and with them what is selected and expanded. Those
+    // that came meanwhile stay behind the sibling they are behind now.
+    private List<TreeItem<T>> merged(List<TreeItem<T>> children, List<TreeItem<T>> answered,
+                                     Set<TreeItem<?>> movedIn) {
         if (keyFactory == null) {
             return answered;
         }
@@ -464,6 +517,15 @@ public final class BranchLoads<T> {
                     old.setValue(item.getValue());
                 }
                 merged.add(old != null ? old : item);
+            }
+        }
+        for (int i = 0; i < children.size(); i++) {
+            if (movedIn.contains(children.get(i)) && !merged.contains(children.get(i))) {
+                int above = i - 1;
+                while (above >= 0 && !merged.contains(children.get(above))) {
+                    above--;
+                }
+                merged.add(above < 0 ? 0 : merged.indexOf(children.get(above)) + 1, children.get(i));
             }
         }
         return merged;
@@ -503,6 +565,8 @@ public final class BranchLoads<T> {
     }
 
     private void settle(Branch branch, LoadState state) {
+        branch.movedOut.clear();
+        branch.movedIn.clear();
         CompletableFuture<LoadState> settled = branch.settled;
         branch.settled = null;
         if (settled != null) {

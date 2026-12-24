@@ -52,13 +52,17 @@ public final class TreeRows<T> {
     // While the listeners are told about a page: its branch and what it brought.
     private TreeItem<T> pageBranch;
     private List<TreeItem<T>> pageItems = List.of();
-    // While the listeners are told that a branch was closed under a filter: what had a row below it.
+    // While the listeners are told that a branch was closed under a filter, or that something was
+    // moved into a closed one: what had a row until then.
     private Set<TreeItem<T>> covered = Set.of();
 
     private TreeItem<T> root;
     private boolean showRoot;
     // Whether the rows are built anew behind the current changes, so none is followed alone.
     private boolean collecting;
+    // Whether an item is on its way to another place. The rows follow it, the listeners are told
+    // once it is there.
+    private boolean moving;
 
     // ==================== Listeners ====================
 
@@ -90,6 +94,9 @@ public final class TreeRows<T> {
     }
 
     private void tellRowsChanged(TreeItem<T> changedBranch) {
+        if (moving) {
+            return;
+        }
         tell(listener -> listener.rowsChanged(changedBranch));
         while (!toLoad.isEmpty()) {
             loads.loadFirst(toLoad.poll());
@@ -170,6 +177,17 @@ public final class TreeRows<T> {
     }
 
     /**
+     * Returns the depth of the rows of the children of an item.
+     *
+     * @param item an item with a row, or the root
+     * @return the depth, {@code 0} below a hidden root
+     */
+    public int depthBelow(TreeItem<T> item) {
+        TreeRow<T> row = itemRows.get(item);
+        return row == null ? 0 : row.depth() + 1;
+    }
+
+    /**
      * Returns the level of a shown item below the root, whether the root is shown or not.
      *
      * @param item the item, or {@code null}
@@ -178,6 +196,26 @@ public final class TreeRows<T> {
     public int levelOf(TreeItem<?> item) {
         TreeRow<T> row = rowOf(item);
         return row == null ? -1 : row.depth() + (showRoot ? 0 : 1);
+    }
+
+    /**
+     * Returns the root.
+     *
+     * @return the root, or {@code null}
+     */
+    public TreeItem<T> root() {
+        return root;
+    }
+
+    /**
+     * Returns whether an item is the root. It may have a parent: a view can show a part of a
+     * larger tree.
+     *
+     * @param item the item
+     * @return {@code true} for the root
+     */
+    public boolean isRoot(TreeItem<T> item) {
+        return item == root;
     }
 
     /**
@@ -280,6 +318,22 @@ public final class TreeRows<T> {
             }
         }
         return branch;
+    }
+
+    /**
+     * Returns the sibling next to an item, leaving out those without a row.
+     *
+     * @param item      an item with a parent
+     * @param direction {@code 1} for the one below, {@code -1} for the one above
+     * @return the sibling, or {@code null}
+     */
+    public TreeItem<T> shownSibling(TreeItem<T> item, int direction) {
+        List<TreeItem<T>> siblings = item.getParent().getChildren();
+        int index = siblings.indexOf(item) + direction;
+        while (index >= 0 && index < siblings.size() && !itemRows.containsKey(siblings.get(index))) {
+            index += direction;
+        }
+        return index >= 0 && index < siblings.size() ? siblings.get(index) : null;
     }
 
     /**
@@ -428,15 +482,54 @@ public final class TreeRows<T> {
             return;
         }
         if (!open) {
-            covered = Collections.newSetFromMap(new IdentityHashMap<>());
-            for (TreeRow<T> below : rows.subList(row.index() + 1, blockEnd(row))) {
-                covered.add(below.item());
-            }
-            // The row of a branch that failed or goes on names the branch itself.
+            covered = itemsFrom(row);
             covered.remove(item);
         }
         try {
             showToggled(item);
+        } finally {
+            covered = Set.of();
+        }
+    }
+
+    // The items of a row and of everything shown below it.
+    private Set<TreeItem<T>> itemsFrom(TreeRow<T> row) {
+        Set<TreeItem<T>> items = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (TreeRow<T> shown : rows.subList(row.index(), blockEnd(row))) {
+            items.add(shown.item());
+        }
+        return items;
+    }
+
+    /**
+     * Moves an item in one change of the rows. What is selected, expanded and loaded at the item
+     * and below it stays as it is.
+     *
+     * @param item   an item of the tree, not the root
+     * @param parent the new parent, in the tree and not below the item
+     * @param index  the index among the children of the parent once the item has left its old place
+     */
+    void move(TreeItem<T> item, TreeItem<T> parent, int index) {
+        TreeItem<T> oldParent = item.getParent();
+        if (oldParent == parent && parent.getChildren().indexOf(item) == index) {
+            return;
+        }
+        tell(listener -> listener.itemMoves(item));
+        loads.itemMoves(item, oldParent, parent);
+        TreeRow<T> oldRow = itemRows.get(item);
+        Set<TreeItem<T>> shown = isFiltered() && oldRow != null ? itemsFrom(oldRow) : Set.of();
+        moving = true;
+        try {
+            oldParent.getChildren().remove(item);
+            parent.getChildren().add(index, item);
+        } finally {
+            moving = false;
+        }
+        if (isFiltered() && !itemRows.containsKey(item) && filter.canShow(item)) {
+            covered = shown;
+        }
+        try {
+            tellRowsChanged(parent);
         } finally {
             covered = Set.of();
         }
@@ -551,7 +644,9 @@ public final class TreeRows<T> {
 
     private void childrenChanged(TreeItem<T> parent, TreeModificationEvent<T> event) {
         if (event.wasRemoved()) {
-            tell(listener -> listener.childrenRemoved(parent));
+            if (!moving) {
+                tell(listener -> listener.childrenRemoved(parent));
+            }
             loads.childrenGone(parent);
         }
         if (isFiltered()) {
@@ -605,7 +700,7 @@ public final class TreeRows<T> {
         // Behind everything shown below the previous sibling, not directly behind its row.
         int at = previous == null ? indexOf(parent) + 1 : blockEnd(previous);
         List<TreeRow<T>> block = new ArrayList<>();
-        int depth = depthOf(parent) + 1;
+        int depth = depthBelow(parent);
         for (TreeItem<T> child : added) {
             emit(child, depth, block);
         }
@@ -680,7 +775,7 @@ public final class TreeRows<T> {
         }
         int end = old != null ? old.index() + 1 : row == null ? rows.size() : blockEnd(row);
         splice(old != null ? old.index() : end, end,
-                kind == null ? List.of() : List.of(new TreeRow<>(kind, branch, depthOf(branch) + 1)));
+                kind == null ? List.of() : List.of(new TreeRow<>(kind, branch, depthBelow(branch))));
         return true;
     }
 
@@ -692,12 +787,6 @@ public final class TreeRows<T> {
     }
 
     // ==================== Building ====================
-
-    // -1 for a hidden root, whose children are the topmost level.
-    private int depthOf(TreeItem<T> parent) {
-        TreeRow<T> row = itemRows.get(parent);
-        return row == null ? -1 : row.depth();
-    }
 
     // The index behind the row and everything shown below it.
     private int blockEnd(TreeRow<T> row) {
@@ -712,7 +801,7 @@ public final class TreeRows<T> {
         TreeRow<T> row = itemRows.get(item);
         List<TreeRow<T>> block = new ArrayList<>();
         if (isOpen(item)) {
-            emitChildren(item, depthOf(item) + 1, block);
+            emitChildren(item, depthBelow(item), block);
         }
         splice(indexOf(item) + 1, row == null ? rows.size() : blockEnd(row), block);
     }

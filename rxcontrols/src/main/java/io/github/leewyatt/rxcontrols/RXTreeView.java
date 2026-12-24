@@ -1,8 +1,10 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXTreeViewActionEvent;
+import io.github.leewyatt.rxcontrols.event.RXTreeViewMoveEvent;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.TreeViewAccess;
+import io.github.leewyatt.rxcontrols.internal.tree.TreeMoves;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeRows;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeSelectionModel;
 import io.github.leewyatt.rxcontrols.skins.RXTreeViewSkin;
@@ -90,6 +92,23 @@ import java.util.function.Predicate;
  * way, or offers to load more or to try again; the arrow keys stop at it, but it is never
  * selected and has no {@link RXTreeCell}. Row numbers count it.
  *
+ * <p>With {@link #itemDragEnabledProperty() itemDragEnabled} the user can move an item to another
+ * place, with the pointer or with the keyboard. The view makes the move at once; to save it, and
+ * to take it back if that fails:
+ *
+ * <pre>{@code
+ * tree.setItemDragEnabled(true);
+ * tree.setOnItemMoved(event -> {
+ *     RXTreeView.ItemMove<Category> move = event.getMove();
+ *     save(move).whenComplete((done, error) -> Platform.runLater(() -> {
+ *         if (error != null && !move.undo()) {
+ *             tree.reload(move.getOldParent());
+ *             tree.reload(move.getNewParent());
+ *         }
+ *     }));
+ * });
+ * }</pre>
+ *
  * <p>Selection is held by a {@link #selectionModelProperty() selectionModel}, for a single
  * item by default. A click replaces the selection; in multiple selection mode a click with
  * {@code Shortcut} toggles one row and a click with {@code Shift} selects a range. A click on
@@ -102,9 +121,11 @@ import java.util.function.Predicate;
  * swap in a right-to-left orientation. {@code Space} toggles the selection of the row,
  * {@code Shortcut+A} selects every shown item, {@code *} expands the branch and its siblings
  * as far as they are loaded, and {@code Enter} does what a double-click does. On a status row
- * {@code Enter} and {@code Space} load more or try again. There is no property to switch the keyboard
- * handling off; to disable a key, add a consuming filter for
- * {@link javafx.scene.input.KeyEvent#KEY_PRESSED}.
+ * {@code Enter} and {@code Space} load more or try again. While items can be dragged,
+ * {@code Alt+Shift+Up} and {@code Alt+Shift+Down} move the item of the row among its siblings,
+ * {@code Alt+Shift+Left} moves it out of its parent and {@code Alt+Shift+Right} into the sibling
+ * above it. There is no property to switch the keyboard handling off; to disable a key, add a
+ * consuming filter for {@link javafx.scene.input.KeyEvent#KEY_PRESSED}.
  *
  * <p>All rows have the same height and are as wide as the view: there is no horizontal scroll
  * bar, a longer text ends in an ellipsis. Editing in place is not supported.
@@ -134,6 +155,11 @@ public class RXTreeView<T> extends Control {
             }
 
             @Override
+            public <T> TreeMoves<T> moves(RXTreeView<T> view) {
+                return view.moves;
+            }
+
+            @Override
             public <T> void setFocusedItem(RXTreeView<T> view, TreeItem<T> item) {
                 view.setFocusedItem(item);
             }
@@ -156,6 +182,8 @@ public class RXTreeView<T> extends Control {
     }
 
     private final TreeRows<T> rows = new TreeRows<>();
+    private final TreeMoves<T> moves = new TreeMoves<>(rows,
+            move -> fireEvent(new RXTreeViewMoveEvent<>(RXTreeViewMoveEvent.movedType(), this, move)));
 
     // ==================== Nested Types ====================
 
@@ -276,6 +304,112 @@ public class RXTreeView<T> extends Control {
         public Object getNextCursor() {
             return nextCursor;
         }
+    }
+
+    /**
+     * Where a moved item goes, seen from the {@linkplain ItemMove#getTarget() target} of the move.
+     */
+    public enum DropPosition {
+
+        /** Next to the target, above it. */
+        BEFORE,
+
+        /** Below the target as its last child. */
+        INSIDE,
+
+        /** Next to the target, below it. */
+        AFTER
+    }
+
+    /**
+     * A move of one item to another place in the tree. The view hands it to the
+     * {@link RXTreeView#dropValidatorProperty() dropValidator} and to the handlers of the
+     * {@link RXTreeViewMoveEvent}s; applications do not implement it.
+     *
+     * <p>The place is described by {@linkplain #getTarget() the item next to it}, which still
+     * holds after other items were added, removed or loaded. This is also what a server can be told
+     * safely; an {@linkplain #getIndex() index} can be out of date there.</p>
+     *
+     * @param <T> the value type of the tree items
+     */
+    public interface ItemMove<T> {
+
+        /**
+         * Returns the item that moves.
+         *
+         * @return the item
+         */
+        TreeItem<T> getItem();
+
+        /**
+         * Returns the parent the item is taken from.
+         *
+         * @return the parent before the move
+         */
+        TreeItem<T> getOldParent();
+
+        /**
+         * Returns the parent the item gets: the target itself, or the parent the target had when
+         * the move was asked for. It is the old parent when the item only changes its place among
+         * its siblings.
+         *
+         * @return the parent after the move
+         */
+        TreeItem<T> getNewParent();
+
+        /**
+         * Returns the item the place is described by.
+         *
+         * @return the item to go next to or into
+         */
+        TreeItem<T> getTarget();
+
+        /**
+         * Returns where to go, seen from the target.
+         *
+         * @return the position
+         */
+        DropPosition getPosition();
+
+        /**
+         * Returns the index of the item among the children of the new parent, as it is after the
+         * item has left its old place: in {@code [A, B, C, D]} moving {@code A} behind {@code C}
+         * gives {@code 2}. Items hidden by a filter count.
+         *
+         * @return the index at this moment, or {@code -1} if the target, or after the move the
+         *         item, is not a child of the new parent anymore
+         */
+        int getIndex();
+
+        /**
+         * Returns whether the index is the one the item has in the complete list. It is not for an
+         * item put into a parent that {@linkplain RXTreeView#hasMore(TreeItem) has more children}:
+         * where its end is, only the server knows.
+         *
+         * @return {@code true} if the index can be relied on
+         */
+        boolean isIndexFinal();
+
+        /**
+         * Makes the move, for an application that consumed the
+         * {@linkplain RXTreeViewMoveEvent#MOVE_REQUEST request} and has its confirmation now. The
+         * place next to the target is looked up again. The {@link RXTreeView#onItemMovedProperty()
+         * onItemMoved} handler is called as usual, the validator is not asked again.
+         *
+         * @return {@code false} if nothing was moved: the item was moved again since, it, its
+         *         target or the new parent is gone, or it would end up below itself. Reload both
+         *         parents then
+         */
+        boolean apply();
+
+        /**
+         * Puts the item back next to its old neighbors, wherever they are now. What was changed
+         * since at the item or below it stays. No event is fired.
+         *
+         * @return {@code false} if nothing was moved: this is not the last move of the item, the
+         *         item was removed, or its old parent is gone. Reload both parents then
+         */
+        boolean undo();
     }
 
     // ==================== Constructors ====================
@@ -1210,7 +1344,221 @@ public class RXTreeView<T> extends Control {
         return rows.isInTree(item) && rows.loads().hasMore(item);
     }
 
+    // ==================== Item Drag Enabled ====================
+
+    private final BooleanProperty itemDragEnabled = new SimpleBooleanProperty(this, "itemDragEnabled");
+
+    /**
+     * Whether the user can move items: by dragging a row, or with {@code Alt+Shift} and the arrow
+     * keys. A line shows where the item would go, a frame which item would take it in. Holding the
+     * pointer over a closed branch opens it, {@code Esc} cancels. Only the pressed item moves, also
+     * while several are selected; the root stays where it is. A touch scrolls the view instead.
+     *
+     * <p>The default is {@code false}, as moving changes the tree.
+     * {@link #moveItem(TreeItem, TreeItem, int)} works in any case.
+     *
+     * @return the item-drag-enabled property
+     */
+    public final BooleanProperty itemDragEnabledProperty() {
+        return itemDragEnabled;
+    }
+
+    /**
+     * Returns whether the user can move items.
+     *
+     * @return {@code true} if items can be moved
+     */
+    public final boolean isItemDragEnabled() {
+        return itemDragEnabled.get();
+    }
+
+    /**
+     * Sets whether the user can move items.
+     *
+     * @param value {@code true} to let the user move items
+     */
+    public final void setItemDragEnabled(boolean value) {
+        itemDragEnabled.set(value);
+    }
+
+    // ==================== Drop Validator ====================
+
+    private final ObjectProperty<Predicate<ItemMove<T>>> dropValidator =
+            new SimpleObjectProperty<>(this, "dropValidator") {
+                @Override
+                protected void invalidated() {
+                    moves.setValidator(get());
+                }
+            };
+
+    /**
+     * Decides whether the user may make a move, for example which kinds of items can contain which
+     * others. A row does not take an item in where it returns {@code false} for
+     * {@link DropPosition#INSIDE}, and then stands for the places before and after it only.
+     * {@code null}, the default, allows every move that keeps the tree a tree.
+     *
+     * <p>It is asked again and again during a drag: it must be fast and must not change the tree.
+     * An item the {@link #branchFilterProperty() branchFilter} calls a leaf takes nothing in
+     * anyway. Without an {@link #itemKeyFactoryProperty() itemKeyFactory} neither does a parent
+     * that is not completely loaded: a moved item could not be recognized in a page that comes
+     * later.
+     *
+     * @return the drop-validator property
+     */
+    public final ObjectProperty<Predicate<ItemMove<T>>> dropValidatorProperty() {
+        return dropValidator;
+    }
+
+    /**
+     * Returns the drop validator.
+     *
+     * @return the drop validator, or {@code null}
+     */
+    public final Predicate<ItemMove<T>> getDropValidator() {
+        return dropValidator.get();
+    }
+
+    /**
+     * Sets the drop validator.
+     *
+     * @param value the drop validator, or {@code null} to allow every possible move
+     */
+    public final void setDropValidator(Predicate<ItemMove<T>> value) {
+        dropValidator.set(value);
+    }
+
+    // ==================== On Item Move Request ====================
+
+    private ObjectProperty<EventHandler<RXTreeViewMoveEvent<T>>> onItemMoveRequest;
+
+    /**
+     * Handler invoked before the user moves an item. Consuming the event keeps the item where it
+     * is, for good or until the application {@linkplain ItemMove#apply() applies} the move:
+     *
+     * <pre>{@code
+     * tree.setOnItemMoveRequest(event -> {
+     *     event.consume();
+     *     save(event.getMove()).thenRun(() -> Platform.runLater(event.getMove()::apply));
+     * });
+     * }</pre>
+     *
+     * @return the on-item-move-request property
+     */
+    public final ObjectProperty<EventHandler<RXTreeViewMoveEvent<T>>> onItemMoveRequestProperty() {
+        if (onItemMoveRequest == null) {
+            onItemMoveRequest = new ObjectPropertyBase<>() {
+                @Override
+                protected void invalidated() {
+                    setEventHandler(RXTreeViewMoveEvent.moveRequestType(), get());
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXTreeView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "onItemMoveRequest";
+                }
+            };
+        }
+        return onItemMoveRequest;
+    }
+
+    /**
+     * Returns the move-request handler.
+     *
+     * @return the move-request handler, or {@code null}
+     */
+    public final EventHandler<RXTreeViewMoveEvent<T>> getOnItemMoveRequest() {
+        return onItemMoveRequest == null ? null : onItemMoveRequest.get();
+    }
+
+    /**
+     * Sets the move-request handler.
+     *
+     * @param value the move-request handler, or {@code null} for none
+     */
+    public final void setOnItemMoveRequest(EventHandler<RXTreeViewMoveEvent<T>> value) {
+        onItemMoveRequestProperty().set(value);
+    }
+
+    // ==================== On Item Moved ====================
+
+    private ObjectProperty<EventHandler<RXTreeViewMoveEvent<T>>> onItemMoved;
+
+    /**
+     * Handler invoked after the user moved an item, or after a move was
+     * {@linkplain ItemMove#apply() applied}. {@link #moveItem(TreeItem, TreeItem, int)} and
+     * {@link ItemMove#undo()} do not invoke it.
+     *
+     * @return the on-item-moved property
+     */
+    public final ObjectProperty<EventHandler<RXTreeViewMoveEvent<T>>> onItemMovedProperty() {
+        if (onItemMoved == null) {
+            onItemMoved = new ObjectPropertyBase<>() {
+                @Override
+                protected void invalidated() {
+                    setEventHandler(RXTreeViewMoveEvent.movedType(), get());
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXTreeView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "onItemMoved";
+                }
+            };
+        }
+        return onItemMoved;
+    }
+
+    /**
+     * Returns the item-moved handler.
+     *
+     * @return the item-moved handler, or {@code null}
+     */
+    public final EventHandler<RXTreeViewMoveEvent<T>> getOnItemMoved() {
+        return onItemMoved == null ? null : onItemMoved.get();
+    }
+
+    /**
+     * Sets the item-moved handler.
+     *
+     * @param value the item-moved handler, or {@code null} for none
+     */
+    public final void setOnItemMoved(EventHandler<RXTreeViewMoveEvent<T>> value) {
+        onItemMovedProperty().set(value);
+    }
+
     // ==================== Items ====================
+
+    /**
+     * Moves an item to another parent or to another place below its own one, for example because
+     * the server says so. Unlike removing and adding it, this keeps what is selected and loaded at
+     * the item and below it, and an answer that is still on its way for one of the parents does
+     * not bring it back to its old place. When the new parent is collapsed, it takes over the
+     * selection of the item.
+     *
+     * <p>Neither the {@link #dropValidatorProperty() dropValidator} is asked nor an event fired.
+     *
+     * @param item   the item
+     * @param parent the new parent
+     * @param index  the index among the children of the parent once the item has left its old
+     *               place, see {@link ItemMove#getIndex()}; an index out of range stands for the
+     *               nearest end
+     * @return {@code true} if the item was moved; {@code false} if it is there already, if it is
+     *         the root, if one of the two is not in the tree, if the parent is the item or below
+     *         it, or, without an {@link #itemKeyFactoryProperty() itemKeyFactory}, if the parent
+     *         is not completely loaded or the old one is being reloaded
+     */
+    public final boolean moveItem(TreeItem<T> item, TreeItem<T> parent, int index) {
+        return moves.move(item, parent, index);
+    }
 
     /**
      * Returns whether an item has a row, that is whether it is in the tree and neither a
