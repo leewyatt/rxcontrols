@@ -5977,18 +5977,19 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <h2>Pseudo-classes</h2>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
 <tbody>
-<tr><td><code>.rx-file-upload</code></td><td><code class="pill">:empty</code> <code class="pill">:single</code> <code class="pill">:full</code> <code class="pill">:uploading</code> <code class="pill">:drag-accept</code> <code class="pill">:drag-reject</code> <code class="pill">:has-drop-content</code></td></tr>
+<tr><td><code>.rx-file-upload</code></td><td><code class="pill">:empty</code> <code class="pill">:single</code> <code class="pill">:full</code> <code class="pill">:checking</code> <code class="pill">:uploading</code> <code class="pill">:drag-accept</code> <code class="pill">:drag-reject</code> <code class="pill">:has-drop-content</code></td></tr>
 <tr><td><code>.rx-file-upload &gt; .drop-area</code></td><td><code class="pill">:focus-shown</code></td></tr>
 <tr><td><code>.rx-file-upload &gt; .file-list</code></td><td><code class="pill">:focus-shown</code></td></tr>
-<tr><td><code>.rx-file-upload &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item</code></td><td><code class="pill">:ready</code> <code class="pill">:queued</code> <code class="pill">:uploading</code> <code class="pill">:succeeded</code> <code class="pill">:failed</code> <code class="pill">:cancelled</code> <code class="pill">:current</code></td></tr>
+<tr><td><code>.rx-file-upload &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item</code></td><td><code class="pill">:ready</code> <code class="pill">:queued</code> <code class="pill">:uploading</code> <code class="pill">:succeeded</code> <code class="pill">:failed</code> <code class="pill">:cancelled</code> <code class="pill">:current</code> <code class="pill">:dragging</code></td></tr>
 </tbody></table></div>
 <h2>Default skin paths</h2>
-<p>The <code>.prompt</code> gives way to the <code>dropContent</code> of the application. The <code>.message</code> is there while the last addition had files that were not added.</p>
+<p>The <code>.prompt</code> gives way to the <code>dropContent</code> of the application; its <code>.indicator</code> takes the place of the <code>.icon</code> during a check of folders. The <code>.message</code> is there while there is something to say about the last addition, and the <code>.ghost</code> while a row is dragged.</p>
 <div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
 <tbody>
 <tr><td><code>.rx-file-upload &gt; .drop-area</code></td><td>Button</td></tr>
 <tr><td><code>.rx-file-upload &gt; .drop-area &gt; .prompt</code></td><td>VBox</td></tr>
 <tr><td><code>.rx-file-upload &gt; .drop-area &gt; .prompt &gt; .icon</code></td><td>Region</td></tr>
+<tr><td><code>.rx-file-upload &gt; .drop-area &gt; .prompt &gt; .indicator</code></td><td>RingIndicator</td></tr>
 <tr><td><code>.rx-file-upload &gt; .drop-area &gt; .prompt &gt; .label</code></td><td>Label</td></tr>
 <tr><td><code>.rx-file-upload &gt; .message</code></td><td>Label</td></tr>
 <tr><td><code>.rx-file-upload &gt; .file-list</code></td><td>FileList</td></tr>
@@ -6005,13 +6006,14 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-file-upload &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item &gt; .action-button &gt; .indicator</code></td><td>RingIndicator</td></tr>
 <tr><td><code>.rx-file-upload &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item &gt; .remove-button</code></td><td>Button</td></tr>
 <tr><td><code>.rx-file-upload &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item &gt; .remove-button &gt; .icon</code></td><td>Region</td></tr>
+<tr><td><code>.rx-file-upload &gt; .file-list &gt; .ghost</code></td><td>Rectangle</td></tr>
 </tbody></table></div>
 <h2>Refusals</h2>
 <p>The line below the drop area says why files were not added. Hide it when the application shows <code>getMessage()</code> of the files-checked event in its own way:</p>
 <figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-file-upload &gt; .message</b> {
     <i>visibility</i>: hidden;
 }</code></pre></figure>
-<details><summary>Theme rules <small>50</small></summary>
+<details><summary>Theme rules <small>54</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-file-upload:disabled {
     -fx-opacity: 0.4;
@@ -6028,6 +6030,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 
 .rx-file-upload &gt; .drop-area {
     -fx-padding: 1.333333em;
+    -fx-text-fill: -rx-primary;
     -fx-background-color: -rx-surface;
     -fx-background-radius: 0.5em;
     -fx-border-color: -rx-outline;
@@ -6077,6 +6080,11 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-pref-height: 2em;
     -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M12 3 L17 8 L15.94 9.06 L12.75 5.87 L12.75 16 L11.25 16 L11.25 5.87 L8.06 9.06 L7 8 Z M3 15 L4.5 15 L4.5 19.5 L19.5 19.5 L19.5 15 L21 15 L21 21 L3 21 Z";
+}
+
+.rx-file-upload &gt; .drop-area &gt; .prompt &gt; .indicator {
+    -fx-pref-width: 2em;
+    -fx-pref-height: 2em;
 }
 
 .rx-file-upload &gt; .drop-area &gt; .prompt &gt; .label {
@@ -6138,6 +6146,24 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-background-insets: 0, 2px;
     -fx-background-radius: 0.333333em, 0.166667em;
     -fx-border-color: -rx-focus;
+}
+
+.rx-file-upload &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item:dragging {
+    -fx-background-color: transparent;
+    -fx-border-color: -rx-outline;
+    -fx-border-style: segments(4, 4);
+}
+
+.rx-file-upload &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item:dragging &gt; * {
+    -fx-opacity: 0;
+}
+
+.rx-file-upload &gt; .file-list &gt; .ghost {
+    -fx-arc-width: 0.666667em;
+    -fx-arc-height: 0.666667em;
+    -fx-stroke: -rx-primary;
+    -fx-stroke-type: inside;
+    -fx-effect: dropshadow(gaussian, -rx-elevation-umbra-color, 8, 0.0, 0, 2);
 }
 
 .rx-file-upload &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item &gt; .thumbnail {
