@@ -12,6 +12,13 @@ import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.LongProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ObjectPropertyBase;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.ReadOnlyDoubleProperty;
+import javafx.beans.property.ReadOnlyDoubleWrapper;
+import javafx.beans.property.ReadOnlyIntegerProperty;
+import javafx.beans.property.ReadOnlyIntegerWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleLongProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -39,10 +46,15 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 
 /**
- * Takes files from the user: a drop area that also opens the file dialog, and
- * the list of the files taken so far. Each file is an {@link RXFileItem}.
+ * Takes files from the user and uploads them: a drop area that also opens the
+ * file dialog, and the list of the files with the state of each upload. Each
+ * file is an {@link RXFileItem}.
  *
  * <p><b>Adding files.</b> Files that are dropped, pasted, chosen in the dialog
  * or passed to {@link #addFiles(List)} go through the same check: folders,
@@ -54,8 +66,19 @@ import java.util.List;
  * {@code maxFiles} of 1 the control holds a single file, and a new one replaces
  * it. Items the application writes into the list itself are not checked.</p>
  *
- * <p>The control reads the name and the size of a file, not its content, except
- * to show a thumbnail of an image.</p>
+ * <p><b>Uploading.</b> The control transfers nothing itself. It calls the
+ * {@link #uploadHandlerProperty() uploadHandler} of the application once for
+ * each attempt and follows the stage the handler returns. At most
+ * {@link #maxConcurrentUploadsProperty() maxConcurrentUploads} attempts run at
+ * a time; the other files wait in the order of the list. With
+ * {@link #autoUploadProperty() autoUpload} the files of an addition are queued
+ * at once, otherwise {@link #upload(RXFileItem)} and {@link #uploadAll()} do
+ * it. Without a handler the control only collects files: it reads their names
+ * and sizes, and the content only to show a thumbnail of an image.</p>
+ *
+ * <p>Uploads go on when the control leaves the scene, and a control that is
+ * uploading is not garbage collected. Call {@link #cancelAll()} when the user
+ * leaves the page and the uploads should stop.</p>
  *
  * <p>An item belongs to one control at a time. {@code null} items, and the same
  * item twice in the list, are not supported. The methods of the control must be
@@ -69,6 +92,8 @@ public class RXFileUpload extends Control {
 
     private static final int DEFAULT_MAX_FILES = 0;
     private static final long DEFAULT_MAX_FILE_SIZE = 0L;
+    private static final boolean DEFAULT_AUTO_UPLOAD = true;
+    private static final int DEFAULT_MAX_CONCURRENT_UPLOADS = 3;
     private static final boolean DEFAULT_FILE_LIST_VISIBLE = true;
     private static final boolean DEFAULT_THUMBNAILS_VISIBLE = true;
     private static final boolean DEFAULT_ANIMATED = true;
@@ -77,6 +102,9 @@ public class RXFileUpload extends Control {
     private static final PseudoClass EMPTY_PSEUDO = PseudoClass.getPseudoClass("empty");
     private static final PseudoClass SINGLE_PSEUDO = PseudoClass.getPseudoClass("single");
     private static final PseudoClass FULL_PSEUDO = PseudoClass.getPseudoClass("full");
+    private static final PseudoClass UPLOADING_PSEUDO = PseudoClass.getPseudoClass("uploading");
+
+    private final FileUploadQueue queue = new FileUploadQueue(this);
 
     // ==================== Constructors ====================
 
@@ -87,7 +115,10 @@ public class RXFileUpload extends Control {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         // The drop area and the file list take the focus, not the control.
         setFocusTraversable(false);
-        items.addListener((Observable observable) -> updateListPseudoClasses());
+        items.addListener((Observable observable) -> {
+            updateListPseudoClasses();
+            queue.itemsChanged();
+        });
         updateListPseudoClasses();
     }
 
@@ -99,7 +130,8 @@ public class RXFileUpload extends Control {
      * The files, in the order they are shown. The application may change the
      * list: items it adds are not checked against the limits. Items are told
      * apart by identity, so sorting the list, or setting the same items in
-     * another order, removes none of them.
+     * another order, removes none of them. An item that leaves the list while it
+     * is queued or uploading is cancelled; adding it again does not resume it.
      *
      * @return the items
      */
@@ -195,6 +227,217 @@ public class RXFileUpload extends Control {
      */
     public final ObservableList<String> getAcceptedExtensions() {
         return acceptedExtensions;
+    }
+
+    // ==================== Upload Handler ====================
+
+    private final ObjectProperty<Function<Run, CompletionStage<?>>> uploadHandler =
+            new SimpleObjectProperty<>(this, "uploadHandler");
+
+    /**
+     * Uploads one file. The control calls it on the JavaFX application thread
+     * for each attempt, and follows the stage it returns: a normal completion
+     * marks the item as uploaded and becomes its {@link RXFileItem#getResult()
+     * result}, an exceptional one marks it as failed. The handler must not
+     * block; it starts the transfer and returns. Progress, a failure with a
+     * message for the user, and the reaction to a cancellation go through the
+     * {@link Run} it receives.
+     *
+     * <p>When the server refuses the file, the stage must complete
+     * exceptionally, or the item is shown as uploaded. The HTTP client of the
+     * JDK completes normally for every status, so check the status code.</p>
+     *
+     * <p>{@code null} means the control does not upload. Setting a handler does
+     * not start files that are in the list already. Initial value is
+     * {@code null}.</p>
+     *
+     * @return the upload handler property
+     */
+    public final ObjectProperty<Function<Run, CompletionStage<?>>> uploadHandlerProperty() {
+        return uploadHandler;
+    }
+
+    /**
+     * Returns what uploads a file.
+     *
+     * @return the handler, or {@code null}
+     */
+    public final Function<Run, CompletionStage<?>> getUploadHandler() {
+        return uploadHandler.get();
+    }
+
+    /**
+     * Sets what uploads a file.
+     *
+     * @param value the handler, or {@code null} for no upload
+     */
+    public final void setUploadHandler(Function<Run, CompletionStage<?>> value) {
+        uploadHandler.set(value);
+    }
+
+    // ==================== Auto Upload ====================
+
+    private final BooleanProperty autoUpload = new SimpleBooleanProperty(this, "autoUpload", DEFAULT_AUTO_UPLOAD);
+
+    /**
+     * Whether the files of an addition are uploaded right after it: once the
+     * handlers of its {@link RXFileUploadEvent#FILES_CHECKED} event have
+     * returned, the files that are still in the list are queued. This is the
+     * only moment it applies to: items the application writes into the list, and
+     * files added before the property was turned on, wait for
+     * {@link #upload(RXFileItem)} or {@link #uploadAll()}. Initial value is
+     * {@code true}.
+     *
+     * @return the auto upload property
+     */
+    public final BooleanProperty autoUploadProperty() {
+        return autoUpload;
+    }
+
+    /**
+     * Returns whether the files of an addition are uploaded right after it.
+     *
+     * @return {@code true} if they are
+     */
+    public final boolean isAutoUpload() {
+        return autoUpload.get();
+    }
+
+    /**
+     * Sets whether the files of an addition are uploaded right after it.
+     *
+     * @param value {@code true} to upload them
+     */
+    public final void setAutoUpload(boolean value) {
+        autoUpload.set(value);
+    }
+
+    // ==================== Max Concurrent Uploads ====================
+
+    private final IntegerProperty maxConcurrentUploads =
+            new SimpleIntegerProperty(this, "maxConcurrentUploads", DEFAULT_MAX_CONCURRENT_UPLOADS) {
+                @Override
+                protected void invalidated() {
+                    queue.advance();
+                }
+            };
+
+    /**
+     * How many files are uploaded at a time; values below 1 act as 1. Raising
+     * it starts waiting files at once, lowering it cancels none. Initial value
+     * is 3.
+     *
+     * @return the max concurrent uploads property
+     */
+    public final IntegerProperty maxConcurrentUploadsProperty() {
+        return maxConcurrentUploads;
+    }
+
+    /**
+     * Returns how many files are uploaded at a time.
+     *
+     * @return the limit
+     */
+    public final int getMaxConcurrentUploads() {
+        return maxConcurrentUploads.get();
+    }
+
+    /**
+     * Sets how many files are uploaded at a time.
+     *
+     * @param value the limit
+     */
+    public final void setMaxConcurrentUploads(int value) {
+        maxConcurrentUploads.set(value);
+    }
+
+    // ==================== Uploading (read-only) ====================
+
+    private final ReadOnlyBooleanWrapper uploading = new ReadOnlyBooleanWrapper(this, "uploading") {
+        @Override
+        protected void invalidated() {
+            pseudoClassStateChanged(UPLOADING_PSEUDO, get());
+        }
+    };
+
+    /**
+     * Whether a file is being uploaded or waiting for it. Stays {@code true}
+     * from the first to the last file of an addition.
+     *
+     * @return the read-only uploading property
+     */
+    public final ReadOnlyBooleanProperty uploadingProperty() {
+        return uploading.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns whether a file is being uploaded or waiting for it.
+     *
+     * @return {@code true} while there is one
+     */
+    public final boolean isUploading() {
+        return uploading.get();
+    }
+
+    void setUploading(boolean value) {
+        uploading.set(value);
+    }
+
+    // ==================== Progress (read-only) ====================
+
+    private final ReadOnlyDoubleWrapper progress = new ReadOnlyDoubleWrapper(this, "progress");
+
+    /**
+     * How much of all files is uploaded, from 0 to 1. Files count by their
+     * size; an uploaded file counts in full, a file that is not being uploaded
+     * not at all. Items without a local file are left out. -1 while files are
+     * being uploaded and none has reported any progress or finished; 0 without
+     * local files.
+     *
+     * @return the read-only progress property
+     */
+    public final ReadOnlyDoubleProperty progressProperty() {
+        return progress.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns how much of all files is uploaded.
+     *
+     * @return the progress, from 0 to 1, or -1 when indeterminate
+     */
+    public final double getProgress() {
+        return progress.get();
+    }
+
+    void setProgress(double value) {
+        progress.set(value);
+    }
+
+    // ==================== Failed Count (read-only) ====================
+
+    private final ReadOnlyIntegerWrapper failedCount = new ReadOnlyIntegerWrapper(this, "failedCount");
+
+    /**
+     * How many files in the list are in the state
+     * {@link RXFileItem.State#FAILED FAILED}.
+     *
+     * @return the read-only failed count property
+     */
+    public final ReadOnlyIntegerProperty failedCountProperty() {
+        return failedCount.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns how many files in the list have failed.
+     *
+     * @return the number of failed files
+     */
+    public final int getFailedCount() {
+        return failedCount.get();
+    }
+
+    void setFailedCount(int value) {
+        failedCount.set(value);
     }
 
     // ==================== Drop Content ====================
@@ -632,9 +875,10 @@ public class RXFileUpload extends Control {
 
     /**
      * Adds files as if the user had dropped them: checks them, adds the
-     * accepted ones to the {@link #getItems() items} and fires one
-     * {@link RXFileUploadEvent#FILES_CHECKED} event. Does nothing for an empty
-     * list. Works without a skin and outside a window too.
+     * accepted ones to the {@link #getItems() items}, fires one
+     * {@link RXFileUploadEvent#FILES_CHECKED} event and, with
+     * {@link #autoUploadProperty() autoUpload}, queues them. Does nothing for an
+     * empty list. Works without a skin and outside a window too.
      *
      * @param files the files
      * @throws NullPointerException  if the list or a file is {@code null}
@@ -658,6 +902,7 @@ public class RXFileUpload extends Control {
         }
         if (!accepted.isEmpty()) {
             if (limits.single()) {
+                queue.cancelAll();
                 items.setAll(accepted);
             } else {
                 items.addAll(accepted);
@@ -665,6 +910,11 @@ public class RXFileUpload extends Control {
         }
         List<Rejection> rejected = result.rejected();
         fireEvent(new RXFileUploadEvent(this, accepted, rejected, RejectionTexts.summary(rejected, limits)));
+        if (isAutoUpload() && getUploadHandler() != null) {
+            // Only the ones the handlers of the event have left as they were.
+            accepted.removeIf(item -> item.getState() != RXFileItem.State.READY);
+            queue.enqueue(accepted);
+        }
     }
 
     private FileIntake.Limits limits() {
@@ -687,6 +937,83 @@ public class RXFileUpload extends Control {
         }
     }
 
+    // ==================== Uploading Files ====================
+
+    /**
+     * Queues a file for upload, also one that has failed or was cancelled. Does
+     * nothing if the item is not in the list, has no local file, is queued,
+     * uploading or uploaded already, or if there is no
+     * {@link #uploadHandlerProperty() uploadHandler}.
+     *
+     * @param item the item
+     * @throws IllegalStateException if not called on the JavaFX application
+     *                               thread
+     */
+    public final void upload(RXFileItem item) {
+        checkFxThread();
+        if (getUploadHandler() != null) {
+            queue.enqueue(List.of(item));
+        }
+    }
+
+    /**
+     * Queues every file that is not uploaded yet, including the failed and the
+     * cancelled ones, and returns a stage for the outcome. A form can wait for
+     * it before it saves.
+     *
+     * <p>The stage completes on the JavaFX application thread, once no file is
+     * queued or uploading any more; that includes files that were uploading
+     * before the call and files added since. It completes normally if every item
+     * of the list is uploaded then, or if the list is empty, and exceptionally
+     * otherwise. The error is an {@link IllegalStateException}; callbacks such as
+     * {@code whenComplete} receive it as the cause of a
+     * {@link CompletionException}. The user may change the list while the uploads
+     * run, so check once more what the form needs, for example that there is a
+     * file at all, before saving.</p>
+     *
+     * <p>If there are files to upload but no
+     * {@link #uploadHandlerProperty() uploadHandler}, nothing starts and the
+     * returned stage has already failed in the same way.
+     * The stage cannot be used to cancel the uploads; see
+     * {@link #cancelAll()}.</p>
+     *
+     * @return the stage
+     * @throws IllegalStateException if not called on the JavaFX application
+     *                               thread
+     */
+    public final CompletionStage<Void> uploadAll() {
+        checkFxThread();
+        return queue.uploadAll();
+    }
+
+    /**
+     * Cancels the upload of a file that is queued or uploading; does nothing for
+     * any other. The item stays in the list in the state
+     * {@link RXFileItem.State#CANCELLED CANCELLED}. The handler set with
+     * {@link Run#setCancelHandler(Runnable)} is called, and the stage of the
+     * attempt is cancelled if it can be.
+     *
+     * @param item the item
+     * @throws IllegalStateException if not called on the JavaFX application
+     *                               thread
+     */
+    public final void cancel(RXFileItem item) {
+        checkFxThread();
+        queue.cancel(item);
+    }
+
+    /**
+     * Cancels every file that is queued or uploading, as
+     * {@link #cancel(RXFileItem)} does.
+     *
+     * @throws IllegalStateException if not called on the JavaFX application
+     *                               thread
+     */
+    public final void cancelAll() {
+        checkFxThread();
+        queue.cancelAll();
+    }
+
     // ==================== Pseudo-classes ====================
 
     private void updateListPseudoClasses() {
@@ -694,6 +1021,203 @@ public class RXFileUpload extends Control {
         pseudoClassStateChanged(EMPTY_PSEUDO, items.isEmpty());
         pseudoClassStateChanged(SINGLE_PSEUDO, limits.single());
         pseudoClassStateChanged(FULL_PSEUDO, limits.full(items.size()));
+    }
+
+    // ==================== Run ====================
+
+    /**
+     * One attempt to upload a file, given to the
+     * {@link RXFileUpload#uploadHandlerProperty() uploadHandler}. It reports the
+     * progress of the attempt and tells the application when to stop.
+     *
+     * <p>A handle is good for its own attempt only. Once the attempt has ended,
+     * was cancelled, or its item has left the list, reports made through the
+     * handle do nothing, even if the same item is being uploaded again. All
+     * methods can be called from any thread.</p>
+     */
+    public static final class Run {
+
+        private final RXFileItem item;
+        private final Object lock = new Object();
+
+        // The latest progress waiting to be applied on the JavaFX application
+        // thread; null when no hand-over is queued.
+        private final AtomicReference<Double> queuedProgress = new AtomicReference<>();
+
+        // Not null exactly while the attempt goes on, which also keeps the control
+        // alive for that time. Written on the JavaFX application thread.
+        private volatile FileUploadQueue queue;
+
+        // Guarded by the lock: another thread may set the handler while the
+        // attempt is being cancelled.
+        private boolean cancelled;
+        private Runnable cancelHandler;
+
+        // Used on the JavaFX application thread only.
+        private CompletionStage<?> stage;
+
+        Run(FileUploadQueue queue, RXFileItem item) {
+            this.queue = queue;
+            this.item = item;
+        }
+
+        /**
+         * Returns the item to upload; {@link RXFileItem#getFile()} is its file.
+         *
+         * @return the item
+         */
+        public RXFileItem getItem() {
+            return item;
+        }
+
+        /**
+         * Reports how much of the file is uploaded. May be called as often as
+         * the transfer likes: reports from other threads are merged, and only
+         * the latest one is applied.
+         *
+         * @param value the progress from 0 to 1; a negative value or {@code NaN}
+         *              for indeterminate, above 1 counts as 1
+         */
+        public void updateProgress(double value) {
+            if (Platform.isFxApplicationThread()) {
+                applyProgress(value);
+            } else if (isCurrent() && queuedProgress.getAndSet(value) == null) {
+                Platform.runLater(() -> applyProgress(queuedProgress.getAndSet(null)));
+            }
+        }
+
+        /**
+         * Sets what stops the transfer. It is called on the JavaFX application
+         * thread when the control cancels the attempt: the user or the
+         * application cancels it, or the item leaves the list. If that has
+         * happened already, the handler is called at once, so a transfer that
+         * gets its connection late still learns about it. It is not called for
+         * an attempt that has ended by itself.
+         *
+         * @param handler the handler, or {@code null}
+         */
+        public void setCancelHandler(Runnable handler) {
+            synchronized (lock) {
+                if (queue != null) {
+                    cancelHandler = handler;
+                    return;
+                }
+                if (!cancelled || handler == null) {
+                    return;
+                }
+            }
+            onFxThread(() -> runReporting(handler));
+        }
+
+        /**
+         * Returns whether the attempt still goes on. A transfer that cannot be
+         * interrupted can ask between two steps. Read from another thread, the
+         * answer may be out of date the moment it is returned.
+         *
+         * @return {@code true} until the attempt has ended or is cancelled
+         */
+        public boolean isCurrent() {
+            return queue != null;
+        }
+
+        /**
+         * Ends the attempt as failed with a message for the user, which the
+         * control shows in place of its own text. What the stage of the attempt
+         * reports afterwards is ignored.
+         *
+         * @param message the message, or {@code null} for the text of the control
+         */
+        public void fail(String message) {
+            if (isCurrent()) {
+                onFxThread(() -> {
+                    FileUploadQueue owner = queue;
+                    if (owner != null) {
+                        owner.failed(this, null, message);
+                    }
+                });
+            }
+        }
+
+        void follow(CompletionStage<?> source) {
+            stage = source;
+            // Refers to the control through this handle only, which lets go of it
+            // when the attempt ends, even if the stage never completes.
+            source.whenComplete((value, error) -> {
+                if (isCurrent()) {
+                    onFxThread(() -> stageCompleted(value, error));
+                }
+            });
+        }
+
+        void end(boolean byCancel) {
+            synchronized (lock) {
+                queue = null;
+                cancelled = byCancel;
+                if (!byCancel) {
+                    cancelHandler = null;
+                    stage = null;
+                }
+            }
+        }
+
+        void notifyCancelled() {
+            Runnable handler;
+            synchronized (lock) {
+                handler = cancelHandler;
+                cancelHandler = null;
+            }
+            CompletionStage<?> source = stage;
+            stage = null;
+            if (handler != null) {
+                runReporting(handler);
+            }
+            if (source != null) {
+                cancelStage(source);
+            }
+        }
+
+        static void cancelStage(CompletionStage<?> source) {
+            runReporting(() -> {
+                try {
+                    // true: some futures only abort their work when asked to interrupt.
+                    source.toCompletableFuture().cancel(true);
+                } catch (UnsupportedOperationException ex) {
+                    // A stage need not be convertible to a future; it then cannot be cancelled.
+                }
+            });
+        }
+
+        private void applyProgress(double value) {
+            FileUploadQueue owner = queue;
+            if (owner != null) {
+                owner.progressed(this, value);
+            }
+        }
+
+        private void stageCompleted(Object value, Throwable error) {
+            FileUploadQueue owner = queue;
+            if (owner != null) {
+                owner.completed(this, value, error);
+            }
+        }
+
+        // Code of the application that must not keep the control from finishing its work.
+        private static void runReporting(Runnable action) {
+            try {
+                action.run();
+            } catch (RuntimeException e) {
+                Thread thread = Thread.currentThread();
+                thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+            }
+        }
+
+        private static void onFxThread(Runnable action) {
+            if (Platform.isFxApplicationThread()) {
+                action.run();
+            } else {
+                Platform.runLater(action);
+            }
+        }
     }
 
     // ==================== CSS Metadata ====================

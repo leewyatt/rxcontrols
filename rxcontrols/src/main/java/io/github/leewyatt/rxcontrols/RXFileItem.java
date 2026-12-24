@@ -27,6 +27,8 @@ import java.util.Objects;
  */
 public class RXFileItem {
 
+    static final double INDETERMINATE_PROGRESS = -1.0;
+
     private static final long UNKNOWN_SIZE = -1L;
 
     /**
@@ -281,5 +283,90 @@ public class RXFileItem {
      */
     public final void setUserData(Object value) {
         userData.set(value);
+    }
+
+    // ==================== Upload ====================
+
+    // Written by the control's upload queue. The state is always written last.
+
+    /**
+     * Puts the item back to where it was before it was queued.
+     */
+    void toReady() {
+        progress.set(0.0);
+        state.set(State.READY);
+    }
+
+    /**
+     * Makes the item wait for an upload slot.
+     */
+    void toQueued() {
+        progress.set(0.0);
+        state.set(State.QUEUED);
+    }
+
+    /**
+     * Forgets the outcome of the last upload before a new one starts.
+     */
+    void prepareUpload() {
+        progress.set(INDETERMINATE_PROGRESS);
+        result.set(null);
+        error.set(null);
+        errorMessage.set(null);
+    }
+
+    /**
+     * Marks the item as being uploaded.
+     */
+    void toUploading() {
+        state.set(State.UPLOADING);
+    }
+
+    /**
+     * Writes the progress the application reported.
+     *
+     * @param value the reported value: negative or {@code NaN} for
+     *              indeterminate, above 1 for 1
+     */
+    void updateProgress(double value) {
+        progress.set(value >= 0.0 ? Math.min(1.0, value) : INDETERMINATE_PROGRESS);
+    }
+
+    /**
+     * Marks the item as uploaded.
+     *
+     * @param value what the upload returned
+     */
+    void toSucceeded(Object value) {
+        result.set(value);
+        progress.set(1.0);
+        state.set(State.SUCCEEDED);
+    }
+
+    /**
+     * Marks the upload of the item as failed.
+     *
+     * @param cause   the error, or {@code null}
+     * @param message the message of the application, or {@code null}
+     */
+    void toFailed(Throwable cause, String message) {
+        error.set(cause);
+        errorMessage.set(message);
+        keepReportedProgress();
+        state.set(State.FAILED);
+    }
+
+    /**
+     * Marks the upload of the item as cancelled.
+     */
+    void toCancelled() {
+        keepReportedProgress();
+        state.set(State.CANCELLED);
+    }
+
+    private void keepReportedProgress() {
+        if (getProgress() < 0.0) {
+            progress.set(0.0);
+        }
     }
 }
