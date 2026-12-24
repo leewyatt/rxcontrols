@@ -636,8 +636,8 @@ public final class TreeRows<T> {
             buildRows();
             return true;
         }
-        // What is below may be judged by it as well.
-        if (!filter.judgeAgain(item)) {
+        // What is below and above may be judged by it as well.
+        if (!filter.judgeAgain(item) && !filter.ancestorsMatchOtherwise(item)) {
             return false;
         }
         refilter(item.getParent());
@@ -660,6 +660,9 @@ public final class TreeRows<T> {
     }
 
     private void showToggled(TreeItem<T> item) {
+        if (isOpen(item)) {
+            createChildren(item);
+        }
         int before = rows.size();
         rebuildBranch(item);
         int change = rows.size() - before;
@@ -670,6 +673,20 @@ public final class TreeRows<T> {
             tell(listener -> listener.branchToggled(item, change));
         }
         tellRowsChanged(item);
+    }
+
+    // An item that creates its children on demand does it now, and not as another change while
+    // the rows are built.
+    private void createChildren(TreeItem<T> item) {
+        if (item.isLeaf()) {
+            return;
+        }
+        collecting = true;
+        try {
+            item.getChildren();
+        } finally {
+            collecting = false;
+        }
     }
 
     private void childrenChanged(TreeItem<T> parent, TreeModificationEvent<T> event) {

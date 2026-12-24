@@ -130,6 +130,24 @@ final class TreeFilter<T> {
         return outermost;
     }
 
+    /**
+     * Returns whether an ancestor of an item matches otherwise than before. A condition may look
+     * at what is below an item, and the value of one of these changed.
+     *
+     * @param item the item with another value
+     * @return {@code true} if one does
+     */
+    boolean ancestorsMatchOtherwise(TreeItem<T> item) {
+        TreeItem<T> up = item;
+        while (up != root) {
+            up = up.getParent();
+            if ((up != root || rootShown) && condition.test(up) != matches.contains(up)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private boolean record(TreeItem<T> item, boolean below) {
         boolean match = condition.test(item);
         put(matches, item, match);

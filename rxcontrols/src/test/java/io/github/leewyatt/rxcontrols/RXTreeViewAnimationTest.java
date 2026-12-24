@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.RXTreeView.Page;
 import io.github.leewyatt.rxcontrols.internal.TreeViewAccess;
 import io.github.leewyatt.rxcontrols.skins.RXTreeViewSkin;
+import javafx.collections.ObservableList;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.TreeItem;
@@ -283,6 +284,31 @@ class RXTreeViewAnimationTest {
             tree.view.getRoot().getChildren().remove(tree.item("first"));
         });
         assertSettled();
+    }
+
+    @Test
+    void anItemThatCreatesItsChildrenWhenItIsOpenedIsAnimatedToo() throws Exception {
+        TreeItem<String> folder = new TreeItem<>("folder") {
+            private boolean created;
+
+            @Override
+            public boolean isLeaf() {
+                return false;
+            }
+
+            @Override
+            public ObservableList<TreeItem<String>> getChildren() {
+                if (!created) {
+                    created = true;
+                    super.getChildren().setAll(items("f", 5));
+                }
+                return super.getChildren();
+            }
+        };
+        show(open("root", folder, item("last")), SLOW);
+        layOut(() -> tree.item("root").getChildren().get(0).setExpanded(true));
+        assertEquals(2 * ROW, top("last"), 6.0);
+        assertEquals(8, (int) onFx(() -> TreeViewAccess.rows(tree.view).size()));
     }
 
     @Test

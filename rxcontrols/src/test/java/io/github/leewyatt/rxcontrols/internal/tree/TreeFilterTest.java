@@ -198,6 +198,28 @@ public class TreeFilterTest {
     }
 
     @Test
+    public void aConditionMayLookAtTheChildren() {
+        showProject();
+        // Folders with something urgent directly in them.
+        rows.setFilter(item -> item.getChildren().stream().anyMatch(child -> child.getValue().endsWith("!")));
+        assertEquals("", describe(rows));
+        at("guide").setValue("guide!");
+        assertEquals("docs", describe(rows));
+        at("app/Main").setValue("app/Main!");
+        assertEquals("app .app/main docs", describe(rows));
+        at("guide!").setValue("guide");
+        assertEquals("app .app/main", describe(rows));
+
+        // Folders with it anywhere below them.
+        rows.setFilter(item -> !item.isLeaf() && find(item, "web/Main!") != null);
+        assertEquals("", describe(rows));
+        at("web/Main").setValue("web/Main!");
+        assertEquals("web .web/main", describe(rows));
+        at("web/Main!").setValue("web/Main");
+        assertEquals("", describe(rows));
+    }
+
+    @Test
     public void aChangeTestsOnlyWhatItMayConcern() {
         List<TreeItem<String>> many = new ArrayList<>();
         for (int i = 0; i < 1000; i++) {
@@ -227,7 +249,7 @@ public class TreeFilterTest {
         });
         tests[0] = 0;
         at("file1").setValue("file1a");
-        assertEquals(1, tests[0]);
+        assertEquals(2, tests[0], "the item and its parent");
         assertEquals(List.of(), told);
         at("file1a").setValue("x3");
         assertEquals("big .x3 small .x .x2", describe(rows));
