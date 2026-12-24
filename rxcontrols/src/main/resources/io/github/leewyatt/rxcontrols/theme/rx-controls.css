@@ -4542,7 +4542,8 @@
 }
 
 .rx-list-view:focused > .viewport > .content > .rx-list-cell:focused,
-.rx-tree-view:focused > .viewport > .content > .rx-tree-cell:focused {
+.rx-tree-view:focused > .viewport > .content > .rx-tree-cell:focused,
+.rx-tree-view:focused > .viewport > .content > .status-row:focused {
     -fx-background-color: -rx-surface, -fx-cell-focus-inner-border, -rx-surface;
     -fx-background-insets: 0, 1, 2;
 }
@@ -4579,7 +4580,9 @@
 .rx-theme-atlantafx .rx-list-view:multiple:focused > .viewport > .content > .rx-list-cell:focused,
 .rx-theme-atlantafx.rx-list-view:multiple:focused > .viewport > .content > .rx-list-cell:focused,
 .rx-theme-atlantafx .rx-tree-view:focused > .viewport > .content > .rx-tree-cell:focused,
-.rx-theme-atlantafx.rx-tree-view:focused > .viewport > .content > .rx-tree-cell:focused {
+.rx-theme-atlantafx.rx-tree-view:focused > .viewport > .content > .rx-tree-cell:focused,
+.rx-theme-atlantafx .rx-tree-view:focused > .viewport > .content > .status-row:focused,
+.rx-theme-atlantafx.rx-tree-view:focused > .viewport > .content > .status-row:focused {
     -fx-background-color: -rx-focus, -rx-surface;
     -fx-background-insets: 0, 1;
 }
@@ -4615,6 +4618,74 @@
 
 .rx-tree-cell:selected > .arrow-button > .arrow {
     -fx-background-color: -fx-text-background-color;
+}
+
+.rx-tree-cell > .loading-indicator,
+.rx-tree-view > .viewport > .content > .status-row > .icon-wrapper > .icon > .loading-indicator {
+    -fx-pref-width: 1em; /* 12 */
+    -fx-pref-height: 1em; /* 12 */
+    -rx-track-stroke-width: 1.5px;
+    -rx-progress-stroke-width: 1.5px;
+}
+
+.rx-tree-cell:selected > .loading-indicator {
+    -rx-track-stroke: transparent;
+    -rx-progress-stroke: -fx-text-background-color;
+}
+
+/* The last row of a branch that is not complete. The icon has the lengths of the arrow and its
+   button in a cell, so that they round alike and the texts start at the same place. What it
+   shows is wider and centered on it. */
+.rx-tree-view > .viewport > .content > .status-row {
+    -fx-alignment: center-left;
+    -fx-padding: 0 0.75em 0 0;
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+}
+
+.rx-tree-view > .viewport > .content > .status-row:loading {
+    -fx-cursor: default;
+}
+
+.rx-tree-view > .viewport > .content > .status-row > .icon-wrapper {
+    -fx-padding: 0 0.5em 0 0.666667em; /* 0 6 0 8 */
+}
+
+.rx-tree-view > .viewport > .content > .status-row > .icon-wrapper > .icon {
+    -fx-pref-width: 0.416667em; /* 5 */
+    -fx-pref-height: 0.666667em; /* 8 */
+}
+
+.rx-tree-view > .viewport > .content > .status-row > .message,
+.rx-tree-view > .viewport > .content > .status-row > .action {
+    -fx-label-padding: 0 0 0 0.25em; /* 3 */
+}
+
+.rx-tree-view > .viewport > .content > .status-row > .icon-wrapper > .icon > .error-icon {
+    -fx-pref-width: 1em; /* 12 */
+    -fx-pref-height: 1em; /* 12 */
+    -fx-background-color: -rx-danger;
+    -fx-shape: "M6 0 A6 6 0 1 1 6 12 A6 6 0 1 1 6 0 Z M5.25 2.75 V7 H6.75 V2.75 Z M5.25 8 V9.5 H6.75 V8 Z";
+}
+
+.rx-tree-view > .viewport > .content > .status-row > .message {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-tree-view > .viewport > .content > .status-row:failed > .message {
+    -fx-text-fill: -rx-danger;
+}
+
+.rx-tree-view > .viewport > .content > .status-row > .action {
+    -fx-text-fill: -rx-primary;
+}
+
+.rx-tree-view > .viewport > .content > .status-row:failed > .action {
+    -fx-label-padding: 0 0 0 0.5em; /* 6 */
+}
+
+.rx-tree-view > .viewport > .content > .status-row:hover > .action {
+    -fx-underline: true;
 }
 
 /* Leading selection indicator: reserves a constant width for the CHECKBOX / CHECKMARK

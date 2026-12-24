@@ -1,11 +1,13 @@
 package io.github.leewyatt.rxcontrols.skins;
 
+import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXTreeCell;
 import io.github.leewyatt.rxcontrols.RXTreeView;
 import io.github.leewyatt.rxcontrols.internal.TreeViewAccess;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeRow;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeRows;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import javafx.css.PseudoClass;
 import javafx.geometry.HPos;
 import javafx.geometry.VPos;
 import javafx.scene.input.MouseButton;
@@ -16,14 +18,20 @@ import javafx.scene.layout.StackPane;
 /**
  * Skin for {@link RXTreeCell}: the text and the graphic of the cell behind an indent for its
  * level and an arrow button that expands or collapses the item. The room of the button is kept
- * for an item without children, so the texts of one level start at the same place.
+ * for an item without children, so the texts of one level start at the same place. While the
+ * cell is {@code :loading}, a {@code .loading-indicator} covers the arrow.
  *
  * @param <T> the value type of the tree items
  */
 public class RXTreeCellSkin<T> extends RippleCellSkinBase<RXTreeCell<T>> {
 
+    private static final PseudoClass LOADING_PSEUDO_CLASS = PseudoClass.getPseudoClass("loading");
+
     private final Region arrow = new Region();
     private final StackPane arrowButton = new StackPane(arrow);
+    // Only in a cell that has shown a loading item. Not inside the button, whose width it
+    // would change.
+    private RXCircularProgressIndicator loadingIndicator;
 
     /**
      * Creates the skin and wires the arrow button and the ripple.
@@ -43,6 +51,8 @@ public class RXTreeCellSkin<T> extends RippleCellSkinBase<RXTreeCell<T>> {
         // The base constructor's updateChildren() pass ran before this class's fields were
         // initialized; run it again to attach the button.
         updateChildren();
+        disposer.registerListener(cell.getPseudoClassStates(), this::updateLoading);
+        updateLoading();
     }
 
     @Override
@@ -51,9 +61,27 @@ public class RXTreeCellSkin<T> extends RippleCellSkinBase<RXTreeCell<T>> {
         if (arrowButton != null) {
             getChildren().add(arrowButton);
         }
+        if (loadingIndicator != null) {
+            getChildren().add(loadingIndicator);
+        }
     }
 
     // ==================== Arrow ====================
+
+    private void updateLoading() {
+        boolean loading = getSkinnable().getPseudoClassStates().contains(LOADING_PSEUDO_CLASS);
+        if (loading && loadingIndicator == null) {
+            loadingIndicator = new RXCircularProgressIndicator();
+            loadingIndicator.getStyleClass().add("loading-indicator");
+            loadingIndicator.setMouseTransparent(true);
+            RXSizing.lockToPrefSize(loadingIndicator);
+            getChildren().add(loadingIndicator);
+        }
+        arrow.setVisible(!loading);
+        if (loadingIndicator != null) {
+            loadingIndicator.setVisible(loading);
+        }
+    }
 
     // Consumed, so a press on the arrow neither selects the row nor starts a ripple.
     private void onArrowPressed(MouseEvent event) {
@@ -99,6 +127,10 @@ public class RXTreeCellSkin<T> extends RippleCellSkinBase<RXTreeCell<T>> {
         double buttonWidth = snapSizeX(arrowButton.prefWidth(-1));
         arrowButton.setVisible(row != null && TreeViewAccess.rows(getSkinnable().getTreeView()).isBranch(row.item()));
         layoutInArea(arrowButton, x + indentWidth, y, buttonWidth, h, 0, HPos.CENTER, VPos.CENTER);
+        if (loadingIndicator != null) {
+            layoutInArea(loadingIndicator, x + indentWidth, y, buttonWidth, h, 0, arrowButton.getInsets(),
+                    HPos.CENTER, VPos.CENTER);
+        }
         return indentWidth + buttonWidth;
     }
 
@@ -126,6 +158,6 @@ public class RXTreeCellSkin<T> extends RippleCellSkinBase<RXTreeCell<T>> {
 
     @Override
     void disposeSkinExtras() {
-        getChildren().remove(arrowButton);
+        getChildren().removeAll(arrowButton, loadingIndicator);
     }
 }

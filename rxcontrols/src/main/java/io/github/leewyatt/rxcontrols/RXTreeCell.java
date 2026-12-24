@@ -65,7 +65,9 @@ import java.util.List;
  * <p>A bare {@code RXTreeCell} renders nothing; the default cells of the tree view show the
  * text and the graphic of the item. The indent and the arrow in front of the content belong to
  * the skin and need no wiring. The arrow is {@code .arrow-button > .arrow}; the cell is
- * {@code :branch} while its item can be opened and {@code :expanded} while it is open.
+ * {@code :branch} while its item can be opened, {@code :expanded} while it is open, and
+ * {@code :loading} while an indicator shows in place of the arrow because the first children are
+ * on their way.
  *
  * <p>The tree view owns the position and the visibility of its cells: it lays them out through
  * {@code layoutX}/{@code layoutY} and hides parked ones through {@code visible}. Do not bind
@@ -77,6 +79,7 @@ public class RXTreeCell<T> extends IndexedCell<T> {
 
     private static final PseudoClass BRANCH_PSEUDO_CLASS = PseudoClass.getPseudoClass("branch");
     private static final PseudoClass EXPANDED_PSEUDO_CLASS = PseudoClass.getPseudoClass("expanded");
+    private static final PseudoClass LOADING_PSEUDO_CLASS = PseudoClass.getPseudoClass("loading");
 
     /**
      * Default distance each level is indented by, in pixels.
@@ -476,10 +479,12 @@ public class RXTreeCell<T> extends IndexedCell<T> {
         RXTreeView<T> view = getTreeView();
         TreeRows<T> rows = view == null ? null : TreeViewAccess.rows(view);
         TreeRow<T> row = rows == null ? null : rows.get(i);
-        TreeItem<T> shown = row == null ? null : row.item();
+        TreeItem<T> shown = rows == null ? null : rows.itemAt(i);
         treeItem.set(shown);
         updateRow(row == null ? 0 : row.depth(), shown != null && rows.isBranch(shown),
                 shown != null && rows.isBranch(shown) && rows.isOpen(shown));
+        pseudoClassStateChanged(LOADING_PSEUDO_CLASS, shown != null && rows.isLoadingAtArrow(shown)
+                && rows.loads().indicatorDelayOf(shown) <= 0.0);
         updateItem(shown == null ? null : shown.getValue(), shown == null);
     }
 

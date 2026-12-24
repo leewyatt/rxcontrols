@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import com.sun.javafx.scene.SceneHelper;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems;
 import javafx.application.Application;
+import javafx.css.PseudoClass;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
@@ -71,6 +72,13 @@ final class TreeViewTestSupport {
         root.layout();
     }
 
+    /** Lets the requests a layout pass asks for be made and shown; call on the test thread. */
+    void settle() throws InterruptedException {
+        for (int i = 0; i < 3; i++) {
+            PulseTestSupport.runFx(this::layout);
+        }
+    }
+
     // ==================== What is shown ====================
 
     TreeItem<String> item(String text) {
@@ -109,6 +117,26 @@ final class TreeViewTestSupport {
     /** The texts of the rows in the viewport, from the top. */
     String shown() {
         return String.join(" ", cells().stream().map(RXTreeCell::getText).toList());
+    }
+
+    /** The status rows in the viewport, from the top. */
+    List<Node> statusRows() {
+        return view.lookupAll(".status-row").stream().filter(Node::isVisible)
+                .sorted(Comparator.comparingDouble(Node::getLayoutY)).toList();
+    }
+
+    Node statusRow() {
+        List<Node> nodes = statusRows();
+        return nodes.isEmpty() ? null : nodes.get(0);
+    }
+
+    /** What the status rows in the viewport say, from the top. */
+    String said() {
+        return String.join(" | ", statusRows().stream().map(Node::getAccessibleText).toList());
+    }
+
+    static boolean is(Node node, String pseudoClass) {
+        return node.getPseudoClassStates().contains(PseudoClass.getPseudoClass(pseudoClass));
     }
 
     RXTreeCell<String> cell(String text) {

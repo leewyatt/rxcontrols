@@ -8,19 +8,24 @@ import io.github.leewyatt.rxcontrols.internal.TreeViewAccess;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeRow;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeRows;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.css.PseudoClass;
+import javafx.event.EventTarget;
 import javafx.scene.Node;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TreeItem;
 import javafx.util.Callback;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The scrolling part of a tree view: lays out one cell for each visible row and keeps the
- * rows on screen where they are while others come or go above them.
+ * The scrolling part of a tree view: lays out one cell or status row for each visible row,
+ * keeps the rows on screen where they are while others come or go above them, and asks for the
+ * next page of a branch whose end is near.
  *
  * @param <T> the value type of the tree items
  */
@@ -37,9 +42,18 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
     private final List<Anchor<T>> anchors = new ArrayList<>();
     private double laidOutRowHeight;
 
-    // The item the next pass scrolls to.
+    // The item the next pass scrolls to, or the branch whose status row it scrolls to.
     private TreeItem<T> target;
+    private boolean targetIsStatusRow;
     private RXScrollAlignment targetAlignment;
+
+    private final List<TreeStatusRow<T>> statusRowPool = new ArrayList<>();
+    // The branch whose status row has the keyboard cursor.
+    private TreeItem<T> cursorBranch;
+
+    // Lays the rows out again when the first loading indicator among them is due.
+    private final PauseTransition indicatorDelay = new PauseTransition();
+    private boolean askingAhead;
 
     private record Anchor<T>(TreeItem<T> item, int index) {
     }
@@ -47,6 +61,7 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
     TreeViewport(RXTreeView<T> control) {
         this.control = control;
         this.rows = TreeViewAccess.rows(control);
+        indicatorDelay.setOnFinished(event -> requestLayout());
     }
 
     // ==================== Skin-facing API ====================
@@ -59,8 +74,84 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
      */
     void scrollTo(TreeItem<T> item, RXScrollAlignment alignment) {
         target = item;
+        targetIsStatusRow = false;
         targetAlignment = alignment;
         requestLayout();
+    }
+
+    /**
+     * Scrolls as little as possible to show the row of the keyboard cursor, an item or the
+     * status row of the {@link #cursorBranch()}.
+     */
+    void scrollToCursor() {
+        scrollTo(cursorBranch != null ? cursorBranch : control.getFocusedItem(), RXScrollAlignment.NEAREST);
+        targetIsStatusRow = cursorBranch != null;
+    }
+
+    /**
+     * Returns the branch whose status row has the keyboard cursor.
+     *
+     * @return the branch, or {@code null} while the cursor is on an item or nowhere
+     */
+    TreeItem<T> cursorBranch() {
+        return cursorBranch;
+    }
+
+    /**
+     * Puts the keyboard cursor on the status row of a branch.
+     *
+     * @param branch the branch, or {@code null} to take it away from there
+     */
+    void setCursorBranch(TreeItem<T> branch) {
+        cursorBranch = branch;
+        for (TreeStatusRow<T> row : statusRowPool) {
+            row.updateCursor(row.branch() != null && row.branch() == branch);
+        }
+    }
+
+    /**
+     * Returns the node of a row, a cell or a status row.
+     *
+     * @param index the row index
+     * @return the node, or {@code null} while the row is out of view
+     */
+    Node realizedRow(int index) {
+        TreeRow<T> row = rows.get(index);
+        return row == null || row.isItem() ? realizedCell(index) : realizedStatusRow(row.item());
+    }
+
+    /**
+     * Returns the node of the status row of a branch.
+     *
+     * @param branch the branch
+     * @return the node, or {@code null} while the row is out of view
+     */
+    TreeStatusRow<T> realizedStatusRow(TreeItem<T> branch) {
+        for (TreeStatusRow<T> row : statusRowPool) {
+            if (row.branch() == branch) {
+                return row;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Returns the status row an event is for.
+     *
+     * @param eventTarget the target of the event
+     * @return the status row, or {@code null} if it is for something else
+     */
+    TreeStatusRow<T> statusRowAt(EventTarget eventTarget) {
+        Node node = eventTarget instanceof Node hit ? hit : null;
+        while (node != null && node != this) {
+            for (TreeStatusRow<T> row : statusRowPool) {
+                if (row == node) {
+                    return row.branch() == null ? null : row;
+                }
+            }
+            node = node.getParent();
+        }
+        return null;
     }
 
     /**
@@ -143,6 +234,8 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
         double contentWidth = Math.max(0.0, w - barBreadth);
         layoutContentLayer(contentWidth, h);
         fill(rowHeight, contentWidth, h);
+        waitForIndicators();
+        askAhead();
     }
 
     private void fill(double rowHeight, double contentWidth, double h) {
@@ -151,20 +244,63 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
         anchors.clear();
         laidOutRowHeight = rowHeight;
         int cells = 0;
+        int statusRows = 0;
         for (int index = first; index <= last; index++) {
             TreeRow<T> row = rows.get(index);
-            RXTreeCell<T> cell = acquireCell(cells++);
-            String oldStyle = cell.getStyle();
-            cell.updateIndex(index);
-            cell.setVisible(true);
-            applyCellState(cell, index);
-            applyCssAfterCellUpdate(cell, oldStyle);
-            cell.resizeRelocate(snapPositionX(0.0), snapPositionY(index * rowHeight - scrollY), contentWidth, rowHeight);
-            anchors.add(new Anchor<>(row.item(), index));
+            Node node;
+            if (row.isItem()) {
+                node = bindCell(cells++, index);
+                anchors.add(new Anchor<>(row.item(), index));
+            } else {
+                node = bindStatusRow(statusRows++, row);
+            }
+            node.resizeRelocate(snapPositionX(0.0), snapPositionY(index * rowHeight - scrollY), contentWidth, rowHeight);
         }
         parkCellsFrom(cells);
+        parkStatusRowsFrom(statusRows);
         visibleFirstIndex = first;
         visibleLastIndex = last;
+    }
+
+    private RXTreeCell<T> bindCell(int slot, int index) {
+        RXTreeCell<T> cell = acquireCell(slot);
+        String oldStyle = cell.getStyle();
+        cell.updateIndex(index);
+        cell.setVisible(true);
+        applyCellState(cell, index);
+        applyCssAfterCellUpdate(cell, oldStyle);
+        return cell;
+    }
+
+    private TreeStatusRow<T> bindStatusRow(int slot, TreeRow<T> row) {
+        if (slot == statusRowPool.size()) {
+            TreeStatusRow<T> added = new TreeStatusRow<>(rows);
+            statusRowPool.add(added);
+            content.getChildren().add(added);
+        }
+        TreeStatusRow<T> statusRow = statusRowPool.get(slot);
+        double indent = cellPool.isEmpty() ? RXTreeCell.DEFAULT_INDENT : cellPool.get(0).getIndent();
+        statusRow.show(row, snapSizeX(
+                row.depth() * (Double.isFinite(indent) && indent >= 0.0 ? indent : RXTreeCell.DEFAULT_INDENT)));
+        statusRow.updateCursor(row.item() == cursorBranch);
+        // As for a cell: what is painted in this frame needs its styles now.
+        if (statusRow.getScene() != null && statusRow.isNeedsLayout()) {
+            statusRow.applyCss();
+        }
+        return statusRow;
+    }
+
+    private void parkStatusRowsFrom(int from) {
+        for (TreeStatusRow<T> row : statusRowPool.subList(from, statusRowPool.size())) {
+            row.park();
+        }
+    }
+
+    @Override
+    protected void parkAllRealized() {
+        super.parkAllRealized();
+        parkStatusRowsFrom(0);
+        indicatorDelay.stop();
     }
 
     // Moves the offset along with the topmost item that is still there. The difference is
@@ -196,7 +332,7 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
     }
 
     private void scrollToTarget(double rowHeight, double h) {
-        int index = rows.indexOf(target);
+        int index = targetIsStatusRow ? rows.statusIndexOf(target) : rows.indexOf(target);
         target = null;
         if (index >= 0) {
             stopSmoothScrolling();
@@ -217,6 +353,65 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
     protected void clearVisibleMetrics() {
         super.clearVisibleMetrics();
         anchors.clear();
+    }
+
+    @Override
+    protected void dispose() {
+        super.dispose();
+        indicatorDelay.stop();
+        content.getChildren().removeAll(statusRowPool);
+        statusRowPool.clear();
+        // Nothing is in view anymore, so a look ahead that is still to come finds nothing.
+        clearVisibleMetrics();
+    }
+
+    // ==================== Loading ====================
+
+    private void waitForIndicators() {
+        double soonest = Double.POSITIVE_INFINITY;
+        for (int index = visibleFirstIndex; index <= visibleLastIndex; index++) {
+            double delay = rows.loads().indicatorDelayOf(rows.get(index).item());
+            if (delay > 0.0) {
+                soonest = Math.min(soonest, delay);
+            }
+        }
+        indicatorDelay.stop();
+        if (Double.isFinite(soonest)) {
+            indicatorDelay.setDuration(Duration.millis(soonest));
+            indicatorDelay.playFromStart();
+        }
+    }
+
+    private void askAhead() {
+        if (askingAhead || endsInReach().isEmpty()) {
+            return;
+        }
+        askingAhead = true;
+        // After the running layout pass: the loader belongs to the application, and its answer
+        // may change the rows at once.
+        Platform.runLater(() -> {
+            askingAhead = false;
+            // Rows that changed meanwhile are laid out first, and that looks again.
+            if (!isNeedsLayout()) {
+                endsInReach().forEach(rows.loads()::loadMore);
+            }
+        });
+    }
+
+    // The branches that can go on by themselves and end in the viewport or in the one below it.
+    // One that ends above is behind the reader.
+    private List<TreeItem<T>> endsInReach() {
+        List<TreeItem<T>> branches = new ArrayList<>();
+        if (control.isAutoLoadMore() && visibleFirstIndex >= 0) {
+            int reach = Math.min(rows.size() - 1, 2 * visibleLastIndex - visibleFirstIndex + 1);
+            for (int index = visibleFirstIndex; index <= reach; index++) {
+                TreeRow<T> row = rows.get(index);
+                if (row.kind() == TreeRow.Kind.MORE && rows.loads().continuesAlone(row.item())) {
+                    branches.add(row.item());
+                }
+            }
+        }
+        return branches;
     }
 
     // ==================== Settings ====================

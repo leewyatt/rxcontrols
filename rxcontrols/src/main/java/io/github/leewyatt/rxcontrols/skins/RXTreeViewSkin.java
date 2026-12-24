@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.RXTreeView;
 import io.github.leewyatt.rxcontrols.event.RXTreeViewActionEvent;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.internal.TreeViewAccess;
+import io.github.leewyatt.rxcontrols.internal.tree.TreeRow;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeRows;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeRowsListener;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeSelectionModel;
@@ -32,7 +33,8 @@ import javafx.scene.layout.StackPane;
 
 /**
  * Default skin for {@link RXTreeView}: the viewport with the rows, the placeholder, and what
- * the keyboard and the pointer do to them.
+ * the keyboard and the pointer do to them. The keyboard cursor is the focused item, or, while
+ * there is none, the status row of the branch the viewport keeps for it.
  *
  * @param <T> the value type of the tree items
  */
@@ -68,6 +70,9 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
     // A screen reader asked for the row of the cursor while it had no cell. The next pass
     // scrolls it into view and tells again.
     private boolean cursorRowMissing;
+    // The first of two quick clicks loaded more; the second one is no double-click on the row
+    // that has come under the pointer.
+    private boolean statusRowPressed;
 
     /**
      * Creates the skin for a tree view. It adds nothing to the view until it is its skin.
@@ -110,6 +115,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         disposer.registerDisposeTask(scaleWatch::dispose);
         disposer.registerListener(view.smoothScrollingProperty(), viewport::stopSmoothScrolling);
         disposer.registerListener(view.smoothScrollModeProperty(), viewport::resetSmoothScrolling);
+        disposer.registerListener(view.autoLoadMoreProperty(), viewport::requestLayout);
         disposer.registerListener(view.placeholderProperty(), this::updatePlaceholder);
         disposer.registerListener(view.focusedItemProperty(), this::onFocusedItemChanged);
         disposer.registerListener(view.selectionModelProperty(), this::observeSelectionModel);
@@ -141,9 +147,10 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
 
         @Override
         public void childrenRemoved(TreeItem<T> parent) {
-            TreeItem<T> focused = getSkinnable().getFocusedItem();
-            if (focused != null && !rows.isInTree(focused)) {
-                cursorSuccessor = rows.successorOf(focused, parent);
+            TreeItem<T> branch = viewport.cursorBranch();
+            TreeItem<T> cursor = branch != null ? branch : getSkinnable().getFocusedItem();
+            if (cursor != null && !rows.isInTree(cursor)) {
+                cursorSuccessor = rows.successorOf(cursor, parent);
             }
         }
 
@@ -151,10 +158,13 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         public void rowsChanged(TreeItem<T> changedBranch) {
             TreeItem<T> successor = cursorSuccessor;
             cursorSuccessor = null;
+            TreeItem<T> branch = viewport.cursorBranch();
             TreeItem<T> focused = getSkinnable().getFocusedItem();
-            if (focused != null && rows.rowOf(focused) == null) {
+            if (branch != null) {
+                followFrom(branch, successor != null ? successor : changedBranch);
+            } else if (focused != null && rows.rowOf(focused) == null) {
                 TreeItem<T> next = rows.isInTree(focused) ? focused : successor != null ? successor : changedBranch;
-                TreeViewAccess.setFocusedItem(getSkinnable(), rows.nearestShown(next));
+                setCursor(rows.nearestShown(next));
             }
             if (rangeStart != null && !rows.isInTree(rangeStart)) {
                 rangeStart = null;
@@ -288,7 +298,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
     private int rangeStartRow(int fallback) {
         int start = rows.indexOf(rangeStart);
         if (start < 0) {
-            start = cursorRow();
+            start = rows.indexOf(getSkinnable().getFocusedItem());
         }
         return start < 0 ? fallback : start;
     }
@@ -296,12 +306,48 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
     // ==================== Cursor ====================
 
     private int cursorRow() {
-        return rows.indexOf(getSkinnable().getFocusedItem());
+        TreeItem<T> branch = viewport.cursorBranch();
+        return branch != null ? rows.statusIndexOf(branch) : rows.indexOf(getSkinnable().getFocusedItem());
+    }
+
+    private void setCursor(TreeItem<T> item) {
+        if (item == null) {
+            viewport.setCursorBranch(null);
+        }
+        TreeViewAccess.setFocusedItem(getSkinnable(), item);
+    }
+
+    private void setCursorToStatusRow(TreeItem<T> branch) {
+        viewport.setCursorBranch(branch);
+        if (getSkinnable().getFocusedItem() == null) {
+            getSkinnable().notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+        } else {
+            TreeViewAccess.setFocusedItem(getSkinnable(), null);
+        }
     }
 
     private void onFocusedItemChanged() {
+        if (getSkinnable().getFocusedItem() != null) {
+            viewport.setCursorBranch(null);
+        }
         refreshCells();
         getSkinnable().notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+    }
+
+    // The cursor was on the status row of a branch when the rows changed. It goes on to the
+    // first item that came in its place. Without one it stays, or goes back to the last child.
+    private void followFrom(TreeItem<T> branch, TreeItem<T> successor) {
+        TreeItem<T> arrived = rows.firstArrivedIn(branch);
+        if (arrived != null) {
+            boolean inView = viewport.realizedStatusRow(branch) != null;
+            setCursor(arrived);
+            if (inView) {
+                scrollCursorIntoView();
+            }
+        } else if (rows.statusIndexOf(branch) < 0) {
+            TreeItem<T> next = rows.isInTree(branch) ? rows.lastShownChild(branch) : successor;
+            setCursor(rows.nearestShown(next));
+        }
     }
 
     private void scrollCursorIntoView() {
@@ -313,11 +359,16 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
 
     // Moves the cursor to a row and selects it. With extend everything from the start of the
     // range is selected; keepOthers leaves what is selected already alone, and on its own
-    // moves only the cursor.
+    // moves only the cursor. A status row takes the cursor and leaves the selection as it is.
     private void moveTo(int row, boolean extend, boolean keepOthers) {
         RXTreeView<T> view = getSkinnable();
         MultipleSelectionModel<TreeItem<T>> model = view.getSelectionModel();
         TreeItem<T> item = rows.itemAt(row);
+        if (item == null) {
+            setCursorToStatusRow(rows.get(row).item());
+            scrollCursorIntoView();
+            return;
+        }
         // Read before the cursor moves, as it may be the start.
         int start = rangeStartRow(row);
         boolean multiple = isMultiple();
@@ -360,18 +411,41 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         int cursor = cursorRow();
         int row;
         switch (event.getCode()) {
-            case UP, KP_UP -> row = cursor < 0 ? last : Math.max(0, cursor - 1);
-            case DOWN, KP_DOWN -> row = Math.min(last, cursor + 1);
-            case HOME -> row = 0;
-            case END -> row = last;
-            case PAGE_UP -> row = cursor < 0 ? last : pageUpFrom(cursor);
-            case PAGE_DOWN -> row = cursor < 0 ? 0 : pageDownFrom(cursor);
+            case UP, KP_UP -> row = cursor < 0 ? itemRowFrom(last, -1)
+                    : stepTo(Math.max(0, cursor - 1), -1, event.isShiftDown());
+            case DOWN, KP_DOWN -> row = stepTo(Math.min(last, cursor + 1), 1, event.isShiftDown());
+            case HOME -> row = itemRowFrom(0, 1);
+            case END -> row = itemRowFrom(last, -1);
+            case PAGE_UP -> row = cursor < 0 ? itemRowFrom(last, -1) : jumpTo(pageUpFrom(cursor), cursor, -1);
+            case PAGE_DOWN -> row = cursor < 0 ? itemRowFrom(0, 1) : jumpTo(pageDownFrom(cursor), cursor, 1);
             default -> {
                 return false;
             }
         }
-        moveTo(row, event.isShiftDown(), event.isShortcutDown());
+        if (row >= 0) {
+            moveTo(row, event.isShiftDown(), event.isShortcutDown());
+        }
         return true;
+    }
+
+    // The first row with an item from here on, or -1.
+    private int itemRowFrom(int row, int direction) {
+        int found = row;
+        while (found >= 0 && found < rows.size() && !rows.get(found).isItem()) {
+            found += direction;
+        }
+        return found < rows.size() ? found : -1;
+    }
+
+    // One step stops at a status row, unless it extends a range.
+    private int stepTo(int row, int direction, boolean extend) {
+        return extend ? itemRowFrom(row, direction) : row;
+    }
+
+    // A page ends on an item: the nearest one on the way, else the next one behind.
+    private int jumpTo(int row, int cursor, int direction) {
+        int onTheWay = itemRowFrom(row, -direction);
+        return onTheWay >= 0 && (onTheWay - cursor) * direction > 0 ? onTheWay : itemRowFrom(row, direction);
     }
 
     // As with ListView, the first press goes to the edge of what is visible, the next one
@@ -402,7 +476,9 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         if (event.getCode() != KeyCode.SPACE || cursor < 0) {
             return false;
         }
-        if (event.isShiftDown()) {
+        if (viewport.cursorBranch() != null) {
+            rows.loads().loadMore(viewport.cursorBranch());
+        } else if (event.isShiftDown()) {
             moveTo(cursor, true, false);
             if (event.isShortcutDown()) {
                 rangeStart = rows.itemAt(cursor);
@@ -416,9 +492,10 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
 
     private boolean toggleBranch(KeyCode code) {
         boolean rightToLeft = getSkinnable().getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
-        TreeItem<T> item = getSkinnable().getFocusedItem();
         int cursor = cursorRow();
-        boolean open = cursor >= 0 && rows.isBranch(item) && rows.isOpen(item);
+        // Null on a status row, which has nothing to open and belongs to the item it leads out to.
+        TreeItem<T> item = rows.itemAt(cursor);
+        boolean open = item != null && rows.isBranch(item) && rows.isOpen(item);
         switch (code) {
             case LEFT, KP_LEFT, RIGHT, KP_RIGHT -> {
                 boolean right = code == KeyCode.RIGHT || code == KeyCode.KP_RIGHT;
@@ -439,9 +516,12 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
 
     private void openOrGoIn(TreeItem<T> item, int cursor, boolean open) {
         if (open) {
-            // The row behind an open branch is its first child.
-            moveTo(cursor + 1, false, false);
-        } else if (cursor >= 0 && rows.isBranch(item)) {
+            // The row behind an open branch is its first child, unless that is still to come.
+            TreeRow<T> next = rows.get(cursor + 1);
+            if (next != null && next.depth() > rows.get(cursor).depth()) {
+                moveTo(cursor + 1, false, false);
+            }
+        } else if (item != null && rows.isBranch(item)) {
             rows.setOpen(item, true);
         }
     }
@@ -450,7 +530,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         if (open) {
             rows.setOpen(item, false);
         } else if (cursor >= 0) {
-            int parent = rows.indexOf(item.getParent());
+            int parent = rows.indexOf(item == null ? viewport.cursorBranch() : item.getParent());
             if (parent >= 0) {
                 moveTo(parent, false, false);
             }
@@ -461,7 +541,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         if (event.getCode() != KeyCode.MULTIPLY && !"*".equals(event.getText())) {
             return false;
         }
-        if (cursorRow() >= 0) {
+        if (rows.rowOf(getSkinnable().getFocusedItem()) != null) {
             rows.openWithSiblings(getSkinnable().getFocusedItem());
         }
         return true;
@@ -469,7 +549,9 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
 
     private boolean activateCursorRow() {
         int cursor = cursorRow();
-        if (cursor >= 0) {
+        if (viewport.cursorBranch() != null) {
+            rows.loads().loadMore(viewport.cursorBranch());
+        } else if (cursor >= 0) {
             activate(rows.itemAt(cursor));
         }
         return cursor >= 0;
@@ -493,6 +575,14 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         RXTreeView<T> view = getSkinnable();
         if (view.isFocusTraversable()) {
             view.requestFocus();
+        }
+        TreeStatusRow<T> statusRow = viewport.statusRowAt(event.getTarget());
+        if (event.getClickCount() == 1) {
+            statusRowPressed = statusRow != null;
+        }
+        if (statusRow != null && !secondary && rows.statusIndexOf(statusRow.branch()) >= 0) {
+            setCursorToStatusRow(statusRow.branch());
+            return;
         }
         RXTreeCell<T> cell = viewport.cellAt(event.getTarget());
         // The index of the cell may be from before a change that is not laid out yet.
@@ -522,7 +612,13 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
     }
 
     private void onMouseClicked(MouseEvent event) {
-        if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2) {
+        if (event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        TreeStatusRow<T> statusRow = viewport.statusRowAt(event.getTarget());
+        if (statusRow != null) {
+            statusRow.act();
+        } else if (event.getClickCount() == 2 && !statusRowPressed) {
             RXTreeCell<T> cell = viewport.cellAt(event.getTarget());
             if (cell != null && rows.rowOf(cell.getTreeItem()) != null) {
                 activate(cell.getTreeItem());
@@ -545,7 +641,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
             passScrollRequest();
         }
         viewport.layout();
-        if (cursorRowMissing && viewport.realizedCell(cursorRow()) != null) {
+        if (cursorRowMissing && viewport.realizedRow(cursorRow()) != null) {
             cursorRowMissing = false;
             view.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
         }
@@ -558,7 +654,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
             viewport.scrollTo(requested, TreeViewAccess.pendingScrollAlignmentOf(view));
             TreeViewAccess.clearPendingScroll(view);
         } else if (cursorScrollPending) {
-            viewport.scrollTo(view.getFocusedItem(), RXScrollAlignment.NEAREST);
+            viewport.scrollToCursor();
         }
         cursorScrollPending = false;
     }
@@ -611,15 +707,15 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
      * {@inheritDoc}
      * <p>
      * Answers as {@link javafx.scene.control.skin.TreeViewSkin} does, except that only rows in
-     * the viewport have a cell: a row outside is {@code null} or left out. There is no
-     * horizontal scroll bar.
+     * the viewport have a node: a row outside is {@code null} or left out. There is no
+     * horizontal scroll bar. The node of a status row is a button.
      */
     @Override
     protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         return switch (attribute) {
             case FOCUS_ITEM -> accessibleFocusItem();
             case ROW_AT_INDEX -> parameters.length > 0 && parameters[0] instanceof Integer index
-                    ? viewport.realizedCell(index) : null;
+                    ? viewport.realizedRow(index) : null;
             case SELECTED_ITEMS -> selectedCells();
             case VERTICAL_SCROLLBAR -> viewport.scrollBar();
             default -> super.queryAccessibleAttribute(attribute, parameters);
@@ -629,11 +725,11 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
     private Node accessibleFocusItem() {
         int cursor = cursorRow();
         if (cursor < 0) {
-            return placeholderRegion.isVisible() ? placeholderRegion.getChildren().get(0) : viewport.realizedCell(0);
+            return placeholderRegion.isVisible() ? placeholderRegion.getChildren().get(0) : viewport.realizedRow(0);
         }
-        Node cell = viewport.realizedCell(cursor);
-        cursorRowMissing = cell == null;
-        return cell;
+        Node row = viewport.realizedRow(cursor);
+        cursorRowMissing = row == null;
+        return row;
     }
 
     private ObservableList<Node> selectedCells() {
