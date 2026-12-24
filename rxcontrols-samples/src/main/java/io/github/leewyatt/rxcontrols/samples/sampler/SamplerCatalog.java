@@ -39,6 +39,7 @@ import io.github.leewyatt.rxcontrols.RXDotPulse;
 import io.github.leewyatt.rxcontrols.RXDoubleField;
 import io.github.leewyatt.rxcontrols.RXDrawerPane;
 import io.github.leewyatt.rxcontrols.RXDualPane;
+import io.github.leewyatt.rxcontrols.RXFileUpload;
 import io.github.leewyatt.rxcontrols.RXFillButton;
 import io.github.leewyatt.rxcontrols.RXFillLabel;
 import io.github.leewyatt.rxcontrols.RXFilterField;
@@ -164,6 +165,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXDigitDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXDotPulseDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXDoubleFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXDrawerPaneDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXFileUploadDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXFillButtonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXFilterFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXFlowPaneDemo;
@@ -311,6 +313,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDigitSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDotPulseSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDrawerPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDualPaneSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXFileUploadSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXFillButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXFillLabelSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXFilterFieldSamples;
@@ -427,6 +430,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXDotPulseShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXDoubleFieldShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXDrawerPaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXDualPaneShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXFileUploadShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXFillButtonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXFillLabelShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXFilterFieldShowcase;
@@ -636,6 +640,8 @@ final class SamplerCatalog {
                 .withSamples(RXFilterFieldSamples::create));
         list.add(single(c, RXChipInput.class, RXChipInputShowcase::new, RXChipInputDemo.class)
                 .withSamples(RXChipInputSamples::create));
+        list.add(single(c, RXFileUpload.class, RXFileUploadShowcase::new, RXFileUploadDemo.class)
+                .withSamples(RXFileUploadSamples::create));
         list.add(family(c, "RXColor",
                 variant(Messages.in(locale, "variant.picker"), RXColorPicker.class, RXColorPickerShowcase::new, RXColorPickerDemo.class),
                 variant(Messages.in(locale, "variant.view"), RXColorView.class, RXColorViewShowcase::new, RXColorViewDemo.class))

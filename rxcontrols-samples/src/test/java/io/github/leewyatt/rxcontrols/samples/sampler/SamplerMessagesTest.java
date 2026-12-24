@@ -129,6 +129,13 @@ class SamplerMessagesTest {
                 checkHint("RXStepper.validatedSteps", "RXValidator", "RXStep.Validation.of", "design", "validating");
                 checkHint("RXStepper.inADialog", "preserveContent", Messages.ui("RXStepper.back"),
                         Messages.ui("RXStepper.next"));
+                checkHint("RXFileUpload.singleFile", "maxFiles", "maxFileSize", "acceptedExtensions", "uploadHandler");
+                checkHint("RXFileUpload.avatar", "dropContent", "fileListVisible", "SUCCEEDED", "upload(item)",
+                        Messages.ui("common.retry"));
+                checkHint("RXFileUpload.form", "autoUpload", "RXTaskButton", "uploadAll()", "RXValidator",
+                        "RXFileItem.uploaded(...)", Messages.ui("RXFileUpload.submit"));
+                checkHint("RXFileUpload.batch", "dropTarget", "maxConcurrentUploads", "progress", "FAILED",
+                        Messages.ui("RXFileUpload.retryFailed"));
                 checkHint("RXTabPane.editorTabs", "SCROLLABLE", "tabClosingPolicy", "ALL_TABS");
                 checkHint("RXTabPane.iconsAboveText", "TOP", "FULL_WIDTH", "AnimParallax");
                 checkHint("RXToggleButton.joinedGroup", "ToggleGroup");

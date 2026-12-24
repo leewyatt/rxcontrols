@@ -1,0 +1,278 @@
+package io.github.leewyatt.rxcontrols.samples.sampler.pages;
+
+import io.github.leewyatt.rxcontrols.RXAvatar;
+import io.github.leewyatt.rxcontrols.RXButton;
+import io.github.leewyatt.rxcontrols.RXCheckBox;
+import io.github.leewyatt.rxcontrols.RXFileItem;
+import io.github.leewyatt.rxcontrols.RXFileUpload;
+import io.github.leewyatt.rxcontrols.RXTaskButton;
+import io.github.leewyatt.rxcontrols.samples.support.SimulatedUploads;
+import io.github.leewyatt.rxcontrols.utils.RXFormat;
+import io.github.leewyatt.rxcontrols.utils.validation.RXCheck;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
+import javafx.beans.InvalidationListener;
+import javafx.beans.binding.Bindings;
+import javafx.collections.ListChangeListener;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.image.Image;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.TimeUnit;
+
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.plain;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wrapped;
+
+/**
+ * The RXFileUpload page: a single file the application only takes, an avatar that
+ * changes once its upload is over, the attachments of a form that uploads when it is
+ * submitted, and a batch upload onto the whole card with one progress bar for all
+ * files. Every upload is simulated: no file is opened or sent.
+ */
+public final class RXFileUploadSamples {
+
+    private static final double FORM_WIDTH = 380.0;
+    private static final double LIST_HEIGHT = 420.0;
+    private static final long MAX_IMPORT_SIZE = 10_000_000L;
+    private static final long SAVE_MILLIS = 700L;
+
+    private RXFileUploadSamples() {
+    }
+
+    /**
+     * Builds the page content.
+     *
+     * @param life the lifecycle of the page
+     * @return the content
+     */
+    public static SampleContent create(SampleLifecycle life) {
+        return new SampleContent(
+                example("RXFileUpload.description"),
+                List.of(example("RXFileUpload.usage1"),
+                        example("RXFileUpload.usage2")),
+                List.of(
+                        SampleCard.medium(example("RXFileUpload.singleFile.title"),
+                                example("RXFileUpload.singleFile.hint"),
+                                singleFile()),
+                        SampleCard.medium(example("RXFileUpload.avatar.title"),
+                                example("RXFileUpload.avatar.hint"),
+                                avatar(life)),
+                        SampleCard.large(example("RXFileUpload.form.title"),
+                                example("RXFileUpload.form.hint"),
+                                form(life)),
+                        batch(life)),
+                NavKit.STYLESHEET);
+    }
+
+    // ==================== Single file ====================
+
+    // Without an upload handler the control only takes the file; what to do with it is
+    // up to the application.
+    private static Node singleFile() {
+        RXFileUpload upload = new RXFileUpload();
+        upload.setMaxFiles(1);
+        upload.setMaxFileSize(MAX_IMPORT_SIZE);
+        upload.getAcceptedExtensions().add("csv");
+
+        Label chosen = wrapped(ui("RXFileUpload.noFileYet"), "copy");
+        upload.getItems().addListener((InvalidationListener) observable -> {
+            if (upload.getItems().isEmpty()) {
+                chosen.setText(ui("RXFileUpload.noFileYet"));
+            } else {
+                RXFileItem item = upload.getItems().get(0);
+                chosen.setText(ui("RXFileUpload.readyToImport")
+                        .formatted(item.getName(), RXFormat.fileSize(item.getSize())));
+            }
+        });
+        return column(300.0, upload, chosen, wrapped(ui("RXFileUpload.theFileIsNotReadOrSent"), "muted"));
+    }
+
+    // ==================== Avatar ====================
+
+    private static Node avatar(SampleLifecycle life) {
+        SimulatedUploads uploads = simulated();
+        RXAvatar avatar = new RXAvatar();
+        avatar.setText("AL");
+        avatar.setPrefSize(96.0, 96.0);
+
+        RXFileUpload upload = upload(life, uploads);
+        upload.setMaxFiles(1);
+        upload.getAcceptedExtensions().addAll("png", "jpg", "jpeg", "bmp");
+        upload.setDropContent(avatar);
+        upload.setFileListVisible(false);
+        upload.setPromptText(ui("RXFileUpload.changePhoto"));
+
+        Label status = wrapped(ui("RXFileUpload.clickOrDropAPhoto"), "copy");
+        RXButton retry = plain(ui("common.retry"));
+        retry.managedProperty().bind(retry.visibleProperty());
+        retry.setVisible(false);
+        retry.setOnAction(event -> upload.upload(upload.getItems().get(0)));
+        upload.getItems().addListener((ListChangeListener<RXFileItem>) change -> {
+            while (change.next()) {
+                for (RXFileItem item : change.getAddedSubList()) {
+                    item.stateProperty().addListener((observable, oldState, newState) -> {
+                        // A newer photo may have replaced this one.
+                        if (upload.getItems().contains(item)) {
+                            showAvatarState(item, avatar, status, retry);
+                        }
+                    });
+                }
+            }
+        });
+        HBox feedback = new HBox(8.0, status, retry);
+        feedback.setAlignment(Pos.CENTER);
+        VBox column = column(300.0, upload, feedback, failureSwitch(uploads),
+                note("centered"));
+        column.setAlignment(Pos.CENTER);
+        return column;
+    }
+
+    private static void showAvatarState(RXFileItem item, RXAvatar avatar, Label status, Node retry) {
+        retry.setVisible(item.getState() == RXFileItem.State.FAILED);
+        switch (item.getState()) {
+            case UPLOADING -> status.setText(ui("RXFileUpload.uploadingPhoto"));
+            case FAILED -> status.setText(ui("RXFileUpload.photoNotChanged").formatted(item.getErrorMessage()));
+            case SUCCEEDED -> {
+                // Only now, so the avatar never shows a photo the server does not have.
+                avatar.setImage(new Image(item.getFile().toURI().toString(), 192.0, 192.0, true, true, true));
+                status.setText(ui("RXFileUpload.photoChanged"));
+            }
+            default -> status.setText(ui("RXFileUpload.clickOrDropAPhoto"));
+        }
+    }
+
+    // ==================== Form ====================
+
+    private static Node form(SampleLifecycle life) {
+        SimulatedUploads uploads = simulated();
+        RXFileUpload upload = upload(life, uploads);
+        upload.setAutoUpload(false);
+        // Attachments the server has already; the result is what it knows them by.
+        upload.getItems().addAll(
+                RXFileItem.uploaded("contract-2026.pdf", 482_000L, "doc-1"),
+                RXFileItem.uploaded("floor-plan.png", 1_240_000L, "doc-2"));
+
+        RXValidator validator = new RXValidator();
+        RXCheck attachments = validator.check(upload.getItems())
+                .errorIf(() -> upload.getItems().isEmpty(), ui("RXFileUpload.attachAtLeastOneFile"));
+        Label problem = new Label();
+        RXValidationFeedback feedback = new RXValidationFeedback().show(attachments, upload, problem);
+
+        RXTaskButton submit = new RXTaskButton(ui("RXFileUpload.submit"));
+        submit.setPendingText(ui("RXFileUpload.submitting"));
+        submit.setSucceededText(ui("RXFileUpload.submitted"));
+        submit.setFailedText(ui("RXFileUpload.notSubmitted"));
+        submit.setCancellable(false);
+        submit.setOnAction(event -> {
+            if (validator.validate()) {
+                submit.track(upload.uploadAll().thenCompose(uploaded -> {
+                    // Checked again: the user may have removed the last file meanwhile.
+                    if (!validator.validate()) {
+                        return CompletableFuture.failedStage(new IllegalStateException("No attachment left"));
+                    }
+                    return save(upload.getItems().stream().map(RXFileItem::getResult).toList());
+                }));
+            }
+        });
+
+        life.whenDisposed(() -> {
+            feedback.dispose();
+            validator.dispose();
+        });
+        VBox form = column(FORM_WIDTH, upload, problem, submit, failureSwitch(uploads), note());
+        form.setMinHeight(LIST_HEIGHT);
+        VBox.setVgrow(upload, Priority.ALWAYS);
+        return form;
+    }
+
+    // Pretends to save the form with the ids of its attachments.
+    private static CompletionStage<Void> save(List<Object> attachmentIds) {
+        return CompletableFuture.runAsync(() -> {
+        }, CompletableFuture.delayedExecutor(SAVE_MILLIS, TimeUnit.MILLISECONDS));
+    }
+
+    // ==================== Batch ====================
+
+    private static SampleCard batch(SampleLifecycle life) {
+        SimulatedUploads uploads = simulated();
+        uploads.setFailureRate(0.3);
+        RXFileUpload upload = upload(life, uploads);
+        upload.setMaxConcurrentUploads(3);
+        upload.setMinHeight(LIST_HEIGHT);
+
+        ProgressBar total = new ProgressBar();
+        total.setMaxWidth(Double.MAX_VALUE);
+        total.progressProperty().bind(upload.progressProperty());
+        HBox.setHgrow(total, Priority.ALWAYS);
+        Label percent = text("", "copy");
+        // Rounded down, so it reads 100% only once every file is uploaded.
+        percent.textProperty().bind(Bindings.createStringBinding(
+                () -> RXFormat.percent(Math.floor(Math.max(0.0, upload.getProgress()) * 100.0) / 100.0),
+                upload.progressProperty()));
+
+        RXButton retry = plain(ui("RXFileUpload.retryFailed"));
+        retry.disableProperty().bind(upload.failedCountProperty().isEqualTo(0));
+        retry.setOnAction(event -> {
+            for (RXFileItem item : upload.getItems()) {
+                if (item.getState() == RXFileItem.State.FAILED) {
+                    upload.upload(item);
+                }
+            }
+        });
+        RXButton cancel = plain(ui("RXFileUpload.cancelAll"));
+        cancel.disableProperty().bind(upload.uploadingProperty().not());
+        cancel.setOnAction(event -> upload.cancelAll());
+        HBox bar = new HBox(12.0, total, percent);
+        bar.setAlignment(Pos.CENTER_LEFT);
+
+        SampleCard card = SampleCard.large(example("RXFileUpload.batch.title"),
+                example("RXFileUpload.batch.hint"), column(480.0, upload, bar, new HBox(8.0, retry, cancel), note()));
+        upload.setDropTarget(card);
+        return card;
+    }
+
+    // ==================== Helpers ====================
+
+    private static SimulatedUploads simulated() {
+        return new SimulatedUploads(ui("RXFileUpload.theConnectionWasLost"));
+    }
+
+    // An upload goes on when its control leaves the scene, so the page ends it.
+    private static RXFileUpload upload(SampleLifecycle life, SimulatedUploads uploads) {
+        RXFileUpload upload = new RXFileUpload();
+        upload.setUploadHandler(uploads::upload);
+        life.whenHidden(upload::cancelAll);
+        return upload;
+    }
+
+    private static Node failureSwitch(SimulatedUploads uploads) {
+        RXCheckBox fail = new RXCheckBox(ui("RXFileUpload.letUploadsFail"));
+        fail.selectedProperty().addListener((observable, oldValue, newValue) ->
+                uploads.setFailureRate(newValue ? 1.0 : 0.0));
+        return fail;
+    }
+
+    private static Label note(String... styleClasses) {
+        Label note = wrapped(ui("RXFileUpload.simulated"), "muted");
+        note.getStyleClass().addAll(styleClasses);
+        return note;
+    }
+
+    private static VBox column(double width, Node... children) {
+        VBox column = new VBox(12.0, children);
+        column.setPrefWidth(width);
+        column.setMaxWidth(width);
+        return column;
+    }
+}
