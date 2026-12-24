@@ -23,7 +23,7 @@ import javafx.util.Duration;
  * <p>This animation is resize-safe: it only uses scale and rotate transforms
  * which are independent of absolute pixel dimensions.</p>
  */
-public class AnimNewspaper extends PageAnimationBase {
+public class AnimNewspaper extends CachingPageAnimationBase {
 
     private double maxRotation = 720;
     private double minScale = 0.05;
@@ -122,7 +122,10 @@ public class AnimNewspaper extends PageAnimationBase {
             currentPage.toFront();
         }
 
+        beginPageCache(currentPage, nextPage);
+
         Runnable finish = () -> {
+            endPageCache();
             if (progressListener != null) {
                 progress.removeListener(progressListener);
                 progressListener = null;

@@ -9,6 +9,7 @@ import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
@@ -35,7 +36,7 @@ import javafx.util.Duration;
  * <p>This animation is resize-safe: it reads the content pane dimensions
  * on every frame.</p>
  */
-public class AnimCube4 extends PageAnimationBase {
+public class AnimCube4 extends CachingPageAnimationBase {
 
     private final Orientation orientation;
     private Interpolator interpolator = Interpolator.EASE_BOTH;
@@ -97,7 +98,10 @@ public class AnimCube4 extends PageAnimationBase {
             currentPage.setVisible(true);
         }
 
+        beginPageCache(currentPage, nextPage);
+
         Runnable finish = () -> {
+            endPageCache();
             if (progressListener != null) {
                 progress.removeListener(progressListener);
                 progressListener = null;
@@ -123,6 +127,14 @@ public class AnimCube4 extends PageAnimationBase {
             double size = horizontal
                     ? animContentPane.getWidth()
                     : animContentPane.getHeight();
+            // A face is narrowed on one axis only. Its bitmap needs the same
+            // scale factor on both axes only while nothing above the content
+            // pane enlarges it; JavaFX draws an enlarged face with the wrong
+            // height. A zoom can start in the middle of a turn, and the bitmap
+            // is drawn again when the faces swap their order.
+            if (isEnlarged(animContentPane)) {
+                endPageCache();
+            }
             updateCube(p, size, currentPage, nextPage, forward, horizontal);
         };
         progress.addListener(progressListener);
@@ -187,6 +199,13 @@ public class AnimCube4 extends PageAnimationBase {
             }
             nextPage.setViewOrder(p < 0.5 ? 0 : -1);
         }
+    }
+
+    private static boolean isEnlarged(Node contentPane) {
+        final double enlargedFrom = 1.001;
+        Point2D origin = contentPane.localToScene(0, 0);
+        return origin.distance(contentPane.localToScene(1, 0)) > enlargedFrom
+                || origin.distance(contentPane.localToScene(0, 1)) > enlargedFrom;
     }
 
     private void resetNode(Node node) {

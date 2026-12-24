@@ -31,7 +31,7 @@ import javafx.util.Duration;
  * is resized while this animation is playing, the animation will jump
  * to its end state automatically.</p>
  */
-public class AnimAround extends PageAnimationBase {
+public class AnimAround extends CachingPageAnimationBase {
 
     private static final int MIN_PAGES = 3;
 
@@ -152,6 +152,7 @@ public class AnimAround extends PageAnimationBase {
                 : context.getPage(centerBackToSideIdx);
 
         installResizeGuard(contentPane);
+        beginPageCache(currentPage, nextPage, sideToCenterBackPage, centerBackToSidePage);
 
         double scaledWidth = paneWidth * sideScale;
         double offsetX = (paneWidth - scaledWidth) / 2;
@@ -300,6 +301,7 @@ public class AnimAround extends PageAnimationBase {
 
         Runnable finish = () -> {
             removeResizeGuard();
+            endPageCache();
             for (Node child : contentPane.getChildren()) {
                 child.setTranslateX(0);
                 child.setVisible(false);
