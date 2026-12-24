@@ -45,6 +45,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
 
     private static final PseudoClass EMPTY_PSEUDO_CLASS = PseudoClass.getPseudoClass("empty");
     private static final PseudoClass MULTIPLE_PSEUDO_CLASS = PseudoClass.getPseudoClass("multiple");
+    private static final PseudoClass FILTERED_PSEUDO_CLASS = PseudoClass.getPseudoClass("filtered");
 
     // Content extents for a view that is laid out unconstrained.
     private static final int DEFAULT_VISIBLE_ROW_COUNT = 10;
@@ -139,6 +140,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
 
         observeSelectionModel();
         updatePlaceholder();
+        updateFiltered();
     }
 
     private void onRootChanged() {
@@ -147,7 +149,12 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
     }
 
     // The rows changed already, but what was in view is only replaced by the next pass.
+    private void updateFiltered() {
+        getSkinnable().pseudoClassStateChanged(FILTERED_PSEUDO_CLASS, rows.isFiltered());
+    }
+
     private void onFilterChanged() {
+        updateFiltered();
         if (rows.isFiltered()) {
             if (positionBeforeFilter == null) {
                 positionBeforeFilter = viewport.position();

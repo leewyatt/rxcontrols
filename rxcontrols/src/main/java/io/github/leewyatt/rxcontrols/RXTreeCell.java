@@ -480,6 +480,11 @@ public class RXTreeCell<T> extends IndexedCell<T> {
         TreeRows<T> rows = view == null ? null : TreeViewAccess.rows(view);
         TreeRow<T> row = rows == null ? null : rows.get(i);
         TreeItem<T> shown = rows == null ? null : rows.itemAt(i);
+        TreeItem<T> before = getTreeItem();
+        if (before != null && before != shown && getGraphic() == before.getGraphic()) {
+            // Another cell may show it by now, and a change of the text would take it back.
+            setGraphic(null);
+        }
         treeItem.set(shown);
         updateRow(row == null ? 0 : row.depth(), shown != null && rows.isBranch(shown),
                 shown != null && rows.isBranch(shown) && rows.isOpen(shown));

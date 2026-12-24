@@ -68,6 +68,94 @@ class RXTreeViewTest {
     }
 
     @Test
+    void everyRowKeepsTheGraphicOfItsItem() throws Exception {
+        runFx(() -> {
+            for (boolean ownCells : new boolean[] {false, true}) {
+                TreeItem<String> root = open("root", numbered("a", "a", 20), numbered("b", "b", 20));
+                for (TreeItem<String> branch : root.getChildren()) {
+                    branch.setGraphic(new Circle(4.0));
+                    branch.getChildren().forEach(item -> item.setGraphic(new Circle(4.0)));
+                }
+                TreeViewTestSupport tree = new TreeViewTestSupport(root);
+                tree.view.setShowRoot(false);
+                if (ownCells) {
+                    tree.view.setCellFactory(view -> new RXTreeCell<>() {
+                        @Override
+                        protected void updateItem(String item, boolean empty) {
+                            super.updateItem(item, empty);
+                            setText(empty ? null : item);
+                            setGraphic(empty ? null : getTreeItem().getGraphic());
+                        }
+                    });
+                }
+                tree.layout();
+                assertGraphicsShown(tree);
+                for (double offset : new double[] {28.0, 0.0, 300.0, 272.0}) {
+                    tree.scrollToOffset(offset);
+                    assertGraphicsShown(tree);
+                }
+                tree.scrollToOffset(0.0);
+                tree.item("a").getChildren().remove(2, 6);
+                tree.layout();
+                assertGraphicsShown(tree);
+                tree.item("a").setExpanded(false);
+                tree.layout();
+                assertGraphicsShown(tree);
+                tree.view.setFilter(item -> item.getValue().endsWith("7"));
+                tree.layout();
+                assertGraphicsShown(tree);
+                tree.view.setFilter(null);
+                tree.layout();
+                assertGraphicsShown(tree);
+            }
+        });
+    }
+
+    private static void assertGraphicsShown(TreeViewTestSupport tree) {
+        for (String text : tree.shown().split(" ")) {
+            assertSame(tree.cell(text), tree.item(text).getGraphic().getParent(), text);
+        }
+    }
+
+    @Test
+    void aGraphicTheCellBringsItselfStays() throws Exception {
+        runFx(() -> {
+            TreeViewTestSupport tree = new TreeViewTestSupport(numbered("a", "a", 30));
+            tree.view.setCellFactory(view -> {
+                RXTreeCell<String> cell = new RXTreeCell<>() {
+                    @Override
+                    protected void updateItem(String item, boolean empty) {
+                        super.updateItem(item, empty);
+                        setText(item);
+                    }
+                };
+                cell.setGraphic(new Circle(4.0));
+                return cell;
+            });
+            tree.layout();
+            tree.scrollToOffset(100.0);
+            assertNotNull(tree.cell("a5").getGraphic());
+        });
+    }
+
+    @Test
+    void theFilteredStateIsAPseudoClass() throws Exception {
+        runFx(() -> {
+            TreeViewTestSupport tree = new TreeViewTestSupport(letters());
+            assertFalse(has(tree.view, "filtered"));
+            tree.view.setFilter(item -> true);
+            assertTrue(has(tree.view, "filtered"));
+            tree.view.setFilter(null);
+            assertFalse(has(tree.view, "filtered"));
+
+            RXTreeView<String> filteredBefore = new RXTreeView<>(letters());
+            filteredBefore.setFilter(item -> true);
+            new TreeViewTestSupport(filteredBefore);
+            assertTrue(has(filteredBefore, "filtered"));
+        });
+    }
+
+    @Test
     void hidingTheRootShowsItsChildrenAsTheTopLevel() throws Exception {
         runFx(() -> {
             TreeItem<String> root = letters();
