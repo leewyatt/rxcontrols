@@ -57,6 +57,7 @@ import javafx.util.Duration;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -346,6 +347,20 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         if (!request.isConsumed()) {
             FileUploadAccess.remove(control, item);
         }
+    }
+
+    // Sorts, so that the list reports one permutation; taking the item out and putting it
+    // back would cancel its upload.
+    private void moveItem(RXFileItem item, int index) {
+        ObservableList<RXFileItem> items = getSkinnable().getItems();
+        List<RXFileItem> order = new ArrayList<>(items);
+        order.removeIf(other -> other == item);
+        order.add(index, item);
+        Map<RXFileItem, Integer> places = new IdentityHashMap<>();
+        for (int i = 0; i < order.size(); i++) {
+            places.put(order.get(i), i);
+        }
+        items.sort(Comparator.comparing(places::get));
     }
 
     private void updateActions() {
@@ -694,8 +709,11 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         }
 
         private void onKeyPressed(KeyEvent event) {
-            if (current == null || event.isShiftDown() || event.isControlDown() || event.isAltDown()
-                    || event.isMetaDown()) {
+            if (current == null || event.isShiftDown() || event.isControlDown() || event.isMetaDown()) {
+                return;
+            }
+            if (event.isAltDown()) {
+                reorderWithKey(event);
                 return;
             }
             switch (event.getCode()) {
@@ -723,9 +741,35 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             event.consume();
         }
 
+        private void reorderWithKey(KeyEvent event) {
+            int step = switch (event.getCode()) {
+                case UP, KP_UP -> -1;
+                case DOWN, KP_DOWN -> 1;
+                default -> 0;
+            };
+            if (step == 0 || !getSkinnable().isReorderable()) {
+                return;
+            }
+            event.consume();
+            int index = rows.indexOf(current) + step;
+            if (index >= 0 && index < rows.size()) {
+                // Before the move: the rows get their new places in the next layout.
+                scrollTo(rowTop(index));
+                moveItem(current.item, index);
+            }
+        }
+
+        // All rows are as tall as the tallest one.
+        private double rowPitch() {
+            return rows.get(0).getHeight() + container.snapSpaceY(container.getVgap());
+        }
+
+        private double rowTop(int index) {
+            return container.snappedTopInset() + index * rowPitch();
+        }
+
         private int rowsPerPage() {
-            double pitch = rows.size() < 2 ? 0.0 : rows.get(1).getLayoutY() - rows.get(0).getLayoutY();
-            return pitch > 0.0 ? Math.max(1, (int) Math.round(viewportHeight() / pitch)) : 1;
+            return Math.max(1, (int) Math.round(viewportHeight() / rowPitch()));
         }
 
         private void moveBy(int count) {
@@ -734,16 +778,16 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
 
         private void moveTo(int index) {
             setCurrent(rows.get(Math.max(0, Math.min(index, rows.size() - 1))));
-            scrollToCurrent();
+            scrollTo(current.getLayoutY());
         }
 
-        private void scrollToCurrent() {
+        /** Scrolls as little as it takes to show the row at this position. */
+        private void scrollTo(double top) {
             double range = container.getHeight() - viewportHeight();
             if (range <= 0.0) {
                 return;
             }
-            double top = current.getLayoutY();
-            double lowestTop = top + current.getHeight() - viewportHeight();
+            double lowestTop = top + rows.get(0).getHeight() - viewportHeight();
             if (top < viewportTop()) {
                 scrollPane.setVvalue(top / range);
             } else if (lowestTop > viewportTop()) {

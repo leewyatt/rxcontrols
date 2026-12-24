@@ -1,12 +1,17 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent;
+import javafx.event.Event;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -148,11 +153,11 @@ public class RXFileUploadListTest {
         List<String> plain = runSequence(files, false);
         assertEquals(plain, animated);
         assertTrue(plain.contains("a.txt FAILED") && plain.contains("a.txt SUCCEEDED")
-                && plain.contains("c.txt CANCELLED"), "sequence " + plain);
+                && plain.contains("d.txt CANCELLED"), "sequence " + plain);
     }
 
-    // Adds three files, removes one, replaces another, uploads, cancels and retries,
-    // all in one go, and returns everything the application could notice.
+    // Adds three files, removes one, replaces another, moves one with the keyboard,
+    // uploads, cancels and retries, all in one go, and returns everything the application could notice.
     private List<String> runSequence(List<File> files, boolean animated) throws Exception {
         RXFileUpload upload = show(0, animated);
         List<String> seen = new ArrayList<>();
@@ -179,6 +184,8 @@ public class RXFileUploadListTest {
             upload.getItems().set(1, replacement);
             assertRowsMatchTheItems(upload, animated);
             upload.addFiles(files.subList(2, 3));
+            moveLastRowUpWithTheKeyboard(upload);
+            assertRowsMatchTheItems(upload, animated);
             upload.uploadAll();
             futures.get(0).completeExceptionally(new IllegalStateException("made up"));
             upload.cancel(upload.getItems().get(2));
@@ -326,6 +333,15 @@ public class RXFileUploadListTest {
             assertEquals(0.0, row.getTranslateY(), title(row));
             assertEquals(1.0, row.getOpacity(), title(row));
         }
+    }
+
+    private static void moveLastRowUpWithTheKeyboard(RXFileUpload upload) {
+        upload.setReorderable(true);
+        Node list = upload.lookup(".file-list");
+        Node row = rows(upload).get(rows(upload).size() - 1);
+        Event.fireEvent(row, new MouseEvent(MouseEvent.MOUSE_PRESSED, 1.0, 1.0, 1.0, 1.0, MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, true, false, true, null));
+        Event.fireEvent(list, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.UP, false, false, true, false));
     }
 
     private static void assertNoRowIsMissing(RXFileUpload upload, String when) throws InterruptedException {

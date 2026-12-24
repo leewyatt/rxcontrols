@@ -71,6 +71,7 @@ public class RXFileUploadTest {
             assertNull(upload.getPromptText());
             assertTrue(upload.isFileListVisible());
             assertTrue(upload.isThumbnailsVisible());
+            assertFalse(upload.isReorderable());
             assertTrue(upload.isAnimated());
             assertEquals(Duration.millis(200.0), upload.getAnimationDuration());
             assertNull(upload.getOnFilesChecked());

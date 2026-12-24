@@ -717,6 +717,40 @@ public class RXFileUpload extends Control {
         fileListVisible.set(value);
     }
 
+    // ==================== Reorderable ====================
+
+    private final BooleanProperty reorderable = new SimpleBooleanProperty(this, "reorderable");
+
+    /**
+     * Whether the user can change the order of the files: Alt with the up or down
+     * arrow key moves the current file by one place. The {@link #getItems() items}
+     * report each move as a single permutation. Uploads go on; the files that are
+     * waiting start in the new order. Initial value is {@code false}.
+     *
+     * @return the reorderable property
+     */
+    public final BooleanProperty reorderableProperty() {
+        return reorderable;
+    }
+
+    /**
+     * Returns whether the user can change the order of the files.
+     *
+     * @return {@code true} if the user can
+     */
+    public final boolean isReorderable() {
+        return reorderable.get();
+    }
+
+    /**
+     * Sets whether the user can change the order of the files.
+     *
+     * @param value {@code true} to let the user change it
+     */
+    public final void setReorderable(boolean value) {
+        reorderable.set(value);
+    }
+
     // ==================== Thumbnails Visible ====================
 
     private final BooleanProperty thumbnailsVisible = new StyleableBooleanProperty(DEFAULT_THUMBNAILS_VISIBLE) {

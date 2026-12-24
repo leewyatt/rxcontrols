@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.event.EventHandler;
@@ -156,6 +157,96 @@ public class RXFileUploadKeyboardTest {
             assertFalse(key(upload, KeyCode.ENTER), "a file that nothing can upload has no action");
             assertFalse(key(upload, KeyCode.SPACE));
             assertCurrent(upload, 0);
+        });
+    }
+
+    // ==================== Reordering ====================
+
+    @Test
+    public void altWithAnArrowMovesTheCurrentFile() throws Exception {
+        runFx(() -> {
+            RXFileUpload upload = laidOut(withItems(4));
+            upload.setReorderable(true);
+            press(rows(upload).get(1));
+
+            assertTrue(alt(upload, KeyCode.DOWN));
+            assertEquals(List.of(0, 2, 1, 3), order(upload));
+            assertCurrent(upload, 2);
+            assertTrue(alt(upload, KeyCode.DOWN));
+            assertTrue(alt(upload, KeyCode.DOWN), "the focus must not leave the list");
+            assertEquals(List.of(0, 2, 3, 1), order(upload));
+            assertCurrent(upload, 3);
+            for (int i = 0; i < 4; i++) {
+                assertTrue(alt(upload, KeyCode.UP));
+            }
+            assertEquals(List.of(1, 0, 2, 3), order(upload));
+            assertCurrent(upload, 0);
+            assertFalse(alt(upload, KeyCode.HOME));
+            assertFalse(alt(upload, KeyCode.DELETE));
+
+            upload.setReorderable(false);
+            assertFalse(alt(upload, KeyCode.DOWN));
+            assertEquals(List.of(1, 0, 2, 3), order(upload));
+        });
+    }
+
+    @Test
+    public void movingAFileIsOnePermutationAndCancelsNothing() throws Exception {
+        runFx(() -> {
+            RXFileUpload upload = laidOut(withItems(4));
+            upload.setReorderable(true);
+            upload.setMaxConcurrentUploads(1);
+            List<String> started = new ArrayList<>();
+            List<RXFileUpload.Run> runs = new ArrayList<>();
+            upload.setUploadHandler(run -> {
+                started.add(run.getItem().getName());
+                runs.add(run);
+                return new CompletableFuture<>();
+            });
+            upload.uploadAll();
+            RXFileItem uploading = upload.getItems().get(0);
+
+            List<String> changes = new ArrayList<>();
+            upload.getItems().addListener((ListChangeListener<RXFileItem>) change -> {
+                while (change.next()) {
+                    changes.add(change.wasPermutated() ? "permutation" : "other");
+                }
+            });
+            press(rows(upload).get(0));
+            alt(upload, KeyCode.DOWN);
+            assertEquals(List.of("permutation"), changes);
+            assertEquals(RXFileItem.State.UPLOADING, uploading.getState());
+            assertTrue(runs.get(0).isCurrent());
+
+            // The last file goes to the front of those that are waiting.
+            press(rows(upload).get(3));
+            alt(upload, KeyCode.UP);
+            alt(upload, KeyCode.UP);
+            alt(upload, KeyCode.UP);
+            runs.get(0).fail("made up");
+            assertEquals(List.of("file-0.csv", "file-3.csv"), started);
+        });
+    }
+
+    @Test
+    public void theListScrollsWithTheFileThatIsMoved() throws Exception {
+        runFx(() -> {
+            RXFileUpload upload = laidOut(withItems(30));
+            upload.setReorderable(true);
+            press(rows(upload).get(0));
+            for (int i = 1; i <= 12; i++) {
+                alt(upload, KeyCode.DOWN);
+                upload.layout();
+                assertCurrent(upload, i);
+                assertCurrentInView(upload);
+            }
+            // Repeated keys can arrive before the next layout.
+            for (int i = 0; i < 12; i++) {
+                alt(upload, KeyCode.UP);
+            }
+            upload.layout();
+            assertCurrent(upload, 0);
+            assertCurrentInView(upload);
         });
     }
 
@@ -465,6 +556,16 @@ public class RXFileUploadKeyboardTest {
             upload.getItems().add(item("file-" + i + ".csv"));
         }
         return upload;
+    }
+
+    /** The numbers in the names of the files, in the order of the list. */
+    private static List<Integer> order(RXFileUpload upload) {
+        return upload.getItems().stream()
+                .map(item -> Integer.valueOf(item.getName().replaceAll("\\D", ""))).toList();
+    }
+
+    private static boolean alt(RXFileUpload upload, KeyCode code) {
+        return fire(fileList(upload), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, true, false));
     }
 
     private static RXFileItem item(String name) {
