@@ -340,6 +340,7 @@ public class RXSampler extends Application {
         header.getStyleClass().add("header");
         TilePane options = new TilePane(6.0, 6.0);
         options.setPrefColumns(3);
+        options.setAlignment(Pos.TOP_CENTER);
         VBox panel = new VBox(10.0, header, options);
         panel.getStyleClass().add("transition-panel");
         RXPopover popover = new RXPopover(panel);
