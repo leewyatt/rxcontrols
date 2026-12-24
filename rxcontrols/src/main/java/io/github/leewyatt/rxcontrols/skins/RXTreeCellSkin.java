@@ -14,6 +14,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.transform.Rotate;
 
 /**
  * Skin for {@link RXTreeCell}: the text and the graphic of the cell behind an indent for its
@@ -28,6 +29,8 @@ public class RXTreeCellSkin<T> extends RippleCellSkinBase<RXTreeCell<T>> {
     private static final PseudoClass LOADING_PSEUDO_CLASS = PseudoClass.getPseudoClass("loading");
 
     private final Region arrow = new Region();
+    // On top of the rotation that style sheets give the arrow.
+    private final Rotate arrowTurn = new Rotate();
     private final StackPane arrowButton = new StackPane(arrow);
     // Only in a cell that has shown a loading item. Not inside the button, whose width it
     // would change.
@@ -44,6 +47,7 @@ public class RXTreeCellSkin<T> extends RippleCellSkinBase<RXTreeCell<T>> {
         arrow.getStyleClass().add("arrow");
         arrow.setMouseTransparent(true);
         RXSizing.lockToPrefSize(arrow);
+        arrow.getTransforms().add(arrowTurn);
         arrowButton.getStyleClass().add("arrow-button");
         disposer.registerEventHandler(arrowButton, MouseEvent.MOUSE_PRESSED, this::onArrowPressed);
         disposer.registerEventHandler(arrowButton, MouseEvent.MOUSE_CLICKED, this::onArrowClicked);
@@ -81,6 +85,23 @@ public class RXTreeCellSkin<T> extends RippleCellSkinBase<RXTreeCell<T>> {
         if (loadingIndicator != null) {
             loadingIndicator.setVisible(loading);
         }
+    }
+
+    /** Returns the angle the arrow is shown at. */
+    double arrowAngle() {
+        return arrow.getRotate() + arrowTurn.getAngle();
+    }
+
+    /**
+     * Shows the arrow on its way to the angle that style sheets give it.
+     *
+     * @param from     the angle it started at
+     * @param progress how much of the way is done, {@code 1} for all of it
+     */
+    void turnArrow(double from, double progress) {
+        arrowTurn.setPivotX(arrow.getWidth() / 2.0);
+        arrowTurn.setPivotY(arrow.getHeight() / 2.0);
+        arrowTurn.setAngle((from - arrow.getRotate()) * (1.0 - progress));
     }
 
     // Consumed, so a press on the arrow neither selects the row nor starts a ripple.

@@ -24,6 +24,7 @@ import javafx.css.StyleableDoubleProperty;
 import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
 import javafx.css.converter.BooleanConverter;
+import javafx.css.converter.DurationConverter;
 import javafx.css.converter.EnumConverter;
 import javafx.css.converter.SizeConverter;
 import javafx.event.EventHandler;
@@ -36,6 +37,7 @@ import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Skin;
 import javafx.scene.control.TreeItem;
 import javafx.util.Callback;
+import javafx.util.Duration;
 import javafx.util.StringConverter;
 
 import java.util.ArrayList;
@@ -146,6 +148,8 @@ public class RXTreeView<T> extends Control {
     private static final boolean DEFAULT_AUTO_LOAD_MORE = true;
     private static final boolean DEFAULT_SMOOTH_SCROLLING = true;
     private static final RXSmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
+    private static final boolean DEFAULT_ANIMATED = true;
+    private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(180.0);
 
     static {
         TreeViewAccess.install(new TreeViewAccess.Bridge() {
@@ -890,6 +894,104 @@ public class RXTreeView<T> extends Control {
      */
     public final void setWheelMultiplier(double value) {
         wheelMultiplier.set(value);
+    }
+
+    // ==================== Animated ====================
+
+    private final BooleanProperty animated = new StyleableBooleanProperty(DEFAULT_ANIMATED) {
+        @Override
+        public CssMetaData<RXTreeView<?>, Boolean> getCssMetaData() {
+            return StyleableProperties.ANIMATED;
+        }
+
+        @Override
+        public Object getBean() {
+            return RXTreeView.this;
+        }
+
+        @Override
+        public String getName() {
+            return "animated";
+        }
+    };
+
+    /**
+     * Whether a branch opens and closes with an animation; {@code true} by default. The rows,
+     * the selection and the events of the items never wait for it, and another change of the rows
+     * or a scroll ends it. A page that was loaded and the results of a filter always show at
+     * once. Styleable as {@code -fx-animated}.
+     *
+     * @return the animated property
+     */
+    public final BooleanProperty animatedProperty() {
+        return animated;
+    }
+
+    /**
+     * Returns whether a branch opens and closes with an animation.
+     *
+     * @return {@code true} if it does
+     */
+    public final boolean isAnimated() {
+        return animated.get();
+    }
+
+    /**
+     * Sets whether a branch opens and closes with an animation.
+     *
+     * @param value {@code true} to animate; {@code false} also ends a running animation
+     */
+    public final void setAnimated(boolean value) {
+        animated.set(value);
+    }
+
+    // ==================== Animation Duration ====================
+
+    private final ObjectProperty<Duration> animationDuration =
+            new StyleableObjectProperty<>(DEFAULT_ANIMATION_DURATION) {
+                @Override
+                public CssMetaData<RXTreeView<?>, Duration> getCssMetaData() {
+                    return StyleableProperties.ANIMATION_DURATION;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXTreeView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "animationDuration";
+                }
+            };
+
+    /**
+     * How long a branch takes to open or close, 180 ms by default. {@code null} or a
+     * non-positive duration disables the animation. A new value applies from the next time on.
+     * Styleable as {@code -rx-animation-duration}.
+     *
+     * @return the animation-duration property
+     */
+    public final ObjectProperty<Duration> animationDurationProperty() {
+        return animationDuration;
+    }
+
+    /**
+     * Returns how long a branch takes to open or close.
+     *
+     * @return the duration, possibly {@code null}
+     */
+    public final Duration getAnimationDuration() {
+        return animationDuration.get();
+    }
+
+    /**
+     * Sets how long a branch takes to open or close.
+     *
+     * @param value the duration; {@code null} or non-positive disables the animation
+     */
+    public final void setAnimationDuration(Duration value) {
+        animationDuration.set(value);
     }
 
     // ==================== Placeholder ====================
@@ -1675,13 +1777,42 @@ public class RXTreeView<T> extends Control {
                     }
                 };
 
+        private static final CssMetaData<RXTreeView<?>, Boolean> ANIMATED =
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                    @Override
+                    public boolean isSettable(RXTreeView<?> node) {
+                        return !node.animated.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Boolean> getStyleableProperty(RXTreeView<?> node) {
+                        return (StyleableProperty<Boolean>) node.animatedProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXTreeView<?>, Duration> ANIMATION_DURATION =
+                new CssMetaData<>("-rx-animation-duration", DurationConverter.getInstance(),
+                        DEFAULT_ANIMATION_DURATION) {
+                    @Override
+                    public boolean isSettable(RXTreeView<?> node) {
+                        return !node.animationDuration.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Duration> getStyleableProperty(RXTreeView<?> node) {
+                        return (StyleableProperty<Duration>) node.animationDurationProperty();
+                    }
+                };
+
         private static final List<CssMetaData<? extends Styleable, ?>> STYLEABLES;
 
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Control.getClassCssMetaData());
             Collections.addAll(styleables, FIXED_CELL_SIZE, SMOOTH_SCROLLING, SMOOTH_SCROLL_MODE,
-                    WHEEL_MULTIPLIER);
+                    WHEEL_MULTIPLIER, ANIMATED, ANIMATION_DURATION);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }

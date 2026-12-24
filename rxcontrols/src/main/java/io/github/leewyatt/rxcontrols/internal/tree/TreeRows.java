@@ -647,9 +647,14 @@ public final class TreeRows<T> {
     }
 
     private void showToggled(TreeItem<T> item) {
+        int before = rows.size();
         rebuildBranch(item);
+        int change = rows.size() - before;
         if (isOpen(item) && loads.asksWhenOpened(item)) {
             toLoad.add(item);
+        }
+        if (!moving) {
+            tell(listener -> listener.branchToggled(item, change));
         }
         tellRowsChanged(item);
     }

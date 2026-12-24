@@ -58,6 +58,14 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
     private final PauseTransition indicatorDelay = new PauseTransition();
     private boolean askingAhead;
 
+    // How the branch opens or closes that was toggled last.
+    private final BranchReveal<T> reveal = new BranchReveal<>(this::requestLayout);
+    // The branch that has just been toggled, until the change of the rows arrives.
+    private TreeItem<T> toggled;
+    private int toggledChange;
+    // Whether the rows changed since the last pass.
+    private boolean rowsChanged;
+
     // Where a dragged item would go: into an item, or on a line above a row (or below the last).
     private TreeItem<T> dropParent;
     private final Region dropLine = new Region();
@@ -230,6 +238,58 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
         anchors.addAll(others);
     }
 
+    // ==================== Opening and closing ====================
+
+    /**
+     * Shows the change of the rows that comes next as a branch that opens or closes.
+     *
+     * @param branch the branch
+     * @param change the number of rows that came, negative for rows that went
+     */
+    void revealNext(TreeItem<T> branch, int change) {
+        toggled = branch;
+        toggledChange = change;
+    }
+
+    /**
+     * Lays out the changed rows. Only a branch in view that was toggled opens or closes bit by
+     * bit, and only if nothing else has changed since the last pass; the rows are in their places
+     * at once in every other case.
+     */
+    void onRowsChanged() {
+        RXTreeCell<T> cell = rowsChanged || toggled == null ? null : cellOf(toggled);
+        if (cell == null) {
+            reveal.stop();
+        } else {
+            int row = rows.indexOf(toggled);
+            reveal.start(toggled, row, toggledChange, (scrollY + getHeight()) / rowHeight() - row - 1,
+                    cell.getSkin() instanceof RXTreeCellSkin<?> skin ? skin.arrowAngle() : 0.0,
+                    control.getAnimationDuration());
+        }
+        toggled = null;
+        rowsChanged = true;
+        requestLayout();
+    }
+
+    /**
+     * Puts the rows in their places if a branch is still opening or closing.
+     */
+    void endReveal() {
+        if (reveal.stop()) {
+            requestLayout();
+        }
+    }
+
+    // The cell the last pass gave to an item, whatever the index of the item is now.
+    private RXTreeCell<T> cellOf(TreeItem<T> item) {
+        for (RXTreeCell<T> cell : cellPool) {
+            if (cell.isVisible() && cell.getTreeItem() == item) {
+                return cell;
+            }
+        }
+        return null;
+    }
+
     // ==================== Drop hint ====================
 
     /**
@@ -272,7 +332,7 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
         dropLine.setVisible(dropLineRow >= 0);
         if (dropLineRow >= 0) {
             double height = snapSizeY(dropLine.prefHeight(-1));
-            double y = snapPositionY(dropLineRow * rowHeight() - scrollY - height / 2.0);
+            double y = snapPositionY(reveal.topOf(dropLineRow) * rowHeight() - scrollY - height / 2.0);
             double x = snapPositionX(indentOf(dropLineDepth));
             dropLine.resizeRelocate(x, RXMath.clamp(y, 0.0, Math.max(0.0, getHeight() - height)),
                     Math.max(0.0, contentWidth() - x), height);
@@ -320,6 +380,16 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
     double rowHeight() {
         double value = control.getFixedCellSize();
         return snapSizeY(Double.isFinite(value) && value > 0.0 ? value : RXTreeView.DEFAULT_FIXED_CELL_SIZE);
+    }
+
+    /**
+     * Returns the place among the rows that is shown at a height.
+     *
+     * @param y the distance from the top of the viewport
+     * @return the place, counted in rows: 2.75 is in the lower part of the third row
+     */
+    double placeAt(double y) {
+        return reveal.placeAt((y + scrollY) / rowHeight());
     }
 
     /**
@@ -371,6 +441,9 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
             return;
         }
 
+        if (explicitScrollPending || target != null) {
+            reveal.stop();
+        }
         double rowHeight = rowHeight();
         keepPosition(rowHeight);
         cachedMaxScroll = computeMaxVerticalScrollOffset();
@@ -382,6 +455,7 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
         double contentWidth = Math.max(0.0, w - barBreadth);
         layoutContentLayer(contentWidth, h);
         fill(rowHeight, contentWidth, h);
+        rowsChanged = false;
         placeDropLine();
         waitForIndicators();
         askAhead();
@@ -394,7 +468,12 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
         laidOutRowHeight = rowHeight;
         int cells = 0;
         int statusRows = 0;
-        for (int index = first; index <= last; index++) {
+        int index = first;
+        while (index < rows.size() && reveal.topOf(index) * rowHeight - scrollY < h) {
+            if (reveal.isHidden(index)) {
+                index = reveal.firstBehind();
+                continue;
+            }
             TreeRow<T> row = rows.get(index);
             Node node;
             if (row.isItem()) {
@@ -403,7 +482,9 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
             } else {
                 node = bindStatusRow(statusRows++, row);
             }
-            node.resizeRelocate(snapPositionX(0.0), snapPositionY(index * rowHeight - scrollY), contentWidth, rowHeight);
+            node.resizeRelocate(snapPositionX(0.0), snapPositionY(reveal.topOf(index) * rowHeight - scrollY),
+                    contentWidth, rowHeight);
+            index++;
         }
         parkCellsFrom(cells);
         parkStatusRowsFrom(statusRows);
@@ -418,6 +499,14 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
         cell.setVisible(true);
         applyCellState(cell, index);
         applyCssAfterCellUpdate(cell, oldStyle);
+        boolean turns = reveal.branch() != null && cell.getTreeItem() == reveal.branch();
+        if (turns) {
+            // The style sheets have to say first at which angle the arrow ends.
+            cell.applyCss();
+        }
+        if (cell.getSkin() instanceof RXTreeCellSkin<?> skin) {
+            skin.turnArrow(reveal.arrowFrom(), turns ? reveal.progress() : 1.0);
+        }
         return cell;
     }
 
@@ -494,7 +583,7 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
     @Override
     protected double computeMaxVerticalScrollOffset() {
         double h = getHeight();
-        double contentHeight = rows.size() * rowHeight();
+        double contentHeight = (rows.size() + reveal.extraRows()) * rowHeight();
         double overflow = Math.max(0.0, contentHeight - h);
         // The last edge can lie several ULPs past the viewport it fits exactly.
         return overflow > 0.0 && isSnapToPixel() && snapPositionY(contentHeight) - h <= Math.ulp(h) ? 0.0 : overflow;
@@ -509,6 +598,7 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
     @Override
     protected void dispose() {
         super.dispose();
+        reveal.stop();
         indicatorDelay.stop();
         content.getChildren().removeAll(statusRowPool);
         statusRowPool.clear();
@@ -534,7 +624,8 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
     }
 
     private void askAhead() {
-        if (askingAhead || endsInReach().isEmpty()) {
+        // The answer would end the animation, and the pass after it looks again.
+        if (askingAhead || reveal.branch() != null || endsInReach().isEmpty()) {
             return;
         }
         askingAhead = true;

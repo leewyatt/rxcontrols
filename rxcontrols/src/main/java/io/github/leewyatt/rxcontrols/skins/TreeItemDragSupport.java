@@ -225,17 +225,12 @@ final class TreeItemDragSupport<T> {
                 && pointer.getY() >= 0.0 && pointer.getY() < viewport.getHeight() ? pointer : null;
     }
 
-    // The place among the rows, in rows: 2.75 is the lower part of the third one.
-    private double rowsAt(Point2D pointer) {
-        return (pointer.getY() + viewport.scrollOffset()) / viewport.rowHeight();
-    }
-
     private ItemMove<T> moveUnderPointer() {
         Point2D pointer = pointer();
         if (pointer == null) {
             return null;
         }
-        double at = rowsAt(pointer);
+        double at = viewport.placeAt(pointer.getY());
         int row = (int) Math.floor(at);
         return moves.proposeAt(item, row, at - row, viewport.depthAt(pointer.getX()));
     }
@@ -245,7 +240,7 @@ final class TreeItemDragSupport<T> {
             viewport.hideDropHint();
             return;
         }
-        double at = rowsAt(pointer());
+        double at = viewport.placeAt(pointer().getY());
         if (move.getPosition() == DropPosition.INSIDE && at < rows.size()) {
             viewport.showDropInside(move.getTarget());
             return;
@@ -261,7 +256,7 @@ final class TreeItemDragSupport<T> {
         if (pointer == null) {
             return null;
         }
-        double at = rowsAt(pointer);
+        double at = viewport.placeAt(pointer.getY());
         TreeRow<T> row = rows.get((int) Math.floor(at));
         // Not near the edge of the row: there the user means the place beside the branch.
         return row != null && row.isItem() && row.item() != item && TreeMoves.isOnRow(at - row.index())

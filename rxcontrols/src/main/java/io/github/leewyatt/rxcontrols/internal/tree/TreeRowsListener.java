@@ -28,6 +28,16 @@ public interface TreeRowsListener<T> {
     }
 
     /**
+     * A branch was opened or closed, and the rows show that already. The {@link #rowsChanged}
+     * for it follows.
+     *
+     * @param branch the branch
+     * @param change the number of rows that came, negative for rows that went
+     */
+    default void branchToggled(TreeItem<T> branch, int change) {
+    }
+
+    /**
      * The rows changed.
      *
      * @param changedBranch the item whose children or state changed them, or {@code null}

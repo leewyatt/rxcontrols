@@ -33,6 +33,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
 
 /**
  * Default skin for {@link RXTreeView}: the viewport with the rows, the placeholder, and what
@@ -124,6 +125,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         disposer.registerDisposeTask(scaleWatch::dispose);
         disposer.registerListener(view.smoothScrollingProperty(), viewport::stopSmoothScrolling);
         disposer.registerListener(view.smoothScrollModeProperty(), viewport::resetSmoothScrolling);
+        disposer.registerListener(view.animatedProperty(), viewport::endReveal);
         disposer.registerListener(view.autoLoadMoreProperty(), viewport::requestLayout);
         disposer.registerListener(view.placeholderProperty(), this::updatePlaceholder);
         disposer.registerListener(view.focusedItemProperty(), this::onFocusedItemChanged);
@@ -148,11 +150,11 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         positionBeforeFilter = rows.isFiltered() ? viewport.position() : null;
     }
 
-    // The rows changed already, but what was in view is only replaced by the next pass.
     private void updateFiltered() {
         getSkinnable().pseudoClassStateChanged(FILTERED_PSEUDO_CLASS, rows.isFiltered());
     }
 
+    // The rows changed already, but what was in view is only replaced by the next pass.
     private void onFilterChanged() {
         updateFiltered();
         if (rows.isFiltered()) {
@@ -201,6 +203,13 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         }
 
         @Override
+        public void branchToggled(TreeItem<T> branch, int change) {
+            if (isAnimated()) {
+                viewport.revealNext(branch, change);
+            }
+        }
+
+        @Override
         public void rowsChanged(TreeItem<T> changedBranch) {
             TreeItem<T> successor = cursorSuccessor;
             cursorSuccessor = null;
@@ -217,13 +226,20 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
                 rangeStart = null;
             }
             updatePlaceholder();
-            viewport.requestLayout();
+            viewport.onRowsChanged();
         }
 
         @Override
         public void itemChanged() {
             viewport.requestLayout();
         }
+    }
+
+    private boolean isAnimated() {
+        RXTreeView<T> view = getSkinnable();
+        Duration duration = view.getAnimationDuration();
+        return view.isAnimated() && duration != null && duration.greaterThan(Duration.ZERO)
+                && controlTreeShowingProperty().get();
     }
 
     // ==================== Placeholder ====================
