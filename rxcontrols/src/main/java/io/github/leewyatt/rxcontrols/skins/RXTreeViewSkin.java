@@ -3,7 +3,10 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXTreeCell;
 import io.github.leewyatt.rxcontrols.RXTreeView;
+import io.github.leewyatt.rxcontrols.RXTreeView.DropPosition;
+import io.github.leewyatt.rxcontrols.RXTreeView.ItemMove;
 import io.github.leewyatt.rxcontrols.event.RXTreeViewActionEvent;
+import io.github.leewyatt.rxcontrols.event.RXTreeViewMoveEvent;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.internal.TreeViewAccess;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeRow;
@@ -51,6 +54,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
     private final InvalidationListener skinListener = observable -> activate();
     private final TreeRows<T> rows;
     private final TreeViewport<T> viewport;
+    private final TreeItemDragSupport<T> dragSupport;
     private final StackPane placeholderRegion = new StackPane();
     private boolean activated;
 
@@ -85,6 +89,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         super(control);
         rows = TreeViewAccess.rows(control);
         viewport = new TreeViewport<>(control);
+        dragSupport = new TreeItemDragSupport<>(control, viewport, this::onDrop);
         WeakInvalidationListener weakSkinListener = new WeakInvalidationListener(skinListener);
         control.skinProperty().addListener(weakSkinListener);
         disposer.registerDisposeTask(() -> control.skinProperty().removeListener(weakSkinListener));
@@ -100,7 +105,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         }
         activated = true;
         placeholderRegion.getStyleClass().add("placeholder");
-        getChildren().addAll(viewport, placeholderRegion);
+        getChildren().addAll(viewport, placeholderRegion, dragSupport.getOverlay());
         disposer.registerBinding(viewport.snapToPixelProperty(), view.snapToPixelProperty());
 
         TreeRowsListener<T> rowsListener = new RowsFollower();
@@ -121,10 +126,15 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         disposer.registerListener(view.autoLoadMoreProperty(), viewport::requestLayout);
         disposer.registerListener(view.placeholderProperty(), this::updatePlaceholder);
         disposer.registerListener(view.focusedItemProperty(), this::onFocusedItemChanged);
+        disposer.registerListener(view.itemDragEnabledProperty(), dragSupport::cancel);
+        // A window that closes during a drag takes the release with it.
+        disposer.registerListener(controlTreeShowingProperty(), dragSupport::cancel);
         disposer.registerListener(view.selectionModelProperty(), this::observeSelectionModel);
         disposer.registerDisposeTask(this::forgetSelectionModel);
         disposer.registerEventHandler(view, KeyEvent.KEY_PRESSED, this::onKeyPressed);
         disposer.registerEventHandler(view, MouseEvent.MOUSE_PRESSED, this::onMousePressed);
+        disposer.registerEventHandler(view, MouseEvent.MOUSE_DRAGGED, dragSupport::onMouseDragged);
+        disposer.registerEventHandler(view, MouseEvent.MOUSE_RELEASED, dragSupport::onMouseReleased);
         disposer.registerEventHandler(view, MouseEvent.MOUSE_CLICKED, this::onMouseClicked);
 
         observeSelectionModel();
@@ -156,9 +166,10 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
     /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
+        dragSupport.cancel();
         viewport.dispose();
         placeholderRegion.getChildren().clear();
-        getChildren().removeAll(viewport, placeholderRegion);
+        getChildren().removeAll(viewport, placeholderRegion, dragSupport.getOverlay());
     }
 
     // ==================== Rows ====================
@@ -171,6 +182,14 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
             TreeItem<T> cursor = branch != null ? branch : getSkinnable().getFocusedItem();
             if (cursor != null && !rows.isInTree(cursor)) {
                 cursorSuccessor = rows.successorOf(cursor, parent);
+            }
+        }
+
+        @Override
+        public void itemMoves(TreeItem<T> item) {
+            viewport.forget(item);
+            if (positionBeforeFilter != null) {
+                positionBeforeFilter = positionBeforeFilter.without(item);
             }
         }
 
@@ -414,12 +433,20 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
     // ==================== Keyboard ====================
 
     private void onKeyPressed(KeyEvent event) {
+        if (event.getCode() == KeyCode.ESCAPE && dragSupport.cancel()) {
+            event.consume();
+            return;
+        }
         // Keys typed into a control inside a row arrive here as well.
         if (event.getTarget() != getSkinnable() || rows.size() == 0) {
             return;
         }
         boolean shortcut = event.isShortcutDown();
-        if (event.isAltDown() || !shortcut && (event.isControlDown() || event.isMetaDown())) {
+        boolean otherKeys = event.isControlDown() || event.isMetaDown();
+        if (event.isAltDown() && event.isShiftDown() && !otherKeys && moveCursorItem(event.getCode())) {
+            event.consume();
+        }
+        if (event.isAltDown() || !shortcut && otherKeys) {
             return;
         }
         boolean plain = !shortcut && !event.isShiftDown();
@@ -513,8 +540,11 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         return true;
     }
 
+    private boolean isRightToLeft() {
+        return getSkinnable().getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
+    }
+
     private boolean toggleBranch(KeyCode code) {
-        boolean rightToLeft = getSkinnable().getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
         int cursor = cursorRow();
         // Null on a status row, which has nothing to open and belongs to the item it leads out to.
         TreeItem<T> item = rows.itemAt(cursor);
@@ -522,7 +552,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         switch (code) {
             case LEFT, KP_LEFT, RIGHT, KP_RIGHT -> {
                 boolean right = code == KeyCode.RIGHT || code == KeyCode.KP_RIGHT;
-                if (right != rightToLeft) {
+                if (right != isRightToLeft()) {
                     openOrGoIn(item, cursor, open);
                 } else {
                     closeOrGoOut(item, cursor, open);
@@ -580,6 +610,58 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         return cursor >= 0;
     }
 
+    // Among its siblings, out of its parent, or into the sibling above. Returns whether the key
+    // stands for one of these, also when the item cannot go there.
+    private boolean moveCursorItem(KeyCode code) {
+        TreeItem<T> item = rows.itemAt(cursorRow());
+        if (!getSkinnable().isItemDragEnabled() || item == null || rows.isRoot(item)) {
+            return false;
+        }
+        switch (code) {
+            case UP, KP_UP -> moveTo(item, rows.shownSibling(item, -1), DropPosition.BEFORE);
+            case DOWN, KP_DOWN -> moveTo(item, rows.shownSibling(item, 1), DropPosition.AFTER);
+            case LEFT, KP_LEFT, RIGHT, KP_RIGHT -> {
+                boolean right = code == KeyCode.RIGHT || code == KeyCode.KP_RIGHT;
+                if (right != isRightToLeft()) {
+                    moveTo(item, rows.shownSibling(item, -1), DropPosition.INSIDE);
+                } else {
+                    moveTo(item, item.getParent(), DropPosition.AFTER);
+                }
+            }
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void moveTo(TreeItem<T> item, TreeItem<T> target, DropPosition position) {
+        ItemMove<T> move = target == null ? null : TreeViewAccess.moves(getSkinnable()).propose(item, target, position);
+        if (move == null || !isGranted(move)) {
+            return;
+        }
+        if (position == DropPosition.INSIDE) {
+            // A closed parent would take the cursor, but the next key is meant for the same item.
+            rows.setOpen(target, true);
+        }
+        if (move.apply()) {
+            scrollCursorIntoView();
+        }
+    }
+
+    private boolean isGranted(ItemMove<T> move) {
+        RXTreeViewMoveEvent<T> request =
+                new RXTreeViewMoveEvent<>(RXTreeViewMoveEvent.moveRequestType(), getSkinnable(), move);
+        getSkinnable().fireEvent(request);
+        return !request.isConsumed();
+    }
+
+    private void onDrop(ItemMove<T> move) {
+        if (isGranted(move)) {
+            move.apply();
+        }
+    }
+
     private void activate(TreeItem<T> item) {
         if (rows.isBranch(item)) {
             rows.setOpen(item, !rows.isOpen(item));
@@ -613,6 +695,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         if (row < 0) {
             return;
         }
+        dragSupport.onMousePressed(event, rows.itemAt(row));
         MultipleSelectionModel<TreeItem<T>> model = view.getSelectionModel();
         if (secondary && model != null && model.isSelected(row)) {
             // A context menu acts on everything that is selected.
@@ -641,7 +724,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         TreeStatusRow<T> statusRow = viewport.statusRowAt(event.getTarget());
         if (statusRow != null) {
             statusRow.act();
-        } else if (event.getClickCount() == 2 && !statusRowPressed) {
+        } else if (event.getClickCount() == 2 && !statusRowPressed && event.isStillSincePress()) {
             RXTreeCell<T> cell = viewport.cellAt(event.getTarget());
             if (cell != null && rows.rowOf(cell.getTreeItem()) != null) {
                 activate(cell.getTreeItem());
@@ -663,7 +746,9 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         if (contentHeight > 0.0) {
             passScrollRequest();
         }
+        dragSupport.getOverlay().resizeRelocate(0.0, 0.0, view.getWidth(), view.getHeight());
         viewport.layout();
+        dragSupport.onRowsLaidOut();
         if (cursorRowMissing && viewport.realizedRow(cursorRow()) != null) {
             cursorRowMissing = false;
             view.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);

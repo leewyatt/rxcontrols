@@ -4688,6 +4688,18 @@
     -fx-underline: true;
 }
 
+/* Where a dragged item would go. */
+.rx-tree-view > .viewport > .content > .rx-tree-cell:drop-inside {
+    -fx-background-color: -rx-primary, -rx-surface, -rx-primary-bg;
+    -fx-background-insets: 0, 1, 1;
+}
+
+.rx-tree-view > .viewport > .drop-line {
+    -fx-pref-height: 2px;
+    -fx-background-color: -rx-primary;
+    -fx-background-radius: 1px;
+}
+
 /* Leading selection indicator: reserves a constant width for the CHECKBOX / CHECKMARK
    indicator; ROW collapses it below for a flush-left plain list. */
 .rx-list-cell > .selection-indicator {

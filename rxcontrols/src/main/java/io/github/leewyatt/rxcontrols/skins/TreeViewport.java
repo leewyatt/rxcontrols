@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.RXTreeCell;
 import io.github.leewyatt.rxcontrols.RXTreeView;
 import io.github.leewyatt.rxcontrols.internal.TreeViewAccess;
+import io.github.leewyatt.rxcontrols.internal.tree.TreeMoves;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeRow;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeRows;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
@@ -16,6 +17,7 @@ import javafx.scene.Node;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TreeItem;
+import javafx.scene.layout.Region;
 import javafx.util.Callback;
 import javafx.util.Duration;
 
@@ -32,6 +34,7 @@ import java.util.List;
 final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
 
     private static final PseudoClass FOCUSED_PSEUDO_CLASS = PseudoClass.getPseudoClass("focused");
+    private static final PseudoClass DROP_INSIDE_PSEUDO_CLASS = PseudoClass.getPseudoClass("drop-inside");
     // Scrolling to a row can leave its edge a rounding error beside the viewport's.
     private static final double ROW_TOLERANCE = 1.0e-6;
 
@@ -55,6 +58,12 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
     private final PauseTransition indicatorDelay = new PauseTransition();
     private boolean askingAhead;
 
+    // Where a dragged item would go: into an item, or on a line above a row (or below the last).
+    private TreeItem<T> dropParent;
+    private final Region dropLine = new Region();
+    private int dropLineRow = -1;
+    private int dropLineDepth;
+
     private record Anchor<T>(TreeItem<T> item, int index) {
     }
 
@@ -62,12 +71,28 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
      * What was in view, to go back to although the rows changed.
      */
     record Position<T>(List<Anchor<T>> anchors, double scrollY, double rowHeight) {
+
+        /**
+         * Returns the position without an item that is moved elsewhere, and what is below it.
+         */
+        Position<T> without(TreeItem<T> item) {
+            return new Position<>(anchorsWithout(anchors, item), scrollY, rowHeight);
+        }
+    }
+
+    private static <T> List<Anchor<T>> anchorsWithout(List<Anchor<T>> anchors, TreeItem<T> item) {
+        return anchors.stream().filter(anchor -> !TreeMoves.isAtOrBelow(anchor.item(), item)).toList();
     }
 
     TreeViewport(RXTreeView<T> control) {
         this.control = control;
         this.rows = TreeViewAccess.rows(control);
         indicatorDelay.setOnFinished(event -> requestLayout());
+        dropLine.getStyleClass().add("drop-line");
+        dropLine.setManaged(false);
+        dropLine.setMouseTransparent(true);
+        dropLine.setVisible(false);
+        addOverlay(dropLine);
     }
 
     // ==================== Skin-facing API ====================
@@ -195,6 +220,99 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
     }
 
     /**
+     * Lets an item go that is about to be moved: the other rows in view stay where they are.
+     *
+     * @param item the item
+     */
+    void forget(TreeItem<T> item) {
+        List<Anchor<T>> others = anchorsWithout(anchors, item);
+        anchors.clear();
+        anchors.addAll(others);
+    }
+
+    // ==================== Drop hint ====================
+
+    /**
+     * Shows that a dragged item would go into an item.
+     *
+     * @param parent the item
+     */
+    void showDropInside(TreeItem<T> parent) {
+        showDrop(parent, -1, 0);
+    }
+
+    /**
+     * Shows that a dragged item would go between two rows.
+     *
+     * @param row   the index of the row below the place, or the number of rows behind the last one
+     * @param depth the depth the item would have
+     */
+    void showDropLine(int row, int depth) {
+        showDrop(null, row, depth);
+    }
+
+    /**
+     * Shows no place anymore.
+     */
+    void hideDropHint() {
+        showDrop(null, -1, 0);
+    }
+
+    private void showDrop(TreeItem<T> parent, int lineRow, int lineDepth) {
+        if (parent != dropParent) {
+            dropParent = parent;
+            refreshSelectionAndFocus();
+        }
+        dropLineRow = lineRow;
+        dropLineDepth = lineDepth;
+        placeDropLine();
+    }
+
+    private void placeDropLine() {
+        dropLine.setVisible(dropLineRow >= 0);
+        if (dropLineRow >= 0) {
+            double height = snapSizeY(dropLine.prefHeight(-1));
+            double y = snapPositionY(dropLineRow * rowHeight() - scrollY - height / 2.0);
+            double x = snapPositionX(indentOf(dropLineDepth));
+            dropLine.resizeRelocate(x, RXMath.clamp(y, 0.0, Math.max(0.0, getHeight() - height)),
+                    Math.max(0.0, contentWidth() - x), height);
+        }
+    }
+
+    /**
+     * Returns where the rows of a depth start.
+     *
+     * @param depth the depth
+     * @return the distance from the leading edge
+     */
+    double indentOf(int depth) {
+        return leadingInset() + depth * indent();
+    }
+
+    /**
+     * Returns the depth whose rows start last before a horizontal position.
+     *
+     * @param x the distance from the leading edge
+     * @return the depth; it can be deeper than any row
+     */
+    int depthAt(double x) {
+        double indent = indent();
+        return indent > 0.0 ? Math.max(0, (int) Math.floor((x - leadingInset()) / indent)) : Integer.MAX_VALUE;
+    }
+
+    private double leadingInset() {
+        return cellPool.isEmpty() ? 0.0 : cellPool.get(0).snappedLeftInset();
+    }
+
+    // The indent is a property of the cells, which all have the same one.
+    private double indent() {
+        double indent = cellPool.isEmpty() ? RXTreeCell.DEFAULT_INDENT : cellPool.get(0).getIndent();
+        return Double.isFinite(indent) && indent >= 0.0 ? indent : RXTreeCell.DEFAULT_INDENT;
+    }
+
+    // ==================== Rows ====================
+
+    /**
      * Returns the height of every row.
      *
      * @return the row height, on the pixel grid
@@ -264,6 +382,7 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
         double contentWidth = Math.max(0.0, w - barBreadth);
         layoutContentLayer(contentWidth, h);
         fill(rowHeight, contentWidth, h);
+        placeDropLine();
         waitForIndicators();
         askAhead();
     }
@@ -309,9 +428,7 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
             content.getChildren().add(added);
         }
         TreeStatusRow<T> statusRow = statusRowPool.get(slot);
-        double indent = cellPool.isEmpty() ? RXTreeCell.DEFAULT_INDENT : cellPool.get(0).getIndent();
-        statusRow.show(row, snapSizeX(
-                row.depth() * (Double.isFinite(indent) && indent >= 0.0 ? indent : RXTreeCell.DEFAULT_INDENT)));
+        statusRow.show(row, snapSizeX(row.depth() * indent()));
         statusRow.updateCursor(row.item() == cursorBranch);
         // As for a cell: what is painted in this frame needs its styles now.
         if (statusRow.getScene() != null && statusRow.isNeedsLayout()) {
@@ -485,11 +602,13 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
         // The cursor stays visible in its row whether or not the view has the focus.
         TreeItem<T> item = cell.getTreeItem();
         cell.pseudoClassStateChanged(FOCUSED_PSEUDO_CLASS, item != null && item == control.getFocusedItem());
+        cell.pseudoClassStateChanged(DROP_INSIDE_PSEUDO_CLASS, item != null && item == dropParent);
     }
 
     @Override
     protected void onCellParked(RXTreeCell<T> cell) {
         cell.pseudoClassStateChanged(FOCUSED_PSEUDO_CLASS, false);
+        cell.pseudoClassStateChanged(DROP_INSIDE_PSEUDO_CLASS, false);
     }
 
     @Override
