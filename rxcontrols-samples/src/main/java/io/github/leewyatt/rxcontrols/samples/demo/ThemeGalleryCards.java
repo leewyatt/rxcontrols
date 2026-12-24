@@ -649,22 +649,28 @@ final class ThemeGalleryCards {
         RXCascaderItem<String> hangzhou = new RXCascaderItem<>("Hangzhou");
         RXCascaderItem<String> china = new RXCascaderItem<>("China");
         china.getChildren().setAll(List.of(shanghai, hangzhou));
+        RXCascaderItem<String> india = new RXCascaderItem<>("India");
+        india.getChildren().setAll(List.of(new RXCascaderItem<>("New Delhi"), new RXCascaderItem<>("Mumbai")));
         RXCascaderItem<String> tokyo = new RXCascaderItem<>("Tokyo");
         RXCascaderItem<String> osaka = new RXCascaderItem<>("Osaka");
         RXCascaderItem<String> japan = new RXCascaderItem<>("Japan");
         japan.getChildren().setAll(List.of(tokyo, osaka));
         RXCascaderItem<String> asia = new RXCascaderItem<>("Asia");
-        asia.getChildren().setAll(List.of(china, japan));
+        asia.getChildren().setAll(List.of(china, india, japan));
         RXCascaderItem<String> berlin = new RXCascaderItem<>("Berlin");
         RXCascaderItem<String> germany = new RXCascaderItem<>("Germany");
         germany.getChildren().add(berlin);
         RXCascaderItem<String> europe = new RXCascaderItem<>("Europe");
         europe.getChildren().add(germany);
+        RXCascaderItem<String> unitedStates = new RXCascaderItem<>("United States");
+        unitedStates.getChildren().setAll(List.of(new RXCascaderItem<>("New York"), new RXCascaderItem<>("San Francisco")));
+        RXCascaderItem<String> northAmerica = new RXCascaderItem<>("North America");
+        northAmerica.getChildren().add(unitedStates);
 
         RXCascader<String> cascader = new RXCascader<>();
         cascader.setPromptText("Choose a location");
         cascader.setClearable(true);
-        cascader.getRootItems().setAll(List.of(asia, europe));
+        cascader.getRootItems().setAll(List.of(asia, europe, northAmerica));
         cascader.select(shanghai);
         cascader.setMaxWidth(Double.MAX_VALUE);
 
@@ -674,28 +680,33 @@ final class ThemeGalleryCards {
     }
 
     private static Node buildRXCascaderView() {
-        RXCascaderItem<String> shanghai = new RXCascaderItem<>("Shanghai");
-        RXCascaderItem<String> hangzhou = new RXCascaderItem<>("Hangzhou");
-        RXCascaderItem<String> disabledCity = new RXCascaderItem<>("Disabled City");
-        disabledCity.setDisable(true);
         RXCascaderItem<String> china = new RXCascaderItem<>("China");
-        china.getChildren().setAll(List.of(shanghai, hangzhou, disabledCity));
+        china.getChildren().setAll(List.of(new RXCascaderItem<>("Shanghai"), new RXCascaderItem<>("Hangzhou")));
+        RXCascaderItem<String> india = new RXCascaderItem<>("India");
+        india.getChildren().setAll(List.of(new RXCascaderItem<>("New Delhi"), new RXCascaderItem<>("Mumbai")));
         RXCascaderItem<String> japan = new RXCascaderItem<>("Japan");
         japan.getChildren().setAll(List.of(new RXCascaderItem<>("Tokyo"), new RXCascaderItem<>("Osaka")));
         RXCascaderItem<String> asia = new RXCascaderItem<>("Asia");
-        asia.getChildren().setAll(List.of(china, japan));
+        asia.getChildren().setAll(List.of(china, india, japan));
         RXCascaderItem<String> germany = new RXCascaderItem<>("Germany");
         germany.getChildren().setAll(List.of(new RXCascaderItem<>("Berlin"), new RXCascaderItem<>("Munich")));
         RXCascaderItem<String> europe = new RXCascaderItem<>("Europe");
         europe.getChildren().setAll(List.of(germany));
+        RXCascaderItem<String> seattle = new RXCascaderItem<>("Seattle (full)");
+        seattle.setDisable(true);
+        RXCascaderItem<String> unitedStates = new RXCascaderItem<>("United States");
+        unitedStates.getChildren().setAll(List.of(new RXCascaderItem<>("New York"),
+                new RXCascaderItem<>("San Francisco"), seattle));
+        RXCascaderItem<String> northAmerica = new RXCascaderItem<>("North America");
+        northAmerica.getChildren().setAll(List.of(unitedStates));
 
         RXCascaderView<String> view = new RXCascaderView<>();
         view.setSelectionMode(SelectionMode.MULTIPLE);
         view.setVisibleRowCount(5);
         view.setPrefColumnWidth(150.0);
-        view.getRootItems().setAll(List.of(asia, europe));
-        view.activate(asia);
-        view.activate(china);
+        view.getRootItems().setAll(List.of(asia, europe, northAmerica));
+        view.activate(northAmerica);
+        view.activate(unitedStates);
         view.setMaxWidth(Double.MAX_VALUE);
         return view;
     }
