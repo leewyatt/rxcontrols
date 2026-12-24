@@ -304,6 +304,17 @@ public final class TreeRows<T> {
     }
 
     /**
+     * Returns the children of an open branch that have a row.
+     *
+     * @param branch the branch
+     * @return the children, all of them unless a filter is set
+     */
+    public List<TreeItem<T>> shownChildren(TreeItem<T> branch) {
+        return isFiltered() ? branch.getChildren().stream().filter(itemRows::containsKey).toList()
+                : branch.getChildren();
+    }
+
+    /**
      * Returns the last child of a branch that has a row.
      *
      * @param branch the branch

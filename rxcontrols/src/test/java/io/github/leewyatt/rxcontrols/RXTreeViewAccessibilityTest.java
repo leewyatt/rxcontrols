@@ -143,6 +143,22 @@ class RXTreeViewAccessibilityTest {
     }
 
     @Test
+    void childrenHiddenByAFilterAreNotCounted() throws Exception {
+        runFx(() -> {
+            TreeViewTestSupport tree = new TreeViewTestSupport(letters());
+            tree.view.setFilter(item -> item.getValue().equals("a21") || item.getValue().equals("c"));
+            tree.layout();
+            assertEquals("root a a2 a21 c", tree.shown());
+            RXTreeCell<String> root = tree.cell("root");
+            assertEquals(2, root.queryAccessibleAttribute(AccessibleAttribute.TREE_ITEM_COUNT));
+            assertSame(tree.cell("c"), root.queryAccessibleAttribute(AccessibleAttribute.TREE_ITEM_AT_INDEX, 1));
+            RXTreeCell<String> a = tree.cell("a");
+            assertEquals(1, a.queryAccessibleAttribute(AccessibleAttribute.TREE_ITEM_COUNT));
+            assertSame(tree.cell("a2"), a.queryAccessibleAttribute(AccessibleAttribute.TREE_ITEM_AT_INDEX, 0));
+        });
+    }
+
+    @Test
     void withoutACursorTheFirstRowIsNamed() throws Exception {
         runFx(() -> {
             Pair pair = new Pair();

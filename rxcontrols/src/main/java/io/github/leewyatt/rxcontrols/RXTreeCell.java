@@ -118,11 +118,11 @@ public class RXTreeCell<T> extends IndexedCell<T> {
         TreeItem<T> item = getTreeItem();
         return switch (attribute) {
             case TREE_ITEM_PARENT -> item == null ? null : rowOf(item.getParent());
-            case TREE_ITEM_COUNT -> expanded ? item.getChildren().size() : 0;
+            case TREE_ITEM_COUNT -> shownChildren().size();
             case TREE_ITEM_AT_INDEX -> {
+                List<TreeItem<T>> children = shownChildren();
                 int index = parameters.length > 0 && parameters[0] instanceof Integer number ? number : -1;
-                yield expanded && index >= 0 && index < item.getChildren().size()
-                        ? rowOf(item.getChildren().get(index)) : null;
+                yield index >= 0 && index < children.size() ? rowOf(children.get(index)) : null;
             }
             case LEAF -> !branch;
             case EXPANDED -> expanded;
@@ -131,6 +131,10 @@ public class RXTreeCell<T> extends IndexedCell<T> {
             case DISCLOSURE_LEVEL -> view == null ? 0 : TreeViewAccess.rows(view).levelOf(item);
             default -> super.queryAccessibleAttribute(attribute, parameters);
         };
+    }
+
+    private List<TreeItem<T>> shownChildren() {
+        return expanded ? TreeViewAccess.rows(getTreeView()).shownChildren(getTreeItem()) : List.of();
     }
 
     private Object rowOf(TreeItem<T> item) {
