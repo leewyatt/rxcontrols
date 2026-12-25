@@ -217,6 +217,33 @@ public class TreeFilterTest {
         assertEquals("web .web/main", describe(rows));
         at("web/Main!").setValue("web/Main");
         assertEquals("", describe(rows));
+
+        // Only a folder further up, while the one in between stays as it is.
+        rows.setFilter(item -> item.getValue().equals("web") && find(item, "web/Main!") != null);
+        at("web/Main").setValue("web/Main!");
+        assertEquals("web", describe(rows));
+        at("web/Main!").setValue("web/Main");
+        assertEquals("", describe(rows));
+    }
+
+    @Test
+    public void anItemMayBeTakenOutBecauseOfItsNewValue() {
+        showProject();
+        // A handler of this event alone is called before the one that follows all events.
+        root.addEventHandler(TreeItem.<String>valueChangedEvent(), event -> {
+            TreeItem<String> changed = event.getTreeItem();
+            if (changed.getValue().endsWith("done")) {
+                changed.getParent().getChildren().remove(changed);
+            }
+        });
+        rows.setFilter(text("/Main"));
+        assertEquals("app .app/main ..app/Main web .web/main ..web/Main", describe(rows));
+        at("app/Main").setValue("app/Main done");
+        assertEquals("web .web/main ..web/Main", describe(rows));
+        at("web/Main").setValue("done");
+        assertEquals("", describe(rows));
+        at("guide").setValue("done");
+        assertEquals("", describe(rows));
     }
 
     @Test

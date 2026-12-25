@@ -636,6 +636,10 @@ public final class TreeRows<T> {
             buildRows();
             return true;
         }
+        if (!isInTree(item)) {
+            // A handler that was called before this one took it out.
+            return false;
+        }
         // What is below and above may be judged by it as well.
         if (!filter.judgeAgain(item) && !filter.ancestorsMatchOtherwise(item)) {
             return false;
