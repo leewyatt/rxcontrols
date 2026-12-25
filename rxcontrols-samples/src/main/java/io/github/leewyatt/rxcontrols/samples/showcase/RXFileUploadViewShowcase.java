@@ -38,7 +38,7 @@ public class RXFileUploadViewShowcase extends RXShowcaseApplication {
 
     private static final String ANY_TYPE = "Any";
     private static final String IMAGES = "Images";
-    private static final String CSV = "csv";
+    private static final String PDF = "PDF";
     private static final String NO_LIMIT = "No limit";
     private static final String ONE_MB = "1 MB";
     private static final String TEN_MB = "10 MB";
@@ -124,9 +124,9 @@ public class RXFileUploadViewShowcase extends RXShowcaseApplication {
 
         ComboBox<String> extensions = choice(value -> upload.getAcceptedExtensions().setAll(switch (value) {
             case IMAGES -> List.of("png", "jpg", "jpeg", "gif", "bmp");
-            case CSV -> List.of("csv");
+            case PDF -> List.of("pdf");
             default -> List.of();
-        }), ANY_TYPE, IMAGES, CSV);
+        }), ANY_TYPE, IMAGES, PDF);
 
         CheckBox folders = new CheckBox();
         folders.setSelected(upload.isFolderDropEnabled());

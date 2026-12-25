@@ -11,7 +11,6 @@ import io.github.leewyatt.rxcontrols.utils.RXFormat;
 import io.github.leewyatt.rxcontrols.utils.validation.RXCheck;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
-import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.Pos;
@@ -24,6 +23,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.TimeUnit;
@@ -35,7 +35,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wrapped;
 
 /**
- * The RXFileUploadView page: a single file the application only takes, an avatar that
+ * The RXFileUploadView page: a local image preview, an avatar that
  * changes once its upload is over, the attachments of a form that uploads when it is
  * submitted, and a batch upload onto the whole card that also takes folders, lets the
  * files be sorted and has one progress bar for all of them. Every upload is simulated:
@@ -45,7 +45,7 @@ public final class RXFileUploadViewSamples {
 
     private static final double FORM_WIDTH = 380.0;
     private static final double LIST_HEIGHT = 420.0;
-    private static final long MAX_IMPORT_SIZE = 10_000_000L;
+    private static final long MAX_IMAGE_SIZE = 10_000_000L;
     private static final long SAVE_MILLIS = 700L;
     private static final int MAX_BATCH_FILES = 500;
 
@@ -66,7 +66,7 @@ public final class RXFileUploadViewSamples {
                 List.of(
                         SampleCard.medium(example("RXFileUploadView.singleFile.title"),
                                 example("RXFileUploadView.singleFile.hint"),
-                                singleFile()),
+                                imagePreview()),
                         SampleCard.medium(example("RXFileUploadView.avatar.title"),
                                 example("RXFileUploadView.avatar.hint"),
                                 avatar(life)),
@@ -77,27 +77,19 @@ public final class RXFileUploadViewSamples {
                 NavKit.STYLESHEET);
     }
 
-    // ==================== Single file ====================
+    // ==================== Local image preview ====================
 
-    // Without an upload handler the control only takes the file; what to do with it is
-    // up to the application.
-    private static Node singleFile() {
+    private static Node imagePreview() {
         RXFileUploadView upload = new RXFileUploadView();
         upload.setMaxFiles(1);
-        upload.setMaxFileSize(MAX_IMPORT_SIZE);
-        upload.getAcceptedExtensions().add("csv");
+        upload.setMaxFileSize(MAX_IMAGE_SIZE);
+        upload.getAcceptedExtensions().addAll("png", "jpg", "jpeg", "gif");
+        upload.setPromptText(ui("RXFileUploadView.chooseImage"));
 
-        Label chosen = wrapped(ui("RXFileUploadView.noFileYet"), "copy");
-        upload.getItems().addListener((InvalidationListener) observable -> {
-            if (upload.getItems().isEmpty()) {
-                chosen.setText(ui("RXFileUploadView.noFileYet"));
-            } else {
-                RXFileItem item = upload.getItems().get(0);
-                chosen.setText(ui("RXFileUploadView.readyToImport")
-                        .formatted(item.getName(), RXFormat.fileSize(item.getSize())));
-            }
-        });
-        return column(300.0, upload, chosen, wrapped(ui("RXFileUploadView.theFileIsNotReadOrSent"), "muted"));
+        String formats = String.join(", ", upload.getAcceptedExtensions()).toUpperCase(Locale.ROOT);
+        Label limits = wrapped(ui("RXFileUploadView.imageLimits")
+                .formatted(formats, RXFormat.fileSize(upload.getMaxFileSize())), "copy");
+        return column(300.0, upload, limits, wrapped(ui("RXFileUploadView.localPreview"), "muted"));
     }
 
     // ==================== Avatar ====================
