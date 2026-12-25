@@ -387,10 +387,10 @@ final class SamplerHome extends ScrollPane {
     }
 
     private Node whatsNew() {
-        VBox list = new VBox(newsRow("RXKanbanView", "RXKanbanView", msg("home.new"), "success"),
-                newsRow("RXMasonryView", "RXMasonryView", msg("home.new"), "success"),
-                newsRow("RXBorderBeam", "RXBorderBeam", msg("home.new"), "success"),
-                newsRow("RXIntegerField", msg("page.numbers"), msg("home.updated"), "primary"));
+        VBox list = new VBox(newsRow("RXTreeView", "RXTreeView", msg("home.new"), "success"),
+                newsRow("RXFileUploadView", "RXFileUploadView", msg("home.new"), "success"),
+                newsRow("RXTransitionPane", msg("home.newsTransitions"), msg("home.updated"), "primary"),
+                newsRow("RXCommandPalette", "RXCommandPalette", msg("home.updated"), "primary"));
         list.getStyleClass().add("news-list");
         list.getChildren().get(list.getChildren().size() - 1).getStyleClass().add("last");
         VBox card = new VBox(8.0, text(msg("home.news", VERSION), "card-heading"), list);
