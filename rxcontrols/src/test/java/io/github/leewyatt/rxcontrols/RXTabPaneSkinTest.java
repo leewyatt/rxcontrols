@@ -3,7 +3,9 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.skins.RXTabPaneSkin;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
+import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
+import javafx.geometry.Side;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -13,15 +15,20 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Rectangle;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -85,6 +92,68 @@ public class RXTabPaneSkinTest {
             assertTrue(cellAt(pane, 2).getPseudoClassStates().contains(LAST));
             assertFalse(cellAt(pane, 1).getPseudoClassStates().contains(FIRST));
             assertFalse(cellAt(pane, 1).getPseudoClassStates().contains(LAST));
+        });
+    }
+
+    // ==================== Header sizing ====================
+
+    @Test
+    public void horizontalHeaderKeepsItsMinimumHeightAndFitsTallGraphicsAboveTheBorder() throws Exception {
+        runOnFx(() -> {
+            RXTabPane plain = laidOut(new RXTabPane(new RXTab("Products")));
+            assertEquals(48.0, ((Region) plain.lookup(".header")).getHeight());
+
+            RXTab tab = new RXTab("Products");
+            tab.setGraphic(new Rectangle(40, 40));
+            RXTabPane pane = laidOut(new RXTabPane(tab));
+            Region cell = (Region) cellAt(pane, 0);
+            assertEquals(cell.prefHeight(cell.getWidth()), cell.getHeight(), EPSILON);
+        });
+    }
+
+    @ParameterizedTest
+    @EnumSource(Side.class)
+    public void tabsFitInsideThePaddedHeaderAtPreferredSize(Side side) throws Exception {
+        runOnFx(() -> {
+            RXTabPane pane = new RXTabPane(new RXTab("Products"), new RXTab("Pricing"));
+            pane.setSide(side);
+            Pane root = new Pane(pane);
+            Scene scene = new Scene(root, 640, 400);
+            scene.getStylesheets().add("data:text/css,.rx-tab-pane > .header { -fx-padding: 13 11 19 17; }");
+            root.applyCss();
+            root.layout();
+
+            Region header = (Region) pane.lookup(".header");
+            Region first = (Region) cellAt(pane, 0);
+            Region last = (Region) cellAt(pane, 1);
+            assertAll(
+                    () -> assertEquals(first.prefWidth(-1), first.getWidth(), EPSILON),
+                    () -> assertEquals(first.prefHeight(first.getWidth()), first.getHeight(), EPSILON),
+                    () -> assertEquals(header.getHeight() - header.snappedBottomInset(),
+                            last.getLayoutY() + last.getHeight(), EPSILON));
+        });
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = RXTabPane.Variant.class, names = {"STANDARD", "SCROLLABLE"})
+    public void changingHeaderPaddingUpdatesMinimumAndPreferredStripLength(RXTabPane.Variant variant) throws Exception {
+        runOnFx(() -> {
+            final Insets padding = new Insets(9.0, 11.0, 13.0, 17.0);
+            for (Side side : new Side[]{Side.TOP, Side.LEFT}) {
+                RXTabPane pane = new RXTabPane(new RXTab("Products"), new RXTab("Pricing"));
+                pane.setSide(side);
+                pane.setVariant(variant);
+                laidOut(pane);
+                double min = side.isVertical() ? pane.minHeight(-1) : pane.minWidth(-1);
+                double pref = side.isVertical() ? pane.prefHeight(-1) : pane.prefWidth(-1);
+                double extra = side.isVertical() ? padding.getTop() + padding.getBottom()
+                        : padding.getLeft() + padding.getRight();
+
+                ((Region) pane.lookup(".header")).setPadding(padding);
+                assertAll(side.toString(),
+                        () -> assertEquals(min + extra, side.isVertical() ? pane.minHeight(-1) : pane.minWidth(-1)),
+                        () -> assertEquals(pref + extra, side.isVertical() ? pane.prefHeight(-1) : pane.prefWidth(-1)));
+            }
         });
     }
 

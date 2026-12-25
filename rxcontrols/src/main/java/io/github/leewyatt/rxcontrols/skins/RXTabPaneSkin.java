@@ -201,6 +201,8 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         // previous page.
         disposer.registerListener(control.selectedItemProperty(), this::onSelectedItemChanged);
         disposer.registerListener(control.variantProperty(), this::onVariantChanged);
+        // The unmanaged header cannot invalidate the pane's cached sizes on its own.
+        disposer.registerListener(header.insetsProperty(), control::requestLayout);
         disposer.registerListener(control.tabMinWidthProperty(), control::requestLayout);
         disposer.registerListener(control.tabMaxWidthProperty(), control::requestLayout);
         disposer.registerListener(control.scrollButtonPolicyProperty(), control::requestLayout);
@@ -1402,6 +1404,12 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         return Math.max(0.0, clamped);
     }
 
+    private double headerInsets(boolean verticalAxis) {
+        return verticalAxis
+                ? header.snappedTopInset() + header.snappedBottomInset()
+                : header.snappedLeftInset() + header.snappedRightInset();
+    }
+
     /** Header cross-axis size: strip height (horizontal) or strip width (vertical). */
     private double computeHeaderThickness() {
         boolean vertical = isVertical();
@@ -1414,10 +1422,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
             // width, so a wrapped label's second line is included in the header height.
             thick = Math.max(thick, vertical ? clampedWidth : cell.prefHeight(clampedWidth));
         }
-        if (vertical) {
-            thick += header.snappedLeftInset() + header.snappedRightInset();
-        }
-        return Math.max(DEFAULT_HEADER_MIN_HEIGHT, thick);
+        return Math.max(DEFAULT_HEADER_MIN_HEIGHT, thick + headerInsets(!vertical));
     }
 
     /** Sum of tab sizes along the strip: widths (horizontal) or heights (vertical). */
@@ -1436,7 +1441,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                 sum += clampTabWidth(raw, min, max);
             }
         }
-        return sum;
+        return sum + headerInsets(vertical);
     }
 
     /** SCROLLABLE header min along the strip: one tab plus the scroll buttons. */
@@ -1451,7 +1456,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                 first = false;
             }
         }
-        return smallest + scrollButtonPrimarySize(previousButton, -1, vertical)
+        return headerInsets(vertical) + smallest + scrollButtonPrimarySize(previousButton, -1, vertical)
                 + scrollButtonPrimarySize(nextButton, -1, vertical);
     }
 
