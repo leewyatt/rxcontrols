@@ -148,6 +148,16 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         applyLayering();
         updateLowFeedback();
         updateHighFeedback();
+        // A control that was just added can have the focus before it has a skin.
+        forwardFocus();
+    }
+
+    // The control itself is not a focus stop, but code may still focus it: hand the
+    // focus to the active thumb, which the keys move and the focus cue marks.
+    private void forwardFocus() {
+        if (getSkinnable().isFocused()) {
+            thumbFor(activeThumbIsLow).requestFocus();
+        }
     }
 
     private void initializeNodes(RXRangeSlider control) {
@@ -225,13 +235,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         });
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::onKeyFiltered);
         disposer.registerEventFilter(control, KeyEvent.KEY_RELEASED, this::onKeyFiltered);
-        // The control itself is not a focus stop, but code may still focus it: hand the
-        // focus to the active thumb, which the keys move and the focus cue marks.
-        disposer.registerListener(control.focusedProperty(), () -> {
-            if (control.isFocused()) {
-                thumbFor(activeThumbIsLow).requestFocus();
-            }
-        });
+        disposer.registerListener(control.focusedProperty(), this::forwardFocus);
         disposer.registerEventFilter(control, MouseEvent.MOUSE_PRESSED, event -> setKeyboardFocus(false));
         disposer.registerListener(control.lowValueChangingProperty(), this::updateLowFeedback);
         disposer.registerListener(control.highValueChangingProperty(), this::updateHighFeedback);

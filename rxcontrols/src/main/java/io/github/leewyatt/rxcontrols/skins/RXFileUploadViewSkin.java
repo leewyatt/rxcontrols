@@ -191,13 +191,7 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
                 .and(controlTreeShowingProperty()).and(control.fileListVisibleProperty()));
         disposer.registerBinding(fileList.container.animationDurationProperty(), control.animationDurationProperty());
 
-        // The control itself is no Tab stop, but code may focus it, such as a form that
-        // sends the user to its first problem.
-        disposer.registerListener(control.focusedProperty(), live(() -> {
-            if (control.isFocused()) {
-                dropArea.requestFocus();
-            }
-        }));
+        disposer.registerListener(control.focusedProperty(), live(this::forwardFocus));
         disposer.registerListener(control.promptTextProperty(), live(this::updatePrompt));
         disposer.registerListener(control.maxFilesProperty(), live(this::updatePrompt));
         disposer.registerListener(control.checkingProperty(), live(this::updatePromptIcon));
@@ -230,8 +224,18 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
         updatePromptIcon();
         updateDropContent();
         updateDropTarget();
+        // A control that was just added can have the focus before it has a skin.
+        forwardFocus();
         syncItems();
         control.requestLayout();
+    }
+
+    // The control itself is no Tab stop, but code may focus it, such as a form that
+    // sends the user to its first problem.
+    private void forwardFocus() {
+        if (getSkinnable().isFocused()) {
+            dropArea.requestFocus();
+        }
     }
 
     // A listener removed while its property is notifying still gets that notification,

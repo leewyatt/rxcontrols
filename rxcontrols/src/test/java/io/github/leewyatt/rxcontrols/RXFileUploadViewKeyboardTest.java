@@ -426,6 +426,16 @@ public class RXFileUploadViewKeyboardTest {
     }
 
     @Test
+    public void theFocusTakenBeforeTheSkinExistsGoesToTheDropArea() throws Exception {
+        runFx(() -> {
+            FocusableUpload upload = new FocusableUpload();
+            upload.focus();
+            laidOut(upload);
+            assertSame(dropArea(upload), focusOwner(upload));
+        });
+    }
+
+    @Test
     public void aKeyForTheDropContentDoesNotPressTheDropArea() throws Exception {
         runFx(() -> {
             TextField link = new TextField();
