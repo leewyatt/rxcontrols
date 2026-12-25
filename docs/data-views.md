@@ -47,7 +47,7 @@ directory.setOnItemMoved(event -> {
 });
 ```
 
-`undo()` returns `false` when a later change makes it impossible, which is when reloading helps. To ask first, consume the event of `onItemMoveRequest` and call `apply()` on its move after the user has confirmed. The [showcase](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXTreeViewShowcase.java) has a switch for each of these cases, and the [demo](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXTreeViewDemo.java) loads a company directory page by page.
+`undo()` returns `false` when a later change makes it impossible, which is when reloading helps. If another save for one of the two parents is still on its way, reload after it, or the old order may come back. To ask first, consume the event of `onItemMoveRequest` and call `apply()` on its move after the user has confirmed. The [showcase](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXTreeViewShowcase.java) has a switch for each of these cases, and the [demo](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXTreeViewDemo.java) loads a company directory page by page.
 
 All rows have the same height, and a text that is too long ends in an ellipsis. Editing in place is not supported.
 

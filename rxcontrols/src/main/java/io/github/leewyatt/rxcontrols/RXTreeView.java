@@ -390,7 +390,9 @@ public class RXTreeView<T> extends Control {
         /**
          * Returns whether the index is the one the item has in the complete list. It is not for an
          * item put into a parent that {@linkplain RXTreeView#hasMore(TreeItem) has more children},
-         * not even once they are loaded: where its end is, only the server knows.
+         * not even once they are loaded: where its end is, only the server knows. As such an item
+         * stays in front of the pages that come later, reload the parent before relying on the
+         * index of another move in it.
          *
          * @return {@code true} if the index can be relied on
          */

@@ -647,6 +647,32 @@ class RXTreeViewMoveTest {
         });
     }
 
+    @Test
+    void withKeysItGoesBackWhileAParentIsReloaded() throws InterruptedException {
+        runFx(() -> {
+            for (String reloaded : List.of("p", "q")) {
+                TreeTestLoader loader = new TreeTestLoader();
+                TreeItem<String> x = item("x");
+                TreeViewTestSupport support =
+                        loading(loader, open("root", open("p", x, item("y")), open("q", item("q1"))));
+                List<ItemMove<String>> moves = new ArrayList<>();
+                support.view.setOnItemMoved(event -> moves.add(event.getMove()));
+                drag(support, "x", "q1", 0.9, 1);
+                assertEquals("p y q q1 x", describeShown(support));
+                support.view.reload(support.item(reloaded));
+                assertTrue(moves.get(0).undo(), reloaded);
+                // Both were read while the server had the move.
+                if (reloaded.equals("p")) {
+                    loader.answer("p", null, "y");
+                } else {
+                    loader.answer("q", null, "q1", "x");
+                }
+                assertEquals("p x y q q1", describeShown(support));
+                assertSame(support.item("p"), x.getParent());
+            }
+        });
+    }
+
     private static String describeShown(TreeViewTestSupport support) {
         support.layout();
         return support.shown();

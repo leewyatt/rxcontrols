@@ -47,7 +47,7 @@ directory.setOnItemMoved(event -> {
 });
 ```
 
-如果之后的改动使撤回无法进行，`undo()` 返回 `false`，这时重新加载即可。需要先确认时，消费 `onItemMoveRequest` 的事件，等用户确认后再对其中的移动调用 `apply()`。[交互示例](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXTreeViewShowcase.java)为这些情况都提供了开关，[演示](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXTreeViewDemo.java)是一个分页加载的公司通讯录。
+如果之后的改动使撤回无法进行，`undo()` 返回 `false`，这时重新加载即可。如果这两个父节点还有别的保存没有返回，等它完成后再重新加载，否则可能又显示旧的顺序。需要先确认时，消费 `onItemMoveRequest` 的事件，等用户确认后再对其中的移动调用 `apply()`。[交互示例](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXTreeViewShowcase.java)为这些情况都提供了开关，[演示](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXTreeViewDemo.java)是一个分页加载的公司通讯录。
 
 所有行高度相同，过长的文字以省略号结尾。不支持在行内编辑。
 
