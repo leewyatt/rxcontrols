@@ -7627,12 +7627,13 @@
 }
 
 /* The control already fades as a whole; its parts must not fade a second time. */
-.rx-file-upload-view:disabled > .drop-area > .prompt > .label,
+.rx-file-upload-view:disabled > .drop-area *:disabled,
 .rx-file-upload-view:disabled > .message,
 .rx-file-upload-view:disabled > .file-list > .scroll-pane,
 .rx-file-upload-view:disabled > .file-list > .scroll-pane > .scroll-bar,
 .rx-file-upload-view:disabled > .file-list > .scroll-pane > .viewport > * > .container > .item > .button,
-.rx-file-upload-view:disabled > .file-list > .scroll-pane > .viewport > * > .container > .item > .label-container > .label {
+.rx-file-upload-view:disabled > .file-list > .scroll-pane > .viewport > * > .container > .item > .label-container > .label,
+.rx-file-upload-view:disabled > .file-list > .scroll-pane > .viewport > * > .container > .item > .content-slot *:disabled {
     -fx-opacity: 1;
 }
 

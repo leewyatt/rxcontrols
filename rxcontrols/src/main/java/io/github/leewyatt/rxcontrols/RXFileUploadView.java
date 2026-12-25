@@ -43,6 +43,7 @@ import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
+import javafx.util.Callback;
 import javafx.util.Duration;
 
 import java.io.File;
@@ -951,7 +952,8 @@ public class RXFileUploadView extends Control {
      * control, so a factory can replace the text of a single state. An empty text shows
      * nothing. The factory is called again whenever the state or the progress of the
      * item changes, but not when its {@link RXFileItem#userDataProperty() userData}
-     * does.</p>
+     * does; for texts that follow other values use an
+     * {@link #itemContentFactoryProperty() itemContentFactory}.</p>
      *
      * <pre>{@code
      * upload.setDescriptionTextFactory(item -> switch (item.getState()) {
@@ -984,6 +986,58 @@ public class RXFileUploadView extends Control {
      */
     public final void setDescriptionTextFactory(Function<RXFileItem, String> value) {
         descriptionTextFactory.set(value);
+    }
+
+    // ==================== Item Content Factory ====================
+
+    private final ObjectProperty<Callback<RXFileItem, Node>> itemContentFactory =
+            new SimpleObjectProperty<>(this, "itemContentFactory");
+
+    /**
+     * Creates what a row shows between the thumbnail and the buttons, in place of the
+     * name and the text below it. {@code null}, for the factory or as its result, shows
+     * the built-in labels.
+     *
+     * <p>The factory is called once for each row and has to return a new node each time.
+     * The row keeps the node until its item leaves the list; bind the node to the item to
+     * follow its changes. The factory must not change the control or its items. Screen
+     * readers still read the name and the
+     * {@linkplain #descriptionTextFactoryProperty() description} of the file.</p>
+     *
+     * <ul>
+     *   <li>The node gets the width that is left in the row, which can be less than its
+     *       minimum width, and all rows are as tall as the tallest one. Prefer texts that
+     *       get shorter to texts that wrap.</li>
+     *   <li>Rows that are scrolled out of view are invisible. Pause endless animations
+     *       while they are.</li>
+     *   <li>A control inside the node that takes the focus has the keys to itself, and
+     *       dragging on it does not move the row. A control that is not focus traversable
+     *       leaves the focus to the list, as the built-in buttons do: Enter and Delete
+     *       then still act on the row.</li>
+     * </ul>
+     *
+     * @return the item content factory property
+     */
+    public final ObjectProperty<Callback<RXFileItem, Node>> itemContentFactoryProperty() {
+        return itemContentFactory;
+    }
+
+    /**
+     * Returns the factory of the content of the rows.
+     *
+     * @return the factory, or {@code null} for the built-in labels
+     */
+    public final Callback<RXFileItem, Node> getItemContentFactory() {
+        return itemContentFactory.get();
+    }
+
+    /**
+     * Sets the factory of the content of the rows.
+     *
+     * @param value the factory, or {@code null} for the built-in labels
+     */
+    public final void setItemContentFactory(Callback<RXFileItem, Node> value) {
+        itemContentFactory.set(value);
     }
 
     // ==================== Animated ====================

@@ -5,13 +5,29 @@ import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent;
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent.Reason;
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent.Rejection;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
+import io.github.leewyatt.rxcontrols.skins.RXFileUploadViewSkin;
 import javafx.css.PseudoClass;
+import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Slider;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -22,17 +38,24 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.onFx;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
+import static io.github.leewyatt.rxcontrols.PulseTestSupport.waitPulses;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for the texts an application gives an {@link RXFileUploadView}: when its
- * factories are asked, and what the control does with the answers.
+ * Tests for the texts and the row content an application gives an
+ * {@link RXFileUploadView}: when its factories are asked, what the control does
+ * with the answers, and how controls inside a row get along with the list.
  */
 public class RXFileUploadViewContentTest {
 
@@ -41,9 +64,20 @@ public class RXFileUploadViewContentTest {
     @TempDir
     Path directory;
 
+    private Stage stage;
+
     @BeforeAll
     public static void startToolkit() throws InterruptedException {
         PulseTestSupport.startToolkit();
+    }
+
+    @AfterEach
+    public void closeWindow() throws InterruptedException {
+        runFx(() -> {
+            if (stage != null) {
+                stage.hide();
+            }
+        });
     }
 
     // ==================== Description ====================
@@ -247,6 +281,197 @@ public class RXFileUploadViewContentTest {
         });
     }
 
+    // ==================== Content of a row ====================
+
+    @Test
+    public void aRowKeepsItsContentUntilTheItemLeavesTheList() throws Exception {
+        runFx(() -> {
+            List<String> calls = new ArrayList<>();
+            RXFileUploadView upload = withItems(3);
+            upload.setAnimated(false);
+            upload.setItemContentFactory(item -> {
+                calls.add(item.getName());
+                return item.getName().equals("file-1") ? null : new Label("own " + item.getName());
+            });
+            laidOut(upload, 320.0);
+            assertEquals(List.of("file-0", "file-1", "file-2"), calls);
+            Node own = content(upload, 0);
+            assertEquals("own file-0", ((Label) own).getText());
+            assertNull(rows(upload).get(0).lookup(".label-container"));
+            assertNull(content(upload, 1));
+            assertNotNull(rows(upload).get(1).lookup(".label-container > .title"));
+
+            RXFileItem item = upload.getItems().get(0);
+            item.toQueued();
+            item.toUploading();
+            item.updateProgress(0.5);
+            upload.getItems().sort((a, b) -> b.getName().compareTo(a.getName()));
+            relayout(upload);
+            assertSame(own, content(upload, 2));
+            assertEquals(3, calls.size());
+
+            upload.getItems().remove(item);
+            upload.getItems().add(item);
+            relayout(upload);
+            assertEquals(4, calls.size());
+            assertNotSame(own, content(upload, 2));
+        });
+    }
+
+    @Test
+    public void aNewFactoryOrSkinReplacesTheContentAtOnce() throws Exception {
+        runFx(() -> {
+            RXFileUploadView upload = laidOut(withItems(1), 320.0);
+            Label first = new Label("first");
+            Label second = new Label("second");
+            upload.setItemContentFactory(item -> first);
+            assertSame(first, content(upload, 0));
+            upload.setItemContentFactory(item -> second);
+            assertSame(second, content(upload, 0));
+            assertNull(first.getParent());
+            upload.setItemContentFactory(null);
+            assertNull(content(upload, 0));
+            assertNull(second.getParent());
+            assertEquals("file-0", ((Label) rows(upload).get(0).lookup(".label-container > .title")).getText());
+
+            upload.setItemContentFactory(item -> second);
+            upload.setAnimated(true);
+            upload.setSkin(null);
+            assertNull(second.getParent());
+            upload.setSkin(new RXFileUploadViewSkin(upload));
+            relayout(upload);
+            assertSame(second, content(upload, 0));
+        });
+    }
+
+    @Test
+    public void wideContentGetsNarrowerAndLeavesTheButtonsInTheRow() throws Exception {
+        runFx(() -> {
+            RXFileUploadView upload = laidOut(withItems(2), 240.0);
+            double width = upload.prefWidth(-1.0);
+            upload.setItemContentFactory(item -> new Label("A text that is much too long for such a narrow list"));
+            relayout(upload);
+            Region row = (Region) rows(upload).get(0);
+            Node remove = row.lookup(".remove-button");
+            assertTrue(remove.getBoundsInParent().getMaxX() <= row.getWidth());
+            assertTrue(content(upload, 0).getBoundsInParent().getMaxX() <= remove.getLayoutX());
+            assertEquals(width, upload.prefWidth(-1.0));
+        });
+    }
+
+    @Test
+    public void contentOfTheApplicationFadesOnceWithADisabledControl() throws Exception {
+        runFx(() -> {
+            RXFileUploadView upload = laidOut(withItems(1), 320.0);
+            Label faint = new Label("faint");
+            faint.setOpacity(0.6);
+            HBox row = new HBox(new Label("name"), new Button("open"), new TextField());
+            HBox drop = new HBox(new Label("drop"), new Button("choose"));
+            upload.setItemContentFactory(item -> new HBox(row, faint));
+            upload.setDropContent(drop);
+            relayout(upload);
+            upload.setDisable(true);
+            relayout(upload);
+            assertEquals(0.4, upload.getOpacity(), 0.01);
+            for (HBox box : List.of(row, drop)) {
+                for (Node node : box.getChildren()) {
+                    assertEquals(1.0, node.getOpacity(), 0.01, node::toString);
+                }
+            }
+            assertEquals(0.6, faint.getOpacity(), 0.01, "set by the application");
+        });
+    }
+
+    // ==================== Controls in a row ====================
+
+    @Test
+    public void keysBelongToTheControlThatHasTheFocus() throws Exception {
+        for (KeyCode code : List.of(KeyCode.ENTER, KeyCode.DELETE)) {
+            runFx(() -> {
+                List<String> uploads = new ArrayList<>();
+                RXFileUploadView upload = withItems(2);
+                upload.setUploadHandler(run -> {
+                    uploads.add(run.getItem().getName());
+                    return new CompletableFuture<>();
+                });
+                upload.setItemContentFactory(item -> new Button("open"));
+                laidOut(upload, 320.0);
+                Button button = (Button) content(upload, 1);
+                click(button);
+                assertSame(button, upload.getScene().getFocusOwner());
+                key(upload, code);
+                assertEquals(List.of(), uploads);
+                assertEquals(2, upload.getItems().size());
+
+                // Like the built-in buttons: the list has the focus, and the keys act on the row.
+                button.setFocusTraversable(false);
+                click(button);
+                assertSame(upload.lookup(".file-list"), upload.getScene().getFocusOwner());
+                key(upload, code);
+                assertEquals(code == KeyCode.ENTER ? List.of("file-1") : List.of(), uploads);
+                assertEquals(code == KeyCode.ENTER ? 2 : 1, upload.getItems().size());
+            });
+        }
+    }
+
+    @Test
+    public void aClickIntoAFieldThatHasTheFocusDoesNotTakeItAway() throws Exception {
+        runFx(() -> {
+            RXFileUploadView upload = withItems(2);
+            upload.setItemContentFactory(item -> new TextField(item.getName()));
+            laidOut(upload, 320.0);
+            Node field = content(upload, 1);
+            click(field);
+            assertSame(field, upload.getScene().getFocusOwner());
+            List<Node> owners = new ArrayList<>();
+            upload.getScene().focusOwnerProperty().addListener((observable, old, value) -> owners.add(value));
+            click(field);
+            assertEquals(List.of(), owners);
+        });
+    }
+
+    @Test
+    public void onlyWhatDoesNotUseTheMouseItselfDragsTheRow() throws Exception {
+        for (Node node : onFx(() -> List.of(new TextField("abc"), new Slider(), new Button("open"), new Label("name"),
+                new ProgressBar(0.5)))) {
+            runFx(() -> {
+                RXFileUploadView upload = withItems(2);
+                upload.setReorderable(true);
+                upload.setItemContentFactory(item -> item.getName().equals("file-0") ? node : null);
+                stage = PulseTestSupport.show(new StackPane(upload));
+                relayout(upload);
+                mouse(node, MouseEvent.MOUSE_PRESSED, 0.0);
+                mouse(node, MouseEvent.MOUSE_DRAGGED, 20.0);
+                boolean dragged = upload.lookup(".file-list > .ghost") != null;
+                mouse(node, MouseEvent.MOUSE_RELEASED, 20.0);
+                stage.hide();
+                assertEquals(node instanceof Label || node instanceof ProgressBar, dragged, node::toString);
+            });
+        }
+    }
+
+    @Test
+    public void scrollingLeavesTheFocusWhereItIs() throws Exception {
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = withItems(40);
+            control.setItemContentFactory(item -> new TextField(item.getName()));
+            stage = PulseTestSupport.show(new StackPane(control));
+            relayout(control);
+            content(control, 0).requestFocus();
+            return control;
+        });
+        waitPulses(100L);
+        for (double value : new double[] {0.1, 0.5, 1.0}) {
+            runFx(() -> scrollPane(upload).setVvalue(value));
+            waitPulses(100L);
+            runFx(() -> {
+                assertSame(content(upload, 0), upload.getScene().getFocusOwner());
+                assertEquals(value, scrollPane(upload).getVvalue(), 0.001);
+                assertFalse(rows(upload).get(20).isVisible() && value != 0.5, "rows out of view stay invisible");
+            });
+        }
+    }
+
     // ==================== Helpers ====================
 
     private static RXFileUploadView withItems(int count) {
@@ -297,6 +522,12 @@ public class RXFileUploadViewContentTest {
         return List.copyOf(((Parent) scrollPane(upload).getContent()).getChildrenUnmodifiable());
     }
 
+    /** The node of the application in a row, or {@code null}. */
+    private static Node content(RXFileUploadView upload, int row) {
+        StackPane slot = (StackPane) rows(upload).get(row).lookup(".content-slot");
+        return slot == null ? null : slot.getChildren().get(0);
+    }
+
     private static Label description(RXFileUploadView upload, int row) {
         return (Label) rows(upload).get(row).lookup(".description");
     }
@@ -308,5 +539,24 @@ public class RXFileUploadViewContentTest {
     private static void assertTexts(RXFileUploadView upload, String description, String accessibleText) {
         assertEquals(description, description(upload, 0).getText());
         assertEquals(accessibleText, rows(upload).get(0).getAccessibleText());
+    }
+
+    private static void click(Node node) {
+        mouse(node, MouseEvent.MOUSE_PRESSED, 0.0);
+        mouse(node, MouseEvent.MOUSE_RELEASED, 0.0);
+    }
+
+    private static void mouse(Node node, EventType<MouseEvent> type, double dy) {
+        Bounds bounds = node.localToScene(node.getLayoutBounds());
+        double x = bounds.getMinX() + 5.0;
+        double y = bounds.getMinY() + 5.0 + dy;
+        Event.fireEvent(node, new MouseEvent(type, x, y, x, y, MouseButton.PRIMARY, 1, false, false, false, false,
+                true, false, false, false, false, dy == 0.0, null));
+    }
+
+    /** Presses a key the way a scene does it: whatever has the focus gets it. */
+    private static void key(RXFileUploadView upload, KeyCode code) {
+        Event.fireEvent(upload.getScene().getFocusOwner(),
+                new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
     }
 }

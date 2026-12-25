@@ -53,6 +53,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
+import javafx.util.Callback;
 import javafx.util.Duration;
 
 import java.io.File;
@@ -209,6 +210,8 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
         disposer.registerListener(control.thumbnailsVisibleProperty(), live(this::updateThumbnails));
         disposer.registerListener(control.descriptionTextFactoryProperty(), live(() ->
                 viewsByItem.values().forEach(ItemView::updateTexts)));
+        disposer.registerListener(control.itemContentFactoryProperty(), live(() ->
+                viewsByItem.values().forEach(ItemView::updateContent)));
         disposer.registerListener(control.animatedProperty(), live(this::finishAnimations));
         disposer.registerListener(control.getItems(), () -> {
             if (!disposed) {
@@ -656,22 +659,38 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
         void release() {
             reorderSupport.giveUp();
             rowTimer.stop();
+            // Those that are fading out too.
+            for (Node child : container.getChildren()) {
+                ((ItemView) child).releaseContent();
+            }
             container.getChildren().clear();
         }
 
         // Rows that do not touch the viewport, with one row to spare on either side, are
         // invisible and load no thumbnail, so a long list costs no more than the rows one
         // can see. The translation of a row that is moving to another place is part of its
-        // bounds.
+        // bounds. The row with the focus in it stays visible: hiding it would hand the focus
+        // to the next row, and the scroll pane would scroll back to that one.
         private void updateRowsNearViewport() {
             double top = viewportTop();
             double bottom = top + viewportHeight();
+            ItemView focusedRow = rowOf(getScene() == null ? null : getScene().getFocusOwner());
             for (Node child : container.getChildren()) {
                 Bounds bounds = child.getBoundsInParent();
                 double spare = bounds.getHeight();
-                ((ItemView) child).setNearViewport(
-                        bounds.getMaxY() >= top - spare && bounds.getMinY() <= bottom + spare);
+                boolean near = bounds.getMaxY() >= top - spare && bounds.getMinY() <= bottom + spare;
+                child.setVisible(near || child == focusedRow);
+                ((ItemView) child).setNearViewport(near);
             }
+        }
+
+        /** The row that a node is in or is itself, or {@code null}. */
+        private static ItemView rowOf(Node node) {
+            Node ancestor = node;
+            while (ancestor != null && !(ancestor instanceof ItemView)) {
+                ancestor = ancestor.getParent();
+            }
+            return (ItemView) ancestor;
         }
 
         double viewportHeight() {
@@ -765,19 +784,35 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
         // ==================== Input ====================
 
         private void onPressed(MouseEvent event) {
-            Node node = event.getTarget() instanceof Node target ? target : null;
-            while (node != null && !(node instanceof ItemView)) {
-                node = node.getParent();
+            Node target = event.getTarget() instanceof Node node ? node : null;
+            ItemView row = rowOf(target);
+            if (row != null) {
+                setCurrent(row);
             }
-            if (node != null) {
-                setCurrent((ItemView) node);
+            // A control in the application's content that takes the focus uses the press and
+            // the drag itself. Taking the focus in between would end what is edited there.
+            boolean onFocusable = isOnFocusable(target, row);
+            if (!onFocusable) {
+                requestFocus();
+                FocusShownTracker.pressHandled(this);
             }
-            requestFocus();
-            FocusShownTracker.pressHandled(this);
-            reorderSupport.onPressed(event, (ItemView) node);
+            reorderSupport.onPressed(event, onFocusable ? null : row);
+        }
+
+        private static boolean isOnFocusable(Node target, ItemView row) {
+            for (Node node = row == null ? null : target; node != row; node = node.getParent()) {
+                if (node.isFocusTraversable()) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void onKeyPressed(KeyEvent event) {
+            // Keys that a control in the application's content has no use for bubble up to here.
+            if (event.getTarget() != this) {
+                return;
+            }
             if (event.getCode() == KeyCode.ESCAPE && reorderSupport.cancel()) {
                 event.consume();
                 return;
@@ -1092,6 +1127,9 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
         private final ChangeListener<RXFileItem.State> stateListener = live(this::updateState);
         private final ChangeListener<Number> progressListener = live(this::progressChanged);
 
+        /** Holds what the application shows in place of the labels, or {@code null}. */
+        private StackPane contentSlot;
+
         /** Created when the file is queued for the first time. */
         private RingIndicator indicator;
 
@@ -1137,6 +1175,7 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
                 requestRemove(item);
             });
             updateState();
+            updateContent();
         }
 
         private void initIconButton(Button button, String styleClass, Region icon) {
@@ -1162,10 +1201,37 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
             }
         }
 
+        // ==================== Content ====================
+
+        private void updateContent() {
+            Callback<RXFileItem, Node> factory = getSkinnable().getItemContentFactory();
+            Node content = factory == null ? null : factory.call(item);
+            if (content == null && contentSlot == null) {
+                return;
+            }
+            int index = getChildren().indexOf(contentSlot == null ? labelContainer : contentSlot);
+            releaseContent();
+            if (content != null) {
+                contentSlot = new StackPane(content);
+                contentSlot.getStyleClass().add("content-slot");
+                contentSlot.setAlignment(Pos.CENTER_LEFT);
+                contentSlot.setMinWidth(0.0);
+                HBox.setHgrow(contentSlot, Priority.ALWAYS);
+            }
+            getChildren().set(index, contentSlot == null ? labelContainer : contentSlot);
+        }
+
+        /** Leaves the application's node free. */
+        private void releaseContent() {
+            if (contentSlot != null) {
+                contentSlot.getChildren().clear();
+                contentSlot = null;
+            }
+        }
+
         // ==================== Thumbnail ====================
 
         void setNearViewport(boolean near) {
-            setVisible(near);
             // A row without a height has not been placed yet.
             if (near && getHeight() > 0.0) {
                 requestThumbnail();
