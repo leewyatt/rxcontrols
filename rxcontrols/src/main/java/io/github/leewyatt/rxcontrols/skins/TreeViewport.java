@@ -532,6 +532,20 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
         }
     }
 
+    /**
+     * Discards the cells and the status rows with the loading graphics in them; used when the
+     * factory of the graphics changes. A normal layout brings the rows back.
+     */
+    void recreateRows() {
+        discardStatusRows();
+        recreateCells();
+    }
+
+    private void discardStatusRows() {
+        content.getChildren().removeAll(statusRowPool);
+        statusRowPool.clear();
+    }
+
     @Override
     protected void parkAllRealized() {
         super.parkAllRealized();
@@ -602,8 +616,7 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
         super.dispose();
         reveal.stop();
         indicatorDelay.stop();
-        content.getChildren().removeAll(statusRowPool);
-        statusRowPool.clear();
+        discardStatusRows();
         // Nothing is in view anymore, so a look ahead that is still to come finds nothing.
         clearVisibleMetrics();
     }

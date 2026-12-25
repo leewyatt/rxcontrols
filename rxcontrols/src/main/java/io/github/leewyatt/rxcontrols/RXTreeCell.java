@@ -66,8 +66,8 @@ import java.util.List;
  * text and the graphic of the item. The indent and the arrow in front of the content belong to
  * the skin and need no wiring. The arrow is {@code .arrow-button > .arrow}; the cell is
  * {@code :branch} while its item can be opened, {@code :expanded} while it is open, and
- * {@code :loading} while an indicator shows in place of the arrow because the first children are
- * on their way.
+ * {@code :loading} while the {@link RXTreeView#loadingGraphicFactoryProperty() loading graphic}
+ * shows in place of the arrow because the first children are on their way.
  *
  * <p>The tree view owns the position and the visibility of its cells: it lays them out through
  * {@code layoutX}/{@code layoutY} and hides parked ones through {@code visible}. Do not bind

@@ -54,6 +54,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * A virtualized tree of {@link TreeItem}s. An existing tree of items is shown as it is:
@@ -96,7 +97,8 @@ import java.util.function.Predicate;
  * open branch that is not complete ends in a status row, which says that children are on their
  * way, or offers to load more or to try again; the arrow keys stop at it, but it is never
  * selected and has no {@link RXTreeCell}. Row numbers count it. What it says can be changed, for
- * example with {@link #loadMoreButtonTextProperty() loadMoreButtonText}.
+ * example with {@link #loadMoreButtonTextProperty() loadMoreButtonText}, and what shows that
+ * children are on their way with a {@link #loadingGraphicFactoryProperty() loadingGraphicFactory}.
  *
  * <p>With {@link #itemDragEnabledProperty() itemDragEnabled} the user can move an item to another
  * place, with the pointer or with the keyboard. The view makes the move at once; to save it, and
@@ -1394,16 +1396,76 @@ public class RXTreeView<T> extends Control {
         autoLoadMore.set(value);
     }
 
+    // ==================== Loading Graphic Factory ====================
+
+    private final ObjectProperty<Supplier<Node>> loadingGraphicFactory =
+            new SimpleObjectProperty<>(this, "loadingGraphicFactory");
+
+    /**
+     * Factory for the graphic that shows that children are on their way, in place of the arrow
+     * for the first page of a branch and in its last row for the next ones. When {@code null}
+     * (the default) it is an {@link RXCircularProgressIndicator}, which also stands in for a
+     * {@code null} result. Three small dots that jump:
+     *
+     * <pre>{@code
+     * tree.setLoadingGraphicFactory(() -> {
+     *     RXDotPulse dots = new RXDotPulse();
+     *     dots.setDotSize(3);
+     *     dots.setDotGap(2);
+     *     dots.setStyle("-rx-dot-fill: -fx-text-background-color;");
+     *     return dots;
+     * });
+     * }</pre>
+     *
+     * <p>Branches load at the same time, so every call must return a new node. A row keeps its
+     * node and shows it again when it loads the next time. The node
+     * <ul>
+     *   <li>gets its preferred size. There is room for about 16 pixels in width at a font size of
+     *       12 pixels before it touches the text, and for the height of a row;</li>
+     *   <li>takes its color from {@code -fx-text-background-color} if it is to be seen on a
+     *       selected row as well, where the accent color can be the color of the row;</li>
+     *   <li>does not receive mouse input, and should not be focusable;</li>
+     *   <li>has to pause an endless animation of its own while it is hidden, or the animation
+     *       keeps running and holds on to the view.
+     *       {@link io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty} tells when it is;
+     *       {@link RXDotPulse} and {@link RXBarSpinner} do it by themselves.</li>
+     * </ul>
+     *
+     * @return the loading graphic factory property
+     */
+    public final ObjectProperty<Supplier<Node>> loadingGraphicFactoryProperty() {
+        return loadingGraphicFactory;
+    }
+
+    /**
+     * Returns the loading graphic factory.
+     *
+     * @return the loading graphic factory, or {@code null}
+     */
+    public final Supplier<Node> getLoadingGraphicFactory() {
+        return loadingGraphicFactory.get();
+    }
+
+    /**
+     * Sets the loading graphic factory.
+     *
+     * @param value the loading graphic factory, or {@code null} for the default indicator
+     */
+    public final void setLoadingGraphicFactory(Supplier<Node> value) {
+        loadingGraphicFactory.set(value);
+    }
+
     // ==================== Status Row Texts ====================
 
     private final StringProperty loadingText =
             new SimpleStringProperty(this, "loadingText", Translations.text("RXTreeView.loading"));
 
     /**
-     * What the last row of a branch says while the next page is on its way, next to an
-     * indicator. The first page shows only the indicator, in place of the arrow. The initial
-     * value is {@code "Loading…"}, translated for the default locale when the view is created;
-     * {@code null} and an empty text leave the indicator alone.
+     * What the last row of a branch says while the next page is on its way, next to the graphic
+     * of the {@link #loadingGraphicFactoryProperty() loadingGraphicFactory}. The first page
+     * shows only the graphic, in place of the arrow. The initial value is {@code "Loading…"},
+     * translated for the default locale when the view is created; {@code null} and an empty text
+     * leave the graphic alone.
      *
      * @return the loading text property
      */
@@ -1423,7 +1485,7 @@ public class RXTreeView<T> extends Control {
     /**
      * Sets the loading text.
      *
-     * @param value the loading text, or {@code null} for the indicator alone
+     * @param value the loading text, or {@code null} for the graphic alone
      */
     public final void setLoadingText(String value) {
         loadingText.set(value);

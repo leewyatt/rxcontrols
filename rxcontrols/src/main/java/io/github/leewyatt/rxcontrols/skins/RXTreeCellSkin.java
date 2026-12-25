@@ -1,6 +1,5 @@
 package io.github.leewyatt.rxcontrols.skins;
 
-import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXTreeCell;
 import io.github.leewyatt.rxcontrols.RXTreeView;
 import io.github.leewyatt.rxcontrols.internal.TreeViewAccess;
@@ -20,7 +19,7 @@ import javafx.scene.transform.Rotate;
  * Skin for {@link RXTreeCell}: the text and the graphic of the cell behind an indent for its
  * level and an arrow button that expands or collapses the item. The room of the button is kept
  * for an item without children, so the texts of one level start at the same place. While the
- * cell is {@code :loading}, a {@code .loading-indicator} covers the arrow.
+ * cell is {@code :loading}, a {@code .loading-graphic-slot} covers the arrow.
  *
  * @param <T> the value type of the tree items
  */
@@ -34,7 +33,7 @@ public class RXTreeCellSkin<T> extends RippleCellSkinBase<RXTreeCell<T>> {
     private final StackPane arrowButton = new StackPane(arrow);
     // Only in a cell that has shown a loading item. Not inside the button, whose width it
     // would change.
-    private RXCircularProgressIndicator loadingIndicator;
+    private LoadingGraphicSlot loadingGraphicSlot;
 
     /**
      * Creates the skin and wires the arrow button and the ripple.
@@ -65,8 +64,8 @@ public class RXTreeCellSkin<T> extends RippleCellSkinBase<RXTreeCell<T>> {
         if (arrowButton != null) {
             getChildren().add(arrowButton);
         }
-        if (loadingIndicator != null) {
-            getChildren().add(loadingIndicator);
+        if (loadingGraphicSlot != null) {
+            getChildren().add(loadingGraphicSlot);
         }
     }
 
@@ -74,16 +73,13 @@ public class RXTreeCellSkin<T> extends RippleCellSkinBase<RXTreeCell<T>> {
 
     private void updateLoading() {
         boolean loading = getSkinnable().getPseudoClassStates().contains(LOADING_PSEUDO_CLASS);
-        if (loading && loadingIndicator == null) {
-            loadingIndicator = new RXCircularProgressIndicator();
-            loadingIndicator.getStyleClass().add("loading-indicator");
-            loadingIndicator.setMouseTransparent(true);
-            RXSizing.lockToPrefSize(loadingIndicator);
-            getChildren().add(loadingIndicator);
+        if (loading && loadingGraphicSlot == null) {
+            loadingGraphicSlot = new LoadingGraphicSlot(getSkinnable().getTreeView());
+            getChildren().add(loadingGraphicSlot);
         }
         arrow.setVisible(!loading);
-        if (loadingIndicator != null) {
-            loadingIndicator.setVisible(loading);
+        if (loadingGraphicSlot != null) {
+            loadingGraphicSlot.setVisible(loading);
         }
     }
 
@@ -148,8 +144,8 @@ public class RXTreeCellSkin<T> extends RippleCellSkinBase<RXTreeCell<T>> {
         double buttonWidth = snapSizeX(arrowButton.prefWidth(-1));
         arrowButton.setVisible(row != null && TreeViewAccess.rows(getSkinnable().getTreeView()).isBranch(row.item()));
         layoutInArea(arrowButton, x + indentWidth, y, buttonWidth, h, 0, HPos.CENTER, VPos.CENTER);
-        if (loadingIndicator != null) {
-            layoutInArea(loadingIndicator, x + indentWidth, y, buttonWidth, h, 0, arrowButton.getInsets(),
+        if (loadingGraphicSlot != null) {
+            layoutInArea(loadingGraphicSlot, x + indentWidth, y, buttonWidth, h, 0, arrowButton.getInsets(),
                     HPos.CENTER, VPos.CENTER);
         }
         return indentWidth + buttonWidth;
@@ -179,6 +175,6 @@ public class RXTreeCellSkin<T> extends RippleCellSkinBase<RXTreeCell<T>> {
 
     @Override
     void disposeSkinExtras() {
-        getChildren().removeAll(arrowButton, loadingIndicator);
+        getChildren().removeAll(arrowButton, loadingGraphicSlot);
     }
 }

@@ -4,6 +4,8 @@ import io.github.leewyatt.rxcontrols.RXTreeView.LoadState;
 import io.github.leewyatt.rxcontrols.RXTreeView.Page;
 import io.github.leewyatt.rxcontrols.TreeViewTestSupport.Held;
 import io.github.leewyatt.rxcontrols.skins.RXTreeViewSkin;
+import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
+import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -14,6 +16,8 @@ import javafx.scene.control.TreeItem;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,10 +25,12 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.onFx;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
@@ -278,7 +284,8 @@ class RXTreeViewPagingTest {
             RXTreeCell<String> cell = tree.shown.cell("a");
             assertTrue(is(cell, "loading"));
             assertTrue(is(cell, "expanded"));
-            assertTrue(cell.lookup(".loading-indicator").isVisible());
+            assertNotNull(cell.lookup(".loading-indicator"));
+            assertTrue(cell.lookup(".loading-graphic-slot").isVisible());
             assertFalse(cell.lookup(".arrow").isVisible());
             assertFalse(is(tree.shown.cell("b"), "loading"));
 
@@ -288,7 +295,7 @@ class RXTreeViewPagingTest {
             tree.loader.answer("a", null, "a0");
             tree.shown.layout();
             assertFalse(is(tree.shown.cell("a"), "loading"));
-            assertFalse(tree.shown.cell("a").lookup(".loading-indicator").isVisible());
+            assertFalse(tree.shown.cell("a").lookup(".loading-graphic-slot").isVisible());
             assertTrue(tree.shown.cell("a").lookup(".arrow").isVisible());
         });
     }
@@ -307,7 +314,8 @@ class RXTreeViewPagingTest {
             tree.shown.layout();
             assertEquals("Loading…", tree.shown.said());
             assertTrue(is(tree.shown.statusRow(), "loading"));
-            assertTrue(tree.shown.statusRow().lookup(".loading-indicator").isVisible());
+            assertNotNull(tree.shown.statusRow().lookup(".loading-indicator"));
+            assertTrue(tree.shown.statusRow().lookup(".loading-graphic-slot").isVisible());
             // Nothing more to ask for while it loads.
             tree.shown.click(tree.shown.statusRow(), MouseButton.PRIMARY, 1);
             assertEquals("a a@1", tree.loader.asked());
@@ -404,6 +412,137 @@ class RXTreeViewPagingTest {
                 assertEquals("Retry | Loading…", tree.shown.said());
             });
         }
+    }
+
+    // ==================== Loading Graphic ====================
+
+    /** Makes graphics that would stretch and take clicks if they were left alone. */
+    private static final class Graphics implements Supplier<Node> {
+
+        final List<Region> made = new ArrayList<>();
+
+        @Override
+        public Node get() {
+            Region graphic = new Region();
+            graphic.setPrefSize(10.0, 6.0);
+            graphic.setStyle("-fx-background-color: red;");
+            made.add(graphic);
+            return graphic;
+        }
+    }
+
+    /** a, whose second page is on its way, and b and c that wait for their first one. */
+    private static Tree loadingInThreePlaces(Supplier<Node> factory) throws Exception {
+        Tree tree = onFx(() -> {
+            Tree created = new Tree(item("a"), item("b"), item("c"));
+            created.view.setAutoLoadMore(false);
+            created.view.setLoadingGraphicFactory(factory);
+            created.expand("a");
+            created.loader.answer("a", 1, "a0");
+            created.shown.layout();
+            created.shown.click(created.shown.statusRow(), MouseButton.PRIMARY, 1);
+            created.expand("b");
+            created.expand("c");
+            return created;
+        });
+        Thread.sleep(INDICATOR_DUE);
+        runFx(tree.shown::layout);
+        return tree;
+    }
+
+    private static double textX(Node row, String label) {
+        return row.lookup(label).lookup(".text").localToScene(0.0, 0.0).getX();
+    }
+
+    @Test
+    void everyPlaceThatLoadsGetsAGraphicOfItsOwn() throws Exception {
+        Graphics graphics = new Graphics();
+        Tree tree = loadingInThreePlaces(graphics);
+        runFx(() -> {
+            assertEquals(3, graphics.made.size());
+            for (Node place : List.of(tree.shown.statusRow(), tree.shown.cell("b"), tree.shown.cell("c"))) {
+                assertNull(place.lookup(".loading-indicator"));
+                Region graphic = (Region) ((Parent) place.lookup(".loading-graphic-slot")).getChildrenUnmodifiable()
+                        .get(0);
+                assertTrue(graphics.made.remove(graphic));
+                assertEquals(10.0, graphic.getWidth());
+                assertEquals(6.0, graphic.getHeight());
+                Point2D center = graphic.localToScene(5.0, 3.0);
+                assertEquals(place.localToScene(0.0, ROW / 2.0).getY(), center.getY(), 1.0);
+            }
+            // The texts stay where they are without a graphic.
+            assertEquals(textX(tree.shown.cell("a"), ".text"), textX(tree.shown.cell("b"), ".text"));
+            assertEquals(textX(tree.shown.cell("a0"), ".text"), textX(tree.shown.statusRow(), ".message"), 0.01);
+        });
+    }
+
+    @Test
+    void aClickOnTheGraphicIsAClickOnTheArrow() throws Exception {
+        Graphics graphics = new Graphics();
+        Tree tree = loadingInThreePlaces(graphics);
+        runFx(() -> {
+            Node graphic = tree.shown.cell("b").lookup(".loading-graphic-slot");
+            tree.shown.click(graphic, MouseButton.PRIMARY, 1);
+            assertFalse(tree.shown.item("b").isExpanded());
+            assertEquals("", tree.shown.selected());
+        });
+    }
+
+    @Test
+    void aRowKeepsItsGraphicAndHidesItInBetween() throws Exception {
+        Graphics graphics = new Graphics();
+        Tree tree = loadingInThreePlaces(graphics);
+        Stage stage = onFx(() -> {
+            Stage created = new Stage();
+            created.setOpacity(0.0);
+            created.setScene(tree.shown.scene);
+            created.show();
+            return created;
+        });
+        try {
+            runFx(() -> {
+                assertTrue(graphics.made.stream().allMatch(RXTreeShowingProperty::isTreeShowing));
+                tree.loader.answer("a@1", 2, "a1");
+                tree.loader.answer("c", null, "c0");
+                tree.loader.answer("b", null);
+                tree.shown.layout();
+                assertEquals("root a a0 a1 b c c0", tree.shown.shown());
+                assertTrue(graphics.made.stream().noneMatch(RXTreeShowingProperty::isTreeShowing));
+                tree.shown.click(tree.shown.statusRow(), MouseButton.PRIMARY, 1);
+            });
+            Thread.sleep(INDICATOR_DUE);
+            runFx(() -> {
+                tree.shown.layout();
+                assertEquals("Loading…", tree.shown.said());
+                assertEquals(3, graphics.made.size());
+                assertEquals(1, graphics.made.stream().filter(RXTreeShowingProperty::isTreeShowing).count());
+            });
+        } finally {
+            runFx(stage::hide);
+        }
+    }
+
+    @Test
+    void anotherFactoryReplacesTheGraphicsThatShow() throws Exception {
+        Graphics first = new Graphics();
+        Graphics second = new Graphics();
+        Tree tree = loadingInThreePlaces(first);
+        runFx(() -> {
+            tree.view.setLoadingGraphicFactory(second);
+            tree.shown.layout();
+            assertTrue(first.made.stream().allMatch(graphic -> graphic.getScene() == null));
+            assertEquals(3, second.made.size());
+            assertTrue(second.made.stream().allMatch(graphic -> graphic.getScene() == tree.shown.scene));
+            assertEquals("root a a0 b c", tree.shown.shown());
+            assertEquals("Loading…", tree.shown.said());
+
+            for (Supplier<Node> none : Arrays.<Supplier<Node>>asList(null, () -> null)) {
+                tree.view.setLoadingGraphicFactory(second);
+                tree.view.setLoadingGraphicFactory(none);
+                tree.shown.layout();
+                assertEquals(3, tree.view.lookupAll(".loading-indicator").size());
+            }
+        });
     }
 
     // ==================== Keyboard ====================

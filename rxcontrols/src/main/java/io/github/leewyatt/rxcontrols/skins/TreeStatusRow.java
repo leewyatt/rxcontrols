@@ -1,6 +1,5 @@
 package io.github.leewyatt.rxcontrols.skins;
 
-import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXTreeView;
 import io.github.leewyatt.rxcontrols.internal.TreeViewAccess;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
@@ -32,11 +31,13 @@ final class TreeStatusRow<T> extends HBox {
     private final RXTreeView<T> view;
     private final TreeRows<T> rows;
     private final Region errorIcon = new Region();
-    private final RXCircularProgressIndicator loadingIndicator = new RXCircularProgressIndicator();
-    private final StackPane icon = new StackPane(errorIcon, loadingIndicator);
+    private final StackPane icon = new StackPane(errorIcon);
     private final StackPane iconWrapper = new StackPane(icon);
     private final Label message = new Label();
     private final Label action = new Label();
+
+    // Only in a row that has said that it loads.
+    private LoadingGraphicSlot loadingGraphicSlot;
 
     // Null while the row is parked.
     private TreeItem<T> branch;
@@ -49,8 +50,6 @@ final class TreeStatusRow<T> extends HBox {
         setAccessibleRole(AccessibleRole.BUTTON);
         errorIcon.getStyleClass().add("error-icon");
         RXSizing.lockToPrefSize(errorIcon);
-        loadingIndicator.getStyleClass().add("loading-indicator");
-        RXSizing.lockToPrefSize(loadingIndicator);
         icon.getStyleClass().add("icon");
         RXSizing.lockToPrefSize(icon);
         iconWrapper.getStyleClass().add("icon-wrapper");
@@ -84,7 +83,13 @@ final class TreeStatusRow<T> extends HBox {
         boolean failed = kind == TreeRow.Kind.FAILED;
         pseudoClassStateChanged(LOADING_PSEUDO_CLASS, loading);
         pseudoClassStateChanged(FAILED_PSEUDO_CLASS, failed);
-        loadingIndicator.setVisible(loading);
+        if (loading && loadingGraphicSlot == null) {
+            loadingGraphicSlot = new LoadingGraphicSlot(view);
+            icon.getChildren().add(loadingGraphicSlot);
+        }
+        if (loadingGraphicSlot != null) {
+            loadingGraphicSlot.setVisible(loading);
+        }
         errorIcon.setVisible(failed);
         String told = loading ? view.getLoadingText() : failed ? view.getLoadFailedText() : null;
         String offered = failed ? textOrDefault(view.getRetryButtonText(), "RXTreeView.retryButton")
@@ -129,7 +134,6 @@ final class TreeStatusRow<T> extends HBox {
     void park() {
         branch = null;
         setVisible(false);
-        loadingIndicator.setVisible(false);
         updateCursor(false);
     }
 

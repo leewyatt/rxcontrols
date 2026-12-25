@@ -116,6 +116,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         disposer.registerListener(view.rootProperty(), this::onRootChanged);
         disposer.registerListener(view.filterProperty(), this::onFilterChanged);
         disposer.registerListener(view.cellFactoryProperty(), viewport::recreateCells);
+        disposer.registerListener(view.loadingGraphicFactoryProperty(), viewport::recreateRows);
         disposer.registerListener(view.converterProperty(), viewport::requestLayout);
         disposer.registerListener(view.fixedCellSizeProperty(), viewport::requestLayout);
         // Region lays out only the parent when snapToPixel changes, and nothing at all when the

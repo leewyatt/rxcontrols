@@ -4620,15 +4620,15 @@
     -fx-background-color: -fx-text-background-color;
 }
 
-.rx-tree-cell > .loading-indicator,
-.rx-tree-view > .viewport > .content > .status-row > .icon-wrapper > .icon > .loading-indicator {
+.rx-tree-cell > .loading-graphic-slot > .loading-indicator,
+.rx-tree-view > .viewport > .content > .status-row > .icon-wrapper > .icon > .loading-graphic-slot > .loading-indicator {
     -fx-pref-width: 1em; /* 12 */
     -fx-pref-height: 1em; /* 12 */
     -rx-track-stroke-width: 1.5px;
     -rx-progress-stroke-width: 1.5px;
 }
 
-.rx-tree-cell:selected > .loading-indicator {
+.rx-tree-cell:selected > .loading-graphic-slot > .loading-indicator {
     -rx-track-stroke: transparent;
     -rx-progress-stroke: -fx-text-background-color;
 }
