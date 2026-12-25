@@ -297,7 +297,6 @@ public class RXFileUploadViewShowcase extends RXShowcaseApplication {
         TextField note = new TextField();
         note.setPromptText("Note");
         note.setPrefColumnCount(8);
-        note.setMinWidth(TextField.USE_PREF_SIZE);
         Button details = new Button("Details");
         details.setMinWidth(Button.USE_PREF_SIZE);
         details.setOnAction(event -> outcome.setText(item.getName() + ": " + note.getText()));
