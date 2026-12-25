@@ -8,7 +8,10 @@ import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.scene.Cursor;
 import javafx.scene.Scene;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.IndexRange;
+import javafx.scene.control.MenuItem;
+import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -17,15 +20,19 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Path;
 import javafx.scene.text.HitInfo;
 import javafx.scene.text.TextFlow;
+import javafx.stage.Stage;
+import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -52,6 +59,8 @@ public class RXTextViewInteractionTest {
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new AssertionError("JavaFX toolkit did not start");
         }
+        // Closing a test's window must not shut the toolkit down for the next test.
+        Platform.setImplicitExit(false);
     }
 
     private interface FxTask {
@@ -373,5 +382,35 @@ public class RXTextViewInteractionTest {
         });
         assertNotEquals(Cursor.TEXT, cursor.get(),
                 "a disabled text view must not show the I-beam cursor");
+    }
+
+    // ==================== Context menu ====================
+
+    @Test
+    public void anOwnMenuTakesThePlaceOfTheBuiltInOne() throws Exception {
+        onFx(() -> {
+            RXTextView view = new RXTextView("hello world");
+            MenuItem copy = new MenuItem("Copy text");
+            copy.disableProperty().bind(view.selectedTextProperty().isEmpty());
+            MenuItem selectAll = new MenuItem("Select everything");
+            selectAll.setOnAction(event -> view.selectAll());
+            ContextMenu menu = new ContextMenu(copy, selectAll);
+            view.setContextMenu(menu);
+            Stage stage = PulseTestSupport.show(new StackPane(view));
+            try {
+                Point2D at = view.localToScreen(5.0, 5.0);
+                view.fireEvent(new ContextMenuEvent(ContextMenuEvent.CONTEXT_MENU_REQUESTED,
+                        5.0, 5.0, at.getX(), at.getY(), false, null));
+                assertEquals(List.of(menu),
+                        Window.getWindows().stream().filter(ContextMenu.class::isInstance).toList());
+                assertTrue(copy.isDisable(), "nothing is selected yet");
+                selectAll.fire();
+                assertEquals("hello world", view.getSelectedText());
+                assertFalse(copy.isDisable());
+            } finally {
+                menu.hide();
+                stage.hide();
+            }
+        });
     }
 }
