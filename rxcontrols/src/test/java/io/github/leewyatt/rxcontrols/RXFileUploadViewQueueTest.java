@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.RXFileItem.State;
 import io.github.leewyatt.rxcontrols.RXFileUploadView.Run;
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent;
+import io.github.leewyatt.rxcontrols.internal.FileUploadViewAccess;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import org.junit.jupiter.api.BeforeAll;
@@ -1000,6 +1001,22 @@ public class RXFileUploadViewQueueTest {
         });
     }
 
+    @Test
+    public void removingTellsEqualItemsApart() throws Exception {
+        runFx(() -> {
+            Fixture f = new Fixture(0);
+            f.upload.getItems().addAll(new EqualItem(), new EqualItem());
+            f.uploadAllItems();
+            RXFileItem first = f.item(0);
+            RXFileItem second = f.item(1);
+            FileUploadViewAccess.remove(f.upload, second);
+            assertEquals(1, f.upload.getItems().size());
+            assertSame(first, f.item(0));
+            assertEquals(State.UPLOADING, first.getState());
+            assertEquals(State.CANCELLED, second.getState());
+        });
+    }
+
     // ==================== Summary ====================
 
     @Test
@@ -1106,6 +1123,23 @@ public class RXFileUploadViewQueueTest {
 
         private Attempt(Run run) {
             this.run = run;
+        }
+    }
+
+    /** An item of an application that compares its items by something else than identity. */
+    private static final class EqualItem extends RXFileItem {
+        private EqualItem() {
+            super(new File("equal"), 10L);
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof EqualItem;
+        }
+
+        @Override
+        public int hashCode() {
+            return 1;
         }
     }
 

@@ -370,7 +370,9 @@ public class RXFileUploadView extends Control {
      * <p>Set {@code maxFiles} too: nothing else keeps a user from dropping a folder
      * with a hundred thousand files. Once the list is full, the control stops looking
      * for more. Hidden files and subfolders, symbolic links and files of a type that is
-     * not accepted are left out without being reported.</p>
+     * not accepted are left out without being reported. That is about what a folder
+     * contains: a folder that was dropped or added itself is looked into even if it is
+     * hidden or a symbolic link.</p>
      *
      * <p>Looking into folders happens in the background, and
      * {@link #checkingProperty() checking} is {@code true} until the files are in the

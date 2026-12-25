@@ -165,7 +165,8 @@ final class FileUploadQueue {
         holds++;
         try {
             cancel(item);
-            upload.getItems().remove(item);
+            // By identity, unlike remove(Object).
+            upload.getItems().removeIf(other -> other == item);
         } finally {
             holds--;
         }

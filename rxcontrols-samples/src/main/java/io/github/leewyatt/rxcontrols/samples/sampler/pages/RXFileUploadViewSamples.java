@@ -38,8 +38,8 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wrapped
  * The RXFileUploadView page: a single file the application only takes, an avatar that
  * changes once its upload is over, the attachments of a form that uploads when it is
  * submitted, and a batch upload onto the whole card that also takes folders, lets the
- * files be sorted and has one progress bar for all of them. Every upload is simulated: no file leaves the computer, and only pictures
- * are read, to show them.
+ * files be sorted and has one progress bar for all of them. Every upload is simulated:
+ * no file leaves the computer, and only pictures are read, to show them.
  */
 public final class RXFileUploadViewSamples {
 
