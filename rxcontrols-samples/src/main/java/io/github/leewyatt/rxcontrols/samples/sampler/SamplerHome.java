@@ -67,7 +67,7 @@ final class SamplerHome extends ScrollPane {
 
     private static final String GROUP_ID = "io.github.leewyatt";
     private static final String ARTIFACT_ID = "rxcontrols";
-    private static final String VERSION = "12.0.0";
+    private static final String VERSION = "12.1.0";
     private static final String COORDINATES = GROUP_ID + ":" + ARTIFACT_ID + ":" + VERSION;
     private static final String MAVEN = "<dependency>\n"
             + "    <groupId>" + GROUP_ID + "</groupId>\n"
