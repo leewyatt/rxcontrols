@@ -356,6 +356,96 @@ class RXTreeViewInputTest {
         });
     }
 
+    /** Closes a as soon as the cursor is on another letter. */
+    private static TreeViewTestSupport closingBehindTheCursor(String selected) {
+        TreeViewTestSupport tree = letters();
+        tree.view.setAnimated(false);
+        tree.view.getRoot().getChildren().addAll(List.of(item("d"), item("e")));
+        tree.multiple();
+        tree.layout();
+        tree.click(selected);
+        TreeItem<String> a = tree.item("a");
+        tree.view.focusedItemProperty().addListener((observable, was, now) -> {
+            if (now != a && now != null && now.getParent() == a.getParent()) {
+                a.setExpanded(false);
+            }
+        });
+        return tree;
+    }
+
+    private static void assertClosed(TreeViewTestSupport tree, String selected, String focused) {
+        assertEquals("root a b c d e", tree.shown());
+        assertEquals(selected, tree.selected());
+        assertEquals(focused, tree.focused());
+    }
+
+    @Test
+    void whoeverFollowsTheCursorMayCloseTheOtherBranches() throws Exception {
+        runFx(() -> {
+            TreeViewTestSupport tree = closingBehindTheCursor("a");
+            tree.click("b");
+            assertClosed(tree, "b", "b");
+            tree = closingBehindTheCursor("a");
+            tree.click("b", Held.SHORTCUT);
+            assertClosed(tree, "a b", "b");
+            tree = closingBehindTheCursor("a");
+            tree.click("b", Held.SHIFT);
+            assertClosed(tree, "a b", "b");
+            tree = closingBehindTheCursor("a");
+            tree.key(KeyCode.END);
+            assertClosed(tree, "e", "e");
+            tree = closingBehindTheCursor("a");
+            tree.key(KeyCode.END, Held.SHIFT);
+            assertClosed(tree, "a b c d e", "e");
+
+            // What was selected in the branch is not shown anymore, the branch stands in for it.
+            tree = closingBehindTheCursor("a2");
+            tree.key(KeyCode.DOWN);
+            assertClosed(tree, "b", "b");
+            tree = closingBehindTheCursor("a2");
+            tree.click("b");
+            assertClosed(tree, "b", "b");
+            tree = closingBehindTheCursor("a2");
+            tree.click("b", Held.SHIFT);
+            assertClosed(tree, "a b", "b");
+            tree = closingBehindTheCursor("a2");
+            tree.key(KeyCode.DOWN, Held.SHIFT);
+            assertClosed(tree, "a b", "b");
+            tree = closingBehindTheCursor("a2");
+            tree.key(KeyCode.DOWN, Held.SHORTCUT);
+            assertClosed(tree, "a", "b");
+            tree.key(KeyCode.SPACE, Held.SHIFT);
+            assertClosed(tree, "a b", "b");
+        });
+    }
+
+    @Test
+    void aRangeStartsWhereTheSelectionWasToggled() throws Exception {
+        runFx(() -> {
+            for (Held[] held : new Held[][] {{}, {Held.SHIFT, Held.SHORTCUT}}) {
+                TreeViewTestSupport tree = letters();
+                tree.view.setAnimated(false);
+                tree.view.getRoot().getChildren().addAll(List.of(item("d"), item("e")));
+                tree.multiple();
+                tree.layout();
+                tree.click("a2");
+                tree.key(KeyCode.DOWN, Held.SHORTCUT);
+                TreeItem<String> a = tree.item("a");
+                TreeItem<String> b = tree.item("b");
+                tree.selection().selectedItemProperty().addListener((observable, was, now) -> {
+                    if (now == b) {
+                        a.setExpanded(false);
+                    }
+                });
+                tree.key(KeyCode.SPACE, held);
+                assertEquals("root a b c d e", tree.shown());
+                assertTrue(tree.selection().getSelectedItems().contains(b));
+                tree.key(KeyCode.DOWN, Held.SHIFT);
+                assertEquals("b c", tree.selected());
+            }
+        });
+    }
+
     @Test
     void theArrowOnlyOpensAndCloses() throws Exception {
         runFx(() -> {

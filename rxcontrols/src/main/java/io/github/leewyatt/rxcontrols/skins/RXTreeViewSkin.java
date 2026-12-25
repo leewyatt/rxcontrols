@@ -382,6 +382,14 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         TreeViewAccess.setFocusedItem(getSkinnable(), item);
     }
 
+    // Moves the cursor for the user and returns the row the item has then, or -1. Whoever follows
+    // the cursor may close the branch it came from: that changes the rows, and the branch that
+    // is selected in place of its items does not take the cursor back.
+    private int moveCursor(TreeItem<T> item) {
+        keepingCursor(() -> TreeViewAccess.setFocusedItem(getSkinnable(), item));
+        return rows.indexOf(item);
+    }
+
     private void setCursorToStatusRow(TreeItem<T> branch) {
         viewport.setCursorBranch(branch);
         if (getSkinnable().getFocusedItem() == null) {
@@ -425,25 +433,27 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
     // Moves the cursor to a row and selects it. With extend everything from the start of the
     // range is selected; keepOthers leaves what is selected already alone, and on its own
     // moves only the cursor. A status row takes the cursor and leaves the selection as it is.
-    private void moveTo(int row, boolean extend, boolean keepOthers) {
-        RXTreeView<T> view = getSkinnable();
-        MultipleSelectionModel<TreeItem<T>> model = view.getSelectionModel();
-        TreeItem<T> item = rows.itemAt(row);
+    private void moveTo(int target, boolean extend, boolean keepOthers) {
+        MultipleSelectionModel<TreeItem<T>> model = getSkinnable().getSelectionModel();
+        TreeItem<T> item = rows.itemAt(target);
         if (item == null) {
-            setCursorToStatusRow(rows.get(row).item());
+            setCursorToStatusRow(rows.get(target).item());
             scrollCursorIntoView();
             return;
         }
         // Read before the cursor moves, as it may be the start.
-        int start = rangeStartRow(row);
+        TreeItem<T> start = rows.itemAt(rangeStartRow(target));
         boolean multiple = isMultiple();
-        TreeViewAccess.setFocusedItem(view, item);
+        int row = moveCursor(item);
+        if (row < 0) {
+            return;
+        }
         if (extend && multiple) {
-            rangeStart = rows.itemAt(start);
-            selectRange(model, start, row, keepOthers);
+            rangeStart = rows.nearestShown(start);
+            selectRange(model, rangeStartRow(row), row, keepOthers);
         } else if (keepOthers && !extend) {
             // Shift+Space selects from the start to where the cursor went without selecting.
-            rangeStart = multiple ? rows.itemAt(start) : item;
+            rangeStart = multiple ? rows.nearestShown(start) : item;
         } else {
             rangeStart = item;
             if (model != null) {
@@ -549,16 +559,17 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         if (event.getCode() != KeyCode.SPACE || cursor < 0) {
             return false;
         }
+        TreeItem<T> item = rows.itemAt(cursor);
         if (viewport.cursorBranch() != null) {
             rows.loads().loadMore(viewport.cursorBranch());
         } else if (event.isShiftDown()) {
             moveTo(cursor, true, false);
             if (event.isShortcutDown()) {
-                rangeStart = rows.itemAt(cursor);
+                rangeStart = item;
             }
         } else if (model != null) {
             toggle(model, cursor);
-            rangeStart = rows.itemAt(cursor);
+            rangeStart = item;
         }
         return true;
     }
@@ -713,27 +724,31 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
             return;
         }
         RXTreeCell<T> cell = viewport.cellAt(event.getTarget());
+        TreeItem<T> item = cell == null ? null : cell.getTreeItem();
         // The index of the cell may be from before a change that is not laid out yet.
-        int row = cell == null ? -1 : rows.indexOf(cell.getTreeItem());
-        if (row < 0) {
+        int pressed = rows.indexOf(item);
+        if (pressed < 0) {
             return;
         }
-        dragSupport.onMousePressed(event, rows.itemAt(row));
+        dragSupport.onMousePressed(event, item);
         MultipleSelectionModel<TreeItem<T>> model = view.getSelectionModel();
-        if (secondary && model != null && model.isSelected(row)) {
+        if (secondary && model != null && model.isSelected(pressed)) {
             // A context menu acts on everything that is selected.
             return;
         }
-        int start = rangeStartRow(row);
-        TreeViewAccess.setFocusedItem(view, rows.itemAt(row));
+        TreeItem<T> start = rows.itemAt(rangeStartRow(pressed));
+        int row = moveCursor(item);
+        if (row < 0) {
+            return;
+        }
         if (event.isShortcutDown() && model != null) {
-            rangeStart = rows.itemAt(row);
+            rangeStart = item;
             toggle(model, row);
         } else if (event.isShiftDown() && isMultiple()) {
-            rangeStart = rows.itemAt(start);
-            selectRange(model, start, row, false);
+            rangeStart = rows.nearestShown(start);
+            selectRange(model, rangeStartRow(row), row, false);
         } else {
-            rangeStart = rows.itemAt(row);
+            rangeStart = item;
             if (model != null) {
                 model.clearAndSelect(row);
             }
