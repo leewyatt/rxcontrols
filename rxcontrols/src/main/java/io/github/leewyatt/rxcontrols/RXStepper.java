@@ -20,6 +20,8 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
@@ -418,6 +420,42 @@ public class RXStepper extends Control {
      */
     public final void setLinear(boolean value) {
         linear.set(value);
+    }
+
+    // ==================== Optional Text ====================
+
+    private final StringProperty optionalText =
+            new SimpleStringProperty(this, "optionalText", Translations.text("RXStepper.optional"));
+
+    /**
+     * The word shown under the title of every {@link RXStep#optionalProperty() optional} step.
+     * Initial value is {@code "Optional"}, translated for the default locale when the stepper is
+     * created; a new text shows at once. {@code null} and an empty text show no word. Screen
+     * readers then say the built-in one, in the language of the default locale at that moment. To
+     * say more about a single step, use its {@link RXStep#descriptionProperty() description}.
+     *
+     * @return the optional text property
+     */
+    public final StringProperty optionalTextProperty() {
+        return optionalText;
+    }
+
+    /**
+     * Returns the optional text.
+     *
+     * @return the optional text, or {@code null}
+     */
+    public final String getOptionalText() {
+        return optionalText.get();
+    }
+
+    /**
+     * Sets the optional text.
+     *
+     * @param value the optional text, or {@code null} for no word
+     */
+    public final void setOptionalText(String value) {
+        optionalText.set(value);
     }
 
     // ==================== Orientation ====================

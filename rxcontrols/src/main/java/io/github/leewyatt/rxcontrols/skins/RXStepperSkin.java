@@ -51,7 +51,7 @@ import java.util.function.Predicate;
  * Default skin of {@link RXStepper}. Each step has a header: an icon (the step
  * number, a check mark once the step is completed, a warning mark while it
  * has an error, or the step's own graphic) next to or above its title,
- * description and "Optional" word.
+ * description and, for an optional step, the stepper's optional text.
  *
  * <p>Horizontally, the headers form a row joined by connectors, and the
  * content of the current step fills the rest of the stepper below them.
@@ -193,6 +193,7 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         disposer.registerListener(control.preserveContentProperty(), live(() -> updateContent(false)));
         disposer.registerListener(control.finishedProperty(), live(this::updateAllStates));
         disposer.registerListener(control.linearProperty(), live(this::updateLocks));
+        disposer.registerListener(control.optionalTextProperty(), live(() -> views.forEach(StepView::updateLabels)));
         disposer.registerListener(StepperAccess.validatingStepProperty(control), live(this::updateAllStates));
         disposer.registerListener(StepperAccess.focusRequestProperty(control), live(this::onFocusRequested));
         disposer.registerListener(control.focusedProperty(), live(this::onFocusChanged));
@@ -1188,7 +1189,7 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         private final VBox labelContainer = new VBox();
         private final Label title = new Label();
         private final Label description = new Label();
-        private final Label optionalLabel = new Label(Translations.text("RXStepper.optional"));
+        private final Label optionalLabel = new Label();
         private final ContainerRegion container = new ContainerRegion();
         private final RXSkinDisposer viewDisposer = new RXSkinDisposer();
         private final InvalidationListener statusListener = observable -> {
@@ -1333,17 +1334,24 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         }
 
         private void updateLabels() {
+            if (disposed) {
+                return;
+            }
             String titleText = step.getTitle();
             String descriptionText = step.getDescription();
+            String optionalText = getSkinnable().getOptionalText();
             boolean optional = step.isOptional();
             boolean hasTitle = titleText != null && !titleText.isEmpty();
             boolean hasDescription = descriptionText != null && !descriptionText.isEmpty();
+            boolean hasOptionalText = optionalText != null && !optionalText.isEmpty();
+            boolean optionalShown = optional && hasOptionalText;
             title.setText(hasTitle ? titleText : "");
             description.setText(hasDescription ? descriptionText : "");
+            optionalLabel.setText(hasOptionalText ? optionalText : "");
             show(title, hasTitle);
             show(description, hasDescription);
-            show(optionalLabel, optional);
-            show(labelContainer, hasTitle || hasDescription || optional);
+            show(optionalLabel, optionalShown);
+            show(labelContainer, hasTitle || hasDescription || optionalShown);
             pseudoClassStateChanged(OPTIONAL_PSEUDO, optional);
             notifyAccessibleAttributeChanged(AccessibleAttribute.TEXT);
         }
@@ -1417,9 +1425,15 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
                     : titleText;
             String word = error ? Translations.text("RXStepper.error")
                     : completed ? Translations.text("RXStepper.completed")
-                    : step.isOptional() ? Translations.text("RXStepper.optional")
+                    : step.isOptional() ? optionalWord()
                     : null;
             return word == null ? name : Translations.format("RXStepper.stepText", name, word);
+        }
+
+        // Without a text nothing is shown, but the step is still optional.
+        private String optionalWord() {
+            String text = optionalLabel.getText();
+            return text.isEmpty() ? Translations.text("RXStepper.optional") : text;
         }
 
         @Override

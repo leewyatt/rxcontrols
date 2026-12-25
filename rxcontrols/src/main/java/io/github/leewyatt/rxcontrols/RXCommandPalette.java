@@ -72,6 +72,19 @@ import java.util.Objects;
  * active command goes or turns into another action, no command is active until the user
  * types or moves again, so Enter never runs a command that has just taken its place.</p>
  *
+ * <h2>Texts</h2>
+ *
+ * <p>The texts around the commands are properties: what an empty list says, the two
+ * headings the palette adds, the word on a command that cannot be run, and the hints in the
+ * line below the list. They start with the built-in text, translated for the default locale
+ * when the palette is created, and a new text shows at once. A palette whose commands open
+ * pages may say so:</p>
+ *
+ * <pre>{@code
+ * palette.setRunHintText("Open");
+ * palette.setNoMatchesText("No page with this name");
+ * }</pre>
+ *
  * <h2>Accelerators of the scene</h2>
  *
  * <p>The palette registers no key combination. The application chooses the one that shows
@@ -194,6 +207,297 @@ public class RXCommandPalette extends Control {
      */
     public final void setPromptText(String value) {
         promptText.set(value);
+    }
+
+    // ==================== List Texts ====================
+
+    private final StringProperty emptyText =
+            new SimpleStringProperty(this, "emptyText", Translations.text("RXCommandPalette.noCommands"));
+
+    /**
+     * What the list says when nothing is typed and there is no command. Initial value is
+     * {@code "No commands"}, translated; {@code null} and an empty text say nothing.
+     *
+     * @return the empty text property
+     */
+    public final StringProperty emptyTextProperty() {
+        return emptyText;
+    }
+
+    /**
+     * Returns the empty text.
+     *
+     * @return the empty text, or {@code null}
+     */
+    public final String getEmptyText() {
+        return emptyText.get();
+    }
+
+    /**
+     * Sets the empty text.
+     *
+     * @param value the empty text, or {@code null} for none
+     */
+    public final void setEmptyText(String value) {
+        emptyText.set(value);
+    }
+
+    private final StringProperty noMatchesText =
+            new SimpleStringProperty(this, "noMatchesText", Translations.text("RXCommandPalette.noMatches"));
+
+    /**
+     * What the list says when no command matches the query. Initial value is
+     * {@code "No matching commands"}, translated; {@code null} and an empty text say nothing.
+     *
+     * @return the no-matches text property
+     */
+    public final StringProperty noMatchesTextProperty() {
+        return noMatchesText;
+    }
+
+    /**
+     * Returns the no-matches text.
+     *
+     * @return the no-matches text, or {@code null}
+     */
+    public final String getNoMatchesText() {
+        return noMatchesText.get();
+    }
+
+    /**
+     * Sets the no-matches text.
+     *
+     * @param value the no-matches text, or {@code null} for none
+     */
+    public final void setNoMatchesText(String value) {
+        noMatchesText.set(value);
+    }
+
+    private final StringProperty recentHeaderText =
+            new SimpleStringProperty(this, "recentHeaderText", Translations.text("RXCommandPalette.recent"));
+
+    /**
+     * The heading of the {@link #getRecentCommands() recent commands}. Initial value is
+     * {@code "Recent"}, translated. {@code null} and an empty text use the built-in text, in the
+     * language of the default locale at that moment.
+     *
+     * @return the recent header text property
+     */
+    public final StringProperty recentHeaderTextProperty() {
+        return recentHeaderText;
+    }
+
+    /**
+     * Returns the recent header text.
+     *
+     * @return the recent header text, or {@code null}
+     */
+    public final String getRecentHeaderText() {
+        return recentHeaderText.get();
+    }
+
+    /**
+     * Sets the recent header text.
+     *
+     * @param value the recent header text, or {@code null} for the built-in one
+     */
+    public final void setRecentHeaderText(String value) {
+        recentHeaderText.set(value);
+    }
+
+    private final StringProperty commandsHeaderText =
+            new SimpleStringProperty(this, "commandsHeaderText", Translations.text("RXCommandPalette.commands"));
+
+    /**
+     * The heading of the commands without a {@link RXCommand#sectionProperty() section}, shown
+     * only while there are other headings. Initial value is {@code "Commands"}, translated.
+     * {@code null} and an empty text use the built-in text, in the language of the default
+     * locale at that moment.
+     *
+     * @return the commands header text property
+     */
+    public final StringProperty commandsHeaderTextProperty() {
+        return commandsHeaderText;
+    }
+
+    /**
+     * Returns the commands header text.
+     *
+     * @return the commands header text, or {@code null}
+     */
+    public final String getCommandsHeaderText() {
+        return commandsHeaderText.get();
+    }
+
+    /**
+     * Sets the commands header text.
+     *
+     * @param value the commands header text, or {@code null} for the built-in one
+     */
+    public final void setCommandsHeaderText(String value) {
+        commandsHeaderText.set(value);
+    }
+
+    private final StringProperty unavailableText =
+            new SimpleStringProperty(this, "unavailableText", Translations.text("RXCommandPalette.unavailable"));
+
+    /**
+     * The word on a command that cannot be run now. It is shown in full, so keep it short: in
+     * a narrow window a long text leaves no room for the text of the command. Initial value is
+     * {@code "Unavailable"}, translated. {@code null} and an empty text show no word; screen
+     * readers then say the built-in one, in the language of the default locale at that moment.
+     *
+     * @return the unavailable text property
+     */
+    public final StringProperty unavailableTextProperty() {
+        return unavailableText;
+    }
+
+    /**
+     * Returns the unavailable text.
+     *
+     * @return the unavailable text, or {@code null}
+     */
+    public final String getUnavailableText() {
+        return unavailableText.get();
+    }
+
+    /**
+     * Sets the unavailable text.
+     *
+     * @param value the unavailable text, or {@code null} for no word
+     */
+    public final void setUnavailableText(String value) {
+        unavailableText.set(value);
+    }
+
+    // ==================== Key Hint Texts ====================
+
+    private final StringProperty selectHintText =
+            new SimpleStringProperty(this, "selectHintText", Translations.text("RXCommandPalette.selectHint"));
+
+    /**
+     * The hint for the arrow keys in the line below the list. Initial value is {@code "Select"},
+     * translated. {@code null} and an empty text take the hint out together with its keys; the
+     * line goes when no hint is left.
+     *
+     * @return the select hint text property
+     */
+    public final StringProperty selectHintTextProperty() {
+        return selectHintText;
+    }
+
+    /**
+     * Returns the select hint text.
+     *
+     * @return the select hint text, or {@code null}
+     */
+    public final String getSelectHintText() {
+        return selectHintText.get();
+    }
+
+    /**
+     * Sets the select hint text.
+     *
+     * @param value the select hint text, or {@code null} for no hint
+     */
+    public final void setSelectHintText(String value) {
+        selectHintText.set(value);
+    }
+
+    private final StringProperty runHintText =
+            new SimpleStringProperty(this, "runHintText", Translations.text("RXCommandPalette.runHint"));
+
+    /**
+     * The hint for Enter in the line below the list. Initial value is {@code "Run"}, translated.
+     * {@code null} and an empty text take the hint out together with its key.
+     *
+     * @return the run hint text property
+     */
+    public final StringProperty runHintTextProperty() {
+        return runHintText;
+    }
+
+    /**
+     * Returns the run hint text.
+     *
+     * @return the run hint text, or {@code null}
+     */
+    public final String getRunHintText() {
+        return runHintText.get();
+    }
+
+    /**
+     * Sets the run hint text.
+     *
+     * @param value the run hint text, or {@code null} for no hint
+     */
+    public final void setRunHintText(String value) {
+        runHintText.set(value);
+    }
+
+    private final StringProperty closeHintText =
+            new SimpleStringProperty(this, "closeHintText", Translations.text("RXCommandPalette.closeHint"));
+
+    /**
+     * The hint for Escape in the line below the list, while all commands are listed. Initial value
+     * is {@code "Close"}, translated. {@code null} and an empty text take the hint out together
+     * with its key.
+     *
+     * @return the close hint text property
+     */
+    public final StringProperty closeHintTextProperty() {
+        return closeHintText;
+    }
+
+    /**
+     * Returns the close hint text.
+     *
+     * @return the close hint text, or {@code null}
+     */
+    public final String getCloseHintText() {
+        return closeHintText.get();
+    }
+
+    /**
+     * Sets the close hint text.
+     *
+     * @param value the close hint text, or {@code null} for no hint
+     */
+    public final void setCloseHintText(String value) {
+        closeHintText.set(value);
+    }
+
+    private final StringProperty backHintText =
+            new SimpleStringProperty(this, "backHintText", Translations.text("RXCommandPalette.backHint"));
+
+    /**
+     * The hint for Escape in the line below the list, while the children of a command are listed.
+     * Initial value is {@code "Back"}, translated. {@code null} and an empty text take the hint
+     * out together with its key.
+     *
+     * @return the back hint text property
+     */
+    public final StringProperty backHintTextProperty() {
+        return backHintText;
+    }
+
+    /**
+     * Returns the back hint text.
+     *
+     * @return the back hint text, or {@code null}
+     */
+    public final String getBackHintText() {
+        return backHintText.get();
+    }
+
+    /**
+     * Sets the back hint text.
+     *
+     * @param value the back hint text, or {@code null} for no hint
+     */
+    public final void setBackHintText(String value) {
+        backHintText.set(value);
     }
 
     // ==================== Recent Commands ====================

@@ -66,6 +66,7 @@ public class RXFileUploadViewTest {
             assertEquals(0, upload.getMaxFiles());
             assertEquals(0L, upload.getMaxFileSize());
             assertTrue(upload.getAcceptedExtensions().isEmpty());
+            assertEquals("Accepted files", upload.getExtensionFilterDescription());
             assertNull(upload.getDropContent());
             assertNull(upload.getDropTarget());
             assertNull(upload.getPromptText());
