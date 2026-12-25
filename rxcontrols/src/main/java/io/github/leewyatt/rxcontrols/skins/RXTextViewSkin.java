@@ -350,6 +350,16 @@ public class RXTextViewSkin extends RXSkinBase<RXTextView> {
 
     // ==================== Sizing ====================
 
+    // SkinBase's default width computation returns the child's width without the
+    // control's insets, so text laid out at the preferred width would wrap.
+
+    /** {@inheritDoc} */
+    @Override
+    protected double computePrefWidth(double height, double topInset, double rightInset,
+                                      double bottomInset, double leftInset) {
+        return leftInset + textFlow.prefWidth(-1) + rightInset;
+    }
+
     // SkinBase's default height computation asks the child for prefHeight(-1)
     // (unbounded width), ignoring that TextFlow is HORIZONTAL content-biased — so
     // wrapped text would overflow. Delegate to the TextFlow at the actual wrap width.
