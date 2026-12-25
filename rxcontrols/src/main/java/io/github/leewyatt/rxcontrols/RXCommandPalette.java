@@ -342,9 +342,10 @@ public class RXCommandPalette extends Control {
             new SimpleStringProperty(this, "unavailableText", Translations.text("RXCommandPalette.unavailable"));
 
     /**
-     * The word on a command that cannot be run now. Initial value is {@code "Unavailable"},
-     * translated. {@code null} and an empty text show no word; screen readers then say the
-     * built-in one, in the language of the default locale at that moment.
+     * The word on a command that cannot be run now. It is shown in full, so keep it short: in
+     * a narrow window a long text leaves no room for the text of the command. Initial value is
+     * {@code "Unavailable"}, translated. {@code null} and an empty text show no word; screen
+     * readers then say the built-in one, in the language of the default locale at that moment.
      *
      * @return the unavailable text property
      */
