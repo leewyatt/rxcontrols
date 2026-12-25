@@ -245,6 +245,31 @@
     -fx-shape: "M5 2h8v6h6v14H5ZM14.5 2L19 6.5H14.5ZM0 0L0 0M24 24L24 24";
 }
 
+.example-card .file-preview {
+    -fx-background-color: -fx-box-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 1px;
+    -fx-padding: 1px;
+}
+
+.example-card .file-preview > .rx-breadcrumb-bar {
+    -fx-padding: 6px 10px;
+    -fx-border-color: -fx-box-border;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.example-card .file-preview .content {
+    -fx-padding: 12px 14px;
+}
+
+.example-card .file-preview .hyperlink {
+    -fx-padding: 4px 0;
+}
+
+.example-card .file-preview .hyperlink > .symbol {
+    -fx-pref-width: 1.166667em; /* 14 */
+    -fx-pref-height: 1.166667em; /* 14 */
+}
+
 /*******************************************************************************
  *                                                                             *
  * RXTextView / RXHighlightTextView                                            *

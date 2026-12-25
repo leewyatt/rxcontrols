@@ -1,29 +1,39 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
+import io.github.leewyatt.rxcontrols.RXBreadcrumbBar;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXFilterField;
+import io.github.leewyatt.rxcontrols.RXImageView;
+import io.github.leewyatt.rxcontrols.RXTextView;
 import io.github.leewyatt.rxcontrols.RXTreeCell;
 import io.github.leewyatt.rxcontrols.RXTreeView;
 import io.github.leewyatt.rxcontrols.RXTreeView.ItemMove;
 import io.github.leewyatt.rxcontrols.RXTreeView.LoadRequest;
 import io.github.leewyatt.rxcontrols.RXTreeView.Page;
+import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
+import javafx.scene.control.MultipleSelectionModel;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TreeItem;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
@@ -34,14 +44,16 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.si
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.text;
 
 /**
- * The RXTreeView page: the files of a project behind a filter field, a company directory whose
- * departments load their people page by page, and shop categories to rearrange by dragging, with
- * an undo for the last move.
+ * The RXTreeView page: a file browser with a filter field and a preview of what is selected, a
+ * company directory whose departments load their people page by page, and shop categories to
+ * rearrange by dragging, with an undo for the last move.
  */
 public final class RXTreeViewSamples {
 
     private static final double WIDTH = 360.0;
     private static final double HEIGHT = 320.0;
+    private static final double GAP = 12.0;
+    private static final double BAR_HEIGHT = 36.0;
     private static final int PAGE_SIZE = 30;
     private static final List<String> PEOPLE = List.of("Ada Brooks", "Ben Carter", "Clara Dunn", "Dario Field",
             "Elena Frost", "Felix Hart", "Grace Holt", "Hugo Lane", "Iris Vale", "Jonas Reed", "Kara West",
@@ -61,7 +73,7 @@ public final class RXTreeViewSamples {
                 List.of(example("RXTreeView.usage1"),
                         example("RXTreeView.usage2")),
                 List.of(
-                        SampleCard.medium(example("RXTreeView.projectFiles.title"),
+                        SampleCard.canvas(example("RXTreeView.projectFiles.title"),
                                 example("RXTreeView.projectFiles.hint"),
                                 projectFiles()),
                         SampleCard.medium(example("RXTreeView.companyDirectory.title"),
@@ -90,43 +102,223 @@ public final class RXTreeViewSamples {
 
     // ==================== Project files ====================
 
+    /** A folder or a file; a folder and a picture have no text. */
+    private record ProjectFile(String name, String text) {
+    }
+
     private static Node projectFiles() {
-        TreeItem<String> project = branch("orchard",
-                branch("src",
-                        branch("main",
-                                leaves("java", "App.java", "Basket.java", "BasketView.java", "Order.java",
-                                        "OrderService.java", "Settings.java"),
-                                leaves("resources", "app.css", "basket.fxml", "logo.png")),
-                        branch("test",
-                                leaves("java", "BasketTest.java", "OrderServiceTest.java"))),
-                leaves("docs", "getting-started.md", "orders.md"),
-                new TreeItem<>("README.md"),
-                new TreeItem<>("pom.xml"));
-        project.setExpanded(true);
-        RXTreeView<String> files = sized(new RXTreeView<>(project), WIDTH, HEIGHT);
+        TreeItem<ProjectFile> basket = file("Basket.java", """
+                package orchard;
+
+                public class Basket {
+
+                    private final Map<Fruit, Integer> fruits = new TreeMap<>();
+
+                    public void add(Fruit fruit, int count) {
+                        fruits.merge(fruit, count, Integer::sum);
+                    }
+
+                    public int size() {
+                        int size = 0;
+                        for (int count : fruits.values()) {
+                            size += count;
+                        }
+                        return size;
+                    }
+                }
+                """);
+        TreeItem<ProjectFile> project = folder("orchard",
+                folder("src",
+                        folder("main",
+                                folder("java",
+                                        file("App.java", """
+                                                package orchard;
+
+                                                public class App extends Application {
+
+                                                    @Override
+                                                    public void start(Stage stage) {
+                                                        BasketView view = new BasketView(new Basket());
+                                                        stage.setScene(new Scene(view, 480, 320));
+                                                        stage.show();
+                                                    }
+                                                }
+                                                """),
+                                        basket,
+                                        file("BasketView.java", """
+                                                package orchard;
+
+                                                public class BasketView extends VBox {
+
+                                                    public BasketView(Basket basket) {
+                                                        Label size = new Label(basket.size() + " fruits");
+                                                        getChildren().add(size);
+                                                    }
+                                                }
+                                                """),
+                                        file("Order.java", """
+                                                package orchard;
+
+                                                public record Order(int number, Basket basket) {
+                                                }
+                                                """)),
+                                folder("resources",
+                                        file("app.css", """
+                                                .basket-view {
+                                                    -fx-spacing: 12;
+                                                    -fx-padding: 24;
+                                                }
+                                                """),
+                                        file("blossom.png", null))),
+                        folder("test",
+                                file("BasketTest.java", """
+                                        package orchard;
+
+                                        class BasketTest {
+
+                                            @Test
+                                            void countsEveryFruit() {
+                                                Basket basket = new Basket();
+                                                basket.add(Fruit.APPLE, 3);
+                                                basket.add(Fruit.PEAR, 2);
+                                                assertEquals(5, basket.size());
+                                            }
+                                        }
+                                        """))),
+                folder("docs",
+                        file("getting-started.md", """
+                                # Getting started
+
+                                1. Install JDK 17 or later.
+                                2. Run mvn javafx:run.
+                                3. Pick some fruit.
+                                """),
+                        file("orders.md", """
+                                # Orders
+
+                                An order keeps a basket until it is picked up.
+                                """)),
+                file("README.md", """
+                        # Orchard
+
+                        A small shop for fruit straight from the tree.
+
+                        - docs: how to start, and how orders work
+                        - src: the application and its tests
+                        """),
+                file("pom.xml", """
+                        <project>
+                            <modelVersion>4.0.0</modelVersion>
+                            <groupId>com.example</groupId>
+                            <artifactId>orchard</artifactId>
+                            <version>1.0.0</version>
+                        </project>
+                        """));
+
+        RXTreeView<ProjectFile> files = new RXTreeView<>(project);
+        // Every row that is there at the start fits.
+        files.setPrefSize(280.0, 366.0);
         files.setCellFactory(view -> new FileCell());
         files.setPlaceholder(new Label(ui("RXTreeView.nothingFound")));
 
         RXFilterField filter = new RXFilterField();
         filter.setPromptText(ui("RXTreeView.filterByName"));
-        filter.setMaxWidth(WIDTH);
         filter.textProperty().addListener((obs, old, value) -> {
             String wanted = value == null ? "" : value.strip().toLowerCase(Locale.ROOT);
             files.setFilter(wanted.isEmpty() ? null
-                    : item -> item.getValue().toLowerCase(Locale.ROOT).contains(wanted));
+                    : item -> item.getValue().name().toLowerCase(Locale.ROOT).contains(wanted));
         });
-        return new VBox(12.0, filter, files);
+
+        MultipleSelectionModel<TreeItem<ProjectFile>> selection = files.getSelectionModel();
+        Region preview = preview(selection, item -> {
+            selection.select(item);
+            if (!files.isItemVisible(item)) {
+                filter.clear();
+            }
+            files.scrollTo(item);
+        });
+        selection.select(basket);
+
+        VBox side = new VBox(GAP, filter, files);
+        side.setMinWidth(Region.USE_PREF_SIZE);
+        HBox.setHgrow(preview, Priority.ALWAYS);
+        return new HBox(GAP, side, preview);
     }
 
-    private static final class FileCell extends RXTreeCell<String> {
+    // Shows the path of the selected item and below it its text, its picture or its children.
+    private static Region preview(MultipleSelectionModel<TreeItem<ProjectFile>> selection,
+                                  Consumer<TreeItem<ProjectFile>> open) {
+        RXBreadcrumbBar<TreeItem<ProjectFile>> path = new RXBreadcrumbBar<>();
+        path.setConverter(DataViewKit.converter(item -> item.getValue().name()));
+        path.setOnNavigate(event -> open.accept(event.getItem()));
+
+        BorderPane preview = new BorderPane();
+        preview.getStyleClass().add("file-preview");
+        preview.setPrefWidth(0.0);
+        InvalidationListener show = obs -> {
+            TreeItem<ProjectFile> item = selection.getSelectedItem();
+            path.getItems().setAll(pathOf(item));
+            preview.setTop(item == null ? null : path);
+            preview.setCenter(item == null ? text(ui("common.nothingSelected"), "hint") : content(item, open));
+        };
+        selection.selectedItemProperty().addListener(show);
+        show.invalidated(null);
+        return preview;
+    }
+
+    private static Node content(TreeItem<ProjectFile> item, Consumer<TreeItem<ProjectFile>> open) {
+        VBox content = new VBox(2.0);
+        content.getStyleClass().add("content");
+        if (!item.isLeaf()) {
+            for (TreeItem<ProjectFile> child : item.getChildren()) {
+                Hyperlink link = new Hyperlink(child.getValue().name(),
+                        icon(child.isLeaf() ? "file-icon" : "folder-icon"));
+                link.setOnAction(event -> open.accept(child));
+                content.getChildren().add(link);
+            }
+        } else if (item.getValue().text() == null) {
+            RXImageView picture = new RXImageView(SampleImages.scenery(4));
+            VBox.setVgrow(picture, Priority.ALWAYS);
+            content.getChildren().add(picture);
+            return content;
+        } else {
+            RXTextView code = new RXTextView(item.getValue().text().stripTrailing());
+            code.getStyleClass().add("mono");
+            content.getChildren().add(code);
+        }
+        ScrollPane scroll = new ScrollPane(content);
+        scroll.getStyleClass().add("plain-scroll");
+        return scroll;
+    }
+
+    private static List<TreeItem<ProjectFile>> pathOf(TreeItem<ProjectFile> item) {
+        LinkedList<TreeItem<ProjectFile>> path = new LinkedList<>();
+        for (TreeItem<ProjectFile> next = item; next != null; next = next.getParent()) {
+            path.addFirst(next);
+        }
+        return path;
+    }
+
+    @SafeVarargs
+    private static TreeItem<ProjectFile> folder(String name, TreeItem<ProjectFile>... children) {
+        TreeItem<ProjectFile> folder = new TreeItem<>(new ProjectFile(name, null));
+        folder.getChildren().setAll(children);
+        return folder;
+    }
+
+    private static TreeItem<ProjectFile> file(String name, String text) {
+        return new TreeItem<>(new ProjectFile(name, text));
+    }
+
+    private static final class FileCell extends RXTreeCell<ProjectFile> {
 
         private final Region folder = icon("folder-icon");
         private final Region file = icon("file-icon");
 
         @Override
-        protected void updateItem(String name, boolean empty) {
-            super.updateItem(name, empty);
-            setText(empty ? null : name);
+        protected void updateItem(ProjectFile value, boolean empty) {
+            super.updateItem(value, empty);
+            setText(empty ? null : value.name());
             setGraphic(empty ? null : getTreeItem().isLeaf() ? file : folder);
         }
     }
@@ -143,7 +335,8 @@ public final class RXTreeViewSamples {
                 new Entry(ui("common.support"), 85))) {
             company.getChildren().add(new TreeItem<>(department));
         }
-        RXTreeView<Entry> directory = sized(new RXTreeView<>(company), WIDTH, HEIGHT);
+        // As tall as the categories next to it with their bar.
+        RXTreeView<Entry> directory = sized(new RXTreeView<>(company), WIDTH, HEIGHT + GAP + BAR_HEIGHT);
         directory.setShowRoot(false);
         directory.setConverter(DataViewKit.converter(entry ->
                 entry.people() == 0 ? entry.name() : entry.name() + "  ·  " + entry.people()));
@@ -195,6 +388,7 @@ public final class RXTreeViewSamples {
         HBox bar = new HBox(12.0, moved, undo);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.setMaxWidth(WIDTH);
-        return new VBox(12.0, categories, bar);
+        bar.setMinHeight(BAR_HEIGHT);
+        return new VBox(GAP, categories, bar);
     }
 }
