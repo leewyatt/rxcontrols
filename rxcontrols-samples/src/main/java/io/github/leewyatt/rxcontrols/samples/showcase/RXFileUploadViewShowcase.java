@@ -128,6 +128,9 @@ public class RXFileUploadViewShowcase extends RXShowcaseApplication {
             default -> List.of();
         }), ANY_TYPE, IMAGES, PDF);
 
+        TextField filterDescription = new TextField();
+        filterDescription.textProperty().bindBidirectional(upload.extensionFilterDescriptionProperty());
+
         CheckBox folders = new CheckBox();
         folders.setSelected(upload.isFolderDropEnabled());
         upload.folderDropEnabledProperty().bind(folders.selectedProperty());
@@ -136,10 +139,12 @@ public class RXFileUploadViewShowcase extends RXShowcaseApplication {
                 row("Max files", maxFiles, createValueLabel(maxFiles, "%.0f")),
                 row("Max file size", maxFileSize),
                 row("Extensions", extensions),
+                row("Name in the dialog", filterDescription),
                 row("Folders", folders),
                 row(hint("0 files is no limit; with 1 a new file replaces the old one. Changing a limit does"
                         + " not remove files that are in the list. A dropped folder gives its files, unless"
-                        + " the maximum is 1; set a maximum before dropping a large one.")));
+                        + " the maximum is 1; set a maximum before dropping a large one. The file dialog"
+                        + " shows the name for the extensions once some are chosen.")));
     }
 
     private Node buildUploadGrid() {

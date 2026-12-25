@@ -361,6 +361,45 @@ public class RXFileUploadView extends Control {
         return acceptedExtensions;
     }
 
+    // ==================== Extension Filter Description ====================
+
+    private final StringProperty extensionFilterDescription =
+            new SimpleStringProperty(this, "extensionFilterDescription",
+                    Translations.text("RXFileUploadView.filterDescription"));
+
+    /**
+     * What the file dialog of {@link #browse()} calls the files with one of the
+     * {@link #getAcceptedExtensions() acceptedExtensions}, for example
+     * {@code "Images"}; without such extensions the dialog has no filter. Read
+     * each time the dialog opens. Initial value is {@code "Accepted files"},
+     * translated for the default locale when the control is created. {@code null}
+     * and an empty text use the built-in text, in the language of the default
+     * locale at that moment, since a filter has to have a description.
+     *
+     * @return the extension filter description property
+     */
+    public final StringProperty extensionFilterDescriptionProperty() {
+        return extensionFilterDescription;
+    }
+
+    /**
+     * Returns the extension filter description.
+     *
+     * @return the extension filter description, or {@code null}
+     */
+    public final String getExtensionFilterDescription() {
+        return extensionFilterDescription.get();
+    }
+
+    /**
+     * Sets the extension filter description.
+     *
+     * @param value the extension filter description, or {@code null} for the built-in one
+     */
+    public final void setExtensionFilterDescription(String value) {
+        extensionFilterDescription.set(value);
+    }
+
     // ==================== Folder Drop Enabled ====================
 
     private final BooleanProperty folderDropEnabled = new SimpleBooleanProperty(this, "folderDropEnabled");
@@ -1271,8 +1310,11 @@ public class RXFileUploadView extends Control {
         FileChooser chooser = new FileChooser();
         List<String> patterns = limits.dialogPatterns();
         if (!patterns.isEmpty()) {
-            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
-                    Translations.text("RXFileUploadView.filterDescription"), patterns));
+            String description = getExtensionFilterDescription();
+            if (description == null || description.isEmpty()) {
+                description = Translations.text("RXFileUploadView.filterDescription");
+            }
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(description, patterns));
         }
         Scene scene = getScene();
         Window owner = scene == null ? null : scene.getWindow();
