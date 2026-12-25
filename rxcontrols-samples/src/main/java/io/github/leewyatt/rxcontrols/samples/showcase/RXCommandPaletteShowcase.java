@@ -11,6 +11,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
+import javafx.beans.property.StringProperty;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -34,10 +35,10 @@ import java.util.stream.Collectors;
 /**
  * Showcase for {@link RXCommandPalette}. The preview is a page in an overlay pane of its
  * own: the palette covers only the page, and the panel can be used while it is open. The
- * panel sets the prompt and the number of recent commands, turns headings, icons, keywords
- * and key hints on and off, and adds, removes, replaces, renames or disables commands. A
- * check box keeps changing commands as long as the palette is open, to try how typing and
- * moving go on meanwhile.
+ * panel sets the prompt, the other texts of the palette and the number of recent commands,
+ * turns headings, icons, keywords and key hints on and off, and adds, removes, replaces,
+ * renames or disables commands. A check box keeps changing commands as long as the palette
+ * is open, to try how typing and moving go on meanwhile.
  */
 public class RXCommandPaletteShowcase extends RXShowcaseApplication {
 
@@ -185,9 +186,33 @@ public class RXCommandPaletteShowcase extends RXShowcaseApplication {
                         row("Prompt text", prompt),
                         row("Recent", capacity, createValueLabel(capacity, "%.0f")),
                         row(clear))),
+                section("Texts", textControls()),
                 section("What commands show", new VBox(10.0, sections, icons, keyHints, keywords)),
                 section("Commands", commandControls()),
                 section("While the palette is open", liveControls()));
+    }
+
+    private Node textControls() {
+        Label hint = new Label("Clear the text of a key to take it out of the line below the list; without any"
+                + " the line goes. A cleared heading shows the built-in text.");
+        hint.setWrapText(true);
+        return createGrid(
+                textRow("No commands", palette.emptyTextProperty()),
+                textRow("No matches", palette.noMatchesTextProperty()),
+                textRow("Recent heading", palette.recentHeaderTextProperty()),
+                textRow("Other heading", palette.commandsHeaderTextProperty()),
+                textRow("Unavailable", palette.unavailableTextProperty()),
+                textRow("Arrow keys", palette.selectHintTextProperty()),
+                textRow("Enter", palette.runHintTextProperty()),
+                textRow("Escape", palette.closeHintTextProperty()),
+                textRow("Escape in a level", palette.backHintTextProperty()),
+                row(hint));
+    }
+
+    private Node[] textRow(String label, StringProperty text) {
+        TextField field = new TextField();
+        field.textProperty().bindBidirectional(text);
+        return row(label, field);
     }
 
     private Node commandControls() {

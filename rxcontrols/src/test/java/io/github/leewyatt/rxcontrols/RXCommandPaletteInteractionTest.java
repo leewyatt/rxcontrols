@@ -4,10 +4,13 @@ import io.github.leewyatt.rxcontrols.internal.CommandPaletteAccess;
 import io.github.leewyatt.rxcontrols.internal.CommandPaletteModel.Kind;
 import io.github.leewyatt.rxcontrols.skins.RXCommandPaletteSkin;
 import javafx.application.Application;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCombination;
@@ -20,6 +23,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -43,6 +47,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class RXCommandPaletteInteractionTest {
 
     private static final int MANY = 24;
+    private static final String LONG_TEXT = "Export the current project as a PDF document";
 
     @BeforeAll
     static void start() throws InterruptedException {
@@ -459,6 +464,138 @@ class RXCommandPaletteInteractionTest {
 
     private static List<String> keywords(CommandPaletteTestSupport page, String text) {
         return ((RXHighlightTextView) page.cell(text).lookup(".title")).getKeywords();
+    }
+
+    @Test
+    void theApplicationSaysWhyTheListIsEmpty() throws Exception {
+        runFx(() -> {
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
+            page.palette.setEmptyText("Nothing to run");
+            StringProperty noMatches = new SimpleStringProperty("Try another word");
+            page.palette.noMatchesTextProperty().bind(noMatches);
+            page.show();
+            Label placeholder = (Label) page.list().getPlaceholder();
+            assertEquals("Nothing to run", placeholder.getText());
+            page.type("zzz");
+            assertEquals("Try another word", placeholder.getText());
+            noMatches.set("Not found");
+            assertEquals("Not found", placeholder.getText());
+            assertEquals("Not found", page.field().getAccessibleHelp());
+            noMatches.set(null);
+            assertNull(placeholder.getText());
+            page.type("");
+            assertEquals("Nothing to run", placeholder.getText());
+        });
+    }
+
+    @Test
+    void theHeadingsOfThePaletteFollowTheirTexts() throws Exception {
+        runFx(() -> {
+            CommandPaletteTestSupport page = files();
+            page.show();
+            page.key(KeyCode.ENTER);
+            page.show();
+            assertEquals(List.of("Recent", "Commands"), headings(page));
+            page.palette.setRecentHeaderText("Last used");
+            page.palette.setCommandsHeaderText("Everything");
+            page.layout();
+            assertEquals(List.of("Last used", "Everything"), headings(page));
+            page.palette.setRecentHeaderText(null);
+            page.palette.setCommandsHeaderText("");
+            page.layout();
+            assertEquals(List.of("Recent", "Commands"), headings(page), "a heading always has a text");
+        });
+    }
+
+    private static List<String> headings(CommandPaletteTestSupport page) {
+        return page.list().lookupAll(".rx-list-section-header-cell").stream()
+                .filter(Node::isVisible)
+                .sorted(Comparator.comparingDouble(Node::getLayoutY))
+                .map(heading -> ((Labeled) heading).getText())
+                .toList();
+    }
+
+    @Test
+    void theWordOnAnUnavailableCommandCanBeChangedOrLeftOut() throws Exception {
+        runFx(() -> {
+            CommandPaletteTestSupport page = files();
+            page.show();
+            Label word = (Label) page.cell("Export").lookup(".unavailable");
+            assertEquals("Unavailable", word.getText());
+            page.palette.setUnavailableText("Not allowed");
+            page.layout();
+            assertEquals("Not allowed", word.getText());
+            assertEquals("Export, Not allowed", page.cell("Export").getAccessibleText());
+            page.palette.setUnavailableText(null);
+            page.layout();
+            assertFalse(word.isManaged());
+            assertEquals("Export, Unavailable", page.cell("Export").getAccessibleText());
+        });
+    }
+
+    @Test
+    void aRowGetsTheHeightItsNewWordNeeds() throws Exception {
+        runFx(() -> {
+            compareWithAFreshPalette(null, "Permission required");
+            compareWithAFreshPalette("Permission required", null);
+        });
+    }
+
+    private static void compareWithAFreshPalette(String before, String after) {
+        CommandPaletteTestSupport page = narrow(before);
+        CommandPaletteTestSupport fresh = narrow(after);
+        double expected = fresh.cell(LONG_TEXT).getHeight();
+        assertTrue(Math.abs(expected - page.cell(LONG_TEXT).getHeight()) > 1.0,
+                "the word makes a difference of one line");
+        page.palette.setUnavailableText(after);
+        page.layout();
+        assertEquals(expected, page.cell(LONG_TEXT).getHeight(), 1.0);
+        assertEquals(fresh.cell("Save").getLayoutY(), page.cell("Save").getLayoutY(), 1.0);
+    }
+
+    // As wide as a small window: with the word the text takes two lines, without it one.
+    private static CommandPaletteTestSupport narrow(String unavailableText) {
+        CommandPaletteTestSupport page = new CommandPaletteTestSupport();
+        page.root.setStyle("-fx-font-size: 12px;");
+        page.add(LONG_TEXT).setDisable(true);
+        page.add("Save");
+        page.palette.setUnavailableText(unavailableText);
+        page.root.resize(310.0, 420.0);
+        page.show();
+        return page;
+    }
+
+    @Test
+    void aHintWithoutTextGoesWithItsKey() throws Exception {
+        runFx(() -> {
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
+            page.add("Export").getChildren().add(page.command("PDF"));
+            page.show();
+            assertEquals(List.of("\u2191 \u2193 Select", "Enter Run", "Esc Close"), hints(page));
+            page.palette.setRunHintText("Open");
+            page.palette.setCloseHintText("Leave");
+            page.palette.setBackHintText("Up");
+            page.palette.setSelectHintText(null);
+            assertEquals(List.of("Enter Open", "Esc Leave"), hints(page));
+            page.key(KeyCode.ENTER);
+            assertEquals(List.of("Enter Open", "Esc Up"), hints(page));
+
+            Node footer = page.palette.lookup(".footer");
+            page.palette.setRunHintText("");
+            page.palette.setBackHintText(null);
+            assertFalse(footer.isManaged(), "nothing left to show here");
+            page.key(KeyCode.ESCAPE);
+            assertTrue(footer.isManaged());
+            assertEquals(List.of("Esc Leave"), hints(page));
+        });
+    }
+
+    private static List<String> hints(CommandPaletteTestSupport page) {
+        return page.palette.lookupAll(".hint").stream()
+                .filter(Node::isManaged)
+                .map(hint -> ((Labeled) hint.lookup(".key")).getText()
+                        + " " + ((Labeled) hint.lookup(".caption")).getText())
+                .toList();
     }
 
     @Test
