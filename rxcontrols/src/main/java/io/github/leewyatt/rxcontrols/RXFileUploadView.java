@@ -756,6 +756,57 @@ public class RXFileUploadView extends Control {
         promptText.set(value);
     }
 
+    // ==================== Rejection Text Factory ====================
+
+    private final ObjectProperty<Function<RejectionContext, String>> rejectionTextFactory =
+            new SimpleObjectProperty<>(this, "rejectionTextFactory");
+
+    /**
+     * Puts into words why files are not added. The control shows the text below the
+     * drop area after an addition, and in place of the prompt while files are dragged
+     * over it of which none can be added; {@link RejectionContext#dragging()} tells the
+     * two apart. After an addition the text is also the
+     * {@linkplain RXFileUploadEvent#getMessage() message} of the event.
+     *
+     * <p>{@code null}, for the factory or as its result, uses the translated text of the
+     * control; return it whenever there is no text for a case. An empty text shows
+     * nothing; during a drag the prompt stays. The factory is not called when every file
+     * was added.</p>
+     *
+     * <pre>{@code
+     * upload.setRejectionTextFactory(context -> {
+     *     // Nothing is rejected either when the folders of an addition were empty.
+     *     if (context.dragging() || context.rejected().isEmpty()) {
+     *         return null;
+     *     }
+     *     return "Some files were not added. Ask us for more space.";
+     * });
+     * }</pre>
+     *
+     * @return the rejection text factory property
+     */
+    public final ObjectProperty<Function<RejectionContext, String>> rejectionTextFactoryProperty() {
+        return rejectionTextFactory;
+    }
+
+    /**
+     * Returns the function that puts into words why files are not added.
+     *
+     * @return the factory, or {@code null} for the built-in texts
+     */
+    public final Function<RejectionContext, String> getRejectionTextFactory() {
+        return rejectionTextFactory.get();
+    }
+
+    /**
+     * Sets the function that puts into words why files are not added.
+     *
+     * @param value the factory, or {@code null} for the built-in texts
+     */
+    public final void setRejectionTextFactory(Function<RejectionContext, String> value) {
+        rejectionTextFactory.set(value);
+    }
+
     // ==================== File List Visible ====================
 
     private final BooleanProperty fileListVisible = new StyleableBooleanProperty(DEFAULT_FILE_LIST_VISIBLE) {
@@ -887,6 +938,54 @@ public class RXFileUploadView extends Control {
         thumbnailsVisible.set(value);
     }
 
+    // ==================== Description Text Factory ====================
+
+    private final ObjectProperty<Function<RXFileItem, String>> descriptionTextFactory =
+            new SimpleObjectProperty<>(this, "descriptionTextFactory");
+
+    /**
+     * Makes the text below the name of a file, which otherwise tells its size and
+     * state, or why its upload failed. Screen readers read it after the name.
+     *
+     * <p>{@code null}, for the factory or as its result, uses the translated text of the
+     * control, so a factory can replace the text of a single state. An empty text shows
+     * nothing. The factory is called again whenever the state or the progress of the
+     * item changes, but not when its {@link RXFileItem#userDataProperty() userData}
+     * does.</p>
+     *
+     * <pre>{@code
+     * upload.setDescriptionTextFactory(item -> switch (item.getState()) {
+     *     // The progress is negative while it is not known.
+     *     case UPLOADING -> item.getProgress() < 0.0 ? null : RXFormat.percent(item.getProgress());
+     *     case FAILED -> "Not sent. Try again.";
+     *     default -> null;
+     * });
+     * }</pre>
+     *
+     * @return the description text factory property
+     */
+    public final ObjectProperty<Function<RXFileItem, String>> descriptionTextFactoryProperty() {
+        return descriptionTextFactory;
+    }
+
+    /**
+     * Returns the function that makes the text below the name of a file.
+     *
+     * @return the factory, or {@code null} for the built-in texts
+     */
+    public final Function<RXFileItem, String> getDescriptionTextFactory() {
+        return descriptionTextFactory.get();
+    }
+
+    /**
+     * Sets the function that makes the text below the name of a file.
+     *
+     * @param value the factory, or {@code null} for the built-in texts
+     */
+    public final void setDescriptionTextFactory(Function<RXFileItem, String> value) {
+        descriptionTextFactory.set(value);
+    }
+
     // ==================== Animated ====================
 
     private final BooleanProperty animated = new StyleableBooleanProperty(DEFAULT_ANIMATED) {
@@ -1003,7 +1102,11 @@ public class RXFileUploadView extends Control {
      *
      * <p>The control also says itself, below the drop area, why files were not
      * added. To show that in another way, hide the built-in line in a style
-     * sheet: {@code .rx-file-upload-view > .message { visibility: hidden; }}.</p>
+     * sheet: {@code .rx-file-upload-view > .message { visibility: hidden; }}. To change
+     * only the words, set a {@link #rejectionTextFactoryProperty() rejectionTextFactory}.</p>
+     *
+     * <p>To keep an added file from being uploaded, remove it from
+     * {@link #getItems() items} here.</p>
      *
      * @return the on-files-checked property
      */
@@ -1263,6 +1366,29 @@ public class RXFileUploadView extends Control {
     // ==================== Run ====================
 
     /**
+     * What a {@link #rejectionTextFactoryProperty() rejectionTextFactory} puts into words.
+     *
+     * @param rejected the files and folders with the reasons, unmodifiable. Empty if the
+     *                 folders of an addition contained nothing to add. During a drag, all
+     *                 the files that are dragged, with the one reason that keeps them all
+     *                 out; the check after a drop can find other reasons
+     * @param dragging {@code true} while the files are only dragged over the control,
+     *                 {@code false} after an addition
+     */
+    public record RejectionContext(List<RXFileUploadEvent.Rejection> rejected, boolean dragging) {
+
+        /**
+         * Creates a context.
+         *
+         * @param rejected the files and folders with the reasons
+         * @param dragging whether the files are only dragged over the control
+         */
+        public RejectionContext {
+            rejected = List.copyOf(rejected);
+        }
+    }
+
+    /**
      * One attempt to upload a file, given to the
      * {@link RXFileUploadView#uploadHandlerProperty() uploadHandler}. It reports the
      * progress of the attempt and tells the application when to stop.
@@ -1359,8 +1485,8 @@ public class RXFileUploadView extends Control {
 
         /**
          * Ends the attempt as failed with a message for the user, which the
-         * control shows in place of its own text. What the stage of the attempt
-         * reports afterwards is ignored.
+         * control shows in place of its own text. A row has one line for it, so keep it
+         * short. What the stage of the attempt reports afterwards is ignored.
          *
          * @param message the message, or {@code null} for the text of the control
          */

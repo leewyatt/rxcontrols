@@ -65,7 +65,8 @@ final class FileDropSupport {
     /**
      * Returns why the files being dragged are certain to be refused.
      *
-     * @return the text, or {@code null} while no such files are over the control
+     * @return the text, or {@code null} while no such files are over the control or the
+     *         application wants no text for them
      */
     String getRefusalText() {
         return refusalText;
@@ -158,7 +159,9 @@ final class FileDropSupport {
         control.pseudoClassStateChanged(DRAG_REJECT_PSEUDO, reason != null);
         if (reason != refusal) {
             refusal = reason;
-            refusalText = reason == null ? null : RejectionTexts.reason(reason, limits());
+            String text = reason == null ? null
+                    : RejectionTexts.refusal(files, reason, limits(), control.getRejectionTextFactory());
+            refusalText = text == null || text.isEmpty() ? null : text;
             refusalAction.run();
         }
     }

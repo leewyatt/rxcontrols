@@ -190,6 +190,8 @@ final class FileAdditions {
 
     // Returns whether at least one file was added.
     private boolean addToList(Addition addition, Limits limits, Result result) {
+        // First, because it runs code of the application: if that fails, nothing is half done.
+        String message = RejectionTexts.summary(result, limits, upload.getRejectionTextFactory());
         List<RXFileItem> accepted = new ArrayList<>();
         for (FileIntake.Accepted file : result.accepted()) {
             accepted.add(new RXFileItem(file.file(), file.size()));
@@ -202,8 +204,7 @@ final class FileAdditions {
                 upload.getItems().addAll(accepted);
             }
         }
-        upload.fireEvent(new RXFileUploadEvent(upload, accepted, result.rejected(),
-                RejectionTexts.summary(result, limits)));
+        upload.fireEvent(new RXFileUploadEvent(upload, accepted, result.rejected(), message));
         boolean uploads = upload.isAutoUpload() || addition.uploadRequested;
         if (uploads && !addition.abandoned && upload.getUploadHandler() != null) {
             // Only the ones the handlers of the event have left as they were.

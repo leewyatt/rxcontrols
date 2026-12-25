@@ -65,6 +65,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Default skin of {@link RXFileUploadView}: the drop area on top, below it the
@@ -206,6 +207,8 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
         }));
         disposer.registerListener(control.uploadHandlerProperty(), live(this::updateActions));
         disposer.registerListener(control.thumbnailsVisibleProperty(), live(this::updateThumbnails));
+        disposer.registerListener(control.descriptionTextFactoryProperty(), live(() ->
+                viewsByItem.values().forEach(ItemView::updateTexts)));
         disposer.registerListener(control.animatedProperty(), live(this::finishAnimations));
         disposer.registerListener(control.getItems(), () -> {
             if (!disposed) {
@@ -338,17 +341,21 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
             if (kept.containsKey(item)) {
                 continue;
             }
-            ItemView view = viewsByItem.remove(item);
+            // A new row runs code of the application: until all are there, nothing changes.
+            ItemView view = viewsByItem.get(item);
             if (view == null) {
                 view = new ItemView(item);
             }
             kept.put(item, view);
             rows.add(view);
         }
-        List<ItemView> removed = new ArrayList<>(viewsByItem.values());
-        for (ItemView view : removed) {
-            view.detach();
-        }
+        List<ItemView> removed = new ArrayList<>();
+        viewsByItem.forEach((item, view) -> {
+            if (!kept.containsKey(item)) {
+                view.detach();
+                removed.add(view);
+            }
+        });
         viewsByItem.clear();
         viewsByItem.putAll(kept);
         updateFileListVisible();
@@ -1083,7 +1090,7 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
         private final Region removeIcon = new Region();
         private final RXSkinDisposer viewDisposer = new RXSkinDisposer();
         private final ChangeListener<RXFileItem.State> stateListener = live(this::updateState);
-        private final ChangeListener<Number> progressListener = live(this::updateProgress);
+        private final ChangeListener<Number> progressListener = live(this::progressChanged);
 
         /** Created when the file is queued for the first time. */
         private RingIndicator indicator;
@@ -1228,6 +1235,14 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
         }
 
         private void updateTexts() {
+            Function<RXFileItem, String> factory = getSkinnable().getDescriptionTextFactory();
+            String text = factory == null ? null : factory.apply(item);
+            if (text != null) {
+                description.setText(text);
+                setAccessibleText(text.isEmpty() ? item.getName()
+                        : Translations.format("RXFileUploadView.itemTextShort", item.getName(), text));
+                return;
+            }
             String size = item.getSize() < 0L ? null : RXFormat.fileSize(item.getSize());
             String status = statusText();
             if (size == null || item.getState() == RXFileItem.State.FAILED) {
@@ -1311,6 +1326,14 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
                         ? Translations.text("RXFileUploadView.upload") : Translations.text("RXFileUploadView.retry"));
             }
             updateProgress();
+        }
+
+        private void progressChanged() {
+            updateProgress();
+            // The built-in texts do not tell the progress.
+            if (getSkinnable().getDescriptionTextFactory() != null) {
+                updateTexts();
+            }
         }
 
         // A waiting file has an empty ring; one that is not uploading leaves it empty

@@ -132,11 +132,13 @@ public class RXFileUploadEvent extends Event {
     }
 
     /**
-     * Returns a translated summary of the rejected files that can be shown as
-     * it is, for {@link #FILES_CHECKED}. It also tells that folders contained
-     * nothing to add.
+     * Returns a summary of the rejected files that can be shown as it is, for
+     * {@link #FILES_CHECKED}: the text of the control's
+     * {@link RXFileUploadView#rejectionTextFactoryProperty() rejectionTextFactory}, or
+     * else a translated one. It also tells that folders contained nothing to add.
      *
-     * @return the summary, or {@code null} when every file was added
+     * @return the summary, empty if the factory wants nothing shown, or {@code null}
+     *         when every file was added
      */
     public String getMessage() {
         return message;

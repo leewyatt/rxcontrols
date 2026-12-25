@@ -236,7 +236,9 @@ public class RXFileItem {
     /**
      * The message the application gave for the failure of the last upload
      * with {@link RXFileUploadView.Run#fail(String)}, or {@code null}. The
-     * control shows it instead of its own text.
+     * control shows it instead of its own text while the {@link #stateProperty()
+     * state} is {@link State#FAILED}. It stays until the next upload starts, also
+     * while the file waits for it.
      *
      * @return the read-only error message property
      */
