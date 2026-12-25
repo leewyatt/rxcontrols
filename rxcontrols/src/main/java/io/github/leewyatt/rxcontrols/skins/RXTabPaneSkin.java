@@ -172,7 +172,6 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         super(control);
 
         header.getStyleClass().add("header");
-        header.setManaged(false);
         // Clip the header so overflowing cells in the SCROLLABLE variant never paint
         // past the header rectangle (or under the neighbouring content region).
         header.setClip(headerClip);
@@ -201,8 +200,6 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         // previous page.
         disposer.registerListener(control.selectedItemProperty(), this::onSelectedItemChanged);
         disposer.registerListener(control.variantProperty(), this::onVariantChanged);
-        // The unmanaged header cannot invalidate the pane's cached sizes on its own.
-        disposer.registerListener(header.insetsProperty(), control::requestLayout);
         disposer.registerListener(control.tabMinWidthProperty(), control::requestLayout);
         disposer.registerListener(control.tabMaxWidthProperty(), control::requestLayout);
         disposer.registerListener(control.scrollButtonPolicyProperty(), control::requestLayout);

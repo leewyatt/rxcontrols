@@ -12,6 +12,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -154,6 +155,67 @@ public class RXTabPaneSkinTest {
                         () -> assertEquals(min + extra, side.isVertical() ? pane.minHeight(-1) : pane.minWidth(-1)),
                         () -> assertEquals(pref + extra, side.isVertical() ? pane.prefHeight(-1) : pane.prefWidth(-1)));
             }
+        });
+    }
+
+    @Test
+    public void renamingATabWidensTheLeftHeaderWithoutChangingSelection() throws Exception {
+        runOnFx(() -> {
+            RXTab settings = tab("Settings");
+            RXTabPane pane = new RXTabPane(settings, tab("Home"));
+            pane.setSide(Side.LEFT);
+            laidOut(pane);
+            double width = pane.prefWidth(-1);
+
+            settings.setText("Account and privacy settings");
+            pane.getScene().getRoot().layout();
+
+            Region cell = (Region) cellAt(pane, 0);
+            assertAll(
+                    () -> assertTrue(pane.prefWidth(-1) > width),
+                    () -> assertEquals(cell.prefWidth(-1), cell.getWidth(), EPSILON));
+        });
+    }
+
+    @Test
+    public void changingTheGraphicAndItsPositionResizesTheTopHeader() throws Exception {
+        runOnFx(() -> {
+            RXTab settings = tab("Settings");
+            RXTabPane pane = laidOut(new RXTabPane(settings));
+            Region cell = (Region) cellAt(pane, 0);
+            double height = pane.prefHeight(-1);
+
+            settings.setGraphic(new Rectangle(32, 64));
+            pane.getScene().getRoot().layout();
+            double withGraphic = pane.prefHeight(-1);
+            assertTrue(withGraphic > height);
+            assertEquals(cell.prefHeight(cell.getWidth()), cell.getHeight(), EPSILON);
+
+            settings.setContentDisplay(ContentDisplay.TOP);
+            pane.getScene().getRoot().layout();
+            assertTrue(pane.prefHeight(-1) > withGraphic);
+            assertEquals(cell.prefHeight(cell.getWidth()), cell.getHeight(), EPSILON);
+        });
+    }
+
+    @Test
+    public void preferredWidthTracksCloseButtonVisibility() throws Exception {
+        runOnFx(() -> {
+            RXTab settings = tab("Settings");
+            RXTabPane pane = new RXTabPane(settings);
+            pane.setTabClosingPolicy(RXTabPane.TabClosingPolicy.ALL_TABS);
+            laidOut(pane);
+            double withButton = pane.prefWidth(-1);
+
+            settings.setClosable(false);
+            pane.getScene().getRoot().layout();
+            double withoutButton = pane.prefWidth(-1);
+            assertTrue(withoutButton < withButton);
+
+            settings.setClosable(true);
+            assertEquals(withButton, pane.prefWidth(-1));
+            pane.setTabClosingPolicy(RXTabPane.TabClosingPolicy.UNAVAILABLE);
+            assertEquals(withoutButton, pane.prefWidth(-1));
         });
     }
 
