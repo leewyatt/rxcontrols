@@ -127,6 +127,10 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         disposer.registerListener(view.smoothScrollModeProperty(), viewport::resetSmoothScrolling);
         disposer.registerListener(view.animatedProperty(), viewport::endReveal);
         disposer.registerListener(view.autoLoadMoreProperty(), viewport::requestLayout);
+        disposer.registerListener(view.loadingTextProperty(), viewport::requestLayout);
+        disposer.registerListener(view.loadFailedTextProperty(), viewport::requestLayout);
+        disposer.registerListener(view.retryButtonTextProperty(), viewport::requestLayout);
+        disposer.registerListener(view.loadMoreButtonTextProperty(), viewport::requestLayout);
         disposer.registerListener(view.placeholderProperty(), this::updatePlaceholder);
         disposer.registerListener(view.focusedItemProperty(), this::onFocusedItemChanged);
         disposer.registerListener(view.itemDragEnabledProperty(), dragSupport::cancel);

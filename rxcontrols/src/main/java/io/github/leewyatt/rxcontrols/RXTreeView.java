@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.event.RXTreeViewActionEvent;
 import io.github.leewyatt.rxcontrols.event.RXTreeViewMoveEvent;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.TreeViewAccess;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeMoves;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeRows;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeSelectionModel;
@@ -17,6 +18,8 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
@@ -92,7 +95,8 @@ import java.util.function.Predicate;
  * comes close to the visible rows. Every branch loads, fails and is tried again on its own. An
  * open branch that is not complete ends in a status row, which says that children are on their
  * way, or offers to load more or to try again; the arrow keys stop at it, but it is never
- * selected and has no {@link RXTreeCell}. Row numbers count it.
+ * selected and has no {@link RXTreeCell}. Row numbers count it. What it says can be changed, for
+ * example with {@link #loadMoreButtonTextProperty() loadMoreButtonText}.
  *
  * <p>With {@link #itemDragEnabledProperty() itemDragEnabled} the user can move an item to another
  * place, with the pointer or with the keyboard. The view makes the move at once; to save it, and
@@ -1388,6 +1392,142 @@ public class RXTreeView<T> extends Control {
      */
     public final void setAutoLoadMore(boolean value) {
         autoLoadMore.set(value);
+    }
+
+    // ==================== Status Row Texts ====================
+
+    private final StringProperty loadingText =
+            new SimpleStringProperty(this, "loadingText", Translations.text("RXTreeView.loading"));
+
+    /**
+     * What the last row of a branch says while the next page is on its way, next to an
+     * indicator. The first page shows only the indicator, in place of the arrow. The initial
+     * value is {@code "Loading…"}, translated for the default locale when the view is created;
+     * {@code null} and an empty text leave the indicator alone.
+     *
+     * @return the loading text property
+     */
+    public final StringProperty loadingTextProperty() {
+        return loadingText;
+    }
+
+    /**
+     * Returns the loading text.
+     *
+     * @return the loading text, or {@code null}
+     */
+    public final String getLoadingText() {
+        return loadingText.get();
+    }
+
+    /**
+     * Sets the loading text.
+     *
+     * @param value the loading text, or {@code null} for the indicator alone
+     */
+    public final void setLoadingText(String value) {
+        loadingText.set(value);
+    }
+
+    private final StringProperty loadFailedText =
+            new SimpleStringProperty(this, "loadFailedText", Translations.text("RXTreeView.loadFailed"));
+
+    /**
+     * What the last row of a branch says after loading failed, in front of the
+     * {@link #retryButtonTextProperty() retryButtonText}. All branches share the text; the cause
+     * goes to the {@link #childrenLoadErrorHandlerProperty() childrenLoadErrorHandler}. The
+     * initial value is {@code "Couldn't load"}, translated for the default locale when the view
+     * is created; {@code null} and an empty text show no message.
+     *
+     * @return the load-failed text property
+     */
+    public final StringProperty loadFailedTextProperty() {
+        return loadFailedText;
+    }
+
+    /**
+     * Returns the load-failed text.
+     *
+     * @return the load-failed text, or {@code null}
+     */
+    public final String getLoadFailedText() {
+        return loadFailedText.get();
+    }
+
+    /**
+     * Sets the load-failed text.
+     *
+     * @param value the load-failed text, or {@code null} for no message
+     */
+    public final void setLoadFailedText(String value) {
+        loadFailedText.set(value);
+    }
+
+    private final StringProperty retryButtonText =
+            new SimpleStringProperty(this, "retryButtonText", Translations.text("RXTreeView.retryButton"));
+
+    /**
+     * What the last row of a branch offers after loading failed. The initial value is the default
+     * text, {@code "Retry"} translated for the default locale when the view is created;
+     * {@code null} and an empty text use the default text, since the row has to say what a click
+     * does.
+     *
+     * @return the retry button text property
+     */
+    public final StringProperty retryButtonTextProperty() {
+        return retryButtonText;
+    }
+
+    /**
+     * Returns the retry button text.
+     *
+     * @return the retry button text, or {@code null}
+     */
+    public final String getRetryButtonText() {
+        return retryButtonText.get();
+    }
+
+    /**
+     * Sets the retry button text.
+     *
+     * @param value the retry button text, or {@code null} for the default
+     */
+    public final void setRetryButtonText(String value) {
+        retryButtonText.set(value);
+    }
+
+    private final StringProperty loadMoreButtonText =
+            new SimpleStringProperty(this, "loadMoreButtonText", Translations.text("RXTreeView.loadMoreButton"));
+
+    /**
+     * What the last row of a branch offers when there is another page that is not asked for by
+     * itself, see {@link #autoLoadMoreProperty() autoLoadMore}. The initial value is the default
+     * text, {@code "Load more"} translated for the default locale when the view is created;
+     * {@code null} and an empty text use the default text, since the row has to say what a click
+     * does.
+     *
+     * @return the load-more button text property
+     */
+    public final StringProperty loadMoreButtonTextProperty() {
+        return loadMoreButtonText;
+    }
+
+    /**
+     * Returns the load-more button text.
+     *
+     * @return the load-more button text, or {@code null}
+     */
+    public final String getLoadMoreButtonText() {
+        return loadMoreButtonText.get();
+    }
+
+    /**
+     * Sets the load-more button text.
+     *
+     * @param value the load-more button text, or {@code null} for the default
+     */
+    public final void setLoadMoreButtonText(String value) {
+        loadMoreButtonText.set(value);
     }
 
     // ==================== Loading ====================

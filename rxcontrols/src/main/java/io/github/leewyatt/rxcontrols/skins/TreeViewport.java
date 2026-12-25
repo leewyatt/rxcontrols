@@ -512,7 +512,7 @@ final class TreeViewport<T> extends VirtualViewportBase<T, RXTreeCell<T>> {
 
     private TreeStatusRow<T> bindStatusRow(int slot, TreeRow<T> row) {
         if (slot == statusRowPool.size()) {
-            TreeStatusRow<T> added = new TreeStatusRow<>(rows);
+            TreeStatusRow<T> added = new TreeStatusRow<>(control);
             statusRowPool.add(added);
             content.getChildren().add(added);
         }

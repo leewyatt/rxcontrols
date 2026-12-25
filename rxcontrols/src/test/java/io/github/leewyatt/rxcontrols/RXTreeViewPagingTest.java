@@ -9,6 +9,7 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.control.Label;
 import javafx.scene.control.TreeItem;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
@@ -328,6 +329,81 @@ class RXTreeViewPagingTest {
             assertEquals(3 * ROW, tree.shown.statusRow().getLayoutY());
             assertEquals(ROW, tree.shown.statusRow().getLayoutBounds().getHeight());
         });
+    }
+
+    // ==================== Texts ====================
+
+    /** a, whose first page failed, and b with a page to come. */
+    private static Tree failedAndWaiting() {
+        Tree tree = new Tree(item("a"), item("b"));
+        tree.view.setAutoLoadMore(false);
+        tree.expand("a");
+        tree.loader.fail("a");
+        tree.expand("b");
+        tree.loader.answer("b", 1, "b0");
+        tree.shown.layout();
+        assertEquals("Couldn't load, Retry | Load more", tree.shown.said());
+        return tree;
+    }
+
+    /** What is painted in the status rows, from the top. */
+    private static String painted(Tree tree) {
+        return String.join(" | ", tree.shown.statusRows().stream()
+                .map(row -> String.join(" ", row.lookupAll(".label").stream().filter(Node::isVisible)
+                        .map(label -> ((Label) label).getText()).toList())).toList());
+    }
+
+    @Test
+    void theApplicationSaysWhatTheStatusRowsSay() throws Exception {
+        Tree tree = onFx(() -> {
+            Tree created = failedAndWaiting();
+            created.view.setLoadFailedText("No answer");
+            created.shown.layout();
+            assertEquals("No answer Retry | Load more", painted(created));
+            created.view.setRetryButtonText("Once more");
+            created.shown.layout();
+            assertEquals("No answer Once more | Load more", painted(created));
+            created.view.setLoadMoreButtonText("More people");
+            created.shown.layout();
+            assertEquals("No answer Once more | More people", painted(created));
+            assertEquals("No answer, Once more | More people", created.shown.said());
+            created.shown.click(created.shown.statusRows().get(1), MouseButton.PRIMARY, 1);
+            return created;
+        });
+        Thread.sleep(INDICATOR_DUE);
+        runFx(() -> {
+            tree.shown.layout();
+            assertEquals("No answer Once more | Loading…", painted(tree));
+            tree.view.setLoadingText("Loading people");
+            tree.shown.layout();
+            assertEquals("No answer Once more | Loading people", painted(tree));
+            assertEquals("No answer, Once more | Loading people", tree.shown.said());
+        });
+    }
+
+    @Test
+    void aStatusRowThatCanBeClickedIsNeverBlank() throws Exception {
+        for (String none : new String[]{null, ""}) {
+            Tree tree = onFx(() -> {
+                Tree created = failedAndWaiting();
+                created.view.setLoadFailedText(none);
+                created.view.setRetryButtonText(none);
+                created.view.setLoadMoreButtonText(none);
+                created.view.setLoadingText(none);
+                created.shown.layout();
+                assertEquals("Retry | Load more", painted(created));
+                assertEquals("Retry | Load more", created.shown.said());
+                created.shown.click(created.shown.statusRows().get(1), MouseButton.PRIMARY, 1);
+                return created;
+            });
+            Thread.sleep(INDICATOR_DUE);
+            runFx(() -> {
+                tree.shown.layout();
+                // The indicator is left, and what a screen reader says.
+                assertEquals("Retry | ", painted(tree));
+                assertEquals("Retry | Loading…", tree.shown.said());
+            });
+        }
     }
 
     // ==================== Keyboard ====================

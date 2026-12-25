@@ -1,6 +1,8 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
+import io.github.leewyatt.rxcontrols.RXTreeView;
+import io.github.leewyatt.rxcontrols.internal.TreeViewAccess;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeRow;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeRows;
@@ -27,6 +29,7 @@ final class TreeStatusRow<T> extends HBox {
     private static final PseudoClass FAILED_PSEUDO_CLASS = PseudoClass.getPseudoClass("failed");
     private static final PseudoClass FOCUSED_PSEUDO_CLASS = PseudoClass.getPseudoClass("focused");
 
+    private final RXTreeView<T> view;
     private final TreeRows<T> rows;
     private final Region errorIcon = new Region();
     private final RXCircularProgressIndicator loadingIndicator = new RXCircularProgressIndicator();
@@ -38,8 +41,9 @@ final class TreeStatusRow<T> extends HBox {
     // Null while the row is parked.
     private TreeItem<T> branch;
 
-    TreeStatusRow(TreeRows<T> rows) {
-        this.rows = rows;
+    TreeStatusRow(RXTreeView<T> view) {
+        this.view = view;
+        rows = TreeViewAccess.rows(view);
         getStyleClass().add("status-row");
         setManaged(false);
         setAccessibleRole(AccessibleRole.BUTTON);
@@ -82,11 +86,14 @@ final class TreeStatusRow<T> extends HBox {
         pseudoClassStateChanged(FAILED_PSEUDO_CLASS, failed);
         loadingIndicator.setVisible(loading);
         errorIcon.setVisible(failed);
-        show(message, loading ? Translations.text("RXTreeView.loading")
-                : failed ? Translations.text("RXTreeView.loadFailed") : "");
-        show(action, failed ? Translations.text("RXTreeView.retryButton")
-                : kind == TreeRow.Kind.MORE ? Translations.text("RXTreeView.loadMoreButton") : "");
-        setAccessibleText(failed ? Translations.format("RXTreeView.failedRow", message.getText(), action.getText())
+        String told = loading ? view.getLoadingText() : failed ? view.getLoadFailedText() : null;
+        String offered = failed ? textOrDefault(view.getRetryButtonText(), "RXTreeView.retryButton")
+                : kind == TreeRow.Kind.MORE
+                ? textOrDefault(view.getLoadMoreButtonText(), "RXTreeView.loadMoreButton") : null;
+        show(message, told);
+        show(action, offered);
+        setAccessibleText(loading ? textOrDefault(told, "RXTreeView.loading")
+                : message.isVisible() && action.isVisible() ? told + ", " + offered
                 : message.getText() + action.getText());
         Insets margin = HBox.getMargin(iconWrapper);
         if (margin == null || margin.getLeft() != indent) {
@@ -95,10 +102,16 @@ final class TreeStatusRow<T> extends HBox {
         setVisible(true);
     }
 
+    /** A row says what a click does, and has a name: {@code null} and empty texts use the default. */
+    private static String textOrDefault(String text, String defaultKey) {
+        return text == null || text.isEmpty() ? Translations.text(defaultKey) : text;
+    }
+
     private static void show(Label label, String text) {
-        label.setText(text);
-        label.setVisible(!text.isEmpty());
-        label.setManaged(!text.isEmpty());
+        boolean shown = text != null && !text.isEmpty();
+        label.setText(shown ? text : "");
+        label.setVisible(shown);
+        label.setManaged(shown);
     }
 
     /**
