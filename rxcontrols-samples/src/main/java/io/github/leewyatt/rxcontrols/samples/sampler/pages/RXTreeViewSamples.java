@@ -76,11 +76,11 @@ public final class RXTreeViewSamples {
                         SampleCard.canvas(example("RXTreeView.projectFiles.title"),
                                 example("RXTreeView.projectFiles.hint"),
                                 projectFiles()),
-                        SampleCard.medium(example("RXTreeView.companyDirectory.title"),
-                                example("RXTreeView.companyDirectory.hint"),
+                        SampleCard.medium(example("RXTreeView.lazyLoading.title"),
+                                example("RXTreeView.lazyLoading.hint"),
                                 companyDirectory()),
-                        SampleCard.medium(example("RXTreeView.shopCategories.title"),
-                                example("RXTreeView.shopCategories.hint"),
+                        SampleCard.medium(example("RXTreeView.dragToRearrange.title"),
+                                example("RXTreeView.dragToRearrange.hint"),
                                 shopCategories())),
                 DataViewKit.STYLESHEET);
     }
