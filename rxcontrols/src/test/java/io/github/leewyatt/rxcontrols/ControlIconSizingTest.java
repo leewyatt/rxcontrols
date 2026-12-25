@@ -109,12 +109,12 @@ public class ControlIconSizingTest {
             stepper.next();
             return stepper;
         });
-        cases.put(".prompt > .icon", RXFileUpload::new);
+        cases.put(".prompt > .icon", RXFileUploadView::new);
         cases.put(".item > .thumbnail", ControlIconSizingTest::fileUpload);
         cases.put(".item > .thumbnail > .icon", ControlIconSizingTest::fileUpload);
         cases.put(".item > .action-button > .icon", ControlIconSizingTest::fileUpload);
         cases.put(".item > .action-button > .indicator", () -> {
-            RXFileUpload upload = fileUpload();
+            RXFileUploadView upload = fileUpload();
             upload.uploadAll();
             return upload;
         });
@@ -211,12 +211,12 @@ public class ControlIconSizingTest {
     public void fileUploadRowButtonsAreLocked() throws Exception {
         runOnFx(() -> {
             Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
-            RXFileUpload upload = fileUpload();
+            RXFileUploadView upload = fileUpload();
             StackPane root = new StackPane(upload);
             root.setStyle("-fx-font-size: 12px;");
             layOut(root);
             for (String button : List.of(".action-button", ".remove-button")) {
-                String where = "RXFileUpload " + button;
+                String where = "RXFileUploadView " + button;
                 Region node = (Region) upload.lookup(button);
                 assertLocked(node, where);
                 assertEquals(24.0, node.prefWidth(-1), 1.0, where + " width");
@@ -454,8 +454,8 @@ public class ControlIconSizingTest {
     // ==================== Helpers ====================
 
     // One file that can be uploaded; the file is only a name, nothing opens it.
-    private static RXFileUpload fileUpload() {
-        RXFileUpload upload = new RXFileUpload();
+    private static RXFileUploadView fileUpload() {
+        RXFileUploadView upload = new RXFileUploadView();
         upload.setUploadHandler(run -> new CompletableFuture<>());
         upload.getItems().add(new RXFileItem(new File("photo-001.jpg"), 1200L));
         return upload;

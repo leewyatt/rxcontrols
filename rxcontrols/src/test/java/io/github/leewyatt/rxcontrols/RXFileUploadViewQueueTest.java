@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.RXFileItem.State;
-import io.github.leewyatt.rxcontrols.RXFileUpload.Run;
+import io.github.leewyatt.rxcontrols.RXFileUploadView.Run;
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
@@ -41,13 +41,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for the upload queue of {@link RXFileUpload}, without a skin: how an
+ * Tests for the upload queue of {@link RXFileUploadView}, without a skin: how an
  * attempt ends, reports that arrive late or from other threads, the slots and
  * their order, automatic uploads, cancelling, {@code uploadAll()}, changes of
  * the list and the summary of the control. The handlers transfer nothing; they
  * return futures the tests complete.
  */
-public class RXFileUploadQueueTest {
+public class RXFileUploadViewQueueTest {
 
     private static final double EPSILON = 1.0e-9;
     private static final PseudoClass UPLOADING = PseudoClass.getPseudoClass("uploading");
@@ -65,7 +65,7 @@ public class RXFileUploadQueueTest {
     @Test
     public void defaults() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             assertNull(upload.getUploadHandler());
             assertTrue(upload.isAutoUpload());
             assertEquals(3, upload.getMaxConcurrentUploads());
@@ -180,7 +180,7 @@ public class RXFileUploadQueueTest {
             f.upload.setMaxConcurrentUploads(1);
             IOException error = new IOException("cannot open");
             f.upload.setUploadHandler(run -> {
-                throw RXFileUploadQueueTest.<RuntimeException>unchecked(error);
+                throw RXFileUploadViewQueueTest.<RuntimeException>unchecked(error);
             });
             f.uploadAllItems();
             assertEquals(List.of(State.FAILED, State.FAILED), f.states());
@@ -691,7 +691,7 @@ public class RXFileUploadQueueTest {
             IOException error = new IOException("cannot close");
             AtomicInteger second = new AtomicInteger();
             f.attempts.get(0).run.setCancelHandler(() -> {
-                throw RXFileUploadQueueTest.<RuntimeException>unchecked(error);
+                throw RXFileUploadViewQueueTest.<RuntimeException>unchecked(error);
             });
             f.attempts.get(1).run.setCancelHandler(second::incrementAndGet);
             assertEquals(List.of(error), uncaughtIn(f.upload::cancelAll));
@@ -926,7 +926,7 @@ public class RXFileUploadQueueTest {
     @Test
     public void overallProgressIsWeightedBySize() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             List<Run> runs = new ArrayList<>();
             List<CompletableFuture<Object>> futures = new ArrayList<>();
             upload.setUploadHandler(run -> {
@@ -1032,14 +1032,14 @@ public class RXFileUploadQueueTest {
 
     /** A control with items of 10 bytes and a handler that returns futures. */
     private static final class Fixture {
-        private final RXFileUpload upload = new RXFileUpload();
+        private final RXFileUploadView upload = new RXFileUploadView();
         private final List<Attempt> attempts = new ArrayList<>();
 
         private Fixture(int count) {
             upload.setUploadHandler(this::handle);
             List<RXFileItem> items = new ArrayList<>();
             for (int i = 0; i < count; i++) {
-                items.add(RXFileUploadQueueTest.item("file-" + i, 10L));
+                items.add(RXFileUploadViewQueueTest.item("file-" + i, 10L));
             }
             upload.getItems().addAll(items);
         }
@@ -1114,7 +1114,7 @@ public class RXFileUploadQueueTest {
     }
 
     private static CompletionStage<?> stageWithoutFuture(CompletionStage<?> source) {
-        return (CompletionStage<?>) Proxy.newProxyInstance(RXFileUploadQueueTest.class.getClassLoader(),
+        return (CompletionStage<?>) Proxy.newProxyInstance(RXFileUploadViewQueueTest.class.getClassLoader(),
                 new Class<?>[] {CompletionStage.class}, (proxy, method, arguments) -> {
                     if ("toCompletableFuture".equals(method.getName())) {
                         throw new UnsupportedOperationException();

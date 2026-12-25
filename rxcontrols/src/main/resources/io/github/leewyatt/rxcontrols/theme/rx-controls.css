@@ -17,7 +17,7 @@
 .rx-accordion, .rx-audio-spectrum, .rx-auto-complete-field, .rx-avatar, .rx-backdrop, .rx-badge, .rx-bar-spinner, .rx-border-beam, .rx-box, .rx-breadcrumb-bar, .rx-button,
 .rx-calendar-view, .rx-carousel, .rx-cascader, .rx-cascader-view, .rx-check-box, .rx-chip, .rx-chip-set, .rx-chip-input, .rx-circular-progress-indicator,
 .rx-clip-path-image-view, .rx-col, .rx-color-picker, .rx-color-view, .rx-command-palette, .rx-content-pane, .rx-copy-button, .rx-dashboard-card, .rx-dashboard-pane, .rx-dialog, .rx-dialog-content, .rx-digit, .rx-dot-pulse, .rx-drawer-pane,
-.rx-date-picker, .rx-date-range-picker, .rx-date-range-view, .rx-date-time-picker, .rx-date-time-range-picker, .rx-date-time-view, .rx-dual-pane, .rx-file-upload, .rx-fill-button, .rx-fill-label, .rx-filter-field, .rx-flow-pane,
+.rx-date-picker, .rx-date-range-picker, .rx-date-range-view, .rx-date-time-picker, .rx-date-time-range-picker, .rx-date-time-view, .rx-dual-pane, .rx-file-upload-view, .rx-fill-button, .rx-fill-label, .rx-filter-field, .rx-flow-pane,
 .rx-decimal-field, .rx-double-field, .rx-floating-action-button, .rx-highlight-text-view, .rx-hold-button,
 .rx-image-pane, .rx-image-view, .rx-integer-field,
 .rx-line-button, .rx-line-label, .rx-long-field, .rx-lrc-line-view, .rx-lrc-view,
@@ -174,8 +174,8 @@
 .rx-theme-atlantafx.rx-date-time-view,
 .rx-theme-atlantafx .rx-dual-pane,
 .rx-theme-atlantafx.rx-dual-pane,
-.rx-theme-atlantafx .rx-file-upload,
-.rx-theme-atlantafx.rx-file-upload,
+.rx-theme-atlantafx .rx-file-upload-view,
+.rx-theme-atlantafx.rx-file-upload-view,
 .rx-theme-atlantafx .rx-fill-button,
 .rx-theme-atlantafx.rx-fill-button,
 .rx-theme-atlantafx .rx-fill-label,
@@ -7619,24 +7619,24 @@
 
 /*******************************************************************************
  *                                                                             *
- * RXFileUpload                                                                *
+ * RXFileUploadView                                                                *
  *                                                                             *
  ******************************************************************************/
-.rx-file-upload:disabled {
+.rx-file-upload-view:disabled {
     -fx-opacity: 0.4;
 }
 
 /* The control already fades as a whole; its parts must not fade a second time. */
-.rx-file-upload:disabled > .drop-area > .prompt > .label,
-.rx-file-upload:disabled > .message,
-.rx-file-upload:disabled > .file-list > .scroll-pane,
-.rx-file-upload:disabled > .file-list > .scroll-pane > .scroll-bar,
-.rx-file-upload:disabled > .file-list > .scroll-pane > .viewport > * > .container > .item > .button,
-.rx-file-upload:disabled > .file-list > .scroll-pane > .viewport > * > .container > .item > .label-container > .label {
+.rx-file-upload-view:disabled > .drop-area > .prompt > .label,
+.rx-file-upload-view:disabled > .message,
+.rx-file-upload-view:disabled > .file-list > .scroll-pane,
+.rx-file-upload-view:disabled > .file-list > .scroll-pane > .scroll-bar,
+.rx-file-upload-view:disabled > .file-list > .scroll-pane > .viewport > * > .container > .item > .button,
+.rx-file-upload-view:disabled > .file-list > .scroll-pane > .viewport > * > .container > .item > .label-container > .label {
     -fx-opacity: 1;
 }
 
-.rx-file-upload > .drop-area {
+.rx-file-upload-view > .drop-area {
     -fx-padding: 1.333333em; /* 16 */
     -fx-text-fill: -rx-primary;
     -fx-background-color: -rx-surface;
@@ -7647,97 +7647,97 @@
     -fx-border-radius: 0.5em; /* 6 */
 }
 
-.rx-file-upload > .drop-area:hover {
+.rx-file-upload-view > .drop-area:hover {
     -fx-border-color: -rx-primary;
 }
 
-.rx-file-upload > .drop-area:armed {
+.rx-file-upload-view > .drop-area:armed {
     -fx-background-color: -rx-surface, ladder(-rx-surface, rgba(255, 255, 255, 0.06) 45%, rgba(0, 0, 0, 0.04) 46%);
 }
 
-.rx-file-upload:drag-accept > .drop-area {
+.rx-file-upload-view:drag-accept > .drop-area {
     -fx-background-color: -rx-primary-bg;
     -fx-border-color: -rx-primary;
 }
 
-.rx-file-upload:drag-reject > .drop-area {
+.rx-file-upload-view:drag-reject > .drop-area {
     -fx-border-color: -rx-danger;
 }
 
 /* The application's content brings its own look; only a drag outlines it. */
-.rx-file-upload:has-drop-content > .drop-area {
+.rx-file-upload-view:has-drop-content > .drop-area {
     -fx-padding: 0;
     -fx-background-color: transparent;
     -fx-border-color: transparent;
     -fx-border-insets: -2px;
 }
 
-.rx-file-upload:has-drop-content:drag-accept > .drop-area {
+.rx-file-upload-view:has-drop-content:drag-accept > .drop-area {
     -fx-border-color: -rx-primary;
 }
 
-.rx-file-upload:has-drop-content:drag-reject > .drop-area {
+.rx-file-upload-view:has-drop-content:drag-reject > .drop-area {
     -fx-border-color: -rx-danger;
 }
 
-.rx-file-upload > .drop-area > .prompt {
+.rx-file-upload-view > .drop-area > .prompt {
     -fx-spacing: 0.666667em; /* 8 */
 }
 
-.rx-file-upload > .drop-area > .prompt > .icon {
+.rx-file-upload-view > .drop-area > .prompt > .icon {
     -fx-pref-width: 2em; /* 24 */
     -fx-pref-height: 2em; /* 24 */
     -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M12 3 L17 8 L15.94 9.06 L12.75 5.87 L12.75 16 L11.25 16 L11.25 5.87 L8.06 9.06 L7 8 Z M3 15 L4.5 15 L4.5 19.5 L19.5 19.5 L19.5 15 L21 15 L21 21 L3 21 Z";
 }
 
-.rx-file-upload > .drop-area > .prompt > .indicator {
+.rx-file-upload-view > .drop-area > .prompt > .indicator {
     -fx-pref-width: 2em; /* 24 */
     -fx-pref-height: 2em; /* 24 */
 }
 
-.rx-file-upload > .drop-area > .prompt > .label {
+.rx-file-upload-view > .drop-area > .prompt > .label {
     -fx-text-fill: -rx-on-surface;
     -fx-text-alignment: center;
     -fx-wrap-text: true;
 }
 
-.rx-file-upload:drag-accept > .drop-area > .prompt > .icon {
+.rx-file-upload-view:drag-accept > .drop-area > .prompt > .icon {
     -fx-background-color: -rx-primary;
 }
 
-.rx-file-upload:drag-reject > .drop-area > .prompt > .icon {
+.rx-file-upload-view:drag-reject > .drop-area > .prompt > .icon {
     -fx-background-color: -rx-danger;
 }
 
-.rx-file-upload:drag-reject > .drop-area > .prompt > .label {
+.rx-file-upload-view:drag-reject > .drop-area > .prompt > .label {
     -fx-text-fill: -rx-danger;
 }
 
-.rx-file-upload > .message {
+.rx-file-upload-view > .message {
     -fx-padding: 0.5em 0 0 0; /* 6 */
     -fx-text-fill: -rx-danger;
     -fx-wrap-text: true;
 }
 
-.rx-file-upload > .file-list {
+.rx-file-upload-view > .file-list {
     -fx-padding: 0.666667em 0 0 0; /* 8 */
 }
 
-.rx-file-upload > .file-list > .scroll-pane,
-.rx-file-upload > .file-list > .scroll-pane > .viewport {
+.rx-file-upload-view > .file-list > .scroll-pane,
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-padding: 0;
 }
 
 /* A fixed width, so a long file name does not widen the control. */
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container {
     -fx-vgap: 0.333333em; /* 4 */
     -fx-pref-tile-width: 20em; /* 240 */
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item {
     -fx-padding: 0.5em 0.666667em; /* 6 8 */
     -fx-spacing: 0.666667em; /* 8 */
     -fx-background-color: -rx-surface;
@@ -7747,12 +7747,12 @@
     -fx-border-radius: 0.333333em; /* 4 */
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item:failed {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item:failed {
     -fx-border-color: -rx-danger;
 }
 
 /* The ring lies inside the row: the viewport cuts off what is drawn around it. */
-.rx-file-upload > .file-list:focus-shown > .scroll-pane > .viewport > * > .container > .item:current {
+.rx-file-upload-view > .file-list:focus-shown > .scroll-pane > .viewport > * > .container > .item:current {
     -fx-background-color: -rx-focus, -rx-surface;
     -fx-background-insets: 0, 2px;
     -fx-background-radius: 0.333333em, 0.166667em; /* 4, 2 */
@@ -7760,18 +7760,18 @@
 }
 
 /* The empty slot of the row that is being dragged; its picture is the ghost. */
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item:dragging {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item:dragging {
     -fx-background-color: transparent;
     -fx-border-color: -rx-outline;
     -fx-border-style: segments(4, 4);
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item:dragging > * {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item:dragging > * {
     -fx-opacity: 0;
 }
 
 /* The stroke sets it off where the page is too dark for a shadow. */
-.rx-file-upload > .file-list > .ghost {
+.rx-file-upload-view > .file-list > .ghost {
     -fx-arc-width: 0.666667em; /* 8 */
     -fx-arc-height: 0.666667em; /* 8 */
     -fx-stroke: -rx-primary;
@@ -7779,52 +7779,52 @@
     -fx-effect: dropshadow(gaussian, -rx-elevation-umbra-color, 8, 0.0, 0, 2);
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .thumbnail {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .thumbnail {
     -fx-pref-width: 3em; /* 36 */
     -fx-pref-height: 3em; /* 36 */
     -fx-background-color: ladder(-rx-surface, rgba(255, 255, 255, 0.08) 45%, rgba(0, 0, 0, 0.05) 46%);
     -fx-background-radius: 0.333333em; /* 4 */
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .thumbnail > .icon {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .thumbnail > .icon {
     -fx-pref-width: 1.166667em; /* 14 */
     -fx-pref-height: 1.5em; /* 18 */
     -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M1 0 L9 0 L14 5 L14 17 L13 18 L1 18 L0 17 L0 1 Z M1.5 1.5 L1.5 16.5 L12.5 16.5 L12.5 6.5 L7.5 6.5 L7.5 1.5 Z M9 2.1 L9 5 L11.9 5 Z";
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .thumbnail > .icon.image {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .thumbnail > .icon.image {
     -fx-pref-width: 1.5em; /* 18 */
     -fx-pref-height: 1.166667em; /* 14 */
     -fx-shape: "M1 0 L17 0 L18 1 L18 13 L17 14 L1 14 L0 13 L0 1 Z M1.5 1.5 L1.5 12.5 L16.5 12.5 L16.5 1.5 Z M3 11 L7 5.5 L9.5 9 L11.5 6.5 L15 11 Z M11 4 A1.25 1.25 0 1 1 13.5 4 A1.25 1.25 0 1 1 11 4 Z";
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .label-container {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .label-container {
     -fx-spacing: 0.166667em; /* 2 */
     -fx-alignment: center-left;
 }
 
 /* The end of a name tells the file's type. */
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .label-container > .title {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .label-container > .title {
     -fx-text-fill: -rx-on-surface;
     -fx-text-overrun: center-ellipsis;
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .label-container > .description {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .label-container > .description {
     -fx-font-size: 0.916667em; /* 11 */
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item:succeeded > .label-container > .description {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item:succeeded > .label-container > .description {
     -fx-text-fill: -rx-success;
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item:failed > .label-container > .description {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item:failed > .label-container > .description {
     -fx-text-fill: -rx-danger;
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button,
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .remove-button {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button,
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .remove-button {
     -fx-pref-width: 2em; /* 24 */
     -fx-pref-height: 2em; /* 24 */
     -fx-padding: 0.333333em; /* 4 */
@@ -7835,54 +7835,54 @@
 }
 
 /* The ring of a waiting or uploading file takes the text color. */
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button {
     -fx-text-fill: -rx-primary;
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button:hover,
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .remove-button:hover {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button:hover,
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .remove-button:hover {
     -fx-background-color: ladder(-rx-surface, rgba(255, 255, 255, 0.1) 45%, rgba(0, 0, 0, 0.06) 46%);
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button:armed,
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .remove-button:armed {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button:armed,
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .remove-button:armed {
     -fx-background-color: ladder(-rx-surface, rgba(255, 255, 255, 0.16) 45%, rgba(0, 0, 0, 0.1) 46%);
 }
 
 /* AtlantaFX fades a button under the pointer. */
-.rx-theme-atlantafx .rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button:hover,
-.rx-theme-atlantafx.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button:hover,
-.rx-theme-atlantafx .rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .remove-button:hover,
-.rx-theme-atlantafx.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .remove-button:hover {
+.rx-theme-atlantafx .rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button:hover,
+.rx-theme-atlantafx.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button:hover,
+.rx-theme-atlantafx .rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .remove-button:hover,
+.rx-theme-atlantafx.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .remove-button:hover {
     -fx-opacity: 1;
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button > .icon,
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .remove-button > .icon {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button > .icon,
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .remove-button > .icon {
     -fx-pref-width: 0.833333em; /* 10 */
     -fx-pref-height: 0.833333em; /* 10 */
     -fx-background-color: -rx-on-surface-secondary;
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button > .icon {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button > .icon {
     -fx-shape: "M5 0 L9 4 L8.1 4.9 L5.65 2.45 L5.65 7.5 L4.35 7.5 L4.35 2.45 L1.9 4.9 L1 4 Z M0 8.7 L10 8.7 L10 10 L0 10 Z";
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item:failed > .action-button > .icon,
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item:cancelled > .action-button > .icon {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item:failed > .action-button > .icon,
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item:cancelled > .action-button > .icon {
     -fx-shape: "M9.53 7.11 A5 5 0 1 1 7.87 0.9 L8.84 -0.49 L10.25 3.43 L6.09 3.44 L7.06 2.05 A3.6 3.6 0 1 0 8.26 6.52 Z";
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .remove-button > .icon {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .remove-button > .icon {
     -fx-shape: "M1 0 L5 4 L9 0 L10 1 L6 5 L10 9 L9 10 L5 6 L1 10 L0 9 L4 5 L0 1 Z";
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button > .indicator {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button > .indicator {
     -fx-pref-width: 1.333333em; /* 16 */
     -fx-pref-height: 1.333333em; /* 16 */
 }
 
-.rx-file-upload > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button > .indicator > .stop {
+.rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button > .indicator > .stop {
     -fx-background-color: -rx-primary;
 }
 
@@ -7995,7 +7995,7 @@
 
 /* The ring takes the place of the drop area's dashed border; around the application's
    content, which has none, it sits just outside. */
-.rx-file-upload > .drop-area:focus-shown {
+.rx-file-upload-view > .drop-area:focus-shown {
     -fx-border-color: -fx-faint-focus-color, -fx-focus-color;
     -fx-border-style: solid;
     -fx-border-width: 1.4, 1.2;
@@ -8003,7 +8003,7 @@
     -fx-border-radius: 8, 7;
 }
 
-.rx-file-upload:has-drop-content > .drop-area:focus-shown {
+.rx-file-upload-view:has-drop-content > .drop-area:focus-shown {
     -fx-border-width: 1.2, 1.2;
     -fx-border-insets: -2.4, -1.2;
 }
@@ -8128,16 +8128,16 @@
     -fx-border-color: null;
 }
 
-.rx-theme-atlantafx .rx-file-upload > .drop-area:focus-shown,
-.rx-theme-atlantafx.rx-file-upload > .drop-area:focus-shown {
+.rx-theme-atlantafx .rx-file-upload-view > .drop-area:focus-shown,
+.rx-theme-atlantafx.rx-file-upload-view > .drop-area:focus-shown {
     -fx-border-color: -rx-focus;
     -fx-border-width: 1px;
     -fx-border-insets: 0;
     -fx-border-radius: 0.5em; /* 6 */
 }
 
-.rx-theme-atlantafx .rx-file-upload:has-drop-content > .drop-area:focus-shown,
-.rx-theme-atlantafx.rx-file-upload:has-drop-content > .drop-area:focus-shown {
+.rx-theme-atlantafx .rx-file-upload-view:has-drop-content > .drop-area:focus-shown,
+.rx-theme-atlantafx.rx-file-upload-view:has-drop-content > .drop-area:focus-shown {
     -fx-border-insets: -1px;
 }
 
@@ -8378,21 +8378,21 @@
     -fx-background-radius: 3, 2;
 }
 
-.rx-file-upload:rx-invalid > .drop-area {
+.rx-file-upload-view:rx-invalid > .drop-area {
     -fx-border-color: -rx-danger;
 }
 
-.rx-file-upload:rx-warning > .drop-area {
+.rx-file-upload-view:rx-warning > .drop-area {
     -fx-border-color: -rx-warning;
 }
 
 /* While files are dragged over it, the outline tells whether they can be added. */
-.rx-file-upload:drag-accept:rx-invalid > .drop-area,
-.rx-file-upload:drag-accept:rx-warning > .drop-area {
+.rx-file-upload-view:drag-accept:rx-invalid > .drop-area,
+.rx-file-upload-view:drag-accept:rx-warning > .drop-area {
     -fx-border-color: -rx-primary;
 }
 
-.rx-file-upload:drag-reject:rx-warning > .drop-area {
+.rx-file-upload-view:drag-reject:rx-warning > .drop-area {
     -fx-border-color: -rx-danger;
 }
 

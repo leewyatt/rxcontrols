@@ -26,12 +26,12 @@ public final class RejectionTexts {
      */
     public static String reason(Reason reason, Limits limits) {
         return switch (reason) {
-            case TYPE -> Translations.format("RXFileUpload.reasonType", extensions(limits.suffixes()));
-            case SIZE -> Translations.format("RXFileUpload.reasonSize", RXFormat.fileSize(limits.maxFileSize()));
-            case COUNT -> Translations.format("RXFileUpload.reasonCount", limits.maxFiles());
-            case DUPLICATE -> Translations.text("RXFileUpload.reasonDuplicate");
-            case DIRECTORY -> Translations.text("RXFileUpload.reasonDirectory");
-            case UNREADABLE -> Translations.text("RXFileUpload.reasonUnreadable");
+            case TYPE -> Translations.format("RXFileUploadView.reasonType", extensions(limits.suffixes()));
+            case SIZE -> Translations.format("RXFileUploadView.reasonSize", RXFormat.fileSize(limits.maxFileSize()));
+            case COUNT -> Translations.format("RXFileUploadView.reasonCount", limits.maxFiles());
+            case DUPLICATE -> Translations.text("RXFileUploadView.reasonDuplicate");
+            case DIRECTORY -> Translations.text("RXFileUploadView.reasonDirectory");
+            case UNREADABLE -> Translations.text("RXFileUploadView.reasonUnreadable");
         };
     }
 
@@ -47,7 +47,7 @@ public final class RejectionTexts {
         List<Rejection> rejected = result.rejected();
         if (rejected.isEmpty()) {
             // Only folders can come without a single file.
-            return result.accepted().isEmpty() ? Translations.text("RXFileUpload.nothingAdded") : null;
+            return result.accepted().isEmpty() ? Translations.text("RXFileUploadView.nothingAdded") : null;
         }
         if (result.cutShort()) {
             // Nobody has counted the files that are left in the folder.
@@ -55,15 +55,15 @@ public final class RejectionTexts {
         }
         Reason first = rejected.get(0).reason();
         if (rejected.stream().allMatch(rejection -> rejection.reason() == first)) {
-            return Translations.format("RXFileUpload.rejectedBecause", rejected.size(), reason(first, limits));
+            return Translations.format("RXFileUploadView.rejectedBecause", rejected.size(), reason(first, limits));
         }
-        return Translations.format("RXFileUpload.rejected", rejected.size());
+        return Translations.format("RXFileUploadView.rejected", rejected.size());
     }
 
     private static String extensions(List<String> suffixes) {
         String text = suffixes.get(0);
         for (String suffix : suffixes.subList(1, suffixes.size())) {
-            text = Translations.format("RXFileUpload.extensionList", text, suffix);
+            text = Translations.format("RXFileUploadView.extensionList", text, suffix);
         }
         return text;
     }

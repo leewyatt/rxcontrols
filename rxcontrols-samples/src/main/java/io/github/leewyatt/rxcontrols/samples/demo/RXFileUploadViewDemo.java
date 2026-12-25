@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
 import io.github.leewyatt.rxcontrols.RXFileItem;
-import io.github.leewyatt.rxcontrols.RXFileUpload;
+import io.github.leewyatt.rxcontrols.RXFileUploadView;
 import io.github.leewyatt.rxcontrols.utils.RXFormat;
 import javafx.application.Application;
 import javafx.beans.InvalidationListener;
@@ -13,17 +13,17 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 /**
- * Minimal {@link RXFileUpload} demo: an import dialog that takes one CSV file by drag
+ * Minimal {@link RXFileUploadView} demo: an import dialog that takes one CSV file by drag
  * and drop, from the file dialog or by paste. There is no upload handler, so the
  * control only takes the file; the application would read it on Import. The full
  * property panel lives in
- * {@link io.github.leewyatt.rxcontrols.samples.showcase.RXFileUploadShowcase}.
+ * {@link io.github.leewyatt.rxcontrols.samples.showcase.RXFileUploadViewShowcase}.
  */
-public class RXFileUploadDemo extends Application {
+public class RXFileUploadViewDemo extends Application {
 
     @Override
     public void start(Stage primaryStage) {
-        RXFileUpload upload = new RXFileUpload();
+        RXFileUploadView upload = new RXFileUploadView();
         upload.setMaxFiles(1);
         upload.setMaxFileSize(10_000_000L);
         upload.getAcceptedExtensions().add("csv");
@@ -50,7 +50,7 @@ public class RXFileUploadDemo extends Application {
         VBox root = new VBox(16.0, upload, status, importButton, note);
         root.setPadding(new Insets(24.0));
         primaryStage.setScene(new Scene(root, 420.0, 340.0));
-        primaryStage.setTitle("RXFileUpload Demo");
+        primaryStage.setTitle("RXFileUploadView Demo");
         primaryStage.show();
     }
 

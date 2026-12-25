@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.skins.RXFileUploadSkin;
+import io.github.leewyatt.rxcontrols.skins.RXFileUploadViewSkin;
 import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
@@ -40,12 +40,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for moving the files of {@link RXFileUpload} with the mouse, in a real window:
+ * Tests for moving the files of {@link RXFileUploadView} with the mouse, in a real window:
  * when a drag starts, where the rows make room, what the items report, and that nothing
  * of the drag is left behind however it ends.
  */
 @Tag("ui")
-public class RXFileUploadReorderTest {
+public class RXFileUploadViewReorderTest {
 
     private static final PseudoClass DRAGGING = PseudoClass.getPseudoClass("dragging");
 
@@ -74,7 +74,7 @@ public class RXFileUploadReorderTest {
 
     @Test
     public void aPressBecomesADragOnceThePointerHasMovedFarEnough() throws Exception {
-        RXFileUpload upload = show(4, false);
+        RXFileUploadView upload = show(4, false);
         runFx(() -> {
             Pointer pointer = press(upload, 1);
             pointer.moveBy(4.0);
@@ -94,7 +94,7 @@ public class RXFileUploadReorderTest {
 
     @Test
     public void onlyThePrimaryButtonOnAFreePartOfARowDrags() throws Exception {
-        RXFileUpload upload = show(3, false);
+        RXFileUploadView upload = show(3, false);
         runFx(() -> {
             Node row = rows(upload).get(0);
             Pointer onButton = new Pointer(row.lookup(".remove-button"), MouseButton.PRIMARY);
@@ -118,7 +118,7 @@ public class RXFileUploadReorderTest {
 
     @Test
     public void aRowGivesWayWhenThePointerCrossesItsMiddle() throws Exception {
-        RXFileUpload upload = show(4, false);
+        RXFileUploadView upload = show(4, false);
         runFx(() -> {
             List<String> changes = recordChanges(upload);
             List<Node> rows = rows(upload);
@@ -155,9 +155,9 @@ public class RXFileUploadReorderTest {
 
     @Test
     public void movingAFileDoesNotDisturbTheUploads() throws Exception {
-        RXFileUpload upload = show(3, false);
+        RXFileUploadView upload = show(3, false);
         runFx(() -> {
-            List<RXFileUpload.Run> runs = new ArrayList<>();
+            List<RXFileUploadView.Run> runs = new ArrayList<>();
             upload.setMaxConcurrentUploads(1);
             upload.setUploadHandler(run -> {
                 runs.add(run);
@@ -176,7 +176,7 @@ public class RXFileUploadReorderTest {
 
     @Test
     public void thePictureSlidesIntoTheSlot() throws Exception {
-        RXFileUpload upload = show(4, true);
+        RXFileUploadView upload = show(4, true);
         double slot = onFx(() -> sceneY(rows(upload).get(2)));
         Pointer pointer = onFx(() -> press(upload, 0));
         runFx(() -> pointer.moveTo(sceneMiddle(rows(upload).get(2)) + 1.0));
@@ -198,7 +198,7 @@ public class RXFileUploadReorderTest {
 
     @Test
     public void aNewPressOrNoAnimationEndsTheSlideAtOnce() throws Exception {
-        RXFileUpload upload = show(4, true);
+        RXFileUploadView upload = show(4, true);
         List<Consumer<Pointer>> endings = List.of(
                 pointer -> press(upload, 3),
                 pointer -> upload.setAnimated(false));
@@ -222,7 +222,7 @@ public class RXFileUploadReorderTest {
 
     @Test
     public void theListScrollsWhileTheRowIsHeldAtItsEdge() throws Exception {
-        RXFileUpload upload = show(40, false);
+        RXFileUploadView upload = show(40, false);
         Pointer pointer = onFx(() -> press(upload, 0));
         runFx(() -> pointer.moveTo(sceneBottom(scrollPane(upload)) + 60.0));
         waitPulses(PARTWAY_MILLIS);
@@ -245,7 +245,7 @@ public class RXFileUploadReorderTest {
 
     @Test
     public void theLastFileCanBeDraggedToTheTop() throws Exception {
-        RXFileUpload upload = show(30, true);
+        RXFileUploadView upload = show(30, true);
         runFx(() -> scrollPane(upload).setVvalue(1.0));
         waitPulses(100L);
         Pointer pointer = onFx(() -> press(upload, 29));
@@ -265,7 +265,7 @@ public class RXFileUploadReorderTest {
 
     @Test
     public void escapeGivesTheDragUp() throws Exception {
-        RXFileUpload upload = show(4, false);
+        RXFileUploadView upload = show(4, false);
         runFx(() -> {
             List<String> changes = recordChanges(upload);
             assertFalse(escape(upload), "nothing to give up");
@@ -287,7 +287,7 @@ public class RXFileUploadReorderTest {
 
     @Test
     public void aChangeOfTheItemsGivesTheDragUp() throws Exception {
-        RXFileUpload upload = show(5, false);
+        RXFileUploadView upload = show(5, false);
         runFx(() -> {
             List<String> changes = recordChanges(upload);
             List<Runnable> edits = List.of(
@@ -316,15 +316,15 @@ public class RXFileUploadReorderTest {
 
     @Test
     public void nothingIsLeftWhenTheListIsTakenAway() throws Exception {
-        List<Consumer<RXFileUpload>> causes = List.of(
+        List<Consumer<RXFileUploadView>> causes = List.of(
                 upload -> upload.setReorderable(false),
                 upload -> upload.setDisable(true),
                 upload -> upload.setFileListVisible(false),
                 upload -> upload.getScene().getWindow().hide(),
                 upload -> ((StackPane) upload.getParent()).getChildren().remove(upload),
                 upload -> upload.setSkin(new OtherSkin(upload)));
-        for (Consumer<RXFileUpload> cause : causes) {
-            RXFileUpload upload = show(40, true);
+        for (Consumer<RXFileUploadView> cause : causes) {
+            RXFileUploadView upload = show(40, true);
             Pointer pointer = onFx(() -> press(upload, 0));
             runFx(() -> pointer.moveTo(sceneBottom(scrollPane(upload)) - 3.0));
             waitPulses(PARTWAY_MILLIS);
@@ -350,8 +350,8 @@ public class RXFileUploadReorderTest {
 
     // ==================== Helpers ====================
 
-    private static final class OtherSkin extends RXFileUploadSkin {
-        OtherSkin(RXFileUpload control) {
+    private static final class OtherSkin extends RXFileUploadViewSkin {
+        OtherSkin(RXFileUploadView control) {
             super(control);
         }
     }
@@ -398,13 +398,13 @@ public class RXFileUploadReorderTest {
         }
     }
 
-    private static Pointer press(RXFileUpload upload, int row) {
+    private static Pointer press(RXFileUploadView upload, int row) {
         return new Pointer(rows(upload).get(row).lookup(".title"), MouseButton.PRIMARY);
     }
 
-    private RXFileUpload show(int count, boolean animated) throws InterruptedException {
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload control = new RXFileUpload();
+    private RXFileUploadView show(int count, boolean animated) throws InterruptedException {
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = new RXFileUploadView();
             control.setAutoUpload(false);
             control.setReorderable(true);
             control.setAnimated(animated);
@@ -426,11 +426,11 @@ public class RXFileUploadReorderTest {
         return new RXFileItem(new File(name), 1200L);
     }
 
-    private static RXFileItem itemNamed(RXFileUpload upload, String name) {
+    private static RXFileItem itemNamed(RXFileUploadView upload, String name) {
         return upload.getItems().stream().filter(item -> item.getName().equals(name)).findFirst().orElseThrow();
     }
 
-    private static List<String> recordChanges(RXFileUpload upload) {
+    private static List<String> recordChanges(RXFileUploadView upload) {
         List<String> changes = new ArrayList<>();
         upload.getItems().addListener((ListChangeListener<RXFileItem>) change -> {
             while (change.next()) {
@@ -441,7 +441,7 @@ public class RXFileUploadReorderTest {
     }
 
     /** Presses Escape in the list and returns whether the list used it. */
-    private static boolean escape(RXFileUpload upload) {
+    private static boolean escape(RXFileUploadView upload) {
         boolean[] arrived = new boolean[1];
         EventHandler<KeyEvent> handler = event -> arrived[0] = true;
         upload.addEventHandler(KeyEvent.KEY_PRESSED, handler);
@@ -451,15 +451,15 @@ public class RXFileUploadReorderTest {
         return !arrived[0];
     }
 
-    private static ScrollPane scrollPane(RXFileUpload upload) {
+    private static ScrollPane scrollPane(RXFileUploadView upload) {
         return (ScrollPane) upload.lookup(".file-list > .scroll-pane");
     }
 
-    private static List<Node> rows(RXFileUpload upload) {
+    private static List<Node> rows(RXFileUploadView upload) {
         return List.copyOf(((Parent) scrollPane(upload).getContent()).getChildrenUnmodifiable());
     }
 
-    private static Node ghost(RXFileUpload upload) {
+    private static Node ghost(RXFileUploadView upload) {
         return upload.lookup(".file-list > .ghost");
     }
 
@@ -467,29 +467,29 @@ public class RXFileUploadReorderTest {
         return ((Label) row.lookup(".title")).getText();
     }
 
-    private static Node draggedNode(RXFileUpload upload) {
+    private static Node draggedNode(RXFileUploadView upload) {
         List<Node> dragged = rows(upload).stream()
                 .filter(row -> row.getPseudoClassStates().contains(DRAGGING)).toList();
         assertEquals(1, dragged.size(), "dragged rows");
         return dragged.get(0);
     }
 
-    private static String draggedRow(RXFileUpload upload) {
+    private static String draggedRow(RXFileUploadView upload) {
         return title(draggedNode(upload));
     }
 
-    private static void assertNothingIsDragged(RXFileUpload upload) {
+    private static void assertNothingIsDragged(RXFileUploadView upload) {
         assertNull(ghost(upload));
         assertTrue(rows(upload).stream().noneMatch(row -> row.getPseudoClassStates().contains(DRAGGING)));
     }
 
     /** Checks the rows from top to bottom, each by its one-digit name. */
-    private static void assertRows(RXFileUpload upload, String names) {
+    private static void assertRows(RXFileUploadView upload, String names) {
         upload.layout();
-        assertEquals(names, String.join("", rows(upload).stream().map(RXFileUploadReorderTest::title).toList()));
+        assertEquals(names, String.join("", rows(upload).stream().map(RXFileUploadViewReorderTest::title).toList()));
     }
 
-    private static void assertOrder(RXFileUpload upload, String names) {
+    private static void assertOrder(RXFileUploadView upload, String names) {
         assertEquals(names, String.join("", upload.getItems().stream().map(RXFileItem::getName).toList()));
         assertRows(upload, names);
     }
@@ -506,7 +506,7 @@ public class RXFileUploadReorderTest {
         return (sceneY(node) + sceneBottom(node)) / 2.0;
     }
 
-    private static boolean isInView(RXFileUpload upload, Node row) {
+    private static boolean isInView(RXFileUploadView upload, Node row) {
         return row.isVisible() && sceneMiddle(row) >= sceneY(scrollPane(upload))
                 && sceneMiddle(row) <= sceneBottom(scrollPane(upload));
     }

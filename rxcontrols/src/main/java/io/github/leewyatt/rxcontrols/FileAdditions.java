@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.RXFileUpload.Run;
+import io.github.leewyatt.rxcontrols.RXFileUploadView.Run;
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent;
 import io.github.leewyatt.rxcontrols.internal.upload.FileIntake;
 import io.github.leewyatt.rxcontrols.internal.upload.FileIntake.Limits;
@@ -15,13 +15,13 @@ import java.util.Deque;
 import java.util.List;
 
 /**
- * Puts added files into the list of an {@link RXFileUpload}, one addition after the
+ * Puts added files into the list of an {@link RXFileUploadView}, one addition after the
  * other. An addition is checked at once, unless it contains folders to look into: that
  * happens in the background, and the additions that come in the meantime wait for it.
  */
 final class FileAdditions {
 
-    private final RXFileUpload upload;
+    private final RXFileUploadView upload;
     private final FileUploadQueue queue;
 
     // The additions that are not in the list yet. The first one is being checked, or
@@ -47,7 +47,7 @@ final class FileAdditions {
      * @param upload the control
      * @param queue  the queue that uploads the files
      */
-    FileAdditions(RXFileUpload upload, FileUploadQueue queue) {
+    FileAdditions(RXFileUploadView upload, FileUploadQueue queue) {
         this.upload = upload;
         this.queue = queue;
     }

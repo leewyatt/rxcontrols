@@ -3,7 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.RXFileItem.State;
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
-import io.github.leewyatt.rxcontrols.skins.RXFileUploadSkin;
+import io.github.leewyatt.rxcontrols.skins.RXFileUploadViewSkin;
 import javafx.collections.SetChangeListener;
 import javafx.css.PseudoClass;
 import javafx.scene.Node;
@@ -41,12 +41,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for what the user does to {@link RXFileUpload} with the mouse: dropping
+ * Tests for what the user does to {@link RXFileUploadView} with the mouse: dropping
  * files on it and on its drop target, and asking to remove a file. The drags
  * are built in memory. The file dialog and the clipboard are left out: a test
  * must not open the one or read the other.
  */
-public class RXFileUploadInputTest {
+public class RXFileUploadViewInputTest {
 
     private static final PseudoClass DRAG_ACCEPT = PseudoClass.getPseudoClass("drag-accept");
     private static final PseudoClass DRAG_REJECT = PseudoClass.getPseudoClass("drag-reject");
@@ -76,7 +76,7 @@ public class RXFileUploadInputTest {
     public void droppedFilesAreAddedAndTheDropIsCompleted() throws Exception {
         List<File> files = files("data.csv", "more.csv");
         runFx(() -> {
-            RXFileUpload upload = laidOut(new RXFileUpload());
+            RXFileUploadView upload = laidOut(new RXFileUploadView());
             FileDrag drag = FileDrag.copying(files);
 
             assertTrue(drag.over(dropArea(upload)));
@@ -91,11 +91,11 @@ public class RXFileUploadInputTest {
     public void filesThatCannotBeAddedAreTakenToSayWhy() throws Exception {
         List<File> files = files("notes.txt");
         runFx(() -> {
-            RXFileUpload upload = laidOut(new RXFileUpload());
+            RXFileUploadView upload = laidOut(new RXFileUploadView());
             upload.getAcceptedExtensions().add("csv");
             String prompt = promptText(upload);
             String accessibleText = dropArea(upload).getAccessibleText();
-            String reason = Translations.format("RXFileUpload.reasonType", ".csv");
+            String reason = Translations.format("RXFileUploadView.reasonType", ".csv");
             FileDrag drag = FileDrag.copying(files);
 
             assertTrue(drag.over(dropArea(upload)), "accepted, or the drop would never arrive");
@@ -107,7 +107,7 @@ public class RXFileUploadInputTest {
             assertMarks(upload, false, false);
             assertEquals(prompt, promptText(upload));
             assertEquals(List.of(), upload.getItems());
-            assertEquals(Translations.format("RXFileUpload.rejectedBecause", 1, reason),
+            assertEquals(Translations.format("RXFileUploadView.rejectedBecause", 1, reason),
                     ((Label) upload.lookup(".message")).getText());
         });
     }
@@ -116,7 +116,7 @@ public class RXFileUploadInputTest {
     public void theDropIsCompletedIfAtLeastOneFileWasAdded() throws Exception {
         List<File> files = files("notes.txt", "data.csv");
         runFx(() -> {
-            RXFileUpload upload = laidOut(new RXFileUpload());
+            RXFileUploadView upload = laidOut(new RXFileUploadView());
             upload.getAcceptedExtensions().add("csv");
             FileDrag drag = FileDrag.copying(files);
 
@@ -131,7 +131,7 @@ public class RXFileUploadInputTest {
     public void leavingRemovesTheMarks() throws Exception {
         List<File> files = files("one.csv", "two.csv");
         runFx(() -> {
-            RXFileUpload upload = laidOut(new RXFileUpload());
+            RXFileUploadView upload = laidOut(new RXFileUploadView());
             String prompt = promptText(upload);
             FileDrag drag = FileDrag.copying(files);
 
@@ -155,7 +155,7 @@ public class RXFileUploadInputTest {
     public void theFilesAreReadOnceWhileThePointerIsInside() throws Exception {
         List<File> files = files("data.csv");
         runFx(() -> {
-            RXFileUpload upload = laidOut(new RXFileUpload());
+            RXFileUploadView upload = laidOut(new RXFileUploadView());
             FileDrag drag = FileDrag.copying(files);
 
             drag.over(dropArea(upload));
@@ -173,7 +173,7 @@ public class RXFileUploadInputTest {
     public void onlyFilesThatCanBeCopiedAreTaken() throws Exception {
         List<File> files = files("data.csv");
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             StackPane page = new StackPane(upload);
             laidOut(page);
             AtomicInteger reachedThePage = new AtomicInteger();
@@ -202,7 +202,7 @@ public class RXFileUploadInputTest {
     public void theDropTargetTakesFilesForTheControl() throws Exception {
         List<File> files = files("data.csv");
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             Label text = new Label("Report");
             VBox page = new VBox(text, upload);
             upload.setDropTarget(page);
@@ -236,7 +236,7 @@ public class RXFileUploadInputTest {
     public void theMarksStayWhileThePointerMovesBetweenTheControlAndItsTarget() throws Exception {
         List<File> files = files("data.csv");
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             Label text = new Label("Report");
             VBox page = new VBox(text, upload);
             upload.setDropTarget(page);
@@ -258,7 +258,7 @@ public class RXFileUploadInputTest {
     public void theControlAsItsOwnTargetTakesFilesOnce() throws Exception {
         List<File> files = files("data.csv");
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.setDropTarget(upload);
             show(new StackPane(upload));
             AtomicInteger events = new AtomicInteger();
@@ -280,7 +280,7 @@ public class RXFileUploadInputTest {
     public void aDisabledControlLeavesTheDropTargetAlone() throws Exception {
         List<File> files = files("data.csv");
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             Label text = new Label("Report");
             VBox page = new VBox(text, upload);
             StackPane window = new StackPane(page);
@@ -313,7 +313,7 @@ public class RXFileUploadInputTest {
     public void nodesThatAreNoTargetAnyMoreTakeNothing() throws Exception {
         List<File> files = files("data.csv");
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             Label first = new Label("First");
             Label second = new Label("Second");
             StackPane tab = new StackPane(upload);
@@ -356,7 +356,7 @@ public class RXFileUploadInputTest {
     @Test
     public void theRemoveButtonAsksFirst() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.setAnimated(false);
             RXFileItem first = item("first.csv");
             RXFileItem second = item("second.csv");
@@ -391,9 +391,9 @@ public class RXFileUploadInputTest {
     @Test
     @Tag("ui")
     public void aRowThatIsFadingOutAsksNoMore() throws Exception {
-        AtomicReference<RXFileUpload> shown = new AtomicReference<>();
+        AtomicReference<RXFileUploadView> shown = new AtomicReference<>();
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.setAnimationDuration(Duration.millis(900.0));
             upload.getItems().addAll(List.of(item("first.csv"), item("second.csv")));
             show(new StackPane(upload));
@@ -401,7 +401,7 @@ public class RXFileUploadInputTest {
         });
         waitPulses(200L);
         runFx(() -> {
-            RXFileUpload upload = shown.get();
+            RXFileUploadView upload = shown.get();
             AtomicInteger requests = new AtomicInteger();
             upload.setOnRemoveRequest(event -> requests.incrementAndGet());
             Button button = removeButton(upload, 0);
@@ -419,7 +419,7 @@ public class RXFileUploadInputTest {
     public void removingAnUploadingFileCancelsItBeforeTheListChanges() throws Exception {
         List<File> files = files("one.csv", "two.csv", "three.csv");
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.setAnimated(false);
             upload.setMaxConcurrentUploads(2);
             List<CompletableFuture<Object>> attempts = new ArrayList<>();
@@ -457,8 +457,8 @@ public class RXFileUploadInputTest {
     // ==================== Helpers ====================
 
     /** Another skin class: the control ignores a second skin of the installed class. */
-    private static final class OtherSkin extends RXFileUploadSkin {
-        private OtherSkin(RXFileUpload control) {
+    private static final class OtherSkin extends RXFileUploadViewSkin {
+        private OtherSkin(RXFileUploadView control) {
             super(control);
         }
     }
@@ -488,30 +488,30 @@ public class RXFileUploadInputTest {
         return files;
     }
 
-    private static List<File> localFiles(RXFileUpload upload) {
+    private static List<File> localFiles(RXFileUploadView upload) {
         return upload.getItems().stream().map(RXFileItem::getFile).collect(Collectors.toList());
     }
 
-    private static Button dropArea(RXFileUpload upload) {
+    private static Button dropArea(RXFileUploadView upload) {
         return (Button) upload.lookup(".drop-area");
     }
 
-    private static String promptText(RXFileUpload upload) {
+    private static String promptText(RXFileUploadView upload) {
         return ((Label) upload.lookup(".drop-area > .prompt > .label")).getText();
     }
 
-    private static Button removeButton(RXFileUpload upload, int index) {
+    private static Button removeButton(RXFileUploadView upload, int index) {
         List<Node> buttons = new ArrayList<>(upload.lookupAll(".remove-button"));
         return (Button) buttons.get(index);
     }
 
-    private static void assertMarks(RXFileUpload upload, boolean accept, boolean reject) {
+    private static void assertMarks(RXFileUploadView upload, boolean accept, boolean reject) {
         assertEquals(accept, upload.getPseudoClassStates().contains(DRAG_ACCEPT), ":drag-accept");
         assertEquals(reject, upload.getPseudoClassStates().contains(DRAG_REJECT), ":drag-reject");
     }
 
     /** Drops files on a node, checks whether the control takes them, and empties its list. */
-    private static void assertTakes(RXFileUpload upload, List<File> files, Node node, boolean expected) {
+    private static void assertTakes(RXFileUploadView upload, List<File> files, Node node, boolean expected) {
         FileDrag drag = FileDrag.copying(files);
         assertEquals(expected, drag.over(node));
         assertMarks(upload, expected, false);

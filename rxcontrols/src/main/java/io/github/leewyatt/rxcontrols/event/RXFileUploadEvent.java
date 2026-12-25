@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.event;
 
 import io.github.leewyatt.rxcontrols.RXFileItem;
-import io.github.leewyatt.rxcontrols.RXFileUpload;
+import io.github.leewyatt.rxcontrols.RXFileUploadView;
 import javafx.event.Event;
 import javafx.event.EventType;
 
@@ -9,7 +9,7 @@ import java.io.File;
 import java.util.List;
 
 /**
- * Events fired by an {@link RXFileUpload}: one after each addition of files,
+ * Events fired by an {@link RXFileUploadView}: one after each addition of files,
  * and one before the user removes a file.
  *
  * <p>Consuming {@link #REMOVE_REQUEST} keeps the file in the list, also in a
@@ -85,7 +85,7 @@ public class RXFileUploadEvent extends Event {
      * @param rejected the files that were not added
      * @param message  why files were not added, to show, or {@code null}
      */
-    public RXFileUploadEvent(RXFileUpload upload, List<RXFileItem> accepted, List<Rejection> rejected,
+    public RXFileUploadEvent(RXFileUploadView upload, List<RXFileItem> accepted, List<Rejection> rejected,
                              String message) {
         super(upload, upload, FILES_CHECKED);
         this.accepted = List.copyOf(accepted);
@@ -101,7 +101,7 @@ public class RXFileUploadEvent extends Event {
      * @param upload the control firing the event
      * @param item   the item to remove
      */
-    public RXFileUploadEvent(RXFileUpload upload, RXFileItem item) {
+    public RXFileUploadEvent(RXFileUploadView upload, RXFileItem item) {
         super(upload, upload, REMOVE_REQUEST);
         this.accepted = List.of();
         this.rejected = List.of();

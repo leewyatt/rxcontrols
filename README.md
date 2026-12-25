@@ -256,7 +256,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 | `RXSearchField<T>` | Search field that lists recent searches and every result of an asynchronous suggestion source in one scrollable popup. |
 | `RXFilterField` | Filter box for content that follows every keystroke; earlier filters are listed only on request. |
 | `RXChipInput<T>` | Multi-value text input that turns committed values into chips. |
-| `RXFileUpload` | Takes files by drag and drop, file dialog or paste, checks type, size and count, and lists each file with a thumbnail and its upload state. Optionally takes the files of dropped folders and lets the user reorder the list. The transfer itself is a function of the application that returns a `CompletionStage`; the control queues, cancels and retries. |
+| `RXFileUploadView` | Takes files by drag and drop, file dialog or paste, checks type, size and count, and lists each file with a thumbnail and its upload state. Optionally takes the files of dropped folders and lets the user reorder the list. The transfer itself is a function of the application that returns a `CompletionStage`; the control queues, cancels and retries. |
 | `RXColorPicker` | Color swatch field that opens an `RXColorView` in a popup; edits apply live and `onAction` fires once per completed edit. |
 | `RXColorView` | Embeddable color panel: saturation/brightness area, hue and opacity sliders, hex/RGB/HSB inputs, optional clear button and collapsible preset groups. |
 

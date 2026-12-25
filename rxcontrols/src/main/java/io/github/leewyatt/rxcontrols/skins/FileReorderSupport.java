@@ -20,7 +20,7 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 
 /**
- * Lets the mouse drag a file to another place in the list of {@link RXFileUploadSkin}.
+ * Lets the mouse drag a file to another place in the list of {@link RXFileUploadViewSkin}.
  *
  * <p>A picture of the row follows the pointer up and down, and the row itself stays in
  * the list as an empty slot that shows where the file would go. Only rows change places
@@ -59,14 +59,14 @@ final class FileReorderSupport {
         SETTLING
     }
 
-    private final RXFileUploadSkin.FileList list;
+    private final RXFileUploadViewSkin.FileList list;
     private final ObservableBooleanValue allowed;
     private final Timeline autoScroll = new Timeline(new KeyFrame(AUTO_SCROLL_INTERVAL, event -> scrollOn()));
 
     private Phase phase = Phase.IDLE;
 
     /** The row of the gesture, or {@code null} while idle. */
-    private RXFileUploadSkin.ItemView row;
+    private RXFileUploadViewSkin.ItemView row;
 
     /** The place of the slot among the rows. */
     private int index;
@@ -91,7 +91,7 @@ final class FileReorderSupport {
      * @param allowed  whether the user can move files now; a drag ends when it turns false
      * @param disposer releases the listener
      */
-    FileReorderSupport(RXFileUploadSkin.FileList list, ObservableBooleanValue allowed, RXSkinDisposer disposer) {
+    FileReorderSupport(RXFileUploadViewSkin.FileList list, ObservableBooleanValue allowed, RXSkinDisposer disposer) {
         this.list = list;
         this.allowed = allowed;
         autoScroll.setCycleCount(Animation.INDEFINITE);
@@ -104,7 +104,7 @@ final class FileReorderSupport {
 
     // ==================== Gesture ====================
 
-    void onPressed(MouseEvent event, RXFileUploadSkin.ItemView pressedRow) {
+    void onPressed(MouseEvent event, RXFileUploadViewSkin.ItemView pressedRow) {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }

@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.RXFileItem.State;
-import io.github.leewyatt.rxcontrols.RXFileUpload.Run;
+import io.github.leewyatt.rxcontrols.RXFileUploadView.Run;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -17,7 +17,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.function.Function;
 
 /**
- * Starts the uploads of an {@link RXFileUpload}, follows each attempt to its
+ * Starts the uploads of an {@link RXFileUploadView}, follows each attempt to its
  * end and writes the state of the items. Everything runs on the JavaFX
  * application thread; the {@link Run} handles hand over to it.
  *
@@ -28,7 +28,7 @@ import java.util.function.Function;
  */
 final class FileUploadQueue {
 
-    private final RXFileUpload upload;
+    private final RXFileUploadView upload;
     private final FileAdditions additions;
     // The attempts in flight. An item with an entry holds one upload slot.
     private final Map<RXFileItem, Run> active = new IdentityHashMap<>();
@@ -45,7 +45,7 @@ final class FileUploadQueue {
      *
      * @param upload the control
      */
-    FileUploadQueue(RXFileUpload upload) {
+    FileUploadQueue(RXFileUploadView upload) {
         this.upload = upload;
         additions = new FileAdditions(upload, this);
     }
@@ -87,7 +87,7 @@ final class FileUploadQueue {
      * Queues every item that is not uploaded, and the files that are still being
      * checked once they are in the list, and waits for all of them.
      *
-     * @return the stage {@link RXFileUpload#uploadAll()} returns
+     * @return the stage {@link RXFileUploadView#uploadAll()} returns
      */
     CompletionStage<Void> uploadAll() {
         List<RXFileItem> startable = new ArrayList<>();

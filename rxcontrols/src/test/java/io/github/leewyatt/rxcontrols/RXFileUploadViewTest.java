@@ -36,11 +36,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for {@link RXFileUpload} without a skin and without uploads: defaults,
+ * Tests for {@link RXFileUploadView} without a skin and without uploads: defaults,
  * CSS metadata, what an addition of files does to the list and tells in its
  * event, the single-file mode, and the veto of a removal.
  */
-public class RXFileUploadTest {
+public class RXFileUploadViewTest {
 
     private static final PseudoClass EMPTY = PseudoClass.getPseudoClass("empty");
     private static final PseudoClass SINGLE = PseudoClass.getPseudoClass("single");
@@ -59,8 +59,8 @@ public class RXFileUploadTest {
     @Test
     public void defaults() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
-            assertTrue(upload.getStyleClass().contains("rx-file-upload"));
+            RXFileUploadView upload = new RXFileUploadView();
+            assertTrue(upload.getStyleClass().contains("rx-file-upload-view"));
             assertFalse(upload.isFocusTraversable());
             assertTrue(upload.getItems().isEmpty());
             assertEquals(0, upload.getMaxFiles());
@@ -83,9 +83,9 @@ public class RXFileUploadTest {
     @Test
     public void cssMetaDataListsTheStyleablePropertiesAndHonorsBindings() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             Set<String> names = new HashSet<>();
-            for (CssMetaData<? extends Styleable, ?> meta : RXFileUpload.getClassCssMetaData()) {
+            for (CssMetaData<? extends Styleable, ?> meta : RXFileUploadView.getClassCssMetaData()) {
                 names.add(meta.getProperty());
             }
             assertTrue(names.containsAll(List.of("-rx-file-list-visible", "-rx-thumbnails-visible",
@@ -107,7 +107,7 @@ public class RXFileUploadTest {
     @Test
     public void pseudoClassesFollowTheListAndTheLimit() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.setMaxFiles(2);
             upload.getItems().add(RXFileItem.uploaded("a.txt", 1L, null));
             assertEquals(Set.of(), upload.getPseudoClassStates());
@@ -129,7 +129,7 @@ public class RXFileUploadTest {
         File a = file("a.txt", 10L);
         File b = file("b.txt", 20L);
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             List<String> log = new ArrayList<>();
             upload.getItems().addListener((ListChangeListener<RXFileItem>) change -> {
                 while (change.next()) {
@@ -154,7 +154,7 @@ public class RXFileUploadTest {
     @Test
     public void nothingHappensForAnEmptyListAndNullIsRejected() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             List<RXFileUploadEvent> events = record(upload);
             upload.addFiles(List.of());
             assertTrue(events.isEmpty());
@@ -164,7 +164,7 @@ public class RXFileUploadTest {
 
     @Test
     public void methodsMustRunOnTheFxThread() throws Exception {
-        RXFileUpload upload = PulseTestSupport.onFx(RXFileUpload::new);
+        RXFileUploadView upload = PulseTestSupport.onFx(RXFileUploadView::new);
         assertThrows(IllegalStateException.class, () -> upload.addFiles(List.of()));
     }
 
@@ -177,7 +177,7 @@ public class RXFileUploadTest {
         File first = file("first.csv", 1L);
         File second = file("second.csv", 1L);
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.getAcceptedExtensions().setAll("csv", "*.TSV");
             upload.setMaxFileSize(5_000_000L);
             List<RXFileUploadEvent> events = record(upload);
@@ -211,7 +211,7 @@ public class RXFileUploadTest {
         File b = file("b.csv", 1L);
         File c = file("c.csv", 1L);
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.getAcceptedExtensions().add("csv");
             upload.setMaxFiles(2);
             List<RXFileUploadEvent> events = record(upload);
@@ -233,7 +233,7 @@ public class RXFileUploadTest {
     public void itemsWrittenByTheApplicationAreNotChecked() throws Exception {
         File text = file("a.txt", 10L);
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.getAcceptedExtensions().add("csv");
             upload.setMaxFiles(2);
             List<RXFileUploadEvent> events = record(upload);
@@ -250,7 +250,7 @@ public class RXFileUploadTest {
         File a = file("a.txt", 1L);
         File b = file("b.txt", 1L);
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.setMaxFiles(1);
             RXFileItem saved = RXFileItem.uploaded("saved.txt", 1L, null);
             upload.getItems().add(saved);
@@ -267,7 +267,7 @@ public class RXFileUploadTest {
     public void aNewFileReplacesTheOldOneWithoutARemoveRequest() throws Exception {
         File a = file("a.txt", 1L);
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.setMaxFiles(1);
             List<RXFileUploadEvent> events = record(upload);
             upload.addFiles(List.of(a));
@@ -292,7 +292,7 @@ public class RXFileUploadTest {
     public void aNewFileReplacesEveryItemInSingleMode() throws Exception {
         File a = file("a.txt", 1L);
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.getItems().addAll(RXFileItem.uploaded("one.txt", 1L, null),
                     RXFileItem.uploaded("two.txt", 1L, null));
             upload.setMaxFiles(1);
@@ -306,7 +306,7 @@ public class RXFileUploadTest {
     @Test
     public void aRemoveRequestCanBeVetoedOnTheControlAndOnAParent() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             StackPane parent = new StackPane(upload);
             RXFileItem item = RXFileItem.uploaded("a.txt", 1L, null);
 
@@ -331,7 +331,7 @@ public class RXFileUploadTest {
 
     // ==================== Helpers ====================
 
-    private static List<RXFileUploadEvent> record(RXFileUpload upload) {
+    private static List<RXFileUploadEvent> record(RXFileUploadView upload) {
         List<RXFileUploadEvent> events = new ArrayList<>();
         upload.addEventHandler(RXFileUploadEvent.ANY, events::add);
         return events;
@@ -345,7 +345,7 @@ public class RXFileUploadTest {
         events.clear();
     }
 
-    private static List<File> files(RXFileUpload upload) {
+    private static List<File> files(RXFileUploadView upload) {
         return upload.getItems().stream().map(RXFileItem::getFile).collect(Collectors.toList());
     }
 

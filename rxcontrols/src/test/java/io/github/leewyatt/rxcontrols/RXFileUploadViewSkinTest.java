@@ -3,7 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.RXFileItem.State;
 import io.github.leewyatt.rxcontrols.internal.feedback.RingIndicator;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
-import io.github.leewyatt.rxcontrols.skins.RXFileUploadSkin;
+import io.github.leewyatt.rxcontrols.skins.RXFileUploadViewSkin;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.scene.Node;
@@ -43,11 +43,11 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for the skin of {@link RXFileUpload} without a window: its nodes and
+ * Tests for the skin of {@link RXFileUploadView} without a window: its nodes and
  * pseudo-classes, what a row shows and offers in each state, the height of the
  * list, and replacing the skin.
  */
-public class RXFileUploadSkinTest {
+public class RXFileUploadViewSkinTest {
 
     private static final double EPSILON = 0.5;
     private static final PseudoClass HAS_DROP_CONTENT = PseudoClass.getPseudoClass("has-drop-content");
@@ -65,7 +65,7 @@ public class RXFileUploadSkinTest {
     @Test
     public void theEmptyControlShowsOnlyTheDropArea() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(new RXFileUpload());
+            RXFileUploadView upload = laidOut(new RXFileUploadView());
 
             assertEquals(List.of("drop-area", "file-list"), upload.getChildrenUnmodifiable().stream()
                     .map(node -> node.getStyleClass().get(node.getStyleClass().size() - 1))
@@ -80,24 +80,24 @@ public class RXFileUploadSkinTest {
     @Test
     public void thePromptFollowsTheLimitUntilItIsSet() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(new RXFileUpload());
-            assertPrompt(upload, Translations.text("RXFileUpload.prompt"));
+            RXFileUploadView upload = laidOut(new RXFileUploadView());
+            assertPrompt(upload, Translations.text("RXFileUploadView.prompt"));
 
             upload.setMaxFiles(1);
-            assertPrompt(upload, Translations.text("RXFileUpload.promptSingle"));
+            assertPrompt(upload, Translations.text("RXFileUploadView.promptSingle"));
 
             upload.setPromptText("Drop the data here");
             assertPrompt(upload, "Drop the data here");
 
             upload.setPromptText(null);
-            assertPrompt(upload, Translations.text("RXFileUpload.promptSingle"));
+            assertPrompt(upload, Translations.text("RXFileUploadView.promptSingle"));
         });
     }
 
     @Test
     public void dropContentTakesThePlaceOfThePrompt() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(new RXFileUpload());
+            RXFileUploadView upload = laidOut(new RXFileUploadView());
             Circle picture = new Circle(20.0, Color.TEAL);
 
             upload.setDropContent(picture);
@@ -116,7 +116,7 @@ public class RXFileUploadSkinTest {
         File text = Files.write(directory.resolve("notes.txt"), new byte[10]).toFile();
         File data = Files.write(directory.resolve("data.csv"), new byte[10]).toFile();
         runFx(() -> {
-            RXFileUpload upload = laidOut(new RXFileUpload());
+            RXFileUploadView upload = laidOut(new RXFileUploadView());
             upload.getAcceptedExtensions().add("csv");
             List<String> messages = new ArrayList<>();
             upload.setOnFilesChecked(event -> messages.add(event.getMessage()));
@@ -136,9 +136,9 @@ public class RXFileUploadSkinTest {
     public void aReasonTheApplicationHidesTakesNoSpace() throws Exception {
         File text = Files.write(directory.resolve("notes.txt"), new byte[10]).toFile();
         File styles = Files.writeString(directory.resolve("app.css"),
-                ".rx-file-upload > .message { visibility: hidden; }").toFile();
+                ".rx-file-upload-view > .message { visibility: hidden; }").toFile();
         runFx(() -> {
-            RXFileUpload upload = laidOut(new RXFileUpload());
+            RXFileUploadView upload = laidOut(new RXFileUploadView());
             upload.getScene().getStylesheets().add(styles.toURI().toString());
             upload.getAcceptedExtensions().add("csv");
             double height = upload.prefHeight(300.0);
@@ -158,7 +158,7 @@ public class RXFileUploadSkinTest {
     @Test
     public void rowsFollowTheItemsAndAreReused() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(withItems(4));
+            RXFileUploadView upload = laidOut(withItems(4));
             List<Node> before = rows(upload);
             assertEquals(names(upload), titles(upload));
 
@@ -195,7 +195,7 @@ public class RXFileUploadSkinTest {
     public void eachStateHasItsPseudoClassAndText() throws Exception {
         runFx(() -> {
             Fixture fixture = new Fixture(2);
-            RXFileUpload upload = fixture.upload;
+            RXFileUploadView upload = fixture.upload;
             upload.setMaxConcurrentUploads(1);
             RXFileItem item = upload.getItems().get(1);
             assertRow(upload, 1, "ready", "1.2 kB", "file-1, 1.2 kB");
@@ -213,7 +213,7 @@ public class RXFileUploadSkinTest {
 
             upload.upload(item);
             fixture.futures.get(2).completeExceptionally(new IllegalStateException("not shown"));
-            String failed = Translations.text("RXFileUpload.stateFailed");
+            String failed = Translations.text("RXFileUploadView.stateFailed");
             assertRow(upload, 1, "failed", failed, accessible("stateFailed"));
 
             upload.setUploadHandler(run -> {
@@ -222,21 +222,21 @@ public class RXFileUploadSkinTest {
             });
             upload.upload(item);
             assertRow(upload, 1, "failed", "The file is too old",
-                    Translations.format("RXFileUpload.itemText", "file-1", "1.2 kB", "The file is too old"));
+                    Translations.format("RXFileUploadView.itemText", "file-1", "1.2 kB", "The file is too old"));
         });
     }
 
     @Test
     public void aFileOfUnknownSizeShowsNoSize() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.getItems().addAll(new RXFileItem(new File("unknown"), -1L),
                     RXFileItem.uploaded("stored", -1L, "id"));
             laidOut(upload);
-            String uploaded = Translations.text("RXFileUpload.stateSucceeded");
+            String uploaded = Translations.text("RXFileUploadView.stateSucceeded");
             assertRow(upload, 0, "ready", null, "unknown");
             assertRow(upload, 1, "succeeded", uploaded,
-                    Translations.format("RXFileUpload.itemTextShort", "stored", uploaded));
+                    Translations.format("RXFileUploadView.itemTextShort", "stored", uploaded));
         });
     }
 
@@ -244,7 +244,7 @@ public class RXFileUploadSkinTest {
     public void theActionButtonFitsTheState() throws Exception {
         runFx(() -> {
             Fixture fixture = new Fixture(2);
-            RXFileUpload upload = fixture.upload;
+            RXFileUploadView upload = fixture.upload;
             upload.setMaxConcurrentUploads(1);
             AtomicInteger actions = new AtomicInteger();
             upload.addEventHandler(ActionEvent.ACTION, event -> actions.incrementAndGet());
@@ -280,7 +280,7 @@ public class RXFileUploadSkinTest {
     public void withoutAHandlerOnlyCancellingIsOffered() throws Exception {
         runFx(() -> {
             Fixture fixture = new Fixture(3);
-            RXFileUpload upload = fixture.upload;
+            RXFileUploadView upload = fixture.upload;
             upload.setMaxConcurrentUploads(1);
             RXFileItem uploading = upload.getItems().get(0);
             upload.upload(uploading);
@@ -333,7 +333,7 @@ public class RXFileUploadSkinTest {
             assertEquals(one + 4 * row, listHeight(5), EPSILON);
             assertEquals(one + 4 * row, listHeight(9), EPSILON);
 
-            RXFileUpload upload = laidOut(withItems(9));
+            RXFileUploadView upload = laidOut(withItems(9));
             Region list = (Region) upload.lookup(".file-list");
             assertEquals(one, list.minHeight(list.getWidth()), EPSILON);
         });
@@ -342,8 +342,8 @@ public class RXFileUploadSkinTest {
     @Test
     public void aHiddenListTakesNoRoom() throws Exception {
         runFx(() -> {
-            double empty = laidOut(new RXFileUpload()).prefHeight(300.0);
-            RXFileUpload upload = laidOut(withItems(3));
+            double empty = laidOut(new RXFileUploadView()).prefHeight(300.0);
+            RXFileUploadView upload = laidOut(withItems(3));
             assertNotEquals(empty, upload.prefHeight(300.0), EPSILON);
 
             upload.setFileListVisible(false);
@@ -358,7 +358,7 @@ public class RXFileUploadSkinTest {
     @Test
     public void aNarrowListShortensTheNamesAndKeepsTheButtons() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.getItems().add(item("a-very-long-name-that-does-not-fit-into-a-narrow-control.xlsx"));
             upload.setUploadHandler(run -> new CompletableFuture<>());
             double preferred = laidOut(upload).prefWidth(-1.0);
@@ -376,7 +376,7 @@ public class RXFileUploadSkinTest {
     @Test
     public void aDisabledControlFadesOnce() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(withItems(8));
+            RXFileUploadView upload = laidOut(withItems(8));
             upload.setDisable(true);
             relayout(upload);
             assertEquals(0.4, upload.getOpacity(), 0.01);
@@ -390,7 +390,7 @@ public class RXFileUploadSkinTest {
     @Test
     public void aDragOutlinesTheDropAreaWhateverTheValidationSays() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(new RXFileUpload());
+            RXFileUploadView upload = laidOut(new RXFileUploadView());
             for (String drag : List.of("drag-accept", "drag-reject")) {
                 Paint expected = outline(upload, drag);
                 for (String mark : List.of("rx-invalid", "rx-warning")) {
@@ -407,7 +407,7 @@ public class RXFileUploadSkinTest {
     public void aNewSkinTakesOverWhileUploadsGoOn() throws Exception {
         runFx(() -> {
             Fixture fixture = new Fixture(3);
-            RXFileUpload upload = fixture.upload;
+            RXFileUploadView upload = fixture.upload;
             Circle picture = new Circle(20.0, Color.TEAL);
             upload.setDropContent(picture);
             upload.uploadAll();
@@ -441,10 +441,10 @@ public class RXFileUploadSkinTest {
     @Test
     public void aSkinThatIsNotInstalledTouchesNothing() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = withItems(1);
+            RXFileUploadView upload = withItems(1);
             Circle picture = new Circle(20.0, Color.TEAL);
             upload.setDropContent(picture);
-            RXFileUploadSkin skin = new RXFileUploadSkin(upload);
+            RXFileUploadViewSkin skin = new RXFileUploadViewSkin(upload);
             assertNull(picture.getParent());
             assertEquals(0, upload.getChildrenUnmodifiable().size());
 
@@ -460,7 +460,7 @@ public class RXFileUploadSkinTest {
         List<RXFileItem> items = List.of(item("file-0"), item("file-1"));
         List<WeakReference<Object>> dropped = new ArrayList<>();
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.getItems().addAll(items);
             dropped.add(new WeakReference<>(laidOut(upload)));
         });
@@ -474,16 +474,16 @@ public class RXFileUploadSkinTest {
 
     // ==================== Helpers ====================
 
-    private static final class OtherSkin extends RXFileUploadSkin {
-        private OtherSkin(RXFileUpload control) {
+    private static final class OtherSkin extends RXFileUploadViewSkin {
+        private OtherSkin(RXFileUploadView control) {
             super(control);
         }
     }
 
     /** A laid out control whose handler returns futures. */
     private static final class Fixture {
-        private final RXFileUpload upload;
-        private final List<RXFileUpload.Run> runs = new ArrayList<>();
+        private final RXFileUploadView upload;
+        private final List<RXFileUploadView.Run> runs = new ArrayList<>();
         private final List<CompletableFuture<Object>> futures = new ArrayList<>();
 
         private Fixture(int count) {
@@ -498,8 +498,8 @@ public class RXFileUploadSkinTest {
         }
     }
 
-    private static RXFileUpload withItems(int count) {
-        RXFileUpload upload = new RXFileUpload();
+    private static RXFileUploadView withItems(int count) {
+        RXFileUploadView upload = new RXFileUploadView();
         for (int i = 0; i < count; i++) {
             upload.getItems().add(item("file-" + i));
         }
@@ -511,13 +511,13 @@ public class RXFileUploadSkinTest {
         return new RXFileItem(new File(name), 1200L);
     }
 
-    private static RXFileUpload laidOut(RXFileUpload upload) {
+    private static RXFileUploadView laidOut(RXFileUploadView upload) {
         new Scene(new StackPane(upload), 320.0, 480.0);
         relayout(upload);
         return upload;
     }
 
-    private static void relayout(RXFileUpload upload) {
+    private static void relayout(RXFileUploadView upload) {
         Parent root = upload.getScene().getRoot();
         root.applyCss();
         root.layout();
@@ -528,11 +528,11 @@ public class RXFileUploadSkinTest {
         return list.prefHeight(300.0);
     }
 
-    private static Button dropArea(RXFileUpload upload) {
+    private static Button dropArea(RXFileUploadView upload) {
         return (Button) upload.lookup(".drop-area");
     }
 
-    private static Paint outline(RXFileUpload upload, String... states) {
+    private static Paint outline(RXFileUploadView upload, String... states) {
         for (String state : states) {
             upload.pseudoClassStateChanged(PseudoClass.getPseudoClass(state), true);
         }
@@ -544,20 +544,20 @@ public class RXFileUploadSkinTest {
         return outline;
     }
 
-    private static List<Node> rows(RXFileUpload upload) {
+    private static List<Node> rows(RXFileUploadView upload) {
         return new ArrayList<>(((Parent) upload.lookup(".container")).getChildrenUnmodifiable());
     }
 
-    private static Button action(RXFileUpload upload, int index) {
+    private static Button action(RXFileUploadView upload, int index) {
         return (Button) rows(upload).get(index).lookup(".action-button");
     }
 
-    private static List<String> titles(RXFileUpload upload) {
+    private static List<String> titles(RXFileUploadView upload) {
         return rows(upload).stream().map(row -> ((Label) row.lookup(".title")).getText())
                 .collect(Collectors.toList());
     }
 
-    private static List<String> names(RXFileUpload upload) {
+    private static List<String> names(RXFileUploadView upload) {
         return upload.getItems().stream().map(RXFileItem::getName).collect(Collectors.toList());
     }
 
@@ -566,21 +566,21 @@ public class RXFileUploadSkinTest {
     }
 
     private static String details(String stateKey) {
-        return Translations.format("RXFileUpload.itemDetails", "1.2 kB",
-                Translations.text("RXFileUpload." + stateKey));
+        return Translations.format("RXFileUploadView.itemDetails", "1.2 kB",
+                Translations.text("RXFileUploadView." + stateKey));
     }
 
     private static String accessible(String stateKey) {
-        return Translations.format("RXFileUpload.itemText", "file-1", "1.2 kB",
-                Translations.text("RXFileUpload." + stateKey));
+        return Translations.format("RXFileUploadView.itemText", "file-1", "1.2 kB",
+                Translations.text("RXFileUploadView." + stateKey));
     }
 
-    private static void assertPrompt(RXFileUpload upload, String text) {
+    private static void assertPrompt(RXFileUploadView upload, String text) {
         assertEquals(text, ((Label) upload.lookup(".drop-area > .prompt > .label")).getText());
         assertEquals(text, dropArea(upload).getAccessibleText());
     }
 
-    private static void assertRow(RXFileUpload upload, int index, String pseudoClass, String text,
+    private static void assertRow(RXFileUploadView upload, int index, String pseudoClass, String text,
                                   String accessibleText) {
         Node row = rows(upload).get(index);
         for (String name : List.of("ready", "queued", "uploading", "succeeded", "failed", "cancelled")) {
@@ -591,11 +591,11 @@ public class RXFileUploadSkinTest {
         assertEquals(accessibleText, row.getAccessibleText());
     }
 
-    private static void assertAction(RXFileUpload upload, int index, String graphicStyleClass, String nameKey) {
+    private static void assertAction(RXFileUploadView upload, int index, String graphicStyleClass, String nameKey) {
         Button button = action(upload, index);
         assertTrue(button.isVisible() && button.isManaged());
         assertTrue(button.getGraphic().getStyleClass().contains(graphicStyleClass),
                 () -> "graphic " + button.getGraphic().getStyleClass());
-        assertEquals(Translations.text("RXFileUpload." + nameKey), button.getAccessibleText());
+        assertEquals(Translations.text("RXFileUploadView." + nameKey), button.getAccessibleText());
     }
 }

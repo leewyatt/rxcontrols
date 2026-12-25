@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.support;
 
-import io.github.leewyatt.rxcontrols.RXFileUpload;
+import io.github.leewyatt.rxcontrols.RXFileUploadView;
 
 import java.util.Random;
 import java.util.concurrent.CompletableFuture;
@@ -10,11 +10,11 @@ import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Pretend uploads for the {@link RXFileUpload} samples: a timer moves the progress
+ * Pretend uploads for the {@link RXFileUploadView} samples: a timer moves the progress
  * and ends each attempt. The files are not opened, and nothing leaves the computer.
  * A sample that goes out of view cancels its uploads, which ends the timer as well.
  * An application would send the file here instead; the class documentation of
- * {@code RXFileUpload} shows how.
+ * {@code RXFileUploadView} shows how.
  */
 public final class SimulatedUploads {
 
@@ -69,12 +69,12 @@ public final class SimulatedUploads {
     }
 
     /**
-     * Pretends to upload a file. Fits {@link RXFileUpload#uploadHandlerProperty()}.
+     * Pretends to upload a file. Fits {@link RXFileUploadView#uploadHandlerProperty()}.
      *
      * @param run the attempt
      * @return a stage that completes with a made-up id of the file
      */
-    public CompletionStage<String> upload(RXFileUpload.Run run) {
+    public CompletionStage<String> upload(RXFileUploadView.Run run) {
         double seconds = run.getItem().getSize() / bytesPerSecond;
         double steps = Math.max(MIN_SECONDS, Math.min(seconds, MAX_SECONDS)) * 1000.0 / STEP_MILLIS;
         boolean fails = random.nextDouble() < failureRate;

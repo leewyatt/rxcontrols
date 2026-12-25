@@ -129,14 +129,14 @@ class SamplerMessagesTest {
                 checkHint("RXStepper.validatedSteps", "RXValidator", "RXStep.Validation.of", "design", "validating");
                 checkHint("RXStepper.inADialog", "preserveContent", Messages.ui("RXStepper.back"),
                         Messages.ui("RXStepper.next"));
-                checkHint("RXFileUpload.singleFile", "maxFiles", "maxFileSize", "acceptedExtensions", "uploadHandler");
-                checkHint("RXFileUpload.avatar", "dropContent", "fileListVisible", "SUCCEEDED", "upload(item)",
+                checkHint("RXFileUploadView.singleFile", "maxFiles", "maxFileSize", "acceptedExtensions", "uploadHandler");
+                checkHint("RXFileUploadView.avatar", "dropContent", "fileListVisible", "SUCCEEDED", "upload(item)",
                         Messages.ui("common.retry"));
-                checkHint("RXFileUpload.form", "autoUpload", "RXTaskButton", "uploadAll()", "RXValidator",
-                        "RXFileItem.uploaded(...)", Messages.ui("RXFileUpload.submit"));
-                checkHint("RXFileUpload.batch", "dropTarget", "folderDropEnabled", "maxFiles", "reorderable",
-                        "maxConcurrentUploads", "progress", "FAILED", Messages.ui("RXFileUpload.retryFailed"),
-                        Messages.ui("RXFileUpload.stop"));
+                checkHint("RXFileUploadView.form", "autoUpload", "RXTaskButton", "uploadAll()", "RXValidator",
+                        "RXFileItem.uploaded(...)", Messages.ui("RXFileUploadView.submit"));
+                checkHint("RXFileUploadView.batch", "dropTarget", "folderDropEnabled", "maxFiles", "reorderable",
+                        "maxConcurrentUploads", "progress", "FAILED", Messages.ui("RXFileUploadView.retryFailed"),
+                        Messages.ui("RXFileUploadView.stop"));
                 checkHint("RXTabPane.editorTabs", "SCROLLABLE", "tabClosingPolicy", "ALL_TABS");
                 checkHint("RXTabPane.iconsAboveText", "TOP", "FULL_WIDTH", "AnimParallax");
                 checkHint("RXToggleButton.joinedGroup", "ToggleGroup");

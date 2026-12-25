@@ -147,7 +147,7 @@ public class NativeCssPropertyNamesTest {
                 Arguments.of("RXMaterialIntegerField", (Supplier<Node>) RXMaterialIntegerField::new,
                         "animated", FLIP, null),
                 Arguments.of("RXReactionButton", (Supplier<Node>) RXReactionButton::new, "animated", FLIP, null),
-                Arguments.of("RXFileUpload", (Supplier<Node>) RXFileUpload::new, "animated", FLIP, null),
+                Arguments.of("RXFileUploadView", (Supplier<Node>) RXFileUploadView::new, "animated", FLIP, null),
                 Arguments.of("RXKanbanView", (Supplier<Node>) RXKanbanView::new, "animated", FLIP, null));
     }
 

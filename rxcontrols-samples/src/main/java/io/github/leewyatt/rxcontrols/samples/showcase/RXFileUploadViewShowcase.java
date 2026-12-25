@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXAvatar;
 import io.github.leewyatt.rxcontrols.RXFileItem;
-import io.github.leewyatt.rxcontrols.RXFileUpload;
+import io.github.leewyatt.rxcontrols.RXFileUploadView;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.samples.support.SimulatedUploads;
 import io.github.leewyatt.rxcontrols.utils.RXFormat;
@@ -24,13 +24,13 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Showcase application for {@link RXFileUpload}: the limits, automatic and manual
+ * Showcase application for {@link RXFileUploadView}: the limits, automatic and manual
  * uploads with a handler that only simulates them at a chosen speed and failure rate,
  * folders, the drop area with the application's own content, a larger drop target, the
  * file list, its thumbnails and its order, the animations, and a veto on removing files.
  * The read-only states of the control are written under it.
  */
-public class RXFileUploadShowcase extends RXShowcaseApplication {
+public class RXFileUploadViewShowcase extends RXShowcaseApplication {
 
     private static final String ANY_TYPE = "Any";
     private static final String IMAGES = "Images";
@@ -44,7 +44,7 @@ public class RXFileUploadShowcase extends RXShowcaseApplication {
     private final SimulatedUploads uploads = new SimulatedUploads("The connection was lost");
     private final Label outcome = new Label();
 
-    private RXFileUpload upload;
+    private RXFileUploadView upload;
     private VBox preview;
     private int serverFiles;
 
@@ -52,7 +52,7 @@ public class RXFileUploadShowcase extends RXShowcaseApplication {
 
     @Override
     protected String title() {
-        return "RXFileUpload";
+        return "RXFileUploadView";
     }
 
     @Override
@@ -62,12 +62,12 @@ public class RXFileUploadShowcase extends RXShowcaseApplication {
 
     @Override
     protected String stylesheetPath() {
-        return getClass().getResource("rx-file-upload-showcase.css").toExternalForm();
+        return getClass().getResource("rx-file-upload-view-showcase.css").toExternalForm();
     }
 
     @Override
     protected Node createPreview() {
-        upload = new RXFileUpload();
+        upload = new RXFileUploadView();
         upload.setUploadHandler(uploads::upload);
         upload.setMaxWidth(Double.MAX_VALUE);
         VBox.setVgrow(upload, Priority.ALWAYS);

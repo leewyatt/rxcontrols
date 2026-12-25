@@ -13,7 +13,7 @@ import java.io.File;
 import java.util.Objects;
 
 /**
- * One file of an {@link RXFileUpload}: a non-{@code Node} model holding the
+ * One file of an {@link RXFileUploadView}: a non-{@code Node} model holding the
  * file's name and size and, once it is uploaded, the state, progress and
  * outcome of the upload.
  *
@@ -23,7 +23,7 @@ import java.util.Objects;
  *
  * <p>The state, progress, result and error are written by the control only,
  * on the JavaFX application thread. An item belongs to one control at a time
- * and appears in its {@link RXFileUpload#getItems() items} at most once.</p>
+ * and appears in its {@link RXFileUploadView#getItems() items} at most once.</p>
  */
 public class RXFileItem {
 
@@ -235,7 +235,7 @@ public class RXFileItem {
 
     /**
      * The message the application gave for the failure of the last upload
-     * with {@link RXFileUpload.Run#fail(String)}, or {@code null}. The
+     * with {@link RXFileUploadView.Run#fail(String)}, or {@code null}. The
      * control shows it instead of its own text.
      *
      * @return the read-only error message property

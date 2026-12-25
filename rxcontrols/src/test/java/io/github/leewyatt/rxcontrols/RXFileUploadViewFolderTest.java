@@ -41,7 +41,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Tests for folders in {@link RXFileUpload}: which of their files are added and in which
+ * Tests for folders in {@link RXFileUploadView}: which of their files are added and in which
  * order, how the limits apply, that additions take turns, and what {@code cancelAll()}
  * and {@code uploadAll()} do while files are still being checked.
  *
@@ -49,7 +49,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * check reaches the control on the FX thread, so whatever a test does in one go on that
  * thread happens before it.</p>
  */
-public class RXFileUploadFolderTest {
+public class RXFileUploadViewFolderTest {
 
     private static final PseudoClass CHECKING = PseudoClass.getPseudoClass("checking");
 
@@ -85,7 +85,7 @@ public class RXFileUploadFolderTest {
     @Test
     public void theFilesOfAFolderComeInTheOrderOfTheirNames() throws Exception {
         File album = folder("album", "b.txt", "A.txt", "c/z.txt", "c/Y.txt", "D.txt", "c/a/1.txt");
-        RXFileUpload upload = checked(control -> { }, album);
+        RXFileUploadView upload = checked(control -> { }, album);
         assertEquals("A.txt b.txt 1.txt Y.txt z.txt D.txt", names(upload));
         assertEquals(1, events.size());
         assertEquals(6, events.get(0).getAccepted().size());
@@ -96,7 +96,7 @@ public class RXFileUploadFolderTest {
     public void hiddenEntriesAndOtherTypesArePassedOver() throws Exception {
         File album = folder("album", "a.txt", "b.png", ".c.txt", ".cache/d.txt", "e/.f/g.txt", "e/h.TXT");
         assumeTrue(new File(album, ".cache").isHidden(), "a leading dot does not hide files here");
-        RXFileUpload upload = checked(control -> control.getAcceptedExtensions().add("txt"), album);
+        RXFileUploadView upload = checked(control -> control.getAcceptedExtensions().add("txt"), album);
         assertEquals("a.txt h.TXT", names(upload));
         assertEquals(List.of(), events.get(0).getRejected());
     }
@@ -106,7 +106,7 @@ public class RXFileUploadFolderTest {
         File album = folder("album", "a.txt", "sub/b.txt");
         link(album.toPath().resolve("c.txt"), album.toPath().resolve("a.txt"));
         link(album.toPath().resolve("sub/up"), album.toPath());
-        RXFileUpload upload = checked(control -> { }, album);
+        RXFileUploadView upload = checked(control -> { }, album);
         assertEquals("a.txt b.txt", names(upload));
         assertEquals(List.of(), events.get(0).getRejected());
     }
@@ -116,7 +116,7 @@ public class RXFileUploadFolderTest {
         File hidden = folder(".album", "a.txt");
         Path target = folder("target", "b.txt").toPath();
         File link = link(directory.resolve("link"), target).toFile();
-        RXFileUpload upload = checked(control -> { }, hidden, link);
+        RXFileUploadView upload = checked(control -> { }, hidden, link);
         assertEquals("a.txt b.txt", names(upload));
     }
 
@@ -129,7 +129,7 @@ public class RXFileUploadFolderTest {
         assumeTrue(locked.setReadable(false) && sub.setReadable(false));
         try {
             assumeFalse(locked.canRead(), "the user may read every file");
-            RXFileUpload upload = checked(control -> control.setMaxFileSize(50L), album);
+            RXFileUploadView upload = checked(control -> control.setMaxFileSize(50L), album);
             assertEquals("a.txt", names(upload));
             assertEquals(List.of(new Rejection(large, Reason.SIZE), new Rejection(locked, Reason.UNREADABLE),
                     new Rejection(sub, Reason.UNREADABLE)), events.get(0).getRejected());
@@ -143,7 +143,7 @@ public class RXFileUploadFolderTest {
     public void foldersAreRefusedByDefaultAndInSingleMode() throws Exception {
         File album = folder("album", "a.txt");
         runFx(() -> {
-            RXFileUpload upload = observed(new RXFileUpload());
+            RXFileUploadView upload = observed(new RXFileUploadView());
             assertFalse(upload.isFolderDropEnabled());
             upload.addFiles(List.of(album));
             upload.setFolderDropEnabled(true);
@@ -161,7 +161,7 @@ public class RXFileUploadFolderTest {
     public void aFullListEndsTheSearch() throws Exception {
         File album = folder("album", "a.txt", "b.txt", "c.txt", "d/e.txt");
         File single = file("f.txt");
-        RXFileUpload upload = checked(control -> control.setMaxFiles(2), album, single);
+        RXFileUploadView upload = checked(control -> control.setMaxFiles(2), album, single);
         assertEquals("a.txt b.txt", names(upload));
         assertEquals(List.of(new Rejection(album, Reason.COUNT), new Rejection(single, Reason.COUNT)),
                 events.get(0).getRejected());
@@ -171,7 +171,7 @@ public class RXFileUploadFolderTest {
     @Test
     public void aFolderThatJustFitsIsNotReported() throws Exception {
         File album = folder("album", "a.txt", "b.txt", "c.png");
-        RXFileUpload upload = checked(control -> {
+        RXFileUploadView upload = checked(control -> {
             control.setMaxFiles(2);
             control.getAcceptedExtensions().add("txt");
         }, album);
@@ -183,7 +183,7 @@ public class RXFileUploadFolderTest {
     public void duplicatesTakeNoRoom() throws Exception {
         File album = folder("album", "a.txt", "b.txt");
         File first = new File(album, "a.txt");
-        RXFileUpload upload = checked(control -> control.setMaxFiles(2), first, album);
+        RXFileUploadView upload = checked(control -> control.setMaxFiles(2), first, album);
         assertEquals("a.txt b.txt", names(upload));
         assertEquals(List.of(new Rejection(first, Reason.DUPLICATE)), events.get(0).getRejected());
     }
@@ -192,7 +192,7 @@ public class RXFileUploadFolderTest {
     public void nothingIsSearchedWhileTheListIsFull() throws Exception {
         File album = folder("album", "a.txt");
         runFx(() -> {
-            RXFileUpload upload = control();
+            RXFileUploadView upload = control();
             upload.setMaxFiles(2);
             upload.getItems().addAll(item("1"), item("2"));
             upload.addFiles(List.of(album));
@@ -206,8 +206,8 @@ public class RXFileUploadFolderTest {
     public void theListIsLookedAtAgainWhenTheCheckIsDone() throws Exception {
         File album = folder("album", "a.txt", "b.txt", "c.txt");
         File first = new File(album, "a.txt");
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload control = control();
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = control();
             control.setMaxFiles(3);
             control.addFiles(List.of(album));
             control.getItems().addAll(new RXFileItem(first), item("1"));
@@ -223,8 +223,8 @@ public class RXFileUploadFolderTest {
     public void aFileThatLeavesTheListDuringTheCheckIsNoDuplicate() throws Exception {
         File album = folder("album", "a.txt", "b.txt", "c.txt");
         File first = new File(album, "a.txt");
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload control = control();
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = control();
             control.setMaxFiles(3);
             control.getItems().add(new RXFileItem(first));
             control.addFiles(List.of(album, first));
@@ -240,8 +240,8 @@ public class RXFileUploadFolderTest {
     public void newLimitsApplyToTheNextAddition() throws Exception {
         File album = folder("album", "a.txt", "b.txt");
         File next = file("c.txt");
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload control = control();
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = control();
             control.setUploadHandler(this::handle);
             control.addFiles(List.of(album));
             control.addFiles(List.of(next));
@@ -261,7 +261,7 @@ public class RXFileUploadFolderTest {
         File album = folder("album", "b.txt");
         File first = file("a.txt");
         File last = file("c.txt");
-        RXFileUpload upload = checked(control -> { }, first, album, last);
+        RXFileUploadView upload = checked(control -> { }, first, album, last);
         assertEquals("a.txt b.txt c.txt", names(upload));
         assertEquals(1, events.size());
         assertEquals(List.of(true, false), checkingChanges);
@@ -283,8 +283,8 @@ public class RXFileUploadFolderTest {
         File other = folder("other", "c.txt");
         File single = file("b.txt");
         List<String> log = new ArrayList<>();
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload control = control();
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = control();
             control.setOnFilesChecked(event -> log.add(event.getAccepted().get(0).getName() + control.isChecking()));
             control.addFiles(List.of(album));
             assertTrue(control.isChecking());
@@ -312,9 +312,9 @@ public class RXFileUploadFolderTest {
         File other = folder("other", "b.txt");
         File single = file("c.txt");
         List<Throwable> uncaught = new ArrayList<>();
-        RXFileUpload upload = onFx(() -> {
+        RXFileUploadView upload = onFx(() -> {
             Thread.currentThread().setUncaughtExceptionHandler((thread, error) -> uncaught.add(error));
-            RXFileUpload control = control();
+            RXFileUploadView control = control();
             control.setOnFilesChecked(event -> {
                 throw new IllegalArgumentException("a handler with a bug");
             });
@@ -341,8 +341,8 @@ public class RXFileUploadFolderTest {
         File album = folder("album", "a.txt");
         File single = file("b.txt");
         File later = folder("later", "c.txt");
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload control = control();
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = control();
             control.setUploadHandler(this::handle);
             control.addFiles(List.of(album));
             control.addFiles(List.of(single));
@@ -388,8 +388,8 @@ public class RXFileUploadFolderTest {
                 return false;
             }
         };
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload control = control();
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = control();
             // The folder comes first: it alone makes this a check in the background.
             control.addFiles(List.of(folder("album", "a.txt"), slow, next));
             return control;
@@ -410,8 +410,8 @@ public class RXFileUploadFolderTest {
     public void cancelAllInTheEventKeepsTheFilesFromUploading() throws Exception {
         File album = folder("album", "a.txt");
         File single = file("b.txt");
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload control = control();
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = control();
             control.setUploadHandler(this::handle);
             control.setOnFilesChecked(event -> control.cancelAll());
             control.addFiles(List.of(album));
@@ -429,8 +429,8 @@ public class RXFileUploadFolderTest {
     public void anAdditionMadeWhileEverythingIsCancelledIsChecked() throws Exception {
         File album = folder("album", "a.txt");
         File other = folder("other", "b.txt");
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload control = control();
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = control();
             control.setUploadHandler(this::handle);
             control.getItems().add(new RXFileItem(file("c.txt")));
             control.upload(control.getItems().get(0));
@@ -453,8 +453,8 @@ public class RXFileUploadFolderTest {
         File album = folder("album", "a.txt");
         File other = folder("other", "b.txt");
         List<CompletionStage<Void>> stages = new ArrayList<>();
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload control = manual();
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = manual();
             control.addFiles(List.of(album));
             control.addFiles(List.of(other));
             stages.add(control.uploadAll());
@@ -477,8 +477,8 @@ public class RXFileUploadFolderTest {
         File album = folder("album", "a.txt");
         File other = folder("other", "b.txt");
         List<CompletionStage<Void>> stages = new ArrayList<>();
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload control = manual();
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = manual();
             control.addFiles(List.of(album));
             stages.add(control.uploadAll());
             control.addFiles(List.of(other));
@@ -504,7 +504,7 @@ public class RXFileUploadFolderTest {
     public void uploadAllFailsWhenTheCheckIsGivenUp() throws Exception {
         File album = folder("album", "a.txt");
         runFx(() -> {
-            RXFileUpload upload = manual();
+            RXFileUploadView upload = manual();
             upload.addFiles(List.of(album));
             CompletionStage<Void> stage = upload.uploadAll();
             assertFalse(stage.toCompletableFuture().isDone(), "the list is empty, but the check goes on");
@@ -525,8 +525,8 @@ public class RXFileUploadFolderTest {
     public void theFilesOfUploadAllAreQueuedAfterTheEvent() throws Exception {
         File album = folder("album", "a.txt", "b.txt");
         List<CompletionStage<Void>> stages = new ArrayList<>();
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload control = manual();
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = manual();
             control.setOnFilesChecked(event -> {
                 assertEquals(List.of(), handled);
                 assertFalse(stages.get(0).toCompletableFuture().isDone());
@@ -550,8 +550,8 @@ public class RXFileUploadFolderTest {
         File album = folder("album", "a.txt");
         File other = folder("other", "b.txt");
         List<CompletionStage<Void>> stages = new ArrayList<>();
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload control = control();
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = control();
             // Each file is uploaded at once: the stage must still wait for the other folder.
             control.setUploadHandler(run -> {
                 handled.add(run.getItem().getName());
@@ -575,8 +575,8 @@ public class RXFileUploadFolderTest {
     @Test
     public void aDroppedFolderIsTakenOver() throws Exception {
         File album = folder("album", "a.txt");
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload control = control();
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = control();
             control.getAcceptedExtensions().add("txt");
             new Scene(control, 300.0, 420.0);
             control.applyCss();
@@ -601,35 +601,35 @@ public class RXFileUploadFolderTest {
     // ==================== Helpers ====================
 
     /** A control that takes folders and is watched by the test. */
-    private RXFileUpload control() {
-        RXFileUpload upload = observed(new RXFileUpload());
+    private RXFileUploadView control() {
+        RXFileUploadView upload = observed(new RXFileUploadView());
         upload.setFolderDropEnabled(true);
         return upload;
     }
 
-    private RXFileUpload manual() {
-        RXFileUpload upload = control();
+    private RXFileUploadView manual() {
+        RXFileUploadView upload = control();
         upload.setAutoUpload(false);
         upload.setUploadHandler(this::handle);
         return upload;
     }
 
-    private RXFileUpload observed(RXFileUpload upload) {
+    private RXFileUploadView observed(RXFileUploadView upload) {
         upload.addEventFilter(RXFileUploadEvent.FILES_CHECKED, events::add);
         upload.checkingProperty().addListener((obs, old, value) -> checkingChanges.add(value));
         return upload;
     }
 
-    private CompletionStage<?> handle(RXFileUpload.Run run) {
+    private CompletionStage<?> handle(RXFileUploadView.Run run) {
         handled.add(run.getItem().getName());
         attempts.add(new CompletableFuture<>());
         return attempts.get(attempts.size() - 1);
     }
 
     /** Adds files to a new control and waits until they have been checked. */
-    private RXFileUpload checked(Consumer<RXFileUpload> setup, File... files) throws InterruptedException {
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload control = control();
+    private RXFileUploadView checked(Consumer<RXFileUploadView> setup, File... files) throws InterruptedException {
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = control();
             setup.accept(control);
             control.addFiles(List.of(files));
             return control;
@@ -638,7 +638,7 @@ public class RXFileUploadFolderTest {
         return upload;
     }
 
-    private static void awaitChecked(RXFileUpload upload) throws InterruptedException {
+    private static void awaitChecked(RXFileUploadView upload) throws InterruptedException {
         long deadline = System.nanoTime() + 10_000_000_000L;
         while (onFx(upload::isChecking)) {
             assertTrue(System.nanoTime() < deadline, "still checking");
@@ -646,7 +646,7 @@ public class RXFileUploadFolderTest {
         }
     }
 
-    private static String names(RXFileUpload upload) throws InterruptedException {
+    private static String names(RXFileUploadView upload) throws InterruptedException {
         return onFx(() -> String.join(" ", upload.getItems().stream().map(RXFileItem::getName).toList()));
     }
 

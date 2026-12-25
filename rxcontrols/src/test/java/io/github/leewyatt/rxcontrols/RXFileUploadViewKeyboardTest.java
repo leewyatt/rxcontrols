@@ -43,14 +43,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Tests for the keyboard and the accessibility of the list of {@link RXFileUpload}:
+ * Tests for the keyboard and the accessibility of the list of {@link RXFileUploadView}:
  * the current row, what the keys do with it, where the focus goes, and what the
  * list tells assistive technologies.
  *
  * <p>The keys of the drop area and the paste keys are not tested here: they open
  * the file dialog and read the system clipboard.</p>
  */
-public class RXFileUploadKeyboardTest {
+public class RXFileUploadViewKeyboardTest {
 
     private static final PseudoClass CURRENT = PseudoClass.getPseudoClass("current");
     private static final PseudoClass FOCUS_SHOWN = PseudoClass.getPseudoClass("focus-shown");
@@ -76,7 +76,7 @@ public class RXFileUploadKeyboardTest {
     @Test
     public void theKeysMoveTheCurrentRowAndStopAtTheEnds() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(withItems(5));
+            RXFileUploadView upload = laidOut(withItems(5));
             press(rows(upload).get(1));
             assertCurrent(upload, 1);
 
@@ -98,7 +98,7 @@ public class RXFileUploadKeyboardTest {
     @Test
     public void theListScrollsToTheCurrentRow() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(withItems(30));
+            RXFileUploadView upload = laidOut(withItems(30));
             press(rows(upload).get(0));
             for (int i = 0; i < 12; i++) {
                 key(upload, KeyCode.DOWN);
@@ -127,7 +127,7 @@ public class RXFileUploadKeyboardTest {
     @Test
     public void thePageKeysMoveByWhatFitsTheViewport() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(withItems(30));
+            RXFileUploadView upload = laidOut(withItems(30));
             press(rows(upload).get(0));
             long visible = rows(upload).stream().filter(row -> isInView(upload, row)).count();
             assertTrue(visible > 1);
@@ -149,7 +149,7 @@ public class RXFileUploadKeyboardTest {
     @Test
     public void otherKeysAreLeftAlone() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(withItems(3));
+            RXFileUploadView upload = laidOut(withItems(3));
             press(rows(upload).get(0));
             assertFalse(key(upload, KeyCode.A));
             assertFalse(fire(fileList(upload), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN,
@@ -165,7 +165,7 @@ public class RXFileUploadKeyboardTest {
     @Test
     public void altWithAnArrowMovesTheCurrentFile() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(withItems(4));
+            RXFileUploadView upload = laidOut(withItems(4));
             upload.setReorderable(true);
             press(rows(upload).get(1));
 
@@ -193,11 +193,11 @@ public class RXFileUploadKeyboardTest {
     @Test
     public void movingAFileIsOnePermutationAndCancelsNothing() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(withItems(4));
+            RXFileUploadView upload = laidOut(withItems(4));
             upload.setReorderable(true);
             upload.setMaxConcurrentUploads(1);
             List<String> started = new ArrayList<>();
-            List<RXFileUpload.Run> runs = new ArrayList<>();
+            List<RXFileUploadView.Run> runs = new ArrayList<>();
             upload.setUploadHandler(run -> {
                 started.add(run.getItem().getName());
                 runs.add(run);
@@ -231,7 +231,7 @@ public class RXFileUploadKeyboardTest {
     @Test
     public void theListScrollsWithTheFileThatIsMoved() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(withItems(30));
+            RXFileUploadView upload = laidOut(withItems(30));
             upload.setReorderable(true);
             press(rows(upload).get(0));
             for (int i = 1; i <= 12; i++) {
@@ -255,7 +255,7 @@ public class RXFileUploadKeyboardTest {
     @Test
     public void deleteAsksFirstAndMovesOnToTheNextRow() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(withItems(4));
+            RXFileUploadView upload = laidOut(withItems(4));
             List<RXFileItem> items = List.copyOf(upload.getItems());
             List<RXFileItem> asked = new ArrayList<>();
             boolean[] refuse = {true};
@@ -287,7 +287,7 @@ public class RXFileUploadKeyboardTest {
     @Test
     public void theCurrentRowFollowsItsItem() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(withItems(5));
+            RXFileUploadView upload = laidOut(withItems(5));
             List<RXFileItem> items = List.copyOf(upload.getItems());
             press(rows(upload).get(2));
 
@@ -301,7 +301,7 @@ public class RXFileUploadKeyboardTest {
     @Test
     public void theFocusGoesToTheDropAreaWhenTheListGoesAway() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(withItems(1));
+            RXFileUploadView upload = laidOut(withItems(1));
             press(rows(upload).get(0));
             key(upload, KeyCode.DELETE);
             assertSame(dropArea(upload), focusOwner(upload));
@@ -320,7 +320,7 @@ public class RXFileUploadKeyboardTest {
     public void aFocusOutsideTheListStaysWhereItIs() throws Exception {
         runFx(() -> {
             Button other = new Button();
-            RXFileUpload upload = withItems(1);
+            RXFileUploadView upload = withItems(1);
             laidOut(new VBox(upload, other));
             other.requestFocus();
             upload.getItems().clear();
@@ -333,7 +333,7 @@ public class RXFileUploadKeyboardTest {
     @Test
     public void aPressAnywhereInARowMakesItCurrentAndFocusesTheList() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = withItems(3);
+            RXFileUploadView upload = withItems(3);
             Button other = new Button();
             laidOut(new VBox(other, upload));
 
@@ -360,7 +360,7 @@ public class RXFileUploadKeyboardTest {
     @Test
     public void enterAndSpaceStartCancelAndRetry() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(withItems(2));
+            RXFileUploadView upload = laidOut(withItems(2));
             RXFileItem item = upload.getItems().get(1);
             List<CompletableFuture<Void>> attempts = new ArrayList<>();
             upload.setUploadHandler(run -> {
@@ -388,7 +388,7 @@ public class RXFileUploadKeyboardTest {
     @Test
     public void aFinishedFileHasNoAction() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.setUploadHandler(run -> new CompletableFuture<>());
             upload.getItems().add(RXFileItem.uploaded("done.csv", 100L, "id"));
             laidOut(upload);
@@ -400,7 +400,7 @@ public class RXFileUploadKeyboardTest {
     @Test
     public void aKeyThatIsHeldDownActsOnce() throws Exception {
         runFx(() -> {
-            RXFileUpload upload = laidOut(withItems(1));
+            RXFileUploadView upload = laidOut(withItems(1));
             RXFileItem item = upload.getItems().get(0);
             upload.setUploadHandler(run -> new CompletableFuture<>());
             press(rows(upload).get(0));
@@ -429,7 +429,7 @@ public class RXFileUploadKeyboardTest {
     public void aKeyForTheDropContentDoesNotPressTheDropArea() throws Exception {
         runFx(() -> {
             TextField link = new TextField();
-            RXFileUpload upload = new RXFileUpload();
+            RXFileUploadView upload = new RXFileUploadView();
             upload.setDropContent(new VBox(link));
             laidOut(upload);
 
@@ -452,7 +452,7 @@ public class RXFileUploadKeyboardTest {
         runFx(() -> {
             Button before = new Button();
             Button after = new Button();
-            RXFileUpload upload = withItems(30);
+            RXFileUploadView upload = withItems(30);
             laidOut(new VBox(before, upload, after));
             scrollPane(upload).setVvalue(0.5);
             upload.layout();
@@ -472,8 +472,8 @@ public class RXFileUploadKeyboardTest {
     @Test
     @Tag("ui")
     public void enteringTheListStartsAtTheFirstRowInView() throws Exception {
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload created = withItems(30);
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView created = withItems(30);
             stage = PulseTestSupport.show(new StackPane(created));
             return created;
         });
@@ -511,8 +511,8 @@ public class RXFileUploadKeyboardTest {
     @Test
     @Tag("ui")
     public void theListReportsTheItemsAndTheCurrentRow() throws Exception {
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload created = withItems(3);
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView created = withItems(3);
             created.setAnimationDuration(Duration.seconds(4.0));
             stage = PulseTestSupport.show(new StackPane(created));
             return created;
@@ -543,14 +543,14 @@ public class RXFileUploadKeyboardTest {
 
     // ==================== Helpers ====================
 
-    private static final class FocusableUpload extends RXFileUpload {
+    private static final class FocusableUpload extends RXFileUploadView {
         private void focus() {
             setFocused(true);
         }
     }
 
-    private static RXFileUpload withItems(int count) {
-        RXFileUpload upload = new RXFileUpload();
+    private static RXFileUploadView withItems(int count) {
+        RXFileUploadView upload = new RXFileUploadView();
         upload.setAutoUpload(false);
         for (int i = 0; i < count; i++) {
             upload.getItems().add(item("file-" + i + ".csv"));
@@ -559,12 +559,12 @@ public class RXFileUploadKeyboardTest {
     }
 
     /** The numbers in the names of the files, in the order of the list. */
-    private static List<Integer> order(RXFileUpload upload) {
+    private static List<Integer> order(RXFileUploadView upload) {
         return upload.getItems().stream()
                 .map(item -> Integer.valueOf(item.getName().replaceAll("\\D", ""))).toList();
     }
 
-    private static boolean alt(RXFileUpload upload, KeyCode code) {
+    private static boolean alt(RXFileUploadView upload, KeyCode code) {
         return fire(fileList(upload), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, true, false));
     }
 
@@ -579,43 +579,43 @@ public class RXFileUploadKeyboardTest {
         return root;
     }
 
-    private static StackPane fileList(RXFileUpload upload) {
+    private static StackPane fileList(RXFileUploadView upload) {
         return (StackPane) upload.lookup(".file-list");
     }
 
-    private static ScrollPane scrollPane(RXFileUpload upload) {
+    private static ScrollPane scrollPane(RXFileUploadView upload) {
         return (ScrollPane) upload.lookup(".file-list > .scroll-pane");
     }
 
-    private static Button dropArea(RXFileUpload upload) {
+    private static Button dropArea(RXFileUploadView upload) {
         return (Button) upload.lookup(".drop-area");
     }
 
-    private static List<Node> rows(RXFileUpload upload) {
+    private static List<Node> rows(RXFileUploadView upload) {
         return List.copyOf(((Parent) scrollPane(upload).getContent()).getChildrenUnmodifiable());
     }
 
-    private static Node focusOwner(RXFileUpload upload) {
+    private static Node focusOwner(RXFileUploadView upload) {
         return upload.getScene().getFocusOwner();
     }
 
-    private static int currentIndex(RXFileUpload upload) {
+    private static int currentIndex(RXFileUploadView upload) {
         List<Node> current = rows(upload).stream()
                 .filter(row -> row.getPseudoClassStates().contains(CURRENT)).toList();
         assertEquals(1, current.size(), "current rows");
         return (Integer) current.get(0).queryAccessibleAttribute(AccessibleAttribute.INDEX);
     }
 
-    private static void assertCurrent(RXFileUpload upload, int index) {
+    private static void assertCurrent(RXFileUploadView upload, int index) {
         assertEquals(index, currentIndex(upload));
     }
 
-    private static void assertCurrentInView(RXFileUpload upload) {
+    private static void assertCurrentInView(RXFileUploadView upload) {
         assertTrue(isInView(upload, (Node) fileList(upload)
                 .queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM)), "row " + currentIndex(upload));
     }
 
-    private static boolean isInView(RXFileUpload upload, Node row) {
+    private static boolean isInView(RXFileUploadView upload, Node row) {
         ScrollPane pane = scrollPane(upload);
         Bounds viewport = pane.lookup(".viewport").localToScene(pane.lookup(".viewport").getLayoutBounds());
         Bounds bounds = row.localToScene(row.getLayoutBounds());
@@ -632,21 +632,21 @@ public class RXFileUploadKeyboardTest {
     }
 
     /** Presses a key in the list and returns whether the list used it. */
-    private static boolean key(RXFileUpload upload, KeyCode code) {
+    private static boolean key(RXFileUploadView upload, KeyCode code) {
         return fire(fileList(upload), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
     }
 
-    private static void release(RXFileUpload upload, KeyCode code) {
+    private static void release(RXFileUploadView upload, KeyCode code) {
         fire(fileList(upload), new KeyEvent(KeyEvent.KEY_RELEASED, "", "", code, false, false, false, false));
     }
 
-    private static boolean type(RXFileUpload upload, KeyCode code) {
+    private static boolean type(RXFileUploadView upload, KeyCode code) {
         boolean used = key(upload, code);
         release(upload, code);
         return used;
     }
 
-    private static void tab(RXFileUpload upload) {
+    private static void tab(RXFileUploadView upload) {
         fire(focusOwner(upload), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB, false, false, false, false));
     }
 

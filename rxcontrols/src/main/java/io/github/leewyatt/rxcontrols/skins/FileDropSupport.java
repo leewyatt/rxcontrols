@@ -1,8 +1,8 @@
 package io.github.leewyatt.rxcontrols.skins;
 
-import io.github.leewyatt.rxcontrols.RXFileUpload;
+import io.github.leewyatt.rxcontrols.RXFileUploadView;
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent.Reason;
-import io.github.leewyatt.rxcontrols.internal.FileUploadAccess;
+import io.github.leewyatt.rxcontrols.internal.FileUploadViewAccess;
 import io.github.leewyatt.rxcontrols.internal.upload.FileIntake;
 import io.github.leewyatt.rxcontrols.internal.upload.RejectionTexts;
 import javafx.css.PseudoClass;
@@ -30,7 +30,7 @@ final class FileDropSupport {
     private static final PseudoClass DRAG_ACCEPT_PSEUDO = PseudoClass.getPseudoClass("drag-accept");
     private static final PseudoClass DRAG_REJECT_PSEUDO = PseudoClass.getPseudoClass("drag-reject");
 
-    private final RXFileUpload control;
+    private final RXFileUploadView control;
     private final Runnable refusalAction;
     private final EventHandler<DragEvent> dragHandler = this::handle;
 
@@ -56,7 +56,7 @@ final class FileDropSupport {
      * @param disposer      releases the handler on the control
      * @param refusalAction runs when {@link #getRefusalText()} changes
      */
-    FileDropSupport(RXFileUpload control, RXSkinDisposer disposer, Runnable refusalAction) {
+    FileDropSupport(RXFileUploadView control, RXSkinDisposer disposer, Runnable refusalAction) {
         this.control = control;
         this.refusalAction = refusalAction;
         disposer.registerEventHandler(control, DragEvent.ANY, dragHandler);
@@ -135,7 +135,7 @@ final class FileDropSupport {
             return;
         }
         event.consume();
-        event.setDropCompleted(FileUploadAccess.receive(control, dropped));
+        event.setDropCompleted(FileUploadViewAccess.receive(control, dropped));
     }
 
     private void left(Object node) {

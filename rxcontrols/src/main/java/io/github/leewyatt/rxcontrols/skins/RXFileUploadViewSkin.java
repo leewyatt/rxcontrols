@@ -1,11 +1,11 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXFileItem;
-import io.github.leewyatt.rxcontrols.RXFileUpload;
+import io.github.leewyatt.rxcontrols.RXFileUploadView;
 import io.github.leewyatt.rxcontrols.RXImageFit;
 import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent;
-import io.github.leewyatt.rxcontrols.internal.FileUploadAccess;
+import io.github.leewyatt.rxcontrols.internal.FileUploadViewAccess;
 import io.github.leewyatt.rxcontrols.internal.FittedImageView;
 import io.github.leewyatt.rxcontrols.internal.feedback.RingIndicator;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
@@ -67,7 +67,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * Default skin of {@link RXFileUpload}: the drop area on top, below it the
+ * Default skin of {@link RXFileUploadView}: the drop area on top, below it the
  * reason why files were not added, and the list with one row for each file. While
  * the control looks into folders, a ring turns in place of the icon of the drop area. A
  * row shows the name, size and state of its file, a button that starts, cancels
@@ -76,7 +76,7 @@ import java.util.function.Consumer;
  * <p>The drop area and the list are one Tab stop each. In the list the arrow keys,
  * Home, End, Page Up and Page Down move the current row, Enter and Space start,
  * cancel or retry its upload, and Delete and Backspace remove its file. While the
- * files are {@linkplain RXFileUpload#reorderableProperty() reorderable}, Alt with the
+ * files are {@linkplain RXFileUploadView#reorderableProperty() reorderable}, Alt with the
  * up or down arrow key moves the file itself, and so does dragging its row with the
  * mouse; the place it would go to has the {@code :dragging} pseudo-class. The current
  * row has {@code :current}. The list has {@code :focus-shown}
@@ -88,7 +88,7 @@ import java.util.function.Consumer;
  * change places with the control's animation, while the list of the control and
  * the state of the files have already changed.</p>
  */
-public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
+public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
 
     // ==================== Constants ====================
 
@@ -141,7 +141,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     private final FileList fileList = new FileList();
 
     private final Map<RXFileItem, ItemView> viewsByItem = new IdentityHashMap<>();
-    private final ThumbnailQueue thumbnailQueue = new ThumbnailQueue(RXFileUploadSkin::loadThumbnail);
+    private final ThumbnailQueue thumbnailQueue = new ThumbnailQueue(RXFileUploadViewSkin::loadThumbnail);
 
     /** Created with the activation of the skin. */
     private FileDropSupport dropSupport;
@@ -155,7 +155,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
      *
      * @param control the control
      */
-    public RXFileUploadSkin(RXFileUpload control) {
+    public RXFileUploadViewSkin(RXFileUploadView control) {
         super(control);
         // Weak: setSkin drops a skin of the installed class without disposing it, and
         // nothing else may keep such a skin reachable from the control.
@@ -170,7 +170,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     // skin of the installed class. Taking the control over only once installed keeps
     // a skin that never gets installed from adding nodes or taking the drop content.
     private void activate() {
-        RXFileUpload control = getSkinnable();
+        RXFileUploadView control = getSkinnable();
         if (activated || disposed || control == null || control.getSkin() != this) {
             return;
         }
@@ -261,11 +261,11 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     }
 
     private void updatePrompt() {
-        RXFileUpload control = getSkinnable();
+        RXFileUploadView control = getSkinnable();
         String text = control.getPromptText();
         if (text == null) {
             text = control.getMaxFiles() == 1
-                    ? Translations.text("RXFileUpload.promptSingle") : Translations.text("RXFileUpload.prompt");
+                    ? Translations.text("RXFileUploadView.promptSingle") : Translations.text("RXFileUploadView.prompt");
         }
         String refusal = dropSupport.getRefusalText();
         promptLabel.setText(refusal == null ? text : refusal);
@@ -286,7 +286,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     }
 
     private void updateDropContent() {
-        RXFileUpload control = getSkinnable();
+        RXFileUploadView control = getSkinnable();
         Node content = control.getDropContent();
         dropArea.setGraphic(content == null ? prompt : content);
         control.pseudoClassStateChanged(HAS_DROP_CONTENT_PSEUDO, content != null);
@@ -304,7 +304,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         List<File> files = Clipboard.getSystemClipboard().getFiles();
         if (files != null && !files.isEmpty()) {
             event.consume();
-            FileUploadAccess.receive(getSkinnable(), files);
+            FileUploadViewAccess.receive(getSkinnable(), files);
         }
     }
 
@@ -350,7 +350,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
     }
 
     private void updateFileListVisible() {
-        RXFileUpload control = getSkinnable();
+        RXFileUploadView control = getSkinnable();
         boolean shown = control.isFileListVisible() && !control.getItems().isEmpty();
         if (!shown) {
             fileList.passFocusTo(dropArea);
@@ -361,11 +361,11 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
 
     // Asks the application first; it may also remove the item itself while it is asked.
     private void requestRemove(RXFileItem item) {
-        RXFileUpload control = getSkinnable();
+        RXFileUploadView control = getSkinnable();
         RXFileUploadEvent request = new RXFileUploadEvent(control, item);
         control.fireEvent(request);
         if (!request.isConsumed()) {
-            FileUploadAccess.remove(control, item);
+            FileUploadViewAccess.remove(control, item);
         }
     }
 
@@ -658,7 +658,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
 
         void initInput() {
             FocusShownTracker.install(this, disposer);
-            RXFileUpload control = getSkinnable();
+            RXFileUploadView control = getSkinnable();
             reorderSupport = new FileReorderSupport(this, control.reorderableProperty()
                     .and(controlTreeShowingProperty()).and(control.fileListVisibleProperty())
                     .and(control.disabledProperty().not()), disposer);
@@ -1093,7 +1093,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
 
             initIconButton(actionButton, "action-button", actionIcon);
             initIconButton(removeButton, "remove-button", removeIcon);
-            removeButton.setAccessibleText(Translations.text("RXFileUpload.remove"));
+            removeButton.setAccessibleText(Translations.text("RXFileUploadView.remove"));
             getChildren().addAll(thumbnail, labelContainer, actionButton, removeButton);
 
             // Weak: an application may keep the item longer than the control.
@@ -1146,7 +1146,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         }
 
         private void requestThumbnail() {
-            RXFileUpload control = getSkinnable();
+            RXFileUploadView control = getSkinnable();
             if (detached || thumbnailLoaded || thumbnailRequest != null || item.getFile() == null
                     || !THUMBNAIL_EXTENSIONS.contains(extension()) || !control.isThumbnailsVisible()
                     || !control.isFileListVisible()) {
@@ -1166,7 +1166,7 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
             thumbnailRequest = null;
             thumbnailLoaded = true;
             if (image != null) {
-                RXFileUpload control = getSkinnable();
+                RXFileUploadView control = getSkinnable();
                 Duration duration = control.getAnimationDuration();
                 boolean fade = control.isAnimated() && isPlayable(duration) && controlTreeShowingProperty().get();
                 thumbnail.showPicture(image, fade ? duration.multiply(THUMBNAIL_FADE_RATIO) : null);
@@ -1212,12 +1212,12 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
                 description.setText(status);
             } else {
                 description.setText(status == null ? size
-                        : Translations.format("RXFileUpload.itemDetails", size, status));
+                        : Translations.format("RXFileUploadView.itemDetails", size, status));
             }
             if (size != null && status != null) {
-                setAccessibleText(Translations.format("RXFileUpload.itemText", item.getName(), size, status));
+                setAccessibleText(Translations.format("RXFileUploadView.itemText", item.getName(), size, status));
             } else if (size != null || status != null) {
-                setAccessibleText(Translations.format("RXFileUpload.itemTextShort", item.getName(),
+                setAccessibleText(Translations.format("RXFileUploadView.itemTextShort", item.getName(),
                         size != null ? size : status));
             } else {
                 setAccessibleText(item.getName());
@@ -1227,15 +1227,15 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
         private String statusText() {
             return switch (item.getState()) {
                 case READY -> null;
-                case QUEUED -> Translations.text("RXFileUpload.stateQueued");
-                case UPLOADING -> Translations.text("RXFileUpload.stateUploading");
-                case SUCCEEDED -> Translations.text("RXFileUpload.stateSucceeded");
+                case QUEUED -> Translations.text("RXFileUploadView.stateQueued");
+                case UPLOADING -> Translations.text("RXFileUploadView.stateUploading");
+                case SUCCEEDED -> Translations.text("RXFileUploadView.stateSucceeded");
                 case FAILED -> {
                     String reason = item.getErrorMessage();
                     yield reason == null || reason.isEmpty()
-                            ? Translations.text("RXFileUpload.stateFailed") : reason;
+                            ? Translations.text("RXFileUploadView.stateFailed") : reason;
                 }
-                case CANCELLED -> Translations.text("RXFileUpload.stateCancelled");
+                case CANCELLED -> Translations.text("RXFileUploadView.stateCancelled");
             };
         }
 
@@ -1282,11 +1282,11 @@ public class RXFileUploadSkin extends RXSkinBase<RXFileUpload> {
                     indicator = createIndicator();
                 }
                 actionButton.setGraphic(indicator);
-                actionButton.setAccessibleText(Translations.text("RXFileUpload.cancel"));
+                actionButton.setAccessibleText(Translations.text("RXFileUploadView.cancel"));
             } else {
                 actionButton.setGraphic(actionIcon);
                 actionButton.setAccessibleText(item.getState() == RXFileItem.State.READY
-                        ? Translations.text("RXFileUpload.upload") : Translations.text("RXFileUpload.retry"));
+                        ? Translations.text("RXFileUploadView.upload") : Translations.text("RXFileUploadView.retry"));
             }
             updateProgress();
         }

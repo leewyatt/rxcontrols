@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.skins.RXFileUploadSkin;
+import io.github.leewyatt.rxcontrols.skins.RXFileUploadViewSkin;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for the thumbnails of {@link RXFileUpload}: which files get one, which
+ * Tests for the thumbnails of {@link RXFileUploadView}: which files get one, which
  * rows load, and that a picture that arrives late is not shown where it is no
  * longer wanted. The pictures are small bitmaps the test writes itself.
  *
@@ -44,7 +44,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * thread, so what happens in the same block as the first layout happens while
  * it loads.</p>
  */
-public class RXFileUploadThumbnailTest {
+public class RXFileUploadViewThumbnailTest {
 
     private static final long TIMEOUT_MILLIS = 5000L;
     /** Long enough for a small picture that nobody waits for to arrive. */
@@ -75,8 +75,8 @@ public class RXFileUploadThumbnailTest {
     public void picturesReplaceTheIconAndOtherFilesKeepIt() throws Exception {
         List<File> files = List.of(picture("one.png"), picture("two.JPG"), picture("three.bmp"),
                 picture("four.gif"), text("five.csv"), text("broken.png"));
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload created = new RXFileUpload();
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView created = new RXFileUploadView();
             created.getItems().addAll(files.stream().map(RXFileItem::new).toList());
             created.getItems().add(RXFileItem.uploaded("six.png", 100L, "id"));
             return laidOut(created);
@@ -92,7 +92,7 @@ public class RXFileUploadThumbnailTest {
     @Test
     public void thePictureCoversItsBox() throws Exception {
         List<File> files = List.of(picture("wide.png"));
-        RXFileUpload upload = onFx(() -> laidOut(withFiles(files)));
+        RXFileUploadView upload = onFx(() -> laidOut(withFiles(files)));
         waitFor(() -> thumbnailCount(upload) == 1);
         runFx(() -> {
             upload.layout();
@@ -109,7 +109,7 @@ public class RXFileUploadThumbnailTest {
     @Test
     public void onlyRowsNearTheViewportLoad() throws Exception {
         List<File> files = pictures(40);
-        RXFileUpload upload = onFx(() -> laidOut(withFiles(files)));
+        RXFileUploadView upload = onFx(() -> laidOut(withFiles(files)));
 
         waitFor(() -> visibleRowsHaveThumbnails(upload));
         waitPulses(LATE_MILLIS);
@@ -128,7 +128,7 @@ public class RXFileUploadThumbnailTest {
     @Test
     public void aHiddenListLoadsNothingUntilItIsShown() throws Exception {
         List<File> files = pictures(2);
-        RXFileUpload upload = onFx(() -> laidOut(withFiles(files.subList(0, 1))));
+        RXFileUploadView upload = onFx(() -> laidOut(withFiles(files.subList(0, 1))));
         waitFor(() -> thumbnailCount(upload) == 1);
 
         runFx(() -> {
@@ -153,8 +153,8 @@ public class RXFileUploadThumbnailTest {
     @Test
     public void hidingTheThumbnailsKeepsLatePicturesOut() throws Exception {
         List<File> files = pictures(4);
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload created = withFiles(files);
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView created = withFiles(files);
             created.setThumbnailsVisible(false);
             return laidOut(created);
         });
@@ -181,8 +181,8 @@ public class RXFileUploadThumbnailTest {
     public void aRowOfAnItemThatCameBackLoadsItsOwnPicture() throws Exception {
         List<File> files = pictures(1);
         Node[] firstRow = new Node[1];
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload created = laidOut(withFiles(files));
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView created = laidOut(withFiles(files));
             firstRow[0] = rows(created).get(0);
             RXFileItem item = created.getItems().remove(0);
             created.getItems().add(item);
@@ -200,8 +200,8 @@ public class RXFileUploadThumbnailTest {
     public void aReplacedSkinShowsNoLatePictureAndTheNewOneLoadsItsOwn() throws Exception {
         List<File> files = pictures(3);
         List<Node> oldRows = new ArrayList<>();
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload created = laidOut(withFiles(files));
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView created = laidOut(withFiles(files));
             oldRows.addAll(rows(created));
             created.setSkin(new OtherSkin(created));
             created.applyCss();
@@ -211,7 +211,7 @@ public class RXFileUploadThumbnailTest {
 
         waitFor(() -> thumbnailCount(upload) == 3);
         assertEquals(3, oldRows.size());
-        assertFalse(onFx(() -> oldRows.stream().anyMatch(RXFileUploadThumbnailTest::hasThumbnail)));
+        assertFalse(onFx(() -> oldRows.stream().anyMatch(RXFileUploadViewThumbnailTest::hasThumbnail)));
     }
 
     // ==================== Fade ====================
@@ -220,8 +220,8 @@ public class RXFileUploadThumbnailTest {
     @Tag("ui")
     public void aThumbnailFadesInUntilTheAnimationIsSwitchedOff() throws Exception {
         List<File> files = pictures(1);
-        RXFileUpload upload = onFx(() -> {
-            RXFileUpload created = withFiles(files);
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView created = withFiles(files);
             created.setAnimationDuration(Duration.seconds(4.0));
             stage = PulseTestSupport.show(new StackPane(created));
             return created;
@@ -242,26 +242,26 @@ public class RXFileUploadThumbnailTest {
     // ==================== Helpers ====================
 
     /** Another skin class: the control ignores a second skin of the installed class. */
-    private static final class OtherSkin extends RXFileUploadSkin {
-        private OtherSkin(RXFileUpload control) {
+    private static final class OtherSkin extends RXFileUploadViewSkin {
+        private OtherSkin(RXFileUploadView control) {
             super(control);
         }
     }
 
-    private static RXFileUpload withFiles(List<File> files) {
-        RXFileUpload upload = new RXFileUpload();
+    private static RXFileUploadView withFiles(List<File> files) {
+        RXFileUploadView upload = new RXFileUploadView();
         upload.getItems().addAll(files.stream().map(RXFileItem::new).toList());
         return upload;
     }
 
-    private static RXFileUpload laidOut(RXFileUpload upload) {
+    private static RXFileUploadView laidOut(RXFileUploadView upload) {
         new Scene(upload, 300.0, 400.0);
         upload.applyCss();
         upload.layout();
         return upload;
     }
 
-    private static List<Node> rows(RXFileUpload upload) {
+    private static List<Node> rows(RXFileUploadView upload) {
         return ((StackPane) upload.lookup(".file-list")).lookupAll(".item").stream().collect(Collectors.toList());
     }
 
@@ -269,16 +269,16 @@ public class RXFileUploadThumbnailTest {
         return row.lookup(".image-view") instanceof ImageView view && view.getImage() != null;
     }
 
-    private static List<Boolean> thumbnails(RXFileUpload upload) {
-        return rows(upload).stream().map(RXFileUploadThumbnailTest::hasThumbnail).collect(Collectors.toList());
+    private static List<Boolean> thumbnails(RXFileUploadView upload) {
+        return rows(upload).stream().map(RXFileUploadViewThumbnailTest::hasThumbnail).collect(Collectors.toList());
     }
 
-    private static int thumbnailCount(RXFileUpload upload) {
+    private static int thumbnailCount(RXFileUploadView upload) {
         return (int) thumbnails(upload).stream().filter(shown -> shown).count();
     }
 
-    private static boolean visibleRowsHaveThumbnails(RXFileUpload upload) {
-        return rows(upload).stream().filter(Node::isVisible).allMatch(RXFileUploadThumbnailTest::hasThumbnail);
+    private static boolean visibleRowsHaveThumbnails(RXFileUploadView upload) {
+        return rows(upload).stream().filter(Node::isVisible).allMatch(RXFileUploadViewThumbnailTest::hasThumbnail);
     }
 
     private static void waitFor(Callable<Boolean> condition) throws InterruptedException {

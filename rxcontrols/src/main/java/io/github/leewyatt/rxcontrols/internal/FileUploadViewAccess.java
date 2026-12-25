@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal;
 
 import io.github.leewyatt.rxcontrols.RXFileItem;
-import io.github.leewyatt.rxcontrols.RXFileUpload;
+import io.github.leewyatt.rxcontrols.RXFileUploadView;
 
 import java.io.File;
 import java.util.List;
@@ -10,7 +10,7 @@ import java.util.List;
  * Lets the skin of a file upload control, which lives in another package, hand
  * over what the user does where the public methods do not tell or do enough.
  */
-public final class FileUploadAccess {
+public final class FileUploadViewAccess {
 
     /**
      * What the control class installs.
@@ -18,14 +18,14 @@ public final class FileUploadAccess {
     public interface Bridge {
 
         /**
-         * Adds files as {@link RXFileUpload#addFiles(List)} does.
+         * Adds files as {@link RXFileUploadView#addFiles(List)} does.
          *
          * @param upload the control
          * @param files the files
          * @return {@code true} if at least one of them was added, or if that is decided
          *         later
          */
-        boolean receive(RXFileUpload upload, List<File> files);
+        boolean receive(RXFileUploadView upload, List<File> files);
 
         /**
          * Takes an item off the list, cancelling its upload first.
@@ -33,12 +33,12 @@ public final class FileUploadAccess {
          * @param upload the control
          * @param item the item
          */
-        void remove(RXFileUpload upload, RXFileItem item);
+        void remove(RXFileUploadView upload, RXFileItem item);
     }
 
     private static Bridge bridge;
 
-    private FileUploadAccess() {
+    private FileUploadViewAccess() {
     }
 
     /**
@@ -51,7 +51,7 @@ public final class FileUploadAccess {
     }
 
     /**
-     * Adds files as {@link RXFileUpload#addFiles(List)} does, and tells whether
+     * Adds files as {@link RXFileUploadView#addFiles(List)} does, and tells whether
      * the source of a drop may take them as copied.
      *
      * @param upload the control
@@ -59,7 +59,7 @@ public final class FileUploadAccess {
      * @return {@code true} if at least one of them was added, or if that is decided later
      *         because folders have to be looked into first
      */
-    public static boolean receive(RXFileUpload upload, List<File> files) {
+    public static boolean receive(RXFileUploadView upload, List<File> files) {
         return bridge.receive(upload, files);
     }
 
@@ -72,7 +72,7 @@ public final class FileUploadAccess {
      * @param upload the control
      * @param item the item
      */
-    public static void remove(RXFileUpload upload, RXFileItem item) {
+    public static void remove(RXFileUploadView upload, RXFileItem item) {
         bridge.remove(upload, item);
     }
 }

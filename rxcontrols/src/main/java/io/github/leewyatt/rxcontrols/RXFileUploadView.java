@@ -1,11 +1,11 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent;
-import io.github.leewyatt.rxcontrols.internal.FileUploadAccess;
+import io.github.leewyatt.rxcontrols.internal.FileUploadViewAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.upload.FileIntake;
-import io.github.leewyatt.rxcontrols.skins.RXFileUploadSkin;
+import io.github.leewyatt.rxcontrols.skins.RXFileUploadViewSkin;
 import javafx.application.Platform;
 import javafx.beans.Observable;
 import javafx.beans.property.BooleanProperty;
@@ -88,7 +88,7 @@ import java.util.function.Function;
  * <pre>{@code
  * upload.setUploadHandler(this::send);
  *
- * CompletionStage<String> send(RXFileUpload.Run run) {
+ * CompletionStage<String> send(RXFileUploadView.Run run) {
  *     BodyPublisher file;
  *     try {
  *         file = BodyPublishers.ofFile(run.getItem().getFile().toPath());
@@ -164,11 +164,11 @@ import java.util.function.Function;
  * item twice in the list, are not supported. The methods of the control must be
  * called on the JavaFX application thread.</p>
  */
-public class RXFileUpload extends Control {
+public class RXFileUploadView extends Control {
 
     // ==================== Constants ====================
 
-    private static final String DEFAULT_STYLE_CLASS = "rx-file-upload";
+    private static final String DEFAULT_STYLE_CLASS = "rx-file-upload-view";
 
     private static final int DEFAULT_MAX_FILES = 0;
     private static final long DEFAULT_MAX_FILE_SIZE = 0L;
@@ -186,14 +186,14 @@ public class RXFileUpload extends Control {
     private static final PseudoClass CHECKING_PSEUDO = PseudoClass.getPseudoClass("checking");
 
     static {
-        FileUploadAccess.install(new FileUploadAccess.Bridge() {
+        FileUploadViewAccess.install(new FileUploadViewAccess.Bridge() {
             @Override
-            public boolean receive(RXFileUpload upload, List<File> files) {
+            public boolean receive(RXFileUploadView upload, List<File> files) {
                 return upload.queue.receive(files);
             }
 
             @Override
-            public void remove(RXFileUpload upload, RXFileItem item) {
+            public void remove(RXFileUploadView upload, RXFileItem item) {
                 upload.queue.remove(item);
             }
         });
@@ -206,7 +206,7 @@ public class RXFileUpload extends Control {
     /**
      * Creates a control without files, limits or upload.
      */
-    public RXFileUpload() {
+    public RXFileUploadView() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         // The drop area and the file list take the focus, not the control.
         setFocusTraversable(false);
@@ -230,7 +230,7 @@ public class RXFileUpload extends Control {
      */
     @Override
     protected Skin<?> createDefaultSkin() {
-        return new RXFileUploadSkin(this);
+        return new RXFileUploadViewSkin(this);
     }
 
     /**
@@ -761,7 +761,7 @@ public class RXFileUpload extends Control {
 
         @Override
         public Object getBean() {
-            return RXFileUpload.this;
+            return RXFileUploadView.this;
         }
 
         @Override
@@ -845,7 +845,7 @@ public class RXFileUpload extends Control {
 
         @Override
         public Object getBean() {
-            return RXFileUpload.this;
+            return RXFileUploadView.this;
         }
 
         @Override
@@ -892,7 +892,7 @@ public class RXFileUpload extends Control {
 
         @Override
         public Object getBean() {
-            return RXFileUpload.this;
+            return RXFileUploadView.this;
         }
 
         @Override
@@ -942,7 +942,7 @@ public class RXFileUpload extends Control {
 
                 @Override
                 public Object getBean() {
-                    return RXFileUpload.this;
+                    return RXFileUploadView.this;
                 }
 
                 @Override
@@ -998,7 +998,7 @@ public class RXFileUpload extends Control {
      *
      * <p>The control also says itself, below the drop area, why files were not
      * added. To show that in another way, hide the built-in line in a style
-     * sheet: {@code .rx-file-upload > .message { visibility: hidden; }}.</p>
+     * sheet: {@code .rx-file-upload-view > .message { visibility: hidden; }}.</p>
      *
      * @return the on-files-checked property
      */
@@ -1012,7 +1012,7 @@ public class RXFileUpload extends Control {
 
                 @Override
                 public Object getBean() {
-                    return RXFileUpload.this;
+                    return RXFileUploadView.this;
                 }
 
                 @Override
@@ -1063,7 +1063,7 @@ public class RXFileUpload extends Control {
 
                 @Override
                 public Object getBean() {
-                    return RXFileUpload.this;
+                    return RXFileUploadView.this;
                 }
 
                 @Override
@@ -1110,7 +1110,7 @@ public class RXFileUpload extends Control {
         List<String> patterns = limits.dialogPatterns();
         if (!patterns.isEmpty()) {
             chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(
-                    Translations.text("RXFileUpload.filterDescription"), patterns));
+                    Translations.text("RXFileUploadView.filterDescription"), patterns));
         }
         Scene scene = getScene();
         Window owner = scene == null ? null : scene.getWindow();
@@ -1156,7 +1156,7 @@ public class RXFileUpload extends Control {
 
     private static void checkFxThread() {
         if (!Platform.isFxApplicationThread()) {
-            throw new IllegalStateException("RXFileUpload must be used on the JavaFX application thread");
+            throw new IllegalStateException("RXFileUploadView must be used on the JavaFX application thread");
         }
     }
 
@@ -1259,7 +1259,7 @@ public class RXFileUpload extends Control {
 
     /**
      * One attempt to upload a file, given to the
-     * {@link RXFileUpload#uploadHandlerProperty() uploadHandler}. It reports the
+     * {@link RXFileUploadView#uploadHandlerProperty() uploadHandler}. It reports the
      * progress of the attempt and tells the application when to stop.
      *
      * <p>A handle is good for its own attempt only. Once the attempt has ended,
@@ -1456,60 +1456,60 @@ public class RXFileUpload extends Control {
 
     private static class StyleableProperties {
 
-        private static final CssMetaData<RXFileUpload, Boolean> FILE_LIST_VISIBLE =
+        private static final CssMetaData<RXFileUploadView, Boolean> FILE_LIST_VISIBLE =
                 new CssMetaData<>("-rx-file-list-visible", BooleanConverter.getInstance(), DEFAULT_FILE_LIST_VISIBLE) {
                     @Override
-                    public boolean isSettable(RXFileUpload control) {
+                    public boolean isSettable(RXFileUploadView control) {
                         return !control.fileListVisible.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Boolean> getStyleableProperty(RXFileUpload control) {
+                    public StyleableProperty<Boolean> getStyleableProperty(RXFileUploadView control) {
                         return (StyleableProperty<Boolean>) control.fileListVisibleProperty();
                     }
                 };
 
-        private static final CssMetaData<RXFileUpload, Boolean> THUMBNAILS_VISIBLE =
+        private static final CssMetaData<RXFileUploadView, Boolean> THUMBNAILS_VISIBLE =
                 new CssMetaData<>("-rx-thumbnails-visible",
                         BooleanConverter.getInstance(), DEFAULT_THUMBNAILS_VISIBLE) {
                     @Override
-                    public boolean isSettable(RXFileUpload control) {
+                    public boolean isSettable(RXFileUploadView control) {
                         return !control.thumbnailsVisible.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Boolean> getStyleableProperty(RXFileUpload control) {
+                    public StyleableProperty<Boolean> getStyleableProperty(RXFileUploadView control) {
                         return (StyleableProperty<Boolean>) control.thumbnailsVisibleProperty();
                     }
                 };
 
-        private static final CssMetaData<RXFileUpload, Boolean> ANIMATED =
+        private static final CssMetaData<RXFileUploadView, Boolean> ANIMATED =
                 new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
-                    public boolean isSettable(RXFileUpload control) {
+                    public boolean isSettable(RXFileUploadView control) {
                         return !control.animated.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Boolean> getStyleableProperty(RXFileUpload control) {
+                    public StyleableProperty<Boolean> getStyleableProperty(RXFileUploadView control) {
                         return (StyleableProperty<Boolean>) control.animatedProperty();
                     }
                 };
 
-        private static final CssMetaData<RXFileUpload, Duration> ANIMATION_DURATION =
+        private static final CssMetaData<RXFileUploadView, Duration> ANIMATION_DURATION =
                 new CssMetaData<>("-rx-animation-duration",
                         DurationConverter.getInstance(), DEFAULT_ANIMATION_DURATION) {
                     @Override
-                    public boolean isSettable(RXFileUpload control) {
+                    public boolean isSettable(RXFileUploadView control) {
                         return !control.animationDuration.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Duration> getStyleableProperty(RXFileUpload control) {
+                    public StyleableProperty<Duration> getStyleableProperty(RXFileUploadView control) {
                         return (StyleableProperty<Duration>) control.animationDurationProperty();
                     }
                 };
