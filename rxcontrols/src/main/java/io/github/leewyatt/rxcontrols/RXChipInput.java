@@ -17,6 +17,7 @@ import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.beans.value.WritableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -60,7 +61,8 @@ import java.util.function.Predicate;
  * {@link #commitInput()} and the {@code :error} state work without a skin attached.</p>
  *
  * <p>The default skin sets the {@code :focus-within} pseudo-class while the editor or
- * one of the chips holds the focus, so the field can show focus like a text field.</p>
+ * one of the chips holds the focus, so the field can show focus like a text field.
+ * Requesting focus for the input focuses its editor.</p>
  *
  * <p>To veto a removal, consume {@link RXChipEvent#REMOVE_REQUEST} in an event filter
  * on the input, or in a handler on a chip returned by the
@@ -138,6 +140,9 @@ public class RXChipInput<T> extends Control {
      */
     public RXChipInput() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // The editor and the chips take the focus, not the input.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
         chips.addListener((ListChangeListener<T>) change -> updateChipStatePseudoClasses());
         updateChipStatePseudoClasses();
     }
@@ -1109,6 +1114,17 @@ public class RXChipInput<T> extends Control {
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The editor and the chips take the focus, not the input, so the input is not
+     * focus traversable.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     /**

@@ -176,9 +176,7 @@ public final class RXBarSpinnerSamples {
         bars.setBarWidth(3.0);
         bars.setBarHeight(14.0);
         bars.setBarGap(2.0);
-        // A control inside the button would otherwise take the Tab key and the
-        // clicks that land on it.
-        bars.setFocusTraversable(false);
+        // A click that lands on a control inside the button does not reach the button.
         bars.setMouseTransparent(true);
 
         RXTaskButton generate = new RXTaskButton(ui("RXBarSpinner.writeSummary"), icon("spark-icon"));

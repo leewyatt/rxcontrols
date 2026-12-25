@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.skins.RXDotPulseSkin;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.value.WritableValue;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
@@ -145,6 +146,10 @@ public class RXDotPulse extends Control {
      */
     public RXDotPulse(AnimationMode animationMode) {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // Display-only control: initialize focusTraversable to false with a null
+        // StyleOrigin so CSS can still override it, mirroring ProgressIndicator.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
         setAccessibleRole(AccessibleRole.PROGRESS_INDICATOR);
         setAnimationMode(animationMode == null ? DEFAULT_ANIMATION_MODE : animationMode);
     }
@@ -159,6 +164,16 @@ public class RXDotPulse extends Control {
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The indicator takes no input, so it is not focus traversable.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     // ==================== Animation Mode ====================

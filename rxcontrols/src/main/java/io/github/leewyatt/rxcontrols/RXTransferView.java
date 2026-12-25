@@ -86,7 +86,8 @@ import java.util.function.Predicate;
  *
  * <p>Invoke commands on the JavaFX application thread. A skin is not required
  * to load or read the assignment. Replacing the skin resets temporary searches
- * and marks. The default style class is {@code rx-transfer-view}.
+ * and marks. Requesting focus for the control focuses the first usable control
+ * of the source side. The default style class is {@code rx-transfer-view}.
  *
  * @param <T> item type
  * @param <K> immutable key type with consistent equality and hash code

@@ -12,8 +12,10 @@ import javafx.beans.property.ObjectPropertyBase;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.WritableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.css.StyleableProperty;
 import javafx.event.EventHandler;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
@@ -119,6 +121,9 @@ public class RXBreadcrumbBar<T> extends Control {
      */
     public RXBreadcrumbBar() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // The crumbs and their arrows take the focus, not the bar.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
         setAccessibleRole(AccessibleRole.PARENT);
         setAccessibleRoleDescription(Translations.text("RXBreadcrumbBar.roleDescription"));
     }
@@ -144,6 +149,17 @@ public class RXBreadcrumbBar<T> extends Control {
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The crumbs and their arrows take the focus, not the bar, so the bar is not
+     * focus traversable.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     /**
