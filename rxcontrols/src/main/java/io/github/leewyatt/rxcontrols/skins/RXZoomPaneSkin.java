@@ -244,7 +244,8 @@ public class RXZoomPaneSkin extends RXSkinBase<RXZoomPane> {
     private void doubleClick(MouseEvent event) {
         RXZoomPane pane = getSkinnable();
         View view = pane.getView();
-        if (view != null && event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2
+        // Quick clicks are counted on and on: each pair alternates.
+        if (view != null && event.getButton() == MouseButton.PRIMARY && event.getClickCount() % 2 == 0
                 && event.isStillSincePress() && background(event)) {
             event.consume();
             if (view.fitting()) {
