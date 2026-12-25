@@ -677,6 +677,10 @@ public class RXTreeView<T> extends Control {
      * the {@link #filterProperty() filter} hides stays focused; the arrow keys then start from the
      * first or the last row.
      *
+     * <p>What the user goes to is selected after the listeners of this property have run. To select
+     * another item instead, listen to the selected item of the
+     * {@link #selectionModelProperty() selection model}.
+     *
      * @return the read-only focused-item property
      */
     public final ReadOnlyObjectProperty<TreeItem<T>> focusedItemProperty() {
