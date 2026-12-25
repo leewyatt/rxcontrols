@@ -697,10 +697,14 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
     }
 
     private void activateItem(TreeItem<T> item) {
+        toggleIfBranch(item);
+        getSkinnable().fireEvent(new RXTreeViewActionEvent<>(getSkinnable(), item));
+    }
+
+    private void toggleIfBranch(TreeItem<T> item) {
         if (rows.isBranch(item)) {
             rows.setOpen(item, !rows.isOpen(item));
         }
-        getSkinnable().fireEvent(new RXTreeViewActionEvent<>(getSkinnable(), item));
     }
 
     // ==================== Mouse ====================
@@ -765,10 +769,16 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
             if (!event.isSynthesized() || event.isStillSincePress()) {
                 statusRow.act();
             }
-        } else if (event.getClickCount() == 2 && !statusRowPressed && event.isStillSincePress()) {
+        } else if (event.getClickCount() % 2 == 0 && !statusRowPressed && event.isStillSincePress()) {
             RXTreeCell<T> cell = viewport.cellAt(event.getTarget());
-            if (cell != null && rows.rowOf(cell.getTreeItem()) != null) {
+            if (cell == null || rows.rowOf(cell.getTreeItem()) == null) {
+                return;
+            }
+            // Quick clicks are counted on and on. Each pair toggles, but only the first activates.
+            if (event.getClickCount() == 2) {
                 activateItem(cell.getTreeItem());
+            } else {
+                toggleIfBranch(cell.getTreeItem());
             }
         }
     }

@@ -478,6 +478,27 @@ class RXTreeViewInputTest {
     }
 
     @Test
+    void everySecondOfManyQuickClicksToggles() throws Exception {
+        runFx(() -> {
+            TreeViewTestSupport tree = letters();
+            List<String> activated = new ArrayList<>();
+            tree.view.setOnAction(event -> activated.add(event.getTreeItem().getValue()));
+            for (int click = 1; click <= 8; click++) {
+                tree.click(tree.cell("b"), MouseButton.PRIMARY, click);
+                assertEquals(click / 2 % 2 == 1, tree.item("b").isExpanded(), "after click " + click);
+            }
+            for (int click = 1; click <= 4; click++) {
+                tree.click(tree.cell("c"), MouseButton.PRIMARY, click);
+            }
+            assertEquals(List.of("b", "c"), activated, "nothing is opened twice");
+            for (int click = 1; click <= 5; click++) {
+                tree.click(tree.arrow("b"), MouseButton.PRIMARY, click);
+                assertEquals(click % 2 == 1, tree.item("b").isExpanded(), "after click " + click + " on the arrow");
+            }
+        });
+    }
+
+    @Test
     void aSecondaryPressKeepsASelectionItIsOn() throws Exception {
         runFx(() -> {
             TreeViewTestSupport tree = letters();
