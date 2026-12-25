@@ -373,7 +373,7 @@ public class RXFileUploadView extends Control {
      * {@code "Images"}; without such extensions the dialog has no filter. Read
      * each time the dialog opens. Initial value is {@code "Accepted files"},
      * translated for the default locale when the control is created. {@code null}
-     * and an empty text use the built-in text, in the language of the default
+     * and a blank text use the built-in text, in the language of the default
      * locale at that moment, since a filter has to have a description.
      *
      * @return the extension filter description property
@@ -1311,7 +1311,7 @@ public class RXFileUploadView extends Control {
         List<String> patterns = limits.dialogPatterns();
         if (!patterns.isEmpty()) {
             String description = getExtensionFilterDescription();
-            if (description == null || description.isEmpty()) {
+            if (description == null || description.isBlank()) {
                 description = Translations.text("RXFileUploadView.filterDescription");
             }
             chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(description, patterns));
