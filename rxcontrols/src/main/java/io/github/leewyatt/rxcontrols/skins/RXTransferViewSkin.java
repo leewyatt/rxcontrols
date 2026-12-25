@@ -105,11 +105,12 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         disposer.registerEventHandler(removeAllButton, ActionEvent.ACTION, e -> move(target, target.movable.get()));
         // The control itself is no Tab stop, but code may focus it, such as a form that
         // sends the user to its first problem.
-        disposer.registerListener(view.focusedProperty(), () -> {
+        Runnable forwardFocus = () -> {
             if (view.isFocused()) {
                 source.focusFirst();
             }
-        });
+        };
+        disposer.registerListener(view.focusedProperty(), forwardFocus);
         disposer.registerListener(model.updateProperty(), (o, old, update) -> sync(update.kind()));
         disposer.registerListener(view.orientationProperty(), this::arrange);
         disposer.registerListener(view.searchableProperty(), this::updateSearch);
@@ -126,6 +127,8 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         arrange();
         showOrderActions();
         updateSearch();
+        // A control that was just added can have the focus before it has a skin.
+        forwardFocus.run();
     }
 
     /** {@inheritDoc} */

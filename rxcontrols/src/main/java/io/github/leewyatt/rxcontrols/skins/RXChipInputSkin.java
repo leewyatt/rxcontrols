@@ -96,12 +96,16 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         content.getStyleClass().add(CONTENT_STYLE_CLASS);
 
         // The control itself is no Tab stop, but code may focus it, such as a form that
-        // sends the user to its first problem.
-        disposer.registerListener(control.focusedProperty(), () -> {
+        // sends the user to its first problem. A control that was just added can have the
+        // focus before the editor is in the scene: the editor comes with this skin or, with
+        // maxRows, with the skin of the scroll pane.
+        Runnable forwardFocus = () -> {
             if (control.isFocused()) {
                 editor.requestFocus();
             }
-        });
+        };
+        disposer.registerListener(control.focusedProperty(), forwardFocus);
+        disposer.registerListener(editor.sceneProperty(), forwardFocus);
 
         // Editor <-> control wiring.
         editor.textProperty().bindBidirectional(control.editorTextProperty());

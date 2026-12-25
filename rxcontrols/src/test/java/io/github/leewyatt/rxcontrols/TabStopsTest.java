@@ -140,7 +140,7 @@ public class TabStopsTest {
             FocusableChipInput input = new FocusableChipInput();
             input.getChips().addAll("a", "b");
             Page page = new Page(input);
-            input.focusInPlace();
+            input.requestFocus();
             assertSame(input.lookup(".editor"), page.scene.getFocusOwner());
         });
     }
@@ -154,14 +154,13 @@ public class TabStopsTest {
             FocusableChipSet set = new FocusableChipSet();
             set.getChips().addAll(disabled, usable, new RXChip("c"));
             Page page = new Page(set);
-            set.focusInPlace();
+            set.requestFocus();
             assertSame(usable, page.scene.getFocusOwner());
 
             FocusableChipSet empty = new FocusableChipSet();
             Page emptyPage = new Page(empty);
-            emptyPage.before.requestFocus();
-            empty.focusInPlace();
-            assertSame(emptyPage.before, emptyPage.scene.getFocusOwner(), "no chip to focus");
+            empty.requestFocus();
+            assertSame(empty, emptyPage.scene.getFocusOwner(), "no chip to pass the focus to");
         });
     }
 
@@ -183,22 +182,68 @@ public class TabStopsTest {
         FocusableTransferView view = new FocusableTransferView();
         setup.accept(view);
         Page page = new Page(view);
-        view.focusInPlace();
+        view.requestFocus();
         assertSame(view.lookup(selector), page.scene.getFocusOwner(), selector);
         assertSame(page.stops(false).get(0), view.lookup(selector), "the same control as Tab reaches first");
     }
 
+    @Test
+    void focusRequestedBeforeTheSkinExistsAlsoGoesInside() throws Exception {
+        runFx(() -> {
+            assertEarlyFocus(new FocusableChipInput(), ".editor");
+            FocusableChipInput scrolling = new FocusableChipInput();
+            scrolling.setMaxRows(2);
+            assertEarlyFocus(scrolling, ".editor");
+            FocusableChipSet set = new FocusableChipSet();
+            set.getChips().addAll(new RXChip("a"), new RXChip("b"));
+            assertEarlyFocus(set, ".rx-chip");
+            assertEarlyFocus(new FocusableTransferView(), ".source .rx-text-field");
+        });
+    }
+
+    // What an application does that adds a field to a page and puts the user in it.
+    private static void assertEarlyFocus(Control control, String selector) {
+        Button before = new Button("before");
+        VBox form = new VBox(before);
+        Scene scene = new Scene(form, 900.0, 600.0);
+        layout(scene);
+        form.getChildren().add(control);
+        control.requestFocus();
+        assertSame(control, scene.getFocusOwner(), name(control) + " has no skin yet");
+        layout(scene);
+        assertSame(control.lookup(selector), scene.getFocusOwner(), name(control));
+    }
+
+    @Test
+    void aControlThatWasNotFocusedLeavesTheFocusWhereItIs() throws Exception {
+        runFx(() -> {
+            for (Control control : List.of(chipInput("a"), new RXChipSet(new RXChip("a")),
+                    new FocusableTransferView())) {
+                Button before = new Button("before");
+                Scene scene = new Scene(new VBox(before, control), 900.0, 600.0);
+                before.requestFocus();
+                layout(scene);
+                assertSame(before, scene.getFocusOwner(), name(control));
+            }
+        });
+    }
+
     // ==================== Helpers ====================
 
-    // Node.focused needs a focused window, which a test run cannot always get.
+    // Node.focused needs a focused window, which a test run cannot always get, so these
+    // make requestFocus() behave as it does in one.
     private static final class FocusableChipInput extends RXChipInput<String> {
-        private void focusInPlace() {
+        @Override
+        public void requestFocus() {
+            super.requestFocus();
             setFocused(true);
         }
     }
 
     private static final class FocusableChipSet extends RXChipSet {
-        private void focusInPlace() {
+        @Override
+        public void requestFocus() {
+            super.requestFocus();
             setFocused(true);
         }
     }
@@ -208,7 +253,9 @@ public class TabStopsTest {
             super(Function.identity());
         }
 
-        private void focusInPlace() {
+        @Override
+        public void requestFocus() {
+            super.requestFocus();
             setFocused(true);
         }
     }
