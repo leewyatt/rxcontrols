@@ -22,6 +22,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.spacer;
@@ -57,18 +59,6 @@ public final class RXBreadcrumbBarSamples {
         FOLDERS.put("Pictures", List.of("beach.png", "city.png"));
     }
 
-    private static final Map<String, List<String>> CATEGORIES = new LinkedHashMap<>();
-
-    static {
-        CATEGORIES.put("Shop", List.of("Electronics", "Home & garden", "Sports"));
-        CATEGORIES.put("Electronics", List.of("Laptops", "Phones", "Cameras", "Audio"));
-        CATEGORIES.put("Laptops", List.of("Ultrabooks", "Gaming", "Workstations"));
-        CATEGORIES.put("Phones", List.of("Android", "iPhone"));
-        CATEGORIES.put("Audio", List.of("Headphones", "Speakers"));
-        CATEGORIES.put("Home & garden", List.of("Kitchen", "Lighting", "Plants"));
-        CATEGORIES.put("Sports", List.of("Running", "Cycling", "Camping"));
-    }
-
     private RXBreadcrumbBarSamples() {
     }
 
@@ -79,29 +69,24 @@ public final class RXBreadcrumbBarSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A trail of links from the root to the current location, each one a step back up the hierarchy.",
-                List.of("Show where a page or file sits in a deep hierarchy and let the user jump back up.",
-                        "For moving between pages at the same level use RXTabPane or RXSidebar."),
+                example("RXBreadcrumbBar.description"),
+                List.of(example("RXBreadcrumbBar.usage1"),
+                        example("RXBreadcrumbBar.usage2")),
                 List.of(
-                        SampleCard.large("Separator and icons",
-                                "separatorFactory puts a chevron between the items; graphicFactory gives the first "
-                                        + "one a home icon.",
+                        SampleCard.large(example("RXBreadcrumbBar.separatorAndIcons.title"),
+                                example("RXBreadcrumbBar.separatorAndIcons.hint"),
                                 settings()),
-                        SampleCard.large("Shop categories",
-                                "branchMode CHILDREN: each arrow lists the level below, so a shopper can go "
-                                        + "deeper without leaving the bar.",
+                        SampleCard.large(example("RXBreadcrumbBar.shopCategories.title"),
+                                example("RXBreadcrumbBar.shopCategories.hint"),
                                 shop()),
-                        SampleCard.large("Unsaved changes",
-                                "autoNavigate is off by default, so onNavigate decides: here it refuses to leave "
-                                        + "while there are unsaved edits.",
+                        SampleCard.large(example("RXBreadcrumbBar.unsavedChanges.title"),
+                                example("RXBreadcrumbBar.unsavedChanges.hint"),
                                 guarded()),
-                        SampleCard.large("At most three",
-                                "maxVisibleItems 3 keeps the root and the current item and folds the rest, "
-                                        + "even when there is room.",
+                        SampleCard.large(example("RXBreadcrumbBar.atMostThree.title"),
+                                example("RXBreadcrumbBar.atMostThree.hint"),
                                 capped()),
-                        SampleCard.canvas("File browser",
-                                "Both bars show one path list; a bar that runs out of room folds middle folders into an "
-                                        + "overflow menu. The arrows (childrenFactory) list the folders next to each one.",
+                        SampleCard.canvas(example("RXBreadcrumbBar.fileBrowser.title"),
+                                example("RXBreadcrumbBar.fileBrowser.hint"),
                                 files())),
                 NavKit.STYLESHEET);
     }
@@ -122,7 +107,7 @@ public final class RXBreadcrumbBarSamples {
             String current = path.get(path.size() - 1);
             List<String> children = FOLDERS.getOrDefault(current, List.of());
             if (children.isEmpty()) {
-                list.getChildren().add(text("This folder is empty", "muted"));
+                list.getChildren().add(text(ui("RXBreadcrumbBar.thisFolderIsEmpty"), "muted"));
             }
             for (String child : children) {
                 list.getChildren().add(fileRow(child, path));
@@ -131,7 +116,8 @@ public final class RXBreadcrumbBarSamples {
         path.addListener((ListChangeListener<String>) change -> fill.run());
         fill.run();
 
-        VBox bars = new VBox(6.0, text("Full width", "muted"), wide, text("In a 300 px panel", "muted"), narrow);
+        VBox bars = new VBox(6.0, text(ui("RXBreadcrumbBar.fullWidth"), "muted"), wide,
+                text(ui("RXBreadcrumbBar.inA300PxPanel"), "muted"), narrow);
         VBox.setMargin(narrow, new Insets(0.0, 0.0, 2.0, 0.0));
         bars.getStyleClass().add("frame-bar");
         BorderPane window = new BorderPane(list);
@@ -161,7 +147,7 @@ public final class RXBreadcrumbBarSamples {
     private static Node fileRow(String name, ObservableList<String> path) {
         boolean file = name.contains(".");
         HBox row = new HBox(10.0, file ? icon("file-icon", "sky") : icon("folder-icon", "amber"),
-                text(name, "copy"), spacer(), text(file ? "4 KB" : "Folder", "muted"));
+                text(name, "copy"), spacer(), text(file ? ui("RXBreadcrumbBar.fileSize") : ui("RXBreadcrumbBar.folder"), "muted"));
         row.setAlignment(Pos.CENTER_LEFT);
         row.getStyleClass().add("list-row");
         if (!file) {
@@ -174,22 +160,34 @@ public final class RXBreadcrumbBarSamples {
     // ==================== Shop categories ====================
 
     private static Node shop() {
-        RXBreadcrumbBar<String> bar = new RXBreadcrumbBar<>("Shop", "Electronics", "Laptops");
+        Map<String, List<String>> categories = new LinkedHashMap<>();
+        categories.put(ui("RXBreadcrumbBar.shop"), List.of(ui("common.electronics"), ui("RXBreadcrumbBar.homeGarden"),
+                ui("common.sports")));
+        categories.put(ui("common.electronics"), List.of(ui("common.laptops"), ui("common.phones"),
+                ui("RXBreadcrumbBar.cameras"), ui("common.audio")));
+        categories.put(ui("common.laptops"), List.of(ui("RXBreadcrumbBar.ultrabooks"), ui("RXBreadcrumbBar.gaming"),
+                ui("RXBreadcrumbBar.workstations")));
+        categories.put(ui("common.phones"), List.of("Android", "iPhone"));
+        categories.put(ui("common.audio"), List.of(ui("common.headphones"), ui("common.speakers")));
+        categories.put(ui("RXBreadcrumbBar.homeGarden"), List.of(ui("common.kitchen"), ui("RXBreadcrumbBar.lighting"),
+                ui("RXBreadcrumbBar.plants")));
+        categories.put(ui("common.sports"), List.of(ui("common.running"), ui("common.cycling"), ui("RXBreadcrumbBar.camping")));
+        RXBreadcrumbBar<String> bar = new RXBreadcrumbBar<>(ui("RXBreadcrumbBar.shop"), ui("common.electronics"), ui("common.laptops"));
         bar.setBranchMode(RXBreadcrumbBar.BranchMode.CHILDREN);
         bar.setAutoNavigate(true);
-        bar.setChildrenFactory(p -> p.isEmpty() ? List.of() : CATEGORIES.getOrDefault(p.get(p.size() - 1), List.of()));
+        bar.setChildrenFactory(p -> p.isEmpty() ? List.of() : categories.getOrDefault(p.get(p.size() - 1), List.of()));
 
         Label title = text("", "page-title");
         Label count = text("", "muted");
         Runnable update = () -> {
             String current = bar.getItems().get(bar.getItems().size() - 1);
             title.setText(current);
-            count.setText((current.length() * 37 % 300 + 24) + " products");
+            count.setText(ui("common.products").formatted(current.length() * 37 % 300 + 24));
         };
         bar.getItems().addListener((ListChangeListener<String>) change -> update.run());
         update.run();
-        HBox products = new HBox(10.0, product("Best seller", "amber"), product("New in", "sky"),
-                product("On sale", "pink"));
+        HBox products = new HBox(10.0, product(ui("RXBreadcrumbBar.bestSeller"), "amber"), product(ui("RXBreadcrumbBar.newIn"), "sky"),
+                product(ui("common.onSale"), "pink"));
         VBox body = new VBox(6.0, title, count, products);
         VBox.setMargin(products, new Insets(8.0, 0.0, 0.0, 0.0));
         body.setPadding(new Insets(14.0, 16.0, 14.0, 16.0));
@@ -206,23 +204,26 @@ public final class RXBreadcrumbBarSamples {
     // ==================== Unsaved changes ====================
 
     private static Node guarded() {
-        RXBreadcrumbBar<String> bar = new RXBreadcrumbBar<>("Projects", "Website", "Pages", "Pricing");
-        RXCheckBox unsaved = new RXCheckBox("Unsaved changes on this page");
+        RXBreadcrumbBar<String> bar = new RXBreadcrumbBar<>(ui("common.projects"), ui("RXBreadcrumbBar.website"),
+                ui("RXBreadcrumbBar.pages"), ui("common.pricing"));
+        RXCheckBox unsaved = new RXCheckBox(ui("RXBreadcrumbBar.unsavedChangesOnThisPage"));
         unsaved.setSelected(true);
-        Label message = text("Click Website or Projects in the bar", "muted");
+        Label message = text(ui("RXBreadcrumbBar.clickWebsiteOrProjectsInThe"), "muted");
         bar.setOnNavigate((RXBreadcrumbEvent<String> event) -> {
             if (unsaved.isSelected()) {
-                message.setText("Save or discard your changes before leaving “" + bar.getItems()
-                        .get(bar.getItems().size() - 1) + "”.");
+                message.setText(ui("RXBreadcrumbBar.unsavedPage").formatted(
+                        bar.getItems().get(bar.getItems().size() - 1)));
                 message.getStyleClass().setAll("label", "error-text");
             } else {
                 bar.getItems().setAll(event.getPath());
-                message.setText("Opened “" + event.getItem() + "”");
+                message.setText(ui("RXBreadcrumbBar.opened").formatted(event.getItem()));
                 message.getStyleClass().setAll("label", "muted");
             }
         });
         message.setWrapText(true);
-        VBox body = new VBox(12.0, text("Editing the pricing page", "headline"), unsaved, message);
+        Label title = text("", "headline");
+        title.textProperty().bind(Bindings.format(ui("RXBreadcrumbBar.editingPage"), lastItem(bar)));
+        VBox body = new VBox(12.0, title, unsaved, message);
         body.setPadding(new Insets(14.0, 16.0, 14.0, 16.0));
         return window(bar, body);
     }
@@ -230,15 +231,16 @@ public final class RXBreadcrumbBarSamples {
     // ==================== Separator and icons ====================
 
     private static Node settings() {
-        RXBreadcrumbBar<String> bar = new RXBreadcrumbBar<>("Home", "Settings", "Account", "Security");
+        RXBreadcrumbBar<String> bar = new RXBreadcrumbBar<>(ui("common.home"), ui("common.settings"), ui("common.account"),
+                ui("common.security"));
         bar.setAutoNavigate(true);
         bar.setSeparatorFactory(() -> icon("chevron-icon", "separator-glyph"));
-        bar.setGraphicFactory(name -> "Home".equals(name) ? icon("home-icon") : null);
+        bar.setGraphicFactory(name -> ui("common.home").equals(name) ? icon("home-icon") : null);
         bar.getStyleClass().add("chevrons");
 
         Label title = text("", "page-title");
         title.textProperty().bind(lastItem(bar));
-        VBox body = new VBox(8.0, title, text("Click an earlier item to go back up.", "muted"));
+        VBox body = new VBox(8.0, title, text(ui("RXBreadcrumbBar.clickAnEarlierItemToGo"), "muted"));
         body.setPadding(new Insets(14.0, 16.0, 14.0, 16.0));
         return window(bar, body);
     }
@@ -252,7 +254,8 @@ public final class RXBreadcrumbBarSamples {
 
     private static Node capped() {
         RXBreadcrumbBar<String> bar = new RXBreadcrumbBar<>(
-                "Company", "Engineering", "Platform", "Payments", "API team");
+                ui("common.company"), ui("common.engineering"), ui("common.platform"), ui("common.payments"),
+                        ui("RXBreadcrumbBar.apiTeam"));
         bar.setMaxVisibleItems(3);
         bar.setAutoNavigate(true);
         HBox people = new HBox(6.0);
@@ -267,7 +270,7 @@ public final class RXBreadcrumbBarSamples {
         }
         Label title = text("", "page-title");
         title.textProperty().bind(lastItem(bar));
-        VBox body = new VBox(10.0, title, text("4 members", "muted"), people);
+        VBox body = new VBox(10.0, title, text(ui("RXBreadcrumbBar.4Members"), "muted"), people);
         body.setPadding(new Insets(14.0, 16.0, 14.0, 16.0));
         return window(bar, body);
     }

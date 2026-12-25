@@ -9,6 +9,7 @@ import javafx.beans.binding.Bindings;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -17,8 +18,9 @@ import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.AMBER;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.ORANGE;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.ROSE;
@@ -32,7 +34,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons
  */
 public final class RXRatingSamples {
 
-    private static final String[] WORDS = {"Terrible", "Poor", "Okay", "Good", "Excellent"};
+    private static final String[] RATING_KEYS = {"RXRating.terrible", "common.poor", "RXRating.okay", "common.good", "RXRating.excellent"};
     private static final RXBurstOptions TOP_BURST = RXBurstOptions.builder()
             .animation(BurstAnimation.FIREWORKS)
             .palette(List.of(AMBER, ORANGE, ROSE)).scale(1.6).build();
@@ -47,27 +49,27 @@ public final class RXRatingSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A row of stars that shows a rating exactly and lets the user give one in whole, half or free steps.",
-                List.of("Reviews, feedback forms and personal ratings in a media library, and average scores next to a product.",
-                        "For a favorite that is on or off use RXReactionButton; for a number on a wide scale use RXSlider."),
+                example("RXRating.description"),
+                List.of(example("RXRating.usage1"),
+                        example("RXRating.usage2")),
                 List.of(
-                        SampleCard.large("Review with a preview and a burst",
-                                "The label follows the hover preview. onAction fires only when you commit a rating, never on hover; here it plays a burst that grows with the score, with fireworks for the top one.",
+                        SampleCard.large(example("RXRating.reviewWithAPreviewAnd.title"),
+                                example("RXRating.reviewWithAPreviewAnd.hint"),
                                 review()),
-                        SampleCard.large("Read-only average score",
-                                "A read-only rating draws 3.7 as it is: 70% of the fourth star.",
+                        SampleCard.large(example("RXRating.readOnlyAverageScore.title"),
+                                example("RXRating.readOnlyAverageScore.hint"),
                                 product()),
-                        SampleCard.large("A face for each score",
-                                "Each position carries a style class, .item1 to .item5, so a stylesheet gives every score its own icon.",
+                        SampleCard.large(example("RXRating.aFaceForEachScore.title"),
+                                example("RXRating.aFaceForEachScore.hint"),
                                 faces()),
-                        SampleCard.large("Whole, half and any step",
-                                "The step limits what the pointer picks; with ANY it is the exact place in the star. Click your rating again to clear it.",
+                        SampleCard.large(example("RXRating.wholeHalfAndAnyStep.title"),
+                                example("RXRating.wholeHalfAndAnyStep.hint"),
                                 steps()),
-                        SampleCard.large("Ratings that cannot be cleared",
-                                "A media library with clearable off: a row can start not rated, but once rated, clicking the same star again keeps the rating.",
+                        SampleCard.large(example("RXRating.ratingsThatCannotBeCleared.title"),
+                                example("RXRating.ratingsThatCannotBeCleared.hint"),
                                 library()),
-                        SampleCard.large("Icons, colors and sizes",
-                                "The heart style class swaps the icon; -rx-rating-color and the icon size come from CSS; max sets the count.",
+                        SampleCard.large(example("RXRating.iconsColorsAndSizes.title"),
+                                example("RXRating.iconsColorsAndSizes.hint"),
                                 looks())),
                 SelectionIcons.STYLESHEET);
     }
@@ -75,7 +77,7 @@ public final class RXRatingSamples {
     private static Node review() {
         RXRating rating = new RXRating();
         rating.getStyleClass().add("large");
-        rating.setAccessibleText("Your rating");
+        rating.setAccessibleText(ui("RXRating.yourRating"));
 
         Label word = text("", "heading");
         word.textProperty().bind(Bindings.createStringBinding(
@@ -93,7 +95,7 @@ public final class RXRatingSamples {
             }
         });
 
-        VBox box = new VBox(10.0, text("How was your stay?", "heading"), rating, word);
+        VBox box = new VBox(10.0, text(ui("common.howWasYourStay"), "heading"), rating, word);
         box.getStyleClass().add("form-panel");
         box.setAlignment(Pos.CENTER);
         box.setPrefWidth(300.0);
@@ -109,9 +111,9 @@ public final class RXRatingSamples {
 
     private static String describe(Double value) {
         if (value == null) {
-            return "Tap a star to rate";
+            return ui("common.tapAStarToRate");
         }
-        return WORDS[(int) Math.ceil(value) - 1] + "  ·  " + format(value);
+        return ui("RXRating.preview").formatted(ui(RATING_KEYS[(int) Math.ceil(value) - 1]), value);
     }
 
     private static Node product() {
@@ -121,11 +123,12 @@ public final class RXRatingSamples {
 
         RXRating average = new RXRating(3.7);
         average.setReadOnly(true);
-        average.setAccessibleText("Average rating");
-        HBox score = new HBox(8.0, average, text("3.7  (128 reviews)", "hint"));
+        average.setAccessibleText(ui("RXRating.averageRating"));
+        FlowPane score = new FlowPane(8.0, 4.0, average, text(ui("RXRating.37128Reviews"), "hint"));
+        score.setPrefWrapLength(264.0);
         score.setAlignment(Pos.CENTER_LEFT);
 
-        VBox details = new VBox(6.0, text("Lakeside cabin", "heading"), score, text("From $129 a night", "body"));
+        VBox details = new VBox(6.0, text(ui("RXRating.lakesideCabin"), "heading"), score, text(ui("RXRating.from129ANight"), "body"));
         HBox card = new HBox(14.0, photo, details);
         card.getStyleClass().add("form-panel");
         card.setAlignment(Pos.CENTER_LEFT);
@@ -136,12 +139,12 @@ public final class RXRatingSamples {
     private static Node faces() {
         RXRating rating = new RXRating(4.0);
         rating.getStyleClass().addAll("faces", "large");
-        rating.setAccessibleText("Satisfaction");
+        rating.setAccessibleText(ui("RXRating.satisfaction"));
 
         Label word = text("", "heading");
         word.textProperty().bind(Bindings.createStringBinding(() -> {
             Double shown = rating.getHoverValue() != null ? rating.getHoverValue() : rating.getValue();
-            return shown == null ? "How do you feel?" : WORDS[(int) Math.ceil(shown) - 1];
+            return shown == null ? ui("RXRating.howDoYouFeel") : ui(RATING_KEYS[(int) Math.ceil(shown) - 1]);
         }, rating.hoverValueProperty(), rating.valueProperty()));
 
         VBox box = new VBox(10.0, rating, word);
@@ -151,20 +154,20 @@ public final class RXRatingSamples {
 
     private static Node steps() {
         RXRating whole = new RXRating(3.0);
-        whole.setAccessibleText("Whole stars");
+        whole.setAccessibleText(ui("RXRating.wholeStars"));
         RXRating half = new RXRating(3.5);
         half.setStep(RXRating.Step.HALF);
-        half.setAccessibleText("Half stars");
+        half.setAccessibleText(ui("RXRating.halfStars"));
 
         GridPane grid = new GridPane();
         grid.setHgap(14.0);
         grid.setVgap(12.0);
-        grid.addRow(0, text("Whole", "hint"), whole, valueLabel(whole));
-        grid.addRow(1, text("Half", "hint"), half, valueLabel(half));
+        grid.addRow(0, text(ui("RXRating.whole"), "hint"), whole, valueLabel(whole));
+        grid.addRow(1, text(ui("RXRating.half"), "hint"), half, valueLabel(half));
         RXRating any = new RXRating(3.7);
         any.setStep(RXRating.Step.ANY);
-        any.setAccessibleText("Any fraction");
-        grid.addRow(2, text("Any", "hint"), any, valueLabel(any));
+        any.setAccessibleText(ui("RXRating.anyFraction"));
+        grid.addRow(2, text(ui("RXRating.any"), "hint"), any, valueLabel(any));
         grid.setMaxWidth(Region.USE_PREF_SIZE);
         return grid;
     }
@@ -172,8 +175,8 @@ public final class RXRatingSamples {
     private static Label valueLabel(RXRating rating) {
         Label label = text("", "value");
         label.textProperty().bind(Bindings.createStringBinding(
-                () -> rating.getValue() == null ? "not rated"
-                        : String.format(Locale.ROOT, "%.2f", rating.getValue()),
+                () -> rating.getValue() == null ? ui("RXRating.notRated")
+                        : "%.2f".formatted(rating.getValue()),
                 rating.valueProperty()));
         return label;
     }
@@ -194,7 +197,7 @@ public final class RXRatingSamples {
             HBox.setHgrow(spacer, Priority.ALWAYS);
             RXRating rating = new RXRating(ratings[i]);
             rating.setClearable(false);
-            rating.setAccessibleText("Rating of " + tracks[i][0]);
+            rating.setAccessibleText(ui("RXRating.ratingOf").formatted(tracks[i][0]));
             all.add(rating);
             HBox row = new HBox(10.0, cover, names, spacer, rating);
             row.setAlignment(Pos.CENTER_LEFT);
@@ -204,7 +207,7 @@ public final class RXRatingSamples {
         Label summary = text("", "hint");
         Runnable count = () -> {
             long rated = all.stream().filter(rating -> rating.getValue() != null).count();
-            summary.setText(rated + " of " + all.size() + " rated");
+            summary.setText(ui("RXRating.rated").formatted(rated, all.size()));
         };
         all.forEach(rating -> rating.valueProperty().addListener(observable -> count.run()));
         count.run();
@@ -219,40 +222,36 @@ public final class RXRatingSamples {
     private static Node looks() {
         RXRating hearts = new RXRating(4.0);
         hearts.getStyleClass().add(RXRating.STYLE_CLASS_HEART);
-        hearts.setAccessibleText("Hearts");
+        hearts.setAccessibleText(ui("common.hearts"));
 
         RXRating teal = new RXRating(2.5);
         teal.setStep(RXRating.Step.HALF);
         teal.getStyleClass().add("teal");
-        teal.setAccessibleText("Teal stars");
+        teal.setAccessibleText(ui("RXRating.tealStars"));
 
         RXRating ten = new RXRating(7.0);
         ten.setMax(10);
         ten.getStyleClass().add("small");
-        ten.setAccessibleText("Ten stars");
+        ten.setAccessibleText(ui("RXRating.tenStars"));
 
         RXRating big = new RXRating(4.5);
         big.setStep(RXRating.Step.HALF);
         big.getStyleClass().addAll("large", "violet");
-        big.setAccessibleText("Large stars");
+        big.setAccessibleText(ui("RXRating.largeStars"));
 
         RXRating disabled = new RXRating(3.0);
         disabled.setDisable(true);
-        disabled.setAccessibleText("Disabled rating");
+        disabled.setAccessibleText(ui("RXRating.disabledRating"));
 
         GridPane grid = new GridPane();
         grid.setHgap(18.0);
         grid.setVgap(12.0);
-        grid.addRow(0, text("Hearts", "hint"), hearts);
-        grid.addRow(1, text("Custom color", "hint"), teal);
-        grid.addRow(2, text("Ten, small", "hint"), ten);
-        grid.addRow(3, text("Large", "hint"), big);
-        grid.addRow(4, text("Disabled", "hint"), disabled);
+        grid.addRow(0, text(ui("common.hearts"), "hint"), hearts);
+        grid.addRow(1, text(ui("RXRating.customColor"), "hint"), teal);
+        grid.addRow(2, text(ui("RXRating.tenSmall"), "hint"), ten);
+        grid.addRow(3, text(ui("common.large"), "hint"), big);
+        grid.addRow(4, text(ui("RXRating.disabled"), "hint"), disabled);
         grid.setMaxWidth(Region.USE_PREF_SIZE);
         return grid;
-    }
-
-    private static String format(double value) {
-        return String.format(Locale.ROOT, "%.1f", value);
     }
 }

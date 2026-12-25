@@ -33,6 +33,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /** Shows a zoomable photo and a searchable team chart with a separate overview. */
 public final class RXZoomPaneSamples {
 
@@ -48,17 +51,22 @@ public final class RXZoomPaneSamples {
 
     public static SampleContent create() {
         return new SampleContent(
-                "Zoom around the pointer, pan across a large scene and find your way back with a draggable map.",
-                List.of("Use RXZoomPane for a photo, floor plan or diagram with live controls.",
-                        "Add RXZoomNavigator in a corner or beside the view. Use an outline for changing content."),
+                example("RXZoomPane.description"),
+                List.of(example("RXZoomPane.usage1"),
+                        example("RXZoomPane.usage2")),
                 List.of(
-                        SampleCard.canvas("Photo explorer",
-                                "Drag the photo or the frame to pan. Double-click the photo to switch between detail and fit.",
+                        SampleCard.canvas(example("RXZoomPane.photoExplorer.title"),
+                                example("RXZoomPane.photoExplorer.hint"),
                                 photo()).forType(RXZoomPane.class),
-                        SampleCard.canvas("Find a teammate",
-                                "Click a card to zoom in, then use Find to jump to Mina Park. In Snapshot mode, refresh the map to update the highlight.",
+                        SampleCard.canvas(example("RXZoomPane.findATeammate.title"),
+                                example("RXZoomPane.findATeammate.hint"),
                                 team()).forType(RXZoomNavigator.class)),
                 RXZoomPaneSamples.class.getResource("rx-zoom-samples.css").toExternalForm());
+    }
+
+    private static ZoomControls zoomControls(RXZoomPane pane) {
+        return new ZoomControls(pane, ui("RXZoomPane.zoomOut"), ui("RXZoomPane.zoomIn"),
+                ui("RXZoomPane.fit"), ui("RXZoomPane.showAllContent"));
     }
 
     private static Node photo() {
@@ -79,7 +87,7 @@ public final class RXZoomPaneSamples {
             thumb.setFitWidth(52);
             thumb.setFitHeight(29);
             ToggleButton select = new ToggleButton(null, thumb);
-            select.setAccessibleText("Photo " + (strip.getChildren().size() + 1));
+            select.setAccessibleText(ui("RXZoomPane.photo").formatted(strip.getChildren().size() + 1));
             select.getStyleClass().add("photo-choice");
             select.setToggleGroup(selection);
             select.setSelected(photo == photos.get(0));
@@ -89,7 +97,7 @@ public final class RXZoomPaneSamples {
             });
             strip.getChildren().add(select);
         }
-        FlowPane actions = new FlowPane(24, 8, strip, new ZoomControls(pane));
+        FlowPane actions = new FlowPane(24, 8, strip, zoomControls(pane));
         actions.setAlignment(Pos.CENTER);
         return new VBox(12, wheelSettings(pane), viewport, actions);
     }
@@ -100,16 +108,16 @@ public final class RXZoomPaneSamples {
         wheel.setValue(WheelZoom.ALWAYS);
         pane.wheelZoomProperty().bind(wheel.valueProperty());
 
-        Label title = new Label("Wheel zoom");
+        Label title = new Label(ui("RXZoomPane.wheelZoom"));
         title.setLabelFor(wheel);
         HBox selector = new HBox(8, title, wheel);
         selector.setAlignment(Pos.CENTER_LEFT);
         Label wheelHint = new Label();
         wheelHint.getStyleClass().add("wheel-hint");
         wheelHint.textProperty().bind(Bindings.createStringBinding(() -> switch (wheel.getValue()) {
-            case ALWAYS -> "Scroll over the photo to zoom.";
-            case SHORTCUT -> "Hold " + (RXOS.isMacOS() ? "Command" : "Ctrl") + " and scroll to zoom.";
-            case NEVER -> "Scrolling moves the page without zooming.";
+            case ALWAYS -> ui("RXZoomPane.scrollOverThePhotoToZoom");
+            case SHORTCUT -> ui("RXZoomPane.holdAndScroll").formatted(RXOS.isMacOS() ? "Command" : "Ctrl");
+            case NEVER -> ui("RXZoomPane.scrollingMovesThePageWithoutZooming");
         }, wheel.valueProperty()));
         return new FlowPane(12, 6, selector, wheelHint);
     }
@@ -120,13 +128,13 @@ public final class RXZoomPaneSamples {
         chart.setPrefSize(4 * COLUMN, 2 * TOP + 2 * ROW + CARD_HEIGHT);
         chart.getStyleClass().add("team-chart");
         ToggleGroup selection = new ToggleGroup();
-        person(chart, cards, selection, 2, 0, "Ada Chen", "Director", "violet");
-        person(chart, cards, selection, 1, 1, "Jon Bell", "Design lead", "teal");
-        person(chart, cards, selection, 3, 1, "Mia Lee", "Product lead", "blue");
-        person(chart, cards, selection, 0.5, 2, "Eli Ross", "Illustration", "teal");
-        person(chart, cards, selection, 1.5, 2, "Sara Kim", "UX research", "teal");
-        person(chart, cards, selection, 2.5, 2, "Sam Ito", "Engineering", "blue");
-        person(chart, cards, selection, 3.5, 2, "Mina Park", "Analytics", "blue");
+        person(chart, cards, selection, 2, 0, "Ada Chen", ui("RXZoomPane.director"), "violet");
+        person(chart, cards, selection, 1, 1, "Jon Bell", ui("RXZoomPane.designLead"), "teal");
+        person(chart, cards, selection, 3, 1, "Mia Lee", ui("RXZoomPane.productLead"), "blue");
+        person(chart, cards, selection, 0.5, 2, "Eli Ross", ui("RXZoomPane.illustration"), "teal");
+        person(chart, cards, selection, 1.5, 2, "Sara Kim", ui("RXZoomPane.uxResearch"), "teal");
+        person(chart, cards, selection, 2.5, 2, "Sam Ito", ui("common.engineering"), "blue");
+        person(chart, cards, selection, 3.5, 2, "Mina Park", ui("common.analytics"), "blue");
         branch(chart, 2, 0, 1);
         branch(chart, 1, 1, 0.5);
         branch(chart, 3, 1, 0.5);
@@ -144,14 +152,14 @@ public final class RXZoomPaneSamples {
         }
         RXZoomNavigator map = new RXZoomNavigator(pane);
         map.setPrefWidth(168);
-        CheckBox snapshot = new CheckBox("Snapshot");
+        CheckBox snapshot = new CheckBox(ui("RXZoomPane.snapshot"));
         snapshot.setSelected(true);
-        Button refresh = new Button("Refresh map");
+        Button refresh = new Button(ui("RXZoomPane.refreshMap"));
         refresh.disableProperty().bind(snapshot.selectedProperty().not());
         refresh.setOnAction(event -> map.refreshPreview());
         snapshot.setOnAction(event -> map.setPreviewMode(snapshot.isSelected()
                 ? PreviewMode.SNAPSHOT : PreviewMode.OUTLINE));
-        Label heading = new Label("Overview");
+        Label heading = new Label(ui("common.overview"));
         heading.getStyleClass().add("map-title");
         FlowPane sidebar = new FlowPane(12, 12, heading, map, snapshot, refresh);
         sidebar.setPrefWrapLength(map.getPrefWidth());
@@ -160,8 +168,8 @@ public final class RXZoomPaneSamples {
 
         TextField search = new TextField("Mina Park");
         search.setPrefColumnCount(11);
-        search.setPromptText("Name");
-        Button find = new Button("Find");
+        search.setPromptText(ui("common.name"));
+        Button find = new Button(ui("RXZoomPane.find"));
         Label result = new Label();
         result.setVisible(false);
         result.managedProperty().bind(result.visibleProperty());
@@ -172,7 +180,7 @@ public final class RXZoomPaneSamples {
                     .map(Map.Entry::getValue).findFirst().orElse(null);
             result.setVisible(card == null);
             if (card == null) {
-                result.setText("No match");
+                result.setText(ui("RXZoomPane.noMatch"));
             } else {
                 card.setSelected(true);
                 pane.zoomTo(card);
@@ -181,7 +189,7 @@ public final class RXZoomPaneSamples {
         search.setOnAction(event -> find.fire());
         HBox lookup = new HBox(6, search, find, result);
         lookup.setAlignment(Pos.CENTER_LEFT);
-        FlowPane tools = new FlowPane(18, 8, lookup, new ZoomControls(pane));
+        FlowPane tools = new FlowPane(18, 8, lookup, zoomControls(pane));
         tools.setAlignment(Pos.CENTER_LEFT);
         GridPane body = new GridPane();
         body.setHgap(12);

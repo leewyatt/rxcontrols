@@ -7,7 +7,7 @@
 
     <groupId>io.github.leewyatt</groupId>
     <artifactId>rxcontrols-parent</artifactId>
-    <version>12.0.0</version>
+    <version>12.1.0</version>
     <packaging>pom</packaging>
 
     <name>RXControls Parent</name>
@@ -167,6 +167,11 @@
                         <configuration>
                             <publishingServerId>central</publishingServerId>
                             <autoPublish>false</autoPublish>
+                            <!-- The plugin uploads one bundle at the last module of the build, so the samples
+                                 module is left out here; skipPublishing in that module would skip the upload -->
+                            <excludeArtifacts>
+                                <artifact>rxcontrols-samples</artifact>
+                            </excludeArtifacts>
                         </configuration>
                     </plugin>
 

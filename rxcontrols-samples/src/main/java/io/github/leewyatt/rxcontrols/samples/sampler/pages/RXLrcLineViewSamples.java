@@ -22,6 +22,8 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.LYRICS;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.SONG_ARTIST;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.SONG_LENGTH;
@@ -50,21 +52,21 @@ public final class RXLrcLineViewSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "One line of song lyrics, the one being sung, that changes with an animated transition.",
-                List.of("Now-playing bars, mini players and lock screens with room for a single line.",
-                        "To show the whole song scrolling, use RXLrcView."),
+                example("RXLrcLineView.description"),
+                List.of(example("RXLrcLineView.usage1"),
+                        example("RXLrcLineView.usage2")),
                 List.of(
-                        SampleCard.wide("Now playing",
-                                "Press play: the current line slides up in a mini player bar; the skip buttons jump a line back or ahead.",
+                        SampleCard.wide(example("RXLrcLineView.nowPlaying.title"),
+                                example("RXLrcLineView.nowPlaying.hint"),
                                 nowPlaying(life)),
-                        SampleCard.wide("Transitions",
-                                "Four views on one clock, each with a different animation; AnimFade is the default.",
+                        SampleCard.wide(example("RXLrcLineView.transitions.title"),
+                                example("RXLrcLineView.transitions.hint"),
                                 transitions(life)),
-                        SampleCard.large("Desktop lyric",
-                                "Large colored text over the desktop; the line views style their text through .label.",
+                        SampleCard.large(example("RXLrcLineView.desktopLyric.title"),
+                                example("RXLrcLineView.desktopLyric.hint"),
                                 desktop(life)),
-                        SampleCard.large("Instrumental",
-                                "With no document the placeholder node shows instead.",
+                        SampleCard.large(example("RXLrcLineView.instrumental.title"),
+                                example("RXLrcLineView.instrumental.hint"),
                                 instrumental())),
                 MediaKit.STYLESHEET);
     }
@@ -123,9 +125,9 @@ public final class RXLrcLineViewSamples {
         PlaybackClock clock = new PlaybackClock(SONG_LENGTH);
         clock.seek(Duration.seconds(3.0));
         addRow(grid, 0, "AnimFade", new AnimFade(), clock);
-        addRow(grid, 1, "AnimSlide vertical", new AnimSlide(Orientation.VERTICAL), clock);
-        addRow(grid, 2, "AnimBounce vertical", new AnimBounce(Orientation.VERTICAL), clock);
-        addRow(grid, 3, "AnimFlip vertical", new AnimFlip(Orientation.VERTICAL), clock);
+        addRow(grid, 1, ui("RXLrcLineView.animslideVertical"), new AnimSlide(Orientation.VERTICAL), clock);
+        addRow(grid, 2, ui("RXLrcLineView.animbounceVertical"), new AnimBounce(Orientation.VERTICAL), clock);
+        addRow(grid, 3, ui("RXLrcLineView.animflipVertical"), new AnimFlip(Orientation.VERTICAL), clock);
         clock.attach(life, true);
         return grid;
     }
@@ -159,7 +161,7 @@ public final class RXLrcLineViewSamples {
     private static Node instrumental() {
         RXLrcLineView line = new RXLrcLineView();
         line.setPrefSize(240.0, 30.0);
-        HBox placeholder = new HBox(8.0, icon("music-icon"), text("Instrumental, enjoy the music", "muted"));
+        HBox placeholder = new HBox(8.0, icon("music-icon"), text(ui("RXLrcLineView.instrumentalEnjoyTheMusic"), "muted"));
         placeholder.setAlignment(Pos.CENTER);
         line.setPlaceholder(placeholder);
         StackPane box = new StackPane(line);

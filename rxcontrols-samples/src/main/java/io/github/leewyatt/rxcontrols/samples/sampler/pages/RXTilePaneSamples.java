@@ -22,6 +22,9 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.menu;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.picker;
@@ -36,12 +39,6 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.widt
  */
 public final class RXTilePaneSamples {
 
-    private static final String[][] APPS = {
-        {"Mail", "mail-icon", "sky"}, {"Calendar", "calendar-icon", "rose"}, {"Photos", "image-icon", "amber"},
-        {"Music", "music-icon", "pink"}, {"Maps", "map-icon", "lime"}, {"Notes", "note-icon", "orange"},
-        {"Files", "folder-icon", "indigo"}, {"Weather", "sun-icon", "teal"}, {"Settings", "settings-icon", "violet"},
-        {"Camera", "camera-icon", "rose"}, {"Clock", "clock-icon", "slate"}, {"Chat", "chat-icon", "sky"}};
-
     private static final double TILE_SIZE = 92.0;
 
     private RXTilePaneSamples() {
@@ -54,20 +51,18 @@ public final class RXTilePaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A tile layout that puts its children in same-size tiles and fits as many columns as the width allows.",
-                List.of("Launchers, galleries, swatches and card grids where every item gets the same slot.",
-                        "For many data items use the virtualized RXTileView; for items of their own size use RXFlowPane."),
+                example("RXTilePane.description"),
+                List.of(example("RXTilePane.usage1"),
+                        example("RXTilePane.usage2")),
                 List.of(
-                        SampleCard.canvas("App launcher",
-                                "Drag the frame edge: the column count follows the width and the tiles glide to their new "
-                                        + "places. Tile size Computed sizes every tile by the largest app; Max columns caps the "
-                                        + "count however wide the frame is.",
+                        SampleCard.canvas(example("RXTilePane.appLauncher.title"),
+                                example("RXTilePane.appLauncher.hint"),
                                 launcher()),
-                        SampleCard.canvas("Spare width",
-                                "itemsJustify decides where a row's spare width goes; STRETCH grows the tiles up to maxTileWidth.",
+                        SampleCard.canvas(example("RXTilePane.spareWidth.title"),
+                                example("RXTilePane.spareWidth.hint"),
                                 products()),
-                        SampleCard.canvas("Filtered projects",
-                                "Pick a category: hidden tiles leave the layout and the rest glide into the free slots.",
+                        SampleCard.canvas(example("RXTilePane.filteredProjects.title"),
+                                example("RXTilePane.filteredProjects.hint"),
                                 projects())),
                 LayoutKit.STYLESHEET);
     }
@@ -75,6 +70,15 @@ public final class RXTilePaneSamples {
     // ==================== App launcher ====================
 
     private static Node launcher() {
+        String[][] appsData = {
+            {ui("common.mail"), "mail-icon", "sky"}, {ui("common.calendar"), "calendar-icon", "rose"},
+                    {ui("common.photos"), "image-icon", "amber"},
+            {ui("common.music"), "music-icon", "pink"}, {ui("RXTilePane.maps"), "map-icon", "lime"},
+                    {ui("RXTilePane.notes"), "note-icon", "orange"},
+            {ui("common.files"), "folder-icon", "indigo"}, {ui("RXTilePane.weather"), "sun-icon", "teal"},
+                    {ui("RXTilePane.settings"), "settings-icon", "violet"},
+            {ui("RXTilePane.camera"), "camera-icon", "rose"}, {ui("RXTilePane.clock"), "clock-icon", "slate"},
+                    {ui("common.chat"), "chat-icon", "sky"}};
         RXTilePane tiles = new RXTilePane();
         tiles.setPrefTileWidth(TILE_SIZE);
         tiles.setPrefTileHeight(TILE_SIZE);
@@ -83,39 +87,39 @@ public final class RXTilePaneSamples {
         // A fading item is still a child but no longer a target for Remove last.
         ObservableList<Node> apps = FXCollections.observableArrayList();
         int[] next = {0};
-        for (; next[0] < APPS.length; next[0]++) {
-            apps.add(app(APPS[next[0]]));
+        for (; next[0] < appsData.length; next[0]++) {
+            apps.add(app(appsData[next[0]]));
         }
         tiles.getChildren().setAll(apps);
         Label columns = text("", "frame-size");
         columns.textProperty().bind(Bindings.createStringBinding(
-                () -> tiles.getActualColumnCount() + " columns", tiles.actualColumnCountProperty()));
+                () -> count("common.column", tiles.getActualColumnCount()), tiles.actualColumnCountProperty()));
         columns.setMinWidth(Region.USE_PREF_SIZE);
 
         // Computed sizes every tile by the largest app instead of a fixed square.
-        RXMenuButton size = menu("Tile size", 1, value -> {
+        RXMenuButton size = menu(ui("common.tileSize"), 1, value -> {
                     tiles.setPrefTileWidth(value);
                     tiles.setPrefTileHeight(value);
                 },
                 new Choice<>("72", 72.0), new Choice<>("92", TILE_SIZE), new Choice<>("120", 120.0),
-                new Choice<>("Computed", Region.USE_COMPUTED_SIZE));
-        RXMenuButton cap = menu("Max columns", 0, tiles::setMaxColumns,
-                new Choice<>("Any", 0), new Choice<>("3", 3), new Choice<>("4", 4), new Choice<>("6", 6));
-        RXMenuButton gap = menu("Gap", 1, value -> {
+                new Choice<>(ui("RXTilePane.computed"), Region.USE_COMPUTED_SIZE));
+        RXMenuButton cap = menu(ui("common.maxColumns"), 0, tiles::setMaxColumns,
+                new Choice<>(ui("common.any"), 0), new Choice<>("3", 3), new Choice<>("4", 4), new Choice<>("6", 6));
+        RXMenuButton gap = menu(ui("common.gap"), 1, value -> {
                     tiles.setHgap(value);
                     tiles.setVgap(value);
                 },
                 new Choice<>("0", 0.0), new Choice<>("8", 8.0), new Choice<>("16", 16.0));
-        RXCheckBox animate = new RXCheckBox("Animate");
+        RXCheckBox animate = new RXCheckBox(ui("common.animate"));
         animate.selectedProperty().bindBidirectional(tiles.animatedProperty());
 
-        RXButton add = plain("Add app");
+        RXButton add = plain(ui("RXTilePane.addApp"));
         add.setOnAction(event -> {
-            Node app = app(APPS[next[0]++ % APPS.length]);
+            Node app = app(appsData[next[0]++ % appsData.length]);
             apps.add(app);
             tiles.addAnimated(app);
         });
-        RXButton remove = plain("Remove last");
+        RXButton remove = plain(ui("common.removeLast"));
         remove.setOnAction(event -> tiles.removeAnimated(apps.remove(apps.size() - 1)));
         remove.disableProperty().bind(Bindings.isEmpty(apps));
         FocusHandOff.onDisable(remove, add);
@@ -156,12 +160,12 @@ public final class RXTilePaneSamples {
         tiles.setPrefTileWidth(150.0);
         tiles.setPrefTileHeight(120.0);
         tiles.setMaxTileWidth(210.0);
-        String[][] items = {
-            {"Desk lamp", "$39", "amber"}, {"Wool throw", "$64", "rose"}, {"Plant pot", "$18", "lime"},
-            {"Wall clock", "$45", "sky"}, {"Tea set", "$52", "teal"}};
-        for (String[] item : items) {
-            tiles.getChildren().add(product(item[0], item[1], item[2]));
-        }
+        tiles.getChildren().addAll(
+                product(ui("common.deskLamp"), 39, "amber"),
+                product(ui("common.woolThrow"), 64, "rose"),
+                product(ui("common.plantPot"), 18, "lime"),
+                product(ui("common.wallClock"), 45, "sky"),
+                product(ui("common.teaSet"), 52, "teal"));
         RXSegmentedControl<RXItemsJustify> picker = picker(tiles::setItemsJustify,
                 RXItemsJustify.START, RXItemsJustify.CENTER, RXItemsJustify.SPACE_EVENLY, RXItemsJustify.STRETCH);
         VBox box = new VBox(14.0, picker, tiles);
@@ -169,11 +173,11 @@ public final class RXTilePaneSamples {
         return box;
     }
 
-    private static Node product(String name, String price, String color) {
+    private static Node product(String name, int price, String color) {
         Region swatch = new Region();
         swatch.getStyleClass().addAll("product-photo", color);
         swatch.setPrefHeight(60.0);
-        HBox meta = new HBox(text(name, "copy"), LayoutKit.spacer(), text(price, "copy-strong"));
+        HBox meta = new HBox(text(name, "copy"), LayoutKit.spacer(), text(ui("common.dollarAmount").formatted(price), "copy-strong"));
         VBox card = new VBox(8.0, swatch, meta);
         card.getStyleClass().add("product");
         return card;
@@ -183,11 +187,11 @@ public final class RXTilePaneSamples {
 
     private static Node projects() {
         String[][] items = {
-            {"Brand refresh", "Design", "pink"}, {"Payments API", "Code", "indigo"},
-            {"Spring album", "Music", "amber"}, {"Icon set", "Design", "rose"},
-            {"Mobile app", "Code", "sky"}, {"Podcast intro", "Music", "orange"},
-            {"Landing page", "Design", "violet"}, {"Data import", "Code", "teal"},
-            {"Live session", "Music", "lime"}};
+            {ui("common.brandRefresh"), ui("common.design"), "pink"}, {ui("common.paymentsApi"), ui("common.code"), "indigo"},
+            {ui("RXTilePane.springAlbum"), ui("common.music"), "amber"}, {ui("RXTilePane.iconSet"), ui("common.design"), "rose"},
+            {ui("common.mobileApp"), ui("common.code"), "sky"}, {ui("RXTilePane.podcastIntro"), ui("common.music"), "orange"},
+            {ui("RXTilePane.landingPage"), ui("common.design"), "violet"}, {ui("RXTilePane.dataImport"), ui("common.code"), "teal"},
+            {ui("RXTilePane.liveSession"), ui("common.music"), "lime"}};
         RXTilePane tiles = new RXTilePane();
         tiles.setPrefTileWidth(150.0);
         tiles.setPrefTileHeight(70.0);
@@ -207,11 +211,11 @@ public final class RXTilePaneSamples {
         }
         RXSegmentedControl<String> picker = picker(category -> {
             for (Node card : tiles.getChildren()) {
-                boolean shown = "All".equals(category) || category.equals(card.getUserData());
+                boolean shown = ui("common.all").equals(category) || category.equals(card.getUserData());
                 card.setVisible(shown);
                 card.setManaged(shown);
             }
-        }, "All", "Design", "Code", "Music");
+        }, ui("common.all"), ui("common.design"), ui("common.code"), ui("common.music"));
         VBox box = new VBox(14.0, picker, tiles);
         box.setAlignment(Pos.TOP_CENTER);
         box.setMinHeight(Region.USE_PREF_SIZE);

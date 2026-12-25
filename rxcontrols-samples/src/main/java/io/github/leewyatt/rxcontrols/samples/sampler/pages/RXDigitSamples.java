@@ -19,6 +19,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.text;
 
@@ -32,7 +34,6 @@ public final class RXDigitSamples {
     private static final Duration STOPWATCH_TICK = Duration.millis(100.0);
     private static final int COUNTDOWN_SECONDS = 5 * 60;
     private static final double CLOCK_DIGIT_WIDTH = 34.0;
-    private static final String[] WEEKDAYS = {"MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"};
     private static final PseudoClass TODAY = PseudoClass.getPseudoClass("today");
 
     private RXDigitSamples() {
@@ -46,28 +47,27 @@ public final class RXDigitSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "One seven-segment digit; put several in a row for clocks, timers and counters.",
-                List.of("Retro or hardware-style readouts: clocks, scoreboards, timers, meters and dashboards.",
-                        "For plain changing numbers use a Label, or RXTransitionLabel to animate the change."),
+                example("RXDigit.description"),
+                List.of(example("RXDigit.usage1"),
+                        example("RXDigit.usage2")),
                 List.of(
-                        SampleCard.wide("Desk clock",
-                                "An LCD clock: large hours and minutes, small seconds, AM or PM and today's weekday; "
-                                        + "unlitFill leaves the dark segments faintly visible, and a timeline ticks every second.",
+                        SampleCard.wide(example("RXDigit.deskClock.title"),
+                                example("RXDigit.deskClock.hint"),
                                 clock(life)),
-                        SampleCard.medium("Stopwatch",
-                                "Minutes, seconds and tenths; start, stop and reset with the buttons.",
+                        SampleCard.medium(example("RXDigit.stopwatch.title"),
+                                example("RXDigit.stopwatch.hint"),
                                 stopwatch(life)),
-                        SampleCard.medium("Scoreboard",
-                                "Click a team's +1 to add a point; litFill colors each side.",
+                        SampleCard.medium(example("RXDigit.scoreboard.title"),
+                                example("RXDigit.scoreboard.hint"),
                                 scoreboard()),
-                        SampleCard.medium("LCD readout",
-                                "unlitFill shows the dark segments too, like a calculator or a meter display.",
+                        SampleCard.medium(example("RXDigit.lCDReadout.title"),
+                                example("RXDigit.lCDReadout.hint"),
                                 lcd()),
-                        SampleCard.medium("Countdown",
-                                "A five-minute timer counting down in amber; it starts over at zero.",
+                        SampleCard.medium(example("RXDigit.countdown.title"),
+                                example("RXDigit.countdown.hint"),
                                 countdown(life)),
-                        SampleCard.wide("All ten digits",
-                                "setDigit takes 0 to 9; each value lights its own set of the seven segments.",
+                        SampleCard.wide(example("RXDigit.allTenDigits.title"),
+                                example("RXDigit.allTenDigits.hint"),
                                 allDigits())),
                 MediaKit.STYLESHEET);
     }
@@ -75,10 +75,12 @@ public final class RXDigitSamples {
     // ==================== Digital clock ====================
 
     private static Node clock(SampleLifecycle life) {
+        String[] weekdays = {ui("RXDigit.mon"), ui("RXDigit.tue"), ui("RXDigit.wed"), ui("RXDigit.thu"), ui("RXDigit.fri"),
+                ui("RXDigit.sat"), ui("RXDigit.sun")};
         List<Label> days = new ArrayList<>();
         HBox week = new HBox(20.0);
         week.setAlignment(Pos.CENTER);
-        for (String day : WEEKDAYS) {
+        for (String day : weekdays) {
             Label label = text(day, "lcd-day");
             days.add(label);
             week.getChildren().add(label);
@@ -101,7 +103,7 @@ public final class RXDigitSamples {
             show(digits, 0, hour, 2);
             show(digits, 2, now.getMinute(), 2);
             show(seconds, 0, now.getSecond(), 2);
-            half.setText(now.getHour() < 12 ? "AM" : "PM");
+            half.setText(now.getHour() < 12 ? ui("RXDigit.am") : ui("RXDigit.pm"));
             int today = now.getDayOfWeek().getValue() - 1;
             for (int i = 0; i < days.size(); i++) {
                 days.get(i).pseudoClassStateChanged(TODAY, i == today);
@@ -141,24 +143,24 @@ public final class RXDigitSamples {
         }));
         timeline.setCycleCount(Animation.INDEFINITE);
 
-        RXButton start = solid("Start", "teal");
+        RXButton start = solid(ui("common.start"), "teal");
         start.setOnAction(event -> {
             if (timeline.getStatus() == Animation.Status.RUNNING) {
                 timeline.pause();
-                start.setText("Start");
+                start.setText(ui("common.start"));
             } else {
                 timeline.play();
-                start.setText("Stop");
+                start.setText(ui("RXDigit.stop"));
             }
         });
-        RXButton reset = new RXButton("Reset");
+        RXButton reset = new RXButton(ui("RXDigit.reset"));
         reset.setOnAction(event -> {
             tenths[0] = 0;
             update.run();
         });
         life.whenHidden(() -> {
             timeline.pause();
-            start.setText("Start");
+            start.setText(ui("common.start"));
         });
         HBox buttons = new HBox(10.0, reset, start);
         buttons.setAlignment(Pos.CENTER);
@@ -170,7 +172,7 @@ public final class RXDigitSamples {
     // ==================== Scoreboard ====================
 
     private static Node scoreboard() {
-        HBox teams = new HBox(28.0, team("HOME", "orange", 2), team("AWAY", "sky", 1));
+        HBox teams = new HBox(28.0, team(ui("RXDigit.home"), "orange", 2), team(ui("RXDigit.away"), "sky", 1));
         teams.setAlignment(Pos.CENTER);
         return led(teams);
     }
@@ -224,7 +226,7 @@ public final class RXDigitSamples {
         }));
         timeline.setCycleCount(Animation.INDEFINITE);
         life.playWhileShown(timeline);
-        VBox box = new VBox(8.0, led(row), text("Break ends in", "muted"));
+        VBox box = new VBox(8.0, led(row), text(ui("RXDigit.breakEndsIn"), "muted"));
         box.setAlignment(Pos.CENTER);
         return box;
     }

@@ -13,6 +13,9 @@ import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * The Material number fields page: one card per field type, each with a label, a helper
  * text that states its range and a value that suits it.
@@ -31,21 +34,21 @@ public final class MaterialNumberFieldSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "Material-style text fields that parse a typed number, clamp it to a range and commit it as a value.",
-                List.of("Numbers in a Material form, where the label stays in view while typing.",
-                        "Outside Material forms, the plain number fields take less room."),
+                example("MaterialNumberField.description"),
+                List.of(example("MaterialNumberField.usage1"),
+                        example("MaterialNumberField.usage2")),
                 List.of(
                         SampleCard.medium("RXMaterialIntegerField",
-                                "Whole numbers only; the committed value is clamped to the range 1 to 12.",
+                                example("MaterialNumberField.rxMaterialIntegerField.hint"),
                                 integerField()).forType(RXMaterialIntegerField.class),
                         SampleCard.medium("RXMaterialLongField",
-                                "64-bit whole numbers, for counts that outgrow an int.",
+                                example("MaterialNumberField.rxMaterialLongField.hint"),
                                 longField()).forType(RXMaterialLongField.class),
                         SampleCard.medium("RXMaterialDoubleField",
-                                "Floating-point input with a unit in the trailing slot, in place of the clear button.",
+                                example("MaterialNumberField.rxMaterialDoubleField.hint"),
                                 doubleField()).forType(RXMaterialDoubleField.class),
                         SampleCard.medium("RXMaterialDecimalField",
-                                "BigDecimal with a currency NumberFormat, so prices are never rounded.",
+                                example("MaterialNumberField.rxMaterialDecimalField.hint"),
                                 decimalField()).forType(RXMaterialDecimalField.class)),
                 SampleContent.class.getResource("rx-material-field-samples.css").toExternalForm());
     }
@@ -53,20 +56,20 @@ public final class MaterialNumberFieldSamples {
     private static Node integerField() {
         RXMaterialIntegerField field = new RXMaterialIntegerField(8);
         field.setRange(1, 12);
-        field.setLabelText("Guests");
+        field.setLabelText(ui("common.guests"));
         return sized(field);
     }
 
     private static Node longField() {
         RXMaterialLongField field = new RXMaterialLongField(3_200_000_000L);
-        field.setLabelText("Monthly page views");
+        field.setLabelText(ui("MaterialNumberField.monthlyPageViews"));
         return sized(field);
     }
 
     private static Node doubleField() {
         RXMaterialDoubleField field = new RXMaterialDoubleField(1.75);
         field.setRange(0.5, 2.5);
-        field.setLabelText("Height");
+        field.setLabelText(ui("common.height"));
         field.setClearable(false);
         field.setTrailing(FieldSlots.unit("m"));
         return sized(field);
@@ -75,7 +78,7 @@ public final class MaterialNumberFieldSamples {
     private static Node decimalField() {
         RXMaterialDecimalField field = new RXMaterialDecimalField(new BigDecimal("39.90"));
         field.setNumberFormat(NumberFormat.getCurrencyInstance(Locale.US));
-        field.setLabelText("Price");
+        field.setLabelText(ui("common.price"));
         return sized(field);
     }
 

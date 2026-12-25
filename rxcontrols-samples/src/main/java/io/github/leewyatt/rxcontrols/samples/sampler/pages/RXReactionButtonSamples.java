@@ -17,6 +17,9 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * The RXReactionButton page: a photo post liked by double click, a text post with like,
  * repost and bookmark buttons and their counts, and the burst effects in custom colors.
@@ -36,26 +39,26 @@ public final class RXReactionButtonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A toggle button for likes, favorites and bookmarks that fills its icon and plays a burst when turned on.",
-                List.of("Social actions on posts, photos, products and comments.",
-                        "It is a toggle: the selected state is the user's reaction, so bind it to your model."),
+                example("RXReactionButton.description"),
+                List.of(example("RXReactionButton.usage1"),
+                        example("RXReactionButton.usage2")),
                 List.of(
-                        SampleCard.large("Double-click to like",
-                                "A double click on the photo likes the post, or plays the burst again if it is liked.",
+                        SampleCard.large(example("RXReactionButton.doubleClickToLike.title"),
+                                example("RXReactionButton.doubleClickToLike.hint"),
                                 photoPost()),
-                        SampleCard.large("Counts on a post",
-                                "Each button's text is a count that follows the toggle; a style class gives the repost button its own icon and color.",
+                        SampleCard.large(example("RXReactionButton.countsOnAPost.title"),
+                                example("RXReactionButton.countsOnAPost.hint"),
                                 textPost()),
-                        SampleCard.wide("Burst effects",
-                                "burstAnimation picks the effect; -rx-reaction-color sets the icon and burst color.",
-                                burst("Classic", BurstAnimation.CLASSIC, "rose"),
-                                burst("Sparkles", BurstAnimation.SPARKLES, "orange"),
-                                burst("Confetti", BurstAnimation.CONFETTI, "amber"),
-                                burst("Fireworks", BurstAnimation.FIREWORKS, "lime"),
-                                burst("Hearts", BurstAnimation.HEARTS, "teal"),
-                                burst("Bubbles", BurstAnimation.BUBBLES, "sky"),
-                                burst("Rays", BurstAnimation.RAYS, "violet"),
-                                burst("Explosion", BurstAnimation.EXPLOSION, "pink"))),
+                        SampleCard.wide(example("RXReactionButton.burstEffects.title"),
+                                example("RXReactionButton.burstEffects.hint"),
+                                burst(ui("RXReactionButton.classic"), BurstAnimation.CLASSIC, "rose"),
+                                burst(ui("RXReactionButton.sparkles"), BurstAnimation.SPARKLES, "orange"),
+                                burst(ui("RXReactionButton.confetti"), BurstAnimation.CONFETTI, "amber"),
+                                burst(ui("RXReactionButton.fireworks"), BurstAnimation.FIREWORKS, "lime"),
+                                burst(ui("common.hearts"), BurstAnimation.HEARTS, "teal"),
+                                burst(ui("RXReactionButton.bubbles"), BurstAnimation.BUBBLES, "sky"),
+                                burst(ui("RXReactionButton.rays"), BurstAnimation.RAYS, "violet"),
+                                burst(ui("RXReactionButton.explosion"), BurstAnimation.EXPLOSION, "pink"))),
                 ButtonIcons.STYLESHEET);
     }
 
@@ -76,7 +79,7 @@ public final class RXReactionButtonSamples {
         RXImageView photo = new RXImageView(SampleImages.scenery(1));
         photo.setImageRadius(12.0);
         photo.setPrefSize(POST_WIDTH, 190.0);
-        RXRibbonBadge ribbon = new RXRibbonBadge(photo, "Double-click the photo");
+        RXRibbonBadge ribbon = new RXRibbonBadge(photo, ui("RXReactionButton.doubleClickThePhoto"));
         ribbon.getStyleClass().add("warning");
 
         RXReactionButton like = counted(new RXReactionButton(), 86);
@@ -90,7 +93,7 @@ public final class RXReactionButtonSamples {
                 }
             }
         });
-        Label caption = new Label("Morning at the beach");
+        Label caption = new Label(ui("RXReactionButton.morningAtTheBeach"));
         caption.getStyleClass().add("post-title");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -107,13 +110,12 @@ public final class RXReactionButtonSamples {
         avatar.setPrefSize(40.0, 40.0);
         Label name = new Label(SampleAuthor.NAME);
         name.getStyleClass().add("post-title");
-        Label meta = new Label(SampleAuthor.X_HANDLE + "  ·  2h");
+        Label meta = new Label(ui("RXReactionButton.postMeta").formatted(SampleAuthor.X_HANDLE));
         meta.getStyleClass().add("result");
         HBox author = new HBox(10.0, avatar, new VBox(1.0, name, meta));
         author.setAlignment(Pos.CENTER_LEFT);
 
-        Label body = new Label("Finally finished the cabin trip photo book. Forty pages of lakes, pine trees"
-                + " and far too many sunsets.");
+        Label body = new Label(ui("RXReactionButton.finallyFinishedTheCabinTripPhoto"));
         body.getStyleClass().add("post-body");
         body.setWrapText(true);
 

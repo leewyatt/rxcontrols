@@ -14,6 +14,8 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -36,37 +38,37 @@ public final class RXSwitchButtonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "An on/off switch with a sliding thumb, for a single setting that takes effect at once.",
-                List.of("Settings that apply the moment they are flipped: Wi-Fi, notifications, dark mode.",
-                        "When the choice is saved later with a form, a check box reads better."),
+                example("RXSwitchButton.description"),
+                List.of(example("RXSwitchButton.usage1"),
+                        example("RXSwitchButton.usage2")),
                 List.of(
-                        SampleCard.large("Settings list",
-                                "A switch at the end of each row, next to an icon, a title and a short hint.",
+                        SampleCard.large(example("RXSwitchButton.settingsList.title"),
+                                example("RXSwitchButton.settingsList.hint"),
                                 settings()),
-                        SampleCard.large("Master switch",
-                                "Turning notifications off disables the switches that depend on it.",
+                        SampleCard.large(example("RXSwitchButton.masterSwitch.title"),
+                                example("RXSwitchButton.masterSwitch.hint"),
                                 master()),
-                        SampleCard.medium("Dark mode",
-                                "CSS swaps the check on the thumb for a sun or a moon; the preview flips at once.",
+                        SampleCard.medium(example("RXSwitchButton.darkMode.title"),
+                                example("RXSwitchButton.darkMode.hint"),
                                 darkMode()),
-                        SampleCard.medium("Inset thumb",
-                                "A smaller thumb slides inside the track with a little space at each end.",
+                        SampleCard.medium(example("RXSwitchButton.insetThumb.title"),
+                                example("RXSwitchButton.insetThumb.hint"),
                                 insetThumbs()),
-                        SampleCard.medium("Small size",
-                                "The small style class shrinks the track and thumb for dense toolbars and tables.",
+                        SampleCard.medium(example("RXSwitchButton.smallSize.title"),
+                                example("RXSwitchButton.smallSize.hint"),
                                 small()),
-                        SampleCard.medium("Switch first",
-                                "switchPosition LEFT puts the switch before its label; RIGHT is the default.",
+                        SampleCard.medium(example("RXSwitchButton.switchFirst.title"),
+                                example("RXSwitchButton.switchFirst.hint"),
                                 leading())),
                 SelectionIcons.STYLESHEET);
     }
 
     private static Node settings() {
         VBox list = new VBox(0.0,
-                setting("wifi-icon", "sky", "Wi-Fi", "Home network", true),
-                setting("bluetooth-icon", "indigo", "Bluetooth", "2 devices connected", true),
-                setting("airplane-icon", "orange", "Airplane mode", "Turns off all radios", false),
-                setting("location-icon", "rose", "Location", "Used by Maps and Weather", false));
+                setting("wifi-icon", "sky", "Wi-Fi", ui("RXSwitchButton.homeNetwork"), true),
+                setting("bluetooth-icon", "indigo", ui("RXSwitchButton.bluetooth"), ui("RXSwitchButton.2DevicesConnected"), true),
+                setting("airplane-icon", "orange", ui("RXSwitchButton.airplaneMode"), ui("RXSwitchButton.turnsOffAllRadios"), false),
+                setting("location-icon", "rose", ui("RXSwitchButton.location"), ui("RXSwitchButton.usedByMapsAndWeather"), false));
         list.getStyleClass().add("settings-list");
         list.setPrefWidth(340.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
@@ -92,12 +94,12 @@ public final class RXSwitchButtonSamples {
     private static Node master() {
         RXSwitchButton all = new RXSwitchButton();
         all.setSelected(true);
-        HBox head = row("Allow notifications", all);
+        HBox head = row(ui("RXSwitchButton.allowNotifications"), all);
         head.getStyleClass().add("master-row");
         VBox options = new VBox(0.0,
-                option("Sounds", true),
-                option("Badges on the app icon", true),
-                option("Show previews", false));
+                option(ui("common.sounds"), true),
+                option(ui("RXSwitchButton.badgesOnTheAppIcon"), true),
+                option(ui("RXSwitchButton.showPreviews"), false));
         options.getStyleClass().add("dependent");
         options.disableProperty().bind(all.selectedProperty().not());
         VBox box = new VBox(4.0, head, options);
@@ -125,13 +127,13 @@ public final class RXSwitchButtonSamples {
 
     private static Node darkMode() {
         Label title = text(SampleAuthor.NAME, "preview-title");
-        Label body = text(SampleAuthor.X_HANDLE + " · 2 h", "preview-hint");
+        Label body = text(ui("RXSwitchButton.2H").formatted(SampleAuthor.X_HANDLE), "preview-hint");
         VBox preview = new VBox(4.0, title, body);
         preview.getStyleClass().add("theme-preview");
         preview.setPrefWidth(200.0);
         preview.setMaxWidth(Region.USE_PREF_SIZE);
 
-        RXSwitchButton dark = new RXSwitchButton("Dark mode");
+        RXSwitchButton dark = new RXSwitchButton(ui("RXSwitchButton.darkMode"));
         dark.getStyleClass().add("theme-switch");
         dark.selectedProperty().addListener((obs, was, now) -> preview.pseudoClassStateChanged(DARK, now));
         dark.setSelected(true);
@@ -142,9 +144,9 @@ public final class RXSwitchButtonSamples {
 
     private static Node insetThumbs() {
         VBox column = new VBox(10.0,
-                insetSwitch("Auto-save", "teal", true),
-                insetSwitch("Focus mode", "violet", true),
-                insetSwitch("Low power", "amber", true));
+                insetSwitch(ui("RXSwitchButton.autoSave"), "teal", true),
+                insetSwitch(ui("RXSwitchButton.focusMode"), "violet", true),
+                insetSwitch(ui("RXSwitchButton.lowPower"), "amber", true));
         column.setAlignment(Pos.CENTER_RIGHT);
         column.setMaxWidth(Region.USE_PREF_SIZE);
         return column;
@@ -158,9 +160,9 @@ public final class RXSwitchButtonSamples {
     }
 
     private static Node small() {
-        RXSwitchButton regular = new RXSwitchButton("Default");
+        RXSwitchButton regular = new RXSwitchButton(ui("common.default"));
         regular.setSelected(true);
-        RXSwitchButton compact = new RXSwitchButton("Small");
+        RXSwitchButton compact = new RXSwitchButton(ui("common.small"));
         compact.getStyleClass().add("small");
         compact.setSelected(true);
         VBox column = new VBox(10.0, regular, compact);
@@ -171,8 +173,8 @@ public final class RXSwitchButtonSamples {
 
     private static Node leading() {
         VBox column = new VBox(8.0,
-                first("Remember me", true),
-                first("Keep me signed in for 30 days", false));
+                first(ui("RXSwitchButton.rememberMe"), true),
+                first(ui("RXSwitchButton.keepMeSignedInFor30"), false));
         column.setMaxWidth(Region.USE_PREF_SIZE);
         return column;
     }

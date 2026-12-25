@@ -190,7 +190,9 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         // swallow backdrop clicks in the shadow ring around the card. The full-bleed
         // background still catches every click on the card itself.
         panel.setPickOnBounds(false);
-        // Last-resort focus target when modal and nothing inside is focusable.
+        // Last-resort focus target when modal and nothing inside is focusable. It must
+        // stay a Tab stop: the only way for the keyboard, and so for Escape, into a
+        // non-modal card with nothing focusable in it.
         panel.setFocusTraversable(true);
 
         // The card lays out the content (filling the free space) above the action bar; the

@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXImageView;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
+import io.github.leewyatt.rxcontrols.RXSegmentedItem;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
@@ -15,6 +16,8 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.chip;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.picker;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.solid;
@@ -55,24 +58,24 @@ public final class RXBoxSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A one-dimensional box that lays its children out in a row or a column and can switch between the two at runtime.",
-                List.of("Use it when one child list needs HBox-like or VBox-like layout, possibly changing direction at runtime.",
-                        "Grow, margin and per-child alignment constraints follow the active main and cross axes."),
+                example("RXBox.description"),
+                List.of(example("RXBox.usage1"),
+                        example("RXBox.usage2")),
                 List.of(
-                        SampleCard.canvas("Row or column",
-                                "orientation flips the same image-and-copy card between a row and a column without reparenting its content.",
+                        SampleCard.canvas(example("RXBox.rowOrColumn.title"),
+                                example("RXBox.rowOrColumn.hint"),
                                 productCard()),
-                        SampleCard.large("Main-axis grow",
-                                "setGrow distributes spare space along the current main axis; compare none, the middle item and every item.",
+                        SampleCard.large(example("RXBox.mainAxisGrow.title"),
+                                example("RXBox.mainAxisGrow.hint"),
                                 mainAxisGrow()),
-                        SampleCard.large("Box alignment",
-                                "alignment positions the complete run inside a box larger than its preferred content.",
+                        SampleCard.large(example("RXBox.boxAlignment.title"),
+                                example("RXBox.boxAlignment.hint"),
                                 boxAlignment()),
-                        SampleCard.large("Per-item alignment",
-                                "setAlignment overrides the cross-axis position of each item; fillCrossAxis can stretch them instead.",
+                        SampleCard.large(example("RXBox.perItemAlignment.title"),
+                                example("RXBox.perItemAlignment.hint"),
                                 itemAlignment()),
-                        SampleCard.large("Baseline alignment",
-                                "BASELINE lines up text across items with different font sizes; compare it with top, center and bottom.",
+                        SampleCard.large(example("RXBox.baselineAlignment.title"),
+                                example("RXBox.baselineAlignment.hint"),
                                 baselineAlignment())),
                 LayoutKit.STYLESHEET);
     }
@@ -84,11 +87,11 @@ public final class RXBoxSamples {
         photo.setPrefSize(220.0, 150.0);
         photo.setImageRadius(10.0);
 
-        Label name = text("Lakeside cabin, 2 nights", "headline");
-        Label body = wrapped("A quiet wooden cabin by the water, with a fire pit, two kayaks and a view of the hills.",
+        Label name = text(ui("RXBox.lakesideCabin2Nights"), "headline");
+        Label body = wrapped(ui("RXBox.aQuietWoodenCabinByThe"),
                 "muted");
-        RXButton book = solid("Book for $240", "teal");
-        VBox copy = new VBox(8.0, chip("Free cancellation", "lime"), name, body, book);
+        RXButton book = solid(ui("RXBox.bookFor240"), "teal");
+        VBox copy = new VBox(8.0, chip(ui("RXBox.freeCancellation"), "lime"), name, body, book);
 
         RXBox card = new RXBox(Orientation.HORIZONTAL, 16.0, photo, copy);
         card.getStyleClass().add("panel");
@@ -114,8 +117,12 @@ public final class RXBoxSamples {
         box.setAlignment(Pos.CENTER_LEFT);
         box.setFillCrossAxis(false);
 
-        RXSegmentedControl<GrowMode> mode = picker(value -> applyGrow(value, first, middle, last),
-                GrowMode.NONE, GrowMode.MIDDLE, GrowMode.ALL);
+        RXSegmentedControl<GrowMode> mode = new RXSegmentedControl<>(
+                RXSegmentedItem.of(GrowMode.NONE, ui("RXBox.growNone")),
+                RXSegmentedItem.of(GrowMode.MIDDLE, ui("RXBox.growMiddle")),
+                RXSegmentedItem.of(GrowMode.ALL, ui("RXBox.growAll")));
+        mode.valueProperty().addListener((obs, old, value) -> applyGrow(value, first, middle, last));
+        mode.setValue(GrowMode.NONE);
         return column(mode, box);
     }
 
@@ -149,9 +156,9 @@ public final class RXBoxSamples {
     // ==================== Per-item alignment ====================
 
     private static Node itemAlignment() {
-        Label top = block("Top", "rose", 104.0, 52.0);
-        Label center = block("Center", "amber", 104.0, 52.0);
-        Label bottom = block("Bottom", "teal", 104.0, 52.0);
+        Label top = block(ui("common.top"), "rose", 104.0, 52.0);
+        Label center = block(ui("common.center"), "amber", 104.0, 52.0);
+        Label bottom = block(ui("common.bottom"), "teal", 104.0, 52.0);
         for (Label item : List.of(top, center, bottom)) {
             item.setMaxHeight(Double.MAX_VALUE);
         }
@@ -163,9 +170,11 @@ public final class RXBoxSamples {
         RXBox.setAlignment(center, Pos.CENTER);
         RXBox.setAlignment(bottom, Pos.BOTTOM_CENTER);
 
-        RXSegmentedControl<CrossMode> mode = picker(
-                value -> box.setFillCrossAxis(value == CrossMode.FILL),
-                CrossMode.INTRINSIC, CrossMode.FILL);
+        RXSegmentedControl<CrossMode> mode = new RXSegmentedControl<>(
+                RXSegmentedItem.of(CrossMode.INTRINSIC, ui("RXBox.intrinsic")),
+                RXSegmentedItem.of(CrossMode.FILL, ui("RXBox.fill")));
+        mode.valueProperty().addListener((obs, old, value) -> box.setFillCrossAxis(value == CrossMode.FILL));
+        mode.setValue(CrossMode.INTRINSIC);
         mode.setEqualSegmentWidth(true);
         return column(mode, box);
     }
@@ -174,7 +183,7 @@ public final class RXBoxSamples {
 
     private static Node baselineAlignment() {
         RXBox box = frame(180.0,
-                baselineBlock("Layout", "amber", "size-l"),
+                baselineBlock(ui("RXBox.baselineSample"), "amber", "size-l"),
                 baselineBlock("Css", "sky", "size-xl"),
                 baselineBlock("JavaFX", "indigo", "size-m"),
                 baselineBlock("RXBox", "rose", "size-xl"),

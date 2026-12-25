@@ -17,6 +17,8 @@ import javafx.util.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.text;
@@ -40,25 +42,25 @@ public final class RXBarSpinnerSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A decorative loading mark: a row of bars that rise and fall like an equalizer.",
-                List.of("Mark something as playing, listening or busy, especially around audio and media.",
-                        "It shows no amount of progress; for a known amount use RXCircularProgressIndicator."),
+                example("RXBarSpinner.description"),
+                List.of(example("RXBarSpinner.usage1"),
+                        example("RXBarSpinner.usage2")),
                 List.of(
-                        SampleCard.large("Now playing",
-                                "The playing track shows small bars instead of its number; click a track to play it, click again to pause.",
+                        SampleCard.large(example("RXBarSpinner.nowPlaying.title"),
+                                example("RXBarSpinner.nowPlaying.hint"),
                                 playlist()),
-                        SampleCard.large("Voice input",
-                                "While listening the bars use RANDOM; setting cycleDuration to null stops them at their resting height.",
+                        SampleCard.large(example("RXBarSpinner.voiceInput.title"),
+                                example("RXBarSpinner.voiceInput.hint"),
                                 voice()),
-                        SampleCard.wide("Animation modes",
-                                "WAVE (the default), BOUNCE, PULSE and RANDOM.",
+                        SampleCard.wide(example("RXBarSpinner.animationModes.title"),
+                                example("RXBarSpinner.animationModes.hint"),
                                 mode(AnimationMode.WAVE, "teal"), mode(AnimationMode.BOUNCE, "orange"),
                                 mode(AnimationMode.PULSE, "violet"), mode(AnimationMode.RANDOM, "pink")),
-                        SampleCard.large("In a button",
-                                "An RXTaskButton with white bars as its pendingIndicator while a summary is written.",
+                        SampleCard.large(example("RXBarSpinner.inAButton.title"),
+                                example("RXBarSpinner.inAButton.hint"),
                                 summary()),
-                        SampleCard.large("Bar shapes",
-                                "barCount, barWidth and barGap give three thick bars, squared off by a .bar radius in CSS, or nine thin ones; minBarHeightRatio sets how low they go.",
+                        SampleCard.large(example("RXBarSpinner.barShapes.title"),
+                                example("RXBarSpinner.barShapes.hint"),
                                 shapes())),
                 FeedbackKit.STYLESHEET);
     }
@@ -129,13 +131,13 @@ public final class RXBarSpinnerSamples {
         bars.setBarGap(4.0);
         bars.setCycleDuration(null);
 
-        Label state = text("Tap the microphone and speak", "muted");
+        Label state = text(ui("RXBarSpinner.tapTheMicrophoneAndSpeak"), "muted");
         RXButton mic = new RXButton(null, icon("mic-icon"));
         mic.getStyleClass().addAll("round-action", "rose");
         mic.setOnAction(event -> {
             boolean listening = bars.getCycleDuration() == null;
             bars.setCycleDuration(listening ? DEFAULT_CYCLE : null);
-            state.setText(listening ? "Listening..." : "Tap the microphone and speak");
+            state.setText(listening ? ui("RXBarSpinner.listening") : ui("RXBarSpinner.tapTheMicrophoneAndSpeak"));
             mic.getStyleClass().remove("active");
             if (listening) {
                 mic.getStyleClass().add("active");
@@ -165,7 +167,7 @@ public final class RXBarSpinnerSamples {
     // ==================== In a button ====================
 
     private static Node summary() {
-        Label result = text("Summarize the meeting notes in three lines.", "copy");
+        Label result = text(ui("RXBarSpinner.summarizeTheMeetingNotesInThree"), "copy");
         result.setWrapText(true);
         result.setPrefWidth(300.0);
         RXBarSpinner bars = new RXBarSpinner(AnimationMode.BOUNCE);
@@ -174,15 +176,13 @@ public final class RXBarSpinnerSamples {
         bars.setBarWidth(3.0);
         bars.setBarHeight(14.0);
         bars.setBarGap(2.0);
-        // A control inside the button would otherwise take the Tab key and the
-        // clicks that land on it.
-        bars.setFocusTraversable(false);
+        // A click that lands on a control inside the button does not reach the button.
         bars.setMouseTransparent(true);
 
-        RXTaskButton generate = new RXTaskButton("Write summary", icon("spark-icon"));
+        RXTaskButton generate = new RXTaskButton(ui("RXBarSpinner.writeSummary"), icon("spark-icon"));
         generate.getStyleClass().addAll("solid", "violet");
         generate.setPendingIndicator(bars);
-        generate.setPendingText("Writing");
+        generate.setPendingText(ui("RXBarSpinner.writing"));
         // The new summary below is the result; the button goes straight back.
         generate.setSucceededDuration(Duration.ZERO);
         generate.setOnAction(event -> {
@@ -190,8 +190,8 @@ public final class RXBarSpinnerSamples {
             PauseTransition work = new PauseTransition(Duration.seconds(2.0));
             work.setOnFinished(done -> {
                 run.succeed();
-                generate.setText("Write again");
-                result.setText("The release moves to Friday. Lee owns the docs. Tests must pass before merge.");
+                generate.setText(ui("RXBarSpinner.writeAgain"));
+                result.setText(ui("RXBarSpinner.theReleaseMovesToFridayLee"));
             });
             work.play();
         });
@@ -219,7 +219,7 @@ public final class RXBarSpinnerSamples {
         thin.setBarGap(3.0);
         thin.setMinBarHeightRatio(0.05);
 
-        HBox row = new HBox(56.0, captioned(thick, "3 bars, 12 px wide"), captioned(thin, "9 bars, ratio 0.05"));
+        HBox row = new HBox(56.0, captioned(thick, ui("RXBarSpinner.3Bars12PxWide")), captioned(thin, ui("RXBarSpinner.9BarsRatio005")));
         row.setAlignment(Pos.CENTER);
         return row;
     }

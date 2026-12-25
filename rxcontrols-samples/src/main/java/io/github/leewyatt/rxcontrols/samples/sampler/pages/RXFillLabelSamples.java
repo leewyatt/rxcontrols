@@ -11,9 +11,12 @@ import javafx.scene.Node;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.TextAlignment;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.roundClip;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleImages.scenery;
 
@@ -21,10 +24,6 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleImages.s
  * Shows fill animations on topic tags, a photo caption, section headings and a changing value.
  */
 public final class RXFillLabelSamples {
-
-    private static final String[][] TAGS = {
-            {"JavaFX", "indigo"}, {"Design", "pink"}, {"Animation", "violet"}, {"Open source", "teal"},
-            {"Performance", "orange"}, {"Accessibility", "sky"}, {"Testing", "lime"}, {"Release notes", "rose"}};
 
     private RXFillLabelSamples() {
     }
@@ -36,24 +35,24 @@ public final class RXFillLabelSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A label whose background fills with a color sweep on hover, for text that is not a button.",
-                List.of("Use the sweep to highlight tags, photo captions and headings on hover.",
-                        "For actions such as opening a folder, use RXFillButton."),
+                example("RXFillLabel.description"),
+                List.of(example("RXFillLabel.usage1"),
+                        example("RXFillLabel.usage2")),
                 List.of(
-                        SampleCard.wide("Topic tags",
-                                "Hover a tag: each color class sets -rx-fill, which colors the sweep and, in this stylesheet, the outline and text.",
+                        SampleCard.wide(example("RXFillLabel.topicTags.title"),
+                                example("RXFillLabel.topicTags.hint"),
                                 tags()),
-                        SampleCard.medium("Photo caption",
-                                "Hover the caption to sweep color across the text strip at the bottom of the photo.",
+                        SampleCard.medium(example("RXFillLabel.photoCaption.title"),
+                                example("RXFillLabel.photoCaption.hint"),
                                 photoCaption()),
-                        SampleCard.medium("Section headings",
-                                "A heading underlined in color fills from the bottom up with BOTTOM_TO_TOP.",
+                        SampleCard.medium(example("RXFillLabel.sectionHeadings.title"),
+                                example("RXFillLabel.sectionHeadings.hint"),
                                 headings()),
-                        SampleCard.medium("Sweep directions",
-                                "fillAnimation picks the sweep; LEFT_TO_RIGHT is the default.",
+                        SampleCard.medium(example("RXFillLabel.sweepDirections.title"),
+                                example("RXFillLabel.sweepDirections.hint"),
                                 directions()),
-                        SampleCard.medium("Flash from code",
-                                "With the NONE trigger, playAnimation() plays the sweep once; here when a new order arrives.",
+                        SampleCard.medium(example("RXFillLabel.flashFromCode.title"),
+                                example("RXFillLabel.flashFromCode.hint"),
                                 flash())),
                 MediaKit.STYLESHEET);
     }
@@ -61,11 +60,16 @@ public final class RXFillLabelSamples {
     // ==================== Topic tags ====================
 
     private static Node tags() {
+        String[][] tagsData = {
+                {"JavaFX", "indigo"}, {ui("common.design"), "pink"}, {ui("common.animation"), "violet"},
+                        {ui("common.openSource"), "teal"},
+                {ui("common.performance"), "orange"}, {ui("common.accessibility"), "sky"}, {ui("RXFillLabel.testing"),
+                        "lime"}, {ui("RXFillLabel.releaseNotes"), "rose"}};
         RXFlowPane flow = new RXFlowPane(10.0, 10.0);
         flow.setAlignment(Pos.CENTER);
         flow.setPrefWrapLength(450.0);
         flow.setMaxWidth(Region.USE_PREF_SIZE);
-        for (String[] tag : TAGS) {
+        for (String[] tag : tagsData) {
             RXFillLabel label = new RXFillLabel("#" + tag[0]);
             label.getStyleClass().addAll("tag", tag[1]);
             label.setFillAnimation(FillAnimation.CENTER_OUT);
@@ -77,7 +81,7 @@ public final class RXFillLabelSamples {
     // ==================== Photo caption ====================
 
     private static Node photoCaption() {
-        RXFillLabel caption = new RXFillLabel("Cherry blossom season");
+        RXFillLabel caption = new RXFillLabel(ui("RXFillLabel.cherryBlossomSeason"));
         caption.getStyleClass().add("photo-caption");
         caption.setMaxWidth(Double.MAX_VALUE);
         caption.setAlignment(Pos.CENTER);
@@ -92,8 +96,8 @@ public final class RXFillLabelSamples {
     // ==================== Section headings ====================
 
     private static Node headings() {
-        VBox box = new VBox(14.0, heading("Getting started", "orange"), heading("Components", "teal"),
-                heading("Theming", "violet"));
+        VBox box = new VBox(14.0, heading(ui("common.gettingStarted"), "orange"), heading(ui("common.components"), "teal"),
+                heading(ui("RXFillLabel.theming"), "violet"));
         box.setAlignment(Pos.CENTER_LEFT);
         return box;
     }
@@ -111,10 +115,10 @@ public final class RXFillLabelSamples {
         GridPane grid = new GridPane();
         grid.setHgap(10.0);
         grid.setVgap(10.0);
-        grid.add(direction("Left to right", FillAnimation.LEFT_TO_RIGHT, "sky"), 0, 0);
-        grid.add(direction("Circle", FillAnimation.CIRCLE, "pink"), 1, 0);
-        grid.add(direction("Edges in", FillAnimation.EDGES_IN, "amber"), 0, 1);
-        grid.add(direction("Zigzag", FillAnimation.ZIGZAG, "lime"), 1, 1);
+        grid.add(direction(ui("common.leftToRight"), FillAnimation.LEFT_TO_RIGHT, "sky"), 0, 0);
+        grid.add(direction(ui("common.circle"), FillAnimation.CIRCLE, "pink"), 1, 0);
+        grid.add(direction(ui("common.edgesIn"), FillAnimation.EDGES_IN, "amber"), 0, 1);
+        grid.add(direction(ui("common.zigzag"), FillAnimation.ZIGZAG, "lime"), 1, 1);
         grid.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         return grid;
     }
@@ -124,6 +128,8 @@ public final class RXFillLabelSamples {
         label.getStyleClass().addAll("tag", "square", color);
         label.setFillAnimation(animation);
         label.setPrefWidth(120.0);
+        label.setWrapText(true);
+        label.setTextAlignment(TextAlignment.CENTER);
         label.setAlignment(Pos.CENTER);
         return label;
     }
@@ -131,15 +137,16 @@ public final class RXFillLabelSamples {
     // ==================== Flash from code ====================
 
     private static Node flash() {
-        RXFillLabel orders = new RXFillLabel("Orders today: 24");
+        int[] count = {24};
+        String template = ui("RXFillLabel.ordersToday");
+        RXFillLabel orders = new RXFillLabel(template.formatted(count[0]));
         orders.getStyleClass().addAll("tag", "square", "lime");
         orders.setAnimationTrigger(RXAnimationTrigger.NONE);
         orders.setFillAnimation(FillAnimation.CENTER_OUT);
-        int[] count = {24};
-        RXButton order = new RXButton("Simulate an order");
+        RXButton order = new RXButton(ui("RXFillLabel.simulateAnOrder"));
         order.setOnAction(event -> {
             count[0]++;
-            orders.setText("Orders today: " + count[0]);
+            orders.setText(template.formatted(count[0]));
             orders.playAnimation();
         });
         VBox box = new VBox(14.0, orders, order);

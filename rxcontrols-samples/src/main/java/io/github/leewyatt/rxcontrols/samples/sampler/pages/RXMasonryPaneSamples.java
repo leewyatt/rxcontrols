@@ -21,6 +21,9 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.COMPACT_PROFILE;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.breakpointBadge;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.menu;
@@ -42,20 +45,10 @@ public final class RXMasonryPaneSamples {
     private static final double COLUMN_WIDTH = 150.0;
     private static final double FIXED_FRAME_WIDTH = 560.0;
     private static final double FIXED_COLUMN_WIDTH = 100.0;
-    private static final String FILL = "Fill width";
-    private static final String[] CAPTIONS = {"Palm beach", "Maple bridge", "River walk", "Cherry lane",
-        "Turquoise bay", "Old bridge", "Riverside town", "Blossom path"};
+    private static final String[] CAPTION_KEYS = {"common.palmBeach", "common.mapleBridge", "common.riverWalk", "common.cherryLane",
+        "common.turquoiseBay", "common.oldBridge", "RXMasonryPane.riversideTown", "common.blossomPath"};
     private static final double[] PHOTO_HEIGHTS = {120.0, 170.0, 100.0, 150.0, 110.0, 160.0, 130.0, 100.0};
     private static final String[] NOTE_COLORS = {"amber", "lime", "sky", "pink", "violet", "orange", "teal"};
-    private static final String[] NOTES = {
-        "Buy oat milk",
-        "Call the landlord about the leaking tap in the kitchen before Friday",
-        "Book flights to Porto",
-        "Ideas for the talk: start with the demo, then explain the layout model, end with questions",
-        "Water the plants",
-        "Return library books",
-        "Draft the newsletter and pick three photos from the hike",
-        "Dentist, Tuesday 9:30"};
 
     private RXMasonryPaneSamples() {
     }
@@ -67,19 +60,18 @@ public final class RXMasonryPaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A masonry layout that stacks children of different heights into equal-width columns, always filling the shortest column next.",
-                List.of("Photo walls, pinboards and feeds of cards whose heights differ.",
-                        "For thousands of items use the virtualized RXMasonryView; for same-size tiles use RXTilePane."),
+                example("RXMasonryPane.description"),
+                List.of(example("RXMasonryPane.usage1"),
+                        example("RXMasonryPane.usage2")),
                 List.of(
-                        SampleCard.canvas("Photo wall",
-                                "Drag the frame edge to change how many columns fit. Featured spans the first photo over "
-                                        + "two columns. The buttons use addAnimated and removeAnimated to fade photos in and out.",
+                        SampleCard.canvas(example("RXMasonryPane.photoWall.title"),
+                                example("RXMasonryPane.photoWall.hint"),
                                 photoWall()),
-                        SampleCard.canvas("Fixed-width columns",
-                                "With fillWidth off the columns keep columnWidth, and alignment places them in the wider pane.",
+                        SampleCard.canvas(example("RXMasonryPane.fixedWidthColumns.title"),
+                                example("RXMasonryPane.fixedWidthColumns.hint"),
                                 fixedColumns()),
-                        SampleCard.canvas("Columns per breakpoint",
-                                "setXs(1), setSm(2), setMd(3) and setLg(4) fix the column count for each breakpoint of the pane's width.",
+                        SampleCard.canvas(example("RXMasonryPane.columnsPerBreakpoint.title"),
+                                example("RXMasonryPane.columnsPerBreakpoint.hint"),
                                 breakpoints())),
                 LayoutKit.STYLESHEET);
     }
@@ -95,40 +87,40 @@ public final class RXMasonryPaneSamples {
         // moves on to the next one instead of picking the leaving photo again.
         ObservableList<Node> photos = FXCollections.observableArrayList();
         int[] next = {0};
-        for (; next[0] < CAPTIONS.length; next[0]++) {
+        for (; next[0] < CAPTION_KEYS.length; next[0]++) {
             photos.add(photo(next[0]));
         }
         wall.getChildren().setAll(photos);
         Label columns = text("", "frame-size");
         columns.textProperty().bind(Bindings.createStringBinding(
-                () -> wall.getActualColumnCount() + " columns", wall.actualColumnCountProperty()));
+                () -> count("common.column", wall.getActualColumnCount()), wall.actualColumnCountProperty()));
         columns.setMinWidth(Region.USE_PREF_SIZE);
 
-        RXMenuButton width = menu("Column width", 1, wall::setColumnWidth,
+        RXMenuButton width = menu(ui("common.columnWidth"), 1, wall::setColumnWidth,
                 new Choice<>("120", 120.0), new Choice<>("150", COLUMN_WIDTH), new Choice<>("200", 200.0));
-        RXMenuButton cap = menu("Max columns", 0, wall::setMaxColumns,
-                new Choice<>("Any", 0), new Choice<>("2", 2), new Choice<>("3", 3), new Choice<>("4", 4));
-        RXMenuButton gap = menu("Gap", 1, value -> {
+        RXMenuButton cap = menu(ui("common.maxColumns"), 0, wall::setMaxColumns,
+                new Choice<>(ui("common.any"), 0), new Choice<>("2", 2), new Choice<>("3", 3), new Choice<>("4", 4));
+        RXMenuButton gap = menu(ui("common.gap"), 1, value -> {
                     wall.setHgap(value);
                     wall.setVgap(value);
                 },
                 new Choice<>("0", 0.0), new Choice<>("10", 10.0), new Choice<>("20", 20.0));
-        RXCheckBox featured = new RXCheckBox("Featured spans 2");
+        RXCheckBox featured = new RXCheckBox(ui("RXMasonryPane.featuredSpans2"));
         featured.selectedProperty().addListener((obs, was, on) -> {
             if (!photos.isEmpty()) {
                 RXMasonryPane.setColumnSpan(photos.get(0), on ? 2 : null);
             }
         });
-        RXCheckBox animate = new RXCheckBox("Animate");
+        RXCheckBox animate = new RXCheckBox(ui("common.animate"));
         animate.selectedProperty().bindBidirectional(wall.animatedProperty());
 
-        RXButton add = plain("Add photo");
+        RXButton add = plain(ui("common.addPhoto"));
         add.setOnAction(event -> {
             Node photo = photo(next[0]++);
             photos.add(photo);
             wall.addAnimated(photo);
         });
-        RXButton remove = plain("Remove last");
+        RXButton remove = plain(ui("common.removeLast"));
         remove.setOnAction(event -> wall.removeAnimated(photos.remove(photos.size() - 1)));
         remove.disableProperty().bind(Bindings.isEmpty(photos));
         FocusHandOff.onDisable(remove, add);
@@ -149,25 +141,34 @@ public final class RXMasonryPaneSamples {
     }
 
     private static Node photo(int index) {
-        int i = index % CAPTIONS.length;
+        int i = index % CAPTION_KEYS.length;
         RXImageView photo = new RXImageView(scenery(i % 4 + 1));
         photo.setPrefHeight(PHOTO_HEIGHTS[i]);
         photo.setMinHeight(PHOTO_HEIGHTS[i]);
         photo.setImageRadius(8.0);
-        return new VBox(6.0, photo, text(CAPTIONS[i], "copy"));
+        return new VBox(6.0, photo, text(ui(CAPTION_KEYS[i]), "copy"));
     }
 
     // ==================== Breakpoints ====================
 
     private static Node breakpoints() {
+        String[] notes = {
+            ui("RXMasonryPane.buyOatMilk"),
+            ui("RXMasonryPane.callTheLandlordAboutTheLeaking"),
+            ui("RXMasonryPane.bookFlightsToPorto"),
+            ui("RXMasonryPane.ideasForTheTalkStartWith"),
+            ui("RXMasonryPane.waterThePlants"),
+            ui("RXMasonryPane.returnLibraryBooks"),
+            ui("RXMasonryPane.draftTheNewsletterAndPickThree"),
+            ui("RXMasonryPane.dentistTuesday930")};
         RXMasonryPane board = new RXMasonryPane();
         board.setBreakpointProfile(COMPACT_PROFILE);
         board.setXs(1);
         board.setSm(2);
         board.setMd(3);
         board.setLg(4);
-        for (int i = 0; i < NOTES.length; i++) {
-            Label note = wrapped(NOTES[i], "note-text");
+        for (int i = 0; i < notes.length; i++) {
+            Label note = wrapped(notes[i], "note-text");
             VBox card = new VBox(note);
             card.getStyleClass().addAll("note", NOTE_COLORS[i % NOTE_COLORS.length]);
             board.getChildren().add(card);
@@ -201,13 +202,10 @@ public final class RXMasonryPaneSamples {
         // Fill width stretches the columns over the pane; the others keep columnWidth and
         // place the columns by alignment.
         RXSegmentedControl<String> picker = picker(choice -> {
-            pane.setFillWidth(FILL.equals(choice));
-            pane.setAlignment(switch (choice) {
-                case "Center" -> Pos.TOP_CENTER;
-                case "Right" -> Pos.TOP_RIGHT;
-                default -> Pos.TOP_LEFT;
-            });
-        }, FILL, "Left", "Center", "Right");
+            pane.setFillWidth(ui("RXMasonryPane.fillWidth").equals(choice));
+            pane.setAlignment(ui("common.center").equals(choice) ? Pos.TOP_CENTER
+                    : ui("common.right").equals(choice) ? Pos.TOP_RIGHT : Pos.TOP_LEFT);
+        }, ui("RXMasonryPane.fillWidth"), ui("common.left"), ui("common.center"), ui("common.right"));
         VBox box = new VBox(14.0, picker, pane);
         box.setAlignment(Pos.TOP_CENTER);
         box.setMinHeight(Region.USE_PREF_SIZE);

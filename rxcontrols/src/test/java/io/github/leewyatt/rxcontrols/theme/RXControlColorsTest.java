@@ -25,7 +25,6 @@ import io.github.leewyatt.rxcontrols.RXDateRangePicker;
 import io.github.leewyatt.rxcontrols.RXDialog;
 import io.github.leewyatt.rxcontrols.RXDrawerPane;
 import io.github.leewyatt.rxcontrols.RXFillButton;
-import io.github.leewyatt.rxcontrols.RXHoldButton;
 import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
 import io.github.leewyatt.rxcontrols.RXLineButton;
@@ -1338,7 +1337,6 @@ public class RXControlColorsTest {
                 new FocusMember("chip input", RXChipInput::new, null, "field"),
                 new FocusMember("menu button", () -> new RXMenuButton("Menu"), null, "button"),
                 new FocusMember("color picker", RXColorPicker::new, null, "button"),
-                new FocusMember("hold button", () -> new RXHoldButton("Hold"), null, "button"),
                 new FocusMember("chip", () -> new RXChip("Chip"), null, "button"),
                 new FocusMember("selected chip", () -> {
                     RXChip chip = new RXChip("Chip");

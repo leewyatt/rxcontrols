@@ -27,6 +27,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.util.List;
@@ -37,6 +38,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.area;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.plain;
@@ -71,40 +74,27 @@ public final class RXStepperSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "Splits a long task into steps: headers that show where the user is, which steps are done"
-                        + " and which one has a problem, and the content of the current step.",
-                List.of("Multi-page forms and wizards: checkout, sign-up, setting up an account or a project.",
-                        "For progress through a flow without content, such as chapters or sets, use"
-                                + " RXSegmentedStepIndicator; for events that already happened use RXTimelineView."),
+                example("RXStepper.description"),
+                List.of(example("RXStepper.usage1"),
+                        example("RXStepper.usage2")),
                 List.of(
-                        SampleCard.wide("Checkout",
-                                "The stepper has no buttons of its own: Back and Next below it call previous()"
-                                        + " and next(). Shipping needs a delivery option: until one is chosen,"
-                                        + " Next says what is missing and the steps ahead take no click. On the"
-                                        + " last step next() finishes, and reset() starts over.",
+                        SampleCard.wide(example("RXStepper.checkout.title"),
+                                example("RXStepper.checkout.hint"),
                                 checkout(life)),
-                        SampleCard.large("Titles under the icons",
-                                "labelPlacement BOTTOM centers each title and description under its icon,"
-                                        + " which fits more steps in a narrow row.",
+                        SampleCard.large(example("RXStepper.titlesUnderTheIcons.title"),
+                                example("RXStepper.titlesUnderTheIcons.hint"),
                                 labelsBelow()),
-                        SampleCard.large("Vertical",
-                                "orientation VERTICAL puts each step's content under its header. The buttons"
-                                        + " sit in the content, and the next step unfolds as this one folds.",
+                        SampleCard.large(example("RXStepper.vertical.title"),
+                                example("RXStepper.vertical.hint"),
                                 vertical()),
-                        SampleCard.wide("Validated steps",
-                                "Each step has its own RXValidator, joined with RXStep.Validation.of(...). Next"
-                                        + " checks the current step and stays on it with the focus on the first"
-                                        + " problem. The workspace address is checked by a simulated server; try"
-                                        + " \"design\". While it waits, validating is true.",
+                        SampleCard.wide(example("RXStepper.validatedSteps.title"),
+                                example("RXStepper.validatedSteps.hint"),
                                 validated(life)),
-                        SampleCard.large("In a dialog",
-                                "preserveContent keeps every step's content in place, so the dialog does not"
-                                        + " change size between steps. Back and Next sit in the content, so the"
-                                        + " dialog has no button bar: its close button or Esc cancels.",
+                        SampleCard.large(example("RXStepper.inADialog.title"),
+                                example("RXStepper.inADialog.hint"),
                                 inDialog()),
-                        SampleCard.large("Headers only",
-                                "Steps without content show only the headers; the application shows the content"
-                                        + " elsewhere. linear false lets the user click any step.",
+                        SampleCard.large(example("RXStepper.headersOnly.title"),
+                                example("RXStepper.headersOnly.hint"),
                                 headersOnly())),
                 NavKit.STYLESHEET);
     }
@@ -113,47 +103,48 @@ public final class RXStepperSamples {
 
     private static Node checkout(SampleLifecycle life) {
         ToggleGroup deliveries = new ToggleGroup();
-        RXRadioButton standard = new RXRadioButton("Standard, 3-5 days  ·  free");
+        RXRadioButton standard = new RXRadioButton(ui("RXStepper.standard35DaysFree"));
         standard.setToggleGroup(deliveries);
-        RXRadioButton express = new RXRadioButton("Express, next day  ·  $12");
+        RXRadioButton express = new RXRadioButton(ui("RXStepper.expressNextDay12"));
         express.setToggleGroup(deliveries);
         VBox options = new VBox(6.0, standard, express);
         Label missing = new Label();
         RXValidator validator = new RXValidator();
         RXCheck deliveryCheck = validator.check(deliveries.selectedToggleProperty())
-                .errorIf(Objects::isNull, "Choose a delivery option");
+                .errorIf(Objects::isNull, ui("RXStepper.chooseADeliveryOption"));
         // On the box, so moving between the two options does not reveal the check.
         RXValidationFeedback feedback = new RXValidationFeedback().show(deliveryCheck, options, missing);
 
-        VBox shipping = page("Ship to Ann Lee", "12 Harbor Road, Portland");
+        VBox shipping = page(ui("RXStepper.shipToAnnLee"), "12 Harbor Road, Portland");
         shipping.getChildren().addAll(options, missing);
-        RXStep shippingStep = new RXStep("Shipping", shipping);
+        RXStep shippingStep = new RXStep(ui("common.shipping"), shipping);
         shippingStep.setValidation(RXStep.Validation.of(validator, feedback));
 
         BooleanBinding fast = deliveries.selectedToggleProperty().isEqualTo(express);
         Label total = text("", "headline");
-        total.textProperty().bind(Bindings.when(fast).then("Total $84").otherwise("Total $72"));
+        total.textProperty().bind(Bindings.when(fast).then(ui("RXStepper.total84")).otherwise(ui("RXStepper.total72")));
         Label delivery = text("", "copy");
-        delivery.textProperty().bind(Bindings.when(fast).then("Express delivery, next day")
-                .otherwise("Standard delivery, 3-5 days"));
-        VBox review = new VBox(6.0, total, text("Linen shirt and canvas tote", "copy"), delivery,
-                text("Paid with Visa 4242", "copy"));
+        delivery.textProperty().bind(Bindings.when(fast).then(ui("RXStepper.expressDeliveryNextDay"))
+                .otherwise(ui("RXStepper.standardDelivery35Days")));
+        VBox review = new VBox(6.0, total, text(ui("RXStepper.linenShirtAndCanvasTote"), "copy"), delivery,
+                text(ui("RXStepper.paidWithVisa4242"), "copy"));
         review.setPadding(new Insets(4.0, 0.0, 0.0, 0.0));
 
         RXStepper stepper = new RXStepper(
                 shippingStep,
-                new RXStep("Payment", page("Pay with", "Visa ending in 4242", "Billing address same as shipping")),
-                new RXStep("Review", review));
+                new RXStep(ui("common.payment"), page(ui("RXStepper.payWith"), ui("RXStepper.visaEndingIn4242"),
+                        ui("RXStepper.billingAddressSameAsShipping"))),
+                new RXStep(ui("RXStepper.review"), review));
 
-        Label placed = text("Order placed. Thank you!", "headline");
+        Label placed = text(ui("RXStepper.orderPlacedThankYou"), "headline");
         placed.visibleProperty().bind(stepper.finishedProperty());
-        RXButton back = plain("Back");
+        RXButton back = plain(ui("RXStepper.back"));
         back.disableProperty().bind(stepper.currentIndexProperty().isEqualTo(0).or(stepper.finishedProperty()));
         back.setOnAction(event -> stepper.previous());
-        RXButton next = solid("Next");
+        RXButton next = solid(ui("RXStepper.next"));
         BooleanBinding last = stepper.currentIndexProperty().isEqualTo(stepper.getSteps().size() - 1);
-        next.textProperty().bind(Bindings.when(stepper.finishedProperty()).then("Start over")
-                .otherwise(Bindings.when(last).then("Place order").otherwise("Next")));
+        next.textProperty().bind(Bindings.when(stepper.finishedProperty()).then(ui("common.startOver"))
+                .otherwise(Bindings.when(last).then(ui("common.placeOrder")).otherwise(ui("RXStepper.next"))));
         next.setOnAction(event -> {
             if (stepper.isFinished()) {
                 // A new order: clear the choice first, so that reset() also hides
@@ -175,23 +166,25 @@ public final class RXStepperSamples {
     // ==================== Titles under the icons ====================
 
     private static Node labelsBelow() {
-        RXStep template = new RXStep("Template", page("Start from", "Blank project", "Kanban board", "Roadmap"));
-        template.setDescription("Pick a layout");
-        RXStep details = new RXStep("Details", page("Name it", "Spring launch", "Owned by the design team"));
-        details.setDescription("Name and owner");
-        RXStep sharing = new RXStep("Sharing", page("Who can see it", "Everyone in the workspace"));
-        sharing.setDescription("Who can see it");
+        RXStep template = new RXStep(ui("RXStepper.template"), page(ui("RXStepper.startFrom"),
+                ui("RXStepper.blankProject"), ui("RXStepper.kanbanBoard"), ui("RXStepper.roadmap")));
+        template.setDescription(ui("RXStepper.pickALayout"));
+        RXStep details = new RXStep(ui("common.details"), page(ui("RXStepper.nameIt"), ui("RXStepper.springLaunch"),
+                ui("RXStepper.ownedByTheDesignTeam")));
+        details.setDescription(ui("RXStepper.nameAndOwner"));
+        RXStep sharing = new RXStep(ui("RXStepper.sharing"), page(ui("RXStepper.whoCanSeeIt"), ui("RXStepper.everyoneInTheWorkspace")));
+        sharing.setDescription(ui("RXStepper.whoCanSeeIt"));
         sharing.setOptional(true);
         RXStepper stepper = new RXStepper(template, details, sharing);
         stepper.setLabelPlacement(LabelPlacement.BOTTOM);
 
-        RXButton back = plain("Back");
+        RXButton back = plain(ui("RXStepper.back"));
         back.disableProperty().bind(stepper.currentIndexProperty().isEqualTo(0));
         back.setOnAction(event -> stepper.previous());
-        RXButton next = solid("Next");
+        RXButton next = solid(ui("RXStepper.next"));
         next.disableProperty().bind(stepper.finishedProperty());
         next.setOnAction(event -> stepper.next());
-        Label done = text("Project created", "muted");
+        Label done = text(ui("RXStepper.projectCreated"), "muted");
         done.visibleProperty().bind(stepper.finishedProperty());
         return frame(FRAME_WIDTH, 320.0, withBar(stepper, done, back, next));
     }
@@ -205,7 +198,7 @@ public final class RXStepperSamples {
 
         ToggleGroup plans = new ToggleGroup();
         VBox planChoices = new VBox(6.0);
-        for (String name : List.of("Starter, free", "Team, $8 per seat", "Business, $16 per seat")) {
+        for (String name : List.of(ui("RXStepper.starterFree"), ui("RXStepper.team8PerSeat"), ui("RXStepper.business16PerSeat"))) {
             RXRadioButton plan = new RXRadioButton(name);
             plan.setToggleGroup(plans);
             plan.setSelected(planChoices.getChildren().isEmpty());
@@ -214,16 +207,16 @@ public final class RXStepperSamples {
         RXTextField domain = new RXTextField();
         domain.setPromptText("example.com");
         RXTextField invite = new RXTextField();
-        invite.setPromptText("Emails, separated by commas");
+        invite.setPromptText(ui("RXStepper.emailsSeparatedByCommas"));
 
-        RXStep domainStep = new RXStep("Connect a domain", stepBody(stepper, domain, "Continue", true));
+        RXStep domainStep = new RXStep(ui("RXStepper.connectADomain"), stepBody(stepper, domain, ui("common.continue"), true));
         domainStep.setOptional(true);
-        Label ready = text("Your account is ready.", "muted");
+        Label ready = text(ui("RXStepper.yourAccountIsReady"), "muted");
         ready.visibleProperty().bind(stepper.finishedProperty());
         stepper.getSteps().setAll(
-                new RXStep("Choose a plan", stepBody(stepper, planChoices, "Continue", false)),
+                new RXStep(ui("common.chooseAPlan"), stepBody(stepper, planChoices, ui("common.continue"), false)),
                 domainStep,
-                new RXStep("Invite your team", stepBody(stepper, invite, "Finish", true)));
+                new RXStep(ui("common.inviteYourTeam"), stepBody(stepper, invite, ui("RXStepper.finish"), true)));
         return area(FRAME_WIDTH, 460.0, new VBox(8.0, stepper, ready));
     }
 
@@ -232,7 +225,7 @@ public final class RXStepperSamples {
         next.setOnAction(event -> stepper.next());
         HBox buttons = new HBox(8.0, next);
         if (canGoBack) {
-            RXButton back = plain("Back");
+            RXButton back = plain(ui("RXStepper.back"));
             back.setOnAction(event -> stepper.previous());
             buttons.getChildren().add(back);
         }
@@ -245,59 +238,60 @@ public final class RXStepperSamples {
 
     private static Node validated(SampleLifecycle life) {
         RXTextField name = new RXTextField();
-        name.setPromptText("Workspace name");
+        name.setPromptText(ui("common.workspaceName"));
         RXTextField address = new RXTextField();
-        address.setPromptText("Address, as in acme.example.com");
+        address.setPromptText(ui("RXStepper.addressAsInAcmeExampleCom"));
         RXValidator workspace = new RXValidator();
         RXCheck nameCheck = workspace.check(name.textProperty())
-                .errorIf(String::isBlank, "Enter a name for the workspace");
+                .errorIf(String::isBlank, ui("RXStepper.enterANameForTheWorkspace"));
         RXCheck addressCheck = workspace.check(address.textProperty())
-                .errorIf(String::isBlank, "Choose an address")
+                .errorIf(String::isBlank, ui("RXStepper.chooseAnAddress"))
                 .errorIf(text -> !text.strip().matches("[a-z0-9-]{3,}"),
-                        "Use at least 3 lowercase letters, digits or dashes")
+                        ui("RXStepper.useAtLeast3LowercaseLetters"))
                 .asyncRule(text -> isFree(text.strip()),
-                        free -> free ? null : RXValidationMessage.error("This address is taken"))
+                        free -> free ? null : RXValidationMessage.error(ui("RXStepper.thisAddressIsTaken")))
                 .asyncOnDemand();
         RXValidationFeedback workspaceFeedback = new RXValidationFeedback()
                 .show(nameCheck, name)
                 .show(addressCheck, address);
 
         RXTextField email = new RXTextField();
-        email.setPromptText("Owner's email");
-        ComboBox<String> region = new ComboBox<>(FXCollections.observableArrayList("Europe", "North America", "Asia"));
-        region.setPromptText("Data region");
+        email.setPromptText(ui("RXStepper.ownerSEmail"));
+        ComboBox<String> region = new ComboBox<>(FXCollections.observableArrayList(ui("common.europe"),
+                ui("RXStepper.northAmerica"), ui("common.asia")));
+        region.setPromptText(ui("RXStepper.dataRegion"));
         region.setMaxWidth(Double.MAX_VALUE);
         RXValidator owner = new RXValidator();
         RXCheck emailCheck = owner.check(email.textProperty())
-                .errorIf(String::isBlank, "Enter an email address")
-                .errorIf(text -> !EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com");
+                .errorIf(String::isBlank, ui("RXStepper.enterAnEmailAddress"))
+                .errorIf(text -> !EMAIL.matcher(text.strip()).matches(), ui("common.enterAnAddressSuchAsAnn"));
         RXCheck regionCheck = owner.check(region.valueProperty())
-                .errorIf(Objects::isNull, "Choose where the data is kept");
+                .errorIf(Objects::isNull, ui("RXStepper.chooseWhereTheDataIsKept"));
         RXValidationFeedback ownerFeedback = new RXValidationFeedback()
                 .show(emailCheck, email)
                 .show(regionCheck, region);
 
         Label summary = wrapped("", "copy");
-        summary.textProperty().bind(Bindings.format("%s at %s.example.com, owned by %s, data kept in %s.",
+        summary.textProperty().bind(Bindings.format(ui("RXStepper.atExampleComOwnedByData"),
                 name.textProperty(), address.textProperty(), email.textProperty(),
                 Bindings.when(region.valueProperty().isNull()).then("-").otherwise(region.valueProperty().asString())));
 
-        RXStep workspaceStep = new RXStep("Workspace", form(name, address));
+        RXStep workspaceStep = new RXStep(ui("common.workspace"), form(name, address));
         workspaceStep.setValidation(RXStep.Validation.of(workspace, workspaceFeedback));
-        RXStep ownerStep = new RXStep("Owner", form(email, region));
+        RXStep ownerStep = new RXStep(ui("common.owner"), form(email, region));
         ownerStep.setValidation(RXStep.Validation.of(owner, ownerFeedback));
-        RXStepper stepper = new RXStepper(workspaceStep, ownerStep, new RXStep("Review", form(summary)));
+        RXStepper stepper = new RXStepper(workspaceStep, ownerStep, new RXStep(ui("RXStepper.review"), form(summary)));
 
-        Label status = text("", "muted");
-        status.textProperty().bind(Bindings.when(stepper.validatingProperty()).then("Checking the address...")
-                .otherwise(Bindings.when(stepper.finishedProperty()).then("Workspace created. (Nothing was sent.)")
+        Label status = wrapped("", "muted");
+        status.textProperty().bind(Bindings.when(stepper.validatingProperty()).then(ui("RXStepper.checkingTheAddress"))
+                .otherwise(Bindings.when(stepper.finishedProperty()).then(ui("RXStepper.workspaceCreatedNothingWasSent"))
                         .otherwise("")));
-        RXButton back = plain("Back");
+        RXButton back = plain(ui("RXStepper.back"));
         back.disableProperty().bind(stepper.currentIndexProperty().isEqualTo(0).or(stepper.finishedProperty()));
         back.setOnAction(event -> stepper.previous());
-        RXButton next = solid("Next");
+        RXButton next = solid(ui("RXStepper.next"));
         BooleanBinding last = stepper.currentIndexProperty().isEqualTo(stepper.getSteps().size() - 1);
-        next.textProperty().bind(Bindings.when(last).then("Create workspace").otherwise("Next"));
+        next.textProperty().bind(Bindings.when(last).then(ui("common.createWorkspace")).otherwise(ui("RXStepper.next")));
         next.disableProperty().bind(stepper.finishedProperty());
         next.setOnAction(event -> stepper.next());
 
@@ -321,8 +315,8 @@ public final class RXStepperSamples {
     // ==================== In a dialog ====================
 
     private static Node inDialog() {
-        Label status = text("No one invited yet.", "muted");
-        RXButton open = solid("Invite a teammate");
+        Label status = wrapped(ui("RXStepper.noOneInvitedYet"), "muted");
+        RXButton open = solid(ui("RXStepper.inviteATeammate"));
         VBox screen = new VBox(12.0, open, status);
         screen.setAlignment(Pos.CENTER);
         open.setOnAction(event -> showInviteDialog(open, status));
@@ -331,45 +325,46 @@ public final class RXStepperSamples {
 
     private static void showInviteDialog(Node owner, Label status) {
         RXTextField email = new RXTextField();
-        email.setPromptText("Email");
-        ComboBox<String> role = new ComboBox<>(FXCollections.observableArrayList("Viewer", "Editor", "Admin"));
-        role.setPromptText("Role");
+        email.setPromptText(ui("common.email"));
+        ComboBox<String> role = new ComboBox<>(FXCollections.observableArrayList(ui("common.viewer"), ui("common.editor"),
+                ui("RXStepper.admin")));
+        role.setPromptText(ui("common.role"));
         role.setMaxWidth(Double.MAX_VALUE);
         TextArea note = new TextArea();
-        note.setPromptText("A note with the invitation");
+        note.setPromptText(ui("RXStepper.aNoteWithTheInvitation"));
         note.setPrefRowCount(3);
         note.setWrapText(true);
 
         RXValidator validator = new RXValidator();
         RXCheck emailCheck = validator.check(email.textProperty())
-                .errorIf(String::isBlank, "Enter an email address")
-                .errorIf(text -> !EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com");
+                .errorIf(String::isBlank, ui("RXStepper.enterAnEmailAddress"))
+                .errorIf(text -> !EMAIL.matcher(text.strip()).matches(), ui("common.enterAnAddressSuchAsAnn"));
         RXValidationFeedback feedback = new RXValidationFeedback().show(emailCheck, email);
         RXValidator roleValidator = new RXValidator();
         RXCheck roleCheck = roleValidator.check(role.valueProperty())
-                .errorIf(Objects::isNull, "Choose what they can do");
+                .errorIf(Objects::isNull, ui("RXStepper.chooseWhatTheyCanDo"));
         RXValidationFeedback roleFeedback = new RXValidationFeedback().show(roleCheck, role);
 
-        RXStep emailStep = new RXStep("Email", form(email));
+        RXStep emailStep = new RXStep(ui("common.email"), form(email));
         emailStep.setValidation(RXStep.Validation.of(validator, feedback));
-        RXStep roleStep = new RXStep("Role", form(role));
+        RXStep roleStep = new RXStep(ui("common.role"), form(role));
         roleStep.setValidation(RXStep.Validation.of(roleValidator, roleFeedback));
-        RXStep noteStep = new RXStep("Note", form(note));
+        RXStep noteStep = new RXStep(ui("RXStepper.note"), form(note));
         noteStep.setOptional(true);
         RXStepper stepper = new RXStepper(emailStep, roleStep, noteStep);
         stepper.setPreserveContent(true);
 
-        RXButton back = plain("Back");
+        RXButton back = plain(ui("RXStepper.back"));
         back.disableProperty().bind(stepper.currentIndexProperty().isEqualTo(0));
         back.setOnAction(event -> stepper.previous());
-        RXButton next = solid("Next");
+        RXButton next = solid(ui("RXStepper.next"));
         BooleanBinding last = stepper.currentIndexProperty().isEqualTo(stepper.getSteps().size() - 1);
-        next.textProperty().bind(Bindings.when(last).then("Send invitation").otherwise("Next"));
+        next.textProperty().bind(Bindings.when(last).then(ui("RXStepper.sendInvitation")).otherwise(ui("RXStepper.next")));
         next.setOnAction(event -> stepper.next());
         HBox buttons = new HBox(8.0, spacer(), back, next);
 
         RXDialogContent content = new RXDialogContent();
-        content.setHeaderText("Invite a teammate");
+        content.setHeaderText(ui("RXStepper.inviteATeammate"));
         content.setContent(new VBox(12.0, stepper, buttons));
         RXDialog<ButtonType> dialog = new RXDialog<>();
         dialog.setContent(content);
@@ -377,7 +372,7 @@ public final class RXStepperSamples {
         // The note's text area would widen the card to the whole frame.
         dialog.setPrefCardWidth(400.0);
         stepper.setOnFinished(event -> {
-            status.setText("Invitation sent to " + email.getText().strip() + " as " + role.getValue() + ".");
+            status.setText(ui("RXStepper.invitationSentTo").formatted(email.getText().strip(), role.getValue()));
             dialog.close();
         });
         // A check still waiting must not finish the stepper after the dialog closed.
@@ -396,10 +391,10 @@ public final class RXStepperSamples {
 
     private static Node headersOnly() {
         String[][] sections = {
-                {"Profile", "Your photo, name and the way others see you."},
-                {"Notifications", "Which updates arrive by email and which only in the app."},
-                {"Privacy", "Who can find you, message you and see your activity."},
-                {"Done", "Everything is set. You can change these settings at any time."}};
+                {ui("RXStepper.profile"), ui("RXStepper.yourPhotoNameAndTheWay")},
+                {ui("RXStepper.notifications"), ui("RXStepper.whichUpdatesArriveByEmailAnd")},
+                {ui("RXStepper.privacy"), ui("RXStepper.whoCanFindYouMessageYou")},
+                {ui("RXStepper.done"), ui("RXStepper.everythingIsSetYouCanChange")}};
         RXStepper stepper = new RXStepper();
         stepper.setLinear(false);
         stepper.setLabelPlacement(LabelPlacement.BOTTOM);
@@ -418,10 +413,10 @@ public final class RXStepperSamples {
         VBox outside = new VBox(6.0, headline, copy);
         outside.setPadding(new Insets(20.0, 24.0, 0.0, 24.0));
 
-        RXButton back = plain("Back");
+        RXButton back = plain(ui("RXStepper.back"));
         back.disableProperty().bind(stepper.currentIndexProperty().isEqualTo(0));
         back.setOnAction(event -> stepper.previous());
-        RXButton next = solid("Next");
+        RXButton next = solid(ui("RXStepper.next"));
         next.disableProperty().bind(stepper.currentIndexProperty().isEqualTo(sections.length - 1));
         next.setOnAction(event -> stepper.next());
         return frame(FRAME_WIDTH, 280.0, withBar(new VBox(stepper, outside), new Label(), back, next));
@@ -446,6 +441,8 @@ public final class RXStepperSamples {
     }
 
     private static BorderPane withBar(Node main, Label status, RXButton back, RXButton next) {
+        back.setMinWidth(Region.USE_PREF_SIZE);
+        next.setMinWidth(Region.USE_PREF_SIZE);
         HBox bar = new HBox(8.0, status, spacer(), back, next);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().addAll("frame-bar", "bottom");

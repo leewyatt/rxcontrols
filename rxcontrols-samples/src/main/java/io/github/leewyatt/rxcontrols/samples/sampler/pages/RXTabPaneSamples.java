@@ -29,6 +29,9 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.pill;
@@ -49,10 +52,6 @@ public final class RXTabPaneSamples {
     private static final double FRAME_WIDTH = 440.0;
     private static final double FRAME_HEIGHT = 300.0;
 
-    private static final String[][] FILES = {
-            {"App.java", "orange"}, {"Main.css", "sky"}, {"index.html", "rose"}, {"README.md", "teal"},
-            {"build.gradle", "lime"}, {"Config.java", "orange"}, {"theme.css", "sky"}};
-
     private RXTabPaneSamples() {
     }
 
@@ -63,34 +62,27 @@ public final class RXTabPaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A row of tabs that each own a page, with an underline that slides to the selected tab.",
-                List.of("Switch between a few related views of the same thing: files, settings sections, reports.",
-                        "For an app's main navigation with many pages use RXSidebar; for two or three options use RXSegmentedControl."),
+                example("RXTabPane.description"),
+                List.of(example("RXTabPane.usage1"),
+                        example("RXTabPane.usage2")),
                 List.of(
-                        SampleCard.large("Editor tabs",
-                                "Variant SCROLLABLE scrolls the tabs with arrows and the wheel; tabClosingPolicy "
-                                        + "ALL_TABS puts a close button on every tab.",
+                        SampleCard.large(example("RXTabPane.editorTabs.title"),
+                                example("RXTabPane.editorTabs.hint"),
                                 editor()),
-                        SampleCard.large("Icons above text",
-                                "contentDisplay TOP stacks icon and text; variant FULL_WIDTH shares the width "
-                                        + "equally between the tabs. AnimParallax slides the old page out while "
-                                        + "the new one drifts in more slowly.",
+                        SampleCard.large(example("RXTabPane.iconsAboveText.title"),
+                                example("RXTabPane.iconsAboveText.hint"),
                                 media()),
-                        SampleCard.large("Tabs on the left",
-                                "side LEFT turns the header into a column, a good fit for settings sections; "
-                                        + "a vertical AnimSlide moves the pages up or down with the tab change.",
+                        SampleCard.large(example("RXTabPane.tabsOnTheLeft.title"),
+                                example("RXTabPane.tabsOnTheLeft.hint"),
                                 settings()),
-                        SampleCard.large("Bottom tab bar",
-                                "side BOTTOM with icon tabs makes a phone tab bar; contentAnimation AnimFade "
-                                        + "cross-fades the pages.",
+                        SampleCard.large(example("RXTabPane.bottomTabBar.title"),
+                                example("RXTabPane.bottomTabBar.hint"),
                                 phone()),
-                        SampleCard.large("Pill tabs",
-                                "The same control restyled from CSS: rounded tabs and a filled selected tab, "
-                                        + "centered with tabAlignment CENTER.",
+                        SampleCard.large(example("RXTabPane.pillTabs.title"),
+                                example("RXTabPane.pillTabs.hint"),
                                 pills()),
-                        SampleCard.large("Sliding report",
-                                "contentAnimation AnimSlide moves the pages left or right, following the "
-                                        + "direction of the tab change.",
+                        SampleCard.large(example("RXTabPane.slidingReport.title"),
+                                example("RXTabPane.slidingReport.hint"),
                                 report())),
                 NavKit.STYLESHEET);
     }
@@ -98,19 +90,47 @@ public final class RXTabPaneSamples {
     // ==================== Editor tabs ====================
 
     private static Node editor() {
-        RXTabPane tabs = new RXTabPane();
+        RXTabPane tabs = new RXTabPane(
+                codeTab("App.java", "orange", """
+                        public class App {
+                            public static void main(String[] args) {
+                                System.out.println("Hello!");
+                            }
+                        }"""),
+                codeTab("Main.css", "sky", """
+                        .button {
+                            -fx-background-radius: 8px;
+                            -fx-font-size: 14px;
+                        }"""),
+                codeTab("index.html", "rose", """
+                        <body>
+                            <h1>Welcome</h1>
+                            <a href="/docs">Read the docs</a>
+                        </body>"""),
+                codeTab("README.md", "teal", """
+                        # Hello App
+
+                        - Run it with `gradle run`
+                        - Needs Java 17"""),
+                codeTab("build.gradle", "lime", """
+                        plugins {
+                            id 'application'
+                        }"""),
+                codeTab("Config.java", "orange", """
+                        public record Config(String host, int port) {
+                        }"""));
         tabs.setVariant(Variant.SCROLLABLE);
         tabs.setTabClosingPolicy(TabClosingPolicy.ALL_TABS);
-        for (String[] file : FILES) {
-            tabs.getTabs().add(fileTab(file[0], file[1]));
-        }
         Label status = text("", "muted");
-        status.textProperty().bind(Bindings.size(tabs.getTabs()).asString("%d files open"));
-        RXButton add = plain("New file");
+        status.textProperty().bind(Bindings.createStringBinding(
+                () -> count("RXTabPane.filesOpen", tabs.getTabs().size()), tabs.getTabs()));
+        RXButton add = plain(ui("common.newFile"));
         add.setGraphic(icon("add-icon"));
         int[] next = {1};
         add.setOnAction(event -> {
-            RXTab tab = fileTab("Untitled-" + next[0]++ + ".txt", "violet");
+            String name = ui("RXTabPane.untitled").formatted(next[0]++);
+            RXTab tab = fileTab(name, "violet",
+                    text(name, "headline"), text(ui("RXTabPane.emptyFile"), "muted"));
             tabs.getTabs().add(tab);
             tabs.getSelectionModel().select(tab);
         });
@@ -122,26 +142,27 @@ public final class RXTabPaneSamples {
         return frame(FRAME_WIDTH, FRAME_HEIGHT, window);
     }
 
-    private static RXTab fileTab(String name, String color) {
-        VBox code = new VBox(4.0,
-                text("// " + name, "code", "comment"),
-                text("public final class Greeter {", "code"),
-                text("    String greet(String who) {", "code"),
-                text("        return \"Hello, \" + who;", "code"),
-                text("    }", "code"),
-                text("}", "code"));
-        code.setPadding(new Insets(14.0, 16.0, 14.0, 16.0));
-        return RXTab.of(name, icon("file-icon", color), code);
+    private static RXTab codeTab(String name, String color, String code) {
+        return fileTab(name, color, text(code, "code"));
+    }
+
+    private static RXTab fileTab(String name, String color, Node... rows) {
+        VBox content = new VBox(6.0, rows);
+        content.setPadding(new Insets(14.0, 16.0, 14.0, 16.0));
+        return RXTab.of(name, icon("file-icon", color), content);
     }
 
     // ==================== Icons above text ====================
 
     private static Node media() {
         RXTabPane tabs = new RXTabPane(
-                iconTab("Photos", "photo-icon", page("photo-icon", "amber", "1,284 photos", "Last added today")),
-                iconTab("Music", "music-icon", page("music-icon", "pink", "312 songs", "18 hours of music")),
-                iconTab("Videos", "play-icon", page("play-icon", "violet", "46 videos", "Longest: 12 min")),
-                iconTab("Files", "folder-icon", page("folder-icon", "sky", "2.4 GB used", "Of 15 GB")));
+                iconTab(ui("common.photos"), "photo-icon", page("photo-icon", "amber", ui("RXTabPane.1284Photos"),
+                        ui("RXTabPane.lastAddedToday"))),
+                iconTab(ui("common.music"), "music-icon", page("music-icon", "pink", ui("RXTabPane.312Songs"),
+                        ui("RXTabPane.18HoursOfMusic"))),
+                iconTab(ui("common.videos"), "play-icon", page("play-icon", "violet", ui("RXTabPane.46Videos"),
+                        ui("RXTabPane.longest12Min"))),
+                iconTab(ui("common.files"), "folder-icon", page("folder-icon", "sky", ui("RXTabPane.24GbUsed"), ui("RXTabPane.of15Gb"))));
         tabs.setVariant(Variant.FULL_WIDTH);
         tabs.setContentAnimation(new AnimParallax());
         return frame(FRAME_WIDTH, FRAME_HEIGHT, tabs);
@@ -167,27 +188,27 @@ public final class RXTabPaneSamples {
     private static Node settings() {
         RXTextField name = new RXTextField(SampleAuthor.NAME);
         RXTextField handle = new RXTextField(SampleAuthor.X_HANDLE);
-        VBox profile = section("Profile", new VBox(6.0, text("Name", "muted"), name,
-                text("Handle", "muted"), handle));
+        VBox profile = section(ui("common.profile"), new VBox(6.0, text(ui("common.name"), "muted"), name,
+                text(ui("common.handle"), "muted"), handle));
 
-        VBox alerts = section("Notifications",
-                switchRow("Email me about replies", true),
-                switchRow("Weekly summary", false),
-                switchRow("Sounds", true));
+        VBox alerts = section(ui("common.notifications"),
+                switchRow(ui("RXTabPane.emailMeAboutReplies"), true),
+                switchRow(ui("common.weeklySummary"), false),
+                switchRow(ui("common.sounds"), true));
 
-        VBox privacy = section("Privacy",
-                switchRow("Public profile", true),
-                switchRow("Show when I'm online", false));
+        VBox privacy = section(ui("common.privacy"),
+                switchRow(ui("RXTabPane.publicProfile"), true),
+                switchRow(ui("RXTabPane.showWhenIMOnline"), false));
 
-        Label plan = text("Free plan", "headline");
-        VBox billing = section("Billing", new HBox(10.0, plan, pill("Active", "lime")),
-                wrapped("Upgrade to get more storage and shared folders.", "copy"), solid("Upgrade", "indigo"));
+        Label plan = text(ui("RXTabPane.freePlan"), "headline");
+        VBox billing = section(ui("common.billing"), new HBox(10.0, plan, pill(ui("RXTabPane.active"), "lime")),
+                wrapped(ui("RXTabPane.upgradeToGetMoreStorageAnd"), "copy"), solid(ui("common.upgrade"), "indigo"));
 
         RXTabPane tabs = new RXTabPane(
-                RXTab.of("Profile", icon("person-icon", "nav-icon"), profile),
-                RXTab.of("Alerts", icon("bell-icon", "nav-icon"), alerts),
-                RXTab.of("Privacy", icon("lock-icon", "nav-icon"), privacy),
-                RXTab.of("Billing", icon("card-icon", "nav-icon"), billing));
+                RXTab.of(ui("common.profile"), icon("person-icon", "nav-icon"), profile),
+                RXTab.of(ui("common.alerts"), icon("bell-icon", "nav-icon"), alerts),
+                RXTab.of(ui("common.privacy"), icon("lock-icon", "nav-icon"), privacy),
+                RXTab.of(ui("common.billing"), icon("card-icon", "nav-icon"), billing));
         tabs.setSide(Side.LEFT);
         tabs.setContentAnimation(new AnimSlide(Orientation.VERTICAL));
         return frame(FRAME_WIDTH, FRAME_HEIGHT, tabs);
@@ -213,15 +234,18 @@ public final class RXTabPaneSamples {
 
     private static Node phone() {
         RXTabPane tabs = new RXTabPane(
-                iconTab("Home", "home-icon", page("home-icon", "teal", "Good morning", "3 things on today")),
-                iconTab("Search", "search-icon", page("search-icon", "sky", "Find anything", "Places, people, notes")),
-                iconTab("Inbox", "inbox-icon", page("inbox-icon", "rose", "2 new messages", "From the design team")),
-                iconTab("Me", "person-icon", page("person-icon", "violet", SampleAuthor.NAME, SampleAuthor.X_HANDLE)));
+                iconTab(ui("common.home"), "home-icon", page("home-icon", "teal", ui("RXTabPane.goodMorning"),
+                        ui("RXTabPane.3ThingsOnToday"))),
+                iconTab(ui("common.search"), "search-icon", page("search-icon", "sky", ui("RXTabPane.findAnything"),
+                        ui("RXTabPane.placesPeopleNotes"))),
+                iconTab(ui("RXTabPane.inbox"), "inbox-icon", page("inbox-icon", "rose", ui("RXTabPane.2NewMessages"),
+                        ui("RXTabPane.fromTheDesignTeam"))),
+                iconTab(ui("common.me"), "person-icon", page("person-icon", "violet", SampleAuthor.NAME, SampleAuthor.X_HANDLE)));
         tabs.setSide(Side.BOTTOM);
         tabs.setVariant(Variant.FULL_WIDTH);
         tabs.setContentAnimation(new AnimFade());
         tabs.getStyleClass().add("phone-tabs");
-        StackPane phone = frame(260.0, FRAME_HEIGHT, tabs);
+        StackPane phone = frame(340.0, 380.0, tabs);
         phone.getStyleClass().add("phone");
         return phone;
     }
@@ -230,22 +254,22 @@ public final class RXTabPaneSamples {
 
     private static Node pills() {
         RXTabPane tabs = new RXTabPane(
-                RXTab.of("Monthly", plan("$12", "per month", "Cancel any time")),
-                RXTab.of("Yearly", plan("$120", "per year", "Two months free")),
-                RXTab.of("Lifetime", plan("$290", "once", "Every future update")));
+                RXTab.of(ui("RXTabPane.monthly"), plan(12, ui("RXTabPane.perMonth"), ui("RXTabPane.cancelAnyTime"))),
+                RXTab.of(ui("RXTabPane.yearly"), plan(120, ui("RXTabPane.perYear"), ui("RXTabPane.twoMonthsFree"))),
+                RXTab.of(ui("RXTabPane.lifetime"), plan(290, ui("RXTabPane.once"), ui("RXTabPane.everyFutureUpdate"))));
         tabs.setTabAlignment(TabAlignment.CENTER);
         tabs.getStyleClass().add("pills");
         tabs.getSelectionModel().select(1);
         return frame(FRAME_WIDTH, FRAME_HEIGHT, tabs);
     }
 
-    private static Node plan(String price, String period, String perk) {
-        Label amount = text(price, "price");
+    private static Node plan(int price, String period, String perk) {
+        Label amount = text(ui("common.dollarAmount").formatted(price), "price");
         HBox line = new HBox(6.0, amount, text(period, "muted"));
         line.setAlignment(Pos.BASELINE_CENTER);
         HBox perkRow = new HBox(6.0, icon("check-icon", "lime"), text(perk, "copy"));
         perkRow.setAlignment(Pos.CENTER);
-        RXButton choose = solid("Choose plan", "indigo");
+        RXButton choose = solid(ui("RXTabPane.choosePlan"), "indigo");
         VBox box = new VBox(12.0, line, perkRow, choose);
         box.setAlignment(Pos.CENTER);
         return box;
@@ -255,10 +279,10 @@ public final class RXTabPaneSamples {
 
     private static Node report() {
         RXTabPane tabs = new RXTabPane(
-                RXTab.of("Day", chart("Visitors today", "orange", 30, 45, 38, 60, 52, 75, 68)),
-                RXTab.of("Week", chart("Visitors this week", "teal", 55, 62, 48, 80, 90, 72, 40)),
-                RXTab.of("Month", chart("Visitors this month", "indigo", 70, 64, 82, 76, 88, 95, 84)),
-                RXTab.of("Year", chart("Visitors this year", "pink", 40, 52, 61, 58, 73, 85, 92)));
+                RXTab.of(ui("common.dayLabel"), chart(ui("RXTabPane.visitorsToday"), "orange", 30, 45, 38, 60, 52, 75, 68)),
+                RXTab.of(ui("common.weekLabel"), chart(ui("RXTabPane.visitorsThisWeek"), "teal", 55, 62, 48, 80, 90, 72, 40)),
+                RXTab.of(ui("common.monthLabel"), chart(ui("RXTabPane.visitorsThisMonth"), "indigo", 70, 64, 82, 76, 88, 95, 84)),
+                RXTab.of(ui("common.yearLabel"), chart(ui("RXTabPane.visitorsThisYear"), "pink", 40, 52, 61, 58, 73, 85, 92)));
         tabs.setContentAnimation(new AnimSlide());
         return frame(FRAME_WIDTH, FRAME_HEIGHT, tabs);
     }

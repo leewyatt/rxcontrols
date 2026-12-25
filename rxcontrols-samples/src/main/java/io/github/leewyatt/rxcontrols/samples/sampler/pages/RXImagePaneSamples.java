@@ -15,6 +15,8 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.PORTRAIT;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.roundClip;
@@ -40,21 +42,21 @@ public final class RXImagePaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A pane that paints an image as its background and lays its overlay children on top of it.",
-                List.of("Headers, banners and cards where text, buttons or badges sit on a photo.",
-                        "For a picture with nothing on it use RXImageView."),
+                example("RXImagePane.description"),
+                List.of(example("RXImagePane.usage1"),
+                        example("RXImagePane.usage2")),
                 List.of(
-                        SampleCard.canvas("Profile header",
-                                "The avatar, the name and the follow button are overlay children of the cover photo, over a gradient that keeps the name readable.",
+                        SampleCard.canvas(example("RXImagePane.profileHeader.title"),
+                                example("RXImagePane.profileHeader.hint"),
                                 profile()),
-                        SampleCard.canvas("Hero banner",
-                                "A dark overlay child keeps the headline readable on any photo; the image covers the pane at every width.",
+                        SampleCard.canvas(example("RXImagePane.heroBanner.title"),
+                                example("RXImagePane.heroBanner.hint"),
                                 hero()),
-                        SampleCard.medium("Video thumbnail",
-                                "setAlignment and setMargin place each overlay: a play button in the middle, the length in a corner.",
+                        SampleCard.medium(example("RXImagePane.videoThumbnail.title"),
+                                example("RXImagePane.videoThumbnail.hint"),
                                 video()),
-                        SampleCard.medium("Photo card",
-                                "imageRadius rounds the photo, and a caption fades in from the bottom edge.",
+                        SampleCard.medium(example("RXImagePane.photoCard.title"),
+                                example("RXImagePane.photoCard.hint"),
                                 photoCard())),
                 MediaKit.STYLESHEET);
     }
@@ -75,19 +77,21 @@ public final class RXImagePaneSamples {
         ring.getStyleClass().addAll("avatar-ring", "thick");
         ring.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         VBox names = new VBox(2.0, text(SampleAuthor.NAME, "hero-name"),
-                text(SampleAuthor.X_HANDLE + "  ·  Building JavaFX controls", "hero-text"));
+                text(ui("RXImagePane.buildingJavafxControls").formatted(SampleAuthor.X_HANDLE), "hero-text"));
         HBox person = new HBox(14.0, ring, names);
         person.setAlignment(Pos.CENTER_LEFT);
         person.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         RXImagePane.setAlignment(person, Pos.BOTTOM_LEFT);
         RXImagePane.setMargin(person, new Insets(0, 0, 16.0, 20.0));
 
-        RXButton follow = solid("Follow", "indigo");
+        RXButton follow = solid(ui("common.follow"), "indigo");
         RXImagePane.setAlignment(follow, Pos.BOTTOM_RIGHT);
         RXImagePane.setMargin(follow, new Insets(0, 20.0, 20.0, 0));
         cover.getOverlayChildren().addAll(shade, person, follow);
 
-        HBox stats = new HBox(28.0, stat("128", "Posts"), stat("3.4K", "Followers"), stat("210", "Following"));
+        HBox stats = new HBox(28.0, stat("128", ui("RXImagePane.posts")),
+                stat(ui("RXImagePane.followerCount"), ui("RXImagePane.followers")),
+                stat("210", ui("RXImagePane.following")));
         stats.setPadding(new Insets(12.0, 20.0, 12.0, 20.0));
         VBox page = new VBox(cover, stats);
         page.getStyleClass().add("profile");
@@ -110,10 +114,10 @@ public final class RXImagePaneSamples {
         Region shade = new Region();
         shade.getStyleClass().add("shade");
 
-        Label headline = text("Find your next quiet place", "hero-title");
-        Label body = wrapped("Cabins, lakes and trails picked by people who went there first.", "hero-text");
+        Label headline = text(ui("RXImagePane.findYourNextQuietPlace"), "hero-title");
+        Label body = wrapped(ui("RXImagePane.cabinsLakesAndTrailsPickedBy"), "hero-text");
         body.setMaxWidth(380.0);
-        RXButton explore = solid("Explore trips", "orange");
+        RXButton explore = solid(ui("RXImagePane.exploreTrips"), "orange");
         VBox copy = new VBox(10.0, headline, body, explore);
         copy.setAlignment(Pos.CENTER_LEFT);
         copy.setPadding(new Insets(0, 28.0, 0, 28.0));
@@ -146,8 +150,8 @@ public final class RXImagePaneSamples {
         RXImagePane.setMargin(quality, new Insets(8.0));
 
         thumb.getOverlayChildren().addAll(play, length, quality);
-        VBox box = new VBox(8.0, thumb, text("A river walk through autumn", "copy-strong"),
-                text(SampleAuthor.NAME + "  ·  18K views", "muted"));
+        VBox box = new VBox(8.0, thumb, text(ui("RXImagePane.aRiverWalkThroughAutumn"), "copy-strong"),
+                text(ui("RXImagePane.18KViews").formatted(SampleAuthor.NAME), "muted"));
         return box;
     }
 
@@ -159,12 +163,13 @@ public final class RXImagePaneSamples {
         card.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         card.setImageRadius(14.0);
 
-        VBox caption = new VBox(2.0, text("Blossom river", "caption-title"), text("Day 3 of 5", "caption-text"));
+        VBox caption = new VBox(2.0, text(ui("RXImagePane.blossomRiver"), "caption-title"), text(ui("RXImagePane.day3Of5"),
+                "caption-text"));
         caption.getStyleClass().add("caption");
         caption.setMaxHeight(Region.USE_PREF_SIZE);
         RXImagePane.setAlignment(caption, Pos.BOTTOM_LEFT);
 
-        Label tag = text("Featured", "chip-tag");
+        Label tag = text(ui("RXImagePane.featured"), "chip-tag");
         RXImagePane.setAlignment(tag, Pos.TOP_RIGHT);
         RXImagePane.setMargin(tag, new Insets(10.0));
 

@@ -15,6 +15,7 @@ import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.WritableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
@@ -263,6 +264,9 @@ public class RXDialog<R> extends Control {
      */
     public RXDialog() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // The card takes the focus, not the dialog.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
         setAccessibleRole(AccessibleRole.DIALOG);
         // Region's constructor flips pickOnBounds to TRUE (unlike Node's false), so
         // this scene-filling control would swallow every mouse event even when
@@ -286,6 +290,17 @@ public class RXDialog<R> extends Control {
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The card takes the focus, not the dialog, so the dialog is not focus
+     * traversable.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     // ==================== Content ====================

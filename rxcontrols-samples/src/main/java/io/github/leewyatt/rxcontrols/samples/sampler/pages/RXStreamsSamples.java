@@ -34,6 +34,7 @@ import javafx.scene.Node;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -57,6 +58,9 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.text;
@@ -109,41 +113,31 @@ public final class RXStreamsSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "Use streams on the JavaFX Application Thread to share events between components, combine values,"
-                        + " debounce input and discard stale results from background work.",
-                List.of("Use RXStreams.subject() when several views need to react to the same event independently.",
-                        "For search, validation or autosave, use a stream to control when work starts."
-                                + " A binding is enough when one value simply follows another."),
+                example("RXStreams.description"),
+                List.of(example("RXStreams.usage1"),
+                        example("RXStreams.usage2")),
                 List.of(
                         communication(life),
-                        SampleCard.canvas("Debounce and throttle",
-                                "Move the pointer over the pad. debounce waits for 400 ms of quiet, throttle lets the"
-                                        + " first move of each 400 ms through, and throttleLatest also delivers the"
-                                        + " last one.",
+                        SampleCard.canvas(example("RXStreams.debounceAndThrottle.title"),
+                                example("RXStreams.debounceAndThrottle.hint"),
                                 timing(life)),
-                        SampleCard.canvas("Overlapping requests",
-                                "Click Send request a few times in a row: each lane runs the same requests through a"
-                                        + " different operator.",
+                        SampleCard.canvas(example("RXStreams.overlappingRequests.title"),
+                                example("RXStreams.overlappingRequests.hint"),
                                 requests(life)),
-                        SampleCard.large("Search as you type",
-                                "debounce waits for a pause in typing, and switchMapAsync cancels the lookup a newer"
-                                        + " query replaces, so a slow answer never lands over a newer one.",
+                        SampleCard.large(example("RXStreams.searchAsYouType.title"),
+                                example("RXStreams.searchAsYouType.hint"),
                                 search(life)),
-                        SampleCard.large("Sign-up form",
-                                "combineLatest joins a server check of the username with local checks of the other"
-                                        + " fields; the button turns on once all of them pass.",
+                        SampleCard.large(example("RXStreams.signUpForm.title"),
+                                example("RXStreams.signUpForm.hint"),
                                 signUp(life)),
-                        SampleCard.small("Autosave",
-                                "snapshots copies the list on every change; after a pause, exhaustMapLatestAsync"
-                                        + " saves one copy at a time and always saves the last.",
+                        SampleCard.small(example("RXStreams.autosave.title"),
+                                example("RXStreams.autosave.hint"),
                                 autosave(life)),
-                        SampleCard.small("Polling",
-                                "switchMap swaps the interval when the rate changes and stops it while this page is"
-                                        + " hidden; exhaustMapAsync skips a tick while a request is out.",
+                        SampleCard.small(example("RXStreams.polling.title"),
+                                example("RXStreams.polling.hint"),
                                 polling(life)),
-                        SampleCard.small("Progress from a worker thread",
-                                "A background thread posts 200,000 updates. RXSubject.post hands only the latest"
-                                        + " one to the FX thread, which redraws for a small share of them.",
+                        SampleCard.small(example("RXStreams.progressFromAWorkerThread.title"),
+                                example("RXStreams.progressFromAWorkerThread.hint"),
                                 progress(life))),
                 ReactiveKit.STYLESHEET);
     }
@@ -159,14 +153,14 @@ public final class RXStreamsSamples {
 
     private static SampleCard communication(SampleLifecycle life) {
         RXSubject<FileOpened> opened = RXStreams.subject();
-        HBox publisher = new HBox(12.0, new VBox(2.0, text("Publisher", "headline"), text("RXSubject", "muted")));
+        HBox publisher = new HBox(12.0, new VBox(2.0, text(ui("RXStreams.publisher"), "headline"), text("RXSubject", "muted")));
         publisher.getStyleClass().addAll("panel", "publisher");
         publisher.setAlignment(Pos.CENTER);
         publisher.setMaxWidth(Region.USE_PREF_SIZE);
         int[] sequence = {0};
-        for (FileOpened file : List.of(new FileOpened("Route.txt", "Follow the blue trail"),
-                new FileOpened("Kit.txt", "Bring a rain jacket"))) {
-            RXButton button = solid("Open " + file.name());
+        for (FileOpened file : List.of(new FileOpened("Route.txt", ui("RXStreams.followTheBlueTrail")),
+                new FileOpened("Kit.txt", ui("RXStreams.bringARainJacket")))) {
+            RXButton button = solid(ui("RXStreams.open").formatted(file.name()));
             button.setOnAction(event -> {
                 // emit is synchronous, so both views can read the display number without changing the payload.
                 sequence[0]++;
@@ -182,31 +176,31 @@ public final class RXStreamsSamples {
         stem.getStyleClass().add("stem");
         stem.setOpacity(CONNECTOR_OPACITY);
 
-        Label updates = text("0 updates", "muted");
+        Label updates = text(count("RXStreams.update", 0), "muted");
         int[] previewCount = {0};
         FileEntry current = new FileEntry();
-        Label content = text("Open a file to see its contents.", "muted");
+        Label content = text(ui("RXStreams.openAFileToSeeIts"), "muted");
         RXSubscription preview = opened.subscribe(file -> {
             current.display(sequence[0], file);
             content.setText(file.preview());
-            updates.setText(count(++previewCount[0], "update"));
+            updates.setText(count("RXStreams.update", ++previewCount[0]));
             previewBranch.flash();
         });
 
         RXSwitchButton recordHistory = new RXSwitchButton();
         recordHistory.getStyleClass().add("small");
-        recordHistory.setAccessibleText("Record history");
+        recordHistory.setAccessibleText(ui("RXStreams.recordHistory"));
         recordHistory.setSelected(true);
         VBox entries = new VBox(4.0);
         for (int i = 0; i < HISTORY_LIMIT; i++) {
             entries.getChildren().add(new FileEntry());
         }
-        Label empty = text("The last " + HISTORY_LIMIT + " events appear here.", "muted");
+        Label empty = text(ui("RXStreams.recentEvents").formatted(HISTORY_LIMIT), "muted");
         StackPane recent = new StackPane(entries, empty);
         recent.setAlignment(Pos.CENTER_LEFT);
         RXSubscription history = RXStreams.values(recordHistory.selectedProperty(), true)
                 .doOnNext(enabled -> {
-                    recordHistory.setText(enabled ? "Listening" : "Paused");
+                    recordHistory.setText(enabled ? ui("common.listening") : ui("common.paused"));
                     historyBranch.pseudoClassStateChanged(PAUSED, !enabled);
                 })
                 .switchMap(enabled -> enabled ? opened : RXStreams.<FileOpened>empty())
@@ -219,16 +213,15 @@ public final class RXStreamsSamples {
                 });
         life.whenDisposed(preview.and(history)::unsubscribe);
 
-        VBox reader = subscriber("Preview", updates, new VBox(6.0, current, content));
-        VBox log = subscriber("History", recordHistory, recent);
+        VBox reader = subscriber(ui("RXStreams.preview"), updates, new VBox(6.0, current, content));
+        VBox log = subscriber(ui("RXStreams.history"), recordHistory, recent);
         HBox subscribers = new HBox(20.0, reader, log);
         subscribers.getStyleClass().add("subscribers");
         VBox communication = new VBox(publisher, stem, fork, subscribers);
         communication.getStyleClass().add("communication");
         communication.setAlignment(Pos.TOP_CENTER);
-        return SampleCard.wide("Component communication",
-                "Both views subscribe to one RXSubject. Open a file twice, pause History for one click,"
-                        + " then resume and open it again to see the gap.",
+        return SampleCard.wide(example("RXStreams.componentCommunication.title"),
+                example("RXStreams.componentCommunication.hint"),
                 communication);
     }
 
@@ -292,7 +285,7 @@ public final class RXStreamsSamples {
 
     private static Node search(SampleLifecycle life) {
         RXTextField field = new RXTextField("sc");
-        field.setPromptText("Search languages");
+        field.setPromptText(ui("RXStreams.searchLanguages"));
         field.setLeading(icon("search-icon"));
         RXCircularProgressIndicator spinner = spinner();
         field.setTrailing(spinner);
@@ -301,12 +294,12 @@ public final class RXStreamsSamples {
         StringProperty answered = new SimpleStringProperty("");
         RXListView<Language> results = new RXListView<>();
         results.setCellFactory(view -> new LanguageCell(answered));
-        results.setPlaceholder(text("No language matches", "muted"));
+        results.setPlaceholder(text(ui("RXStreams.noLanguageMatches"), "muted"));
         results.setPrefHeight(196.0);
 
-        ReactiveKit.Counter sent = new ReactiveKit.Counter("lookups sent");
-        ReactiveKit.Counter shown = new ReactiveKit.Counter("answers shown");
-        ReactiveKit.Counter cancelled = new ReactiveKit.Counter("cancelled");
+        ReactiveKit.Counter sent = new ReactiveKit.Counter(ui("RXStreams.lookupsSent"));
+        ReactiveKit.Counter shown = new ReactiveKit.Counter(ui("RXStreams.answersShown"));
+        ReactiveKit.Counter cancelled = new ReactiveKit.Counter(ui("RXStreams.cancelledCount"));
         cancelled.getStyleClass().add("accent");
         BooleanProperty running = new SimpleBooleanProperty();
         // switchMapAsync runs one lookup at a time: every other lookup sent was cancelled.
@@ -415,19 +408,20 @@ public final class RXStreamsSamples {
         spinner.visibleProperty().bind(checking);
 
         RXMaterialTextField username = new RXMaterialTextField();
-        username.setLabelText("Username");
+        username.setLabelText(ui("common.username"));
         username.setTrailing(spinner);
         Label usernameStatus = text("", "status");
         RXMaterialTextField email = new RXMaterialTextField();
-        email.setLabelText("Email");
+        email.setLabelText(ui("common.email"));
         Label emailStatus = text("", "status");
+        emailStatus.setWrapText(true);
         RXMaterialPasswordField password = new RXMaterialPasswordField();
-        password.setLabelText("Password");
-        Label passwordStatus = text("At least " + MIN_PASSWORD_LENGTH + " characters", "status");
-        RXButton create = solid("Create account");
+        password.setLabelText(ui("common.password"));
+        Label passwordStatus = text(ui("RXStreams.minimumLength").formatted(MIN_PASSWORD_LENGTH), "status");
+        RXButton create = solid(ui("common.createAccount"));
         create.setMaxWidth(Double.MAX_VALUE);
         create.setOnAction(event -> RXSnackbars.success(create,
-                "Welcome, " + username.getText().trim() + "! Nothing was sent."));
+                ui("RXStreams.welcome").formatted(username.getText().trim())));
 
         RXObservableStream<Verdict> verdicts = RXStreams.values(username.textProperty())
                 .map(String::trim)
@@ -443,15 +437,16 @@ public final class RXStreamsSamples {
                 .subscribe(state -> {
                     showUsername(usernameStatus, state);
                     boolean badEmail = state.email() == Check.INVALID;
-                    showStatus(emailStatus, badEmail ? "Enter an address such as ann@example.com" : "", badEmail);
+                    showStatus(emailStatus, badEmail ? ui("common.enterAnAddressSuchAsAnn") : "", badEmail);
                     // The rule stays in place; it turns the error color while it is not met.
                     passwordStatus.pseudoClassStateChanged(ERROR, state.password() == Check.INVALID);
                     create.setDisable(!state.ready());
                 });
         life.whenDisposed(subscription::unsubscribe);
 
-        VBox heading = new VBox(2.0, text("Create an account", "headline"),
-                text("Taken names: " + String.join(", ", TAKEN_USERNAMES.stream().sorted().toList()), "muted"));
+        VBox heading = new VBox(2.0, text(ui("common.createAnAccount"), "headline"),
+                text(ui("RXStreams.takenNames").formatted(
+                        String.join(", ", TAKEN_USERNAMES.stream().sorted().toList())), "muted"));
         VBox panel = new VBox(14.0, heading, new VBox(4.0, username, usernameStatus),
                 new VBox(4.0, email, emailStatus), new VBox(4.0, password, passwordStatus), create);
         panel.getStyleClass().add("panel");
@@ -490,14 +485,14 @@ public final class RXStreamsSamples {
 
     private static void showUsername(Label status, FormState state) {
         if (state.checking()) {
-            showStatus(status, "Checking...", false);
+            showStatus(status, ui("common.checking"), false);
             return;
         }
         switch (state.username()) {
-            case EMPTY -> showStatus(status, "At least " + MIN_USERNAME_LENGTH + " characters", false);
-            case TOO_SHORT -> showStatus(status, "At least " + MIN_USERNAME_LENGTH + " characters", true);
-            case AVAILABLE -> showStatus(status, "Available", false);
-            case TAKEN -> showStatus(status, "This name is taken", true);
+            case EMPTY -> showStatus(status, ui("RXStreams.minimumLength").formatted(MIN_USERNAME_LENGTH), false);
+            case TOO_SHORT -> showStatus(status, ui("RXStreams.minimumLength").formatted(MIN_USERNAME_LENGTH), true);
+            case AVAILABLE -> showStatus(status, ui("common.available"), false);
+            case TAKEN -> showStatus(status, ui("RXStreams.thisNameIsTaken"), true);
         }
     }
 
@@ -510,15 +505,15 @@ public final class RXStreamsSamples {
 
     private static Node timing(SampleLifecycle life) {
         StreamLanes lanes = new StreamLanes(Duration.seconds(6.0));
-        StreamLanes.Lane moves = lanes.addLane("pointer moves", "every event", "input", StreamLanes.Kind.TICK);
-        StreamLanes.Lane debounced = lanes.addLane("debounce", "after 400 ms of quiet", "violet",
+        StreamLanes.Lane moves = lanes.addLane(ui("RXStreams.pointerMoves"), ui("RXStreams.everyEvent"), "input", StreamLanes.Kind.TICK);
+        StreamLanes.Lane debounced = lanes.addLane("debounce", ui("RXStreams.after400MsOfQuiet"), "violet",
                 StreamLanes.Kind.DOT);
-        StreamLanes.Lane throttled = lanes.addLane("throttle", "first of each 400 ms", "sky", StreamLanes.Kind.DOT);
-        StreamLanes.Lane latest = lanes.addLane("throttleLatest", "every 400 ms, and the last", "teal",
+        StreamLanes.Lane throttled = lanes.addLane("throttle", ui("RXStreams.firstOfEach400Ms"), "sky", StreamLanes.Kind.DOT);
+        StreamLanes.Lane latest = lanes.addLane("throttleLatest", ui("RXStreams.every400MsAndTheLast"), "teal",
                 StreamLanes.Kind.DOT);
         HBox.setHgrow(lanes, Priority.ALWAYS);
 
-        VBox hint = new VBox(10.0, icon("pointer-icon"), text("Move the pointer here", "muted"));
+        VBox hint = new VBox(10.0, icon("pointer-icon"), text(ui("RXStreams.moveThePointerHere"), "muted"));
         hint.setAlignment(Pos.CENTER);
         hint.setMouseTransparent(true);
         StackPane pad = new StackPane(hint);
@@ -546,20 +541,20 @@ public final class RXStreamsSamples {
 
     private static Node requests(SampleLifecycle life) {
         StreamLanes lanes = new StreamLanes(Duration.seconds(6.0));
-        StreamLanes.Lane clicks = lanes.addLane("clicks", "one request each", "input", StreamLanes.Kind.MARBLE);
-        StreamLanes.Lane switching = lanes.addLane("switchMapAsync", "the newest cancels the rest", "violet",
+        StreamLanes.Lane clicks = lanes.addLane(ui("RXStreams.clicks"), ui("RXStreams.oneRequestEach"), "input", StreamLanes.Kind.MARBLE);
+        StreamLanes.Lane switching = lanes.addLane("switchMapAsync", ui("RXStreams.theNewestCancelsTheRest"), "violet",
                 StreamLanes.Kind.SPAN);
-        StreamLanes.Lane exhausting = lanes.addLane("exhaustMapAsync", "ignores clicks while busy", "sky",
+        StreamLanes.Lane exhausting = lanes.addLane("exhaustMapAsync", ui("RXStreams.ignoresClicksWhileBusy"), "sky",
                 StreamLanes.Kind.SPAN);
-        StreamLanes.Lane exhaustingLatest = lanes.addLane("exhaustMapLatestAsync", "then runs the last click",
+        StreamLanes.Lane exhaustingLatest = lanes.addLane("exhaustMapLatestAsync", ui("RXStreams.thenRunsTheLastClick"),
                 "teal", StreamLanes.Kind.SPAN);
-        StreamLanes.Lane flattening = lanes.addLane("flatMapAsync", "runs all, in any order", "amber",
+        StreamLanes.Lane flattening = lanes.addLane("flatMapAsync", ui("RXStreams.runsAllInAnyOrder"), "amber",
                 StreamLanes.Kind.SPAN);
         HBox.setHgrow(lanes, Priority.ALWAYS);
 
         // One subject feeds every lane, so all four see the same requests with the same durations.
         RXSubject<Request> requests = RXStreams.subject();
-        RXButton send = solid("Send request");
+        RXButton send = solid(ui("RXStreams.sendRequest"));
         int[] number = {0};
         send.setOnAction(event -> {
             number[0]++;
@@ -574,10 +569,11 @@ public final class RXStreamsSamples {
                 plot(flattening, mapper -> requests.flatMapAsync(mapper)));
         playWhileShown(life, lanes, subscription);
 
-        VBox legend = new VBox(6.0, legendEntry("span", null, "running"), legendEntry("marble", DONE, "answered"),
-                legendEntry("marble", CANCELLED, "cancelled"));
+        VBox legend = new VBox(6.0, legendEntry("span", null, ui("RXStreams.running")),
+                legendEntry("marble", DONE, ui("common.answered")),
+                legendEntry("marble", CANCELLED, ui("common.cancelled")));
         legend.getStyleClass().addAll("legend", "violet");
-        VBox controls = new VBox(12.0, send, text("Each request takes 0.7 to 1.8 s.", "muted"), legend);
+        VBox controls = new VBox(12.0, send, text(ui("RXStreams.eachRequestTakes07To"), "muted"), legend);
         controls.getStyleClass().add("controls");
         controls.setAlignment(Pos.CENTER_LEFT);
 
@@ -637,8 +633,8 @@ public final class RXStreamsSamples {
 
     private static Node autosave(SampleLifecycle life) {
         ObservableList<PackingItem> items = FXCollections.observableArrayList(
-                new PackingItem("Passport", true), new PackingItem("Phone charger", true),
-                new PackingItem("Sunglasses", false), new PackingItem("Rain jacket", false));
+                new PackingItem(ui("RXStreams.passport"), true), new PackingItem(ui("RXStreams.phoneCharger"), true),
+                new PackingItem(ui("RXStreams.sunglasses"), false), new PackingItem(ui("RXStreams.rainJacket"), false));
         VBox boxes = new VBox();
         for (int i = 0; i < items.size(); i++) {
             int index = i;
@@ -663,7 +659,7 @@ public final class RXStreamsSamples {
                 .subscribe(saved -> status.saved(saved.equals(items)));
         life.whenDisposed(subscription::unsubscribe);
 
-        HBox header = new HBox(8.0, text("Packing list", "headline"), spacer(), status);
+        FlowPane header = new FlowPane(12.0, 6.0, text(ui("RXStreams.packingList"), "headline"), status);
         header.setAlignment(Pos.CENTER_LEFT);
         VBox panel = new VBox(14.0, header, boxes, tally);
         panel.getStyleClass().add("panel");
@@ -716,23 +712,23 @@ public final class RXStreamsSamples {
         private void render() {
             pseudoClassStateChanged(SAVING, saving);
             pseudoClassStateChanged(UNSAVED, dirty && !saving);
-            setText(saving ? "Saving" : dirty ? "Unsaved changes" : "All changes saved");
-            tally.setText(count(changes, "change") + " · " + count(saves, "save"));
+            setText(saving ? ui("common.saving") : dirty ? ui("RXStreams.unsavedChanges") : ui("common.allChangesSaved"));
+            tally.setText(count("RXStreams.change", changes) + " · " + count("RXStreams.save", saves));
         }
     }
 
     // ==================== Polling ====================
 
     private enum Rate {
-        OFF("Off", null),
-        FAST("1 s", Duration.seconds(1.0)),
-        SLOW("3 s", Duration.seconds(3.0));
+        OFF("common.off", null),
+        FAST("RXStreams.1S", Duration.seconds(1.0)),
+        SLOW("RXStreams.3S", Duration.seconds(3.0));
 
-        private final String label;
+        private final String labelKey;
         private final Duration period;
 
-        Rate(String label, Duration period) {
-            this.label = label;
+        Rate(String labelKey, Duration period) {
+            this.labelKey = labelKey;
             this.period = period;
         }
     }
@@ -740,7 +736,7 @@ public final class RXStreamsSamples {
     private static Node polling(SampleLifecycle life) {
         RXSegmentedControl<Rate> rates = new RXSegmentedControl<>();
         for (Rate rate : Rate.values()) {
-            rates.getItems().add(new RXSegmentedItem<>(rate, rate.label));
+            rates.getItems().add(new RXSegmentedItem<>(rate, ui(rate.labelKey)));
         }
         rates.setValue(Rate.FAST);
 
@@ -748,8 +744,8 @@ public final class RXStreamsSamples {
         gauge.setPrefSize(112.0, 112.0);
         RXDotPulse busy = new RXDotPulse();
         busy.setVisible(false);
-        Label updated = text("Not checked yet", "muted");
-        Label tally = text("0 ticks · 0 requests", "muted");
+        Label updated = text(ui("RXStreams.notCheckedYet"), "muted");
+        Label tally = text("", "muted");
 
         BooleanProperty pageShown = new SimpleBooleanProperty();
         life.whenShown(() -> pageShown.set(true));
@@ -757,7 +753,9 @@ public final class RXStreamsSamples {
 
         int[] ticks = {0};
         int[] requests = {0};
-        Runnable count = () -> tally.setText(count(ticks[0], "tick") + " · " + count(requests[0], "request"));
+        Runnable updateCount = () -> tally.setText(count("common.tick", ticks[0]) + " · "
+                + count("RXStreams.request", requests[0]));
+        updateCount.run();
         RXSubscription subscription = RXStreams.combineLatest(
                         RXStreams.values(rates.valueProperty(), true),
                         RXStreams.values(pageShown, true),
@@ -766,21 +764,23 @@ public final class RXStreamsSamples {
                 .switchMap(RXStreamsSamples::ticks)
                 .doOnNext(tick -> {
                     ticks[0]++;
-                    count.run();
+                    updateCount.run();
                 })
                 .exhaustMapAsync(tick -> {
                     requests[0]++;
-                    count.run();
+                    updateCount.run();
                     return serverLoad();
                 }, busy::setVisible)
                 .subscribe(load -> {
                     gauge.setProgress(load);
-                    updated.setText("Updated at " + LocalTime.now().format(CLOCK));
+                    updated.setText(ui("RXStreams.updatedAt").formatted(LocalTime.now().format(CLOCK)));
                 });
         life.whenDisposed(subscription::unsubscribe);
 
-        HBox header = new HBox(8.0, text("Server load", "headline"), busy, spacer(), rates);
-        header.setAlignment(Pos.CENTER_LEFT);
+        HBox title = new HBox(8.0, text(ui("RXStreams.serverLoad"), "headline"), busy);
+        title.setAlignment(Pos.CENTER_LEFT);
+        FlowPane header = new FlowPane(12.0, 8.0, title, rates);
+        header.setAlignment(Pos.CENTER);
         VBox readout = new VBox(4.0, updated, tally);
         readout.setAlignment(Pos.CENTER);
         VBox meter = new VBox(14.0, header, gauge, readout);
@@ -807,8 +807,8 @@ public final class RXStreamsSamples {
         ring.getStyleClass().add("import-ring");
         ring.setPrefSize(104.0, 104.0);
         ring.setProgressTransitionDuration(Duration.ZERO);
-        RXButton start = solid(String.format(Locale.ROOT, "Import %,d rows", IMPORT_ROWS));
-        Label tally = text("Posted from a background thread", "muted");
+        RXButton start = solid(ui("RXStreams.importDRows").formatted(IMPORT_ROWS));
+        Label tally = text(ui("RXStreams.postedFromABackgroundThread"), "muted");
 
         RXSubject<Double> progress = RXStreams.subject();
         AtomicBoolean stopped = new AtomicBoolean();
@@ -816,7 +816,7 @@ public final class RXStreamsSamples {
         RXSubscription drawing = progress.subscribe(value -> {
             redraws[0]++;
             ring.setProgress(value);
-            tally.setText(String.format(Locale.ROOT, "%,d posted · %,d redraws", Math.round(value * IMPORT_ROWS),
+            tally.setText(ui("RXStreams.dPostedDRedraws").formatted(Math.round(value * IMPORT_ROWS),
                     redraws[0]));
         });
         RXSubscription imports = RXStreams.events(start, ActionEvent.ACTION)
@@ -826,7 +826,7 @@ public final class RXStreamsSamples {
                     return CompletableFuture.supplyAsync(() -> importRows(progress, stopped));
                 }, start::setDisable)
                 .subscribe(rows -> tally.setText(
-                        String.format(Locale.ROOT, "%,d posted · %,d redraws", rows, redraws[0])));
+                        ui("RXStreams.dPostedDRedraws").formatted(rows, redraws[0])));
         life.whenDisposed(() -> {
             stopped.set(true);
             drawing.unsubscribe();
@@ -858,10 +858,6 @@ public final class RXStreamsSamples {
     private static <T> CompletableFuture<T> later(long minMillis, long maxMillis, Supplier<T> answer) {
         long millis = ThreadLocalRandom.current().nextLong(minMillis, maxMillis + 1L);
         return CompletableFuture.supplyAsync(answer, CompletableFuture.delayedExecutor(millis, TimeUnit.MILLISECONDS));
-    }
-
-    private static String count(int value, String noun) {
-        return value + " " + noun + (value == 1 ? "" : "s");
     }
 
     private static RXCircularProgressIndicator spinner() {

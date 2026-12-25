@@ -12,6 +12,10 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * The RXMaterialPasswordField page: the built-in reveal and clear buttons, a length rule
  * shown with the validation feedback, a leading icon, and a field with both buttons
@@ -33,41 +37,41 @@ public final class RXMaterialPasswordFieldSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "A Material-style password field with a floating label, an activation line and a built-in reveal button.",
-                List.of("Sign-in and sign-up forms built from Material fields.",
-                        "For a plain password field with your own slot nodes, use RXPasswordField."),
+                example("RXMaterialPasswordField.description"),
+                List.of(example("RXMaterialPasswordField.usage1"),
+                        example("RXMaterialPasswordField.usage2")),
                 List.of(
-                        SampleCard.medium("Built-in buttons",
-                                "On by default: the eye switches between dots and plain text, the cross empties the field.",
+                        SampleCard.medium(example("RXMaterialPasswordField.builtInButtons.title"),
+                                example("RXMaterialPasswordField.builtInButtons.hint"),
                                 revealField()),
-                        SampleCard.medium("Length rule",
-                                "RXValidationFeedback colors the field and writes what is missing to a label under it,"
-                                        + " as you type.",
+                        SampleCard.medium(example("RXMaterialPasswordField.lengthRule.title"),
+                                example("RXMaterialPasswordField.lengthRule.hint"),
                                 ruleField(life)),
-                        SampleCard.medium("Leading icon",
-                                "Any node can go in the leading slot, here a lock in front of the label.",
+                        SampleCard.medium(example("RXMaterialPasswordField.leadingIcon.title"),
+                                example("RXMaterialPasswordField.leadingIcon.hint"),
                                 lockField()),
-                        SampleCard.medium("No buttons",
-                                "Turn both buttons off where they do not help, such as a one-time code; echoChar masks it with stars.",
+                        SampleCard.medium(example("RXMaterialPasswordField.noButtons.title"),
+                                example("RXMaterialPasswordField.noButtons.hint"),
                                 codeField())),
                 SampleContent.class.getResource("rx-material-field-samples.css").toExternalForm());
     }
 
     private static Node revealField() {
-        RXMaterialPasswordField field = field("Password");
+        RXMaterialPasswordField field = field(ui("common.password"));
         field.setText("open-sesame");
         return field;
     }
 
     private static Node ruleField(SampleLifecycle life) {
-        RXMaterialPasswordField field = field("New password");
+        RXMaterialPasswordField field = field(ui("common.newPassword"));
         field.setText("abc12");
         Label message = new Label();
 
         RXValidator validator = new RXValidator();
         RXCheck lengthCheck = validator.check(field.textProperty())
                 .rule(text -> (text.isEmpty() || text.length() >= MIN_LENGTH) ? null
-                        : RXValidationMessage.error((MIN_LENGTH - text.length()) + " more characters needed"));
+                        : RXValidationMessage.error(count("RXMaterialPasswordField.moreCharactersNeeded",
+                                MIN_LENGTH - text.length())));
         // Shown from the start, so the message follows every key instead of
         // waiting until the user stops typing or leaves the field.
         lengthCheck.setRevealed(true);
@@ -80,13 +84,13 @@ public final class RXMaterialPasswordFieldSamples {
     }
 
     private static Node lockField() {
-        RXMaterialPasswordField field = field("Master password");
+        RXMaterialPasswordField field = field(ui("RXMaterialPasswordField.masterPassword"));
         field.setLeading(FieldSlots.glyph("lock-glyph"));
         return field;
     }
 
     private static Node codeField() {
-        RXMaterialPasswordField field = field("One-time code");
+        RXMaterialPasswordField field = field(ui("RXMaterialPasswordField.oneTimeCode"));
         field.setText("482913");
         field.setClearable(false);
         field.setRevealButtonVisible(false);

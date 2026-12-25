@@ -13,6 +13,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
@@ -22,6 +23,8 @@ import javafx.scene.layout.VBox;
 import java.util.ArrayList;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.text;
@@ -46,20 +49,15 @@ public final class RXTreeShowingPropertySamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "A read-only property that is true only while a node is really on screen: the node and every"
-                        + " ancestor visible, the node in a scene, the scene in a showing window.",
-                List.of("Animations, timers and polling that draw into a node: pause them while it sits in a hidden"
-                                + " tab, a collapsed pane or a closed window.",
-                        "For a single check, RXTreeShowingProperty.isTreeShowing(node) reads the state without"
-                                + " listening."),
+                example("RXTreeShowingProperty.description"),
+                List.of(example("RXTreeShowingProperty.usage1"),
+                        example("RXTreeShowingProperty.usage2")),
                 List.of(
-                        SampleCard.large("Pause work while hidden",
-                                "The chart's timer follows RXTreeShowingProperty.of(chart): switch to the other tab or"
-                                        + " leave this page and it stops; come back and it runs again.",
+                        SampleCard.large(example("RXTreeShowingProperty.pauseWorkWhileHidden.title"),
+                                example("RXTreeShowingProperty.pauseWorkWhileHidden.hint"),
                                 pausing(life)),
-                        SampleCard.large("What counts as showing",
-                                "isVisible() reports only the node's own flag. The tree-showing state also turns"
-                                        + " false when an ancestor is hidden or leaves the scene.",
+                        SampleCard.large(example("RXTreeShowingProperty.whatCountsAsShowing.title"),
+                                example("RXTreeShowingProperty.whatCountsAsShowing.hint"),
                                 conditions())),
                 ReactiveKit.STYLESHEET);
     }
@@ -67,36 +65,36 @@ public final class RXTreeShowingPropertySamples {
     // ==================== Pause work while hidden ====================
 
     private enum Tab {
-        CHART("Live chart"),
-        OTHER("Other tab");
+        CHART("RXTreeShowingProperty.liveChart"),
+        OTHER("RXTreeShowingProperty.otherTab");
 
-        private final String label;
+        private final String labelKey;
 
-        Tab(String label) {
-            this.label = label;
+        Tab(String labelKey) {
+            this.labelKey = labelKey;
         }
     }
 
     private static Node pausing(SampleLifecycle life) {
         RXSegmentedControl<Tab> tabs = new RXSegmentedControl<>();
         for (Tab tab : Tab.values()) {
-            tabs.getItems().add(new RXSegmentedItem<>(tab, tab.label));
+            tabs.getItems().add(new RXSegmentedItem<>(tab, ui(tab.labelKey)));
         }
         tabs.setValue(Tab.CHART);
-        RXSwitchButton pause = new RXSwitchButton("Pause while hidden");
+        RXSwitchButton pause = new RXSwitchButton(ui("RXTreeShowingProperty.pauseWhileHidden"));
         pause.setSelected(true);
 
         LiveChart chart = new LiveChart();
         Label note = text("", "muted");
-        VBox away = new VBox(6.0, icon("hidden-icon"), text("The chart is out of sight.", "headline"), note);
+        VBox away = new VBox(6.0, icon("hidden-icon"), text(ui("RXTreeShowingProperty.theChartIsOutOfSight"), "headline"), note);
         away.setAlignment(Pos.CENTER);
         chart.visibleProperty().bind(tabs.valueProperty().isNotEqualTo(Tab.OTHER));
         away.visibleProperty().bind(chart.visibleProperty().not());
         StackPane screen = new StackPane(chart, away);
         screen.getStyleClass().add("screen");
 
-        ReactiveKit.Counter drawn = new ReactiveKit.Counter("frames drawn");
-        ReactiveKit.Counter wasted = new ReactiveKit.Counter("drawn while hidden");
+        ReactiveKit.Counter drawn = new ReactiveKit.Counter(ui("RXTreeShowingProperty.framesDrawn"));
+        ReactiveKit.Counter wasted = new ReactiveKit.Counter(ui("RXTreeShowingProperty.drawnWhileHidden"));
         wasted.getStyleClass().add("waste");
         Label state = text("", "state");
 
@@ -125,10 +123,11 @@ public final class RXTreeShowingPropertySamples {
                     timer.stop();
                 }
             }
-            state.setText(!run ? "Timer paused" : shown ? "Timer running" : "Running unseen");
+            state.setText(!run ? ui("RXTreeShowingProperty.timerPaused") : shown ? ui("RXTreeShowingProperty.timerRunning")
+                    : ui("RXTreeShowingProperty.runningUnseen"));
             state.pseudoClassStateChanged(ON, run && shown);
             state.pseudoClassStateChanged(WASTED, run && !shown);
-            note.setText(run ? "Its timer is still running." : "Its timer is paused.");
+            note.setText(run ? ui("RXTreeShowingProperty.itsTimerIsStillRunning") : ui("RXTreeShowingProperty.itsTimerIsPaused"));
         };
         showing.addListener(obs -> follow.run());
         pause.selectedProperty().addListener(obs -> follow.run());
@@ -138,9 +137,9 @@ public final class RXTreeShowingPropertySamples {
         });
         follow.run();
 
-        HBox header = new HBox(12.0, tabs, spacer(), pause);
+        FlowPane header = new FlowPane(12.0, 8.0, tabs, pause);
         header.setAlignment(Pos.CENTER_LEFT);
-        HBox footer = new HBox(24.0, drawn, wasted, spacer(), state);
+        FlowPane footer = new FlowPane(20.0, 8.0, drawn, wasted, state);
         footer.setAlignment(Pos.CENTER_LEFT);
         VBox panel = new VBox(14.0, header, screen, footer);
         panel.getStyleClass().add("panel");
@@ -190,19 +189,19 @@ public final class RXTreeShowingPropertySamples {
     // ==================== What counts as showing ====================
 
     private static Node conditions() {
-        Label target = text("Node", "target");
-        StackPane targetSlot = slot("Node", target);
+        Label target = text(ui("RXTreeShowingProperty.node"), "target");
+        StackPane targetSlot = slot(ui("RXTreeShowingProperty.node"), target);
         targetSlot.getStyleClass().add("pill");
         targetSlot.setMaxWidth(Region.USE_PREF_SIZE);
-        VBox parent = frame("Parent", targetSlot);
-        VBox ancestor = frame("Ancestor", slot("Parent", parent));
-        StackPane diagram = slot("Ancestor", ancestor);
+        VBox parent = frame(ui("RXTreeShowingProperty.parent"), targetSlot);
+        VBox ancestor = frame(ui("RXTreeShowingProperty.ancestor"), slot(ui("RXTreeShowingProperty.parent"), parent));
+        StackPane diagram = slot(ui("RXTreeShowingProperty.ancestor"), ancestor);
         diagram.getStyleClass().add("diagram");
 
-        RXCheckBox nodeVisible = check("Node visible");
-        RXCheckBox parentVisible = check("Parent visible");
-        RXCheckBox ancestorVisible = check("Ancestor visible");
-        RXCheckBox inScene = check("Ancestor in the scene");
+        RXCheckBox nodeVisible = check(ui("RXTreeShowingProperty.nodeVisible"));
+        RXCheckBox parentVisible = check(ui("RXTreeShowingProperty.parentVisible"));
+        RXCheckBox ancestorVisible = check(ui("RXTreeShowingProperty.ancestorVisible"));
+        RXCheckBox inScene = check(ui("RXTreeShowingProperty.ancestorInTheScene"));
         target.visibleProperty().bind(nodeVisible.selectedProperty());
         parent.visibleProperty().bind(parentVisible.selectedProperty());
         ancestor.visibleProperty().bind(ancestorVisible.selectedProperty());

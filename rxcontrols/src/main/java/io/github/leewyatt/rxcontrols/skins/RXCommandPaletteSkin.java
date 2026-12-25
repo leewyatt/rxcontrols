@@ -66,6 +66,8 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
     private final CommandListView list = new CommandListView();
     private final Label placeholder = new Label();
     private final HBox footer = new HBox();
+    private final Label selectCaption = new Label();
+    private final Label runCaption = new Label();
     private final Label escapeCaption = new Label();
     // Every cell the list has asked for, to take the graphics of the commands out of them.
     private final List<CommandCell> cells = new ArrayList<>();
@@ -118,6 +120,15 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
         disposer.registerEventHandler(list, MouseEvent.MOUSE_CLICKED, this::onMouseClicked);
         disposer.registerEventHandler(list, MouseEvent.MOUSE_MOVED, this::onMouseMoved);
         disposer.registerListener(model.snapshotProperty(), (observable, before, snapshot) -> show(snapshot, false));
+        disposer.registerListener(palette.emptyTextProperty(), this::updatePlaceholder);
+        disposer.registerListener(palette.noMatchesTextProperty(), this::updatePlaceholder);
+        disposer.registerListener(palette.recentHeaderTextProperty(), this::updateCells);
+        disposer.registerListener(palette.commandsHeaderTextProperty(), this::updateCells);
+        disposer.registerListener(palette.unavailableTextProperty(), this::updateCells);
+        disposer.registerListener(palette.selectHintTextProperty(), this::updateHints);
+        disposer.registerListener(palette.runHintTextProperty(), this::updateHints);
+        disposer.registerListener(palette.closeHintTextProperty(), this::updateHints);
+        disposer.registerListener(palette.backHintTextProperty(), this::updateHints);
 
         show(model.getSnapshot(), true);
         if (palette.isShowing()) {
@@ -167,22 +178,16 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
 
     private void buildFooter() {
         footer.getStyleClass().add("footer");
-        escapeCaption.getStyleClass().add("caption");
         footer.getChildren().addAll(
-                hint("\u2191 \u2193", hintCaption("RXCommandPalette.selectHint")),
-                hint("Enter", hintCaption("RXCommandPalette.runHint")),
+                hint("\u2191 \u2193", selectCaption),
+                hint("Enter", runCaption),
                 hint("Esc", escapeCaption));
-    }
-
-    private static Label hintCaption(String key) {
-        Label caption = new Label(Translations.text(key));
-        caption.getStyleClass().add("caption");
-        return caption;
     }
 
     private static HBox hint(String keyText, Label caption) {
         Label key = new Label(keyText);
         key.getStyleClass().add("key");
+        caption.getStyleClass().add("caption");
         HBox hint = new HBox(key, caption);
         hint.getStyleClass().add("hint");
         return hint;
@@ -197,6 +202,22 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
             clearCells();
             getChildren().remove(container);
         }
+    }
+
+    // ==================== Sizing ====================
+
+    /** {@inheritDoc} */
+    @Override
+    protected double computePrefWidth(double height, double topInset, double rightInset,
+                                      double bottomInset, double leftInset) {
+        return leftInset + container.prefWidth(-1) + rightInset;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected double computePrefHeight(double width, double topInset, double rightInset,
+                                       double bottomInset, double leftInset) {
+        return topInset + container.prefHeight(-1) + bottomInset;
     }
 
     // ==================== Showing a snapshot ====================
@@ -240,13 +261,35 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
         showNode(backButton, inLevel);
         showNode(level, inLevel);
         level.setText(inLevel ? command.getText() : null);
-        escapeCaption.setText(Translations.text(
-                inLevel ? "RXCommandPalette.backHint" : "RXCommandPalette.closeHint"));
+        updateHints();
+    }
+
+    private void updateHints() {
+        RXCommandPalette palette = getSkinnable();
+        boolean inLevel = model.getSnapshot().level() != null;
+        showHint(selectCaption, palette.getSelectHintText());
+        showHint(runCaption, palette.getRunHintText());
+        showHint(escapeCaption, inLevel ? palette.getBackHintText() : palette.getCloseHintText());
+        showNode(footer, footer.getChildren().stream().anyMatch(Node::isVisible));
+    }
+
+    // The key alone would not say what it does.
+    private static void showHint(Label caption, String text) {
+        caption.setText(text);
+        showNode(caption.getParent(), hasText(text));
     }
 
     private static void showNode(Node node, boolean shown) {
         node.setVisible(shown);
         node.setManaged(shown);
+    }
+
+    private static boolean hasText(String text) {
+        return text != null && !text.isEmpty();
+    }
+
+    private static String textOrDefault(String text, String defaultKey) {
+        return hasText(text) ? text : Translations.text(defaultKey);
     }
 
     private void showRows(Snapshot snapshot) {
@@ -257,14 +300,27 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
             list.setSectionKeyFactory(sectioned ? Row::section : null);
             list.getItems().setAll(rows);
         }
-        String empty = !rows.isEmpty() ? null : Translations.text(snapshot.query().isBlank()
-                ? "RXCommandPalette.noCommands" : "RXCommandPalette.noMatches");
-        placeholder.setText(empty);
-        queryField.setAccessibleHelp(empty);
+        updatePlaceholder();
         if (snapshot.active() < 0) {
             list.getSelectionModel().clearSelection();
         } else if (list.getSelectionModel().getSelectedIndex() != snapshot.active()) {
             list.getSelectionModel().clearAndSelect(snapshot.active());
+        }
+    }
+
+    private void updatePlaceholder() {
+        RXCommandPalette palette = getSkinnable();
+        String text = !rows.isEmpty() ? null : model.getSnapshot().query().isBlank()
+                ? palette.getEmptyText() : palette.getNoMatchesText();
+        placeholder.setText(text);
+        queryField.setAccessibleHelp(text);
+    }
+
+    // By way of the list: another text may wrap the title next to it, and only the list
+    // measures its rows.
+    private void updateCells() {
+        if (list.getSkin() instanceof RXListViewSkin<?> skin) {
+            skin.requestLayoutPass();
         }
     }
 
@@ -515,15 +571,17 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
         }
     }
 
-    private static String headingText(Object section) {
+    private String headingText(Object section) {
         if (section instanceof DefaultSection defaultSection) {
-            return Translations.text(defaultSection == DefaultSection.RECENT
-                    ? "RXCommandPalette.recent" : "RXCommandPalette.commands");
+            RXCommandPalette palette = getSkinnable();
+            return defaultSection == DefaultSection.RECENT
+                    ? textOrDefault(palette.getRecentHeaderText(), "RXCommandPalette.recent")
+                    : textOrDefault(palette.getCommandsHeaderText(), "RXCommandPalette.commands");
         }
         return section == null ? null : section.toString();
     }
 
-    private static final class HeadingCell extends RXListSectionHeaderCell {
+    private final class HeadingCell extends RXListSectionHeaderCell {
 
         @Override
         protected void updateItem(RXListSection section, boolean empty) {
@@ -540,7 +598,7 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
         private final StackPane graphicSlot = new StackPane();
         private final RXHighlightTextView title = new RXHighlightTextView();
         private final Label path = new Label();
-        private final Label unavailable = new Label(Translations.text("RXCommandPalette.unavailable"));
+        private final Label unavailable = new Label();
         private final Label accelerator = new Label();
         private final Region arrow = new Region();
 
@@ -579,7 +637,8 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
             title.setText(command.getText());
             showHighlight(row.titleHit() ? model.getSnapshot().query().strip() : "");
             showText(path, inLevel || row.parent() == null ? null : row.parent().getText());
-            showNode(unavailable, !row.available());
+            showText(unavailable, row.available()
+                    ? null : RXCommandPaletteSkin.this.getSkinnable().getUnavailableText());
             showText(accelerator, keys == null ? null : keys.getDisplayText());
             showNode(arrow, row.branch());
             setDisable(!row.available());
@@ -605,7 +664,7 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
 
         private static void showText(Label label, String text) {
             label.setText(text);
-            showNode(label, text != null && !text.isEmpty());
+            showNode(label, hasText(text));
         }
 
         private String description(Row row) {
@@ -618,7 +677,7 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
                 parts.add(Translations.text("RXCommandPalette.branch"));
             }
             if (!row.available()) {
-                parts.add(unavailable.getText());
+                parts.add(textOrDefault(unavailable.getText(), "RXCommandPalette.unavailable"));
             }
             if (accelerator.isVisible()) {
                 parts.add(accelerator.getText());

@@ -49,6 +49,8 @@ import java.util.Random;
 import java.util.function.BiConsumer;
 import java.util.function.DoubleToIntFunction;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.iconButton;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.menu;
@@ -71,6 +73,7 @@ public final class RXDashboardPaneSamples {
     private static final PseudoClass NARROW = PseudoClass.getPseudoClass("narrow");
     private static final PseudoClass OFF = PseudoClass.getPseudoClass("off");
 
+    private static final double FOUR_COLUMN_BOARD_WIDTH = 968.0;
     private static final int NUMBERED_CARDS = 11;
     private static final RXDashboardLayout NUMBERED = RXDashboardLayout.builder(6)
             .card("1", 0, 0, 2, 1).card("2", 2, 0, 2, 2).card("3", 4, 0, 1, 1).card("4", 5, 0, 1, 1)
@@ -91,8 +94,6 @@ public final class RXDashboardPaneSamples {
 
     private static final double OPEN_PRICE = 181.90;
     private static final int PRICE_POINTS = 48;
-    private static final String[] RELEASE_STEPS = {"Design", "Build", "Test", "Ship"};
-    private static final String[] RELEASE_STAGES = {"Designing", "Building", "Testing", "Shipping"};
     private static final double[] WEEK_REVENUE = {0.46, 0.62, 0.38, 0.71, 0.55, 0.83, 1.0};
     private static final String[] ON_CALL = {"AK", "MJ", "SL", "RT", "DN", "EV", "HB", "KO", "PW"};
     private static final String[] AVATAR_TONES = {"primary", "success", "warning", "danger"};
@@ -110,23 +111,15 @@ public final class RXDashboardPaneSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "An editable grid of cards: users drag and resize them, the others make room and pack upward, and the layout saves and restores as a snapshot.",
-                List.of("Dashboards and home screens where users arrange and resize widgets on a grid, and the arrangement is kept.",
-                        "For a fixed responsive grid use RXRow / RXCol; for cards of free heights use RXMasonryPane."),
+                example("RXDashboardPane.description"),
+                List.of(example("RXDashboardPane.usage1"),
+                        example("RXDashboardPane.usage2")),
                 List.of(
-                        SampleCard.canvas("Live board",
-                                "Drag a card anywhere on it; the grab cursor shows only on cards that can move, "
-                                        + "the pin locks a card in place and Edit layout makes the board read-only. "
-                                        + "The quote, release, on-call, weather and room cards fit their size: on "
-                                        + "one column the quote shows just the price, the change and a small trend, "
-                                        + "the release drops its step names and the on-call card counts everyone "
-                                        + "past four; on one row the weather drops its hourly forecast and the room "
-                                        + "keeps two switches of five.",
+                        SampleCard.canvas(example("RXDashboardPane.liveBoard.title"),
+                                example("RXDashboardPane.liveBoard.hint"),
                                 live(life)),
-                        SampleCard.canvas("Numbered cards",
-                                "Drag a card, or pull its right or bottom edge: the others make room and pack upward. "
-                                        + "Narrow the frame and the columns go from 6 to 4 to 2; widen it and the "
-                                        + "layout comes back as it was. Save takes a snapshot that Restore applies.",
+                        SampleCard.canvas(example("RXDashboardPane.numberedCards.title"),
+                                example("RXDashboardPane.numberedCards.hint"),
                                 numbered())),
                 LayoutKit.STYLESHEET);
     }
@@ -169,17 +162,17 @@ public final class RXDashboardPaneSamples {
 
         Label columns = text("", "frame-size");
         columns.textProperty().bind(Bindings.createStringBinding(
-                () -> board.getColumnCount() + " columns", board.columnCountProperty()));
+                () -> ui("RXDashboardPane.columns").formatted(board.getColumnCount()), board.columnCountProperty()));
         columns.setMinWidth(Region.USE_PREF_SIZE);
 
-        RXCheckBox packed = new RXCheckBox("Keep packed");
+        RXCheckBox packed = new RXCheckBox(ui("RXDashboardPane.keepPacked"));
         packed.selectedProperty().bindBidirectional(board.autoCompactProperty());
-        RXMenuButton collision = menu("Collision", 0, board::setCollisionPolicy,
-                new Choice<>("Push", CollisionPolicy.PUSH), new Choice<>("Block", CollisionPolicy.BLOCK));
+        RXMenuButton collision = menu(ui("RXDashboardPane.collision"), 0, board::setCollisionPolicy,
+                new Choice<>(ui("RXDashboardPane.push"), CollisionPolicy.PUSH), new Choice<>(ui("common.block"), CollisionPolicy.BLOCK));
 
-        RXButton add = plain("Add card");
+        RXButton add = plain(ui("RXDashboardPane.addCard"));
         add.setOnAction(event -> board.addAnimated(numberCard(next[0]++)));
-        RXButton remove = plain("Remove last");
+        RXButton remove = plain(ui("common.removeLast"));
         remove.setOnAction(event -> {
             board.getCards().remove(board.getCards().size() - 1);
             next[0]--;
@@ -187,9 +180,9 @@ public final class RXDashboardPaneSamples {
         remove.disableProperty().bind(Bindings.isEmpty(board.getCards()));
         FocusHandOff.onDisable(remove, add);
         RXDashboardLayout[] saved = {NUMBERED};
-        RXButton save = plain("Save");
+        RXButton save = plain(ui("common.save"));
         save.setOnAction(event -> saved[0] = board.getLayout());
-        RXButton restore = plain("Restore");
+        RXButton restore = plain(ui("RXDashboardPane.restore"));
         restore.setOnAction(event -> board.applyLayout(saved[0]));
         for (Region region : List.of(add, remove, save, restore)) {
             region.setMinWidth(Region.USE_PREF_SIZE);
@@ -227,32 +220,33 @@ public final class RXDashboardPaneSamples {
         Label stage = text("", "stage-chip");
         stage.setMinWidth(Region.USE_PREF_SIZE);
         ReleaseTrack track = new ReleaseTrack(life, stage);
-        RXDashboardCard release = card("release", "Release 3.2", "flag-icon", "primary", track.body(), stage);
+        RXDashboardCard release = card("release", ui("common.release32"), "flag-icon", "primary", track.body(), stage);
         track.adaptTo(release);
         List<HBox> tallOnly = List.of(
-                setting("moon-icon", "danger", "Do not disturb", "Until 07:00", false, true),
-                setting("music-icon", "success", "Speaker", "Playing jazz", true, true),
-                setting("bolt-icon", "warning", "Smart plug", "TV  ·  86 W", true, true));
-        VBox switches = new VBox(setting("bulb-icon", "warning", "Lights", "4 lamps on", true, false),
-                setting("snow-icon", "primary", "Climate", "Cooling to 22°", true, true));
+                setting("moon-icon", "danger", ui("common.doNotDisturb"), ui("RXDashboardPane.until0700"), false, true),
+                setting("music-icon", "success", ui("RXDashboardPane.speaker"), ui("RXDashboardPane.playingJazz"), true, true),
+                setting("bolt-icon", "warning", ui("RXDashboardPane.smartPlug"), ui("RXDashboardPane.tv86W"), true, true));
+        VBox switches = new VBox(setting("bulb-icon", "warning", ui("RXDashboardPane.lights"),
+                ui("RXDashboardPane.4LampsOn"), true, false),
+                setting("snow-icon", "primary", ui("RXDashboardPane.climate"), ui("RXDashboardPane.coolingTo22"), true, true));
         switches.getChildren().addAll(tallOnly);
-        RXDashboardCard home = card("home", "Living room", "home-icon", "primary", switches);
+        RXDashboardCard home = card("home", ui("RXDashboardPane.livingRoom"), "home-icon", "primary", switches);
         followSize(home, (width, height) -> {
             for (HBox row : tallOnly) {
                 setShown(row, height >= TALL_CARD);
             }
         });
         board.getCards().addAll(stock, weather, home,
-                card("storage", "Storage", "storage-icon", "muted", storage()),
+                card("storage", ui("common.storage"), "storage-icon", "muted", storage()),
                 release,
                 team(),
-                card("revenue", "Revenue", "money-icon", "success", revenue()));
+                card("revenue", ui("common.revenue"), "money-icon", "success", revenue()));
         board.applyLayout(LIVE);
-        followWidth(board, width -> width >= 760.0 ? 4 : 2);
+        followWidth(board, width -> width >= FOUR_COLUMN_BOARD_WIDTH ? 4 : 2);
 
-        RXSwitchButton edit = new RXSwitchButton("Edit layout");
+        RXSwitchButton edit = new RXSwitchButton(ui("RXDashboardPane.editLayout"));
         edit.selectedProperty().bindBidirectional(board.editableProperty());
-        RXButton reset = plain("Reset layout");
+        RXButton reset = plain(ui("RXDashboardPane.resetLayout"));
         reset.setMinWidth(Region.USE_PREF_SIZE);
         reset.setOnAction(event -> {
             for (RXDashboardCard card : board.getCards()) {
@@ -292,7 +286,7 @@ public final class RXDashboardPaneSamples {
     }
 
     private static Node liveBadge() {
-        HBox badge = new HBox(6.0, statusDot("danger"), text("LIVE", "live-text"));
+        HBox badge = new HBox(6.0, statusDot("danger"), text(ui("RXDashboardPane.live"), "live-text"));
         badge.getStyleClass().add("live-badge");
         badge.setAlignment(Pos.CENTER);
         badge.setMinWidth(Region.USE_PREF_SIZE);
@@ -325,8 +319,8 @@ public final class RXDashboardPaneSamples {
         private final Label high = text("", "stat-value");
         private final Label low = text("", "stat-value");
         private final Label traded = text("", "stat-value");
-        private final HBox stats = new HBox(8.0, stat("Open", text(money(OPEN_PRICE), "stat-value")),
-                stat("High", high), stat("Low", low), stat("Volume", traded));
+        private final HBox stats = new HBox(8.0, stat(ui("RXDashboardPane.open"), text(money(OPEN_PRICE), "stat-value")),
+                stat(ui("RXDashboardPane.high"), high), stat(ui("RXDashboardPane.low"), low), stat(ui("RXDashboardPane.volume"), traded));
         private final VBox body;
         private double lowest = Double.MAX_VALUE;
         private double highest = -Double.MAX_VALUE;
@@ -490,7 +484,8 @@ public final class RXDashboardPaneSamples {
         Label temperature = text("24°", "weather-temperature");
         HBox now = new HBox(12.0, sky("partly", "large"), temperature);
         now.setAlignment(Pos.CENTER_LEFT);
-        return new VBox(6.0, now, text("Partly cloudy", "card-strong"), text("H 27°  ·  L 18°", "card-muted"),
+        return new VBox(6.0, now, text(ui("RXDashboardPane.partlyCloudy"), "card-strong"),
+                text(ui("RXDashboardPane.h27L18"), "card-muted"),
                 hourly);
     }
 
@@ -558,7 +553,7 @@ public final class RXDashboardPaneSamples {
         }
         row.setAlignment(Pos.CENTER_LEFT);
         Runnable show = () -> {
-            hint.setText(toggle.isSelected() ? state : "Off");
+            hint.setText(toggle.isSelected() ? state : ui("common.off"));
             row.pseudoClassStateChanged(OFF, !toggle.isSelected());
         };
         toggle.setSelected(on);
@@ -574,7 +569,8 @@ public final class RXDashboardPaneSamples {
         tank.setPrefSize(78.0, 78.0);
         tank.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         tank.setTextFactory(value -> Math.round(value * 100.0) + "%");
-        VBox texts = new VBox(4.0, text("640 GB of 1 TB", "card-strong"), text("Photos take 312 GB", "card-muted"));
+        VBox texts = new VBox(4.0, text(ui("RXDashboardPane.640GbOf1Tb"), "card-strong"),
+                text(ui("RXDashboardPane.photosTake312Gb"), "card-muted"));
         texts.setAlignment(Pos.CENTER_LEFT);
         HBox body = new HBox(14.0, tank, texts);
         body.setAlignment(Pos.CENTER_LEFT);
@@ -588,8 +584,12 @@ public final class RXDashboardPaneSamples {
      * the stage in the header and a shorter status remain.
      */
     private static final class ReleaseTrack {
+        private final String[] releaseSteps = {ui("common.design"), ui("RXDashboardPane.build"),
+                ui("RXDashboardPane.test"), ui("RXDashboardPane.ship")};
+        private final String[] releaseStages = {ui("RXDashboardPane.designing"), ui("RXDashboardPane.building"),
+                ui("common.testing"), ui("RXDashboardPane.shipping")};
 
-        private final RXSegmentedStepIndicator steps = new RXSegmentedStepIndicator(RELEASE_STEPS.length);
+        private final RXSegmentedStepIndicator steps = new RXSegmentedStepIndicator(releaseSteps.length);
         private final List<Label> names = new ArrayList<>();
         private final HBox nameRow = new HBox(6.0);
         private final Label status = text("", "card-muted");
@@ -605,7 +605,7 @@ public final class RXDashboardPaneSamples {
             steps.setSegmentHeight(8.0);
             steps.setSegmentGap(6.0);
             steps.setMaxWidth(Double.MAX_VALUE);
-            for (String step : RELEASE_STEPS) {
+            for (String step : releaseSteps) {
                 Label name = text(step, "step-name");
                 // Equal widths, so each name sits under its segment.
                 name.setMinWidth(0.0);
@@ -643,7 +643,7 @@ public final class RXDashboardPaneSamples {
         private void advance() {
             if (progress < 1.0) {
                 progress = Math.min(1.0, progress + 0.08);
-            } else if (index < RELEASE_STEPS.length - 1) {
+            } else if (index < releaseSteps.length - 1) {
                 index++;
                 progress = 0.0;
             } else if (++held > 8) {
@@ -654,7 +654,7 @@ public final class RXDashboardPaneSamples {
         }
 
         private void show() {
-            boolean released = index == RELEASE_STEPS.length - 1 && progress >= 1.0;
+            boolean released = index == releaseSteps.length - 1 && progress >= 1.0;
             steps.setSelectedIndex(index);
             steps.setSegmentProgress(progress);
             for (int i = 0; i < names.size(); i++) {
@@ -662,14 +662,14 @@ public final class RXDashboardPaneSamples {
                 name.pseudoClassStateChanged(DONE, i < index || released);
                 name.pseudoClassStateChanged(CURRENT, i == index && !released);
             }
-            stage.setText(released ? "Released" : RELEASE_STAGES[index]);
+            stage.setText(released ? ui("RXDashboardPane.released") : releaseStages[index]);
             stage.pseudoClassStateChanged(DONE, released);
-            long percent = Math.round((index + Math.min(progress, 1.0)) / RELEASE_STEPS.length * 100.0);
+            long percent = Math.round((index + Math.min(progress, 1.0)) / releaseSteps.length * 100.0);
             if (released) {
-                status.setText(narrow ? "All checks passed" : "All checks passed  ·  live for everyone");
+                status.setText(narrow ? ui("RXDashboardPane.allChecksPassed") : ui("RXDashboardPane.allChecksPassedLiveForEveryone"));
             } else {
-                status.setText(String.format(Locale.ROOT, "Step %d of %d  ·  %d%%", index + 1,
-                        RELEASE_STEPS.length, percent));
+                status.setText(String.format(Locale.ROOT, ui("RXDashboardPane.stepOf"), index + 1,
+                        releaseSteps.length, percent));
             }
         }
     }
@@ -693,10 +693,10 @@ public final class RXDashboardPaneSamples {
         faces.getChildren().add(more);
         faces.setAlignment(Pos.CENTER_LEFT);
 
-        HBox status = new HBox(8.0, statusDot("success"), text("3 online  ·  1 away", "card-strong"));
+        HBox status = new HBox(8.0, statusDot("success"), text(ui("RXDashboardPane.3Online1Away"), "card-strong"));
         status.setAlignment(Pos.CENTER_LEFT);
-        VBox body = new VBox(10.0, faces, status, text("Handover at 18:00", "card-muted"));
-        RXDashboardCard card = card("team", "On call", "group-icon", "danger", body);
+        VBox body = new VBox(10.0, faces, status, text(ui("RXDashboardPane.handoverAt1800"), "card-muted"));
+        RXDashboardCard card = card("team", ui("RXDashboardPane.onCall"), "group-icon", "danger", body);
         followSize(card, (width, height) -> {
             boolean narrow = width < NARROW_CARD;
             for (Node face : others) {
@@ -736,6 +736,6 @@ public final class RXDashboardPaneSamples {
             HBox.setHgrow(bar, Priority.ALWAYS);
             bars.getChildren().add(bar);
         }
-        return new VBox(10.0, top, bars, text("This week", "card-muted"));
+        return new VBox(10.0, top, bars, text(ui("RXDashboardPane.thisWeek"), "card-muted"));
     }
 }

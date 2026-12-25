@@ -101,14 +101,14 @@ Maven:
 <dependency>
     <groupId>io.github.leewyatt</groupId>
     <artifactId>rxcontrols</artifactId>
-    <version>12.0.0</version>
+    <version>12.1.0</version>
 </dependency>
 ```
 
 Gradle (Kotlin DSL):
 
 ```kotlin
-implementation("io.github.leewyatt:rxcontrols:12.0.0")
+implementation("io.github.leewyatt:rxcontrols:12.1.0")
 ```
 
 > **Coming from RXControls 8.x or 11.x?** RXControls 12 is a rewrite for JavaFX 17 and later, with a new group ID and new packages under `io.github.leewyatt.rxcontrols`. Versions 8.x and 11.x were published through JitPack as `com.github.leewyatt:rxcontrols`, with packages under `com.leewyatt.rxcontrols`. Their API is not compatible with RXControls 12. From RXControls 12 on, version numbers follow semantic versioning and no longer track the JavaFX version.
@@ -126,40 +126,47 @@ module com.example.application {
 
 ### Quick start
 
-RXControls loads its bundled styles automatically when you use Modena. Save this example as `HelloRxControls.java` in the `com.example.application` package.
+RXControls loads its bundled styles automatically when you use Modena. This example is a small Kanban board. Save it as `HelloRxControls.java` in the `com.example.application` package.
 
 ```java
 package com.example.application;
 
-import io.github.leewyatt.rxcontrols.RXButton;
-import io.github.leewyatt.rxcontrols.RXListView;
-import io.github.leewyatt.rxcontrols.RXOverlayPane;
+import io.github.leewyatt.rxcontrols.RXKanbanColumn;
+import io.github.leewyatt.rxcontrols.RXKanbanView;
 import javafx.application.Application;
 import javafx.scene.Scene;
-import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
+
+import java.util.List;
 
 public class HelloRxControls extends Application {
 
     @Override
     public void start(Stage stage) {
-        RXListView<String> list = new RXListView<>();
-        list.getItems().setAll("Responsive layouts", "Virtualized views", "Animated controls");
+        RXKanbanView<String> board = new RXKanbanView<>();
+        board.getColumns().setAll(List.of(
+                column("To do", "Design icons", "Write the docs", "Review PR #42"),
+                column("In progress", "Drag and drop", "Dark theme"),
+                column("Done", "Project setup")));
+        board.setPrefCardHeight(56);
+        board.setColumnReorderEnabled(true);
 
-        RXButton addButton = new RXButton("Add item");
-        addButton.setOnAction(event -> list.getItems().add("Another item"));
-
-        BorderPane root = new BorderPane(list);
-        root.setBottom(addButton);
-
-        stage.setScene(new Scene(new RXOverlayPane(root), 640, 420));
+        stage.setScene(new Scene(board, 900, 420));
         stage.setTitle("RXControls");
         stage.show();
+    }
+
+    private static RXKanbanColumn<String> column(String title, String... cards) {
+        RXKanbanColumn<String> column = new RXKanbanColumn<>(title);
+        column.getCards().setAll(cards);
+        return column;
     }
 }
 ```
 
-The example wraps the root in an [`RXOverlayPane`](docs/overlays.md) so the scene can host dialogs, snackbars and validation messages. For a list and a button alone, you can use the `BorderPane` directly.
+Drag cards within a column or to another one, and drag a column by its header to move it. Before you add dialogs, snackbars or validation messages, wrap the scene root in an [`RXOverlayPane`](docs/overlays.md).
+
+The samples module has a similar board in [`RXKanbanViewDemo`](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXKanbanViewDemo.java).
 
 To use an AtlantaFX theme, see [Themes and CSS](docs/themes-and-css.md).
 
@@ -171,6 +178,10 @@ RXSampler shows the components with live examples. Run these commands from the r
 mvn -pl rxcontrols -am install -DskipTests
 mvn -pl rxcontrols-samples javafx:run
 ```
+
+Until you choose a language, RXSampler uses your system language or falls back to English if it isn't supported. The globe menu in the toolbar lets you switch between English, Simplified or Traditional Chinese, French, German, Italian, Japanese, Korean, Brazilian Portuguese, Spanish and Swedish. RXSampler remembers your language, theme and page transition the next time you launch it.
+
+Switching languages keeps your page, theme, transition and sidebar settings. Choose **None** under **Page transition** to skip the language fade. Embedded examples start over. Standalone demos and showcases keep their original text.
 
 Press **Ctrl+Shift+P** (**⌘⇧P** on macOS) to open the command palette. Type `switch` to open a page, `dark` to pick a dark theme and `fade` to change how pages move, and press **Enter** after each. The palette is an [`RXCommandPalette`](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/SamplerCommands.java) like the one you can add to your own window.
 
@@ -224,7 +235,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Text &amp; number input</b> · 19 · fields with icon slots, typed number fields, Material fields, autocomplete, search, chips and colors</summary>
+<summary><b>Text &amp; number input</b> · 20 · fields with icon slots, typed number fields, Material fields, autocomplete, search, chips, colors and file upload</summary>
 
 | Component | Purpose |
 |---|---|
@@ -245,6 +256,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 | `RXSearchField<T>` | Search field that lists recent searches and every result of an asynchronous suggestion source in one scrollable popup. |
 | `RXFilterField` | Filter box for content that follows every keystroke; earlier filters are listed only on request. |
 | `RXChipInput<T>` | Multi-value text input that turns committed values into chips. |
+| `RXFileUploadView` | Takes files by drag and drop, file dialog or paste, checks type, size and count, and lists each file with a thumbnail and its upload state. Optionally takes the files of dropped folders and lets the user reorder the list. The transfer itself is a function of the application that returns a `CompletionStage`; the control queues, cancels and retries. |
 | `RXColorPicker` | Color swatch field that opens an `RXColorView` in a popup; edits apply live and `onAction` fires once per completed edit. |
 | `RXColorView` | Embeddable color panel: saturation/brightness area, hue and opacity sliders, hex/RGB/HSB inputs, optional clear button and collapsible preset groups. |
 
@@ -273,11 +285,12 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Data views</b> · 9 · virtualized lists, tiles and masonry walls, Kanban boards, timelines, cascaders and selectable text</summary>
+<summary><b>Data views</b> · 10 · virtualized lists, trees, tiles and masonry walls, Kanban boards, timelines, cascaders and selectable text</summary>
 
 | Component | Purpose |
 |---|---|
 | `RXListView<T>` | Single-column virtualized list with variable-height rows, sections, sticky/collapsible headers, and multiple selection. |
+| `RXTreeView<T>` | Virtualized tree of `TreeItem`s with filtering, branches that load page by page, and moving items by dragging or from the keyboard. |
 | `RXTileView<T>` | Row-virtualized tile grid with sections, marquee selection, and animated column-count changes. |
 | `RXMasonryView<T>` | Virtualized masonry view for unequal-height cells. |
 | `RXKanbanView<T>` | Column-and-card Kanban view with card actions and movement events. |
@@ -414,7 +427,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 - [Themes and CSS](docs/themes-and-css.md): style classes, `-rx-*` properties, the CSS reference and the AtlantaFX bridge.
 - [Layouts](docs/layouts.md): dashboard layouts you can save and restore, and animated adds and removals.
 - [Selection and text input](docs/selection-and-input.md): restoring saved choices, and choosing between `RXFilterField` and `RXSearchField`.
-- [Data views and paging](docs/data-views.md): transfer lists, cells for custom rendering, pagination and paged loading.
+- [Data views and paging](docs/data-views.md): trees, transfer lists, cells for custom rendering, pagination and paged loading.
 - [Dialogs and overlays](docs/overlays.md): dialogs, popovers, the command palette and where overlays are shown.
 - [Form validation](docs/form-validation.md): checks, rules that ask a server, hint cards and validated wizard steps.
 - [Value streams](docs/value-streams.md): debounced input, stale results and events shared between components.

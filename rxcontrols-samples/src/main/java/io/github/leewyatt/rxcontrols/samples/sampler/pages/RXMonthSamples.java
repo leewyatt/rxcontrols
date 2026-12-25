@@ -13,6 +13,9 @@ import java.time.YearMonth;
 import java.util.List;
 import java.util.Set;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * The RXMonth page: month pickers for a card's expiry date and a billing month, and
  * RXMonthView as a monthly statement and as an archive with gaps.
@@ -32,21 +35,21 @@ public final class RXMonthSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A field for picking a month and year from a popup grid of months, and the grid as a view.",
-                List.of("Card expiry dates, billing months, statements and monthly archives.",
-                        "For a run of months use RXMonthRangePicker; for single days use RXDatePicker."),
+                example("RXMonth.description"),
+                List.of(example("RXMonth.usage1"),
+                        example("RXMonth.usage2")),
                 List.of(
-                        SampleCard.medium("Card expiry",
-                                "A converter with the MM/yy pattern and minMonth set to this month.",
+                        SampleCard.medium(example("RXMonth.cardExpiry.title"),
+                                example("RXMonth.cardExpiry.hint"),
                                 cardExpiry()).forType(RXMonthPicker.class),
-                        SampleCard.medium("Billing month",
-                                "maxMonth stops at this month; the invoice period below follows the value.",
+                        SampleCard.medium(example("RXMonth.billingMonth.title"),
+                                example("RXMonth.billingMonth.hint"),
                                 billingMonth()).forType(RXMonthPicker.class),
-                        SampleCard.wide("Monthly statement",
-                                "An inline RXMonthView next to the figures of the selected month.",
+                        SampleCard.wide(example("RXMonth.monthlyStatement.title"),
+                                example("RXMonth.monthlyStatement.hint"),
                                 statement()).forType(RXMonthView.class),
-                        SampleCard.wide("Newsletter archive",
-                                "A monthFilter disables the months with no issue; maxMonth ends at this month.",
+                        SampleCard.wide(example("RXMonth.newsletterArchive.title"),
+                                example("RXMonth.newsletterArchive.hint"),
                                 archive()).forType(RXMonthView.class)),
                 DateTimeKit.STYLESHEET);
     }
@@ -57,18 +60,18 @@ public final class RXMonthSamples {
         picker.setPromptText("MM/YY");
         picker.setMinMonth(now);
         picker.setConverter(DateTimeKit.converter("MM/yy", YearMonth::from));
-        return DateTimeKit.field("Expires", DateTimeKit.icon("card-shape", "violet"), picker, FIELD_WIDTH);
+        return DateTimeKit.field(ui("common.expires"), DateTimeKit.icon("card-shape", "violet"), picker, FIELD_WIDTH);
     }
 
     private static Node billingMonth() {
         YearMonth now = YearMonth.now();
         RXMonthPicker picker = new RXMonthPicker(now.minusMonths(1));
         picker.setMaxMonth(now);
-        Label period = DateTimeKit.bound("hint", () -> picker.getValue() == null ? "No month"
-                        : "Invoice period " + DateTimeKit.SHORT_DAY.format(picker.getValue().atDay(1)) + " – "
-                        + DateTimeKit.SHORT_DAY.format(picker.getValue().atEndOfMonth()),
+        Label period = DateTimeKit.bound("hint", () -> picker.getValue() == null ? ui("RXMonth.noMonth")
+                        : ui("RXMonth.invoicePeriod").formatted(DateTimeKit.shortDay(picker.getValue().atDay(1)),
+                                DateTimeKit.shortDay(picker.getValue().atEndOfMonth())),
                 picker.valueProperty());
-        return DateTimeKit.field("Billing month", DateTimeKit.icon("doc-shape", "sky"), picker, FIELD_WIDTH, period);
+        return DateTimeKit.field(ui("RXMonth.billingMonth"), DateTimeKit.icon("doc-shape", "sky"), picker, FIELD_WIDTH, period);
     }
 
     private static Node statement() {
@@ -77,12 +80,12 @@ public final class RXMonthSamples {
         view.getStyleClass().add("accent-teal");
         view.setMaxMonth(now);
         Label spent = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : "$" + String.format("%,d", spent(view.getValue())), view.valueProperty());
+                : ui("RXMonth.spentAmount").formatted(spent(view.getValue())), view.valueProperty());
         Label count = DateTimeKit.bound("body", () -> view.getValue() == null ? "–"
                 : String.valueOf(18 + view.getValue().getMonthValue() * 3 % 17), view.valueProperty());
-        Label ready = DateTimeKit.text("Statement ready to download", "hint");
+        Label ready = DateTimeKit.text(ui("RXMonth.statementReadyToDownload"), "hint");
         ready.setWrapText(true);
-        VBox panel = DateTimeKit.panel("Spent", 160.0, spent, DateTimeKit.pair("Payments", count), ready);
+        VBox panel = DateTimeKit.panel(ui("RXMonth.spent"), 160.0, spent, DateTimeKit.pair(ui("common.payments"), count), ready);
         return row(view, panel);
     }
 
@@ -97,10 +100,10 @@ public final class RXMonthSamples {
         view.setMaxMonth(now);
         view.setMonthFilter(month -> !NO_ISSUE.contains(month.getMonth()));
         Label issue = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : "Issue " + issueNumber(view.getValue()), view.valueProperty());
-        Label note = DateTimeKit.text("No issues in January and over the summer.", "hint");
+                : ui("RXMonth.issue").formatted(issueNumber(view.getValue())), view.valueProperty());
+        Label note = DateTimeKit.text(ui("RXMonth.noIssuesInJanuaryAndOver"), "hint");
         note.setWrapText(true);
-        VBox panel = DateTimeKit.panel("Archive", 160.0, issue, note);
+        VBox panel = DateTimeKit.panel(ui("common.archive"), 160.0, issue, note);
         return row(view, panel);
     }
 

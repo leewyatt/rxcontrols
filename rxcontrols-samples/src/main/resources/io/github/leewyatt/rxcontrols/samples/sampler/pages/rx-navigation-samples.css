@@ -188,6 +188,11 @@
     -fx-pref-height: 64px;
 }
 
+.example-card .tile.product-tile {
+    -fx-pref-width: 56px;
+    -fx-pref-height: 56px;
+}
+
 .example-card .tile.hero-tile {
     -fx-pref-width: 200px;
     -fx-pref-height: 130px;
@@ -535,6 +540,10 @@
  ******************************************************************************/
 .example-card .rx-tab-pane > .header > .tab:selected .nav-icon {
     -fx-background-color: -fx-accent;
+}
+
+.example-card .rx-tab-pane.phone-tabs > .header > .tab {
+    -fx-padding: 0.166667em; /* 2 */
 }
 
 .example-card .rx-tab-pane.pills > .header {

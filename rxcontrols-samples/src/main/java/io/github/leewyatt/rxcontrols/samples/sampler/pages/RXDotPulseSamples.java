@@ -20,6 +20,8 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.text;
@@ -30,10 +32,6 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.te
  */
 public final class RXDotPulseSamples {
 
-    private static final List<String> QUESTIONS = List.of("Is the build green?", "Can we ship on Friday?",
-            "Who reviews the docs?");
-    private static final List<String> ANSWERS = List.of("Yes, all tests passed.", "Friday works for me.",
-            "Lee will take a look.");
     private static final int MAX_MESSAGES = 4;
 
     private RXDotPulseSamples() {
@@ -46,26 +44,25 @@ public final class RXDotPulseSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A small loading mark: a row of dots that bounce, pulse or fade one after another.",
-                List.of("Short waits shown inline: someone is typing, a button is busy, a line of text is still loading.",
-                        "For a bigger wait in the middle of a view use RXCircularProgressIndicator or RXStatePane."),
+                example("RXDotPulse.description"),
+                List.of(example("RXDotPulse.usage1"),
+                        example("RXDotPulse.usage2")),
                 List.of(
-                        SampleCard.large("Typing indicator",
-                                "Send a message and the reply bubble shows bouncing dots until the answer arrives.",
+                        SampleCard.large(example("RXDotPulse.typingIndicator.title"),
+                                example("RXDotPulse.typingIndicator.hint"),
                                 chat()),
-                        SampleCard.large("Signing in",
-                                "An RXTaskButton with the dots as its pendingIndicator: they replace the text while"
-                                        + " the request runs.",
+                        SampleCard.large(example("RXDotPulse.signingIn.title"),
+                                example("RXDotPulse.signingIn.hint"),
                                 signIn()),
-                        SampleCard.wide("Animation modes",
-                                "BOUNCE (the default), PULSE and FADE.",
+                        SampleCard.wide(example("RXDotPulse.animationModes.title"),
+                                example("RXDotPulse.animationModes.hint"),
                                 mode(AnimationMode.BOUNCE, "indigo"), mode(AnimationMode.PULSE, "teal"),
                                 mode(AnimationMode.FADE, "orange")),
-                        SampleCard.large("After a status text",
-                                "Small dots trail a sentence, the way an ellipsis would, but alive.",
+                        SampleCard.large(example("RXDotPulse.afterAStatusText.title"),
+                                example("RXDotPulse.afterAStatusText.hint"),
                                 statuses()),
-                        SampleCard.large("Count, size and amplitude",
-                                "Five small dots with a low amplitude next to two big dots with a high one.",
+                        SampleCard.large(example("RXDotPulse.countSizeAndAmplitude.title"),
+                                example("RXDotPulse.countSizeAndAmplitude.hint"),
                                 shapes())),
                 FeedbackKit.STYLESHEET);
     }
@@ -73,9 +70,13 @@ public final class RXDotPulseSamples {
     // ==================== Typing indicator ====================
 
     private static Node chat() {
+        List<String> questions = List.of(ui("RXDotPulse.isTheBuildGreen"), ui("RXDotPulse.canWeShipOnFriday"),
+                ui("RXDotPulse.whoReviewsTheDocs"));
+        List<String> answers = List.of(ui("RXDotPulse.yesAllTestsPassed"), ui("RXDotPulse.fridayWorksForMe"),
+                ui("RXDotPulse.leeWillTakeALook"));
         VBox messages = new VBox(8.0);
-        messages.getChildren().addAll(bubble("Morning! Ready for the review?", false),
-                bubble("Almost, give me ten minutes.", true));
+        messages.getChildren().addAll(bubble(ui("RXDotPulse.morningReadyForTheReview"), false),
+                bubble(ui("RXDotPulse.almostGiveMeTenMinutes"), true));
 
         RXDotPulse dots = new RXDotPulse();
         dots.getStyleClass().add("caption-dots");
@@ -87,13 +88,13 @@ public final class RXDotPulseSamples {
         messages.getChildren().add(typing);
 
         int[] turn = {0};
-        RXButton send = solid("Send next message", "indigo");
+        RXButton send = solid(ui("RXDotPulse.sendNextMessage"), "indigo");
         send.setGraphic(icon("send-icon"));
         send.setOnAction(event -> {
-            int index = turn[0] % QUESTIONS.size();
+            int index = turn[0] % questions.size();
             turn[0]++;
             messages.getChildren().remove(typing);
-            messages.getChildren().add(bubble(QUESTIONS.get(index), true));
+            messages.getChildren().add(bubble(questions.get(index), true));
             messages.getChildren().add(typing);
             typing.setVisible(true);
             typing.setManaged(true);
@@ -102,7 +103,7 @@ public final class RXDotPulseSamples {
             PauseTransition reply = new PauseTransition(Duration.seconds(1.8));
             reply.setOnFinished(done -> {
                 messages.getChildren().remove(typing);
-                messages.getChildren().add(bubble(ANSWERS.get(index), false));
+                messages.getChildren().add(bubble(answers.get(index), false));
                 typing.setVisible(false);
                 typing.setManaged(false);
                 trim(messages);
@@ -153,15 +154,13 @@ public final class RXDotPulseSamples {
         dots.getStyleClass().add("on-solid");
         dots.setDotSize(6.0);
         dots.setDotGap(5.0);
-        // A control inside the button would otherwise take the Tab key and the
-        // clicks that land on it.
-        dots.setFocusTraversable(false);
+        // A click that lands on a control inside the button does not reach the button.
         dots.setMouseTransparent(true);
 
-        RXTaskButton signIn = new RXTaskButton("Sign in");
+        RXTaskButton signIn = new RXTaskButton(ui("common.signIn"));
         signIn.getStyleClass().addAll("solid", "teal");
         signIn.setPendingIndicator(dots);
-        signIn.setSucceededText("Signed in");
+        signIn.setSucceededText(ui("RXDotPulse.signedIn"));
         signIn.setMaxWidth(Double.MAX_VALUE);
         signIn.setOnAction(event -> {
             RXTaskButton.Run run = signIn.start();
@@ -169,12 +168,13 @@ public final class RXDotPulseSamples {
             PauseTransition request = new PauseTransition(Duration.seconds(1.8));
             request.setOnFinished(done -> {
                 run.succeed();
-                welcome.setText("Welcome back, " + SampleAuthor.NAME + ".");
+                welcome.setText(ui("RXDotPulse.welcomeBack").formatted(SampleAuthor.NAME));
             });
             request.play();
         });
         signIn.setPrefHeight(34.0);
-        VBox form = new VBox(8.0, text("Email", "muted"), email, text("Password", "muted"), password, signIn, welcome);
+        VBox form = new VBox(8.0, text(ui("common.email"), "muted"), email, text(ui("common.password"), "muted"), password,
+                signIn, welcome);
         form.setPrefWidth(280.0);
         form.setMaxWidth(Region.USE_PREF_SIZE);
         VBox.setMargin(signIn, new Insets(8.0, 0, 0, 0));
@@ -198,9 +198,9 @@ public final class RXDotPulseSamples {
 
     private static Node statuses() {
         VBox list = new VBox(0.0,
-                status("cloud-icon", "Connecting to the server", AnimationMode.FADE, "sky"),
-                status("upload-icon", "Uploading 3 photos", AnimationMode.BOUNCE, "violet"),
-                status("search-icon", "Searching 1,204 files", AnimationMode.PULSE, "amber"));
+                status("cloud-icon", ui("RXDotPulse.connectingToTheServer"), AnimationMode.FADE, "sky"),
+                status("upload-icon", ui("RXDotPulse.uploading3Photos"), AnimationMode.BOUNCE, "violet"),
+                status("search-icon", ui("RXDotPulse.searching1204Files"), AnimationMode.PULSE, "amber"));
         list.getStyleClass().add("sample-panel");
         list.setPrefWidth(320.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
@@ -238,7 +238,7 @@ public final class RXDotPulseSamples {
         two.setDotGap(12.0);
         two.setAmplitude(1.5);
 
-        HBox row = new HBox(56.0, captioned(many, "5 dots, amplitude 0.5"), captioned(two, "2 dots, amplitude 1.5"));
+        HBox row = new HBox(56.0, captioned(many, ui("RXDotPulse.5DotsAmplitude05")), captioned(two, ui("RXDotPulse.2DotsAmplitude15")));
         row.setAlignment(Pos.CENTER);
         return row;
     }

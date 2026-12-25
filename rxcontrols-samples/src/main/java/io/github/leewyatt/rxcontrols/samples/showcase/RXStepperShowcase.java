@@ -22,6 +22,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -36,11 +37,11 @@ import java.util.List;
  * Showcase application for {@link RXStepper}: both orientations and label
  * placements, linear and free navigation, a required second step, the content
  * animations of the horizontal layout and the duration, preserved content,
- * header-only steps, and the description, optional mark and graphic of each
- * step. Each step's content has its own Back and Next buttons, as a wizard
- * would; the control panel calls {@code previous()}, {@code next()},
- * {@code finish()} and {@code reset()} directly, which also drives a stepper
- * whose steps have no content.
+ * header-only steps, the description, optional mark and graphic of each
+ * step, and the word on the optional ones. Each step's content has its own
+ * Back and Next buttons, as a wizard would; the control panel calls
+ * {@code previous()}, {@code next()}, {@code finish()} and {@code reset()}
+ * directly, which also drives a stepper whose steps have no content.
  */
 public class RXStepperShowcase extends RXShowcaseApplication {
 
@@ -235,11 +236,14 @@ public class RXStepperShowcase extends RXShowcaseApplication {
         descriptionBox.selectedProperty().addListener((observable, oldValue, newValue) -> applyOptions());
         optionalBox.selectedProperty().addListener((observable, oldValue, newValue) -> applyOptions());
         graphicBox.selectedProperty().addListener((observable, oldValue, newValue) -> applyOptions());
+        TextField optionalText = new TextField();
+        optionalText.textProperty().bindBidirectional(stepper.optionalTextProperty());
 
         return createGrid(
                 row("Steps", countSlider, createValueLabel(countSlider, "%.0f")),
                 row("Descriptions", descriptionBox),
                 row("Step 3 optional", optionalBox),
+                row("Optional text", optionalText),
                 row("Graphics", graphicBox));
     }
 

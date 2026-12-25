@@ -12,6 +12,8 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.PORTRAIT;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.SHIBA;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.text;
@@ -40,25 +42,25 @@ public final class RXClipPathImageViewSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A cover-fit picture clipped to any SVG path: a star, a heart, a hexagon or your own outline.",
-                List.of("Decorative photos, stickers and profile pictures that need an outline other than a circle or a rectangle.",
-                        "For plain round or square people pictures use RXAvatar; for rounded rectangles use RXImageView."),
+                example("RXClipPathImageView.description"),
+                List.of(example("RXClipPathImageView.usage1"),
+                        example("RXClipPathImageView.usage2")),
                 List.of(
-                        SampleCard.wide("Built-in shapes",
-                                "All ten SHAPE_* constants, ready to pass to clipSvg.",
+                        SampleCard.wide(example("RXClipPathImageView.builtInShapes.title"),
+                                example("RXClipPathImageView.builtInShapes.hint"),
                                 builtIns()),
-                        SampleCard.medium("Shape picker",
-                                "Pick a shape: changing clipSvg reshapes the same picture at once.",
+                        SampleCard.large(example("RXClipPathImageView.shapePicker.title"),
+                                example("RXClipPathImageView.shapePicker.hint"),
                                 picker()),
-                        SampleCard.medium("Honeycomb",
-                                "Hexagons in offset rows make a tiled team or gallery wall.",
+                        SampleCard.medium(example("RXClipPathImageView.honeycomb.title"),
+                                example("RXClipPathImageView.honeycomb.hint"),
                                 honeycomb()),
-                        SampleCard.medium("Custom paths",
-                                "Any SVG path in a 0 to 100 box works: a speech bubble and a ticket with notches.",
-                                custom(SPEECH_BUBBLE, PORTRAIT, "Speech bubble"),
-                                custom(TICKET, "/images/scenery/2.png", "Ticket")),
-                        SampleCard.medium("Wide boxes",
-                                "The path stretches to the view's box, so a wave-edged banner fills any width.",
+                        SampleCard.medium(example("RXClipPathImageView.customPaths.title"),
+                                example("RXClipPathImageView.customPaths.hint"),
+                                custom(SPEECH_BUBBLE, PORTRAIT, ui("RXClipPathImageView.speechBubble")),
+                                custom(TICKET, "/images/scenery/2.png", ui("RXClipPathImageView.ticket"))),
+                        SampleCard.medium(example("RXClipPathImageView.wideBoxes.title"),
+                                example("RXClipPathImageView.wideBoxes.hint"),
                                 banner())),
                 MediaKit.STYLESHEET);
     }
@@ -75,17 +77,17 @@ public final class RXClipPathImageViewSamples {
 
     private static Node builtIns() {
         HBox top = new HBox(20.0,
-                shape(RXClipPathImageView.SHAPE_CIRCLE, "Circle", 1),
-                shape(RXClipPathImageView.SHAPE_ROUNDED_RECT, "Rounded", 2),
-                shape(RXClipPathImageView.SHAPE_HEXAGON, "Hexagon", 3),
-                shape(RXClipPathImageView.SHAPE_OCTAGON, "Octagon", 4),
-                shape(RXClipPathImageView.SHAPE_DIAMOND, "Diamond", 1));
+                shape(RXClipPathImageView.SHAPE_CIRCLE, ui("common.circle"), 1),
+                shape(RXClipPathImageView.SHAPE_ROUNDED_RECT, ui("RXClipPathImageView.rounded"), 2),
+                shape(RXClipPathImageView.SHAPE_HEXAGON, ui("RXClipPathImageView.hexagon"), 3),
+                shape(RXClipPathImageView.SHAPE_OCTAGON, ui("RXClipPathImageView.octagon"), 4),
+                shape(RXClipPathImageView.SHAPE_DIAMOND, ui("RXClipPathImageView.diamond"), 1));
         HBox bottom = new HBox(20.0,
-                shape(RXClipPathImageView.SHAPE_STAR, "Star", 2),
-                shape(RXClipPathImageView.SHAPE_HEART, "Heart", 3),
-                shape(RXClipPathImageView.SHAPE_CROSS, "Cross", 4),
-                shape(RXClipPathImageView.SHAPE_SHIELD, "Shield", 1),
-                shape(RXClipPathImageView.SHAPE_DROP, "Drop", 2));
+                shape(RXClipPathImageView.SHAPE_STAR, ui("RXClipPathImageView.star"), 2),
+                shape(RXClipPathImageView.SHAPE_HEART, ui("RXClipPathImageView.heart"), 3),
+                shape(RXClipPathImageView.SHAPE_CROSS, ui("RXClipPathImageView.cross"), 4),
+                shape(RXClipPathImageView.SHAPE_SHIELD, ui("RXClipPathImageView.shield"), 1),
+                shape(RXClipPathImageView.SHAPE_DROP, ui("RXClipPathImageView.drop"), 2));
         top.setAlignment(Pos.CENTER);
         bottom.setAlignment(Pos.CENTER);
         return new VBox(18.0, top, bottom);
@@ -102,10 +104,10 @@ public final class RXClipPathImageViewSamples {
     private static Node picker() {
         RXClipPathImageView view = clipped(image(SHIBA), RXClipPathImageView.SHAPE_HEART, 160.0, 160.0);
         RXSegmentedControl<String> shapes = new RXSegmentedControl<>(
-                RXSegmentedItem.of(RXClipPathImageView.SHAPE_HEART, "Heart"),
-                RXSegmentedItem.of(RXClipPathImageView.SHAPE_STAR, "Star"),
-                RXSegmentedItem.of(RXClipPathImageView.SHAPE_CROSS, "Cross"),
-                RXSegmentedItem.of(RXClipPathImageView.SHAPE_ROUNDED_RECT, "Square"));
+                RXSegmentedItem.of(RXClipPathImageView.SHAPE_HEART, ui("RXClipPathImageView.heart")),
+                RXSegmentedItem.of(RXClipPathImageView.SHAPE_STAR, ui("RXClipPathImageView.star")),
+                RXSegmentedItem.of(RXClipPathImageView.SHAPE_CROSS, ui("RXClipPathImageView.cross")),
+                RXSegmentedItem.of(RXClipPathImageView.SHAPE_ROUNDED_RECT, ui("RXClipPathImageView.square")));
         shapes.setValue(RXClipPathImageView.SHAPE_HEART);
         view.clipSvgProperty().bind(shapes.valueProperty());
         shapes.getStyleClass().add("pink");
@@ -148,8 +150,8 @@ public final class RXClipPathImageViewSamples {
     private static Node banner() {
         RXClipPathImageView wave = clipped(scenery(1), WAVE_BANNER, 260.0, 110.0);
         RXClipPathImageView ellipse = clipped(scenery(4), RXClipPathImageView.SHAPE_CIRCLE, 260.0, 60.0);
-        VBox box = new VBox(12.0, wave, text("Wave-edged banner, 260 × 110", "muted"),
-                ellipse, text("SHAPE_CIRCLE in 260 × 60 becomes an ellipse", "muted"));
+        VBox box = new VBox(12.0, wave, text(ui("RXClipPathImageView.waveEdgedBanner260110"), "muted"),
+                ellipse, text(ui("RXClipPathImageView.shapeCircleIn26060Becomes"), "muted"));
         box.setAlignment(Pos.CENTER);
         return box;
     }

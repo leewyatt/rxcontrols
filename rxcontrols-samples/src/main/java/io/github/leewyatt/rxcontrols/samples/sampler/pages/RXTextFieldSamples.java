@@ -10,6 +10,9 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * The RXTextField page: an icon, an action and both slots at once, units and addons, a
  * status mark and a shortcut hint.
@@ -28,40 +31,40 @@ public final class RXTextFieldSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A TextField with leading and trailing slots for icons, buttons and labels.",
-                List.of("Search boxes, fields with a unit or prefix, and fields with an inline action.",
-                        "For a floating label, use RXMaterialTextField."),
+                example("RXTextField.description"),
+                List.of(example("RXTextField.usage1"),
+                        example("RXTextField.usage2")),
                 List.of(
-                        SampleCard.medium("Leading icon",
-                                "Any node can go in the leading slot; the text starts after it.",
+                        SampleCard.medium(example("RXTextField.leadingIcon.title"),
+                                example("RXTextField.leadingIcon.hint"),
                                 searchField()),
-                        SampleCard.medium("Trailing action",
-                                "An RXCopyButton in the trailing slot copies the text, then briefly shows a check.",
+                        SampleCard.medium(example("RXTextField.trailingAction.title"),
+                                example("RXTextField.trailingAction.hint"),
                                 copyField()),
-                        SampleCard.medium("Both slots",
-                                "An icon on one side and a clear button on the other, shown only while there is text.",
+                        SampleCard.medium(example("RXTextField.bothSlots.title"),
+                                example("RXTextField.bothSlots.hint"),
                                 clearableField()),
-                        SampleCard.medium("Units and addons",
-                                "A plain label names the unit; an addon with its own background frames the text.",
+                        SampleCard.medium(example("RXTextField.unitsAndAddons.title"),
+                                example("RXTextField.unitsAndAddons.hint"),
                                 unitFields()),
-                        SampleCard.medium("Status mark",
-                                "Use the trailing slot to confirm a value, like an available username.",
+                        SampleCard.medium(example("RXTextField.statusMark.title"),
+                                example("RXTextField.statusMark.hint"),
                                 statusField()),
-                        SampleCard.medium("Shortcut hint",
-                                "A key cap in the trailing slot tells users how to reach the field from the keyboard.",
+                        SampleCard.medium(example("RXTextField.shortcutHint.title"),
+                                example("RXTextField.shortcutHint.hint"),
                                 shortcutField())),
                 SampleContent.class.getResource("rx-text-field-samples.css").toExternalForm());
     }
 
     private static Node searchField() {
         RXTextField field = field(null);
-        field.setPromptText("Search components");
+        field.setPromptText(ui("RXTextField.searchComponents"));
         field.setLeading(glyph("search-glyph"));
         return field;
     }
 
     private static Node copyField() {
-        RXTextField field = field("https://example.com/invite/7Q2K");
+        RXTextField field = field("https://example.com/i/7Q2K");
         field.setEditable(false);
         RXCopyButton copy = FieldSlots.trailingAddon(field, new RXCopyButton());
         copy.setCopiedText(null);
@@ -73,7 +76,7 @@ public final class RXTextFieldSamples {
 
     private static Node clearableField() {
         RXTextField field = field("Ada Lovelace");
-        field.setPromptText("Full name");
+        field.setPromptText(ui("common.fullName"));
         field.setLeading(glyph("user-glyph"));
 
         Region clearGlyph = glyph("clear-glyph");
@@ -100,9 +103,9 @@ public final class RXTextFieldSamples {
 
     private static Node statusField() {
         RXTextField field = field("aurora-team");
-        field.setPromptText("Username");
+        field.setPromptText(ui("common.username"));
         field.setLeading(FieldSlots.unit("@"));
-        Label available = new Label("Available", glyph("check-glyph"));
+        Label available = new Label(ui("common.available"), glyph("check-glyph"));
         available.getStyleClass().add("status");
         field.setTrailing(available);
         return field;
@@ -110,7 +113,7 @@ public final class RXTextFieldSamples {
 
     private static Node shortcutField() {
         RXTextField field = field(null);
-        field.setPromptText("Jump to page");
+        field.setPromptText(ui("RXTextField.jumpToPage"));
         field.setLeading(glyph("search-glyph"));
         Label keys = new Label("Ctrl K");
         keys.getStyleClass().add("keycap");

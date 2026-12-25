@@ -21,6 +21,8 @@ import javafx.util.StringConverter;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -44,24 +46,24 @@ public final class RXSliderSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A Material slider for one value in a range, with a value bubble and its own tick marks.",
-                List.of("Values where the rough position matters more than the exact number: volume, brightness, zoom.",
-                        "For a low and a high value use RXRangeSlider; for exact numbers a number field is faster."),
+                example("RXSlider.description"),
+                List.of(example("RXSlider.usage1"),
+                        example("RXSlider.usage2")),
                 List.of(
-                        SampleCard.large("Volume",
-                                "The speaker icon follows the value; clicking it mutes and restores the last level.",
+                        SampleCard.large(example("RXSlider.volume.title"),
+                                example("RXSlider.volume.hint"),
                                 volume()),
-                        SampleCard.large("Color mixer",
-                                "Three sliders recolored with -rx-primary mix the swatch as they move.",
+                        SampleCard.large(example("RXSlider.colorMixer.title"),
+                                example("RXSlider.colorMixer.hint"),
                                 mixer()),
-                        SampleCard.large("Ticks and snapping",
-                                "showTickLabels with a labelFormatter names each step; snapToTicks lands on them.",
+                        SampleCard.large(example("RXSlider.ticksAndSnapping.title"),
+                                example("RXSlider.ticksAndSnapping.hint"),
                                 ticks()),
-                        SampleCard.large("Value bubble",
-                                "HOVER and ALWAYS show the value bubble beyond dragging; END puts it below the track.",
+                        SampleCard.large(example("RXSlider.valueBubble.title"),
+                                example("RXSlider.valueBubble.hint"),
                                 bubbles()),
-                        SampleCard.wide("Equalizer",
-                                "Vertical sliders from -12 to +12 dB, each in its own color, with the bubble on hover.",
+                        SampleCard.wide(example("RXSlider.equalizer.title"),
+                                example("RXSlider.equalizer.hint"),
                                 equalizer())),
                 SelectionIcons.STYLESHEET);
     }
@@ -155,7 +157,7 @@ public final class RXSliderSamples {
             }
         });
         size.setPrefWidth(260.0);
-        Label caption = text("Text size in the reader", "hint");
+        Label caption = text(ui("RXSlider.textSizeInTheReader"), "hint");
         VBox box = new VBox(8.0, caption, size);
         box.setMaxWidth(Region.USE_PREF_SIZE);
         return box;
@@ -166,8 +168,8 @@ public final class RXSliderSamples {
         RXSlider always = percent(70.0, RXSliderIndicatorDisplay.ALWAYS);
         always.setIndicatorPosition(RXSliderIndicatorPosition.END);
         always.getStyleClass().add("violet");
-        VBox box = new VBox(8.0, text("Brightness, bubble on hover", "hint"), hover,
-                text("Opacity, bubble always shown below", "hint"), always);
+        VBox box = new VBox(8.0, text(ui("RXSlider.brightnessBubbleOnHover"), "hint"), hover,
+                text(ui("RXSlider.opacityBubbleAlwaysShownBelow"), "hint"), always);
         VBox.setMargin(always, new Insets(0.0, 0.0, 30.0, 0.0));
         box.setMaxWidth(Region.USE_PREF_SIZE);
         return box;

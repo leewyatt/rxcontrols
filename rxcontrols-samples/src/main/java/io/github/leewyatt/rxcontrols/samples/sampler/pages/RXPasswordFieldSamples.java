@@ -1,7 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXPasswordField;
-import javafx.beans.binding.Bindings;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
@@ -9,6 +8,9 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 import java.util.List;
+
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXPasswordField page: a reveal toggle, a custom echo character, a strength hint
@@ -28,21 +30,21 @@ public final class RXPasswordFieldSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A PasswordField with leading and trailing slots and a switch that shows the password as plain text.",
-                List.of("Sign-in and sign-up forms, and any secret the user types, such as an API key or a PIN.",
-                        "For a floating label and a built-in reveal button, use RXMaterialPasswordField."),
+                example("RXPasswordField.description"),
+                List.of(example("RXPasswordField.usage1"),
+                        example("RXPasswordField.usage2")),
                 List.of(
-                        SampleCard.medium("Reveal toggle",
-                                "Two fields bound to one text; the eye button flips revealPassword.",
+                        SampleCard.medium(example("RXPasswordField.revealToggle.title"),
+                                example("RXPasswordField.revealToggle.hint"),
                                 revealFields()),
-                        SampleCard.medium("Echo character",
-                                "Any character can mask the text, from code or with -rx-echo-char in CSS.",
+                        SampleCard.medium(example("RXPasswordField.echoCharacter.title"),
+                                example("RXPasswordField.echoCharacter.hint"),
                                 echoFields()),
-                        SampleCard.medium("Strength hint",
-                                "The trailing slot rates the password as it is typed; symbols and length raise it.",
+                        SampleCard.medium(example("RXPasswordField.strengthHint.title"),
+                                example("RXPasswordField.strengthHint.hint"),
                                 strengthFields()),
-                        SampleCard.medium("Match check",
-                                "A check appears in the second field once both passwords are the same.",
+                        SampleCard.medium(example("RXPasswordField.matchCheck.title"),
+                                example("RXPasswordField.matchCheck.hint"),
                                 matchFields())),
                 SampleContent.class.getResource("rx-password-field-samples.css").toExternalForm());
     }
@@ -74,28 +76,31 @@ public final class RXPasswordFieldSamples {
     }
 
     private static Node strengthFields() {
-        return new VBox(12.0, strengthField("Spring2026"), strengthField("Spring-Rain-2026"));
+        return new VBox(12.0, strengthField("Spring2026"), strengthField("Spring-2026!"));
     }
 
     private static Node strengthField(String text) {
         RXPasswordField field = field(text);
-        field.setPromptText("New password");
+        field.setPromptText(ui("common.newPassword"));
         Label strength = new Label();
         strength.getStyleClass().add("strength");
-        strength.textProperty().bind(Bindings.createStringBinding(() -> rate(field.getText()), field.textProperty()));
-        strength.textProperty().addListener((obs, old, rating) -> {
-            strength.getStyleClass().removeAll("weak", "fair", "strong");
-            strength.getStyleClass().add(rating.toLowerCase());
-        });
-        strength.getStyleClass().add(rate(field.getText()).toLowerCase());
+        field.textProperty().addListener((obs, old, value) -> updateStrength(strength, value));
+        updateStrength(strength, field.getText());
         strength.visibleProperty().bind(field.textProperty().isNotEmpty());
         field.setTrailing(strength);
         return field;
     }
 
+    private static void updateStrength(Label strength, String value) {
+        String rating = rate(value);
+        strength.getStyleClass().removeAll("weak", "fair", "strong");
+        strength.getStyleClass().add(rating);
+        strength.setText(ui("common." + rating));
+    }
+
     private static String rate(String text) {
         if (text == null) {
-            return "Weak";
+            return "weak";
         }
         int kinds = 0;
         kinds += text.chars().anyMatch(Character::isLowerCase) ? 1 : 0;
@@ -103,16 +108,16 @@ public final class RXPasswordFieldSamples {
         kinds += text.chars().anyMatch(Character::isDigit) ? 1 : 0;
         kinds += text.chars().anyMatch(ch -> !Character.isLetterOrDigit(ch)) ? 1 : 0;
         if (text.length() >= 12 && kinds >= 3) {
-            return "Strong";
+            return "strong";
         }
-        return text.length() >= 8 && kinds >= 2 ? "Fair" : "Weak";
+        return text.length() >= 8 && kinds >= 2 ? "fair" : "weak";
     }
 
     private static Node matchFields() {
         RXPasswordField password = field("blue-lagoon-7");
-        password.setPromptText("Password");
+        password.setPromptText(ui("common.password"));
         RXPasswordField confirm = field("blue-lagoon-7");
-        confirm.setPromptText("Confirm password");
+        confirm.setPromptText(ui("common.confirmPassword"));
         Region check = FieldSlots.glyph("check-glyph");
         check.visibleProperty().bind(confirm.textProperty().isNotEmpty()
                 .and(confirm.textProperty().isEqualTo(password.textProperty())));

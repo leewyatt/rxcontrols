@@ -27,6 +27,9 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.chip;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.menu;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.picker;
@@ -65,23 +68,21 @@ public final class RXFlowPaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A flow layout that wraps its children into rows or columns, aligns the whole block once and keeps a short last row in line with the rows above it.",
-                List.of("Tags, chips, filters and button groups whose items keep their own size and wrap when space runs out.",
-                        "For same-size tiles use RXTilePane; for a responsive column grid use RXRow and RXCol."),
+                example("RXFlowPane.description"),
+                List.of(example("RXFlowPane.usage1"),
+                        example("RXFlowPane.usage2")),
                 List.of(
-                        SampleCard.wide("Flow board",
-                                "The block is centered while every row starts at its left edge, so the last row stays "
-                                        + "in line; Runs: Center is what FlowPane does. Drag the width to watch the blocks reflow.",
+                        SampleCard.wide(example("RXFlowPane.flowBoard.title"),
+                                example("RXFlowPane.flowBoard.hint"),
                                 board()),
-                        SampleCard.canvas("Row alignment",
-                                "rowHalignment places each row inside the block; a short last row shows it best.",
+                        SampleCard.canvas(example("RXFlowPane.rowAlignment.title"),
+                                example("RXFlowPane.rowAlignment.hint"),
                                 rowAlignment()),
-                        SampleCard.canvas("Item alignment",
-                                "rowValignment places the items of a row against each other; BASELINE lines up "
-                                        + "text of different sizes.",
+                        SampleCard.canvas(example("RXFlowPane.itemAlignment.title"),
+                                example("RXFlowPane.itemAlignment.hint"),
                                 itemAlignment()),
-                        SampleCard.canvas("Block alignment",
-                                "alignment places the whole block in a pane larger than its content.",
+                        SampleCard.canvas(example("RXFlowPane.blockAlignment.title"),
+                                example("RXFlowPane.blockAlignment.hint"),
                                 blockAlignment())),
                 LayoutKit.STYLESHEET);
     }
@@ -112,13 +113,13 @@ public final class RXFlowPaneSamples {
         stage.setPrefHeight(BOARD_HEIGHT);
         stage.setMinWidth(0.0);
 
-        RXButton add = plain("Add");
+        RXButton add = plain(ui("RXFlowPane.add"));
         add.setOnAction(event -> {
             Node block = block(next[0]++);
             blocks.add(block);
             flow.addAnimated(block);
         });
-        RXButton remove = plain("Remove last");
+        RXButton remove = plain(ui("common.removeLast"));
         remove.setOnAction(event -> flow.removeAnimated(blocks.remove(blocks.size() - 1)));
         remove.disableProperty().bind(Bindings.isEmpty(blocks));
         FocusHandOff.onDisable(remove, add);
@@ -127,7 +128,7 @@ public final class RXFlowPaneSamples {
         HBox sizeBar = sizeBar(flow, scroll, stage, rows, add, remove);
         Label count = text("", "muted");
         count.textProperty().bind(Bindings.createStringBinding(
-                () -> blocks.size() + " blocks", blocks));
+                () -> count("RXFlowPane.blocks", blocks.size()), blocks));
 
         VBox box = new VBox(12.0, sizeBar, layoutBar(flow, rows), stage, count);
         // As wide as the page's widest content, so the board fills whatever width the card gives.
@@ -142,7 +143,7 @@ public final class RXFlowPaneSamples {
         size.setPrefWidth(220.0);
         size.setMinWidth(80.0);
         Label caption = text("", "copy");
-        caption.textProperty().bind(Bindings.when(rows).then("Width").otherwise("Height"));
+        caption.textProperty().bind(Bindings.when(rows).then(ui("common.width")).otherwise(ui("common.height")));
         Label value = text("", "muted");
         value.textProperty().bind(Bindings.createStringBinding(
                 () -> Math.round(size.getValue()) + " px", size.valueProperty()));
@@ -211,31 +212,31 @@ public final class RXFlowPaneSamples {
     // One menu button per layout choice, each showing what is picked; the row wraps on a
     // narrow card, being a flow pane itself.
     private static Node layoutBar(RXFlowPane flow, BooleanProperty rows) {
-        RXMenuButton direction = menu("Direction", 0, rows::set,
-                new Choice<>("Rows", true), new Choice<>("Columns", false));
-        RXMenuButton block = menu("Block", 1, flow::setAlignment,
-                new Choice<>("Top left", Pos.TOP_LEFT), new Choice<>("Top center", Pos.TOP_CENTER),
-                new Choice<>("Center", Pos.CENTER), new Choice<>("Bottom right", Pos.BOTTOM_RIGHT));
-        RXMenuButton runs = menu("Runs", 0, run -> {
+        RXMenuButton direction = menu(ui("RXFlowPane.direction"), 0, rows::set,
+                new Choice<>(ui("RXFlowPane.rows"), true), new Choice<>(ui("common.columnHeading"), false));
+        RXMenuButton block = menu(ui("RXFlowPane.block"), 1, flow::setAlignment,
+                new Choice<>(ui("RXFlowPane.topLeft"), Pos.TOP_LEFT), new Choice<>(ui("common.topCenter"), Pos.TOP_CENTER),
+                new Choice<>(ui("common.center"), Pos.CENTER), new Choice<>(ui("RXFlowPane.bottomRight"), Pos.BOTTOM_RIGHT));
+        RXMenuButton runs = menu(ui("RXFlowPane.runs"), 0, run -> {
                     flow.setRowHalignment(run.hpos());
                     flow.setColumnValignment(run.vpos());
                 },
-                new Choice<>("Start", new Align(HPos.LEFT, VPos.TOP)),
-                new Choice<>("Center", new Align(HPos.CENTER, VPos.CENTER)),
-                new Choice<>("End", new Align(HPos.RIGHT, VPos.BOTTOM)));
-        RXMenuButton items = menu("Items", 1, item -> {
+                new Choice<>(ui("RXFlowPane.start"), new Align(HPos.LEFT, VPos.TOP)),
+                new Choice<>(ui("common.center"), new Align(HPos.CENTER, VPos.CENTER)),
+                new Choice<>(ui("RXFlowPane.end"), new Align(HPos.RIGHT, VPos.BOTTOM)));
+        RXMenuButton items = menu(ui("RXFlowPane.items"), 1, item -> {
                     flow.setRowValignment(item.vpos());
                     flow.setColumnHalignment(item.hpos());
                 },
-                new Choice<>("Start", new Align(HPos.LEFT, VPos.TOP)),
-                new Choice<>("Center", new Align(HPos.CENTER, VPos.CENTER)),
-                new Choice<>("End", new Align(HPos.RIGHT, VPos.BOTTOM)));
-        RXMenuButton gap = menu("Gap", 1, value -> {
+                new Choice<>(ui("RXFlowPane.start"), new Align(HPos.LEFT, VPos.TOP)),
+                new Choice<>(ui("common.center"), new Align(HPos.CENTER, VPos.CENTER)),
+                new Choice<>(ui("RXFlowPane.end"), new Align(HPos.RIGHT, VPos.BOTTOM)));
+        RXMenuButton gap = menu(ui("common.gap"), 1, value -> {
                     flow.setHgap(value);
                     flow.setVgap(value);
                 },
                 new Choice<>("0", 0.0), new Choice<>("10", START_GAP), new Choice<>("20", 20.0));
-        RXCheckBox animate = new RXCheckBox("Animate");
+        RXCheckBox animate = new RXCheckBox(ui("common.animate"));
         animate.selectedProperty().bindBidirectional(flow.animatedProperty());
 
         RXFlowPane bar = new RXFlowPane(8.0, 8.0, direction, block, runs, items, gap, animate);
@@ -251,14 +252,14 @@ public final class RXFlowPaneSamples {
         RXFlowPane flow = new RXFlowPane(10.0, 10.0);
         // The block sits centered in the frame, so a row's place inside the block shows.
         flow.setAlignment(Pos.TOP_CENTER);
-        String[][] items = {
-            {"Desk lamp", "$39", "amber", "150"}, {"Plant pot", "$18", "lime", "120"},
-            {"Wool throw", "$64", "rose", "180"}, {"Mug", "$9", "sky", "110"},
-            {"Wall clock", "$45", "teal", "160"}, {"Tea set", "$52", "violet", "130"},
-            {"Candle", "$14", "orange", "140"}};
-        for (String[] item : items) {
-            flow.getChildren().add(product(item[0], item[1], item[2], Double.parseDouble(item[3])));
-        }
+        flow.getChildren().addAll(
+                product(ui("common.deskLamp"), 39, "amber", 150.0),
+                product(ui("common.plantPot"), 18, "lime", 120.0),
+                product(ui("common.woolThrow"), 64, "rose", 180.0),
+                product(ui("RXFlowPane.mug"), 9, "sky", 110.0),
+                product(ui("common.wallClock"), 45, "teal", 160.0),
+                product(ui("common.teaSet"), 52, "violet", 130.0),
+                product(ui("RXFlowPane.candle"), 14, "orange", 140.0));
         flow.getStyleClass().add("flow-frame");
         flow.setPrefWidth(ROW_FRAME_WIDTH);
         flow.setMaxWidth(Region.USE_PREF_SIZE);
@@ -266,11 +267,11 @@ public final class RXFlowPaneSamples {
         return column(picker, flow);
     }
 
-    private static Node product(String name, String price, String color, double width) {
+    private static Node product(String name, int price, String color, double width) {
         Region photo = new Region();
         photo.getStyleClass().addAll("product-photo", color);
         photo.setPrefHeight(44.0);
-        HBox meta = new HBox(text(name, "copy"), spacer(), text(price, "copy-strong"));
+        HBox meta = new HBox(text(name, "copy"), spacer(), text(ui("common.dollarAmount").formatted(price), "copy-strong"));
         VBox card = new VBox(8.0, photo, meta);
         card.getStyleClass().add("product");
         card.setPrefWidth(width);
@@ -284,7 +285,7 @@ public final class RXFlowPaneSamples {
         RXFlowPane flow = new RXFlowPane(10.0, 10.0);
         flow.setAlignment(Pos.TOP_CENTER);
         String[][] words = {
-            {"JavaFX", "size-l", "indigo"}, {"css", "size-s", "teal"}, {"Layout", "size-m", "amber"},
+            {"JavaFX", "size-l", "indigo"}, {"css", "size-s", "teal"}, {ui("common.layout"), "size-m", "amber"},
             {"Flow", "size-xl", "rose"}, {"pane", "size-s", "lime"}, {"rows", "size-m", "violet"}};
         for (String[] word : words) {
             Label chip = chip(word[0], word[2]);

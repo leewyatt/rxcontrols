@@ -38,6 +38,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.text;
 
@@ -63,6 +65,8 @@ public final class RXValidatorSamples {
     private static final long ANSWER_MILLIS = 1500;
     private static final long SLOW_ANSWER_MILLIS = 4000;
     private static final Duration LOOKUP_TIMEOUT = Duration.seconds(2.5);
+    private static final String EXAMPLE_AMOUNT = "25.50";
+    private static final String WARNING_AMOUNT = "1100";
     private static final BigDecimal BALANCE = new BigDecimal("1240.00");
     private static final BigDecimal CONFIRMED_ABOVE = new BigDecimal("1000.00");
     private static final int REFERENCE_LIMIT = 35;
@@ -78,36 +82,21 @@ public final class RXValidatorSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "Checks for a form: rules on one input or several, warnings that do not hold the form up,"
-                        + " answers from a server, and feedback on the fields once the user stops typing or leaves them.",
-                List.of("Forms that check what the user typed before it is submitted: sign-up, settings,"
-                                + " dialogs, wizards.",
-                        "RXValidator holds the checks and tells whether the form passes; RXValidationFeedback"
-                                + " marks the fields and writes the messages. Put the form in an RXOverlayPane for"
-                                + " the hint card, the icons and the frames on JavaFX controls."),
+                example("RXValidator.description"),
+                List.of(example("RXValidator.usage1"),
+                        example("RXValidator.usage2")),
                 List.of(
-                        SampleCard.large("Hint card",
-                                "The default feedback: a card follows the focus and says what the focused field"
-                                        + " needs, and every other field with a problem carries an icon. Messages"
-                                        + " appear once you pause or leave a field; Create checks every field and"
-                                        + " moves to the first problem.",
+                        SampleCard.large(example("RXValidator.hintCard.title"),
+                                example("RXValidator.hintCard.hint"),
                                 workspace(life)),
-                        SampleCard.large("Labels under the fields",
-                                "A form that already has a line under each field, with help in it:"
-                                        + " show(check, field, line) writes the messages there and the theme colors"
-                                        + " them. The help comes back once the field is right and after Clear resets"
-                                        + " the form; no card, no icons.",
+                        SampleCard.large(example("RXValidator.labelsUnderTheFields.title"),
+                                example("RXValidator.labelsUnderTheFields.hint"),
                                 transfer(life)),
-                        SampleCard.wide("Focus and hover",
-                                "Click one field and hover over the other. With Both selected, the card previews"
-                                        + " the other message after 300 ms. Move away or type to return to the focused"
-                                        + " field. Switch to Focus or Hover to try each trigger on its own.",
+                        SampleCard.wide(example("RXValidator.focusAndHover.title"),
+                                example("RXValidator.focusAndHover.hint"),
                                 hintTriggers(life)),
-                        SampleCard.wide("Server checks",
-                                "An asynchronous rule asks the server once the typing pauses and cancels a lookup"
-                                        + " that newer input replaces, so a late answer never lands on a newer"
-                                        + " handle. The icon turns while the server thinks and becomes a check mark"
-                                        + " once the handle is free; Claim waits for the answer with validate(onDone).",
+                        SampleCard.wide(example("RXValidator.serverChecks.title"),
+                                example("RXValidator.serverChecks.hint"),
                                 handle(life))),
                 ReactiveKit.STYLESHEET);
     }
@@ -120,28 +109,28 @@ public final class RXValidatorSamples {
         RXTextField email = new RXTextField();
         email.setPromptText("ann@acme.com");
         RXPasswordField password = new RXPasswordField();
-        password.setPromptText("At least 8 characters");
+        password.setPromptText(ui("RXValidator.atLeast8Characters"));
         RXPasswordField confirm = new RXPasswordField();
-        CheckBox terms = new CheckBox("I accept the terms of service");
+        CheckBox terms = new CheckBox(ui("RXValidator.iAcceptTheTermsOfService"));
 
         RXValidator validator = new RXValidator();
         RXCheck nameCheck = validator.check(name.textProperty())
-                .errorIf(String::isBlank, "Enter a workspace name")
-                .errorIf(text -> text.strip().length() < 3, "Use at least 3 characters")
+                .errorIf(String::isBlank, ui("RXValidator.enterAWorkspaceName"))
+                .errorIf(text -> text.strip().length() < 3, ui("RXValidator.useAtLeast3Characters"))
                 .errorIf(text -> !WORKSPACE.matcher(text.strip()).matches(),
-                        "Use lowercase letters, digits and hyphens");
+                        ui("RXValidator.useLowercaseLettersDigitsAndHyphens"));
         RXCheck emailCheck = validator.check(email.textProperty())
-                .errorIf(String::isBlank, "Enter your work email")
-                .errorIf(text -> !EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@acme.com")
-                .warnIf(RXValidatorSamples::isPersonalMail, "Teammates find you by your work address");
+                .errorIf(String::isBlank, ui("RXValidator.enterYourWorkEmail"))
+                .errorIf(text -> !EMAIL.matcher(text.strip()).matches(), ui("RXValidator.enterAnAddressSuchAsAnn"))
+                .warnIf(RXValidatorSamples::isPersonalMail, ui("RXValidator.teammatesFindYouByYourWork"));
         RXCheck passwordCheck = validator.check(password.textProperty())
-                .errorIf(String::isEmpty, "Choose a password")
-                .errorIf(text -> text.length() < 8, "Use at least 8 characters");
+                .errorIf(String::isEmpty, ui("common.chooseAPassword"))
+                .errorIf(text -> text.length() < 8, ui("RXValidator.useAtLeast8Characters"));
         RXCheck confirmCheck = validator.check(password.textProperty(), confirm.textProperty())
-                .errorIf(() -> confirm.getText().isEmpty(), "Repeat the password")
-                .errorIf(() -> !confirm.getText().equals(password.getText()), "The passwords do not match");
+                .errorIf(() -> confirm.getText().isEmpty(), ui("RXValidator.repeatThePassword"))
+                .errorIf(() -> !confirm.getText().equals(password.getText()), ui("RXValidator.thePasswordsDoNotMatch"));
         RXCheck termsCheck = validator.check(terms.selectedProperty())
-                .errorIf(accepted -> !accepted, "Accept the terms to continue");
+                .errorIf(accepted -> !accepted, ui("RXValidator.acceptTheTermsToContinue"));
         RXValidationFeedback feedback = new RXValidationFeedback()
                 .hintCardPlacement(RXPlacement.BOTTOM_END)
                 .show(nameCheck, name)
@@ -150,11 +139,11 @@ public final class RXValidatorSamples {
                 .show(confirmCheck, confirm)
                 .show(termsCheck, terms);
 
-        RXButton create = solid("Create workspace");
+        RXButton create = solid(ui("common.createWorkspace"));
         create.setMaxWidth(Double.MAX_VALUE);
         create.setOnAction(event -> {
             if (validator.validate()) {
-                RXSnackbars.success(create, "Workspace " + name.getText().strip() + " is ready. Nothing was sent.");
+                RXSnackbars.success(create, ui("RXValidator.workspaceReady").formatted(name.getText().strip()));
             } else {
                 feedback.focusFirstBlocking(validator);
             }
@@ -165,9 +154,9 @@ public final class RXValidatorSamples {
         });
 
         VBox panel = new VBox(16.0,
-                heading("Create your workspace", "Messages appear once you pause or leave a field."),
-                field("Workspace name", name), field("Work email", email),
-                field("Password", password), field("Confirm password", confirm), terms, create);
+                heading(ui("RXValidator.createYourWorkspace"), ui("RXValidator.messagesAppearOnceYouPauseOr")),
+                field(ui("common.workspaceName"), name), field(ui("RXValidator.workEmail"), email),
+                field(ui("common.password"), password), field(ui("common.confirmPassword"), confirm), terms, create);
         panel.getStyleClass().addAll("panel", "validation-form");
         panel.setPrefWidth(320.0);
         return panel;
@@ -185,14 +174,14 @@ public final class RXValidatorSamples {
         RXTextField handle = new RXTextField("Ann Lee");
         RXValidator validator = new RXValidator();
         RXCheck emailCheck = validator.check(email.textProperty())
-                .errorIf(value -> !EMAIL.matcher(value.strip()).matches(), "Enter a complete email address");
+                .errorIf(value -> !EMAIL.matcher(value.strip()).matches(), ui("RXValidator.enterACompleteEmailAddress"));
         RXCheck handleCheck = validator.check(handle.textProperty())
-                .errorIf(value -> !HANDLE.matcher(value).matches(), "Use lowercase letters, digits or _");
+                .errorIf(value -> !HANDLE.matcher(value).matches(), ui("RXValidator.useLowercaseLettersDigitsOr"));
 
         RXSegmentedControl<HintCardTrigger> trigger = new RXSegmentedControl<>(
-                RXSegmentedItem.of(HintCardTrigger.FOCUS, "Focus"),
-                RXSegmentedItem.of(HintCardTrigger.HOVER, "Hover"),
-                RXSegmentedItem.of(HintCardTrigger.FOCUS_OR_HOVER, "Both"));
+                RXSegmentedItem.of(HintCardTrigger.FOCUS, ui("RXValidator.focus")),
+                RXSegmentedItem.of(HintCardTrigger.HOVER, ui("RXValidator.hover")),
+                RXSegmentedItem.of(HintCardTrigger.FOCUS_OR_HOVER, ui("RXValidator.both")));
         trigger.setValue(HintCardTrigger.FOCUS_OR_HOVER);
         RXValidationFeedback feedback = new RXValidationFeedback()
                 .hintCardTrigger(trigger.getValue())
@@ -206,10 +195,10 @@ public final class RXValidatorSamples {
             validator.dispose();
         });
 
-        HBox header = new HBox(12.0, text("Imported contact", "headline"), spacer(), trigger);
+        HBox header = new HBox(12.0, text(ui("RXValidator.importedContact"), "headline"), spacer(), trigger);
         header.setAlignment(Pos.CENTER_LEFT);
-        VBox address = field("Work email", email);
-        VBox account = field("Handle", handle);
+        VBox address = field(ui("RXValidator.workEmail"), email);
+        VBox account = field(ui("RXValidator.username"), handle);
         HBox.setHgrow(address, Priority.ALWAYS);
         HBox.setHgrow(account, Priority.ALWAYS);
         HBox fields = new HBox(24.0, address, account);
@@ -226,41 +215,44 @@ public final class RXValidatorSamples {
     private static Node transfer(SampleLifecycle life) {
         RXTextField recipient = new RXTextField("Ann Lee");
         RXTextField iban = new RXTextField("DE89 3704 0044 0532 0130 00");
-        RXTextField amount = new RXTextField("25.50");
+        RXTextField amount = new RXTextField(EXAMPLE_AMOUNT);
         amount.setTrailing(text("EUR", "prefix"));
-        RXTextField reference = new RXTextField("Rent for May");
-        recipient.setPromptText("Name of the account holder");
+        RXTextField reference = new RXTextField(ui("RXValidator.rentForMay"));
+        recipient.setPromptText(ui("RXValidator.nameOfTheAccountHolder"));
         iban.setPromptText("DE89 3704 0044 0532 0130 00");
         amount.setPromptText("0.00");
-        reference.setPromptText("What it is for");
+        reference.setPromptText(ui("RXValidator.whatItIsFor"));
 
         // The lines under the fields, with their help in them, as the form has them before any
         // validation comes along.
-        Label recipientLine = helpLine("As it appears on their account");
-        Label ibanLine = helpLine("Spaces are optional");
-        Label amountLine = helpLine("Available: " + euros(BALANCE));
-        Label referenceLine = helpLine("Shown to the recipient, up to " + REFERENCE_LIMIT + " characters");
+        Label recipientLine = helpLine(ui("RXValidator.asItAppearsOnTheirAccount"));
+        Label ibanLine = helpLine(ui("RXValidator.spacesAreOptional"));
+        Label amountLine = helpLine(ui("RXValidator.balance").formatted(euros(BALANCE)));
+        Label referenceLine = helpLine(ui("RXValidator.referenceHint").formatted(REFERENCE_LIMIT));
 
         RXValidator validator = new RXValidator();
         RXCheck recipientCheck = validator.check(recipient.textProperty())
-                .errorIf(String::isBlank, "Enter the name of the account holder");
+                .errorIf(String::isBlank, ui("RXValidator.enterTheNameOfTheAccount"));
         RXCheck ibanCheck = validator.check(iban.textProperty())
-                .errorIf(String::isBlank, "Enter the IBAN of the recipient")
-                .errorIf(text -> !IBAN.matcher(compact(text)).matches(), "An IBAN starts with a country code, such as DE")
-                .errorIf(text -> !hasValidCheckDigits(compact(text)), "A digit is wrong: the check digits do not match");
+                .errorIf(String::isBlank, ui("RXValidator.enterTheIbanOfTheRecipient"))
+                .errorIf(text -> !IBAN.matcher(compact(text)).matches(), ui("RXValidator.anIbanStartsWithACountry"))
+                .errorIf(text -> !hasValidCheckDigits(compact(text)), ui("RXValidator.aDigitIsWrongTheCheck"));
         RXCheck amountCheck = validator.check(amount.textProperty())
-                .errorIf(String::isBlank, "Enter an amount")
-                .errorIf(text -> parseAmount(text) == null, "Enter an amount such as 25.50 or 1,100")
-                .errorIf(text -> parseAmount(text).signum() <= 0, "Enter an amount above zero")
-                .errorIf(text -> parseAmount(text).compareTo(BALANCE) > 0, "More than the " + euros(BALANCE) + " available")
+                .errorIf(String::isBlank, ui("RXValidator.enterAnAmount"))
+                .errorIf(text -> parseAmount(text) == null,
+                        ui("RXValidator.amountFormat").formatted(EXAMPLE_AMOUNT, WARNING_AMOUNT))
+                .errorIf(text -> parseAmount(text).signum() <= 0, ui("RXValidator.enterAnAmountAboveZero"))
+                .errorIf(text -> parseAmount(text).compareTo(BALANCE) > 0,
+                        ui("RXValidator.insufficientFunds").formatted(euros(BALANCE)))
                 .warnIf(text -> parseAmount(text).compareTo(CONFIRMED_ABOVE) > 0,
-                        "Over " + euros(CONFIRMED_ABOVE) + " needs a second confirmation");
+                        ui("RXValidator.confirmAbove").formatted(euros(CONFIRMED_ABOVE)));
         // rule(...) returns the message itself, for a text that depends on the value.
         RXCheck referenceCheck = validator.check(reference.textProperty())
                 .rule(text -> text.length() > REFERENCE_LIMIT
-                        ? RXValidationMessage.error(text.length() + " characters: shorten it to " + REFERENCE_LIMIT)
+                        ? RXValidationMessage.error(ui("RXValidator.referenceTooLong")
+                                .formatted(text.length(), REFERENCE_LIMIT))
                         : null)
-                .warnIf(String::isBlank, "Without a reference they may not know what it is for");
+                .warnIf(String::isBlank, ui("RXValidator.withoutAReferenceTheyMayNot"));
         // The text a line has when it is shown here is its own: it shows whenever the field has
         // nothing to say, also after a reset, and the messages take its place in between.
         RXValidationFeedback feedback = new RXValidationFeedback()
@@ -269,7 +261,7 @@ public final class RXValidatorSamples {
                 .show(amountCheck, amount, amountLine)
                 .show(referenceCheck, reference, referenceLine);
 
-        RXButton clear = new RXButton("Clear");
+        RXButton clear = new RXButton(ui("RXValidator.clear"));
         clear.setMaxHeight(Double.MAX_VALUE);
         clear.setOnAction(event -> {
             // Clear the inputs first, then reset, then move the focus: the cleared fields stay quiet.
@@ -279,13 +271,13 @@ public final class RXValidatorSamples {
             validator.reset();
             recipient.requestFocus();
         });
-        RXButton review = solid("Review transfer");
+        RXButton review = solid(ui("RXValidator.reviewTransfer"));
         review.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(review, Priority.ALWAYS);
         review.setOnAction(event -> {
             if (validator.validate()) {
-                RXSnackbars.success(review, euros(parseAmount(amount.getText())) + " to "
-                        + recipient.getText().strip() + " is ready to send. Nothing was sent.");
+                RXSnackbars.success(review, ui("RXValidator.transferReady").formatted(
+                        euros(parseAmount(amount.getText())), recipient.getText().strip()));
             } else {
                 feedback.focusFirstBlocking(validator);
             }
@@ -296,9 +288,9 @@ public final class RXValidatorSamples {
         });
 
         VBox panel = new VBox(14.0,
-                heading("Send money", "Try 1,100 or 2,000, or change one digit of the IBAN."),
-                field("Recipient", recipient, recipientLine), field("IBAN", iban, ibanLine),
-                field("Amount", amount, amountLine), field("Reference", reference, referenceLine),
+                heading(ui("RXValidator.sendMoney"), ui("RXValidator.tryAmounts").formatted(WARNING_AMOUNT, "2000")),
+                field(ui("RXValidator.recipient"), recipient, recipientLine), field("IBAN", iban, ibanLine),
+                field(ui("RXValidator.amount"), amount, amountLine), field(ui("RXValidator.reference"), reference, referenceLine),
                 new HBox(10.0, clear, review));
         panel.getStyleClass().addAll("panel", "validation-form");
         panel.setPrefWidth(320.0);
@@ -349,35 +341,36 @@ public final class RXValidatorSamples {
         // The lookup runs only once the synchronous rules pass, and only for the input as it is
         // when the typing pauses (asyncDelay, 300 ms by default).
         RXCheck handleCheck = validator.check(handle.textProperty())
-                .errorIf(String::isBlank, "Choose a handle")
-                .errorIf(text -> text.strip().length() < 3, "Use at least 3 characters")
-                .errorIf(text -> !HANDLE.matcher(text.strip()).matches(), "Use lowercase letters, digits and underscores")
-                .asyncRule(log::lookUp, free -> free ? null : RXValidationMessage.error("This handle is taken"))
+                .errorIf(String::isBlank, ui("RXValidator.chooseAHandle"))
+                .errorIf(text -> text.strip().length() < 3, ui("RXValidator.useAtLeast3Characters"))
+                .errorIf(text -> !HANDLE.matcher(text.strip()).matches(), ui("RXValidator.useLowercaseLettersDigitsAndUnderscores"))
+                .asyncRule(log::lookUp, free -> free ? null : RXValidationMessage.error(ui("RXValidator.thisHandleIsTaken")))
                 .asyncTimeout(LOOKUP_TIMEOUT)
-                .describeFailure(error -> RXValidationMessage.error("No answer in time. Press Claim to retry."));
+                .describeFailure(error -> RXValidationMessage.error(ui("RXValidator.noAnswerInTimePressClaim")));
         // The default feedback: the hint card says what the server is doing, and the icon turns
         // while it waits. A check mark is worth it here, where "free" is not obvious from the value.
         RXValidationFeedback feedback = new RXValidationFeedback()
-                .pendingText("Asking the server...")
+                .pendingText(ui("RXValidator.askingTheServer"))
                 .hintCardPlacement(RXPlacement.TOP_START)
                 .show(handleCheck, handle)
                 .validIconVisible(handle, true);
 
         Label result = text("", "muted");
+        result.setWrapText(true);
         handle.textProperty().addListener(observable -> result.setText(""));
-        RXTaskButton claim = new RXTaskButton("Claim handle");
+        RXTaskButton claim = new RXTaskButton(ui("RXValidator.claimHandle"));
         claim.getStyleClass().add("solid");
         claim.setMaxWidth(Double.MAX_VALUE);
-        claim.setPendingText("Checking...");
-        claim.setSucceededText("Claimed");
-        claim.setFailedText("Not claimed");
+        claim.setPendingText(ui("common.checking"));
+        claim.setSucceededText(ui("RXValidator.claimed"));
+        claim.setFailedText(ui("RXValidator.notClaimed"));
         claim.setOnAction(event -> {
             result.setText("");
             RXTaskButton.Run run = claim.start();
             validator.validate(outcome -> {
                 switch (outcome) {
                     case PASSED -> {
-                        result.setText("@" + handle.getText().strip() + " is yours. Nothing was sent.");
+                        result.setText(ui("RXValidator.handleClaimed").formatted(handle.getText().strip()));
                         run.succeed();
                     }
                     case REJECTED, FAILED -> {
@@ -393,19 +386,20 @@ public final class RXValidatorSamples {
             validator.dispose();
         });
 
-        HBox tries = new HBox(10.0, text("Try", "muted"), tryLink(handle, TAKEN_HANDLES.get(0)),
+        HBox tries = new HBox(10.0, text(ui("RXValidator.try"), "muted"), tryLink(handle, TAKEN_HANDLES.get(0)),
                 tryLink(handle, FREE_HANDLE), tryLink(handle, SLOW_HANDLE));
         tries.setAlignment(Pos.CENTER_LEFT);
         Region push = new Region();
         VBox.setVgrow(push, Priority.ALWAYS);
         VBox form = new VBox(16.0,
-                heading("Claim your handle", String.join(", ", TAKEN_HANDLES) + " are taken."),
-                field("Handle", handle), claim, result, push, tries);
+                heading(ui("RXValidator.claimYourHandle"),
+                        ui("RXValidator.areTaken").formatted(String.join(", ", TAKEN_HANDLES))),
+                field(ui("RXValidator.username"), handle), claim, result, push, tries);
         form.getStyleClass().addAll("panel", "validation-form");
         form.setPrefWidth(300.0);
 
         VBox server = new VBox(14.0,
-                heading("Server", String.format(Locale.ROOT, "Answers in %.1f s; %s takes %.0f s, past the %.1f s limit.",
+                heading(ui("RXValidator.server"), ui("RXValidator.answersInSTakesSPast").formatted(
                         ANSWER_MILLIS / 1000.0, SLOW_HANDLE, SLOW_ANSWER_MILLIS / 1000.0, LOOKUP_TIMEOUT.toSeconds())),
                 log);
         server.getStyleClass().addAll("panel", "lookup-server");
@@ -435,17 +429,18 @@ public final class RXValidatorSamples {
 
         private static final int ROWS = 5;
 
-        private final ReactiveKit.Counter sent = new ReactiveKit.Counter("sent");
-        private final ReactiveKit.Counter answered = new ReactiveKit.Counter("answered");
-        private final ReactiveKit.Counter cancelled = new ReactiveKit.Counter("cancelled");
+        private final ReactiveKit.Counter sent = new ReactiveKit.Counter(ui("RXValidator.sent"));
+        private final ReactiveKit.Counter answered = new ReactiveKit.Counter(ui("common.answered"));
+        private final ReactiveKit.Counter cancelled = new ReactiveKit.Counter(ui("common.cancelled"));
         private final VBox rows = new VBox(2.0);
-        private final Label empty = text("No lookups yet. Type a handle and pause.", "muted");
+        private final Label empty = text(ui("RXValidator.noLookupsYetTypeAHandle"), "muted");
 
         LookupLog() {
             super(12.0);
             getStyleClass().add("lookup-log");
             cancelled.getStyleClass().add("accent");
             rows.getStyleClass().add("rows");
+            empty.setWrapText(true);
             rows.getChildren().add(empty);
             getChildren().addAll(new HBox(28.0, sent, answered, cancelled), rows);
         }
@@ -471,10 +466,11 @@ public final class RXValidatorSamples {
                 Platform.runLater(() -> {
                     if (error instanceof CancellationException) {
                         cancelled.set(cancelled.get() + 1);
-                        row.end(LookupRow.CANCELLED, "cancelled", seconds);
+                        row.end(LookupRow.CANCELLED, ui("common.cancelled"), seconds);
                     } else {
                         answered.set(answered.get() + 1);
-                        row.end(free ? LookupRow.FREE : LookupRow.TAKEN, free ? "free" : "taken", seconds);
+                        row.end(free ? LookupRow.FREE : LookupRow.TAKEN, free ? ui("RXValidator.free")
+                                : ui("RXValidator.taken"), seconds);
                     }
                 });
             });
@@ -492,7 +488,7 @@ public final class RXValidatorSamples {
         static final PseudoClass TAKEN = PseudoClass.getPseudoClass("taken");
         static final PseudoClass CANCELLED = PseudoClass.getPseudoClass("cancelled");
 
-        private final Label outcome = text("waiting", "outcome");
+        private final Label outcome = text(ui("RXValidator.waiting"), "outcome");
 
         LookupRow(String handle) {
             super(8.0);
@@ -508,7 +504,7 @@ public final class RXValidatorSamples {
         void end(PseudoClass state, String word, double seconds) {
             pseudoClassStateChanged(WAITING, false);
             pseudoClassStateChanged(state, true);
-            outcome.setText(String.format(Locale.ROOT, "%s · %.1f s", word, seconds));
+            outcome.setText(ui("RXValidator.lookupTime").formatted(word, seconds));
         }
     }
 

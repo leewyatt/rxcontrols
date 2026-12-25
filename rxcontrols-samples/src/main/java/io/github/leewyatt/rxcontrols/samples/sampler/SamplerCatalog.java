@@ -39,6 +39,7 @@ import io.github.leewyatt.rxcontrols.RXDotPulse;
 import io.github.leewyatt.rxcontrols.RXDoubleField;
 import io.github.leewyatt.rxcontrols.RXDrawerPane;
 import io.github.leewyatt.rxcontrols.RXDualPane;
+import io.github.leewyatt.rxcontrols.RXFileUploadView;
 import io.github.leewyatt.rxcontrols.RXFillButton;
 import io.github.leewyatt.rxcontrols.RXFillLabel;
 import io.github.leewyatt.rxcontrols.RXFilterField;
@@ -113,6 +114,7 @@ import io.github.leewyatt.rxcontrols.RXTransferView;
 import io.github.leewyatt.rxcontrols.RXTransitionButton;
 import io.github.leewyatt.rxcontrols.RXTransitionLabel;
 import io.github.leewyatt.rxcontrols.RXTransitionPane;
+import io.github.leewyatt.rxcontrols.RXTreeView;
 import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXWeekPicker;
 import io.github.leewyatt.rxcontrols.RXWeekRangePicker;
@@ -164,6 +166,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXDigitDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXDotPulseDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXDoubleFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXDrawerPaneDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXFileUploadViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXFillButtonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXFilterFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXFlowPaneDemo;
@@ -239,6 +242,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXTourDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTransferViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTransitionButtonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTreeShowingPropertyDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXTreeViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXWaveProgressIndicatorDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXWeekPickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXWeekRangePickerDemo;
@@ -311,6 +315,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDigitSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDotPulseSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDrawerPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDualPaneSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXFileUploadViewSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXFillButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXFillLabelSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXFilterFieldSamples;
@@ -381,6 +386,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionButtonSam
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionLabelSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTreeShowingPropertySamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTreeViewSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXValidatorSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWaveProgressIndicatorSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWeekRangeSamples;
@@ -427,6 +433,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXDotPulseShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXDoubleFieldShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXDrawerPaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXDualPaneShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXFileUploadViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXFillButtonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXFillLabelShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXFilterFieldShowcase;
@@ -506,6 +513,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXTransferViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTransitionButtonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTransitionLabelShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTransitionPaneShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXTreeViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXValidatorShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXWaveProgressIndicatorShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXWeekPickerShowcase;
@@ -525,6 +533,9 @@ import javafx.application.Application;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
@@ -534,18 +545,18 @@ import java.util.function.Supplier;
  */
 final class SamplerCatalog {
 
-    private static final List<SamplerEntry> ENTRIES = build();
+    private static final Map<Locale, List<SamplerEntry>> CATALOGS = new ConcurrentHashMap<>();
 
     private SamplerCatalog() {
     }
 
     static List<SamplerEntry> entries() {
-        return ENTRIES;
+        return CATALOGS.computeIfAbsent(SamplerLanguage.current().locale, SamplerCatalog::build);
     }
 
-    private static List<SamplerEntry> build() {
+    private static List<SamplerEntry> build(Locale locale) {
         List<SamplerEntry> list = new ArrayList<>();
-        list.add(new SamplerEntry("Overview", SamplerCategory.START, List.of()));
+        list.add(localized(locale, SamplerCategory.START, "page.overview"));
 
         SamplerCategory c = SamplerCategory.BUTTONS;
         list.add(single(c, RXButton.class, RXButtonShowcase::new, null)
@@ -585,8 +596,8 @@ final class SamplerCatalog {
         list.add(single(c, RXRangeSlider.class, RXRangeSliderShowcase::new, RXRangeSliderDemo.class)
                 .withSamples(RXRangeSliderSamples::create));
         list.add(single(c, RXSeekBar.class, RXSeekBarShowcase::new,
-                demo("Two progress layers", RXSeekBarDemo.class),
-                demo("Media player", RXSeekBarMediaDemo.class))
+                demo(Messages.in(locale, "demo.layers"), RXSeekBarDemo.class),
+                demo(Messages.in(locale, "demo.player"), RXSeekBarMediaDemo.class))
                 .withSamples(RXSeekBarSamples::create));
         list.add(single(c, RXRating.class, RXRatingShowcase::new, RXRatingDemo.class)
                 .withSamples(RXRatingSamples::create));
@@ -603,7 +614,7 @@ final class SamplerCatalog {
         list.add(single(c, RXTextField.class, null, RXTextFieldDemo.class).withSamples(RXTextFieldSamples::create));
         list.add(single(c, RXPasswordField.class, null, RXPasswordFieldDemo.class)
                 .withSamples(RXPasswordFieldSamples::create));
-        list.add(family(c, "Number fields",
+        list.add(localized(locale, c, "page.numbers",
                 variant("Integer", RXIntegerField.class, RXIntegerFieldShowcase::new, RXIntegerFieldDemo.class),
                 variant("Long", RXLongField.class, RXLongFieldShowcase::new, RXLongFieldDemo.class),
                 variant("Double", RXDoubleField.class, RXDoubleFieldShowcase::new, RXDoubleFieldDemo.class),
@@ -613,7 +624,7 @@ final class SamplerCatalog {
                 RXMaterialTextFieldDemo.class).withSamples(RXMaterialTextFieldSamples::create));
         list.add(single(c, RXMaterialPasswordField.class, RXMaterialPasswordFieldShowcase::new,
                 RXMaterialPasswordFieldDemo.class).withSamples(RXMaterialPasswordFieldSamples::create));
-        list.add(family(c, "Material number fields",
+        list.add(localized(locale, c, "page.materialNumbers",
                 variant("Integer", RXMaterialIntegerField.class, RXMaterialIntegerFieldShowcase::new,
                         RXMaterialIntegerFieldDemo.class),
                 variant("Long", RXMaterialLongField.class, RXMaterialLongFieldShowcase::new,
@@ -633,86 +644,90 @@ final class SamplerCatalog {
                 .withSamples(RXFilterFieldSamples::create));
         list.add(single(c, RXChipInput.class, RXChipInputShowcase::new, RXChipInputDemo.class)
                 .withSamples(RXChipInputSamples::create));
+        list.add(single(c, RXFileUploadView.class, RXFileUploadViewShowcase::new, RXFileUploadViewDemo.class)
+                .withSamples(RXFileUploadViewSamples::create));
         list.add(family(c, "RXColor",
-                variant("Picker", RXColorPicker.class, RXColorPickerShowcase::new, RXColorPickerDemo.class),
-                variant("View", RXColorView.class, RXColorViewShowcase::new, RXColorViewDemo.class))
+                variant(Messages.in(locale, "variant.picker"), RXColorPicker.class, RXColorPickerShowcase::new, RXColorPickerDemo.class),
+                variant(Messages.in(locale, "variant.view"), RXColorView.class, RXColorViewShowcase::new, RXColorViewDemo.class))
                 .withSamples(RXColorSamples::create));
 
         c = SamplerCategory.DATE_TIME;
         list.add(family(c, "RXDate",
-                variant("Picker", RXDatePicker.class, RXDatePickerShowcase::new, RXDatePickerDemo.class),
-                variant("View", RXCalendarView.class, RXCalendarViewShowcase::new, RXCalendarViewDemo.class))
+                variant(Messages.in(locale, "variant.picker"), RXDatePicker.class, RXDatePickerShowcase::new, RXDatePickerDemo.class),
+                variant(Messages.in(locale, "variant.view"), RXCalendarView.class, RXCalendarViewShowcase::new, RXCalendarViewDemo.class))
                 .withSamples(RXDateSamples::create));
         list.add(family(c, "RXDateRange",
-                variant("Range picker", RXDateRangePicker.class, RXDateRangePickerShowcase::new,
+                variant(Messages.in(locale, "variant.rangePicker"), RXDateRangePicker.class, RXDateRangePickerShowcase::new,
                         RXDateRangePickerDemo.class),
-                variant("Range view", RXDateRangeView.class, RXDateRangeViewShowcase::new,
+                variant(Messages.in(locale, "variant.rangeView"), RXDateRangeView.class, RXDateRangeViewShowcase::new,
                         RXDateRangeViewDemo.class))
                 .withSamples(RXDateRangeSamples::create));
         list.add(family(c, "RXDateTime",
-                variant("Picker", RXDateTimePicker.class, RXDateTimePickerShowcase::new,
+                variant(Messages.in(locale, "variant.picker"), RXDateTimePicker.class, RXDateTimePickerShowcase::new,
                         RXDateTimePickerDemo.class),
-                variant("View", RXDateTimeView.class, RXDateTimeViewShowcase::new, RXDateTimeViewDemo.class))
+                variant(Messages.in(locale, "variant.view"), RXDateTimeView.class, RXDateTimeViewShowcase::new, RXDateTimeViewDemo.class))
                 .withSamples(RXDateTimeSamples::create));
         list.add(family(c, "RXDateTimeRange",
-                variant("Range picker", RXDateTimeRangePicker.class, RXDateTimeRangePickerShowcase::new,
+                variant(Messages.in(locale, "variant.rangePicker"), RXDateTimeRangePicker.class, RXDateTimeRangePickerShowcase::new,
                         RXDateTimeRangePickerDemo.class))
                 .withSamples(RXDateTimeRangeSamples::create));
         list.add(family(c, "RXTime",
-                variant("Picker", RXTimePicker.class, RXTimePickerShowcase::new, RXTimePickerDemo.class),
-                variant("View", RXTimeView.class, RXTimeViewShowcase::new, RXTimeViewDemo.class))
+                variant(Messages.in(locale, "variant.picker"), RXTimePicker.class, RXTimePickerShowcase::new, RXTimePickerDemo.class),
+                variant(Messages.in(locale, "variant.view"), RXTimeView.class, RXTimeViewShowcase::new, RXTimeViewDemo.class))
                 .withSamples(RXTimeSamples::create));
         list.add(family(c, "RXTimeRange",
-                variant("Range picker", RXTimeRangePicker.class, RXTimeRangePickerShowcase::new,
+                variant(Messages.in(locale, "variant.rangePicker"), RXTimeRangePicker.class, RXTimeRangePickerShowcase::new,
                         RXTimeRangePickerDemo.class))
                 .withSamples(RXTimeRangeSamples::create));
         list.add(family(c, "RXWeek",
-                variant("Picker", RXWeekPicker.class, RXWeekPickerShowcase::new, RXWeekPickerDemo.class),
-                variant("View", RXWeekView.class, RXWeekViewShowcase::new, RXWeekViewDemo.class))
+                variant(Messages.in(locale, "variant.picker"), RXWeekPicker.class, RXWeekPickerShowcase::new, RXWeekPickerDemo.class),
+                variant(Messages.in(locale, "variant.view"), RXWeekView.class, RXWeekViewShowcase::new, RXWeekViewDemo.class))
                 .withSamples(RXWeekSamples::create));
         list.add(family(c, "RXWeekRange",
-                variant("Range picker", RXWeekRangePicker.class, RXWeekRangePickerShowcase::new,
+                variant(Messages.in(locale, "variant.rangePicker"), RXWeekRangePicker.class, RXWeekRangePickerShowcase::new,
                         RXWeekRangePickerDemo.class),
-                variant("Range view", RXWeekRangeView.class, RXWeekRangeViewShowcase::new,
+                variant(Messages.in(locale, "variant.rangeView"), RXWeekRangeView.class, RXWeekRangeViewShowcase::new,
                         RXWeekRangeViewDemo.class))
                 .withSamples(RXWeekRangeSamples::create));
         list.add(family(c, "RXMonth",
-                variant("Picker", RXMonthPicker.class, RXMonthPickerShowcase::new, RXMonthPickerDemo.class),
-                variant("View", RXMonthView.class, RXMonthViewShowcase::new, RXMonthViewDemo.class))
+                variant(Messages.in(locale, "variant.picker"), RXMonthPicker.class, RXMonthPickerShowcase::new, RXMonthPickerDemo.class),
+                variant(Messages.in(locale, "variant.view"), RXMonthView.class, RXMonthViewShowcase::new, RXMonthViewDemo.class))
                 .withSamples(RXMonthSamples::create));
         list.add(family(c, "RXMonthRange",
-                variant("Range picker", RXMonthRangePicker.class, RXMonthRangePickerShowcase::new,
+                variant(Messages.in(locale, "variant.rangePicker"), RXMonthRangePicker.class, RXMonthRangePickerShowcase::new,
                         RXMonthRangePickerDemo.class),
-                variant("Range view", RXMonthRangeView.class, RXMonthRangeViewShowcase::new,
+                variant(Messages.in(locale, "variant.rangeView"), RXMonthRangeView.class, RXMonthRangeViewShowcase::new,
                         RXMonthRangeViewDemo.class))
                 .withSamples(RXMonthRangeSamples::create));
         list.add(family(c, "RXQuarter",
-                variant("Picker", RXQuarterPicker.class, RXQuarterPickerShowcase::new, RXQuarterPickerDemo.class),
-                variant("View", RXQuarterView.class, RXQuarterViewShowcase::new, RXQuarterViewDemo.class))
+                variant(Messages.in(locale, "variant.picker"), RXQuarterPicker.class, RXQuarterPickerShowcase::new, RXQuarterPickerDemo.class),
+                variant(Messages.in(locale, "variant.view"), RXQuarterView.class, RXQuarterViewShowcase::new, RXQuarterViewDemo.class))
                 .withSamples(RXQuarterSamples::create));
         list.add(family(c, "RXQuarterRange",
-                variant("Range picker", RXQuarterRangePicker.class, RXQuarterRangePickerShowcase::new,
+                variant(Messages.in(locale, "variant.rangePicker"), RXQuarterRangePicker.class, RXQuarterRangePickerShowcase::new,
                         RXQuarterRangePickerDemo.class),
-                variant("Range view", RXQuarterRangeView.class, RXQuarterRangeViewShowcase::new,
+                variant(Messages.in(locale, "variant.rangeView"), RXQuarterRangeView.class, RXQuarterRangeViewShowcase::new,
                         RXQuarterRangeViewDemo.class))
                 .withSamples(RXQuarterRangeSamples::create));
         list.add(family(c, "RXYear",
-                variant("Picker", RXYearPicker.class, RXYearPickerShowcase::new, RXYearPickerDemo.class),
-                variant("View", RXYearView.class, RXYearViewShowcase::new, RXYearViewDemo.class))
+                variant(Messages.in(locale, "variant.picker"), RXYearPicker.class, RXYearPickerShowcase::new, RXYearPickerDemo.class),
+                variant(Messages.in(locale, "variant.view"), RXYearView.class, RXYearViewShowcase::new, RXYearViewDemo.class))
                 .withSamples(RXYearSamples::create));
         list.add(family(c, "RXYearRange",
-                variant("Range picker", RXYearRangePicker.class, RXYearRangePickerShowcase::new,
+                variant(Messages.in(locale, "variant.rangePicker"), RXYearRangePicker.class, RXYearRangePickerShowcase::new,
                         RXYearRangePickerDemo.class),
-                variant("Range view", RXYearRangeView.class, RXYearRangeViewShowcase::new,
+                variant(Messages.in(locale, "variant.rangeView"), RXYearRangeView.class, RXYearRangeViewShowcase::new,
                         RXYearRangeViewDemo.class))
                 .withSamples(RXYearRangeSamples::create));
 
         c = SamplerCategory.DATA_VIEWS;
         list.add(single(c, RXListView.class, RXListViewShowcase::new,
-                demo("Pick your interests", RXListViewDemo.class),
-                demo("Contacts", RXListViewContactsDemo.class),
-                demo("Collapsible sections", RXListViewCollapsibleDemo.class))
+                demo(Messages.in(locale, "demo.interests"), RXListViewDemo.class),
+                demo(Messages.in(locale, "demo.contacts"), RXListViewContactsDemo.class),
+                demo(Messages.in(locale, "demo.sections"), RXListViewCollapsibleDemo.class))
                 .withSamples(RXListViewSamples::create));
+        list.add(single(c, RXTreeView.class, RXTreeViewShowcase::new, RXTreeViewDemo.class)
+                .withSamples(RXTreeViewSamples::create));
         list.add(single(c, RXTileView.class, RXTileViewShowcase::new, RXTileViewDemo.class)
                 .withSamples(RXTileViewSamples::create));
         list.add(single(c, RXMasonryView.class, RXMasonryViewShowcase::new, RXMasonryViewDemo.class)
@@ -722,8 +737,8 @@ final class SamplerCatalog {
         list.add(single(c, RXTimelineView.class, RXTimelineViewShowcase::new, RXTimelineViewDemo.class)
                 .withSamples(RXTimelineViewSamples::create));
         list.add(family(c, "RXCascader",
-                variant("Options", RXCascader.class, RXCascaderShowcase::new, RXCascaderDemo.class),
-                variant("Lazy loading", RXCascader.class, RXCascaderLazyShowcase::new, RXCascaderDemo.class))
+                variant(Messages.in(locale, "variant.options"), RXCascader.class, RXCascaderShowcase::new, RXCascaderDemo.class),
+                variant(Messages.in(locale, "variant.lazy"), RXCascader.class, RXCascaderLazyShowcase::new, RXCascaderDemo.class))
                 .withSamples(RXCascaderSamples::create));
         list.add(single(c, RXCascaderView.class, RXCascaderViewShowcase::new, RXCascaderViewDemo.class)
                 .withSamples(RXCascaderViewSamples::create));
@@ -798,14 +813,14 @@ final class SamplerCatalog {
         list.add(single(c, RXDualPane.class, RXDualPaneShowcase::new, null)
                 .withSamples(RXDualPaneSamples::create));
         list.add(single(c, RXCarousel.class, RXCarouselShowcase::new,
-                demo("Simplest setup", SimpleDemo.class),
-                demo("Image pages", ImageCarouselDemo.class),
-                demo("Auto-play progress", AutoPlayProgressDemo.class),
-                demo("Custom navigator", CustomNavigatorDemo.class),
-                demo("Segmented progress navigator", SegmentedProgressNavigatorDemo.class),
-                demo("Page lifecycle events", LifecycleEventDemo.class),
-                demo("App skeleton", SimpleAppDemo.class),
-                demo("Complete app", CarouselAppDemo.class))
+                demo(Messages.in(locale, "demo.basic"), SimpleDemo.class),
+                demo(Messages.in(locale, "demo.images"), ImageCarouselDemo.class),
+                demo(Messages.in(locale, "demo.autoplay"), AutoPlayProgressDemo.class),
+                demo(Messages.in(locale, "demo.navigator"), CustomNavigatorDemo.class),
+                demo(Messages.in(locale, "demo.segments"), SegmentedProgressNavigatorDemo.class),
+                demo(Messages.in(locale, "demo.lifecycle"), LifecycleEventDemo.class),
+                demo(Messages.in(locale, "demo.skeleton"), SimpleAppDemo.class),
+                demo(Messages.in(locale, "demo.complete"), CarouselAppDemo.class))
                 .withSamples(RXCarouselSamples::create));
         list.add(single(c, RXTransitionPane.class, RXTransitionPaneShowcase::new, null)
                 .withSamples(RXTransitionPaneSamples::create));
@@ -818,8 +833,8 @@ final class SamplerCatalog {
         list.add(single(c, RXImagePane.class, RXImagePaneShowcase::new, RXImagePaneDemo.class)
                 .withSamples(RXImagePaneSamples::create));
         list.add(family(c, "RXZoomPane",
-                variant("Viewport", RXZoomPane.class, RXZoomPaneShowcase::new, RXZoomPaneDemo.class),
-                variant("Navigator", RXZoomNavigator.class, () -> new RXZoomPaneShowcase(true), RXZoomPaneDemo.class))
+                variant(Messages.in(locale, "variant.viewport"), RXZoomPane.class, RXZoomPaneShowcase::new, RXZoomPaneDemo.class),
+                variant(Messages.in(locale, "variant.navigator"), RXZoomNavigator.class, () -> new RXZoomPaneShowcase(true), RXZoomPaneDemo.class))
                 .withSamples(RXZoomPaneSamples::create));
         list.add(single(c, RXClipPathImageView.class, RXClipPathImageViewShowcase::new,
                 RXClipPathImageViewDemo.class)
@@ -843,8 +858,8 @@ final class SamplerCatalog {
         list.add(single(c, RXBox.class, RXBoxShowcase::new, RXBoxDemo.class)
                 .withSamples(RXBoxSamples::create));
         list.add(family(c, "RXRow / RXCol", variant("RXRow", RXRow.class, RXRowShowcase::new,
-                        demo("Power dashboard", RXRowDemo.class),
-                        demo("Gallery with RXMasonryPane", RXMasonryResponsiveDemo.class),
+                        demo(Messages.in(locale, "demo.dashboard"), RXRowDemo.class),
+                        demo(Messages.in(locale, "demo.gallery"), RXMasonryResponsiveDemo.class),
                         demo("FXML", RXRowFXMLDemo.class)))
                 .withSamples(RXRowSamples::create));
         list.add(single(c, RXFlowPane.class, RXFlowPaneShowcase::new, RXFlowPaneDemo.class)
@@ -852,8 +867,8 @@ final class SamplerCatalog {
         list.add(single(c, RXTilePane.class, RXTilePaneShowcase::new, RXTilePaneDemo.class)
                 .withSamples(RXTilePaneSamples::create));
         list.add(single(c, RXMasonryPane.class, RXMasonryPaneShowcase::new,
-                demo("Notes wall", RXMasonryPaneDemo.class),
-                demo("Gallery with RXRow", RXMasonryResponsiveDemo.class),
+                demo(Messages.in(locale, "demo.notesWall"), RXMasonryPaneDemo.class),
+                demo(Messages.in(locale, "demo.galleryWithRow"), RXMasonryResponsiveDemo.class),
                 demo("FXML", RXMasonryPaneFXMLDemo.class))
                 .withSamples(RXMasonryPaneSamples::create));
         list.add(single(c, RXDashboardPane.class, RXDashboardPaneShowcase::new, RXDashboardPaneDemo.class)
@@ -871,28 +886,28 @@ final class SamplerCatalog {
 
         c = SamplerCategory.UTILITIES;
         list.add(single(c, RXStreams.class, null,
-                demo("Search", SearchDemo.class),
-                demo("Component communication", ComponentCommunicationDemo.class),
-                demo("Auto-complete", AutoCompleteDemo.class),
-                demo("Product filters", ProductFilterDemo.class),
-                demo("Sign-up form", SignUpFormDemo.class),
-                demo("Submit once", SubmitDemo.class),
-                demo("Auto-save", AutoSaveDemo.class),
-                demo("Auto-refresh", AutoRefreshDemo.class),
-                demo("Throttling", ThrottleDemo.class),
-                demo("Race condition", RaceConditionDemo.class),
-                demo("Background progress", DownloadProgressDemo.class),
-                demo("Tag picker", TagPickerDemo.class),
-                demo("Message bus", MessageBusDemo.class),
-                demo("Profile fallback", ProfileFallbackDemo.class))
+                demo(Messages.in(locale, "demo.search"), SearchDemo.class),
+                demo(Messages.in(locale, "demo.communication"), ComponentCommunicationDemo.class),
+                demo(Messages.in(locale, "demo.completeInput"), AutoCompleteDemo.class),
+                demo(Messages.in(locale, "demo.filter"), ProductFilterDemo.class),
+                demo(Messages.in(locale, "demo.signUp"), SignUpFormDemo.class),
+                demo(Messages.in(locale, "demo.submit"), SubmitDemo.class),
+                demo(Messages.in(locale, "demo.save"), AutoSaveDemo.class),
+                demo(Messages.in(locale, "demo.refresh"), AutoRefreshDemo.class),
+                demo(Messages.in(locale, "demo.throttle"), ThrottleDemo.class),
+                demo(Messages.in(locale, "demo.race"), RaceConditionDemo.class),
+                demo(Messages.in(locale, "demo.progress"), DownloadProgressDemo.class),
+                demo(Messages.in(locale, "demo.tags"), TagPickerDemo.class),
+                demo(Messages.in(locale, "demo.bus"), MessageBusDemo.class),
+                demo(Messages.in(locale, "demo.profile"), ProfileFallbackDemo.class))
                 .withSamples(RXStreamsSamples::create));
         list.add(single(c, RXTreeShowingProperty.class, null, RXTreeShowingPropertyDemo.class)
                 .withSamples(RXTreeShowingPropertySamples::create));
         list.add(single(c, RXValidator.class, RXValidatorShowcase::new,
-                demo("Sign-up form", SignUpDemo.class),
-                demo("Password checklist", PasswordChecklistDemo.class),
-                demo("Slow network and retry", UsernameLookupDemo.class),
-                demo("JavaFX controls and FXML", NativeControlsFxmlDemo.class))
+                demo(Messages.in(locale, "demo.signUp"), SignUpDemo.class),
+                demo(Messages.in(locale, "demo.password"), PasswordChecklistDemo.class),
+                demo(Messages.in(locale, "demo.retry"), UsernameLookupDemo.class),
+                demo(Messages.in(locale, "demo.fxml"), NativeControlsFxmlDemo.class))
                 .withSamples(RXValidatorSamples::create));
         return List.copyOf(list);
     }
@@ -912,7 +927,12 @@ final class SamplerCatalog {
     }
 
     private static SamplerEntry family(SamplerCategory category, String name, SamplerVariant... variants) {
-        return new SamplerEntry(name, category, List.of(variants));
+        return SamplerEntry.named(name, category, List.of(variants), null);
+    }
+
+    private static SamplerEntry localized(Locale locale, SamplerCategory category, String key,
+                                          SamplerVariant... variants) {
+        return SamplerEntry.named(Messages.in(locale, key), category, List.of(variants), key);
     }
 
     private static SamplerVariant variant(String label, Class<?> type, Supplier<RXShowcaseApplication> showcase,

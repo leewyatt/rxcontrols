@@ -16,6 +16,8 @@ import javafx.scene.paint.Color;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.avatar;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.colorOf;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.colorValue;
@@ -44,24 +46,24 @@ public final class RXTimelineViewSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A vertical or horizontal sequence of events joined by a line, each with a dot, title and details.",
-                List.of("Showing what happened and in which order: order tracking, activity, release history.",
-                        "For steps a user still has to go through, use RXStepper."),
+                example("RXTimelineView.description"),
+                List.of(example("RXTimelineView.usage1"),
+                        example("RXTimelineView.usage2")),
                 List.of(
-                        SampleCard.wide("Project milestones",
-                                "Orientation HORIZONTAL lays the events out in a row; dotFill and lineFill color single items.",
+                        SampleCard.wide(example("RXTimelineView.projectMilestones.title"),
+                                example("RXTimelineView.projectMilestones.hint"),
                                 milestones()),
-                        SampleCard.large("Order tracking",
-                                "Types color the dots, a dotGraphic marks finished steps and hollow dots show steps still to come.",
+                        SampleCard.large(example("RXTimelineView.orderTracking.title"),
+                                example("RXTimelineView.orderTracking.hint"),
                                 order()),
-                        SampleCard.large("Activity feed",
-                                "oppositeContentVisible puts each time on the other side of the line.",
+                        SampleCard.large(example("RXTimelineView.activityFeed.title"),
+                                example("RXTimelineView.activityFeed.hint"),
                                 activity()),
-                        SampleCard.large("Release history",
-                                "Position ALTERNATE centers the line and switches sides; click a release to fire onItemClicked.",
+                        SampleCard.large(example("RXTimelineView.releaseHistory.title"),
+                                example("RXTimelineView.releaseHistory.hint"),
                                 releases()),
-                        SampleCard.large("Comment thread",
-                                "setContent replaces the title and details with any node, here an avatar and a message.",
+                        SampleCard.large(example("RXTimelineView.commentThread.title"),
+                                example("RXTimelineView.commentThread.hint"),
                                 comments())),
                 DataViewKit.STYLESHEET);
     }
@@ -70,12 +72,14 @@ public final class RXTimelineViewSamples {
 
     private static Node order() {
         RXTimelineView timeline = new RXTimelineView(
-                done("Order placed", "Mon, Jun 8 · 09:24", "Order #20480 with 3 items."),
-                done("Payment confirmed", "Mon, Jun 8 · 09:31", "Paid by card ending in 4242."),
-                done("Shipped", "Tue, Jun 9 · 14:05", "Handed to the courier, tracking number 7731 0042."),
-                step("Out for delivery", "Today · 08:40", "The courier expects to arrive between 13:00 and 15:00.",
+                done(ui("common.orderPlaced"), ui("RXTimelineView.monJun80924"), ui("RXTimelineView.order20480With3Items")),
+                done(ui("RXTimelineView.paymentConfirmed"), ui("RXTimelineView.monJun80931"),
+                        ui("RXTimelineView.paidByCardEndingIn4242")),
+                done(ui("common.shipped"), ui("RXTimelineView.tueJun91405"), ui("RXTimelineView.handedToTheCourierTrackingNumber")),
+                step(ui("RXTimelineView.outForDelivery"), ui("RXTimelineView.today0840"),
+                        ui("RXTimelineView.theCourierExpectsToArriveBetween"),
                         Type.PRIMARY, false),
-                step("Delivered", "Expected today", null, null, true));
+                step(ui("common.delivered"), ui("RXTimelineView.expectedToday"), null, null, true));
         timeline.setDotSize(18.0);
         timeline.setItemSpacing(14.0);
         return fixed(timeline);
@@ -102,12 +106,13 @@ public final class RXTimelineViewSamples {
 
     private static Node activity() {
         RXTimelineView timeline = new RXTimelineView(
-                feed("09:12", "Lee Wyatt opened the pull request", "Add sticky headers to the list view", Type.PRIMARY),
-                feed("09:40", "CI passed", "2,930 tests in 34 s", Type.SUCCESS),
-                feed("10:05", "Mia Chen asked for changes", "Please keep the old method for one release", Type.WARNING),
-                feed("11:30", "Lee Wyatt pushed 2 commits", null, Type.INFO),
-                feed("12:02", "Mia Chen approved", null, Type.SUCCESS),
-                feed("12:10", "Merged into develop", null, Type.PRIMARY));
+                feed("09:12", ui("RXTimelineView.leeWyattOpenedThePullRequest"),
+                        ui("RXTimelineView.addStickyHeadersToTheList"), Type.PRIMARY),
+                feed("09:40", ui("RXTimelineView.ciPassed"), ui("RXTimelineView.2930TestsIn34S"), Type.SUCCESS),
+                feed("10:05", ui("RXTimelineView.miaChenAskedForChanges"), ui("RXTimelineView.pleaseKeepTheOldMethodFor"), Type.WARNING),
+                feed("11:30", ui("RXTimelineView.leeWyattPushed2Commits"), null, Type.INFO),
+                feed("12:02", ui("RXTimelineView.miaChenApproved"), null, Type.SUCCESS),
+                feed("12:10", ui("RXTimelineView.mergedIntoDevelop"), null, Type.PRIMARY));
         timeline.setOppositeContentVisible(true);
         timeline.setPrefWidth(440.0);
         return timeline;
@@ -127,17 +132,17 @@ public final class RXTimelineViewSamples {
 
     private static Node releases() {
         RXTimelineView timeline = new RXTimelineView(
-                release("2.4", "Nov 2026", "Collapsible list groups"),
-                release("2.3", "Sep 2026", "Kanban board and masonry view"),
-                release("2.2", "Jun 2026", "Date and time pickers"),
-                release("2.1", "Mar 2026", "Dark theme"),
-                release("2.0", "Jan 2026", "New skins for every control"));
+                release("2.4", ui("RXTimelineView.nov2026"), ui("RXTimelineView.collapsibleListGroups")),
+                release("2.3", ui("RXTimelineView.sep2026"), ui("RXTimelineView.kanbanBoardAndMasonryView")),
+                release("2.2", ui("RXTimelineView.jun2026"), ui("RXTimelineView.dateAndTimePickers")),
+                release("2.1", ui("RXTimelineView.mar2026"), ui("RXTimelineView.darkTheme")),
+                release("2.0", ui("RXTimelineView.jan2026"), ui("RXTimelineView.newSkinsForEveryControl")));
         timeline.setPosition(Position.ALTERNATE);
         timeline.getItems().get(0).setType(Type.SUCCESS);
 
-        Label status = text("Click a release to read its notes", "hint");
-        timeline.setOnItemClicked(event -> status.setText("Release notes for "
-                + event.getItem().getTitle() + ": " + event.getItem().getDescription()));
+        Label status = text(ui("RXTimelineView.clickAReleaseToReadIts"), "hint");
+        timeline.setOnItemClicked(event -> status.setText(ui("RXTimelineView.releaseNotesFor")
+                .formatted(event.getItem().getTitle(), event.getItem().getDescription())));
         status.setWrapText(true);
         VBox box = new VBox(14.0, timeline, status);
         box.setAlignment(Pos.TOP_CENTER);
@@ -147,7 +152,7 @@ public final class RXTimelineViewSamples {
     }
 
     private static RXTimelineItem release(String version, String date, String text) {
-        RXTimelineItem item = new RXTimelineItem("Version " + version, date);
+        RXTimelineItem item = new RXTimelineItem(ui("RXTimelineView.version").formatted(version), date);
         item.setDescription(text);
         return item;
     }
@@ -156,21 +161,21 @@ public final class RXTimelineViewSamples {
 
     private static Node comments() {
         RXTimelineView timeline = new RXTimelineView(
-                comment("Lee Wyatt", "2 h", "The new list headers look great. Can we make them sticky?"),
-                comment("Mia Chen", "1 h", "They are sticky by default, try scrolling the contacts list."),
-                comment("Lee Wyatt", "45 min", "Oh nice, I missed that. Merging now."),
-                comment("Sam Ortega", "5 min", "Released in 2.4"));
+                comment("Lee Wyatt", ui("common.2H"), ui("RXTimelineView.theNewListHeadersLookGreat")),
+                comment("Mia Chen", ui("common.1H"), ui("RXTimelineView.theyAreStickyByDefaultTry")),
+                comment("Lee Wyatt", ui("RXTimelineView.45Min"), ui("RXTimelineView.ohNiceIMissedThatMerging")),
+                comment("Sam Ortega", ui("RXTimelineView.5Min"), ui("RXTimelineView.releasedIn24")));
         timeline.setDotSize(10.0);
         timeline.setAxisSpacing(14.0);
         return fixed(timeline);
     }
 
-    private static RXTimelineItem comment(String author, String ago, String message) {
+    private static RXTimelineItem comment(String author, String elapsed, String message) {
         Label avatar = avatar(30.0);
         avatar.setText(initials(author));
         paint(avatar, colorOf(author));
         Label name = text(author, "name");
-        Label time = text(ago + " ago", "note");
+        Label time = text(ui("RXTimelineView.ago").formatted(elapsed), "note");
         HBox meta = new HBox(8.0, name, time);
         meta.setAlignment(Pos.BASELINE_LEFT);
         Label body = text(message, "body");
@@ -189,16 +194,16 @@ public final class RXTimelineViewSamples {
     // ==================== Project milestones ====================
 
     private static Node milestones() {
-        RXTimelineItem kickoff = milestone("Kickoff", "Jan 12", Type.SUCCESS);
-        RXTimelineItem research = milestone("Research", "Feb 3", Type.SUCCESS);
-        RXTimelineItem design = milestone("Design", "Mar 16", Type.SUCCESS);
-        RXTimelineItem beta = milestone("Beta", "May 4", Type.PRIMARY);
-        beta.setDescription("In progress");
-        RXTimelineItem launch = milestone("Launch", "Jun 22", null);
+        RXTimelineItem kickoff = milestone(ui("RXTimelineView.kickoff"), ui("RXTimelineView.jan12"), Type.SUCCESS);
+        RXTimelineItem research = milestone(ui("common.research"), ui("RXTimelineView.feb3"), Type.SUCCESS);
+        RXTimelineItem design = milestone(ui("common.design"), ui("RXTimelineView.mar16"), Type.SUCCESS);
+        RXTimelineItem beta = milestone(ui("common.beta"), ui("RXTimelineView.may4"), Type.PRIMARY);
+        beta.setDescription(ui("common.inProgress"));
+        RXTimelineItem launch = milestone(ui("RXTimelineView.launch"), ui("RXTimelineView.jun22"), null);
         launch.setHollow(true);
         launch.setDotFill(Color.web("#f97316"));
         launch.setLineFill(Color.web("#f97316"));
-        RXTimelineItem review = milestone("Review", "Aug 1", null);
+        RXTimelineItem review = milestone(ui("common.review"), ui("RXTimelineView.aug1"), null);
         review.setHollow(true);
 
         RXTimelineView timeline = new RXTimelineView(kickoff, research, design, beta, launch, review);

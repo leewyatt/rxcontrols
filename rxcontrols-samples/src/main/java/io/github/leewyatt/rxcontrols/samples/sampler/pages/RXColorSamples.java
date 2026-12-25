@@ -12,6 +12,9 @@ import javafx.scene.paint.Color;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * The RXColor page: a brand color field with presets and a copy button, an
  * optional highlight color that can be cleared,
@@ -30,23 +33,21 @@ public final class RXColorSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A color swatch that opens a color panel, and the panel as a view: area, hue and opacity "
-                        + "sliders, hex / RGB / HSB inputs and preset groups.",
-                List.of("Theme and brand settings, chart and label colors, drawing tools.",
-                        "Edits write the value live; save in onAction, which fires once per completed edit."),
+                example("RXColor.description"),
+                List.of(example("RXColor.usage1"),
+                        example("RXColor.usage2")),
                 List.of(
-                        SampleCard.medium("Brand color",
-                                "Brand presets, the hex text and a copy button on the trigger.",
+                        SampleCard.medium(example("RXColor.brandColor.title"),
+                                example("RXColor.brandColor.hint"),
                                 brand()).forType(RXColorPicker.class),
-                        SampleCard.medium("Optional highlight",
-                                "clearable adds a clear button; no color shows a slashed swatch and the prompt text.",
+                        SampleCard.medium(example("RXColor.optionalHighlight.title"),
+                                example("RXColor.optionalHighlight.hint"),
                                 highlight()).forType(RXColorPicker.class),
-                        SampleCard.medium("Opaque text color",
-                                "alphaEnabled false hides the opacity slider; the format starts in RGB "
-                                        + "and clearable adds a clear button to the header.",
+                        SampleCard.medium(example("RXColor.opaqueTextColor.title"),
+                                example("RXColor.opaqueTextColor.hint"),
                                 textColor()).forType(RXColorView.class),
-                        SampleCard.medium("Inline editor",
-                                "RXColorView placed in the page, without a popup.",
+                        SampleCard.medium(example("RXColor.inlineEditor.title"),
+                                example("RXColor.inlineEditor.hint"),
                                 inline()).forType(RXColorView.class)),
                 null);
     }
@@ -56,21 +57,21 @@ public final class RXColorSamples {
         picker.setColorLabelVisible(true);
         picker.setCopyButtonVisible(true);
         picker.setArrowVisible(false);
-        picker.setAccessibleText("Brand color");
-        picker.getPresets().add(new RXColorPresetGroup("Brand", Color.web("#1769AA"), Color.web("#F57C00"),
+        picker.setAccessibleText(ui("RXColor.brandColor"));
+        picker.getPresets().add(new RXColorPresetGroup(ui("common.brand"), Color.web("#1769AA"), Color.web("#F57C00"),
                 Color.web("#2E7D32"), Color.web("#C62828"), Color.web("#6A1B9A")));
-        return row("Brand", picker);
+        return row(ui("common.brand"), picker);
     }
 
     private static Node highlight() {
         RXColorPicker picker = new RXColorPicker(null);
         picker.setClearable(true);
         picker.setColorLabelVisible(true);
-        picker.setPromptText("No highlight");
-        picker.setAccessibleText("Highlight color");
+        picker.setPromptText(ui("RXColor.noHighlight"));
+        picker.setAccessibleText(ui("RXColor.highlightColor"));
         picker.getPresets().add(new RXColorPresetGroup(null, Color.rgb(255, 235, 59, 0.5),
                 Color.rgb(129, 199, 132, 0.5), Color.rgb(100, 181, 246, 0.5)));
-        return row("Highlight", picker);
+        return row(ui("RXColor.highlight"), picker);
     }
 
     private static Node textColor() {
@@ -78,7 +79,7 @@ public final class RXColorSamples {
         view.setAlphaEnabled(false);
         view.setFormat(RXColorFormat.RGB);
         view.setClearable(true);
-        view.setAccessibleText("Text color");
+        view.setAccessibleText(ui("RXColor.textColor"));
         return view;
     }
 

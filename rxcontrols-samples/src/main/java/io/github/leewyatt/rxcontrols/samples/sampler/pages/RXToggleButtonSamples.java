@@ -9,6 +9,9 @@ import javafx.scene.layout.HBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * The RXToggleButton page: round icon toggles, format toggles, a joined single-choice
  * group and text that follows the state.
@@ -25,22 +28,23 @@ public final class RXToggleButtonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A standard ToggleButton with the Material ripple and state overlay of RXButton.",
-                List.of("On and off states that should look like buttons: text formatting, view modes, follow.",
-                        "For a setting that takes effect at once, an RXSwitchButton usually reads better."),
+                example("RXToggleButton.description"),
+                List.of(example("RXToggleButton.usage1"),
+                        example("RXToggleButton.usage2")),
                 List.of(
-                        SampleCard.medium("Icon toggles",
-                                "Round icon toggles with a ripple that grows from the middle.",
+                        SampleCard.medium(example("RXToggleButton.iconToggles.title"),
+                                example("RXToggleButton.iconToggles.hint"),
                                 row(12.0, iconToggle("grid-icon", true), iconToggle("list-icon", false),
                                         iconToggle("pin-icon", false))),
-                        SampleCard.medium("Format toggles",
-                                "Independent toggles, each on or off on its own.",
-                                row(6.0, toggle("Bold", true), toggle("Italic", false), toggle("Underline", false))),
-                        SampleCard.medium("Joined group",
-                                "Toggles in one ToggleGroup pick a single option; CSS joins them into one bar.",
+                        SampleCard.medium(example("RXToggleButton.formatToggles.title"),
+                                example("RXToggleButton.formatToggles.hint"),
+                                row(6.0, toggle(ui("RXToggleButton.bold"), true), toggle(ui("RXToggleButton.italic"),
+                                        false), toggle(ui("RXToggleButton.underline"), false))),
+                        SampleCard.medium(example("RXToggleButton.joinedGroup.title"),
+                                example("RXToggleButton.joinedGroup.hint"),
                                 joinedGroup()),
-                        SampleCard.medium("Text follows state",
-                                "Bind the text to the selected state to label each side of the toggle.",
+                        SampleCard.medium(example("RXToggleButton.textFollowsState.title"),
+                                example("RXToggleButton.textFollowsState.hint"),
                                 row(10.0, follow(false), follow(true)))),
                 ButtonIcons.STYLESHEET);
     }
@@ -61,7 +65,7 @@ public final class RXToggleButtonSamples {
         ToggleGroup group = new ToggleGroup();
         HBox bar = new HBox();
         bar.getStyleClass().add("joined");
-        List<String> options = List.of("Day", "Week", "Month", "Year");
+        List<String> options = List.of(ui("common.dayLabel"), ui("common.weekLabel"), ui("common.monthLabel"), ui("common.yearLabel"));
         for (int i = 0; i < options.size(); i++) {
             RXToggleButton toggle = toggle(options.get(i), i == 1);
             toggle.setToggleGroup(group);
@@ -85,7 +89,8 @@ public final class RXToggleButtonSamples {
     private static RXToggleButton follow(boolean selected) {
         RXToggleButton toggle = new RXToggleButton();
         toggle.getStyleClass().add("follow");
-        toggle.textProperty().bind(Bindings.when(toggle.selectedProperty()).then("Following").otherwise("Follow"));
+        toggle.textProperty().bind(Bindings.when(toggle.selectedProperty())
+                .then(ui("RXToggleButton.following")).otherwise(ui("common.follow")));
         toggle.setSelected(selected);
         return toggle;
     }

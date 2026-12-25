@@ -2,6 +2,55 @@
 
 [← Back to README](../README.md#guides) · English | [中文](zh/data-views.md)
 
+## Tree view
+
+`RXTreeView<T>` shows an ordinary tree of `TreeItem`s, and which branches are open stays in the items. The selection and the keyboard cursor stay on their items when rows come or go above them, and the visible rows stay where they are.
+
+A filter shows the matching items with the branches that lead to them. It does not touch the items: once it is cleared, the same branches are open as before.
+
+```java
+RXTreeView<String> files = new RXTreeView<>(project);
+RXFilterField field = new RXFilterField();
+field.textProperty().addListener((obs, old, text) ->
+        files.setFilter(text.isBlank() ? null : item -> item.getValue().contains(text)));
+```
+
+Children can also come from a server, one page at a time. A branch asks for its first page when it is expanded and for the next one when its end comes close to the visible rows. A `null` cursor in the answer says that the branch is complete. `branchFilter` tells which items can have children before they are loaded.
+
+```java
+RXTreeView<Employee> directory = new RXTreeView<>(company);
+directory.setBranchFilter(item -> item.getValue().isDepartment());
+directory.setItemKeyFactory(Employee::id);
+directory.setChildrenLoader(request -> api
+        .employees(request.getParent().getValue().id(), (String) request.getCursor())
+        .thenApply(reply -> new RXTreeView.Page<>(
+                reply.items().stream().map(TreeItem::new).toList(), reply.nextCursor())));
+```
+
+Each branch loads on its own. When a request fails, a row at the end of that branch offers to try again. `loadMore` and `reload` do the same from code, and `getLoadState` tells how far a branch is. `itemKeyFactory` recognizes an item in a new answer, so a reload keeps the selection and the open branches.
+
+With `itemDragEnabled` the user moves items by dragging or with Alt+Shift and the arrow keys. The view makes the move at once. Save it in `onItemMoved`, and take it back with `undo()` if that fails:
+
+```java
+directory.setItemDragEnabled(true);
+// People move between departments, the departments themselves stay.
+directory.setDropValidator(move -> !move.getItem().getValue().isDepartment());
+directory.setOnItemMoved(event -> {
+    RXTreeView.ItemMove<Employee> move = event.getMove();
+    api.save(move.getItem().getValue(), move.getNewParent().getValue())
+            .whenComplete((done, error) -> Platform.runLater(() -> {
+                if (error != null && !move.undo()) {
+                    directory.reload(move.getOldParent());
+                    directory.reload(move.getNewParent());
+                }
+            }));
+});
+```
+
+`undo()` returns `false` when a later change makes it impossible, which is when reloading helps. If another save for one of the two parents is still on its way, reload after it, or the old order may come back. To ask first, consume the event of `onItemMoveRequest` and call `apply()` on its move after the user has confirmed. The [showcase](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXTreeViewShowcase.java) has a switch for each of these cases, and the [demo](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXTreeViewDemo.java) loads a company directory page by page.
+
+All rows have the same height, and a text that is too long ends in an ellipsis. Editing in place is not supported.
+
 ## Transfer view
 
 In the [CSV export example](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXTransferViewDemo.java), each field name serves as its own key. Pass the full catalog and the saved column order to `load`. Here the source order stays fixed while users can reorder the export columns.
@@ -19,7 +68,7 @@ Single arrows move marked rows. Double arrows move all eligible matches, includi
 
 The views and the search field also expose these cell types for custom rendering.
 
-`RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>`, `RXTileSectionHeaderCell`, `RXMasonryCell<T>`, `RXKanbanCardCell<T>`, `RXCascaderCell<T>`, and `RXSearchFieldCell<T>`.
+`RXListCell<T>`, `RXListSectionHeaderCell`, `RXTreeCell<T>`, `RXTileCell<T>`, `RXTileSectionHeaderCell`, `RXMasonryCell<T>`, `RXKanbanCardCell<T>`, `RXCascaderCell<T>`, and `RXSearchFieldCell<T>`.
 
 ## Pagination and paged loading
 

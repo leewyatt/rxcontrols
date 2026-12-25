@@ -9,6 +9,7 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.beans.value.WritableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
@@ -156,6 +157,9 @@ public class RXPagination extends Control {
     public RXPagination(RXPaginationModel model) {
         setModel(model);
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // The buttons and fields take the focus, not the bar.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
         updateDisplayModePseudoClasses();
     }
 
@@ -169,6 +173,17 @@ public class RXPagination extends Control {
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The buttons and fields take the focus, not the bar, so the bar is not focus
+     * traversable.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     // ==================== Model ====================

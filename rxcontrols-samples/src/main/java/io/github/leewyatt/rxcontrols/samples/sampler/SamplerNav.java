@@ -24,9 +24,13 @@ import javafx.util.Duration;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
 
 /**
  * The navigation sidebar: the brand, the collapse toggle and a search field in its header,
@@ -57,7 +61,7 @@ final class SamplerNav extends RXSidebar {
         buildHeader();
         setHeader(header);
         setFooter(footer);
-        setPlaceholder(new Label("No component matches"));
+        setPlaceholder(new Label(msg("nav.none")));
 
         selectedItemProperty().addListener((obs, old, item) -> {
             if (item != null && item.getUserData() instanceof SamplerEntry entry) {
@@ -66,11 +70,19 @@ final class SamplerNav extends RXSidebar {
         });
         current.addListener((obs, old, entry) -> selectItem(pages.get(entry)));
         modeProperty().addListener((obs, old, mode) -> onModeChanged(mode == Mode.MINI));
-        updateCount("");
+        updateCount(entries.size());
     }
 
     ObjectProperty<SamplerEntry> currentProperty() {
         return current;
+    }
+
+    String query() {
+        return search.getText();
+    }
+
+    void restoreQuery(String query) {
+        search.setText(query);
     }
 
     void focusSearch() {
@@ -81,7 +93,7 @@ final class SamplerNav extends RXSidebar {
 
     /** Clears the search if it leaves out a page that is opened from elsewhere. */
     void reveal(SamplerEntry entry) {
-        if (!entry.matches(queryOf(search.getText()))) {
+        if (getFilter() != null && !getFilter().test(pages.get(entry))) {
             search.clear();
         }
     }
@@ -123,7 +135,7 @@ final class SamplerNav extends RXSidebar {
         hideInRail(logo);
         Label name = new Label("RXControls");
         name.getStyleClass().add("brand-name");
-        Label caption = new Label("Component sampler");
+        Label caption = new Label(msg("nav.caption"));
         caption.getStyleClass().add("brand-caption");
         VBox brandText = new VBox(name, caption);
         hideInRail(brandText);
@@ -138,7 +150,7 @@ final class SamplerNav extends RXSidebar {
         collapse.getStyleClass().add("collapse-button");
         collapse.setGraphic(menu);
         collapse.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-        collapse.setAccessibleText("Collapse or expand the sidebar");
+        collapse.setAccessibleText(msg("nav.toggle"));
         collapse.setOnAction(event -> setMode(getMode() == Mode.MINI ? Mode.EXPANDED : Mode.MINI));
 
         brand.getChildren().setAll(logo, brandText, brandSpacer, collapse);
@@ -157,12 +169,13 @@ final class SamplerNav extends RXSidebar {
         Button clear = new Button();
         clear.getStyleClass().add("clear-button");
         clear.setGraphic(clearGlyph);
+        clear.setAccessibleText(msg("nav.clear"));
         clear.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         clear.setFocusTraversable(false);
         clear.visibleProperty().bind(search.textProperty().isNotEmpty());
         clear.setOnAction(event -> search.clear());
 
-        search.setPromptText("Search components");
+        search.setPromptText(msg("nav.search"));
         search.setLeading(glyph);
         search.setTrailing(clear);
         search.textProperty().addListener((obs, old, text) -> applyFilter(text));
@@ -205,20 +218,34 @@ final class SamplerNav extends RXSidebar {
     // A group is not asked for a match of its own: a query naming a category matches
     // every page of it.
     private void applyFilter(String text) {
-        String query = queryOf(text);
-        setFilter(query.isEmpty() ? null
-                : item -> item.getUserData() instanceof SamplerEntry entry && entry.matches(query));
-        updateCount(query);
+        String query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
+        if (query.isEmpty()) {
+            setFilter(null);
+            updateCount(entries.size());
+            return;
+        }
+        Set<RXSidebarItem> matches = new HashSet<>();
+        pages.forEach((entry, page) -> {
+            if (entry.matchesLocalOrEnglish(query)) {
+                matches.add(page);
+            }
+        });
+        // Preserve a search typed before a language switch without mixing unrelated
+        // category names into results in the current language.
+        if (matches.isEmpty()) {
+            pages.forEach((entry, page) -> {
+                if (entry.matches(query)) {
+                    matches.add(page);
+                }
+            });
+        }
+        setFilter(matches::contains);
+        updateCount(matches.size());
     }
 
-    private static String queryOf(String text) {
-        return text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
-    }
-
-    private void updateCount(String query) {
+    private void updateCount(int count) {
         int total = entries.size();
-        long count = entries.stream().filter(entry -> entry.matches(query)).count();
-        countLabel.setText(count == total ? total + " pages" : count + " of " + total + " pages");
+        countLabel.setText(count == total ? msg("nav.pages", total) : msg("nav.matches", count, total));
     }
 
     // ==================== Glyphs ====================

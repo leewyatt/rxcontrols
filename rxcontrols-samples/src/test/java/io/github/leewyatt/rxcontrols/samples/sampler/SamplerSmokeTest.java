@@ -1,13 +1,23 @@
 package io.github.leewyatt.rxcontrols.samples.sampler;
 
+import io.github.leewyatt.rxcontrols.RXCascaderView;
+import io.github.leewyatt.rxcontrols.RXChipInput;
+import io.github.leewyatt.rxcontrols.RXChipInput.CustomInputPolicy;
+import io.github.leewyatt.rxcontrols.RXHighlightTextView;
 import io.github.leewyatt.rxcontrols.RXMenuButton;
 import io.github.leewyatt.rxcontrols.RXMenuItem;
+import io.github.leewyatt.rxcontrols.RXPagedPane;
+import io.github.leewyatt.rxcontrols.RXPlaceholder;
+import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSidebar;
 import io.github.leewyatt.rxcontrols.RXSidebarItem;
+import io.github.leewyatt.rxcontrols.RXTextView;
+import io.github.leewyatt.rxcontrols.RXTitledPane;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSpeedDialDemo;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSpeedDialShowcase;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.application.Platform;
+import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -22,13 +32,17 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -112,6 +126,63 @@ public class SamplerSmokeTest {
         });
     }
 
+    @Test
+    public void rebuildingExamplesPicksUpTheCurrentLanguage() throws Exception {
+        runOnFx(() -> {
+            try (SamplerLocale ignored = new SamplerLocale()) {
+                for (Locale locale : List.of(Locale.US, Locale.SIMPLIFIED_CHINESE, Locale.US)) {
+                    Locale.setDefault(locale);
+                    boolean english = locale.equals(Locale.US);
+                    assertSegment("RXStreams", 1, english ? "1 s" : "1 秒");
+                    assertSegment("RXTreeShowingProperty", 0, english ? "Live chart" : "实时图表");
+                    SamplerPage page = new SamplerPage(entry("RXAccordion"));
+                    try {
+                        mount(page);
+                        String question = english ? "How do I reset my password?" : "如何重置密码？";
+                        assertTrue(page.lookupAll(".rx-titled-pane").stream()
+                                .map(RXTitledPane.class::cast).anyMatch(pane -> question.equals(pane.getText())));
+                    } finally {
+                        page.dispose();
+                    }
+                }
+            }
+        });
+    }
+
+    private static void assertSegment(String name, int index, String expected) {
+        SamplerPage page = new SamplerPage(entry(name));
+        try {
+            mount(page);
+            RXSegmentedControl<?> control = (RXSegmentedControl<?>) page.lookup(".rx-segmented-control");
+            assertEquals(expected, control.getItems().get(index).getText(), name);
+        } finally {
+            page.dispose();
+        }
+    }
+
+    @Test
+    public void everyEmbeddedPageLoadsItsChineseDescription() throws Exception {
+        try (SamplerLocale ignored = new SamplerLocale()) {
+            Locale.setDefault(Locale.SIMPLIFIED_CHINESE);
+            for (SamplerEntry entry : SamplerCatalog.entries()) {
+                if (entry.isHome()) {
+                    continue;
+                }
+                runOnFx(() -> {
+                    SamplerPage page = new SamplerPage(entry);
+                    try {
+                        mount(page);
+                        Labeled description = (Labeled) page.lookup(".page-description");
+                        assertTrue(description.getText().codePoints().anyMatch(
+                                code -> Character.UnicodeScript.of(code) == Character.UnicodeScript.HAN), entry.name());
+                    } finally {
+                        page.dispose();
+                    }
+                });
+            }
+        }
+    }
+
     /** The standalone Speed Dial demo and playground both ship their stylesheets. */
     @Test
     public void speedDialSampleStylesheetsArePackaged() {
@@ -133,6 +204,172 @@ public class SamplerSmokeTest {
 
             nav.selectItem((RXSidebarItem) nav.getItems().get(0));
             assertSame(entries.get(0), nav.currentProperty().get());
+        });
+    }
+
+    @Test
+    public void sidebarPrefersLocalAndEnglishMatchesBeforeOtherLanguages() throws Exception {
+        runOnFx(() -> {
+            try (SamplerLocale ignored = new SamplerLocale()) {
+                Locale.setDefault(Locale.US);
+                SamplerNav nav = new SamplerNav(SamplerCatalog.entries());
+                checkCategory(nav, "date", SamplerCategory.DATE_TIME);
+                nav.restoreQuery("date");
+                nav.reveal(entry("RXListView"));
+                assertEquals("", nav.query());
+                checkCategory(nav, "data", SamplerCategory.DATA_VIEWS);
+                checkCategory(nav, "日期", SamplerCategory.DATE_TIME);
+                Locale.setDefault(Locale.JAPAN);
+                SamplerNav japanese = new SamplerNav(SamplerCatalog.entries());
+                checkCategory(japanese, "date", SamplerCategory.DATE_TIME);
+                checkCategory(japanese, SamplerCategory.DATA_VIEWS.title(), SamplerCategory.DATA_VIEWS);
+            }
+        });
+    }
+
+    private static void checkCategory(SamplerNav nav, String text, SamplerCategory category) {
+        List<SamplerEntry> entries = SamplerCatalog.entries();
+        List<SamplerEntry> expected = entries.stream().filter(entry -> entry.category() == category).toList();
+        nav.restoreQuery(text);
+        for (SamplerEntry entry : entries) {
+            nav.currentProperty().set(entry);
+            assertEquals(expected.contains(entry), nav.getFilter().test(nav.getSelectedItem()),
+                    text + " / " + entry.name());
+        }
+        String count = Messages.msg("nav.matches", expected.size(), entries.size());
+        assertTrue(nav.getFooter().lookupAll(".label").stream()
+                .anyMatch(label -> count.equals(((Labeled) label).getText())), count);
+        nav.reveal(expected.get(0));
+        assertEquals(text, nav.query());
+        nav.reveal(entries.get(0));
+        assertEquals("", nav.query());
+    }
+
+    @Test
+    public void chipInputSuggestionsStayDistinctInEveryLanguage() throws Exception {
+        checkPageTranslations("RXChipInput", page -> {
+            List<RXChipInput<?>> inputs = new ArrayList<>();
+            for (Node node : page.lookupAll(".rx-chip-input")) {
+                inputs.add((RXChipInput<?>) node);
+            }
+            RXChipInput<?> topics = inputs.stream()
+                    .filter(input -> input.getCustomInputPolicy() == CustomInputPolicy.CREATE)
+                    .findFirst().orElseThrow();
+            RXChipInput<?> labels = inputs.stream()
+                    .filter(input -> input.getCustomInputPolicy() == CustomInputPolicy.STRICT
+                            && Messages.ui("RXChipInput.addALabel").equals(input.getPromptText()))
+                    .findFirst().orElseThrow();
+            assertEquals(4, new HashSet<>(topics.getSuggestions()).size());
+            assertEquals(5, new HashSet<>(labels.getSuggestions()).size());
+        });
+    }
+
+    @Test
+    public void categoryBrowserSelectsTheLaptopLeafInEveryLanguage() throws Exception {
+        checkPageTranslations("RXCascaderView", page -> {
+            RXCascaderView<?> browser = (RXCascaderView<?>) page.lookup(".rx-cascader-view");
+            assertNotNull(browser.getSelectedPath());
+            assertEquals(List.of(Messages.ui("common.electronics"), Messages.ui("CascaderData.computers"),
+                    Messages.ui("common.laptops")), browser.getSelectedPath().getValues());
+        });
+    }
+
+    @Test
+    public void transferHintsDemonstrateFormatWarningAndBalanceErrors() throws Exception {
+        checkPageTranslations("RXValidator", page -> {
+            List<TextField> fields = page.lookupAll(".rx-text-field").stream().map(TextField.class::cast).toList();
+            TextField amount = fields.stream().filter(field -> "0.00".equals(field.getPromptText()))
+                    .findFirst().orElseThrow();
+            Labeled help = (Labeled) amount.getParent().lookup(".help");
+            String balance = help.getText();
+            Button review = page.lookupAll(".rx-button").stream().map(Button.class::cast)
+                    .filter(button -> Messages.ui("RXValidator.reviewTransfer").equals(button.getText()))
+                    .findFirst().orElseThrow();
+            // Keep the form open even for amounts that pass validation.
+            String recipient = Messages.ui("RXValidator.nameOfTheAccountHolder");
+            fields.stream().filter(field -> recipient.equals(field.getPromptText())).findFirst().orElseThrow().clear();
+            Labeled hint = (Labeled) amount.getParent().getParent().lookup(".muted");
+            List<String> examples = amountsIn(hint.getText());
+            amount.setText("invalid");
+            review.fire();
+            List<String> formats = amountsIn(help.getText());
+            assertEquals(2, formats.size(), help.getText());
+            assertTrue(examples.size() >= 2, hint.getText());
+            assertEquals(examples.get(0), formats.get(1));
+            amount.setText(formats.get(0));
+            review.fire();
+            assertEquals(balance, help.getText());
+            amount.setText(examples.get(0));
+            review.fire();
+            assertTrue(amount.getPseudoClassStates().contains(PseudoClass.getPseudoClass("rx-warning")),
+                    help.getText());
+            amount.setText(examples.get(1));
+            review.fire();
+            assertTrue(amount.getPseudoClassStates().contains(PseudoClass.getPseudoClass("rx-invalid")),
+                    help.getText());
+            assertTrue(help.getText().contains("1,240.00 EUR"), help.getText());
+        });
+    }
+
+    private static List<String> amountsIn(String text) {
+        return Pattern.compile("[0-9]+(?:[.,\\p{Zs}][0-9]+)*").matcher(text).results().map(MatchResult::group).toList();
+    }
+
+    @Test
+    public void timeZoneHintsKeepSearchableCityNames() throws Exception {
+        checkPageTranslations("RXPagedPane", page -> {
+            assertTrue(page.lookupAll(".rx-text-field").stream().map(TextField.class::cast)
+                    .map(field -> field.getPromptText().toLowerCase(Locale.ROOT))
+                    .anyMatch(text -> text.contains("paris") && text.contains("new york")));
+            assertTrue(page.lookupAll(".rx-paged-pane").stream()
+                    .map(node -> ((RXPagedPane<?>) node).getStatePane().getEmptyContent())
+                    .filter(RXPlaceholder.class::isInstance).map(RXPlaceholder.class::cast)
+                    .map(empty -> empty.getDescription().toLowerCase(Locale.ROOT))
+                    .anyMatch(text -> text.contains("paris") && text.contains("lima")));
+        });
+    }
+
+    @Test
+    public void translatedColorExamplesSelectTheirText() throws Exception {
+        checkPageTranslations("RXTextView", page -> {
+            List<String> selected = page.lookupAll(".rx-text-view").stream().map(RXTextView.class::cast)
+                    .map(RXTextView::getSelectedText).toList();
+            assertTrue(selected.contains(Messages.ui("RXTextView.pinkSelection")));
+            assertTrue(selected.contains(Messages.ui("RXTextView.softAmber")));
+        });
+    }
+
+    @Test
+    public void translatedColorExamplesHighlightTheirText() throws Exception {
+        checkPageTranslations("RXHighlightTextView", page -> {
+            List<String> lines = List.of("theDefaultMarkerTakesItsColor", "aPinkMarkerDrawsTheEye",
+                    "aSkyBlueMarkerFeelsCalm");
+            for (String key : lines) {
+                String line = Messages.ui("RXHighlightTextView." + key);
+                RXHighlightTextView marker = page.lookupAll(".rx-highlight-text-view").stream()
+                        .map(RXHighlightTextView.class::cast).filter(view -> line.equals(view.getText()))
+                        .findFirst().orElseThrow();
+                assertTrue(marker.isMatched(), line);
+            }
+        });
+    }
+
+    private static void checkPageTranslations(String name, Consumer<SamplerPage> check) throws Exception {
+        runOnFx(() -> {
+            try (SamplerLocale ignored = new SamplerLocale()) {
+                for (SamplerLanguage language : SamplerLanguage.ALL) {
+                    Locale.setDefault(language.locale);
+                    SamplerPage page = new SamplerPage(entry(name));
+                    try {
+                        mount(page);
+                        check.accept(page);
+                    } catch (AssertionError | RuntimeException failure) {
+                        throw new AssertionError(name + " / " + language.label, failure);
+                    } finally {
+                        page.dispose();
+                    }
+                }
+            }
         });
     }
 

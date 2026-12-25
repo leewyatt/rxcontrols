@@ -101,14 +101,14 @@ Maven：
 <dependency>
     <groupId>io.github.leewyatt</groupId>
     <artifactId>rxcontrols</artifactId>
-    <version>12.0.0</version>
+    <version>12.1.0</version>
 </dependency>
 ```
 
 Gradle（Kotlin DSL）：
 
 ```kotlin
-implementation("io.github.leewyatt:rxcontrols:12.0.0")
+implementation("io.github.leewyatt:rxcontrols:12.1.0")
 ```
 
 > **从 RXControls 8.x 或 11.x 升级？** RXControls 12 是面向 JavaFX 17 及更高版本的重写，使用新的 group ID，包名改为 `io.github.leewyatt.rxcontrols`。8.x 和 11.x 通过 JitPack 发布，坐标为 `com.github.leewyatt:rxcontrols`，包名为 `com.leewyatt.rxcontrols`。它们的 API 与 RXControls 12 不兼容。从 RXControls 12 开始，版本号遵循语义化版本，不再跟随 JavaFX 版本。
@@ -126,40 +126,47 @@ module com.example.application {
 
 ### 快速开始
 
-使用 Modena 主题时，RXControls 会自动加载内置样式。在 `com.example.application` 包内新建 `HelloRxControls.java` 即可试用。
+使用 Modena 主题时，RXControls 会自动加载内置样式。下面的示例是一个小看板，在 `com.example.application` 包内新建 `HelloRxControls.java` 即可试用。
 
 ```java
 package com.example.application;
 
-import io.github.leewyatt.rxcontrols.RXButton;
-import io.github.leewyatt.rxcontrols.RXListView;
-import io.github.leewyatt.rxcontrols.RXOverlayPane;
+import io.github.leewyatt.rxcontrols.RXKanbanColumn;
+import io.github.leewyatt.rxcontrols.RXKanbanView;
 import javafx.application.Application;
 import javafx.scene.Scene;
-import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
+
+import java.util.List;
 
 public class HelloRxControls extends Application {
 
     @Override
     public void start(Stage stage) {
-        RXListView<String> list = new RXListView<>();
-        list.getItems().setAll("响应式布局", "虚拟化视图", "动画控件");
+        RXKanbanView<String> board = new RXKanbanView<>();
+        board.getColumns().setAll(List.of(
+                column("待办", "设计图标", "编写文档", "审核 PR #42"),
+                column("进行中", "拖放功能", "深色主题"),
+                column("已完成", "搭建项目")));
+        board.setPrefCardHeight(56);
+        board.setColumnReorderEnabled(true);
 
-        RXButton addButton = new RXButton("添加项目");
-        addButton.setOnAction(event -> list.getItems().add("新项目"));
-
-        BorderPane root = new BorderPane(list);
-        root.setBottom(addButton);
-
-        stage.setScene(new Scene(new RXOverlayPane(root), 640, 420));
+        stage.setScene(new Scene(board, 900, 420));
         stage.setTitle("RXControls");
         stage.show();
+    }
+
+    private static RXKanbanColumn<String> column(String title, String... cards) {
+        RXKanbanColumn<String> column = new RXKanbanColumn<>(title);
+        column.getCards().setAll(cards);
+        return column;
     }
 }
 ```
 
-示例用 [`RXOverlayPane`](docs/zh/overlays.md) 包住根节点，方便后续显示对话框、消息条和验证提示。如果界面只有列表和按钮，可以直接使用 `BorderPane` 作为根节点。
+卡片可以在列内拖动排序，也可以拖到其他列；拖动列标题可以调整列的顺序。如果还要显示对话框、消息条或验证提示，请先用 [`RXOverlayPane`](docs/zh/overlays.md) 包住场景的根节点。
+
+样例模块中有一个类似的看板：[`RXKanbanViewDemo`](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXKanbanViewDemo.java)。
 
 要使用 AtlantaFX 主题，请参阅[主题与 CSS](docs/zh/themes-and-css.md)。
 
@@ -172,11 +179,15 @@ mvn -pl rxcontrols -am install -DskipTests
 mvn -pl rxcontrols-samples javafx:run
 ```
 
+RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。点击工具栏的地球图标，可在简体中文、繁体中文、英语、日语、韩语、德语、西班牙语、法语、意大利语、葡萄牙语（巴西）和瑞典语之间切换。你选择的语言、主题和页面转场会保存下来，下次启动时自动恢复。
+
+切换后保留当前页面、主题、转场和侧栏设置，内嵌示例恢复初始状态。在**页面转场**中选择**无动画**也会关闭语言切换的淡入淡出。独立的 Demo 和 Showcase 窗口保留原文。
+
 按 **Ctrl+Shift+P**（macOS 上为 **⌘⇧P**）可以打开命令面板。依次输入 `switch` 打开页面、`dark` 选择深色主题、`fade` 更换页面转场，每次按 **Enter** 确认。它就是一个 [`RXCommandPalette`](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/SamplerCommands.java)，你也可以加到自己的窗口里。
 
-按 **Ctrl+K**（macOS 上为 **⌘K**）可以按组件名或分类名搜索。提供 **Open demo** 的页面可以打开独立示例，提供 **Open showcase** 的页面可以交互式调整属性。
+按 **Ctrl+K**（macOS 上为 **⌘K**）可以按组件名或分类名搜索。在提供入口的页面上，点击 **打开演示** 可查看独立示例，点击 **打开交互示例** 可调整组件属性。
 
-工具栏支持切换主题和页面转场。点击动效图标可选 Cards、Blend、Flip (H)、Fold (V)、Fade 和 None。要体验更多特效，可以打开 **RXTransitionPane** 页面中的 **Pick an animation** 卡片。
+工具栏支持切换主题和页面转场。点击动效图标可选 卡片、混合、水平翻转、垂直折叠、淡入淡出和无动画。要体验更多特效，可以打开 **RXTransitionPane** 页面中的 **选择动画** 卡片。
 
 ## 组件
 
@@ -224,7 +235,7 @@ mvn -pl rxcontrols-samples javafx:run
 </details>
 
 <details>
-<summary><b>文本与数字输入</b> · 19 · 带节点槽的输入框、强类型数字输入、Material 输入框、自动完成、搜索、标签输入和颜色</summary>
+<summary><b>文本与数字输入</b> · 20 · 带节点槽的输入框、强类型数字输入、Material 输入框、自动完成、搜索、标签输入、颜色和文件上传</summary>
 
 | 组件 | 用途 |
 |---|---|
@@ -245,6 +256,7 @@ mvn -pl rxcontrols-samples javafx:run
 | `RXSearchField<T>` | 搜索框：在一个可滚动弹窗里列出最近搜索和异步候选源的全部结果。 |
 | `RXFilterField` | 筛选框：页面内容随每次按键筛选；只在用户要求时列出以前用过的筛选词。 |
 | `RXChipInput<T>` | 将用户提交的多个值转换为 Chip 的文本输入控件。 |
+| `RXFileUploadView` | 接收拖放、对话框选择或粘贴的文件，检查类型、大小和数量，并列出每个文件的缩略图和上传状态。可选：展开拖入的文件夹，让用户调整文件顺序。传输由应用提供的函数完成，返回 `CompletionStage`；控件负责排队、取消和重试。 |
 | `RXColorPicker` | 色块字段，点击后在弹层中打开 `RXColorView`；编辑实时生效，每次完成的编辑触发一次 `onAction`。 |
 | `RXColorView` | 可嵌入的颜色面板：饱和度/亮度区、色相与透明度滑条、HEX/RGB/HSB 输入、可选清除按钮和可折叠的预设分组。 |
 
@@ -273,11 +285,12 @@ mvn -pl rxcontrols-samples javafx:run
 </details>
 
 <details>
-<summary><b>数据视图</b> · 9 · 虚拟化列表、瓦片和瀑布流，看板、时间线、级联选择和可选择文本</summary>
+<summary><b>数据视图</b> · 10 · 虚拟化列表、树、瓦片和瀑布流，看板、时间线、级联选择和可选择文本</summary>
 
 | 组件 | 用途 |
 |---|---|
 | `RXListView<T>` | 支持可变行高、section、sticky/collapsible header 和多选的单列虚拟列表。 |
+| `RXTreeView<T>` | 直接使用 `TreeItem` 的虚拟化树，支持筛选、按分支分页加载，以及用鼠标或键盘移动条目。 |
 | `RXTileView<T>` | 支持 section、marquee 多选和列数变化动画的按行虚拟化瓦片网格。 |
 | `RXMasonryView<T>` | 面向不等高 Cell 的虚拟化瀑布流。 |
 | `RXKanbanView<T>` | 支持卡片操作与移动事件的列式 Kanban 视图。 |
@@ -414,7 +427,7 @@ mvn -pl rxcontrols-samples javafx:run
 - [主题与 CSS](docs/zh/themes-and-css.md)：style class、`-rx-*` 属性、CSS 参考页和 AtlantaFX 主题桥。
 - [布局](docs/zh/layouts.md)：可保存和恢复的仪表盘布局，以及带动画的添加和移除。
 - [选择与文本输入](docs/zh/selection-and-input.md)：回填已保存的选择，以及在 `RXFilterField` 和 `RXSearchField` 之间怎么选。
-- [数据视图与分页](docs/zh/data-views.md)：穿梭框、自定义渲染用的 Cell、分页和分页加载。
+- [数据视图与分页](docs/zh/data-views.md)：树、穿梭框、自定义渲染用的 Cell、分页和分页加载。
 - [对话框与覆盖层](docs/zh/overlays.md)：对话框、弹出框、命令面板，以及覆盖层显示在哪里。
 - [表单验证](docs/zh/form-validation.md)：检查、询问服务器的规则、提示卡和带校验的向导步骤。
 - [值流](docs/zh/value-streams.md)：输入防抖、过期结果和组件之间共享的事件。

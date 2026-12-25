@@ -12,6 +12,9 @@ import java.time.temporal.WeekFields;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * The RXDate page: date pickers for a birthday, a delivery day, two text formats and a
  * read-only due date, and RXCalendarView inline on the page and with week numbers.
@@ -30,37 +33,36 @@ public final class RXDateSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A date field with a popup calendar, and the same calendar as a view on the page.",
-                List.of("One day: a birthday, a due date, a delivery day. Keep the month on the page with RXCalendarView.",
-                        "For a span of days use RXDateRangePicker; for a day and a time use RXDateTimePicker."),
+                example("RXDate.description"),
+                List.of(example("RXDate.usage1"),
+                        example("RXDate.usage2")),
                 List.of(
-                        SampleCard.medium("Date of birth",
-                                "maxDate keeps future days out; typed text is read in the locale's date format.",
+                        SampleCard.medium(example("RXDate.dateOfBirth.title"),
+                                example("RXDate.dateOfBirth.hint"),
                                 birthday()).forType(RXDatePicker.class),
-                        SampleCard.medium("Delivery day",
-                                "minDate, maxDate and a dateFilter that rules out weekends; disabled days are greyed out.",
+                        SampleCard.medium(example("RXDate.deliveryDay.title"),
+                                example("RXDate.deliveryDay.hint"),
                                 delivery()).forType(RXDatePicker.class),
-                        SampleCard.medium("Locale and converter",
-                                "locale sets the default format and the popup's names; a converter replaces the text.",
+                        SampleCard.medium(example("RXDate.localeAndConverter.title"),
+                                example("RXDate.localeAndConverter.hint"),
                                 formats()).forType(RXDatePicker.class),
-                        SampleCard.medium("Read-only and clearable",
-                                "With editable off the field only opens the popup; clearable shows a clear button on hover.",
+                        SampleCard.medium(example("RXDate.readOnlyAndClearable.title"),
+                                example("RXDate.readOnlyAndClearable.hint"),
                                 dueDate()).forType(RXDatePicker.class),
-                        SampleCard.large("Inline calendar",
-                                "An RXCalendarView keeps the month on the page; the label below follows the selected day.",
+                        SampleCard.large(example("RXDate.inlineCalendar.title"),
+                                example("RXDate.inlineCalendar.hint"),
                                 inlineCalendar()).forType(RXCalendarView.class),
-                        SampleCard.large("Week numbers",
-                                "showWeekNumbers adds a week column, ISO weekFields start on Monday, "
-                                        + "and showAdjacentDays off hides the other months' days.",
+                        SampleCard.large(example("RXDate.weekNumbers.title"),
+                                example("RXDate.weekNumbers.hint"),
                                 weekNumbers()).forType(RXCalendarView.class)),
                 DateTimeKit.STYLESHEET);
     }
 
     private static Node birthday() {
         RXDatePicker picker = new RXDatePicker(LocalDate.of(1992, 5, 14));
-        picker.setPromptText("Your birthday");
+        picker.setPromptText(ui("RXDate.yourBirthday"));
         picker.setMaxDate(LocalDate.now());
-        return DateTimeKit.field("Birthday", DateTimeKit.icon("person-shape", "violet"), picker, FIELD_WIDTH);
+        return DateTimeKit.field(ui("RXDate.birthday"), DateTimeKit.icon("person-shape", "violet"), picker, FIELD_WIDTH);
     }
 
     private static Node delivery() {
@@ -69,8 +71,8 @@ public final class RXDateSamples {
         picker.setMinDate(today.plusDays(1));
         picker.setMaxDate(today.plusWeeks(3));
         picker.setDateFilter(DateTimeKit::isWeekday);
-        return DateTimeKit.field("Delivery day", DateTimeKit.icon("truck-shape", "orange"), picker, FIELD_WIDTH,
-                DateTimeKit.text("Weekdays in the next three weeks", "hint"));
+        return DateTimeKit.field(ui("RXDate.deliveryDay"), DateTimeKit.icon("truck-shape", "orange"), picker, FIELD_WIDTH,
+                DateTimeKit.text(ui("RXDate.weekdaysInTheNextThreeWeeks"), "hint"));
     }
 
     private static Node formats() {
@@ -80,8 +82,8 @@ public final class RXDateSamples {
         RXDatePicker custom = new RXDatePicker(day);
         custom.setConverter(DateTimeKit.converter("EEE, MMM d, yyyy", LocalDate::from));
         VBox box = new VBox(14.0,
-                DateTimeKit.field("German locale", DateTimeKit.icon("globe-shape", "sky"), german, FIELD_WIDTH),
-                DateTimeKit.field("Custom converter", DateTimeKit.icon("text-shape", "teal"), custom, FIELD_WIDTH));
+                DateTimeKit.field(ui("RXDate.germanLocale"), DateTimeKit.icon("globe-shape", "sky"), german, FIELD_WIDTH),
+                DateTimeKit.field(ui("RXDate.customConverter"), DateTimeKit.icon("text-shape", "teal"), custom, FIELD_WIDTH));
         box.setFillWidth(false);
         return box;
     }
@@ -90,20 +92,19 @@ public final class RXDateSamples {
         RXDatePicker picker = new RXDatePicker(LocalDate.now().plusDays(5));
         picker.setEditable(false);
         picker.setClearable(true);
-        picker.setPromptText("No due date");
-        return DateTimeKit.field("Due date", DateTimeKit.icon("flag-shape", "rose"), picker, FIELD_WIDTH);
+        picker.setPromptText(ui("RXDate.noDueDate"));
+        return DateTimeKit.field(ui("RXDate.dueDate"), DateTimeKit.icon("flag-shape", "rose"), picker, FIELD_WIDTH);
     }
 
     private static Node inlineCalendar() {
         RXCalendarView calendar = new RXCalendarView(LocalDate.now());
         Label day = DateTimeKit.bound("panel-value",
-                () -> calendar.getValue() == null ? "Pick a day" : DateTimeKit.DAY.format(calendar.getValue()),
+                () -> calendar.getValue() == null ? ui("RXDate.pickADay") : DateTimeKit.day(calendar.getValue()),
                 calendar.valueProperty());
         VBox box = new VBox(12.0, calendar, day);
         box.setAlignment(Pos.CENTER);
         return box;
     }
-
 
     private static Node weekNumbers() {
         RXCalendarView calendar = new RXCalendarView(LocalDate.now());
@@ -113,7 +114,6 @@ public final class RXDateSamples {
         calendar.setShowAdjacentDays(false);
         return calendar;
     }
-
 
     private static LocalDate nextWeekday(LocalDate day) {
         LocalDate next = day;

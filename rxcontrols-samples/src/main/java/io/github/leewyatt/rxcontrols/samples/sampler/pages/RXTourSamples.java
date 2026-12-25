@@ -31,6 +31,8 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.growingFrame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.pill;
@@ -65,14 +67,11 @@ public final class RXTourSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "A step-by-step guided tour: each step dims the window, leaves its target uncovered and shows "
-                        + "a card next to it; the card and the highlight slide from step to step.",
-                List.of("Showing new users around a window, or what changed in a new version.",
-                        "For a single hint next to a node use RXPopover; for content that needs an answer use "
-                                + "RXDialog."),
-                List.of(SampleCard.canvas("Welcome tour",
-                        "Starts on its own the first time the page opens. The search field stays usable, the "
-                                + "Create step waits for a click on New project, and Take the tour shows it again.",
+                example("RXTour.description"),
+                List.of(example("RXTour.usage1"),
+                        example("RXTour.usage2")),
+                List.of(SampleCard.canvas(example("RXTour.welcomeTour.title"),
+                        example("RXTour.welcomeTour.hint"),
                         workspace(life)).fillPageHeight()),
                 NavKit.STYLESHEET);
     }
@@ -81,16 +80,19 @@ public final class RXTourSamples {
 
     private static Node workspace(SampleLifecycle life) {
         TextField search = new TextField();
-        search.setPromptText("Search projects");
+        search.setPromptText(ui("RXTour.searchProjects"));
         search.setPrefWidth(220.0);
-        RXButton create = plain("New project");
+        RXButton create = plain(ui("common.newProject"));
         create.setGraphic(icon("add-icon", "field-icon"));
-        RXButton again = plain("Take the tour");
+        RXButton again = plain(ui("RXTour.takeTheTour"));
         again.setGraphic(icon("help-icon", "field-icon"));
         RXBorderBeam beam = new RXBorderBeam(again);
         beam.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         HBox brand = new HBox(8.0, icon("bolt-icon", "violet"), text("RXControls", "headline"));
         brand.setAlignment(Pos.CENTER_LEFT);
+        brand.setMinWidth(Region.USE_PREF_SIZE);
+        create.setMinWidth(Region.USE_PREF_SIZE);
+        beam.setMinWidth(Region.USE_PREF_SIZE);
         HBox bar = new HBox(12.0, brand, search, create, spacer(), beam);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("frame-bar");
@@ -98,12 +100,12 @@ public final class RXTourSamples {
         VBox sidebar = sidebar();
         Label count = text("", "muted");
         VBox projects = new VBox(4.0,
-                project("Website redesign", "Design · 12 tasks", "palette-icon", "pink", "On track", "teal"),
-                project("Mobile app", "Engineering · 30 tasks", "code-icon", "sky", "At risk", "amber"),
-                project("Spring campaign", "Marketing · 8 tasks", "chart-icon", "orange", "Planning", "sky"));
+                project(ui("common.websiteRedesign"), ui("RXTour.design12Tasks"), "palette-icon", "pink", ui("RXTour.onTrack"), "teal"),
+                project(ui("common.mobileApp"), ui("RXTour.engineering30Tasks"), "code-icon", "sky", ui("RXTour.atRisk"), "amber"),
+                project(ui("RXTour.springCampaign"), ui("RXTour.marketing8Tasks"), "chart-icon", "orange", ui("common.planning"), "sky"));
         int[] total = {projects.getChildren().size()};
-        count.setText(total[0] + " active");
-        HBox head = new HBox(10.0, text("Projects", "page-title"), count);
+        count.setText(ui("RXTour.active").formatted(total[0]));
+        HBox head = new HBox(10.0, text(ui("common.projects"), "page-title"), count);
         head.setAlignment(Pos.BASELINE_LEFT);
         // The list scrolls once it outgrows the window; a step whose target is
         // scrolled away scrolls it back into view.
@@ -119,30 +121,30 @@ public final class RXTourSamples {
         window.setLeft(new HBox(sidebar, new Separator(Orientation.VERTICAL)));
         RXOverlayPane pane = new RXOverlayPane(window);
 
-        RXTourStep welcome = new RXTourStep(null, "Welcome to RXControls", null);
+        RXTourStep welcome = new RXTourStep(null, ui("RXTour.welcomeToRxcontrols"), null);
         welcome.setContent(welcome());
-        RXTourStep make = new RXTourStep(create, "Create a project", null);
+        RXTourStep make = new RXTourStep(create, ui("RXTour.createAProject"), null);
         make.setContent(clickToGoOn());
         make.setAdvanceOn(ActionEvent.ACTION);
         // The new project is the target of the next step once it is there.
-        RXTourStep made = new RXTourStep(null, "Here it is", "New projects show up at the top of the list.");
+        RXTourStep made = new RXTourStep(null, ui("RXTour.hereItIs"), ui("RXTour.newProjectsShowUpAtThe"));
         RXTour tour = new RXTour(
                 welcome,
-                new RXTourStep(sidebar, "Find your way",
-                        "Projects, the calendar and the inbox are always one click away."),
-                new RXTourStep(search, "Search everything",
-                        "The highlighted field works while the tour runs: type a few letters."),
+                new RXTourStep(sidebar, ui("RXTour.findYourWay"),
+                        ui("RXTour.projectsTheCalendarAndTheInbox")),
+                new RXTourStep(search, ui("RXTour.trySearch"),
+                        ui("RXTour.theHighlightedFieldWorksWhileThe")),
                 make,
                 made,
-                new RXTourStep(beam, "Come back any time",
-                        "This tour opened on its own the first time. Take the tour shows it again."));
+                new RXTourStep(beam, ui("RXTour.comeBackAnyTime"),
+                        ui("RXTour.thisTourOpenedOnItsOwn")));
 
         create.setOnAction(event -> {
             total[0]++;
-            HBox row = project("Untitled project", "Just now · no tasks yet", "star-icon", "violet", "New",
+            HBox row = project(ui("RXTour.untitledProject"), ui("RXTour.justNowNoTasksYet"), "star-icon", "violet", ui("RXTour.new"),
                     "violet");
             projects.getChildren().add(0, row);
-            count.setText(total[0] + " active");
+            count.setText(ui("RXTour.active").formatted(total[0]));
             made.setTarget(row);
         });
         again.setOnAction(event -> tour.start(pane));
@@ -175,11 +177,12 @@ public final class RXTourSamples {
         VBox sidebar = new VBox(2.0);
         sidebar.setPadding(new Insets(12.0, 8.0, 12.0, 8.0));
         sidebar.setPrefWidth(170.0);
-        String[][] items = {{"Home", "home-icon"}, {"Projects", "folder-icon"}, {"Calendar", "calendar-icon"},
-                {"Inbox", "inbox-icon"}, {"Settings", "settings-icon"}};
+        String[][] items = {{ui("common.home"), "home-icon"}, {ui("common.projects"), "folder-icon"},
+                {ui("common.calendar"), "calendar-icon"},
+                {ui("common.inbox"), "inbox-icon"}, {ui("common.settings"), "settings-icon"}};
         for (String[] item : items) {
-            HBox row = new HBox(12.0, icon(item[1]), text(item[0], "copy"));
-            if ("Inbox".equals(item[0])) {
+            HBox row = new HBox(12.0, icon(item[1]), wrapped(item[0], "copy"));
+            if (ui("common.inbox").equals(item[0])) {
                 row.getChildren().addAll(spacer(), pill("3", "rose"));
             }
             row.setAlignment(Pos.CENTER_LEFT);
@@ -209,10 +212,10 @@ public final class RXTourSamples {
         badge.getStyleClass().addAll("tile", "violet");
         badge.setMinSize(TILE_SIZE, TILE_SIZE);
         badge.setMaxSize(TILE_SIZE, TILE_SIZE);
-        HBox intro = new HBox(12.0, badge, wrapped("A one-minute look around your workspace.", "copy"));
+        HBox intro = new HBox(12.0, badge, wrapped(ui("RXTour.aOneMinuteLookAroundYour"), "copy"));
         intro.setAlignment(Pos.CENTER_LEFT);
-        HBox keys = new HBox(6.0, key("←"), key("→"), text("to move,", "muted"), key("Esc"),
-                text("to leave", "muted"));
+        HBox keys = new HBox(6.0, key("←"), key("→"), text(ui("RXTour.toMove"), "muted"), key("Esc"),
+                text(ui("RXTour.toLeave"), "muted"));
         keys.setAlignment(Pos.CENTER_LEFT);
         return new VBox(10.0, intro, keys);
     }
@@ -220,11 +223,12 @@ public final class RXTourSamples {
     // A step that waits for a click has no Next button; its text marks the name of the
     // button to click.
     private static Node clickToGoOn() {
-        Text before = new Text("This step has no Next button: click ");
-        Text after = new Text(" to go on.");
+        String[] parts = ui("RXTour.thisStepHasNoNextButton").split("%s", -1);
+        Text before = new Text(parts[0]);
+        Text after = new Text(parts[1]);
         before.getStyleClass().add("tour-text");
         after.getStyleClass().add("tour-text");
-        return new TextFlow(before, text("New project", "tour-mark"), after);
+        return new TextFlow(before, text(ui("common.newProject"), "tour-mark"), after);
     }
 
     private static Label key(String value) {

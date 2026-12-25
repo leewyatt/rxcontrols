@@ -3,7 +3,10 @@ package io.github.leewyatt.rxcontrols.samples.sampler;
 import io.github.leewyatt.rxcontrols.RXCommand;
 import io.github.leewyatt.rxcontrols.RXCommandPalette;
 import io.github.leewyatt.rxcontrols.RXHighlightTextView;
+import io.github.leewyatt.rxcontrols.RXMenuButton;
+import io.github.leewyatt.rxcontrols.RXMenuItem;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
+import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXTransitionPane;
 import io.github.leewyatt.rxcontrols.animation.page.AnimCards;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
@@ -20,7 +23,9 @@ import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.Region;
+import javafx.stage.PopupWindow;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -30,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -85,12 +91,12 @@ public class SamplerCommandsTest {
     public void everyPageThemeAndTransitionIsACommand() {
         List<String> selected = new ArrayList<>();
         Map<String, Runnable> transitions = new LinkedHashMap<>();
-        for (String name : List.of("Cards", "Fade", "None")) {
-            transitions.put(name, () -> selected.add(name));
+        for (String key : List.of("transition.cards", "transition.fade", "transition.none")) {
+            transitions.put(key, () -> selected.add(key));
         }
         List<SamplerEntry> opened = new ArrayList<>();
         List<SamplerEntry> entries = SamplerCatalog.entries();
-        List<RXCommand> commands = SamplerCommands.create(entries, opened::add, transitions);
+        List<RXCommand> commands = SamplerCommands.create(entries, opened::add, ShowcaseThemes::apply, transitions);
 
         RXCommand theme = commands.get(0);
         RXCommand transition = commands.get(1);
@@ -115,17 +121,17 @@ public class SamplerCommandsTest {
                 theme.getChildren().stream().filter(command -> command.getKeywords().contains("night"))
                         .map(RXCommand::getText).toList());
 
-        assertEquals(List.copyOf(transitions.keySet()),
+        assertEquals(List.of("Cards", "Fade", "None"),
                 transition.getChildren().stream().map(RXCommand::getText).toList());
         transition.getChildren().get(1).getOnAction().handle(null);
-        assertEquals(List.of("Fade"), selected);
+        assertEquals(List.of("transition.fade"), selected);
     }
 
     /** The first letters of the words of a name, where it has several. */
     @Test
     public void aPageIsFoundByItsInitials() {
         Map<String, List<String>> keywords = new LinkedHashMap<>();
-        for (RXCommand command : SamplerCommands.create(SamplerCatalog.entries(), entry -> { }, Map.of())) {
+        for (RXCommand command : SamplerCommands.create(SamplerCatalog.entries(), entry -> { }, ShowcaseThemes::apply, Map.of())) {
             keywords.put(command.getText(), command.getKeywords());
         }
         assertTrue(keywords.get("RXSegmentedStepIndicator").contains("ssi"));
@@ -272,6 +278,83 @@ public class SamplerCommandsTest {
         }));
     }
 
+    @Test
+    public void languageSwitchRebuildsTheCurrentPageAndItsCommands() throws Exception {
+        try (SamplerLocale ignored = new SamplerLocale()) {
+            runOnFx(() -> withSampler(sampler -> {
+                sampler.run("cards");
+                sampler.run("RXDateRange");
+                String selected = sampler.nav.currentProperty().get().name();
+                ((TextField) sampler.nav.lookup(".rx-text-field")).setText("date");
+                ShowcaseThemes.ThemeChoice theme = ShowcaseThemes.getCurrent();
+                Scene scene = sampler.stage.getScene();
+                Runnable shortcut = scene.getAccelerators().get(COMMAND_KEYS);
+                assertFalse(sampler.languageHost.isTransitioning());
+                sampler.chooseLanguage(SamplerLanguage.ENGLISH);
+                assertSame(sampler.root, sampler.languageHost.getContent());
+                sampler.chooseLanguage(SamplerLanguage.SIMPLIFIED_CHINESE);
+
+                RunningSampler chinese = new RunningSampler(sampler.stage);
+                assertSame(scene, sampler.stage.getScene());
+                assertSame(shortcut, scene.getAccelerators().get(COMMAND_KEYS));
+                assertTrue(chinese.languageHost.isTransitioning());
+                assertSame(scene, sampler.root.getScene());
+                assertTrue(sampler.root.isMouseTransparent());
+                assertSame(chinese.root.lookup(".language-button"), scene.getFocusOwner());
+                assertEquals(Locale.SIMPLIFIED_CHINESE, Locale.getDefault());
+                assertEquals(selected, chinese.nav.currentProperty().get().name());
+                assertInstanceOf(AnimCards.class, chinese.host.getAnimation());
+                assertSame(theme, ShowcaseThemes.getCurrent());
+                assertEquals("搜索组件", ((TextField) chinese.nav.lookup(".rx-text-field")).getPromptText());
+                assertEquals("date", chinese.nav.query());
+                assertTrue(chinese.nav.currentProperty().get().matches("date"));
+                chinese.openPalette();
+                assertEquals(List.of("外观", "导航"), chinese.headings());
+                chinese.type("switch");
+                assertEquals("RXSwitchButton", chinese.titles().get(0));
+                chinese.type("dark");
+                assertEquals("切换到 Primer Dark", chinese.titles().get(0));
+                chinese.type("fade");
+                assertEquals("淡入淡出", chinese.titles().get(0));
+                chinese.key(KeyCode.ESCAPE);
+                chinese.run("数字输入框");
+                assertEquals("数字输入框", chinese.nav.currentProperty().get().name());
+
+                chinese.chooseLanguage(SamplerLanguage.ENGLISH);
+                RunningSampler english = new RunningSampler(sampler.stage);
+                assertNull(sampler.root.getScene());
+                assertTrue(english.languageHost.isTransitioning());
+                assertSame(entry("Number fields"), english.nav.currentProperty().get());
+                assertEquals(Locale.US, Locale.getDefault());
+                english.openPalette();
+                assertEquals(List.of("Appearance", "Navigation"), english.headings());
+                sampler.stage.hide();
+                assertFalse(english.languageHost.isTransitioning());
+                assertNull(chinese.root.getScene());
+                assertNull(english.root.getScene());
+            }));
+        }
+    }
+
+    @Test
+    public void noAnimationAlsoSkipsTheLanguageFade() throws Exception {
+        try (SamplerLocale ignored = new SamplerLocale()) {
+            runOnFx(() -> withSampler(sampler -> {
+                sampler.run("none");
+                sampler.chooseLanguage(SamplerLanguage.GERMAN);
+
+                RunningSampler german = new RunningSampler(sampler.stage);
+                assertNull(german.host.getAnimation());
+                assertFalse(german.languageHost.isTransitioning());
+                assertNull(sampler.root.getScene());
+                assertEquals(Locale.GERMANY, Locale.getDefault());
+                assertEquals("Übersicht", german.nav.currentProperty().get().name());
+                german.run("Number fields");
+                assertEquals("Zahlenfelder", german.nav.currentProperty().get().name());
+            }));
+        }
+    }
+
     /** Closing the window closes the palette and gives its keys back. */
     @Test
     public void closingTheWindowEndsThePalette() throws Exception {
@@ -286,6 +369,110 @@ public class SamplerCommandsTest {
         }));
     }
 
+    // ==================== Preferences ====================
+
+    @Test
+    public void startupAndExternalThemeChangesDoNotCreatePreferences() throws Exception {
+        SamplerPreferenceStore store = new SamplerPreferenceStore();
+        runOnFx(() -> withSampler(store, sampler -> {
+            assertEquals("AtlantaFX — Primer Dark", ShowcaseThemes.getCurrent().label());
+            assertInstanceOf(AnimFade.class, sampler.host.getAnimation());
+            ShowcaseThemes.apply(ShowcaseThemes.all().get(0));
+        }));
+        assertEquals(0, store.keys().length);
+    }
+
+    @Test
+    public void choosingAThemeInThePanelSavesItWhenThePanelCloses() throws Exception {
+        SamplerPreferenceStore store = new SamplerPreferenceStore();
+        runOnFx(() -> withSampler(store, sampler -> {
+            ((Button) sampler.root.lookup(".family-button")).fire();
+            PopupWindow panel = Window.getWindows().stream()
+                    .filter(PopupWindow.class::isInstance).map(PopupWindow.class::cast)
+                    .filter(window -> window.getOwnerWindow() == sampler.stage
+                            && window.getScene().lookup(".theme-panel") != null)
+                    .findFirst().orElseThrow();
+            Button tile = panel.getScene().getRoot().lookupAll(".theme-tile").stream()
+                    .filter(Button.class::isInstance).map(Button.class::cast)
+                    .filter(button -> button.getUserData() != ShowcaseThemes.getCurrent())
+                    .findFirst().orElseThrow();
+            ShowcaseThemes.ThemeChoice choice = (ShowcaseThemes.ThemeChoice) tile.getUserData();
+            tile.fire();
+            assertFalse(panel.isShowing());
+            assertSame(choice, ShowcaseThemes.getCurrent());
+            assertEquals(choice.userAgentStylesheet(), store.get("theme", null));
+        }));
+    }
+
+    @Test
+    public void reselectingTheCurrentLanguageSavesItWithoutRebuilding() throws Exception {
+        SamplerPreferenceStore store = new SamplerPreferenceStore();
+        runOnFx(() -> withSampler(store, sampler -> {
+            SamplerLanguage current = SamplerLanguage.current();
+            assertNull(store.get("language", null));
+            sampler.chooseLanguage(current);
+            assertSame(sampler.root, sampler.languageHost.getContent());
+            assertEquals(current.locale.toLanguageTag(), store.get("language", null));
+        }));
+    }
+
+    @Test
+    public void commandsAndLanguageSelectionSurviveRestart() throws Exception {
+        SamplerPreferenceStore store = new SamplerPreferenceStore();
+        runOnFx(() -> {
+            withSampler(store, sampler -> {
+                sampler.run("Nord Dark");
+                sampler.run("none");
+                sampler.chooseLanguage(SamplerLanguage.TRADITIONAL_CHINESE);
+                assertEquals("zh-TW", store.get("language", null));
+                assertEquals(ShowcaseThemes.getCurrent().userAgentStylesheet(), store.get("theme", null));
+                assertEquals("transition.none", store.get("transition", null));
+            });
+            withSampler(store, sampler -> {
+                assertSame(SamplerLanguage.TRADITIONAL_CHINESE, SamplerLanguage.current());
+                assertEquals("AtlantaFX — Nord Dark", ShowcaseThemes.getCurrent().label());
+                assertNull(sampler.host.getAnimation());
+                assertFalse(sampler.languageHost.isAnimated());
+                assertEquals(Messages.msg("app.title"), sampler.stage.getTitle());
+            });
+        });
+    }
+
+    @Test
+    public void modeSwitchPersistsTheVariantAcrossALanguageRebuild() throws Exception {
+        SamplerPreferenceStore store = new SamplerPreferenceStore();
+        runOnFx(() -> {
+            withSampler(store, sampler -> {
+                sampler.run("cards");
+                sampler.chooseLanguage(SamplerLanguage.GERMAN);
+                RunningSampler german = new RunningSampler(sampler.stage);
+                RXSegmentedControl<?> mode = (RXSegmentedControl<?>) german.root.lookup(".theme-switcher > .rx-segmented-control");
+                mode.selectIndex(0);
+                assertEquals("AtlantaFX — Primer Light", ShowcaseThemes.getCurrent().label());
+            });
+            withSampler(store, sampler -> {
+                assertSame(SamplerLanguage.GERMAN, SamplerLanguage.current());
+                assertEquals("AtlantaFX — Primer Light", ShowcaseThemes.getCurrent().label());
+                assertInstanceOf(AnimCards.class, sampler.host.getAnimation());
+            });
+        });
+    }
+
+    @Test
+    public void staleKeysFallBackIndependently() throws Exception {
+        SamplerPreferenceStore store = new SamplerPreferenceStore();
+        store.put("language", "zh-TW");
+        store.put("theme", "unlisted.css");
+        store.put("transition", "transition.retired");
+        runOnFx(() -> withSampler(store, sampler -> {
+            assertSame(SamplerLanguage.TRADITIONAL_CHINESE, SamplerLanguage.current());
+            assertEquals("AtlantaFX — Primer Dark", ShowcaseThemes.getCurrent().label());
+            assertInstanceOf(AnimFade.class, sampler.host.getAnimation());
+            assertEquals(Messages.msg("transition.tooltip", Messages.msg("transition.fade")),
+                    ((Button) sampler.root.lookup(".transition-button")).getTooltip().getText());
+        }));
+    }
+
     // ==================== Helpers ====================
 
     private static SamplerEntry entry(String name) {
@@ -293,13 +480,21 @@ public class SamplerCommandsTest {
     }
 
     private static void withSampler(Consumer<RunningSampler> action) {
-        Stage stage = new Stage();
-        stage.setOpacity(0.0);
-        new RXSampler().start(stage);
-        try {
-            action.accept(new RunningSampler(stage));
-        } finally {
-            stage.hide();
+        withSampler(new SamplerPreferenceStore(), action);
+    }
+
+    private static void withSampler(SamplerPreferenceStore store, Consumer<RunningSampler> action) {
+        try (SamplerLocale ignored = new SamplerLocale()) {
+            RXSampler app = new RXSampler(new SamplerPreferences(store));
+            app.init();
+            Stage stage = new Stage();
+            stage.setOpacity(0.0);
+            try {
+                app.start(stage);
+                action.accept(new RunningSampler(stage));
+            } finally {
+                stage.hide();
+            }
         }
     }
 
@@ -307,6 +502,7 @@ public class SamplerCommandsTest {
     private static final class RunningSampler {
 
         private final Stage stage;
+        private final RXTransitionPane languageHost;
         private final RXOverlayPane root;
         private final SamplerNav nav;
         private final RXTransitionPane host;
@@ -314,7 +510,8 @@ public class SamplerCommandsTest {
 
         private RunningSampler(Stage stage) {
             this.stage = stage;
-            root = (RXOverlayPane) stage.getScene().getRoot();
+            languageHost = (RXTransitionPane) stage.getScene().getRoot();
+            root = (RXOverlayPane) languageHost.getContent();
             BorderPane page = (BorderPane) root.getContent();
             nav = (SamplerNav) page.getLeft();
             host = (RXTransitionPane) page.lookup(".page-host");
@@ -322,12 +519,24 @@ public class SamplerCommandsTest {
         }
 
         private void layout() {
-            root.applyCss();
-            root.layout();
+            languageHost.applyCss();
+            languageHost.layout();
         }
 
         private RXCommandPalette palette() {
             return palette;
+        }
+
+        private void chooseLanguage(SamplerLanguage language) {
+            RXMenuButton menu = (RXMenuButton) root.lookup(".language-button");
+            assertEquals(SamplerLanguage.ALL.stream().map(item -> item.label).toList(),
+                    menu.getItems().stream().map(RXMenuItem::getText).toList());
+            assertEquals(List.of(SamplerLanguage.current().label), menu.getItems().stream()
+                    .filter(RXMenuItem::isSelected).map(RXMenuItem::getText).toList());
+            menu.requestFocus();
+            RXMenuItem option = menu.getItems().get(SamplerLanguage.ALL.indexOf(language));
+            assertFalse(option.isKeepOpen());
+            option.fire();
         }
 
         private void openPalette() {

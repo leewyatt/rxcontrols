@@ -28,6 +28,8 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -54,25 +56,24 @@ public final class RXBackdropSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A dimming layer that fades in over content and blocks clicks while it is shown.",
-                List.of("Put behind your own panel, sheet or preview so the page underneath steps back.",
-                        "For a ready-made modal card use RXDialog; for a side drawer, RXDrawerPane."),
+                example("RXBackdrop.description"),
+                List.of(example("RXBackdrop.usage1"),
+                        example("RXBackdrop.usage2")),
                 List.of(
-                        SampleCard.canvas("Filter panel",
-                                "The panel starts open over the backdrop; a click on the backdrop closes both, and"
-                                        + " Filters slides the panel back in from the right.",
+                        SampleCard.canvas(example("RXBackdrop.filterPanel.title"),
+                                example("RXBackdrop.filterPanel.hint"),
                                 filters()),
-                        SampleCard.large("Photo preview",
-                                "A darker backdrop through a style class; click a photo to open it, click anywhere to close.",
+                        SampleCard.large(example("RXBackdrop.photoPreview.title"),
+                                example("RXBackdrop.photoPreview.hint"),
                                 preview()),
-                        SampleCard.large("Share sheet",
-                                "A sheet rises from the bottom edge over the backdrop.",
+                        SampleCard.large(example("RXBackdrop.shareSheet.title"),
+                                example("RXBackdrop.shareSheet.hint"),
                                 sheet()),
-                        SampleCard.large("Busy cover",
-                                "A light backdrop with dots blocks the form while it is sent.",
+                        SampleCard.large(example("RXBackdrop.busyCover.title"),
+                                example("RXBackdrop.busyCover.hint"),
                                 busy()),
-                        SampleCard.large("Fade timing",
-                                "fadeInDuration 600 ms makes a slow entrance; show(false) skips the fade.",
+                        SampleCard.large(example("RXBackdrop.fadeTiming.title"),
+                                example("RXBackdrop.fadeTiming.hint"),
                                 timing())),
                 FeedbackKit.STYLESHEET);
     }
@@ -94,8 +95,13 @@ public final class RXBackdropSamples {
             column.setPercentWidth(100.0 / 3.0);
             grid.getColumnConstraints().add(column);
         }
-        String[][] products = {{"Desk lamp", "$39"}, {"Wool throw", "$58"}, {"Plant pot", "$18"},
-                {"Wall clock", "$44"}, {"Linen pillow", "$26"}, {"Ceramic mug", "$12"}};
+        String[][] products = {
+                {ui("common.deskLamp"), ui("common.dollarAmount").formatted(39)},
+                {ui("common.woolThrow"), ui("common.dollarAmount").formatted(58)},
+                {ui("common.plantPot"), ui("common.dollarAmount").formatted(18)},
+                {ui("common.wallClock"), ui("common.dollarAmount").formatted(44)},
+                {ui("RXBackdrop.linenPillow"), ui("common.dollarAmount").formatted(26)},
+                {ui("RXBackdrop.ceramicMug"), ui("common.dollarAmount").formatted(12)}};
         String[] colors = {"amber", "rose", "lime", "sky", "violet", "teal"};
         for (int i = 0; i < products.length; i++) {
             Region swatch = new Region();
@@ -105,17 +111,17 @@ public final class RXBackdropSamples {
             tile.getStyleClass().addAll("sample-panel", "padded-small");
             grid.add(tile, i % 3, i / 3);
         }
-        RXButton open = solid("Filters", "indigo");
+        RXButton open = solid(ui("common.filters"), "indigo");
         open.setGraphic(icon("tune-icon"));
-        HBox toolbar = new HBox(10.0, text("Home & living", "headline"), spacer(), open);
+        HBox toolbar = new HBox(10.0, text(ui("RXBackdrop.homeLiving"), "headline"), spacer(), open);
         toolbar.setAlignment(Pos.CENTER_LEFT);
         VBox page = new VBox(16.0, toolbar, grid);
         page.setPadding(new Insets(20.0));
 
         RXBackdrop backdrop = backdrop();
-        RXButton apply = solid("Apply", "indigo");
-        VBox panel = new VBox(12.0, text("Filters", "headline"),
-                new RXCheckBox("In stock"), new RXCheckBox("Free shipping"), new RXCheckBox("On sale"),
+        RXButton apply = solid(ui("RXBackdrop.apply"), "indigo");
+        VBox panel = new VBox(12.0, text(ui("common.filters"), "headline"),
+                new RXCheckBox(ui("common.inStock")), new RXCheckBox(ui("common.freeShipping")), new RXCheckBox(ui("common.onSale")),
                 spacerV(), apply);
         panel.getStyleClass().add("side-panel");
         panel.setPrefWidth(PANEL_WIDTH);
@@ -190,11 +196,11 @@ public final class RXBackdropSamples {
     private static Node busy() {
         TextField name = new TextField(SampleAuthor.NAME);
         TextField handle = new TextField(SampleAuthor.X_HANDLE);
-        RXButton send = solid("Send", "teal");
+        RXButton send = solid(ui("common.send"), "teal");
         Label state = text("", "muted");
         HBox actions = new HBox(12.0, send, state);
         actions.setAlignment(Pos.CENTER_LEFT);
-        VBox form = new VBox(8.0, text("Name", "muted"), name, text("Handle", "muted"), handle, actions);
+        VBox form = new VBox(8.0, text(ui("common.name"), "muted"), name, text(ui("common.handle"), "muted"), handle, actions);
         form.setMaxSize(260.0, Region.USE_PREF_SIZE);
 
         RXBackdrop backdrop = backdrop();
@@ -202,7 +208,7 @@ public final class RXBackdropSamples {
         RXDotPulse dots = new RXDotPulse();
         dots.getStyleClass().add("teal");
         dots.setDotSize(10.0);
-        Label sending = text("Sending", "copy-strong");
+        Label sending = text(ui("RXBackdrop.sending"), "copy-strong");
         VBox cover = new VBox(12.0, dots, sending);
         cover.setAlignment(Pos.CENTER);
         cover.setMouseTransparent(true);
@@ -214,7 +220,7 @@ public final class RXBackdropSamples {
             PauseTransition wait = new PauseTransition(Duration.seconds(1.8));
             wait.setOnFinished(done -> {
                 backdrop.hide();
-                state.setText("Sent");
+                state.setText(ui("common.sent"));
             });
             wait.play();
         });
@@ -224,16 +230,18 @@ public final class RXBackdropSamples {
     // ==================== Share sheet ====================
 
     private static Node sheet() {
-        RXButton share = solid("Share", "pink");
+        RXButton share = solid(ui("common.share"), "pink");
         share.setGraphic(icon("share-icon"));
-        VBox page = new VBox(10.0, text("Trip to the coast", "headline"), text("42 photos, 3 videos", "muted"), share);
+        VBox page = new VBox(10.0, text(ui("RXBackdrop.tripToTheCoast"), "headline"),
+                text(ui("RXBackdrop.42Photos3Videos"), "muted"), share);
         page.setAlignment(Pos.CENTER);
 
         RXBackdrop backdrop = backdrop();
-        HBox targets = new HBox(18.0, target("link-icon", "Copy link", "sky"), target("mail-icon", "Email", "orange"),
-                target("chat-icon", "Message", "lime"), target("more-icon", "More", "violet"));
+        HBox targets = new HBox(18.0, target("link-icon", ui("common.copyLink"), "sky"), target("mail-icon",
+                ui("common.email"), "orange"),
+                target("chat-icon", ui("common.message"), "lime"), target("more-icon", ui("RXBackdrop.more"), "violet"));
         targets.setAlignment(Pos.CENTER);
-        VBox panel = new VBox(14.0, text("Share with", "copy-strong"), targets);
+        VBox panel = new VBox(14.0, text(ui("RXBackdrop.shareWith"), "copy-strong"), targets);
         panel.getStyleClass().add("bottom-sheet");
         panel.setMaxHeight(Region.USE_PREF_SIZE);
         StackPane.setAlignment(panel, Pos.BOTTOM_CENTER);
@@ -277,16 +285,16 @@ public final class RXBackdropSamples {
     // ==================== Fade timing ====================
 
     private static Node timing() {
-        RXButton slow = plain("Slow fade");
-        RXButton instant = plain("No fade");
+        RXButton slow = plain(ui("RXBackdrop.slowFade"));
+        RXButton instant = plain(ui("RXBackdrop.noFade"));
         HBox buttons = new HBox(10.0, slow, instant);
         buttons.setAlignment(Pos.CENTER);
 
         RXBackdrop backdrop = backdrop();
         backdrop.setFadeInDuration(Duration.millis(600.0));
         backdrop.setFadeOutDuration(Duration.millis(400.0));
-        Label note = text("Click anywhere to close", "copy");
-        VBox card = new VBox(6.0, text("Backdrop on", "headline"), note);
+        Label note = text(ui("RXBackdrop.clickAnywhereToClose"), "copy");
+        VBox card = new VBox(6.0, text(ui("RXBackdrop.backdropOn"), "headline"), note);
         card.getStyleClass().addAll("sample-panel", "padded");
         card.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         card.setMouseTransparent(true);

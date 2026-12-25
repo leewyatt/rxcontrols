@@ -3,6 +3,8 @@ package io.github.leewyatt.rxcontrols.samples.demo;
 import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.RXCommand;
 import io.github.leewyatt.rxcontrols.RXCommandPalette;
+import io.github.leewyatt.rxcontrols.RXFileItem;
+import io.github.leewyatt.rxcontrols.RXFileUploadView;
 import io.github.leewyatt.rxcontrols.RXImageFit;
 import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.RXAccordion;
@@ -132,6 +134,7 @@ import io.github.leewyatt.rxcontrols.RXToggleButton;
 import io.github.leewyatt.rxcontrols.RXTransitionButton;
 import io.github.leewyatt.rxcontrols.RXTransitionLabel;
 import io.github.leewyatt.rxcontrols.RXTransitionPane;
+import io.github.leewyatt.rxcontrols.RXTreeView;
 import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXWeekPicker;
 import io.github.leewyatt.rxcontrols.RXWeekRangePicker;
@@ -186,6 +189,7 @@ import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.TreeItem;
 import javafx.scene.image.Image;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.CornerRadii;
@@ -260,6 +264,7 @@ final class ThemeGalleryCards {
         list.add(card("RXDoubleField", "Double number input with range checks.", buildRXDoubleField()));
         list.add(card("RXDrawerPane", "Content with a sliding overlay drawer.", buildRXDrawerPane()));
         list.add(card("RXDualPane", "Two slots that flip with a page transition.", buildRXDualPane()));
+        list.add(card("RXFileUploadView", "Takes files, checks them and lists their uploads.", buildRXFileUploadView()));
         list.add(card("RXFillButton", "Button with an animated fill sweep.", buildRXFillButton()));
         list.add(card("RXFillLabel", "Label with a hover fill sweep.", buildRXFillLabel()));
         list.add(card("RXFilterField", "Filter box that lists earlier filters only on request.", buildRXFilterField()));
@@ -334,6 +339,7 @@ final class ThemeGalleryCards {
         list.add(card("RXTransitionButton", "Button that flips to alternate content.", buildRXTransitionButton()));
         list.add(card("RXTransitionLabel", "Label that animates text changes.", buildRXTransitionLabel()));
         list.add(card("RXTransitionPane", "Container that animates content changes.", buildRXTransitionPane()));
+        list.add(card("RXTreeView", "Tree that loads its branches in pages.", buildRXTreeView()));
         list.add(card("RXWaveProgressIndicator", "Circular progress filled by a wave.", buildRXWaveProgressIndicator()));
         list.add(card("RXWeekPicker", "Text field with a popup calendar that picks whole weeks.", buildRXWeekPicker()));
         list.add(card("RXWeekRangePicker", "First and last weeks picked on two linked months.",
@@ -649,22 +655,28 @@ final class ThemeGalleryCards {
         RXCascaderItem<String> hangzhou = new RXCascaderItem<>("Hangzhou");
         RXCascaderItem<String> china = new RXCascaderItem<>("China");
         china.getChildren().setAll(List.of(shanghai, hangzhou));
+        RXCascaderItem<String> india = new RXCascaderItem<>("India");
+        india.getChildren().setAll(List.of(new RXCascaderItem<>("New Delhi"), new RXCascaderItem<>("Mumbai")));
         RXCascaderItem<String> tokyo = new RXCascaderItem<>("Tokyo");
         RXCascaderItem<String> osaka = new RXCascaderItem<>("Osaka");
         RXCascaderItem<String> japan = new RXCascaderItem<>("Japan");
         japan.getChildren().setAll(List.of(tokyo, osaka));
         RXCascaderItem<String> asia = new RXCascaderItem<>("Asia");
-        asia.getChildren().setAll(List.of(china, japan));
+        asia.getChildren().setAll(List.of(china, india, japan));
         RXCascaderItem<String> berlin = new RXCascaderItem<>("Berlin");
         RXCascaderItem<String> germany = new RXCascaderItem<>("Germany");
         germany.getChildren().add(berlin);
         RXCascaderItem<String> europe = new RXCascaderItem<>("Europe");
         europe.getChildren().add(germany);
+        RXCascaderItem<String> unitedStates = new RXCascaderItem<>("United States");
+        unitedStates.getChildren().setAll(List.of(new RXCascaderItem<>("New York"), new RXCascaderItem<>("San Francisco")));
+        RXCascaderItem<String> northAmerica = new RXCascaderItem<>("North America");
+        northAmerica.getChildren().add(unitedStates);
 
         RXCascader<String> cascader = new RXCascader<>();
         cascader.setPromptText("Choose a location");
         cascader.setClearable(true);
-        cascader.getRootItems().setAll(List.of(asia, europe));
+        cascader.getRootItems().setAll(List.of(asia, europe, northAmerica));
         cascader.select(shanghai);
         cascader.setMaxWidth(Double.MAX_VALUE);
 
@@ -674,28 +686,33 @@ final class ThemeGalleryCards {
     }
 
     private static Node buildRXCascaderView() {
-        RXCascaderItem<String> shanghai = new RXCascaderItem<>("Shanghai");
-        RXCascaderItem<String> hangzhou = new RXCascaderItem<>("Hangzhou");
-        RXCascaderItem<String> disabledCity = new RXCascaderItem<>("Disabled City");
-        disabledCity.setDisable(true);
         RXCascaderItem<String> china = new RXCascaderItem<>("China");
-        china.getChildren().setAll(List.of(shanghai, hangzhou, disabledCity));
+        china.getChildren().setAll(List.of(new RXCascaderItem<>("Shanghai"), new RXCascaderItem<>("Hangzhou")));
+        RXCascaderItem<String> india = new RXCascaderItem<>("India");
+        india.getChildren().setAll(List.of(new RXCascaderItem<>("New Delhi"), new RXCascaderItem<>("Mumbai")));
         RXCascaderItem<String> japan = new RXCascaderItem<>("Japan");
         japan.getChildren().setAll(List.of(new RXCascaderItem<>("Tokyo"), new RXCascaderItem<>("Osaka")));
         RXCascaderItem<String> asia = new RXCascaderItem<>("Asia");
-        asia.getChildren().setAll(List.of(china, japan));
+        asia.getChildren().setAll(List.of(china, india, japan));
         RXCascaderItem<String> germany = new RXCascaderItem<>("Germany");
         germany.getChildren().setAll(List.of(new RXCascaderItem<>("Berlin"), new RXCascaderItem<>("Munich")));
         RXCascaderItem<String> europe = new RXCascaderItem<>("Europe");
         europe.getChildren().setAll(List.of(germany));
+        RXCascaderItem<String> seattle = new RXCascaderItem<>("Seattle (full)");
+        seattle.setDisable(true);
+        RXCascaderItem<String> unitedStates = new RXCascaderItem<>("United States");
+        unitedStates.getChildren().setAll(List.of(new RXCascaderItem<>("New York"),
+                new RXCascaderItem<>("San Francisco"), seattle));
+        RXCascaderItem<String> northAmerica = new RXCascaderItem<>("North America");
+        northAmerica.getChildren().setAll(List.of(unitedStates));
 
         RXCascaderView<String> view = new RXCascaderView<>();
         view.setSelectionMode(SelectionMode.MULTIPLE);
         view.setVisibleRowCount(5);
         view.setPrefColumnWidth(150.0);
-        view.getRootItems().setAll(List.of(asia, europe));
-        view.activate(asia);
-        view.activate(china);
+        view.getRootItems().setAll(List.of(asia, europe, northAmerica));
+        view.activate(northAmerica);
+        view.activate(unitedStates);
         view.setMaxWidth(Double.MAX_VALUE);
         return view;
     }
@@ -1566,6 +1583,15 @@ final class ThemeGalleryCards {
         return field;
     }
 
+    private static Node buildRXFileUploadView() {
+        RXFileUploadView upload = new RXFileUploadView();
+        upload.getItems().addAll(
+                RXFileItem.uploaded("contract.pdf", 482_000L, "doc-1"),
+                RXFileItem.uploaded("photo-001.jpg", 2_400_000L, "doc-2"));
+        upload.setMaxWidth(Double.MAX_VALUE);
+        return upload;
+    }
+
     private static Node buildRXFilterField() {
         RXFilterField field = new RXFilterField();
         field.setPromptText("Filter, then press Down for earlier filters");
@@ -1819,6 +1845,29 @@ final class ThemeGalleryCards {
         list.setPrefSize(260.0, 200.0);
         list.setMaxSize(Double.MAX_VALUE, 200.0);
         return list;
+    }
+
+    // A selected row, a branch with another page and one that failed, so that all row colors show.
+    private static Node buildRXTreeView() {
+        TreeItem<String> root = new TreeItem<>("Company");
+        for (String department : List.of("Design", "Sales", "Support")) {
+            root.getChildren().add(new TreeItem<>(department));
+        }
+        RXTreeView<String> tree = new RXTreeView<>(root);
+        tree.setShowRoot(false);
+        tree.setAutoLoadMore(false);
+        tree.setBranchFilter(item -> item.getParent() == root);
+        tree.setChildrenLoader(request -> request.getParent().getValue().equals("Sales")
+                ? CompletableFuture.failedFuture(new IllegalStateException("offline"))
+                : CompletableFuture.completedFuture(request.getCursor() == null
+                        ? new RXTreeView.Page<>(List.of(new TreeItem<>("Ada Brooks"), new TreeItem<>("Ben Carter")), 2)
+                        : new RXTreeView.Page<>(List.of(new TreeItem<>("Cleo Diaz")), null)));
+        root.getChildren().get(0).setExpanded(true);
+        root.getChildren().get(1).setExpanded(true);
+        tree.getSelectionModel().select(1);
+        tree.setPrefSize(260.0, 200.0);
+        tree.setMaxSize(Double.MAX_VALUE, 200.0);
+        return tree;
     }
 
     private static Node buildRXTileView() {

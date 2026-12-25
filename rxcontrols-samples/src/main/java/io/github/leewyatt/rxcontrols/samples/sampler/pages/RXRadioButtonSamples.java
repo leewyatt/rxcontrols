@@ -15,6 +15,8 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
@@ -36,24 +38,24 @@ public final class RXRadioButtonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A radio button with a Material ring and an animated dot, for picking one option of a group.",
-                List.of("A short list of options that are all worth seeing at once, of which exactly one applies.",
-                        "For two to five short options in a row try RXSegmentedControl; for long lists use RXSelectBox."),
+                example("RXRadioButton.description"),
+                List.of(example("RXRadioButton.usage1"),
+                        example("RXRadioButton.usage2")),
                 List.of(
-                        SampleCard.wide("Plan cards",
-                                "Each card holds a radio in one ToggleGroup; the card of the selected radio is highlighted.",
+                        SampleCard.wide(example("RXRadioButton.planCards.title"),
+                                example("RXRadioButton.planCards.hint"),
                                 plans()),
-                        SampleCard.large("Shipping method",
-                                "Picking a method updates the order total below the group.",
+                        SampleCard.large(example("RXRadioButton.shippingMethod.title"),
+                                example("RXRadioButton.shippingMethod.hint"),
                                 shipping()),
-                        SampleCard.large("Sizes",
-                                "The small and large style classes resize the ring, the dot and the halo.",
+                        SampleCard.large(example("RXRadioButton.sizes.title"),
+                                example("RXRadioButton.sizes.hint"),
                                 sizes()),
-                        SampleCard.large("Priority colors",
-                                "-rx-primary set on each radio gives the picked option the color of its meaning.",
+                        SampleCard.large(example("RXRadioButton.priorityColors.title"),
+                                example("RXRadioButton.priorityColors.hint"),
                                 priorities()),
-                        SampleCard.large("Radio on the right",
-                                "radioPosition RIGHT puts the ring after the label, for lists that read like menus.",
+                        SampleCard.large(example("RXRadioButton.radioOnTheRight.title"),
+                                example("RXRadioButton.radioOnTheRight.hint"),
                                 payment())),
                 SelectionIcons.STYLESHEET);
     }
@@ -61,19 +63,19 @@ public final class RXRadioButtonSamples {
     private static Node plans() {
         ToggleGroup group = new ToggleGroup();
         HBox row = new HBox(14.0,
-                plan(group, "Hobby", "$0", "1 project, community support"),
-                plan(group, "Pro", "$12", "Unlimited projects, email support"),
-                plan(group, "Business", "$39", "SSO, audit log, priority support"));
+                plan(group, ui("RXRadioButton.hobby"), 0, ui("RXRadioButton.1ProjectCommunitySupport")),
+                plan(group, ui("common.pro"), 12, ui("RXRadioButton.unlimitedProjectsEmailSupport")),
+                plan(group, ui("common.business"), 39, ui("RXRadioButton.ssoAuditLogPrioritySupport")));
         group.selectToggle(group.getToggles().get(1));
         row.setAlignment(Pos.CENTER);
         return row;
     }
 
-    private static Node plan(ToggleGroup group, String name, String price, String note) {
+    private static Node plan(ToggleGroup group, String name, int price, String note) {
         RXRadioButton radio = new RXRadioButton(name);
         radio.setToggleGroup(group);
-        Label amount = text(price, "price");
-        Label per = text("/ month", "hint");
+        Label amount = text(ui("common.dollarAmount").formatted(price), "price");
+        Label per = text(ui("common.perMonth"), "hint");
         HBox priceRow = new HBox(4.0, amount, per);
         priceRow.setAlignment(Pos.BASELINE_LEFT);
         Label body = text(note, "hint");
@@ -91,9 +93,9 @@ public final class RXRadioButtonSamples {
     private static Node shipping() {
         ToggleGroup group = new ToggleGroup();
         VBox options = new VBox(0.0,
-                method(group, "Standard", "5 to 7 days", 0),
-                method(group, "Express", "2 business days", 9),
-                method(group, "Overnight", "Next morning", 24));
+                method(group, ui("RXRadioButton.standard"), ui("RXRadioButton.5To7Days"), 0),
+                method(group, ui("RXRadioButton.express"), ui("RXRadioButton.2BusinessDays"), 9),
+                method(group, ui("RXRadioButton.overnight"), ui("RXRadioButton.nextMorning"), 24));
         Label total = text("", "total");
         total.setMaxWidth(Double.MAX_VALUE);
         group.selectedToggleProperty().addListener((obs, old, now) -> total.setText(total(now)));
@@ -111,7 +113,7 @@ public final class RXRadioButtonSamples {
         Label when = text(time, "hint");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        Label cost = text(price == 0 ? "Free" : "$" + price, "body");
+        Label cost = text(price == 0 ? ui("common.free") : ui("common.dollarAmount").formatted(price), "body");
         HBox row = new HBox(8.0, radio, when, spacer, cost);
         row.setAlignment(Pos.CENTER_LEFT);
         return row;
@@ -119,22 +121,22 @@ public final class RXRadioButtonSamples {
 
     private static String total(Toggle toggle) {
         int shipping = toggle == null ? 0 : (Integer) toggle.getUserData();
-        return "Order total: $" + (58 + shipping) + ".00";
+        return ui("RXRadioButton.orderTotal").formatted(58.0 + shipping);
     }
 
     private static Node sizes() {
         HBox row = new HBox(16.0,
-                sized("Small", "small"),
-                sized("Default", null),
-                sized("Large", "large"));
+                sized(ui("common.small"), "small"),
+                sized(ui("common.default"), null),
+                sized(ui("common.large"), "large"));
         row.setAlignment(Pos.CENTER);
         return row;
     }
 
     private static Node sized(String name, String styleClass) {
         ToggleGroup group = new ToggleGroup();
-        RXRadioButton first = new RXRadioButton("Yes");
-        RXRadioButton other = new RXRadioButton("No");
+        RXRadioButton first = new RXRadioButton(ui("RXRadioButton.yes"));
+        RXRadioButton other = new RXRadioButton(ui("RXRadioButton.no"));
         for (RXRadioButton radio : List.of(first, other)) {
             radio.setToggleGroup(group);
             if (styleClass != null) {
@@ -148,11 +150,11 @@ public final class RXRadioButtonSamples {
     private static Node priorities() {
         ToggleGroup group = new ToggleGroup();
         HBox row = new HBox(10.0,
-                colored(group, "Low", "lime"),
-                colored(group, "Medium", "amber"),
-                colored(group, "High", "rose"));
+                colored(group, ui("common.low"), "lime"),
+                colored(group, ui("RXRadioButton.medium"), "amber"),
+                colored(group, ui("common.high"), "rose"));
         group.selectToggle(group.getToggles().get(2));
-        Label caption = text("Priority of the bug report", "hint");
+        Label caption = text(ui("RXRadioButton.priorityOfTheBugReport"), "hint");
         VBox box = new VBox(6.0, caption, row);
         box.setMaxWidth(Region.USE_PREF_SIZE);
         return box;
@@ -168,9 +170,9 @@ public final class RXRadioButtonSamples {
     private static Node payment() {
         ToggleGroup group = new ToggleGroup();
         VBox list = new VBox(0.0,
-                trailing(group, "Credit card", "card-icon"),
-                trailing(group, "Bank transfer", "bank-icon"),
-                trailing(group, "Pay on delivery", "truck-icon"));
+                trailing(group, ui("RXRadioButton.creditCard"), "card-icon"),
+                trailing(group, ui("RXRadioButton.bankTransfer"), "bank-icon"),
+                trailing(group, ui("RXRadioButton.payOnDelivery"), "truck-icon"));
         list.getStyleClass().add("option-list");
         group.selectToggle(group.getToggles().get(0));
         list.setPrefWidth(280.0);

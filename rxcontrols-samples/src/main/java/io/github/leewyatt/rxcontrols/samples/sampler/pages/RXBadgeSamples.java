@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXAvatar;
 import io.github.leewyatt.rxcontrols.RXBadge;
 import io.github.leewyatt.rxcontrols.RXButton;
+import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.geometry.Insets;
@@ -16,6 +17,8 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.spacer;
@@ -38,27 +41,27 @@ public final class RXBadgeSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A count, a short text or a dot pinned to a corner of another node, or shown on its own.",
-                List.of("Unread counts on icons, presence on avatars and small status marks next to text.",
-                        "To single out a whole card, such as the recommended plan, use RXRibbonBadge."),
+                example("RXBadge.description"),
+                List.of(example("RXBadge.usage1"),
+                        example("RXBadge.usage2")),
                 List.of(
-                        SampleCard.large("Notification counts",
-                                "Counts above maxCount (99 by default) show as 99+. Click an icon to read everything; its badge scales out.",
+                        SampleCard.large(example("RXBadge.notificationCounts.title"),
+                                example("RXBadge.notificationCounts.hint"),
                                 counts()),
-                        SampleCard.large("Presence on avatars",
-                                "The DOT variant with CIRCULAR overlap sits on the edge of a round avatar; -rx-badge-ring cuts it out from the avatar.",
+                        SampleCard.large(example("RXBadge.presenceOnAvatars.title"),
+                                example("RXBadge.presenceOnAvatars.hint"),
                                 avatars()),
-                        SampleCard.large("Service status",
-                                "A badge without content is a standalone dot, used here as a label's graphic; pulsing adds a spreading ring.",
+                        SampleCard.large(example("RXBadge.serviceStatus.title"),
+                                example("RXBadge.serviceStatus.hint"),
                                 services()),
-                        SampleCard.large("Menu labels",
-                                "Standalone badges as pills at the end of menu rows: counts for folders, short text for new features.",
+                        SampleCard.large(example("RXBadge.menuLabels.title"),
+                                example("RXBadge.menuLabels.hint"),
                                 menu()),
-                        SampleCard.large("Show zero",
-                                "A count of 0 hides the badge by default (left); showZero keeps the 0 on screen (right).",
+                        SampleCard.large(example("RXBadge.showZero.title"),
+                                example("RXBadge.showZero.hint"),
                                 showZero()),
-                        SampleCard.large("Square and round content",
-                                "RECTANGULAR overlap (the default) puts the badge on the bounding box corner; CIRCULAR moves it onto the circle.",
+                        SampleCard.large(example("RXBadge.squareAndRoundContent.title"),
+                                example("RXBadge.squareAndRoundContent.hint"),
                                 overlap())),
                 FeedbackKit.STYLESHEET);
     }
@@ -72,7 +75,7 @@ public final class RXBadgeSamples {
         HBox tools = new HBox(28.0, bell, mail, cart);
         tools.setAlignment(Pos.CENTER);
 
-        RXButton receive = plain("Receive new items");
+        RXButton receive = plain(ui("RXBadge.receiveNewItems"));
         receive.setOnAction(event -> {
             bell.setCount(bell.getCount() + 1);
             mail.setCount(mail.getCount() + 4);
@@ -99,10 +102,10 @@ public final class RXBadgeSamples {
 
     private static Node avatars() {
         HBox row = new HBox(22.0,
-                person("LW", "Lee Wyatt", "Online", "teal", "success"),
-                person("RV", "Reviewer", "Away", "violet", "warning"),
-                person("SP", "Support", "Busy", "orange", "danger"),
-                person("GU", "Guest", "Offline", "sky", "info"));
+                person("LW", "Lee Wyatt", ui("RXBadge.online"), "teal", "success"),
+                person("RV", ui("RXBadge.reviewer"), ui("RXBadge.away"), "violet", "warning"),
+                person("SP", ui("common.support"), ui("RXBadge.busy"), "orange", "danger"),
+                person("GU", ui("RXBadge.guest"), ui("RXBadge.offline"), "sky", "info"));
         row.setAlignment(Pos.CENTER);
         return row;
     }
@@ -127,10 +130,10 @@ public final class RXBadgeSamples {
 
     private static Node services() {
         VBox list = new VBox(0.0,
-                service("API", "Operational", "success", false),
-                service("Search", "Slow responses", "warning", false),
-                service("Payments", "Outage", "danger", false),
-                service("Deploy", "Rolling out v2.4", "primary", true));
+                service("API", ui("RXBadge.operational"), "success", false),
+                service(ui("RXBadge.search"), ui("RXBadge.slowResponses"), "warning", false),
+                service(ui("RXBadge.payments"), ui("RXBadge.outage"), "danger", false),
+                service(ui("RXBadge.deploy"), ui("RXBadge.rollingOutV24"), "primary", true));
         list.getStyleClass().add("sample-panel");
         list.setPrefWidth(340.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
@@ -155,10 +158,10 @@ public final class RXBadgeSamples {
 
     private static Node menu() {
         VBox list = new VBox(0.0,
-                menuRow("inbox-icon", "Inbox", countPill(24, "primary")),
-                menuRow("note-icon", "Drafts", countPill(2, "info")),
-                menuRow("chart-icon", "Reports", textPill("New", "success")),
-                menuRow("bolt-icon", "Automations", textPill("Beta", "warning")));
+                menuRow("inbox-icon", ui("common.inbox"), countPill(24, "primary")),
+                menuRow("note-icon", ui("common.drafts"), countPill(2, "info")),
+                menuRow("chart-icon", ui("common.reports"), textPill(ui("common.new"), "success")),
+                menuRow("bolt-icon", ui("RXBadge.automations"), textPill(ui("common.beta"), "warning")));
         list.getStyleClass().add("sample-panel");
         list.setPrefWidth(300.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
@@ -204,13 +207,13 @@ public final class RXBadgeSamples {
         plus.setOnAction(event -> count.set(count.get() + 1));
         Label value = new Label();
         value.getStyleClass().add("figure");
-        value.textProperty().bind(count.asString("%d in cart"));
+        value.textProperty().bind(count.asString(ui("RXBadge.inCart")));
         value.setMinWidth(90.0);
         value.setAlignment(Pos.CENTER);
         HBox stepper = new HBox(10.0, minus, value, plus);
         stepper.setAlignment(Pos.CENTER);
 
-        HBox carts = new HBox(56.0, labeled(hidden, "Default"), labeled(shown, "showZero"));
+        HBox carts = new HBox(56.0, labeled(hidden, ui("common.default")), labeled(shown, "showZero"));
         carts.setAlignment(Pos.CENTER);
         VBox box = new VBox(22.0, carts, stepper);
         box.setAlignment(Pos.CENTER);
@@ -249,10 +252,11 @@ public final class RXBadgeSamples {
         roundCircle.setCount(5);
         roundCircle.setOverlap(RXBadge.Overlap.CIRCULAR);
 
-        HBox row = new HBox(40.0,
-                labeled(square, "Square, RECTANGULAR"),
-                labeled(roundRect, "Round, RECTANGULAR"),
-                labeled(roundCircle, "Round, CIRCULAR"));
+        RXFlowPane row = new RXFlowPane(40.0, 24.0,
+                labeled(square, ui("RXBadge.squareRectangular")),
+                labeled(roundRect, ui("RXBadge.roundRectangular")),
+                labeled(roundCircle, ui("RXBadge.roundCircular")));
+        row.setPrefWrapLength(600.0);
         row.setAlignment(Pos.CENTER);
         return row;
     }

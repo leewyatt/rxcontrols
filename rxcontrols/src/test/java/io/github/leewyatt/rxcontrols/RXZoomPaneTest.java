@@ -1,11 +1,13 @@
 package io.github.leewyatt.rxcontrols;
 
+import com.sun.javafx.scene.SceneHelper;
 import io.github.leewyatt.rxcontrols.skins.RXZoomPaneSkin;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.event.EventType;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
@@ -16,6 +18,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.shape.Rectangle;
@@ -43,7 +47,7 @@ class RXZoomPaneTest {
     private static RXZoomPane pane(Node content) {
         RXZoomPane pane = new RXZoomPane(content);
         pane.setManaged(false);
-        new Scene(new Group(pane));
+        new Scene(new Group(pane), 800, 600);
         pane.applyCss();
         pane.resize(800, 600);
         pane.layout();
@@ -533,6 +537,27 @@ class RXZoomPaneTest {
         target.fireEvent(new ScrollEvent(ScrollEvent.SCROLL, 400, 300, 400, 300,
                 false, shortcut, false, shortcut, false, inertia, 0, -40, 0, 0,
                 ScrollEvent.HorizontalTextScrollUnits.NONE, 0, ScrollEvent.VerticalTextScrollUnits.NONE, 0, 0, null));
+    }
+
+    @Test
+    void everySecondOfManyQuickClicksAlternatesBetweenDetailAndFit() throws Exception {
+        runFx(() -> {
+            RXZoomPane pane = pane(new ImageView(new WritableImage(1600, 900)));
+            List<Double> zooms = new ArrayList<>();
+            for (int click = 1; click <= 8; click++) {
+                mouse(pane, MouseEvent.MOUSE_PRESSED, click);
+                // The scene makes the click event itself.
+                mouse(pane, MouseEvent.MOUSE_RELEASED, click);
+                zooms.add(pane.getView().zoom());
+            }
+            assertEquals(List.of(0.5, 1.0, 1.0, 0.5, 0.5, 1.0, 1.0, 0.5), zooms);
+        });
+    }
+
+    private static void mouse(RXZoomPane pane, EventType<MouseEvent> type, int clicks) {
+        SceneHelper.processMouseEvent(pane.getScene(), new MouseEvent(type, 400, 300, 400, 300, MouseButton.PRIMARY,
+                clicks, false, false, false, false, type == MouseEvent.MOUSE_PRESSED, false, false, false, false,
+                true, null));
     }
 
     @Test

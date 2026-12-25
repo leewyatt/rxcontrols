@@ -257,6 +257,12 @@
     -fx-border-width: 0 0 1px 0;
 }
 
+.top-bar > .language-button > .language-glyph {
+    -fx-pref-width: 1.333333em; /* 16 */
+    -fx-pref-height: 1.333333em; /* 16 */
+    -fx-shape: "M12 1a11 11 0 1 0 0 22A11 11 0 1 0 12 1ZM3 11A9 9 0 0 1 9 3.5Q6.7 7 6.5 11ZM8.5 11Q9 5 12 3Q15 5 15.5 11ZM17.5 11Q17.3 7 15 3.5A9 9 0 0 1 21 11ZM3 13H6.5Q6.7 17 9 20.5A9 9 0 0 1 3 13ZM8.5 13H15.5Q15 19 12 21Q9 19 8.5 13ZM17.5 13H21A9 9 0 0 1 15 20.5Q17.3 17 17.5 13Z";
+}
+
 .top-bar > .transition-button > .motion-glyph {
     -fx-pref-width: 1.5em; /* 18 */
     -fx-pref-height: 1.25em; /* 15 */
@@ -397,12 +403,19 @@
 
 .theme-switcher .family-button,
 .top-bar > .commands-button,
+.top-bar > .language-button,
 .top-bar > .transition-button,
 .top-bar > .snapshot-button {
     -fx-background-color: -fx-text-box-border, -fx-control-inner-background;
     -fx-background-insets: 0, 1px;
     -fx-background-radius: 7px, 6px;
     -fx-padding: 6px 10px;
+}
+
+.top-bar > .language-button {
+    -fx-pref-height: 2.166667em; /* 26 */
+    -fx-padding: 0 0.666667em; /* 0 8 */
+    -fx-effect: null;
 }
 
 .top-bar > .commands-button {
@@ -420,6 +433,7 @@
 
 .theme-switcher .family-button:hover,
 .top-bar > .commands-button:hover,
+.top-bar > .language-button:hover,
 .top-bar > .transition-button:hover,
 .top-bar > .snapshot-button:hover {
     -fx-background-color: -fx-text-box-border, -fx-hover-base;
@@ -427,6 +441,7 @@
 
 .theme-switcher .family-button:focused,
 .top-bar > .commands-button:focused,
+.top-bar > .language-button:focused,
 .top-bar > .transition-button:focused {
     -fx-background-color: -fx-focus-color, -fx-control-inner-background;
 }

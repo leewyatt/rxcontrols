@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
+import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
@@ -16,11 +17,14 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.TextAlignment;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
@@ -46,28 +50,27 @@ public final class RXCircularProgressIndicatorSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A ring that fills as progress grows, with a spinning arc while the progress is unknown.",
-                List.of("Progress of one task where a compact, round shape fits: uploads, quotas, goals, countdowns.",
-                        "For a long horizontal bar or several stages use RXSegmentedProgressBar."),
+                example("RXCircularProgressIndicator.description"),
+                List.of(example("RXCircularProgressIndicator.usage1"),
+                        example("RXCircularProgressIndicator.usage2")),
                 List.of(
-                        SampleCard.large("File upload",
-                                "One small ring per file; the text is hidden at this size and the ring turns green through :completed.",
+                        SampleCard.large(example("RXCircularProgressIndicator.fileUpload.title"),
+                                example("RXCircularProgressIndicator.fileUpload.hint"),
                                 uploads()),
-                        SampleCard.large("Activity rings",
-                                "A graphic sits above the percentage; thick strokes and one color class per goal.",
+                        SampleCard.large(example("RXCircularProgressIndicator.activityRings.title"),
+                                example("RXCircularProgressIndicator.activityRings.hint"),
                                 goals()),
-                        SampleCard.large("Storage",
-                                "A textFactory shows gigabytes instead of a percentage; the ring turns red above 90%.",
+                        SampleCard.large(example("RXCircularProgressIndicator.storage.title"),
+                                example("RXCircularProgressIndicator.storage.hint"),
                                 storage()),
-                        SampleCard.large("Track and arc widths",
-                                "-rx-track-stroke-width and -rx-progress-stroke-width set apart in CSS: a wide groove, "
-                                        + "a thin line under a bold arc, and flat ends through -fx-stroke-line-cap.",
+                        SampleCard.large(example("RXCircularProgressIndicator.trackAndArcWidths.title"),
+                                example("RXCircularProgressIndicator.trackAndArcWidths.hint"),
                                 widths()),
-                        SampleCard.large("Indeterminate",
-                                "Without a progress value the arc spins; three sizes and stroke widths.",
+                        SampleCard.large(example("RXCircularProgressIndicator.indeterminate.title"),
+                                example("RXCircularProgressIndicator.indeterminate.hint"),
                                 spinners()),
-                        SampleCard.large("Resend countdown",
-                                "Resend starts a 30 second countdown; clockwise false drains the ring the other way and the button unlocks when it is empty.",
+                        SampleCard.large(example("RXCircularProgressIndicator.resendCountdown.title"),
+                                example("RXCircularProgressIndicator.resendCountdown.hint"),
                                 countdown())),
                 FeedbackKit.STYLESHEET);
     }
@@ -77,14 +80,14 @@ public final class RXCircularProgressIndicatorSamples {
     private static Node uploads() {
         List<RXCircularProgressIndicator> rings = new ArrayList<>();
         VBox list = new VBox(0.0,
-                fileRow("holiday-video.mp4", "84 MB", 1.0, rings),
-                fileRow("site-photos.zip", "36 MB", 0.64, rings),
-                fileRow("contract.pdf", "2 MB", 0.0, rings));
+                fileRow("holiday-video.mp4", 84, 1.0, rings),
+                fileRow("site-photos.zip", 36, 0.64, rings),
+                fileRow("contract.pdf", 2, 0.0, rings));
         list.getStyleClass().add("sample-panel");
         list.setPrefWidth(380.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
 
-        RXButton upload = solid("Upload all", "teal");
+        RXButton upload = solid(ui("RXCircularProgressIndicator.uploadAll"), "teal");
         upload.setGraphic(icon("upload-icon"));
         upload.setOnAction(event -> {
             Timeline timeline = new Timeline();
@@ -104,7 +107,7 @@ public final class RXCircularProgressIndicatorSamples {
         return box;
     }
 
-    private static Node fileRow(String name, String size, double progress, List<RXCircularProgressIndicator> rings) {
+    private static Node fileRow(String name, int megabytes, double progress, List<RXCircularProgressIndicator> rings) {
         RXCircularProgressIndicator ring = new RXCircularProgressIndicator(progress);
         ring.setPrefSize(28.0, 28.0);
         ring.setTrackStrokeWidth(3.0);
@@ -117,14 +120,16 @@ public final class RXCircularProgressIndicatorSamples {
         state.textProperty().bind(Bindings.createStringBinding(() -> {
             double value = ring.getProgress();
             if (value >= 1.0) {
-                return "Done";
+                return ui("common.done");
             }
-            return value <= 0.0 ? "Waiting" : Math.round(value * 100) + "%";
+            return value <= 0.0 ? ui("RXCircularProgressIndicator.waiting")
+                    : ui("RXCircularProgressIndicator.percent").formatted(Math.round(value * 100));
         }, ring.progressProperty()));
         state.setMinWidth(54.0);
         state.setAlignment(Pos.CENTER_RIGHT);
 
-        VBox names = new VBox(2.0, text(name, "copy"), text(size, "muted"));
+        VBox names = new VBox(2.0, text(name, "copy"),
+                text(ui("RXCircularProgressIndicator.megabytes").formatted(megabytes), "muted"));
         HBox row = new HBox(12.0, icon("file-icon"), names, spacer(), state, ring);
         row.getStyleClass().add("panel-row");
         row.setAlignment(Pos.CENTER_LEFT);
@@ -135,9 +140,9 @@ public final class RXCircularProgressIndicatorSamples {
 
     private static Node goals() {
         HBox row = new HBox(30.0,
-                goal("walk-icon", "Steps", "7,240 of 10,000", 0.72, "rose"),
-                goal("drop-icon", "Water", "1.2 of 2 L", 0.6, "sky"),
-                goal("moon-icon", "Sleep", "7 h of 8 h", 0.88, "violet"));
+                goal("walk-icon", ui("RXCircularProgressIndicator.steps"), ui("RXCircularProgressIndicator.7240Of10000"), 0.72, "rose"),
+                goal("drop-icon", ui("RXCircularProgressIndicator.water"), ui("RXCircularProgressIndicator.12Of2L"), 0.6, "sky"),
+                goal("moon-icon", ui("RXCircularProgressIndicator.sleep"), ui("RXCircularProgressIndicator.7HOf8H"), 0.88, "violet"));
         row.setAlignment(Pos.CENTER);
         return row;
     }
@@ -164,7 +169,7 @@ public final class RXCircularProgressIndicatorSamples {
         ring.setTrackStrokeWidth(12.0);
         ring.setProgressStrokeWidth(12.0);
         ring.setProgressTransitionDuration(Duration.millis(600.0));
-        ring.setTextFactory(value -> Math.round(value * 100) + " GB");
+        ring.setTextFactory(value -> ui("RXCircularProgressIndicator.gigabytes").formatted(Math.round(value * 100)));
         ring.progressProperty().addListener((obs, oldValue, newValue) -> {
             boolean full = newValue.doubleValue() > 0.9;
             ring.getStyleClass().removeAll("amber", "rose");
@@ -173,12 +178,15 @@ public final class RXCircularProgressIndicatorSamples {
 
         Label used = text("", "copy");
         used.textProperty().bind(Bindings.createStringBinding(
-                () -> Math.round(ring.getProgress() * 100) + " GB of 100 GB used", ring.progressProperty()));
-        RXButton add = plain("Add videos");
+                () -> ui("RXCircularProgressIndicator.gbOf100GbUsed").formatted(Math.round(ring.getProgress() * 100)),
+                ring.progressProperty()));
+        RXButton add = plain(ui("RXCircularProgressIndicator.addVideos"));
         add.setOnAction(event -> ring.setProgress(Math.min(0.97, ring.getProgress() + 0.12)));
-        RXButton clean = plain("Free up space");
+        RXButton clean = plain(ui("RXCircularProgressIndicator.freeUpSpace"));
         clean.setOnAction(event -> ring.setProgress(Math.max(0.2, ring.getProgress() - 0.25)));
-        VBox side = new VBox(10.0, text("Cloud storage", "headline"), used, new HBox(8.0, add, clean));
+        RXFlowPane actions = new RXFlowPane(8.0, 8.0, add, clean);
+        actions.setPrefWrapLength(250.0);
+        VBox side = new VBox(10.0, text(ui("RXCircularProgressIndicator.cloudStorage"), "headline"), used, actions);
         side.setAlignment(Pos.CENTER_LEFT);
 
         HBox row = new HBox(28.0, ring, side);
@@ -190,9 +198,9 @@ public final class RXCircularProgressIndicatorSamples {
 
     private static Node widths() {
         HBox row = new HBox(36.0,
-                widthRing(0.62, "teal", "wide-track", "Track 14, arc 6"),
-                widthRing(0.45, "indigo", "thin-track", "Track 2, arc 10"),
-                widthRing(0.8, "pink", "hairline-track", "Track 1, flat ends"));
+                widthRing(0.62, "teal", "wide-track", ui("RXCircularProgressIndicator.track14Arc6")),
+                widthRing(0.45, "indigo", "thin-track", ui("RXCircularProgressIndicator.track2Arc10")),
+                widthRing(0.8, "pink", "hairline-track", ui("RXCircularProgressIndicator.track1FlatEnds")));
         row.setAlignment(Pos.CENTER);
         return row;
     }
@@ -202,7 +210,10 @@ public final class RXCircularProgressIndicatorSamples {
         RXCircularProgressIndicator ring = new RXCircularProgressIndicator(progress);
         ring.getStyleClass().addAll(color, styleClass, "large-text");
         ring.setPrefSize(96.0, 96.0);
-        VBox box = new VBox(10.0, ring, text(caption, "muted"));
+        Label label = text(caption, "muted");
+        label.setWrapText(true);
+        label.setTextAlignment(TextAlignment.CENTER);
+        VBox box = new VBox(10.0, ring, label);
         box.setAlignment(Pos.CENTER);
         return box;
     }
@@ -237,12 +248,13 @@ public final class RXCircularProgressIndicatorSamples {
         ring.setPrefSize(60.0, 60.0);
         ring.setClockwise(false);
         ring.setProgressTransitionDuration(Duration.ZERO);
-        ring.setTextFactory(value -> value <= 0.0 ? "Ready" : (int) Math.ceil(value * RESEND_SECONDS) + " s");
+        ring.setTextFactory(value -> value <= 0.0 ? ui("RXCircularProgressIndicator.ready")
+                : ui("RXCircularProgressIndicator.s").formatted((int) Math.ceil(value * RESEND_SECONDS)));
 
         TextField code = new TextField();
-        code.setPromptText("6-digit code");
+        code.setPromptText(ui("RXCircularProgressIndicator.6DigitCode"));
         code.setPrefColumnCount(10);
-        RXButton resend = plain("Resend code");
+        RXButton resend = plain(ui("RXCircularProgressIndicator.resendCode"));
         FocusHandOff.onDisable(resend, code);
         resend.setOnAction(event -> {
             resend.setDisable(true);
@@ -255,8 +267,8 @@ public final class RXCircularProgressIndicatorSamples {
         });
         HBox actions = new HBox(10.0, code, resend);
         actions.setAlignment(Pos.CENTER_LEFT);
-        VBox texts = new VBox(8.0, text("Check your email", "headline"),
-                text("Code sent to " + SampleAuthor.EMAIL, "muted"), actions);
+        VBox texts = new VBox(8.0, text(ui("RXCircularProgressIndicator.checkYourEmail"), "headline"),
+                text(ui("RXCircularProgressIndicator.codeSentTo").formatted(SampleAuthor.EMAIL), "muted"), actions);
 
         HBox row = new HBox(22.0, ring, texts);
         row.setAlignment(Pos.CENTER);

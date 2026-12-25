@@ -23,6 +23,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * The RXAutoCompletion page: suggestions bound onto Material fields and a plain
  * TextField, City objects with their time zones, results that arrive later, and a
@@ -87,41 +91,41 @@ public final class RXAutoCompletionSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "Adds a suggestion dropdown to any TextField you already have, without changing the field's type.",
-                List.of("Fields that must stay what they are, such as a Material field or a third-party field.",
-                        "Suggestions that are objects rather than strings, or that come from a slow source."),
+                example("RXAutoCompletion.description"),
+                List.of(example("RXAutoCompletion.usage1"),
+                        example("RXAutoCompletion.usage2")),
                 List.of(
-                        SampleCard.wide("Material form",
-                                "bind leaves each field what it is: these RXMaterialTextFields keep their floating labels and lines.",
+                        SampleCard.wide(example("RXAutoCompletion.materialForm.title"),
+                                example("RXAutoCompletion.materialForm.hint"),
                                 materialForm()),
-                        SampleCard.medium("Any TextField",
-                                "RXAutoCompletion.bind attaches suggestions to a plain JavaFX TextField.",
+                        SampleCard.medium(example("RXAutoCompletion.anyTextField.title"),
+                                example("RXAutoCompletion.anyTextField.hint"),
                                 plainField()),
-                        SampleCard.medium("Object suggestions",
-                                "Each row is a City object with its time zone; the picked City itself reaches the handler.",
+                        SampleCard.medium(example("RXAutoCompletion.objectSuggestions.title"),
+                                example("RXAutoCompletion.objectSuggestions.hint"),
                                 objectField()),
-                        SampleCard.medium("Slow source",
-                                "Results set after a delay open the list with showSuggestions, as a server search would.",
+                        SampleCard.medium(example("RXAutoCompletion.slowSource.title"),
+                                example("RXAutoCompletion.slowSource.hint"),
                                 slowField()),
-                        SampleCard.medium("Attach and detach",
-                                "unbind removes the suggestions from the field and bind adds them back; the field never changes.",
+                        SampleCard.medium(example("RXAutoCompletion.attachAndDetach.title"),
+                                example("RXAutoCompletion.attachAndDetach.hint"),
                                 attachField())),
                 SampleContent.class.getResource("rx-auto-complete-samples.css").toExternalForm());
     }
 
     private static Node plainField() {
         TextField field = sized(new TextField());
-        field.setPromptText("City");
+        field.setPromptText(ui("common.city"));
         RXAutoCompletion.bind(field, CITY_NAMES);
         return field;
     }
 
     private static Node materialForm() {
         RXMaterialTextField from = sized(new RXMaterialTextField());
-        from.setLabelText("From");
+        from.setLabelText(ui("RXAutoCompletion.from"));
         RXAutoCompletion.bind(from, CITY_NAMES);
         RXMaterialTextField to = sized(new RXMaterialTextField());
-        to.setLabelText("To");
+        to.setLabelText(ui("RXAutoCompletion.to"));
         to.setText("Tokyo");
         RXAutoCompletion.bind(to, CITY_NAMES);
         HBox form = new HBox(24.0, from, to);
@@ -131,16 +135,15 @@ public final class RXAutoCompletionSamples {
 
     private static Node objectField() {
         TextField field = sized(new TextField());
-        field.setPromptText("City, try \"to\"");
-        Label picked = new Label("Pick a city to see its local time");
-        picked.getStyleClass().add("picked");
+        field.setPromptText(ui("RXAutoCompletion.cityTryTo"));
+        Label picked = NavKit.wrapped(ui("RXAutoCompletion.pickACityToSeeIts"), "picked");
         RXAutoCompletion<City> completion = RXAutoCompletion.bind(field, CITIES);
         completion.setConverter(CITY_NAME);
         completion.setSuggestionCellFactory(list -> new CityCell());
         completion.setOnAutoCompleted(event -> {
             if (event.getItem() instanceof City city) {
                 String time = ZonedDateTime.now(ZoneId.of(city.zone())).format(LOCAL_TIME);
-                picked.setText(city.name() + " · " + city.zone() + " · " + time + " now");
+                picked.setText(ui("RXAutoCompletion.now").formatted(city.name(), city.zone(), time));
             }
         });
         return new VBox(10.0, field, picked);
@@ -148,8 +151,8 @@ public final class RXAutoCompletionSamples {
 
     private static Node slowField() {
         TextField field = sized(new TextField());
-        field.setPromptText("Search cities");
-        Label status = new Label("Results arrive 400 ms after you stop typing");
+        field.setPromptText(ui("common.searchCities"));
+        Label status = new Label(ui("RXAutoCompletion.resultsArrive400MsAfterYou"));
         status.getStyleClass().add("picked");
         RXAutoCompletion<String> completion = RXAutoCompletion.bind(field);
         // The source has already filtered; filtering again here would hide its matches.
@@ -160,16 +163,16 @@ public final class RXAutoCompletionSamples {
             search.stop();
             if (text == null || text.isBlank()) {
                 completion.getSuggestions().clear();
-                status.setText("Results arrive 400 ms after you stop typing");
+                status.setText(ui("RXAutoCompletion.resultsArrive400MsAfterYou"));
                 return;
             }
-            status.setText("Searching…");
+            status.setText(ui("RXAutoCompletion.searching"));
             search.setOnFinished(event -> {
                 String query = text.toLowerCase(Locale.ROOT);
                 List<String> found = CITY_NAMES.stream()
                         .filter(name -> name.toLowerCase(Locale.ROOT).contains(query)).toList();
                 completion.getSuggestions().setAll(found);
-                status.setText(found.size() + " found");
+                status.setText(count("RXAutoCompletion.found", found.size()));
                 completion.showSuggestions();
             });
             search.playFromStart();
@@ -177,15 +180,15 @@ public final class RXAutoCompletionSamples {
         // Taking a suggestion writes the text back; that must not start another search.
         completion.setOnAutoCompleted(event -> {
             search.stop();
-            status.setText("Picked " + event.getCompletion());
+            status.setText(ui("common.picked").formatted(event.getCompletion()));
         });
         return new VBox(10.0, field, status);
     }
 
     private static Node attachField() {
         TextField field = sized(new TextField());
-        field.setPromptText("City");
-        RXSwitchButton toggle = new RXSwitchButton("Suggestions");
+        field.setPromptText(ui("common.city"));
+        RXSwitchButton toggle = new RXSwitchButton(ui("RXAutoCompletion.suggestions"));
         toggle.setSelected(true);
         RXAutoCompletion.bind(field, CITY_NAMES);
         toggle.selectedProperty().addListener((obs, was, on) -> {

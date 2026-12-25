@@ -145,10 +145,10 @@ public class RXStep implements Styleable {
     private final BooleanProperty optional = new SimpleBooleanProperty(this, "optional");
 
     /**
-     * Whether the step is marked as optional: its header shows the word
-     * "Optional" under the title. It changes nothing in the navigation; an
-     * optional step is validated like any other. Initial value is
-     * {@code false}.
+     * Whether the step is marked as optional: its header shows the
+     * {@link RXStepper#optionalTextProperty() optionalText} of the stepper under
+     * the title. It changes nothing in the navigation; an optional step is
+     * validated like any other. Initial value is {@code false}.
      *
      * @return the optional property
      */

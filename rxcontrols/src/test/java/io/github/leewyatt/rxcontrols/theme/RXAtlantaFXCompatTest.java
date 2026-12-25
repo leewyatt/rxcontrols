@@ -9,11 +9,11 @@ import atlantafx.base.theme.PrimerDark;
 import atlantafx.base.theme.PrimerLight;
 import atlantafx.base.theme.Theme;
 import io.github.leewyatt.rxcontrols.RXFillButton;
-import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
 import io.github.leewyatt.rxcontrols.RXTileView;
 import io.github.leewyatt.rxcontrols.RXTransferView;
+import io.github.leewyatt.rxcontrols.RXTreeView;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -21,6 +21,8 @@ import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.IndexedCell;
+import javafx.scene.control.TreeItem;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -267,8 +269,8 @@ public class RXAtlantaFXCompatTest {
 
     /**
      * The bridge marks the scene root, so a scoped rule reaches a view that is itself the
-     * root only through its compound form: a focused list, tile or masonry view, and a
-     * selected cell of a focused list, look the same as root and as a nested view.
+     * root only through its compound form: a focused list, tree, tile or masonry view,
+     * and a selected cell of a focused list or tree, look the same as root and as a nested view.
      *
      * @throws Exception if the FX action fails
      */
@@ -279,6 +281,7 @@ public class RXAtlantaFXCompatTest {
             Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
             Map<String, Supplier<Region>> views = new LinkedHashMap<>();
             views.put("RXListView", () -> new RXListView<>(FXCollections.observableArrayList("a", "b")));
+            views.put("RXTreeView", RXAtlantaFXCompatTest::treeView);
             views.put("RXTileView", () -> new RXTileView<>(FXCollections.observableArrayList("a", "b")));
             views.put("RXMasonryView", () -> new RXMasonryView<>(FXCollections.observableArrayList("a", "b")));
             views.forEach((name, factory) -> {
@@ -288,7 +291,7 @@ public class RXAtlantaFXCompatTest {
                     mismatches.add(name + " frame: nested " + nested.getBackground().getFills()
                             + " vs root " + root.getBackground().getFills());
                 }
-                if (nested instanceof RXListView<?>) {
+                if (nested instanceof RXListView<?> || nested instanceof RXTreeView<?>) {
                     Background nestedCell = selectedCellBackground(nested);
                     Background rootCell = selectedCellBackground(root);
                     if (nestedCell == null || !nestedCell.equals(rootCell)) {
@@ -308,6 +311,8 @@ public class RXAtlantaFXCompatTest {
         Region view = factory.get();
         if (view instanceof RXListView<?> list) {
             list.getSelectionModel().select(0);
+        } else if (view instanceof RXTreeView<?> tree) {
+            tree.getSelectionModel().select(0);
         }
         Parent sceneRoot = nested ? new StackPane(view) : view;
         RXAtlantaFXThemeBridge.install(new Scene(sceneRoot, 300, 300));
@@ -318,9 +323,16 @@ public class RXAtlantaFXCompatTest {
         return view;
     }
 
-    private static Background selectedCellBackground(Region list) {
-        for (Node node : list.lookupAll(".rx-list-cell")) {
-            if (node instanceof RXListCell<?> cell && cell.isSelected()) {
+    private static RXTreeView<String> treeView() {
+        TreeItem<String> root = new TreeItem<>("a");
+        root.setExpanded(true);
+        root.getChildren().add(new TreeItem<>("b"));
+        return new RXTreeView<>(root);
+    }
+
+    private static Background selectedCellBackground(Region view) {
+        for (Node node : view.lookupAll(".indexed-cell")) {
+            if (node instanceof IndexedCell<?> cell && cell.isSelected()) {
                 return cell.getBackground();
             }
         }

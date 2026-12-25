@@ -19,6 +19,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.AMBER;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.LIME;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.ORANGE;
@@ -60,21 +62,21 @@ public final class RXBurstsSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A utility that plays a short particle burst from any node or point, drawn over the RXOverlayPane that contains it without changing the node.",
-                List.of("Celebrate small moments: a like, a saved item, a finished order, a top rating.",
-                        "For a like button with its own count and states use RXReactionButton."),
+                example("RXBursts.description"),
+                List.of(example("RXBursts.usage1"),
+                        example("RXBursts.usage2")),
                 List.of(
-                        SampleCard.medium("Order placed",
-                                "CONFETTI with a party palette, scale 2 and a 1.4 second duration for a moment worth celebrating.",
+                        SampleCard.medium(example("RXBursts.orderPlaced.title"),
+                                example("RXBursts.orderPlaced.hint"),
                                 order()),
-                        SampleCard.medium("Star rating",
-                                "Every star sparkles from its own center; five stars set off FIREWORKS.",
+                        SampleCard.medium(example("RXBursts.starRating.title"),
+                                example("RXBursts.starRating.hint"),
                                 rating()),
-                        SampleCard.canvas("Click anywhere",
-                                "RXBursts.playAt bursts at the clicked point of the pane, cycling through a few presets and colors.",
+                        SampleCard.canvas(example("RXBursts.clickAnywhere.title"),
+                                example("RXBursts.clickAnywhere.hint"),
                                 playground()),
-                        SampleCard.wide("Presets",
-                                "Every BurstAnimation preset, played from the button that names it in the theme's accent color.",
+                        SampleCard.wide(example("RXBursts.presets.title"),
+                                example("RXBursts.presets.hint"),
                                 presets())),
                 MotionKit.STYLESHEET);
     }
@@ -82,18 +84,19 @@ public final class RXBurstsSamples {
     // ==================== Order placed ====================
 
     private static Node order() {
-        Label status = text("2 items  ·  $86.00", "muted");
-        RXButton place = solid("Click here", "violet");
+        Label status = text(ui("RXBursts.2Items8600"), "muted");
+        status.setWrapText(true);
+        RXButton place = solid(ui("RXBursts.clickHere"), "violet");
         place.setMaxWidth(Double.MAX_VALUE);
         int[] number = {1041};
         place.setOnAction(event -> {
             number[0]++;
-            status.setText("Order #" + number[0] + " is on its way");
+            status.setText(ui("RXBursts.orderShipped").formatted(number[0]));
             status.getStyleClass().add("success");
             RXBursts.play(place, CONFETTI);
         });
         HBox line = new HBox(10.0, MotionKit.iconBadge("bag-icon", "amber"),
-                new VBox(2.0, text("Checkout", "headline"), status));
+                new VBox(2.0, text(ui("RXBursts.checkout"), "headline"), status));
         line.setAlignment(Pos.CENTER_LEFT);
         VBox box = new VBox(16.0, line, place);
         box.getStyleClass().add("panel");
@@ -105,8 +108,8 @@ public final class RXBurstsSamples {
     private static Node rating() {
         HBox stars = new HBox(4.0);
         stars.setAlignment(Pos.CENTER);
-        Label caption = text("Tap a star to rate", "muted");
-        String[] words = {"Poor", "Fair", "Good", "Great", "Loved it"};
+        Label caption = text(ui("common.tapAStarToRate"), "muted");
+        String[] words = {ui("common.poor"), ui("common.fair"), ui("common.good"), ui("RXBursts.great"), ui("RXBursts.lovedIt")};
         List<StackPane> buttons = new ArrayList<>();
         for (int i = 0; i < words.length; i++) {
             StackPane star = iconButton("star-icon");
@@ -122,7 +125,7 @@ public final class RXBurstsSamples {
             buttons.add(star);
             stars.getChildren().add(star);
         }
-        VBox box = new VBox(10.0, text("How was your stay?", "headline"), stars, caption);
+        VBox box = new VBox(10.0, text(ui("common.howWasYourStay"), "headline"), stars, caption);
         box.setAlignment(Pos.CENTER);
         return box;
     }
@@ -136,7 +139,7 @@ public final class RXBurstsSamples {
                 RXBurstOptions.builder().animation(BurstAnimation.SPARKLES).color(AMBER).build(),
                 RXBurstOptions.builder().animation(BurstAnimation.CLASSIC).color(LIME).build(),
                 RXBurstOptions.builder().animation(BurstAnimation.EXPLOSION).color(ORANGE).build());
-        VBox hint = new VBox(8.0, icon("touch-icon", "large"), text("Click anywhere in this area", "muted"));
+        VBox hint = new VBox(8.0, icon("touch-icon", "large"), text(ui("RXBursts.clickAnywhereInThisArea"), "muted"));
         hint.setAlignment(Pos.CENTER);
         hint.setMouseTransparent(true);
         StackPane pad = new StackPane(hint);

@@ -78,6 +78,37 @@ public class RXStepperSkinTest {
     }
 
     @Test
+    public void theStepperSaysHowAnOptionalStepIsMarked() throws Exception {
+        fx(() -> {
+            RXStep step = new RXStep("Address");
+            step.setOptional(true);
+            RXStepper stepper = new RXStepper(step, new RXStep("Payment"));
+            assertEquals("Optional", stepper.getOptionalText());
+            layOut(stepper, 400.0);
+            Node view = steps(stepper).get(0);
+            Label word = (Label) view.lookup(".optional-label");
+            assertEquals("Address, Optional", view.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+
+            stepper.setOptionalText("Can be skipped");
+            assertEquals("Can be skipped", word.getText());
+            assertEquals("Address, Can be skipped", view.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            assertFalse(steps(stepper).get(1).lookup(".optional-label").isManaged(), "only optional steps have it");
+
+            for (String none : new String[]{null, ""}) {
+                stepper.setOptionalText(none);
+                assertFalse(word.isManaged());
+                assertTrue(view.getPseudoClassStates().contains(pseudo("optional")));
+                assertEquals("Address, Optional", view.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            }
+            step.setTitle(null);
+            assertFalse(view.lookup(".label-container").isManaged(), "without the word nothing is left");
+            stepper.setOptionalText("Can be skipped");
+            assertTrue(word.isManaged());
+            assertTrue(view.lookup(".label-container").isManaged());
+        });
+    }
+
+    @Test
     public void labelsFollowTheStep() throws Exception {
         fx(() -> {
             RXStep step = new RXStep("Account");

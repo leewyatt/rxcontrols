@@ -13,15 +13,19 @@ import javafx.scene.layout.HBox;
 public final class ZoomControls extends HBox {
 
     public ZoomControls(RXZoomPane pane) {
+        this(pane, "Zoom out", "Zoom in", "Fit", "Show all content");
+    }
+
+    public ZoomControls(RXZoomPane pane, String zoomOut, String zoomIn, String fitText, String fitHint) {
         super(6);
         setAlignment(Pos.CENTER);
-        Button smaller = button("Zoom out", "M1 7H15V9H1Z M0 0L0 0 M16 16L16 16");
-        Button larger = button("Zoom in", "M7 1H9V7H15V9H9V15H7V9H1V7H7Z M0 0L0 0 M16 16L16 16");
+        Button smaller = button(zoomOut, "M1 7H15V9H1Z M0 0L0 0 M16 16L16 16");
+        Button larger = button(zoomIn, "M7 1H9V7H15V9H9V15H7V9H1V7H7Z M0 0L0 0 M16 16L16 16");
         Label percent = new Label();
         percent.setAlignment(Pos.CENTER);
         percent.setMinWidth(54);
-        Button fit = new Button("Fit");
-        fit.setTooltip(new Tooltip("Show all content"));
+        Button fit = new Button(fitText);
+        fit.setTooltip(new Tooltip(fitHint));
         smaller.setOnAction(event -> pane.zoomOut());
         larger.setOnAction(event -> pane.zoomIn());
         fit.setOnAction(event -> pane.fitToViewport());

@@ -13,6 +13,8 @@ import javafx.scene.text.TextFlow;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.fixedWidth;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.text;
@@ -33,24 +35,24 @@ public final class RXLineLabelSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A label that draws an animated line under, around or beside its text on hover.",
-                List.of("Links in text, footer and menu entries, and headings that should hint at the pointer quietly.",
-                        "For a clickable action with the same lines use RXLineButton."),
+                example("RXLineLabel.description"),
+                List.of(example("RXLineLabel.usage1"),
+                        example("RXLineLabel.usage2")),
                 List.of(
-                        SampleCard.wide("Links in text",
-                                "Line labels sit in a TextFlow beside plain text; hover the highlighted words.",
+                        SampleCard.wide(example("RXLineLabel.linksInText.title"),
+                                example("RXLineLabel.linksInText.hint"),
                                 paragraph()),
-                        SampleCard.medium("Section headings",
-                                "lineThickness 3 and lineGap 6 give a heading a bolder line further from the text.",
+                        SampleCard.medium(example("RXLineLabel.sectionHeadings.title"),
+                                example("RXLineLabel.sectionHeadings.hint"),
                                 headings()),
-                        SampleCard.medium("Footer menu",
-                                "Columns of quiet links; the underline grows from the left with UNDERLINE_LEFT_TO_RIGHT.",
+                        SampleCard.medium(example("RXLineLabel.footerMenu.title"),
+                                example("RXLineLabel.footerMenu.hint"),
                                 footer()),
-                        SampleCard.medium("Line animations",
-                                "lineAnimation picks the lines; UNDERLINE_CENTER_OUT is the default.",
+                        SampleCard.medium(example("RXLineLabel.lineAnimations.title"),
+                                example("RXLineLabel.lineAnimations.hint"),
                                 animations()),
-                        SampleCard.medium("Colors and icons",
-                                "-rx-line-color colors the line and the hovered text; the line spans the icon too.",
+                        SampleCard.medium(example("RXLineLabel.colorsAndIcons.title"),
+                                example("RXLineLabel.colorsAndIcons.hint"),
                                 colors())),
                 MediaKit.STYLESHEET);
     }
@@ -58,11 +60,14 @@ public final class RXLineLabelSamples {
     // ==================== Links in text ====================
 
     private static Node paragraph() {
-        TextFlow flow = new TextFlow(
-                plain("Read the "), link("getting started guide"), plain(" first, then browse the "),
-                link("component gallery"), plain(" for ideas. Questions are welcome in the "),
-                link("discussion board"), plain(", and every release is listed in the "),
-                link("change log"), plain("."));
+        List<String> links = List.of(ui("RXLineLabel.gettingStartedGuide"), ui("RXLineLabel.componentGallery"),
+                ui("RXLineLabel.discussionBoard"), ui("RXLineLabel.changeLog"));
+        String[] parts = ui("RXLineLabel.paragraph").split("%s", -1);
+        TextFlow flow = new TextFlow();
+        for (int i = 0; i < links.size(); i++) {
+            flow.getChildren().addAll(plain(parts[i]), link(links.get(i)));
+        }
+        flow.getChildren().add(plain(parts[links.size()]));
         flow.getStyleClass().add("paragraph");
         flow.setLineSpacing(6.0);
         flow.setPrefWidth(520.0);
@@ -88,8 +93,8 @@ public final class RXLineLabelSamples {
 
     private static Node footer() {
         HBox columns = new HBox(36.0,
-                column("Product", "Features", "Pricing", "Updates"),
-                column("Company", "About", "Careers", "Contact"));
+                column(ui("common.product"), ui("RXLineLabel.features"), ui("common.pricing"), ui("RXLineLabel.updates")),
+                column(ui("common.company"), ui("common.about"), ui("RXLineLabel.careers"), ui("RXLineLabel.contact")));
         columns.setAlignment(Pos.TOP_CENTER);
         return columns;
     }
@@ -108,8 +113,8 @@ public final class RXLineLabelSamples {
     // ==================== Section headings ====================
 
     private static Node headings() {
-        VBox box = new VBox(16.0, heading("01", "Overview", "violet"), heading("02", "Installation", "teal"),
-                heading("03", "Examples", "orange"));
+        VBox box = new VBox(16.0, heading("01", ui("common.overview"), "violet"), heading("02", ui("RXLineLabel.installation"), "teal"),
+                heading("03", ui("RXLineLabel.examples"), "orange"));
         box.setAlignment(Pos.CENTER_LEFT);
         return box;
     }
@@ -130,10 +135,10 @@ public final class RXLineLabelSamples {
         GridPane grid = new GridPane();
         grid.setHgap(28.0);
         grid.setVgap(18.0);
-        grid.add(line("Center out", LineAnimation.UNDERLINE_CENTER_OUT), 0, 0);
-        grid.add(line("Fade in", LineAnimation.UNDERLINE_FADE), 1, 0);
-        grid.add(line("Top and bottom", LineAnimation.TOP_BOTTOM_CENTER_OUT), 0, 1);
-        grid.add(line("Brackets", LineAnimation.LEFT_RIGHT_CONVERGE), 1, 1);
+        grid.add(line(ui("common.centerOut"), LineAnimation.UNDERLINE_CENTER_OUT), 0, 0);
+        grid.add(line(ui("RXLineLabel.fadeIn"), LineAnimation.UNDERLINE_FADE), 1, 0);
+        grid.add(line(ui("RXLineLabel.topAndBottom"), LineAnimation.TOP_BOTTOM_CENTER_OUT), 0, 1);
+        grid.add(line(ui("RXLineLabel.brackets"), LineAnimation.LEFT_RIGHT_CONVERGE), 1, 1);
         grid.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         return grid;
     }
@@ -149,9 +154,9 @@ public final class RXLineLabelSamples {
 
     private static Node colors() {
         VBox box = new VBox(12.0,
-                colored("Download the report", "download-icon", "sky"),
-                colored("Share with the team", "share-icon", "pink"),
-                colored("Open in the browser", "open-graphic", "lime"));
+                colored(ui("RXLineLabel.downloadTheReport"), "download-icon", "sky"),
+                colored(ui("RXLineLabel.shareWithTheTeam"), "share-icon", "pink"),
+                colored(ui("RXLineLabel.openInTheBrowser"), "open-graphic", "lime"));
         box.setAlignment(Pos.CENTER_LEFT);
         return fixedWidth(box, 200.0);
     }
