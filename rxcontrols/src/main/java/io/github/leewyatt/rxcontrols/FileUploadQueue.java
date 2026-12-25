@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.RXFileItem.State;
 import io.github.leewyatt.rxcontrols.RXFileUploadView.Run;
+import javafx.application.Platform;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -39,6 +40,8 @@ final class FileUploadQueue {
     private boolean filling;
     // Above 0 while several items change together; nothing starts in between.
     private int holds;
+    // True while the list is reporting a change; it cannot be changed again until it is done.
+    private boolean listChanging;
 
     /**
      * Creates the queue of a control.
@@ -215,7 +218,13 @@ final class FileUploadQueue {
             }
         }
         members = List.copyOf(upload.getItems());
-        cancelEach(left);
+        boolean outer = listChanging;
+        listChanging = true;
+        try {
+            cancelEach(left);
+        } finally {
+            listChanging = outer;
+        }
     }
 
     /**
@@ -423,9 +432,37 @@ final class FileUploadQueue {
 
     // ==================== Upload All ====================
 
+    /**
+     * Sets the stages that are waiting aside while files are added. They are not completed
+     * until {@link #waitAgain}; the ones {@code uploadAll} returns in between are.
+     *
+     * @return the stages
+     */
+    List<CompletableFuture<Void>> setWaitingAside() {
+        List<CompletableFuture<Void>> outcomes = List.copyOf(waiting);
+        waiting.clear();
+        return outcomes;
+    }
+
+    /**
+     * Lets the stages wait on, and completes them if there is nothing to wait for.
+     *
+     * @param outcomes the stages {@link #setWaitingAside()} returned
+     */
+    void waitAgain(List<CompletableFuture<Void>> outcomes) {
+        waiting.addAll(0, outcomes);
+        advance();
+    }
+
     private void completeWaiting() {
         // The code that waits for a stage runs in here and may start an upload again.
         while (!waiting.isEmpty() && !isBusy() && !additions.isPending()) {
+            if (listChanging) {
+                // That code may well clear the list, which only works once the list has
+                // finished reporting this change.
+                Platform.runLater(this::advance);
+                return;
+            }
             CompletableFuture<Void> outcome = waiting.remove(0);
             int missing = members.size() - count(State.SUCCEEDED);
             if (missing == 0) {

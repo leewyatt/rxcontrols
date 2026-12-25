@@ -788,12 +788,6 @@ public class RXFileUploadViewQueueTest {
             assertFalse(withoutTheFailed.isCompletedExceptionally());
             assertTrue(withoutTheFailed.isDone());
 
-            Fixture emptied = new Fixture(1);
-            CompletableFuture<Void> empty = emptied.upload.uploadAll().toCompletableFuture();
-            emptied.upload.getItems().clear();
-            assertTrue(empty.isDone());
-            assertFalse(empty.isCompletedExceptionally());
-
             Fixture added = new Fixture(1);
             added.upload.setAutoUpload(false);
             CompletableFuture<Void> withAReadyFile = added.upload.uploadAll().toCompletableFuture();
@@ -882,6 +876,91 @@ public class RXFileUploadViewQueueTest {
             assertEquals(State.UPLOADING, f.item(0).getState());
             f.attempts.get(0).future.complete(null);
             assertEquals(1, completions.get());
+        });
+    }
+
+    @Test
+    public void uploadAllWaitsForTheFileThatReplacesAnother() throws Exception {
+        List<File> files = files("a.txt", "b.txt", "c.txt");
+        runFx(() -> {
+            Fixture f = new Fixture(0);
+            f.upload.setMaxFiles(1);
+            f.upload.addFiles(files.subList(0, 1));
+            CompletableFuture<Void> outcome = f.upload.uploadAll().toCompletableFuture();
+            f.upload.addFiles(files.subList(1, 2));
+            assertFalse(outcome.isDone(), "the new file is still uploading");
+            f.attempts.get(1).future.complete("id");
+            assertTrue(outcome.isDone());
+            assertFalse(outcome.isCompletedExceptionally());
+
+            f.upload.addFiles(files.subList(0, 1));
+            CompletableFuture<Void> second = f.upload.uploadAll().toCompletableFuture();
+            f.upload.setAutoUpload(false);
+            f.upload.addFiles(files.subList(2, 3));
+            assertTrue(second.isCompletedExceptionally(), "the new file is not uploaded by itself");
+        });
+    }
+
+    @Test
+    public void uploadAllWaitsForFilesWhoseEventIsStillBeingHandled() throws Exception {
+        List<File> files = files("a.txt", "b.txt");
+        runFx(() -> {
+            Fixture f = new Fixture(0);
+            f.upload.addFiles(files.subList(0, 1));
+            CompletableFuture<Void> outcome = f.upload.uploadAll().toCompletableFuture();
+            f.upload.setOnFilesChecked(event -> f.attempts.get(0).future.complete("id"));
+            f.upload.addFiles(files.subList(1, 2));
+            assertFalse(outcome.isDone(), "the second file is still uploading");
+            f.attempts.get(1).future.complete("id");
+            assertTrue(outcome.isDone());
+            assertFalse(outcome.isCompletedExceptionally());
+        });
+    }
+
+    @Test
+    public void uploadAllInTheEventDoesNotWaitForTheEvent() throws Exception {
+        List<File> files = files("a.txt");
+        runFx(() -> {
+            RXFileUploadView upload = new RXFileUploadView();
+            upload.setMaxFiles(1);
+            upload.setAutoUpload(false);
+            upload.setUploadHandler(run -> CompletableFuture.completedFuture("id"));
+            List<Boolean> done = new ArrayList<>();
+            upload.setOnFilesChecked(event -> done.add(upload.uploadAll().toCompletableFuture().isDone()));
+            upload.addFiles(files);
+            assertEquals(List.of(true), done);
+        });
+    }
+
+    @Test
+    public void uploadAllCompletesAfterTheListIsEmptied() throws Exception {
+        CompletableFuture<Void> outcome = onFx(() -> {
+            Fixture f = new Fixture(1);
+            CompletableFuture<Void> waiting = f.upload.uploadAll().toCompletableFuture();
+            f.upload.getItems().clear();
+            return waiting;
+        });
+        runFx(() -> {
+            assertTrue(outcome.isDone());
+            assertFalse(outcome.isCompletedExceptionally());
+        });
+    }
+
+    @Test
+    public void whoWaitsForUploadAllMayChangeTheList() throws Exception {
+        List<File> files = files("late.txt");
+        Fixture f = onFx(() -> {
+            Fixture fixture = new Fixture(2);
+            fixture.upload.uploadAll().thenRun(() -> fixture.upload.getItems().clear());
+            fixture.attempts.get(0).future.complete("id");
+            // The last file that is uploading leaves, so everything in the list is uploaded.
+            fixture.upload.getItems().remove(1);
+            return fixture;
+        });
+        runFx(() -> {
+            assertEquals(List.of(), f.upload.getItems());
+            f.upload.addFiles(files);
+            assertEquals(3, f.attempts.size(), "the control still follows the list");
         });
     }
 

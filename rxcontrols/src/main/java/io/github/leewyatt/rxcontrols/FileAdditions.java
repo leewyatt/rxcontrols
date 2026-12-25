@@ -13,6 +13,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Puts added files into the list of an {@link RXFileUploadView}, one addition after the
@@ -82,7 +83,14 @@ final class FileAdditions {
             upload.setChecking(true);
             return true;
         }
-        return addToList(addition, limits, check(addition, limits));
+        // Who already waits for the uploads waits for these files too, also when a new file
+        // cancels the one it replaces and for a moment nothing is uploading.
+        List<CompletableFuture<Void>> outcomes = queue.setWaitingAside();
+        try {
+            return addToList(addition, limits, check(addition, limits));
+        } finally {
+            queue.waitAgain(outcomes);
+        }
     }
 
     /**
