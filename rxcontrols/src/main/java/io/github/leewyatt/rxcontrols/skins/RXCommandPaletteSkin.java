@@ -199,6 +199,22 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
         }
     }
 
+    // ==================== Sizing ====================
+
+    /** {@inheritDoc} */
+    @Override
+    protected double computePrefWidth(double height, double topInset, double rightInset,
+                                      double bottomInset, double leftInset) {
+        return leftInset + container.prefWidth(-1) + rightInset;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected double computePrefHeight(double width, double topInset, double rightInset,
+                                       double bottomInset, double leftInset) {
+        return topInset + container.prefHeight(-1) + bottomInset;
+    }
+
     // ==================== Showing a snapshot ====================
 
     // A skin that has just been installed has to show all of it, whatever led to it.

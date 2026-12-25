@@ -11,6 +11,7 @@ import atlantafx.base.theme.Theme;
 import io.github.leewyatt.rxcontrols.theme.RXAtlantaFXThemeBridge;
 import javafx.application.Application;
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Labeled;
 import javafx.scene.input.KeyCode;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -80,6 +82,26 @@ class RXCommandPaletteStyleTest {
     }
 
     // ==================== Sizes ====================
+
+    @Test
+    void paddingAndBorderIncreasePreferredSizeWithoutShrinkingTheList() throws Exception {
+        runFx(() -> {
+            CommandPaletteTestSupport plain = page(SMALL_FONT);
+            plain.show();
+            CommandPaletteTestSupport styled = page(SMALL_FONT);
+            styled.palette.setStyle("-fx-padding: 12 18 16 24; -fx-border-color: black; -fx-border-width: 1;");
+            styled.show();
+
+            Insets insets = styled.palette.getInsets();
+            assertAll(
+                    () -> assertEquals(plain.palette.prefWidth(-1) + insets.getLeft() + insets.getRight(),
+                            styled.palette.prefWidth(-1)),
+                    () -> assertEquals(plain.palette.prefHeight(-1) + insets.getTop() + insets.getBottom(),
+                            styled.palette.prefHeight(-1)),
+                    () -> assertEquals(plain.list().getWidth(), styled.list().getWidth()),
+                    () -> assertEquals(plain.list().getHeight(), styled.list().getHeight()));
+        });
+    }
 
     @Test
     void aListStylesheetGivesTheRowsNoCheckBoxes() throws Exception {

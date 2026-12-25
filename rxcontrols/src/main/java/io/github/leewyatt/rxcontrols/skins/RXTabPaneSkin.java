@@ -172,7 +172,6 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         super(control);
 
         header.getStyleClass().add("header");
-        header.setManaged(false);
         // Clip the header so overflowing cells in the SCROLLABLE variant never paint
         // past the header rectangle (or under the neighbouring content region).
         header.setClip(headerClip);
@@ -1402,6 +1401,12 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         return Math.max(0.0, clamped);
     }
 
+    private double headerInsets(boolean verticalAxis) {
+        return verticalAxis
+                ? header.snappedTopInset() + header.snappedBottomInset()
+                : header.snappedLeftInset() + header.snappedRightInset();
+    }
+
     /** Header cross-axis size: strip height (horizontal) or strip width (vertical). */
     private double computeHeaderThickness() {
         boolean vertical = isVertical();
@@ -1414,10 +1419,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
             // width, so a wrapped label's second line is included in the header height.
             thick = Math.max(thick, vertical ? clampedWidth : cell.prefHeight(clampedWidth));
         }
-        if (vertical) {
-            thick += header.snappedLeftInset() + header.snappedRightInset();
-        }
-        return Math.max(DEFAULT_HEADER_MIN_HEIGHT, thick);
+        return Math.max(DEFAULT_HEADER_MIN_HEIGHT, thick + headerInsets(!vertical));
     }
 
     /** Sum of tab sizes along the strip: widths (horizontal) or heights (vertical). */
@@ -1436,7 +1438,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                 sum += clampTabWidth(raw, min, max);
             }
         }
-        return sum;
+        return sum + headerInsets(vertical);
     }
 
     /** SCROLLABLE header min along the strip: one tab plus the scroll buttons. */
@@ -1451,7 +1453,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                 first = false;
             }
         }
-        return smallest + scrollButtonPrimarySize(previousButton, -1, vertical)
+        return headerInsets(vertical) + smallest + scrollButtonPrimarySize(previousButton, -1, vertical)
                 + scrollButtonPrimarySize(nextButton, -1, vertical);
     }
 
