@@ -170,6 +170,9 @@ public class RXFileUploadViewShowcase extends RXShowcaseApplication {
         });
         Button cancelAll = new Button("cancelAll()");
         cancelAll.setOnAction(event -> upload.cancelAll());
+        Button clearCompleted = new Button("Clear completed");
+        clearCompleted.setOnAction(event ->
+                upload.getItems().removeIf(item -> item.getState() == RXFileItem.State.SUCCEEDED));
         Button serverFile = new Button("Add a server file");
         serverFile.setOnAction(event -> {
             serverFiles++;
@@ -177,7 +180,7 @@ public class RXFileUploadViewShowcase extends RXShowcaseApplication {
         });
 
         return createGrid(
-                row(new FlowPane(8.0, 8.0, uploadAll, cancelAll, serverFile)),
+                row(new FlowPane(8.0, 8.0, uploadAll, cancelAll, clearCompleted, serverFile)),
                 row("Upload handler", handler),
                 row("Auto upload", autoUpload),
                 row("At a time", concurrent, createValueLabel(concurrent, "%.0f")),
