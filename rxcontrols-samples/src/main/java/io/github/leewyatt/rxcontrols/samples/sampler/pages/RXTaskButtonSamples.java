@@ -347,10 +347,8 @@ public final class RXTaskButtonSamples {
         return button;
     }
 
-    // A control inside the button would otherwise take the Tab key and the
-    // clicks that land on it.
+    // A click that lands on a control inside the button does not reach the button.
     private static Node decorative(Node indicator) {
-        indicator.setFocusTraversable(false);
         indicator.setMouseTransparent(true);
         return indicator;
     }

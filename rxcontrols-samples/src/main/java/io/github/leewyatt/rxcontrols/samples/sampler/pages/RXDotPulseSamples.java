@@ -154,9 +154,7 @@ public final class RXDotPulseSamples {
         dots.getStyleClass().add("on-solid");
         dots.setDotSize(6.0);
         dots.setDotGap(5.0);
-        // A control inside the button would otherwise take the Tab key and the
-        // clicks that land on it.
-        dots.setFocusTraversable(false);
+        // A click that lands on a control inside the button does not reach the button.
         dots.setMouseTransparent(true);
 
         RXTaskButton signIn = new RXTaskButton(ui("common.signIn"));
