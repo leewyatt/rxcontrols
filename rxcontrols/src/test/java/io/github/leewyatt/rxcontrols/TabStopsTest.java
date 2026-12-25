@@ -19,6 +19,8 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -163,6 +165,29 @@ public class TabStopsTest {
         });
     }
 
+    @Test
+    void focusingATransferViewFocusesTheFirstUsableControlOfItsSource() throws Exception {
+        runFx(() -> {
+            assertTransferFocus(".source .check-box", view -> view.load(List.of("a", "b"), List.of()));
+            assertTransferFocus(".source .rx-text-field", view -> {
+                // Nothing to mark, so select all is disabled.
+            });
+            assertTransferFocus(".source .rx-list-view", view -> {
+                view.setSelectAllEnabled(false);
+                view.setSearchable(false);
+            });
+        });
+    }
+
+    private static void assertTransferFocus(String selector, Consumer<FocusableTransferView> setup) {
+        FocusableTransferView view = new FocusableTransferView();
+        setup.accept(view);
+        Page page = new Page(view);
+        view.focusInPlace();
+        assertSame(view.lookup(selector), page.scene.getFocusOwner(), selector);
+        assertSame(page.stops(false).get(0), view.lookup(selector), "the same control as Tab reaches first");
+    }
+
     // ==================== Helpers ====================
 
     // Node.focused needs a focused window, which a test run cannot always get.
@@ -173,6 +198,16 @@ public class TabStopsTest {
     }
 
     private static final class FocusableChipSet extends RXChipSet {
+        private void focusInPlace() {
+            setFocused(true);
+        }
+    }
+
+    private static final class FocusableTransferView extends RXTransferView<String, String> {
+        private FocusableTransferView() {
+            super(Function.identity());
+        }
+
         private void focusInPlace() {
             setFocused(true);
         }
