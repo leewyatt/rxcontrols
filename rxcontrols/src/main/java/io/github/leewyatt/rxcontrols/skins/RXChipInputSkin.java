@@ -95,6 +95,14 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         content = new ChipFlowLayout(editor, control::getMinEditorWidth, control::getHgap, control::getVgap);
         content.getStyleClass().add(CONTENT_STYLE_CLASS);
 
+        // The control itself is no Tab stop, but code may focus it, such as a form that
+        // sends the user to its first problem.
+        disposer.registerListener(control.focusedProperty(), () -> {
+            if (control.isFocused()) {
+                editor.requestFocus();
+            }
+        });
+
         // Editor <-> control wiring.
         editor.textProperty().bindBidirectional(control.editorTextProperty());
         disposer.registerDisposeTask(

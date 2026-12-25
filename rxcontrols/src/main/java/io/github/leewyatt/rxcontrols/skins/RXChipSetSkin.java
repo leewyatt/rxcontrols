@@ -43,7 +43,23 @@ public class RXChipSetSkin extends RXSkinBase<RXChipSet> {
         disposer.registerListener(control.getChips(), this::syncChips);
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
 
+        // The control itself is no Tab stop, but code may focus it, such as a form that
+        // sends the user to its first problem.
+        disposer.registerListener(control.focusedProperty(), () -> {
+            if (control.isFocused()) {
+                focusFirstChip();
+            }
+        });
+
         getChildren().setAll(flowPane);
+    }
+
+    private void focusFirstChip() {
+        List<RXChip> chips = getSkinnable().getChips();
+        int first = nextFocusable(chips, -1, 1);
+        if (first >= 0) {
+            chips.get(first).requestFocus();
+        }
     }
 
     private void syncChips() {
