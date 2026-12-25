@@ -3,6 +3,8 @@ package io.github.leewyatt.rxcontrols.samples.demo;
 import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.RXCommand;
 import io.github.leewyatt.rxcontrols.RXCommandPalette;
+import io.github.leewyatt.rxcontrols.RXFileItem;
+import io.github.leewyatt.rxcontrols.RXFileUploadView;
 import io.github.leewyatt.rxcontrols.RXImageFit;
 import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.RXAccordion;
@@ -262,6 +264,7 @@ final class ThemeGalleryCards {
         list.add(card("RXDoubleField", "Double number input with range checks.", buildRXDoubleField()));
         list.add(card("RXDrawerPane", "Content with a sliding overlay drawer.", buildRXDrawerPane()));
         list.add(card("RXDualPane", "Two slots that flip with a page transition.", buildRXDualPane()));
+        list.add(card("RXFileUploadView", "Takes files, checks them and lists their uploads.", buildRXFileUploadView()));
         list.add(card("RXFillButton", "Button with an animated fill sweep.", buildRXFillButton()));
         list.add(card("RXFillLabel", "Label with a hover fill sweep.", buildRXFillLabel()));
         list.add(card("RXFilterField", "Filter box that lists earlier filters only on request.", buildRXFilterField()));
@@ -1578,6 +1581,15 @@ final class ThemeGalleryCards {
                 words.stream().filter(word -> word.contains(query.toLowerCase(Locale.ROOT))).toList()));
         field.setMaxWidth(Double.MAX_VALUE);
         return field;
+    }
+
+    private static Node buildRXFileUploadView() {
+        RXFileUploadView upload = new RXFileUploadView();
+        upload.getItems().addAll(
+                RXFileItem.uploaded("contract.pdf", 482_000L, "doc-1"),
+                RXFileItem.uploaded("photo-001.jpg", 2_400_000L, "doc-2"));
+        upload.setMaxWidth(Double.MAX_VALUE);
+        return upload;
     }
 
     private static Node buildRXFilterField() {

@@ -26,12 +26,14 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -107,6 +109,16 @@ public class ControlIconSizingTest {
             stepper.next();
             return stepper;
         });
+        cases.put(".prompt > .icon", RXFileUploadView::new);
+        cases.put(".item > .thumbnail", ControlIconSizingTest::fileUpload);
+        cases.put(".item > .thumbnail > .icon", ControlIconSizingTest::fileUpload);
+        cases.put(".item > .action-button > .icon", ControlIconSizingTest::fileUpload);
+        cases.put(".item > .action-button > .indicator", () -> {
+            RXFileUploadView upload = fileUpload();
+            upload.uploadAll();
+            return upload;
+        });
+        cases.put(".item > .remove-button > .icon", ControlIconSizingTest::fileUpload);
         runOnFx(() -> cases.forEach((selector, factory) -> {
             Node control = factory.get();
             layOut(new StackPane(control));
@@ -189,6 +201,25 @@ public class ControlIconSizingTest {
                 String where = "RXPagination " + button;
                 Region node = (Region) pagination.lookup(button);
                 assertLocked(node, where);
+                assertEquals(node.prefWidth(-1), node.prefHeight(-1), EPSILON, where + " is square");
+                assertEquals(Insets.EMPTY, node.getBackground().getFills().get(0).getInsets(), where + " fill insets");
+            }
+        });
+    }
+
+    @Test
+    public void fileUploadRowButtonsAreLocked() throws Exception {
+        runOnFx(() -> {
+            Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            RXFileUploadView upload = fileUpload();
+            StackPane root = new StackPane(upload);
+            root.setStyle("-fx-font-size: 12px;");
+            layOut(root);
+            for (String button : List.of(".action-button", ".remove-button")) {
+                String where = "RXFileUploadView " + button;
+                Region node = (Region) upload.lookup(button);
+                assertLocked(node, where);
+                assertEquals(24.0, node.prefWidth(-1), 1.0, where + " width");
                 assertEquals(node.prefWidth(-1), node.prefHeight(-1), EPSILON, where + " is square");
                 assertEquals(Insets.EMPTY, node.getBackground().getFills().get(0).getInsets(), where + " fill insets");
             }
@@ -421,6 +452,14 @@ public class ControlIconSizingTest {
     }
 
     // ==================== Helpers ====================
+
+    // One file that can be uploaded; the file is only a name, nothing opens it.
+    private static RXFileUploadView fileUpload() {
+        RXFileUploadView upload = new RXFileUploadView();
+        upload.setUploadHandler(run -> new CompletableFuture<>());
+        upload.getItems().add(new RXFileItem(new File("photo-001.jpg"), 1200L));
+        return upload;
+    }
 
     private static void assertLocked(Node node, String where) {
         Region icon = assertInstanceOf(Region.class, node, where);
