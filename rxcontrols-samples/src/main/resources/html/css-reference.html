@@ -8625,6 +8625,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-tree-view &gt; .viewport &gt; .content &gt; .status-row &gt; .message</code></td><td>What happened, such as a failure</td></tr>
 <tr><td><code>.rx-tree-view &gt; .viewport &gt; .content &gt; .status-row &gt; .action</code></td><td>Load more or try again</td></tr>
 <tr><td><code>.rx-tree-view &gt; .viewport &gt; .content &gt; .status-row &gt; .icon-wrapper &gt; .icon &gt; .error-icon</code></td><td>Icon of a failure</td></tr>
+<tr><td><code>.rx-tree-view &gt; .viewport &gt; .content &gt; .status-row &gt; .icon-wrapper &gt; .icon &gt; .loading-graphic-slot</code></td><td>Holds the graphic of the <code>loadingGraphicFactory</code>, or the default indicator</td></tr>
 <tr><td><code>.rx-tree-view &gt; .viewport &gt; .drop-line</code></td><td>Where a dragged item would go, between two rows</td></tr>
 </tbody></table></div>
 <h2>Default skin paths</h2>
@@ -8633,7 +8634,8 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-tree-view &gt; .viewport</code></td><td>TreeViewport</td></tr>
 <tr><td><code>.rx-tree-view &gt; .viewport &gt; .content</code></td><td>Pane</td></tr>
 <tr><td><code>.rx-tree-view &gt; .viewport &gt; .content &gt; .status-row</code></td><td>TreeStatusRow</td></tr>
-<tr><td><code>.rx-tree-view &gt; .viewport &gt; .content &gt; .status-row &gt; .icon-wrapper &gt; .icon &gt; .loading-indicator</code></td><td><a href="#rxCircularProgressIndicator">RXCircularProgressIndicator</a></td></tr>
+<tr><td><code>.rx-tree-view &gt; .viewport &gt; .content &gt; .status-row &gt; .icon-wrapper &gt; .icon &gt; .loading-graphic-slot</code></td><td>LoadingGraphicSlot</td></tr>
+<tr><td><code>.rx-tree-view &gt; .viewport &gt; .content &gt; .status-row &gt; .icon-wrapper &gt; .icon &gt; .loading-graphic-slot &gt; .loading-indicator</code></td><td><a href="#rxCircularProgressIndicator">RXCircularProgressIndicator</a></td></tr>
 <tr><td><code>.rx-tree-view &gt; .viewport &gt; .drop-line</code></td><td>Region</td></tr>
 <tr><td><code>.rx-tree-view &gt; .viewport &gt; .scroll-bar</code></td><td>ScrollBar</td></tr>
 <tr><td><code>.rx-tree-view &gt; .placeholder</code></td><td>StackPane</td></tr>
@@ -8715,7 +8717,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-background-insets: 0, 1;
 }
 
-.rx-tree-view &gt; .viewport &gt; .content &gt; .status-row &gt; .icon-wrapper &gt; .icon &gt; .loading-indicator {
+.rx-tree-view &gt; .viewport &gt; .content &gt; .status-row &gt; .icon-wrapper &gt; .icon &gt; .loading-graphic-slot &gt; .loading-indicator {
     -fx-pref-width: 1em;
     -fx-pref-height: 1em;
     -rx-track-stroke-width: 1.5px;
@@ -14294,7 +14296,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Role</th></tr></thead>
 <tbody>
 <tr><td><code>.rx-tree-cell &gt; .arrow-button &gt; .arrow</code></td><td>Arrow that opens and closes the branch</td></tr>
-<tr><td><code>.rx-tree-cell &gt; .loading-indicator</code></td><td>Shows in place of the arrow while the first children load</td></tr>
+<tr><td><code>.rx-tree-cell &gt; .loading-graphic-slot</code></td><td>Shows in place of the arrow while the first children load. Holds the graphic of the <code>loadingGraphicFactory</code>, or the default indicator</td></tr>
 </tbody></table></div>
 <h2>Default skin paths</h2>
 <div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
@@ -14302,7 +14304,8 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-tree-cell &gt; .ripple-layer</code></td><td><a href="#rippleLayer">RippleLayer</a></td></tr>
 <tr><td><code>.rx-tree-cell &gt; .text</code></td><td>LabeledText</td></tr>
 <tr><td><code>.rx-tree-cell &gt; .arrow-button</code></td><td>StackPane</td></tr>
-<tr><td><code>.rx-tree-cell &gt; .loading-indicator</code></td><td><a href="#rxCircularProgressIndicator">RXCircularProgressIndicator</a></td></tr>
+<tr><td><code>.rx-tree-cell &gt; .loading-graphic-slot</code></td><td>LoadingGraphicSlot</td></tr>
+<tr><td><code>.rx-tree-cell &gt; .loading-graphic-slot &gt; .loading-indicator</code></td><td><a href="#rxCircularProgressIndicator">RXCircularProgressIndicator</a></td></tr>
 </tbody></table></div>
 <details><summary>JavaFX properties from IndexedCell</summary>
 <p class="hint">Additional metadata beyond Control. A custom skin can change how a property affects the result.</p><div class="options"><code>-fx-alignment</code> <code>-fx-content-display</code> <code>-fx-ellipsis-string</code> <code>-fx-font</code> <code>-fx-graphic</code> <code>-fx-graphic-text-gap</code> <code>-fx-label-padding</code> <code>-fx-line-spacing</code> <code>-fx-text-alignment</code> <code>-fx-text-fill</code> <code>-fx-text-overrun</code> <code>-fx-underline</code> <code>-fx-wrap-text</code></div></details>
@@ -14349,14 +14352,14 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-background-color: -fx-text-background-color;
 }
 
-.rx-tree-cell &gt; .loading-indicator {
+.rx-tree-cell &gt; .loading-graphic-slot &gt; .loading-indicator {
     -fx-pref-width: 1em;
     -fx-pref-height: 1em;
     -rx-track-stroke-width: 1.5px;
     -rx-progress-stroke-width: 1.5px;
 }
 
-.rx-tree-cell:selected &gt; .loading-indicator {
+.rx-tree-cell:selected &gt; .loading-graphic-slot &gt; .loading-indicator {
     -rx-track-stroke: transparent;
     -rx-progress-stroke: -fx-text-background-color;
 }</code></pre>

@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
+import io.github.leewyatt.rxcontrols.RXDotPulse;
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.RXTreeCell;
@@ -9,9 +10,13 @@ import io.github.leewyatt.rxcontrols.RXTreeView.LoadRequest;
 import io.github.leewyatt.rxcontrols.RXTreeView.Page;
 import io.github.leewyatt.rxcontrols.event.RXTreeViewMoveEvent;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
+import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
+import javafx.animation.Animation;
 import javafx.animation.PauseTransition;
+import javafx.animation.TranslateTransition;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
+import javafx.beans.property.StringProperty;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -35,14 +40,16 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
 /**
  * Showcase for {@link RXTreeView}: a category tree to edit, the same tree loaded page by page,
  * and one with {@value #MANY_ROWS} rows. Categories are dragged, or moved with
  * {@code Alt+Shift} and the arrow keys; a rule limits the depth, each move can wait for a
- * confirmation, and the last one can be undone. The panel covers filtering, loading and failing,
- * selection, scrolling, the animation of the branches and the cells.
+ * confirmation, and the last one can be undone. The panel covers filtering, loading and failing
+ * with the graphic and the texts for it, selection, scrolling, the animation of the branches and
+ * the cells.
  */
 public class RXTreeViewShowcase extends RXShowcaseApplication {
 
@@ -63,6 +70,54 @@ public class RXTreeViewShowcase extends RXShowcaseApplication {
         @Override
         public String toString() {
             return label;
+        }
+    }
+
+    private enum LoadingGraphic {
+        CIRCLE("Circle (default)", null),
+        DOTS("Jumping dots", LoadingGraphic::smallDots),
+        NOTE("Jumping note", JumpingNote::new);
+
+        private final String label;
+        private final Supplier<Node> factory;
+
+        LoadingGraphic(String label, Supplier<Node> factory) {
+            this.label = label;
+            this.factory = factory;
+        }
+
+        private static Node smallDots() {
+            RXDotPulse dots = new RXDotPulse();
+            dots.getStyleClass().add("small-dots");
+            return dots;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    /**
+     * A note that jumps while it is in view.
+     */
+    private static final class JumpingNote extends Region {
+
+        JumpingNote() {
+            getStyleClass().add("jumping-note");
+            TranslateTransition jump = new TranslateTransition(Duration.millis(300.0), this);
+            jump.setFromY(2.0);
+            jump.setToY(-2.0);
+            jump.setAutoReverse(true);
+            jump.setCycleCount(Animation.INDEFINITE);
+            // A row hides the note until it loads again.
+            RXTreeShowingProperty.of(this).addListener((obs, old, showing) -> {
+                if (showing) {
+                    jump.play();
+                } else {
+                    jump.pause();
+                }
+            });
         }
     }
 
@@ -290,8 +345,24 @@ public class RXTreeViewShowcase extends RXShowcaseApplication {
         Button reload = new Button("Reload");
         reload.setOnAction(event -> view.reload(view.getSelectionModel().getSelectedItem()));
         reload.disableProperty().bind(noBranch);
+        ChoiceBox<LoadingGraphic> graphic = new ChoiceBox<>();
+        graphic.getItems().setAll(LoadingGraphic.values());
+        graphic.setValue(LoadingGraphic.CIRCLE);
+        graphic.valueProperty().addListener((obs, old, value) -> view.setLoadingGraphicFactory(value.factory));
         return createGrid(row(auto), row(failing), row("Selected", controls(more, reload)),
-                row(hint("For \"" + Source.REMOTE + "\". A branch that failed keeps what it has and offers to retry.")));
+                row(hint("For \"" + Source.REMOTE + "\". A branch that failed keeps what it has and offers to retry.")),
+                row("Graphic", graphic),
+                row("Loading", textField(view.loadingTextProperty())),
+                row("Failed", textField(view.loadFailedTextProperty())),
+                row("Retry", textField(view.retryButtonTextProperty())),
+                row("Load more", textField(view.loadMoreButtonTextProperty())),
+                row(hint("Without a text for \"Retry\" or \"Load more\" the default is used.")));
+    }
+
+    private static TextField textField(StringProperty text) {
+        TextField field = new TextField();
+        field.textProperty().bindBidirectional(text);
+        return field;
     }
 
     private Node rowsGrid() {
