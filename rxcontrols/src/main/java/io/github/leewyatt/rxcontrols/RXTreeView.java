@@ -1403,9 +1403,10 @@ public class RXTreeView<T> extends Control {
 
     /**
      * Factory for the graphic that shows that children are on their way, in place of the arrow
-     * for the first page of a branch and in its last row for the next ones. When {@code null}
-     * (the default) it is an {@link RXCircularProgressIndicator}, which also stands in for a
-     * {@code null} result. Three small dots that jump:
+     * for the first page of a branch and in its last row for the next ones. A hidden root, and a
+     * first page that is tried again after a failure, show it in the last row as well. When
+     * {@code null} (the default) it is an {@link RXCircularProgressIndicator}, which also stands
+     * in for a {@code null} result. Three small dots that jump:
      *
      * <pre>{@code
      * tree.setLoadingGraphicFactory(() -> {
@@ -1463,9 +1464,10 @@ public class RXTreeView<T> extends Control {
     /**
      * What the last row of a branch says while the next page is on its way, next to the graphic
      * of the {@link #loadingGraphicFactoryProperty() loadingGraphicFactory}. The first page
-     * shows only the graphic, in place of the arrow. The initial value is {@code "Loading…"},
-     * translated for the default locale when the view is created; {@code null} and an empty text
-     * leave the graphic alone.
+     * shows only the graphic, in place of the arrow, unless the branch is a hidden root or is
+     * tried again after a failure. The initial value is {@code "Loading…"}, translated for the
+     * default locale when the view is created; {@code null} and an empty text leave the graphic
+     * alone.
      *
      * @return the loading text property
      */
