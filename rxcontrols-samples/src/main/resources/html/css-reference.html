@@ -5983,7 +5983,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-file-upload-view &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item</code></td><td><code class="pill">:ready</code> <code class="pill">:queued</code> <code class="pill">:uploading</code> <code class="pill">:succeeded</code> <code class="pill">:failed</code> <code class="pill">:cancelled</code> <code class="pill">:current</code> <code class="pill">:dragging</code></td></tr>
 </tbody></table></div>
 <h2>Default skin paths</h2>
-<p>The <code>.prompt</code> gives way to the <code>dropContent</code> of the application; its <code>.indicator</code> takes the place of the <code>.icon</code> during a check of folders. The <code>.message</code> is there while there is something to say about the last addition, and the <code>.ghost</code> while a row is dragged.</p>
+<p>The <code>.prompt</code> gives way to the <code>dropContent</code> of the application; its <code>.indicator</code> takes the place of the <code>.icon</code> during a check of folders. The <code>.message</code> is there while there is something to say about the last addition, and the <code>.ghost</code> while a row is dragged. The <code>.content-slot</code> holds the node of the <code>itemContentFactory</code> and takes the place of the <code>.label-container</code>.</p>
 <div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
 <tbody>
 <tr><td><code>.rx-file-upload-view &gt; .drop-area</code></td><td>Button</td></tr>
@@ -6001,6 +6001,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-file-upload-view &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item &gt; .label-container</code></td><td>VBox</td></tr>
 <tr><td><code>.rx-file-upload-view &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item &gt; .label-container &gt; .title</code></td><td>Label</td></tr>
 <tr><td><code>.rx-file-upload-view &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item &gt; .label-container &gt; .description</code></td><td>Label</td></tr>
+<tr><td><code>.rx-file-upload-view &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item &gt; .content-slot</code></td><td>StackPane</td></tr>
 <tr><td><code>.rx-file-upload-view &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item &gt; .action-button</code></td><td>Button</td></tr>
 <tr><td><code>.rx-file-upload-view &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item &gt; .action-button &gt; .icon</code></td><td>Region</td></tr>
 <tr><td><code>.rx-file-upload-view &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item &gt; .action-button &gt; .indicator</code></td><td>RingIndicator</td></tr>
@@ -6019,12 +6020,13 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-opacity: 0.4;
 }
 
-.rx-file-upload-view:disabled &gt; .drop-area &gt; .prompt &gt; .label,
+.rx-file-upload-view:disabled &gt; .drop-area *:disabled,
 .rx-file-upload-view:disabled &gt; .message,
 .rx-file-upload-view:disabled &gt; .file-list &gt; .scroll-pane,
 .rx-file-upload-view:disabled &gt; .file-list &gt; .scroll-pane &gt; .scroll-bar,
 .rx-file-upload-view:disabled &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item &gt; .button,
-.rx-file-upload-view:disabled &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item &gt; .label-container &gt; .label {
+.rx-file-upload-view:disabled &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item &gt; .label-container &gt; .label,
+.rx-file-upload-view:disabled &gt; .file-list &gt; .scroll-pane &gt; .viewport &gt; * &gt; .container &gt; .item &gt; .content-slot *:disabled {
     -fx-opacity: 1;
 }
 

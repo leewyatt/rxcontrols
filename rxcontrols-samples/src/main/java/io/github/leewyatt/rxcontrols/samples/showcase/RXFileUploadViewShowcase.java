@@ -3,11 +3,13 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 import io.github.leewyatt.rxcontrols.RXAvatar;
 import io.github.leewyatt.rxcontrols.RXFileItem;
 import io.github.leewyatt.rxcontrols.RXFileUploadView;
+import io.github.leewyatt.rxcontrols.RXFileUploadView.RejectionContext;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.samples.support.SimulatedUploads;
 import io.github.leewyatt.rxcontrols.utils.RXFormat;
 import javafx.beans.binding.Bindings;
 import javafx.event.Event;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -16,6 +18,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
@@ -27,8 +30,9 @@ import java.util.function.Consumer;
  * Showcase application for {@link RXFileUploadView}: the limits, automatic and manual
  * uploads with a handler that only simulates them at a chosen speed and failure rate,
  * folders, the drop area with the application's own content, a larger drop target, the
- * file list, its thumbnails and its order, the animations, and a veto on removing files.
- * The read-only states of the control are written under it.
+ * file list, its thumbnails and its order, texts and row content of the application, the
+ * animations, and a veto on removing files. The read-only states of the control are
+ * written under it.
  */
 public class RXFileUploadViewShowcase extends RXShowcaseApplication {
 
@@ -101,6 +105,7 @@ public class RXFileUploadViewShowcase extends RXShowcaseApplication {
                 section("Upload", buildUploadGrid()),
                 section("Drop area", buildDropAreaGrid()),
                 section("File list", buildFileListGrid()),
+                section("Texts and content", buildContentGrid()),
                 section("Animation", buildAnimationGrid()));
     }
 
@@ -225,6 +230,25 @@ public class RXFileUploadViewShowcase extends RXShowcaseApplication {
                 row("Veto removal", keep));
     }
 
+    private Node buildContentGrid() {
+        CheckBox texts = new CheckBox();
+        texts.selectedProperty().addListener((observable, oldValue, newValue) -> {
+            upload.setDescriptionTextFactory(newValue ? RXFileUploadViewShowcase::describe : null);
+            upload.setRejectionTextFactory(newValue ? RXFileUploadViewShowcase::explain : null);
+        });
+        CheckBox content = new CheckBox();
+        content.selectedProperty().addListener((observable, oldValue, newValue) ->
+                upload.setItemContentFactory(newValue ? this::createRowContent : null));
+
+        return createGrid(
+                row("Own texts", texts),
+                row("Own row content", content),
+                row(hint("Own texts replace the text below the name of a file, and the reason why files are"
+                        + " not added; the built-in texts stay where the application has none. Own row content"
+                        + " takes the place of the name and that text: here it adds a field for a note and a"
+                        + " button that writes a line below the list.")));
+    }
+
     private Node buildAnimationGrid() {
         CheckBox animated = new CheckBox();
         animated.setSelected(upload.isAnimated());
@@ -246,6 +270,40 @@ public class RXFileUploadViewShowcase extends RXShowcaseApplication {
                 + "  ·  uploading " + upload.isUploading()
                 + "  ·  progress " + (progress < 0.0 ? "unknown" : RXFormat.percent(progress))
                 + "  ·  failedCount " + upload.getFailedCount();
+    }
+
+    private static String describe(RXFileItem item) {
+        return switch (item.getState()) {
+            case UPLOADING -> item.getProgress() < 0.0 ? null : RXFormat.percent(item.getProgress()) + " sent";
+            case SUCCEEDED -> "Sent";
+            case FAILED -> "Not sent. Try again.";
+            default -> null;
+        };
+    }
+
+    private static String explain(RejectionContext context) {
+        if (context.dragging()) {
+            return "These files do not fit here";
+        }
+        return context.rejected().isEmpty() ? null : "Some files were not added. Look at the limits.";
+    }
+
+    private Node createRowContent(RXFileItem item) {
+        Label name = new Label(item.getName());
+        Label state = new Label();
+        state.textProperty().bind(item.stateProperty().asString());
+        VBox labels = new VBox(name, state);
+        HBox.setHgrow(labels, Priority.ALWAYS);
+        TextField note = new TextField();
+        note.setPromptText("Note");
+        note.setPrefColumnCount(8);
+        note.setMinWidth(TextField.USE_PREF_SIZE);
+        Button details = new Button("Details");
+        details.setMinWidth(Button.USE_PREF_SIZE);
+        details.setOnAction(event -> outcome.setText(item.getName() + ": " + note.getText()));
+        HBox content = new HBox(8.0, labels, note, details);
+        content.setAlignment(Pos.CENTER_LEFT);
+        return content;
     }
 
     private static RXAvatar avatar() {
