@@ -232,6 +232,31 @@ public class RXFileUploadViewSkinTest {
     }
 
     @Test
+    public void rowsFollowItemsThatAreSwappedOneAfterTheOther() throws Exception {
+        runFx(() -> {
+            RXFileUploadView upload = withItems(4);
+            upload.setAnimated(false);
+            laidOut(upload);
+            List<Throwable> errors = new ArrayList<>();
+            Thread thread = Thread.currentThread();
+            Thread.UncaughtExceptionHandler handler = thread.getUncaughtExceptionHandler();
+            thread.setUncaughtExceptionHandler((source, error) -> errors.add(error));
+            try {
+                Collections.swap(upload.getItems(), 0, 2);
+                assertEquals(List.of("file-2", "file-1", "file-0", "file-3"), titles(upload));
+                Collections.reverse(upload.getItems());
+                assertEquals(List.of("file-3", "file-0", "file-1", "file-2"), titles(upload));
+                upload.getItems().add(item("added"));
+                upload.getItems().remove(0);
+                assertEquals(List.of("file-0", "file-1", "file-2", "added"), titles(upload));
+            } finally {
+                thread.setUncaughtExceptionHandler(handler);
+            }
+            assertEquals(List.of(), errors);
+        });
+    }
+
+    @Test
     public void eachStateHasItsPseudoClassAndText() throws Exception {
         runFx(() -> {
             Fixture fixture = new Fixture(2);

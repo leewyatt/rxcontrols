@@ -17,6 +17,7 @@ import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -387,6 +388,22 @@ public class RXFileUploadViewQueueTest {
             assertTrue(f.attempts.get(0).run.isCurrent());
             f.attempts.get(0).future.complete(null);
             assertEquals("file-4", f.started().get(2).getName(), "the first waiting one in the new order");
+        });
+    }
+
+    @Test
+    public void setAllKeepsTheUploadsOfItemsThatMoveButSwappingDoesNot() throws Exception {
+        runFx(() -> {
+            Fixture f = new Fixture(3);
+            f.uploadAllItems();
+            List<RXFileItem> reversed = new ArrayList<>(f.upload.getItems());
+            Collections.reverse(reversed);
+            f.upload.getItems().setAll(reversed);
+            assertEquals(3L, f.count(State.UPLOADING));
+
+            Collections.swap(f.upload.getItems(), 0, 1);
+            assertEquals(1L, f.count(State.CANCELLED), "one of the two was out of the list for a moment");
+            assertEquals(2L, f.count(State.UPLOADING));
         });
     }
 

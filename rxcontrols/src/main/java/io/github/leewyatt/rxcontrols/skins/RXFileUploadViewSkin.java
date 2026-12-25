@@ -334,6 +334,10 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
         Map<RXFileItem, ItemView> kept = new IdentityHashMap<>();
         List<ItemView> rows = new ArrayList<>();
         for (RXFileItem item : getSkinnable().getItems()) {
+            // Collections.swap and its like put an item in two places for a moment.
+            if (kept.containsKey(item)) {
+                continue;
+            }
             ItemView view = viewsByItem.remove(item);
             if (view == null) {
                 view = new ItemView(item);

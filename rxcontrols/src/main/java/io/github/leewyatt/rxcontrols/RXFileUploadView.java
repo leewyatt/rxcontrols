@@ -254,6 +254,9 @@ public class RXFileUploadView extends Control {
      * apart by identity, so sorting the list, or setting the same items in
      * another order, removes none of them. An item that leaves the list while it
      * is queued or uploading is cancelled; adding it again does not resume it.
+     * {@code Collections.swap} and other methods that set one item after the
+     * other take items out for a moment: to move items that are uploading, sort
+     * the list or use {@code setAll}.
      *
      * <p>That cancellation changes the state of the item and may change
      * {@link #uploadingProperty() uploading} while the list is still reporting
