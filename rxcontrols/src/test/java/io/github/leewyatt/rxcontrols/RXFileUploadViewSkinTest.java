@@ -153,6 +153,46 @@ public class RXFileUploadViewSkinTest {
         });
     }
 
+    @Test
+    public void textsThatComeAndGoKeepTheWidth() throws Exception {
+        File text = Files.write(directory.resolve("notes.txt"), new byte[10]).toFile();
+        runFx(() -> {
+            for (List<String> extensions : List.of(List.of("csv"), List.of("png", "jpg", "jpeg", "gif", "webp"))) {
+                for (int count : new int[] {0, 2}) {
+                    RXFileUploadView upload = laidOut(withItems(count));
+                    upload.getAcceptedExtensions().setAll(extensions);
+                    double width = upload.prefWidth(-1.0);
+
+                    FileDrag drag = FileDrag.copying(List.of(text));
+                    drag.over(upload);
+                    relayout(upload);
+                    assertNotEquals(Translations.text("RXFileUploadView.prompt"),
+                            ((Label) upload.lookup(".drop-area > .prompt > .label")).getText());
+                    assertEquals(width, upload.prefWidth(-1.0), "the reason in the drop area");
+
+                    drag.drop();
+                    relayout(upload);
+                    assertNotNull(upload.lookup(".message"));
+                    assertEquals(width, upload.prefWidth(-1.0), "the reason below it");
+                }
+            }
+        });
+    }
+
+    @Test
+    public void aSmallDropContentLeavesRoomForTheReason() throws Exception {
+        File text = Files.write(directory.resolve("notes.txt"), new byte[10]).toFile();
+        runFx(() -> {
+            RXFileUploadView upload = laidOut(new RXFileUploadView());
+            upload.setDropContent(new Circle(20.0, Color.TEAL));
+            upload.setFileListVisible(false);
+            upload.getAcceptedExtensions().add("csv");
+            upload.addFiles(List.of(text));
+            relayout(upload);
+            assertTrue(upload.prefWidth(-1.0) >= ((Label) upload.lookup(".message")).prefWidth(-1.0));
+        });
+    }
+
     // ==================== Rows ====================
 
     @Test

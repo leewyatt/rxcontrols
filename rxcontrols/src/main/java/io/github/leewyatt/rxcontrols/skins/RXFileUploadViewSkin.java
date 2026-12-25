@@ -137,6 +137,8 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
     /** Takes the place of the icon during a check; created with the first one. */
     private RingIndicator promptIndicator;
     private final Label promptLabel = new Label();
+    /** The preferred width of the drop area with the prompt; negative before it is known. */
+    private double promptPrefWidth = -1.0;
     private final Label message = new Label();
     private final FileList fileList = new FileList();
 
@@ -441,11 +443,27 @@ public class RXFileUploadViewSkin extends RXSkinBase<RXFileUploadView> {
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset,
                                       double leftInset) {
+        // The reasons that come and go must not move what is beside the control. The one below
+        // the drop area wraps, unless there is only application content: that can be too
+        // narrow for it, such as an avatar.
+        boolean messageWraps = getSkinnable().getDropContent() == null || fileList.isManaged();
         double width = 0.0;
         for (Node child : getShownChildren()) {
-            width = Math.max(width, child.prefWidth(-1.0));
+            if (child == dropArea) {
+                width = Math.max(width, dropAreaPrefWidth());
+            } else if (child != message || !messageWraps) {
+                width = Math.max(width, child.prefWidth(-1.0));
+            }
         }
         return leftInset + snapSizeX(width) + rightInset;
+    }
+
+    // While the reason of a refusal takes the place of the prompt, still the width of the prompt.
+    private double dropAreaPrefWidth() {
+        if (dropSupport.getRefusalText() == null || promptPrefWidth < 0.0) {
+            promptPrefWidth = dropArea.prefWidth(-1.0);
+        }
+        return promptPrefWidth;
     }
 
     /**
