@@ -120,22 +120,24 @@ public final class FileIntake {
     /**
      * A file that passed the check.
      *
-     * @param file the file
-     * @param size its size in bytes
+     * @param file   the file
+     * @param size   its size in bytes
+     * @param folder the folder the user or the application chose that the file is in, or
+     *               {@code null} for a file that was chosen itself
      */
-    public record Accepted(File file, long size) {
+    public record Accepted(File file, long size, File folder) {
     }
 
     /**
-     * The outcome of the check, each list in the order of the files.
+     * The outcome of the check.
      *
-     * @param accepted the files to add
-     * @param rejected the files not to add
-     * @param cutShort whether a folder was left out in whole or in part because the list
-     *                 is full; the folder then stands among the rejected files for all that
-     *                 is left in it
+     * @param accepted the files to add, in the order they came
+     * @param rejected the files not to add; those of folders are not always in that order
+     * @param cutShort the folders that were left out in whole or in part because the list
+     *                 is full; each stands among the rejected files, once for all that is
+     *                 left in it
      */
-    public record Result(List<Accepted> accepted, List<Rejection> rejected, boolean cutShort) {
+    public record Result(List<Accepted> accepted, List<Rejection> rejected, Set<File> cutShort) {
     }
 
     /**
@@ -145,24 +147,15 @@ public final class FileIntake {
 
         private final Limits limits;
         private final int count;
-        private final boolean provisional;
         private final Set<Path> listed = new HashSet<>();
         private final Set<Path> added = new HashSet<>();
+        private final Set<File> cutShort = new HashSet<>();
         private final List<Accepted> accepted = new ArrayList<>();
         private final List<Rejection> rejected = new ArrayList<>();
-        private boolean cutShort;
 
-        /**
-         * Creates a check.
-         *
-         * @param provisional whether {@link FileIntake#recheck} follows. A file that is in
-         *                    the list then passes without taking room: by the time of the
-         *                    second check it may have left the list
-         */
-        Check(Limits limits, Collection<File> existing, int count, boolean provisional) {
+        Check(Limits limits, Collection<File> existing, int count) {
             this.limits = limits;
             this.count = count;
-            this.provisional = provisional;
             if (!limits.single()) {
                 for (File file : existing) {
                     listed.add(pathKey(file));
@@ -184,31 +177,31 @@ public final class FileIntake {
             Reason reason = refusal(file, size, limits);
             if (reason != null) {
                 reject(file, reason);
-            } else if (!take(file, size)) {
-                reject(file, Reason.COUNT);
+            } else {
+                take(new Accepted(file, size, null));
             }
         }
 
         /**
-         * Takes a file that is fine by itself, unless it is a duplicate, which is
-         * recorded. Returns {@code false} if there is no room for it.
+         * Takes a file that is fine by itself, or records that it is a duplicate or that
+         * there is no room for it. Returns {@code false} if there is no room.
          */
-        boolean take(File file, long size) {
-            Path key = pathKey(file);
-            boolean inList = listed.contains(key);
-            if (inList && provisional) {
-                accepted.add(new Accepted(file, size));
-                return true;
-            }
-            if (inList || added.contains(key)) {
-                reject(file, Reason.DUPLICATE);
+        boolean take(Accepted candidate) {
+            Path key = pathKey(candidate.file());
+            if (listed.contains(key) || added.contains(key)) {
+                reject(candidate.file(), Reason.DUPLICATE);
                 return true;
             }
             if (isFull()) {
+                if (candidate.folder() == null) {
+                    reject(candidate.file(), Reason.COUNT);
+                } else {
+                    cutShort(candidate.folder());
+                }
                 return false;
             }
             added.add(key);
-            accepted.add(new Accepted(file, size));
+            accepted.add(candidate);
             return true;
         }
 
@@ -216,10 +209,11 @@ public final class FileIntake {
             rejected.add(new Rejection(file, reason));
         }
 
-        /** Records that a folder, or the rest of it, was left out because the list is full. */
+        /** Records, once, that a folder or the rest of it was left out because the list is full. */
         void cutShort(File folder) {
-            reject(folder, Reason.COUNT);
-            cutShort = true;
+            if (cutShort.add(folder)) {
+                reject(folder, Reason.COUNT);
+            }
         }
 
         Result result() {
@@ -274,7 +268,7 @@ public final class FileIntake {
      * @return the outcome
      */
     public static Result check(List<File> files, Limits limits, Collection<File> existing, int count) {
-        Check check = new Check(limits, existing, count, false);
+        Check check = new Check(limits, existing, count);
         boolean tooMany = limits.single() && files.size() > SINGLE;
         for (File file : files) {
             if (tooMany) {
@@ -287,24 +281,20 @@ public final class FileIntake {
     }
 
     /**
-     * Brings the outcome of a provisional check up to date with a list that may have
-     * changed since. Does not look at the disk again.
+     * Applies what depends on the list, the duplicates in it and its room, to the outcome
+     * of a check that did not know it. Does not look at the disk.
      *
-     * @param result   the outcome of the provisional check
+     * @param result   the outcome of {@link FolderExpansion}
      * @param limits   the limits it was checked against
-     * @param existing the local files in the list now
-     * @param count    the number of files in the list now, with or without a local file
-     * @return the outcome for the list as it is now
+     * @param existing the local files in the list
+     * @param count    the number of files in the list, with or without a local file
+     * @return the outcome for the list
      */
-    public static Result recheck(Result result, Limits limits, Collection<File> existing, int count) {
-        Check check = new Check(limits, existing, count, false);
+    public static Result fitIntoList(Result result, Limits limits, Collection<File> existing, int count) {
+        Check check = new Check(limits, existing, count);
         check.rejected.addAll(result.rejected());
-        check.cutShort = result.cutShort();
-        for (Accepted file : result.accepted()) {
-            if (!check.take(file.file(), file.size())) {
-                check.reject(file.file(), Reason.COUNT);
-            }
-        }
+        check.cutShort.addAll(result.cutShort());
+        result.accepted().forEach(check::take);
         return check.result();
     }
 

@@ -49,7 +49,7 @@ public final class RejectionTexts {
             // Only folders can come without a single file.
             return result.accepted().isEmpty() ? Translations.text("RXFileUploadView.nothingAdded") : null;
         }
-        if (result.cutShort()) {
+        if (!result.cutShort().isEmpty()) {
             // Nobody has counted the files that are left in the folder.
             return reason(Reason.COUNT, limits);
         }

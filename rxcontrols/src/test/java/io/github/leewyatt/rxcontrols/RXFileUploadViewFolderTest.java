@@ -215,8 +215,38 @@ public class RXFileUploadViewFolderTest {
         });
         awaitChecked(upload);
         assertEquals("a.txt 1 b.txt", names(upload));
-        assertEquals(List.of(new Rejection(first, Reason.DUPLICATE),
-                new Rejection(new File(album, "c.txt"), Reason.COUNT)), events.get(0).getRejected());
+        assertEquals(List.of(new Rejection(first, Reason.DUPLICATE), new Rejection(album, Reason.COUNT)),
+                events.get(0).getRejected());
+        assertEquals("At most 3 files", events.get(0).getMessage());
+    }
+
+    @Test
+    public void roomThatGetsFreeDuringTheCheckIsUsed() throws Exception {
+        File album = folder("album", "a.txt", "b.txt");
+        File single = file("c.txt");
+        RXFileUploadView upload = onFx(() -> {
+            RXFileUploadView control = control();
+            control.setMaxFiles(3);
+            control.getItems().add(item("1"));
+            control.addFiles(List.of(album, single));
+            control.getItems().clear();
+            return control;
+        });
+        awaitChecked(upload);
+        assertEquals("a.txt b.txt c.txt", names(upload));
+        assertEquals(List.of(), events.get(0).getRejected());
+    }
+
+    @Test
+    public void aFolderThatDoesNotFitIsReportedOnce() throws Exception {
+        File album = folder("album", "a.txt", "b.txt", "c.txt", "d/e.txt", "d/f.txt");
+        RXFileUploadView upload = checked(control -> {
+            control.setMaxFiles(4);
+            control.getItems().addAll(item("1"), item("2"));
+        }, album);
+        assertEquals("1 2 a.txt b.txt", names(upload));
+        assertEquals(List.of(new Rejection(album, Reason.COUNT)), events.get(0).getRejected());
+        assertEquals("At most 4 files", events.get(0).getMessage());
     }
 
     @Test

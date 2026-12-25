@@ -107,7 +107,7 @@ public class FileIntakeTest {
         File exact = file("exact.bin", 1_000L);
         File above = file("above.bin", 1_001L);
         Result result = check(limits(0, 1_000L), exact, above);
-        assertEquals(List.of(new Accepted(exact, 1_000L)), result.accepted());
+        assertEquals(List.of(new Accepted(exact, 1_000L, null)), result.accepted());
         assertEquals(List.of(new Rejection(above, Reason.SIZE)), result.rejected());
         assertEquals(1, check(limits(0, -1L), above).accepted().size());
     }

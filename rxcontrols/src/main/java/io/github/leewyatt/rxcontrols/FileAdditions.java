@@ -126,8 +126,7 @@ final class FileAdditions {
         if (!FileIntake.hasFoldersToExpand(addition.files, limits, upload.getItems().size())) {
             return false;
         }
-        addition.expansion = new FolderExpansion(addition.files, limits, localFiles(), upload.getItems().size(),
-                result -> expanded(addition, limits, result));
+        addition.expansion = new FolderExpansion(addition.files, limits, result -> expanded(addition, limits, result));
         addition.expansion.start();
         return true;
     }
@@ -138,7 +137,7 @@ final class FileAdditions {
         if (addition.abandoned) {
             return;
         }
-        Result current = FileIntake.recheck(result, limits, localFiles(), upload.getItems().size());
+        Result current = FileIntake.fitIntoList(result, limits, localFiles(), upload.getItems().size());
         Run.runReporting(() -> addToList(addition, limits, current));
         continueAfter(addition);
     }

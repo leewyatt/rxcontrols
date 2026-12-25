@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.internal.upload;
 
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent.Reason;
 import io.github.leewyatt.rxcontrols.event.RXFileUploadEvent.Rejection;
+import io.github.leewyatt.rxcontrols.internal.upload.FileIntake.Accepted;
 import io.github.leewyatt.rxcontrols.internal.upload.FileIntake.Check;
 import io.github.leewyatt.rxcontrols.internal.upload.FileIntake.Limits;
 import io.github.leewyatt.rxcontrols.internal.upload.FileIntake.Result;
@@ -15,9 +16,9 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -29,6 +30,10 @@ import java.util.stream.Stream;
  * <p>Hidden files, hidden subfolders, symbolic links and files of a type that is not
  * accepted are passed over without a word: the user chose the folder, not each file in
  * it. A folder the user chose is looked into even if it is hidden or a link.</p>
+ *
+ * <p>The list can change while this runs, so its files play no part here. The outcome has
+ * up to {@code maxFiles} different files; {@link FileIntake#fitIntoList} takes the ones
+ * there is room for.</p>
  */
 public final class FolderExpansion extends Service<Result> {
 
@@ -38,8 +43,6 @@ public final class FolderExpansion extends Service<Result> {
 
     private final List<File> files;
     private final Limits limits;
-    private final List<File> existing;
-    private final int count;
     private final Consumer<Result> resultHandler;
 
     /**
@@ -47,19 +50,13 @@ public final class FolderExpansion extends Service<Result> {
      *
      * @param files         the files and folders to add
      * @param limits        the limits
-     * @param existing      the local files in the list now
-     * @param count         the number of files in the list now, with or without a local file
-     * @param resultHandler receives the outcome, for {@link FileIntake#recheck}, on the
-     *                      JavaFX application thread, also when the check fails; may still
-     *                      be called after a cancellation that comes when the check is
-     *                      already done
+     * @param resultHandler receives the outcome on the JavaFX application thread, also when
+     *                      the check fails; may still be called after a cancellation that
+     *                      comes when the check is already done
      */
-    public FolderExpansion(List<File> files, Limits limits, Collection<File> existing, int count,
-                           Consumer<Result> resultHandler) {
+    public FolderExpansion(List<File> files, Limits limits, Consumer<Result> resultHandler) {
         this.files = List.copyOf(files);
         this.limits = limits;
-        this.existing = List.copyOf(existing);
-        this.count = count;
         this.resultHandler = resultHandler;
     }
 
@@ -71,23 +68,23 @@ public final class FolderExpansion extends Service<Result> {
         return new Task<>() {
             @Override
             protected Result call() {
-                Check check = new Check(limits, existing, count, true);
+                Check check = new Check(limits, List.of(), 0);
                 for (File file : files) {
                     if (isCancelled()) {
                         break;
                     }
                     if (!file.isDirectory()) {
                         check.add(file);
-                    } else if (!addFolder(file.toPath(), check)) {
+                    } else if (!addFolder(file.toPath(), file, check)) {
                         check.cutShort(file);
                     }
                 }
                 return check.result();
             }
 
-            // Both return false once the list is full and something has been left out.
+            // Both return false once there is enough and something has been left out.
 
-            private boolean addFolder(Path folder, Check check) {
+            private boolean addFolder(Path folder, File chosen, Check check) {
                 if (check.isFull()) {
                     return false;
                 }
@@ -102,14 +99,14 @@ public final class FolderExpansion extends Service<Result> {
                     if (isCancelled()) {
                         return true;
                     }
-                    if (!addEntry(entry, check)) {
+                    if (!addEntry(entry, chosen, check)) {
                         return false;
                     }
                 }
                 return true;
             }
 
-            private boolean addEntry(Path entry, Check check) {
+            private boolean addEntry(Path entry, File chosen, Check check) {
                 File file = entry.toFile();
                 BasicFileAttributes attributes;
                 try {
@@ -122,7 +119,7 @@ public final class FolderExpansion extends Service<Result> {
                     return true;
                 }
                 if (attributes.isDirectory()) {
-                    return addFolder(entry, check);
+                    return addFolder(entry, chosen, check);
                 }
                 if (!attributes.isRegularFile() || !limits.acceptsName(file.getName())) {
                     return true;
@@ -132,7 +129,7 @@ public final class FolderExpansion extends Service<Result> {
                     check.reject(file, reason);
                     return true;
                 }
-                return check.take(file, attributes.size());
+                return check.take(new Accepted(file, attributes.size(), chosen));
             }
         };
     }
@@ -151,6 +148,6 @@ public final class FolderExpansion extends Service<Result> {
     @Override
     protected void failed() {
         List<Rejection> rejected = files.stream().map(file -> new Rejection(file, Reason.UNREADABLE)).toList();
-        resultHandler.accept(new Result(List.of(), rejected, false));
+        resultHandler.accept(new Result(List.of(), rejected, Set.of()));
     }
 }
