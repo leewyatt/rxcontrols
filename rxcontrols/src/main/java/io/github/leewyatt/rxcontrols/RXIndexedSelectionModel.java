@@ -180,7 +180,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
                 selectedIndicesBacking.setAll(List.of(index));
             }
         } else if (!isSelected(index)) {
-            insertSorted(index);
+            insertSorted(selectedIndicesBacking, index);
         }
         updateLead(index);
     }
@@ -546,8 +546,8 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
             }
             if (lead < 0) {
                 lead = resolveMissingLead(indices, revertFrom);
-                if (lead >= 0 && indices.isEmpty()) {
-                    indices.add(lead);
+                if (lead >= 0) {
+                    insertSorted(indices, lead);
                 }
             }
             publish(indices, lead);
@@ -635,6 +635,13 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
     }
 
     private int resolveMissingLead(List<Integer> indices, int revertFrom) {
+        if (itemKey == null && getSelectedIndex() < 0 && getLeadItem() != null) {
+            // An item that was selected before it was in the list joins the rows that stay selected.
+            int index = getItems().indexOf(getLeadItem());
+            if (index >= 0) {
+                return index;
+            }
+        }
         if (!indices.isEmpty()) {
             return indices.get(indices.size() - 1);
         }
@@ -645,9 +652,8 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
             // It was looked for by its key already.
             return -1;
         }
-        // Re-resolve a replaced or previously absent item, including an indexed null.
-        T item = getLeadItem();
-        return item != null || getSelectedIndex() >= 0 ? getItems().indexOf(item) : -1;
+        // Re-resolve a replaced item, including an indexed null.
+        return getSelectedIndex() >= 0 ? getItems().indexOf(getLeadItem()) : -1;
     }
 
     // ==================== Helpers ====================
@@ -662,12 +668,18 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         pendingItem = item;
         leadPending = true;
         setSelectedIndex(index);
+        // Not when a listener has changed the items or the selection.
+        boolean stillPending = leadPending;
         leadPending = false;
         pendingItem = null;
         if (getSelectedIndex() != index) {
             return false;
         }
-        setSelectedItem(index < 0 ? item : getModelItem(index));
+        if (index >= 0) {
+            setSelectedItem(getModelItem(index));
+        } else if (stillPending) {
+            setSelectedItem(item);
+        }
         return getSelectedIndex() == index;
     }
 
@@ -676,10 +688,10 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         return leadPending ? pendingItem : getSelectedItem();
     }
 
-    private void insertSorted(int index) {
-        int pos = Collections.binarySearch(selectedIndicesBacking, index);
+    private static void insertSorted(List<Integer> target, int index) {
+        int pos = Collections.binarySearch(target, index);
         if (pos < 0) {
-            selectedIndicesBacking.add(-pos - 1, index);
+            target.add(-pos - 1, index);
         }
     }
 

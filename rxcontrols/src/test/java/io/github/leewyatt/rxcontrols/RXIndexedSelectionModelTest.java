@@ -1044,6 +1044,58 @@ public class RXIndexedSelectionModelTest {
     }
 
     @Test
+    public void anItemSelectedBeforeItIsAddedJoinsTheSelectedRows() {
+        for (Function<Device, Object> key : KEYS) {
+            for (boolean byListener : new boolean[] {false, true}) {
+                for (int at : new int[] {0, 4, 10}) {
+                    Fixture f = new Fixture(key, 3, 5);
+                    Device absent = new Device(20, 0);
+                    if (byListener) {
+                        f.model.selectedIndexProperty().addListener((observable, old, index) -> {
+                            if (index.intValue() < 0) {
+                                f.property.get().add(at, absent);
+                            }
+                        });
+                    }
+                    f.model.select(absent);
+                    if (!byListener) {
+                        assertEquals(List.of(3, 5), f.model.getSelectedIndices());
+                        f.property.get().add(at, absent);
+                    }
+                    switch (at) {
+                        case 0 -> f.assertSelected(0, 0, 4, 6);
+                        case 4 -> f.assertSelected(4, 3, 4, 6);
+                        default -> f.assertSelected(10, 3, 5, 10);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    public void aChangeInAListenerDropsAnItemThatItDoesNotAdd() {
+        for (Function<Device, Object> key : KEYS) {
+            for (SelectionMode mode : SelectionMode.values()) {
+                Fixture f = new Fixture(key);
+                f.model.setSelectionMode(mode);
+                f.model.select(5);
+                Device absent = new Device(20, 0);
+                f.model.selectedIndexProperty().addListener((observable, old, index) -> {
+                    if (index.intValue() < 0) {
+                        f.property.get().add(new Device(19, 0));
+                    }
+                });
+                f.model.select(absent);
+                int lead = mode == SelectionMode.SINGLE ? -1 : 5;
+                Integer[] rows = mode == SelectionMode.SINGLE ? new Integer[0] : new Integer[] {5};
+                f.assertSelected(lead, rows);
+                f.property.get().add(absent);
+                f.assertSelected(lead, rows);
+            }
+        }
+    }
+
+    @Test
     public void aNewListReplacesAnEqualSelectedItem() {
         for (Function<Device, Object> key : KEYS) {
             Fixture f = new Fixture(key, 5);
