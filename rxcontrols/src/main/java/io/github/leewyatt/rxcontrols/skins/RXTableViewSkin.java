@@ -1301,9 +1301,12 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     private EndedEdit<S> endedEditOf(RXTableCell<S, ?> cell) {
         RXTableView<S> control = getSkinnable();
         int index = cell.getIndex();
+        ObservableList<S> items = control.getItems();
+        int count = items == null ? 0 : items.size();
         MultipleSelectionModel<S> sm = control.getSelectionModel();
-        return new EndedEdit<>(index, editingItem, itemCount(), sm != null && sm.isSelected(index),
-                control.getFocusedIndex() == index);
+        return new EndedEdit<>(index, editingItem, index > 0 && index <= count ? items.get(index - 1) : null,
+                index >= 0 && index + 1 < count ? items.get(index + 1) : null, count,
+                sm != null && sm.isSelected(index), control.getFocusedIndex() == index);
     }
 
     // The column's handler has stored the value: the rows and the summary read the model
@@ -1319,13 +1322,18 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
 
     // A handler that stores the value by putting a new row item in the place of the old
     // one, as rows of records do, keeps the row selected and under the cursor: the
-    // selection and the cursor let a replaced item go.
+    // selection and the cursor let a replaced item go. A neighbour at the index means
+    // the new item went elsewhere, as in a sorted list, and is left alone.
     private void restoreReplacedRow(EndedEdit<S> ended) {
         RXTableView<S> control = getSkinnable();
         ObservableList<S> items = control.getItems();
         int index = ended.index();
-        if (items == null || items.size() != ended.count() || index < 0 || index >= items.size()
-                || items.get(index) == ended.item() || indexOfItem(ended.item(), index) >= 0) {
+        if (items == null || items.size() != ended.count() || index < 0 || index >= items.size()) {
+            return;
+        }
+        S item = items.get(index);
+        if (item == ended.item() || item == ended.previous() || item == ended.next()
+                || indexOfItem(ended.item(), index) >= 0) {
             return;
         }
         MultipleSelectionModel<S> sm = control.getSelectionModel();
@@ -1413,7 +1421,8 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         return node != null;
     }
 
-    private record EndedEdit<S>(int index, S item, int count, boolean selected, boolean focused) {
+    private record EndedEdit<S>(int index, S item, S previous, S next, int count, boolean selected,
+                                boolean focused) {
     }
 
     // ==================== Keyboard ====================

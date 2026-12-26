@@ -953,7 +953,9 @@ public class RXTableColumn<S, T> implements Styleable {
      *
      * <p>A handler may store the value by putting a new row item in the place of the old
      * one ({@code items.set(event.getIndex(), changed)}): the row stays selected and under
-     * the keyboard cursor. It may also start the next edit with
+     * the keyboard cursor. A new item that a sorted list puts at another index is a new
+     * row to the selection; the handler selects it when the selection is to follow. A
+     * handler may also start the next edit with
      * {@link RXTableView#edit(int, RXTableColumn)}, for an {@code Enter} that moves down.
      *
      * @return the on-edit-commit property

@@ -5102,10 +5102,17 @@
 }
 
 .rx-text-field-table-cell > .text-field,
-.rx-text-field-table-cell > .text-field:focused {
+.rx-text-field-table-cell > .text-field:focused,
+.rx-combo-box-table-cell > .combo-box,
+.rx-combo-box-table-cell > .combo-box:focused,
+.rx-combo-box-table-cell > .combo-box:showing {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-background-radius: 0;
+    -fx-padding: 0;
+}
+
+.rx-combo-box-table-cell > .combo-box > .list-cell {
     -fx-padding: 0;
 }
 

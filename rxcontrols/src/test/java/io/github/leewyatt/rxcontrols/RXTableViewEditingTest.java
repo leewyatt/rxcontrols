@@ -12,13 +12,17 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.SortedList;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TextField;
+import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -26,6 +30,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import javafx.util.converter.IntegerStringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -35,6 +40,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,7 +53,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests of cell editing in {@link RXTableView}: which cells edit, the gestures that
  * start an edit, how an edit ends, the edit events, an editing row scrolled out of view,
- * the items and columns changing during an edit, and the text field and check box cells.
+ * the items and columns changing during an edit, and the text field, check box and combo
+ * box cells.
  */
 public class RXTableViewEditingTest {
 
@@ -62,6 +69,8 @@ public class RXTableViewEditingTest {
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new AssertionError("JavaFX toolkit did not start");
         }
+        // One test shows a window; hiding the last one must not stop the toolkit.
+        Platform.setImplicitExit(false);
         Platform.runLater(() -> Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA));
     }
 
@@ -210,6 +219,54 @@ public class RXTableViewEditingTest {
             assertEquals("Changed", cellIn(table, 2, title).getText());
             assertEquals("CHANGED", cellIn(table, 2, upper).getText(), "the row's other cells read the model again");
             assertEquals(List.of("START 2 null", "COMMIT 2 Changed"), log, "replacing the item cancels nothing");
+        });
+    }
+
+    @Test
+    public void aReplacedRowThatSortsElsewhereIsLeftToTheHandler() throws Exception {
+        onFx(() -> {
+            ObservableList<Entry> source = FXCollections.observableArrayList();
+            for (int i = 0; i < 10; i++) {
+                source.add(new Entry("Entry " + i, i));
+            }
+            SortedList<Entry> sorted = new SortedList<>(source, Comparator.comparing(Entry::title));
+            RXTableView<Entry> table = new RXTableView<>(sorted);
+            AtomicBoolean reselect = new AtomicBoolean();
+            RXTableColumn<Entry, String> title = new RXTableColumn<>("Title");
+            title.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue().title()));
+            title.setCellFactory(RXTextFieldTableCell.forTableColumn());
+            title.setOnEditCommit(event -> {
+                Entry changed = new Entry(event.getNewValue(), event.getRowValue().amount());
+                source.set(source.indexOf(event.getRowValue()), changed);
+                if (reselect.get()) {
+                    table.getSelectionModel().select(sorted.indexOf(changed));
+                }
+            });
+            table.getColumns().add(title);
+            table.setEditable(true);
+            table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            VBox root = host(table);
+            pump(root);
+
+            table.getSelectionModel().selectIndices(4, 9);
+            table.edit(9, title);
+            TextField editor = (TextField) root.getScene().getFocusOwner();
+            editor.setText("Alpha");
+            key(editor, KeyCode.ENTER);
+            pump(root);
+            assertEquals(new Entry("Alpha", 9), sorted.get(0));
+            assertEquals(List.of(5), table.getSelectionModel().getSelectedIndices(),
+                    "the row that took the index is not selected in its place");
+
+            reselect.set(true);
+            table.edit(9, title);
+            editor = (TextField) root.getScene().getFocusOwner();
+            editor.setText("Beta");
+            key(editor, KeyCode.ENTER);
+            pump(root);
+            assertEquals(new Entry("Beta", 8), sorted.get(1));
+            assertEquals(List.of(1, 6), table.getSelectionModel().getSelectedIndices(),
+                    "the handler's selection of the new item stands");
         });
     }
 
@@ -800,6 +857,123 @@ public class RXTableViewEditingTest {
         });
     }
 
+    @Test
+    public void theTextFieldAlignsItsTextLikeTheCell() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.cell(1, f.age).setAlignment(Pos.CENTER_RIGHT);
+            f.table.edit(1, f.age);
+            assertEquals(Pos.CENTER_RIGHT, f.editor().getAlignment());
+        });
+    }
+
+    // ==================== Combo box cell ====================
+
+    @Test
+    public void theComboBoxCommitsAnotherItemAndCancelsOnTheSame() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.name.setCellFactory(RXComboBoxTableCell.forTableColumn("Ada", "Grace", "Person 1"));
+            pump(f.root);
+            f.table.edit(1, f.name);
+            ComboBox<String> box = f.comboBox();
+            assertEquals("Person 1", box.getValue(), "the combo box starts on the value");
+            assertEquals(List.of("Ada", "Grace", "Person 1"), box.getItems());
+
+            key(box, KeyCode.ENTER);
+            assertEquals(List.of("START 1 null", "CANCEL 1 null"), f.log, "the same item changes nothing");
+            assertSame(f.table, f.root.getScene().getFocusOwner());
+            assertNull(f.table.getEditingCell(), "the Enter that ends the edit does not start the next");
+
+            f.table.edit(1, f.name);
+            f.comboBox().setValue("Grace");
+            key(f.comboBox(), KeyCode.ENTER);
+            assertEquals("Grace", f.items.get(1).name.get());
+            assertEquals("Grace", f.cell(1, f.name).getText());
+            assertNull(f.cell(1, f.name).getGraphic());
+            assertNull(f.table.getEditingCell());
+
+            f.table.edit(1, f.name);
+            f.comboBox().setValue("Ada");
+            key(f.comboBox(), KeyCode.ESCAPE);
+            assertEquals("Grace", f.items.get(1).name.get(), "Escape cancels whatever the combo box shows");
+
+            f.table.edit(1, f.name);
+            f.comboBox().setValue("Ada");
+            f.other.requestFocus();
+            assertEquals("Ada", f.items.get(1).name.get(), "the focus leaving commits the item shown");
+        });
+    }
+
+    @Test
+    public void theComboBoxOpensItsListAndAChoiceInItEndsTheEdit() throws Exception {
+        AtomicReference<Stage> shown = new AtomicReference<>();
+        try {
+            onFx(() -> {
+                Fixture f = new Fixture(20);
+                f.age.setCellFactory(RXComboBoxTableCell.forTableColumn(31, 40, 50));
+                Stage stage = new Stage();
+                shown.set(stage);
+                stage.setScene(f.root.getScene());
+                stage.show();
+                pump(f.root);
+
+                f.table.edit(1, f.age);
+                ComboBox<Integer> box = f.comboBox();
+                assertTrue(box.isShowing(), "the list opens with the edit");
+                Node list = ((ComboBoxListViewSkin<?>) box.getSkin()).getPopupContent();
+                assertTrue(list.getScene().getWindow().isShowing(), "in its popup");
+
+                box.setValue(40);
+                key(list, KeyCode.ESCAPE);
+                assertFalse(box.isShowing());
+                assertEquals(31, f.items.get(1).age.get(), "Escape cancels the item the arrow keys went to");
+                assertEquals(List.of("START 1 null", "CANCEL 1 null"), f.log);
+
+                f.table.edit(1, f.age);
+                assertTrue(f.comboBox().isShowing(), "and again on the next edit");
+                f.comboBox().setValue(50);
+                key(list, KeyCode.ENTER);
+                assertEquals(50, f.items.get(1).age.get());
+                assertNull(f.table.getEditingCell(), "Enter does not go on to the table");
+
+                f.table.edit(1, f.age);
+                f.comboBox().setValue(31);
+                key(list, KeyCode.SPACE);
+                assertEquals(31, f.items.get(1).age.get(), "Space chooses too");
+
+                f.table.edit(1, f.age);
+                f.comboBox().setValue(40);
+                list.fireEvent(new MouseEvent(MouseEvent.MOUSE_RELEASED, 5, 5, 5, 5, MouseButton.PRIMARY, 1,
+                        false, false, false, false, false, false, false, false, false, true,
+                        new PickResult(list, 5, 5)));
+                assertEquals(40, f.items.get(1).age.get(), "a click in the list chooses");
+                assertNull(f.table.getEditingCell());
+                assertFalse(box.isShowing());
+
+                f.table.edit(1, f.age);
+                f.comboBox().setValue(50);
+                f.comboBox().hide();
+                assertNotNull(f.table.getEditingCell(), "a list that closes by itself leaves the edit");
+                assertEquals(40, f.items.get(1).age.get());
+                key(f.comboBox(), KeyCode.ENTER);
+                assertEquals(50, f.items.get(1).age.get(), "and Enter commits the item the combo box shows");
+
+                f.table.edit(18, f.age);
+                pump(f.root);
+                assertEquals(18, f.table.getEditingCell().index());
+                assertTrue(f.comboBox().isShowing(), "a cell scrolled into view for the edit opens its list too");
+                key(f.comboBox(), KeyCode.ESCAPE);
+            });
+        } finally {
+            Platform.runLater(() -> {
+                if (shown.get() != null) {
+                    shown.get().hide();
+                }
+            });
+        }
+    }
+
     // ==================== Fixture ====================
 
     private record Entry(String title, int amount) {
@@ -866,6 +1040,13 @@ public class RXTableViewEditingTest {
             Node owner = root.getScene().getFocusOwner();
             assertTrue(owner instanceof TextField, "the editor has the focus, not " + owner);
             return (TextField) owner;
+        }
+
+        @SuppressWarnings("unchecked")
+        private <T> ComboBox<T> comboBox() {
+            Node owner = root.getScene().getFocusOwner();
+            assertTrue(owner instanceof ComboBox, "the combo box has the focus, not " + owner);
+            return (ComboBox<T>) owner;
         }
     }
 

@@ -84,6 +84,8 @@ public class RXTextFieldTableCell<S, T> extends RXTableCell<S, T> {
         }
         String text = textOf(item);
         textField.setText(text == null ? "" : text);
+        // The text stays where the cell shows it, as in a right-aligned column of numbers.
+        textField.setAlignment(getAlignment());
         setText(null);
         setGraphic(textField);
         textField.selectAll();

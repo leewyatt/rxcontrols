@@ -9,6 +9,7 @@ import atlantafx.base.theme.PrimerDark;
 import atlantafx.base.theme.PrimerLight;
 import atlantafx.base.theme.Theme;
 import io.github.leewyatt.rxcontrols.RXCheckBoxTableCell;
+import io.github.leewyatt.rxcontrols.RXComboBoxTableCell;
 import io.github.leewyatt.rxcontrols.RXTableCell;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableView;
@@ -23,6 +24,7 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.Node;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
@@ -237,8 +239,12 @@ public class RXTableViewThemeTest {
                 RXTableColumn<String, Boolean> flag = new RXTableColumn<>("Flag");
                 flag.setCellValueFactory(features -> new SimpleBooleanProperty(true));
                 flag.setCellFactory(RXCheckBoxTableCell.forTableColumn());
+                RXTableColumn<String, String> choice = new RXTableColumn<>("Choice");
+                choice.setCellValueFactory(features -> new SimpleStringProperty(features.getValue()));
+                choice.setCellFactory(RXComboBoxTableCell.forTableColumn("a", "b", "c"));
                 table.getColumns().add(text);
                 table.getColumns().add(flag);
+                table.getColumns().add(choice);
                 table.setEditable(true);
                 StackPane host = new StackPane(table);
                 Scene scene = new Scene(host, 300, 200);
@@ -279,6 +285,25 @@ public class RXTableViewThemeTest {
                         ? List.of() : cell.getBackground().getFills();
                 if (!isRing(invalid) || invalid.get(1).getFill().equals(ring)) {
                     wrong.add(name + ": a rejected text keeps the ring " + invalid);
+                }
+                table.edit(1, choice);
+                host.applyCss();
+                host.layout();
+                if (!(scene.getFocusOwner() instanceof ComboBox<?> box)) {
+                    wrong.add(name + ": no combo box");
+                    continue;
+                }
+                Region choiceCell = (Region) box.getParent();
+                if (choiceCell.getBackground() == null || !isRing(choiceCell.getBackground().getFills())) {
+                    wrong.add(name + ": no ring around the combo box");
+                }
+                Background boxChrome = box.getBackground();
+                if (boxChrome != null
+                        && boxChrome.getFills().stream().anyMatch(fill -> !Color.TRANSPARENT.equals(fill.getFill()))) {
+                    wrong.add(name + ": the combo box draws " + boxChrome.getFills());
+                }
+                if (!Insets.EMPTY.equals(box.getPadding())) {
+                    wrong.add(name + ": combo box padding " + box.getPadding());
                 }
             }
         });
