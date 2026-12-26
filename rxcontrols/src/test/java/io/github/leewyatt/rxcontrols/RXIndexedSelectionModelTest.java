@@ -1,7 +1,9 @@
 package io.github.leewyatt.rxcontrols;
 
 import javafx.application.Platform;
+import javafx.beans.property.ListProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleListProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -823,5 +825,144 @@ public class RXIndexedSelectionModelTest {
             f.property.get().setAll(others);
         }
         f.assertSelected(0, 0);
+    }
+
+    // ==================== Items bound to a list property ====================
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    public void aChangeInsideOfABoundListPropertyMovesTheSelectionOnce(boolean keyed) {
+        ListProperty<Device> rows = new SimpleListProperty<>(FXCollections.observableArrayList(devices(6, 0)));
+        Fixture f = new Fixture(keyed ? Device::id : null);
+        f.property.bind(rows);
+        f.model.selectIndices(3, 1);
+        rows.add(0, new Device(20, 0));
+        f.assertSelected(2, 2, 4);
+        rows.remove(0);
+        f.assertSelected(1, 1, 3);
+        rows.add(new Device(21, 0));
+        f.assertSelected(1, 1, 3);
+        rows.get().sort(Comparator.comparing(Device::id).reversed());
+        f.assertSelected(5, 3, 5);
+        rows.set(FXCollections.observableArrayList(devices(6, 0)));
+        if (keyed) {
+            f.assertSelected(1, 1, 3);
+        } else {
+            f.assertSelected(1, 1);
+        }
+        rows.add(0, new Device(22, 0));
+        assertEquals(2, f.model.getSelectedIndex());
+    }
+
+    // ==================== Items changed by a listener ====================
+
+    private enum Reorder {
+        SET_ALL, NEW_LIST, SORT;
+
+        /** Puts an item last, unless it is there already. */
+        private void toEnd(ObjectProperty<ObservableList<Device>> property, Device item) {
+            ObservableList<Device> items = property.get();
+            if (item == null || items.indexOf(item) == items.size() - 1) {
+                return;
+            }
+            List<Device> order = new ArrayList<>(items);
+            order.remove(item);
+            order.add(item);
+            apply(property, order);
+        }
+
+        private void apply(ObjectProperty<ObservableList<Device>> property, List<Device> order) {
+            switch (this) {
+                case SET_ALL -> property.get().setAll(order);
+                case NEW_LIST -> property.set(FXCollections.observableArrayList(order));
+                case SORT -> property.get().sort(Comparator.comparingInt(order::indexOf));
+                default -> throw new AssertionError(this);
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Reorder.class)
+    public void aListenerOfTheLeadCanMoveTheSelectedItem(Reorder reorder) {
+        for (Function<Device, Object> key : Arrays.<Function<Device, Object>>asList(null, Device::id)) {
+            for (int[] before : List.of(new int[0], new int[] {5}, new int[] {5, 7})) {
+                Fixture f = new Fixture(key, before);
+                f.model.selectedItemProperty().addListener((observable, old, item) -> reorder.toEnd(f.property, item));
+                f.model.clearAndSelect(2);
+                f.assertSelected(9, 9);
+                assertEquals(new Device(2, 0), f.model.getSelectedItem());
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Reorder.class)
+    public void aListenerOfTheLeadIndexCanMoveARecognizedItem(Reorder reorder) {
+        Fixture f = new Fixture(Device::id, 5);
+        f.model.selectedIndexProperty().addListener((observable, old, index) ->
+                reorder.toEnd(f.property, f.property.get().get(index.intValue())));
+        f.model.clearAndSelect(2);
+        f.assertSelected(9, 9);
+        assertEquals(new Device(2, 0), f.model.getSelectedItem());
+    }
+
+    @ParameterizedTest
+    @EnumSource(Reorder.class)
+    public void aRangeStaysSelectedWhenAListenerMovesItsLead(Reorder reorder) {
+        Fixture f = new Fixture(Device::id, 7);
+        f.model.selectedItemProperty().addListener((observable, old, item) -> reorder.toEnd(f.property, item));
+        f.model.clearAndSelectRange(2, 5);
+        f.assertSelected(9, 2, 3, 9);
+        assertEquals(new Device(4, 0), f.model.getSelectedItem());
+    }
+
+    @ParameterizedTest
+    @EnumSource(Reorder.class)
+    public void aRangeStaysSelectedWhenAListenerMovesAnotherOfItsItems(Reorder reorder) {
+        Fixture f = new Fixture(Device::id, 7);
+        f.model.selectedItemProperty().addListener((observable, old, item) -> {
+            if (item.id() == 2) {
+                reorder.toEnd(f.property, new Device(4, 0));
+            }
+        });
+        f.model.clearAndSelectRange(4, 1);
+        f.assertSelected(2, 2, 3, 9);
+        assertEquals(new Device(4, 0), f.model.getSelectedItems().get(2));
+    }
+
+    @ParameterizedTest
+    @EnumSource(Reorder.class)
+    public void aListenerThatMovesItemsDoesNotBringAClearedSelectionBack(Reorder reorder) {
+        for (boolean byIndex : new boolean[] {false, true}) {
+            Fixture f = new Fixture(Device::id, 5);
+            Runnable reverse = () -> {
+                if (f.model.getSelectedIndex() < 0) {
+                    reorder.apply(f.property, reversed(f.property.get()));
+                }
+            };
+            if (byIndex) {
+                f.model.selectedIndexProperty().addListener(observable -> reverse.run());
+            } else {
+                f.model.selectedItemProperty().addListener(observable -> reverse.run());
+            }
+            f.model.clearSelection();
+            f.assertSelected(-1);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Reorder.class)
+    public void aSelectionRefusedByOneListenerIsNotFollowedForAnother(Reorder reorder) {
+        Fixture f = new Fixture(Device::id, 5);
+        f.model.selectedItemProperty().addListener((observable, old, item) -> {
+            if (item.id() == 2) {
+                f.model.select(5);
+            }
+        });
+        f.model.selectedItemProperty().addListener((observable, old, item) ->
+                reorder.toEnd(f.property, f.model.getSelectedItem()));
+        f.model.clearAndSelect(2);
+        f.assertSelected(9, 9);
+        assertEquals(new Device(5, 0), f.model.getSelectedItem());
     }
 }
