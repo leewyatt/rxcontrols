@@ -1,0 +1,223 @@
+package io.github.leewyatt.rxcontrols;
+
+import javafx.geometry.Bounds;
+import javafx.geometry.NodeOrientation;
+import javafx.geometry.Point2D;
+import javafx.scene.Node;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TreeItem;
+import javafx.scene.input.KeyCode;
+import javafx.stage.Stage;
+import javafx.util.Duration;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.List;
+
+import static io.github.leewyatt.rxcontrols.HierarchyViewTestSupport.twoLevels;
+import static io.github.leewyatt.rxcontrols.PulseTestSupport.onFx;
+import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
+import static io.github.leewyatt.rxcontrols.PulseTestSupport.waitPulses;
+import static io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems.item;
+import static io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems.open;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** What a {@link ScrollPane} or an {@link RXZoomPane} around an {@link RXHierarchyView} shows. */
+class RXHierarchyViewScrollTest {
+
+    private static final Duration FAST = Duration.millis(120.0);
+    private static final long FAST_DONE = 500;
+
+    private HierarchyViewTestSupport tree;
+    private Stage stage;
+
+    @BeforeAll
+    static void startToolkit() throws InterruptedException {
+        HierarchyViewTestSupport.startToolkit();
+        SpatialViewTestSupport.collectErrors();
+    }
+
+    @AfterEach
+    void close() throws InterruptedException {
+        runFx(() -> {
+            if (stage != null) {
+                stage.close();
+            }
+        });
+        SpatialViewTestSupport.assertNoErrors();
+    }
+
+    @AfterAll
+    static void stopCollecting() throws InterruptedException {
+        SpatialViewTestSupport.stopCollecting();
+    }
+
+    private void show(TreeItem<String> root, Duration duration) throws InterruptedException {
+        runFx(() -> {
+            tree = new HierarchyViewTestSupport(root);
+            tree.view.setCollapsible(true);
+            tree.view.setAnimationDuration(duration);
+            stage = new Stage();
+            stage.setScene(tree.scene);
+            stage.show();
+            tree.layout();
+            tree.view.setAnimated(true);
+        });
+        waitPulses(100);
+    }
+
+    private void change(Runnable change) throws InterruptedException {
+        runFx(() -> {
+            change.run();
+            tree.layout();
+        });
+    }
+
+    private static TreeItem<String> wide() {
+        TreeItem<String> root = open("R");
+        for (String branch : List.of("A", "B", "C", "D", "E")) {
+            root.getChildren().add(open(branch, item(branch + 1), item(branch + 2), item(branch + 3),
+                    item(branch + 4)));
+        }
+        return root;
+    }
+
+    private ScrollPane showInScrollPane(NodeOrientation orientation) throws InterruptedException {
+        show(wide(), Duration.millis(400.0));
+        ScrollPane pane = onFx(() -> {
+            ScrollPane scrollPane = new ScrollPane(tree.view);
+            scrollPane.setFitToWidth(true);
+            scrollPane.setFitToHeight(true);
+            scrollPane.setMaxSize(500.0, 200.0);
+            tree.root.setNodeOrientation(orientation);
+            tree.root.getChildren().setAll(scrollPane);
+            return scrollPane;
+        });
+        waitPulses(100);
+        return pane;
+    }
+
+    private Point2D onScreen(String text) {
+        return tree.cell(text).localToScene(0.0, 0.0);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void theCollapsedCardStaysWhereItIsInAScrollPane(boolean rightToLeft) throws Exception {
+        ScrollPane pane = showInScrollPane(rightToLeft ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.LEFT_TO_RIGHT);
+        runFx(() -> {
+            pane.setHvalue(0.5);
+            pane.setVvalue(0.3);
+        });
+        waitPulses(60);
+        Point2D before = onFx(() -> onScreen("C"));
+        for (boolean expanded : new boolean[]{false, true}) {
+            runFx(() -> tree.item("C").setExpanded(expanded));
+            for (int i = 0; i < 12; i++) {
+                waitPulses(50);
+                Point2D now = onFx(() -> onScreen("C"));
+                assertEquals(before.getX(), now.getX(), 0.6, "step " + i);
+                assertEquals(before.getY(), now.getY(), 0.6, "step " + i);
+            }
+        }
+    }
+
+    @Test
+    void theCollapsedCardStaysWhereItIsInAZoomPane() throws Exception {
+        show(wide(), Duration.millis(400.0));
+        RXZoomPane pane = onFx(() -> {
+            RXZoomPane zoomPane = new RXZoomPane(tree.view);
+            zoomPane.setMaxSize(500.0, 200.0);
+            tree.root.getChildren().setAll(zoomPane);
+            return zoomPane;
+        });
+        waitPulses(100);
+        runFx(() -> {
+            pane.zoomTo(1.4);
+            tree.layout();
+            pane.centerOn(tree.cell("C"));
+        });
+        waitPulses(60);
+        Point2D before = onFx(() -> onScreen("C"));
+        runFx(() -> tree.item("C").setExpanded(false));
+        for (int i = 0; i < 12; i++) {
+            waitPulses(50);
+            Point2D now = onFx(() -> onScreen("C"));
+            assertEquals(before.getX(), now.getX(), 1.0, "step " + i);
+            assertEquals(before.getY(), now.getY(), 1.0, "step " + i);
+        }
+    }
+
+    @Test
+    void theUserCanScrollAwayMeanwhile() throws Exception {
+        ScrollPane pane = showInScrollPane(NodeOrientation.LEFT_TO_RIGHT);
+        runFx(() -> pane.setHvalue(0.5));
+        waitPulses(60);
+        runFx(() -> tree.item("C").setExpanded(false));
+        waitPulses(120);
+        runFx(() -> pane.setHvalue(0.0));
+        waitPulses(700);
+        assertEquals(0.0, onFx(pane::getHvalue), 0.001);
+    }
+
+    @Test
+    void scrollToOpensTheBranchAndShowsTheCard() throws Exception {
+        ScrollPane pane = showInScrollPane(NodeOrientation.LEFT_TO_RIGHT);
+        for (boolean animated : new boolean[]{false, true}) {
+            for (RXScrollAlignment alignment : RXScrollAlignment.values()) {
+                runFx(() -> {
+                    tree.view.setAnimated(false);
+                    tree.item("E").setExpanded(false);
+                    pane.setHvalue(0.0);
+                    pane.setVvalue(0.0);
+                });
+                waitPulses(60);
+                runFx(() -> {
+                    tree.view.setAnimated(animated);
+                    tree.view.scrollTo(tree.item("E2"), alignment);
+                });
+                waitPulses(animated ? 700 : 80);
+                runFx(() -> assertInViewport(pane, "E2", alignment + " " + animated));
+            }
+        }
+    }
+
+    @Test
+    void theCursorStaysInView() throws Exception {
+        ScrollPane pane = showInScrollPane(NodeOrientation.LEFT_TO_RIGHT);
+        for (KeyCode code : List.of(KeyCode.HOME, KeyCode.END, KeyCode.UP, KeyCode.DOWN, KeyCode.LEFT, KeyCode.HOME)) {
+            runFx(() -> tree.key(code));
+            waitPulses(60);
+            runFx(() -> assertInViewport(pane, tree.focused(), code.getName()));
+        }
+    }
+
+    private void assertInViewport(ScrollPane pane, String text, String message) {
+        Node cell = tree.cell(text);
+        Bounds card = cell.localToScene(cell.getLayoutBounds());
+        Node viewport = pane.lookup(".viewport");
+        Bounds visible = viewport.localToScene(viewport.getLayoutBounds());
+        assertTrue(visible.contains(card), message + ": " + card + " in " + visible);
+    }
+
+    @Test
+    void withoutAnythingToScrollNothingHappens() throws Exception {
+        show(twoLevels(), FAST);
+        change(() -> {
+            tree.view.collapseAll();
+            tree.view.scrollTo(tree.item("B2"));
+        });
+        waitPulses(FAST_DONE);
+        runFx(() -> {
+            assertEquals("R A B B1 B2", tree.shown());
+            tree.view.scrollTo(item("elsewhere"));
+            tree.view.scrollTo(null);
+            tree.layout();
+        });
+    }
+}

@@ -1,0 +1,606 @@
+package io.github.leewyatt.rxcontrols;
+
+import io.github.leewyatt.rxcontrols.RXHierarchyView.Direction;
+import io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems;
+import io.github.leewyatt.rxcontrols.skins.RXHierarchyViewSkin;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
+import javafx.scene.control.Button;
+import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TreeItem;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.Path;
+import javafx.scene.text.Font;
+import javafx.util.Duration;
+import javafx.util.StringConverter;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static io.github.leewyatt.rxcontrols.HierarchyViewTestSupport.is;
+import static io.github.leewyatt.rxcontrols.HierarchyViewTestSupport.twoLevels;
+import static io.github.leewyatt.rxcontrols.PulseTestSupport.onFx;
+import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
+import static io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems.closed;
+import static io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems.item;
+import static io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems.open;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The properties of an {@link RXHierarchyView}, where its cards and lines are, and its life cycle. */
+class RXHierarchyViewTest {
+
+    private static final Map<String, double[]> SIZES = Map.of(
+            "R", new double[]{132, 56}, "A", new double[]{96, 44}, "B", new double[]{230, 86},
+            "A1", new double[]{190, 62}, "A2", new double[]{76, 40},
+            "B1", new double[]{108, 110}, "B2", new double[]{202, 48});
+
+    @BeforeAll
+    static void startToolkit() throws InterruptedException {
+        HierarchyViewTestSupport.startToolkit();
+        SpatialViewTestSupport.collectErrors();
+    }
+
+    @AfterEach
+    void noErrors() throws InterruptedException {
+        SpatialViewTestSupport.assertNoErrors();
+    }
+
+    @AfterAll
+    static void stopCollecting() throws InterruptedException {
+        SpatialViewTestSupport.stopCollecting();
+    }
+
+    // ==================== Properties ====================
+
+    @Test
+    void defaults() throws Exception {
+        runFx(() -> {
+            RXHierarchyView<String> view = new RXHierarchyView<>();
+            assertNull(view.getRoot());
+            assertTrue(view.isShowRoot());
+            assertFalse(view.isCollapsible());
+            assertEquals(Direction.TOP_TO_BOTTOM, view.getDirection());
+            assertEquals(24.0, view.getSiblingGap());
+            assertEquals(40.0, view.getBranchGap());
+            assertEquals(48.0, view.getLevelGap());
+            assertEquals(6.0, view.getConnectorRadius());
+            assertTrue(view.isAnimated());
+            assertEquals(Duration.millis(300.0), view.getAnimationDuration());
+            assertNull(view.getFocusedItem());
+            assertTrue(view.isFocusTraversable());
+        });
+    }
+
+    @Test
+    void everyStyleablePropertyCanBeSetFromCss() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+            tree.view.setAnimated(true);
+            RXHierarchyView<String> styled = new RXHierarchyView<>(twoLevels());
+            styled.setStyle("-rx-direction: left-to-right; -rx-sibling-gap: 1; -rx-branch-gap: 2; -rx-level-gap: 3;"
+                    + "-rx-connector-radius: 4; -fx-animated: false; -rx-animation-duration: 50ms;");
+            tree.root.getChildren().setAll(styled);
+            tree.layout();
+            assertEquals(Direction.LEFT_TO_RIGHT, styled.getDirection());
+            assertEquals(1.0, styled.getSiblingGap());
+            assertEquals(2.0, styled.getBranchGap());
+            assertEquals(3.0, styled.getLevelGap());
+            assertEquals(4.0, styled.getConnectorRadius());
+            assertFalse(styled.isAnimated());
+            assertEquals(Duration.millis(50.0), styled.getAnimationDuration());
+            assertTrue(is(styled, "left-to-right"));
+            assertFalse(is(styled, "top-to-bottom"));
+
+            List<String> names = new ArrayList<>();
+            for (CssMetaData<? extends Styleable, ?> data : RXHierarchyView.getClassCssMetaData()) {
+                names.add(data.getProperty());
+            }
+            assertTrue(names.containsAll(List.of("-rx-direction", "-rx-sibling-gap", "-rx-branch-gap", "-rx-level-gap",
+                    "-rx-connector-radius", "-fx-animated", "-rx-animation-duration")));
+        });
+    }
+
+    @Test
+    void unusableValuesFallBack() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+            double height = tree.content().prefHeight(-1);
+            tree.view.setDirection(null);
+            tree.view.setLevelGap(Double.NaN);
+            tree.view.setSiblingGap(-20.0);
+            tree.view.setBranchGap(Double.POSITIVE_INFINITY);
+            tree.view.setConnectorRadius(-3.0);
+            tree.view.setAnimated(true);
+            tree.view.setAnimationDuration(null);
+            tree.layout();
+            assertEquals(height - 2 * 48.0, tree.content().prefHeight(-1), 0.01);
+            assertEquals(400.0, tree.content().prefWidth(-1), 0.01);
+            assertTrue(is(tree.view, "top-to-bottom"));
+        });
+    }
+
+    // ==================== Geometry ====================
+
+    @ParameterizedTest
+    @EnumSource(Direction.class)
+    void cardsOfAnySizeStandApartInEveryDirection(Direction direction) throws Exception {
+        runFx(() -> {
+            for (NodeOrientation orientation : List.of(NodeOrientation.LEFT_TO_RIGHT, NodeOrientation.RIGHT_TO_LEFT)) {
+                HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels(), SIZES);
+                tree.root.setNodeOrientation(orientation);
+                tree.view.setLevelGap(56.0);
+                tree.view.setDirection(direction);
+                tree.layout();
+
+                Map<String, Bounds> places = placesOnScreen(tree);
+                assertApart(places);
+                assertGrows(direction, places, "R", "A", 56.0);
+                assertGrows(direction, places, "R", "B", 56.0);
+                assertGrows(direction, places, "A", "A2", 56.0);
+                assertGrows(direction, places, "B", "B1", 56.0);
+                assertInside(tree);
+                assertLinesPassNoCard(tree);
+            }
+        });
+    }
+
+    @Test
+    void severalDirectionsLaterEverythingIsBackInPlace() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels(), SIZES);
+            Map<String, Bounds> before = placesOnScreen(tree);
+            for (Direction direction : List.of(Direction.LEFT_TO_RIGHT, Direction.BOTTOM_TO_TOP,
+                    Direction.RIGHT_TO_LEFT, Direction.LEFT_TO_RIGHT, Direction.TOP_TO_BOTTOM)) {
+                tree.view.setDirection(direction);
+                tree.layout();
+                assertEquals("R A A1 A2 B B1 B2", tree.shown());
+            }
+            assertEquals(before, placesOnScreen(tree));
+        });
+    }
+
+    private static Map<String, Bounds> placesOnScreen(HierarchyViewTestSupport tree) {
+        Map<String, Bounds> places = new HashMap<>();
+        for (RXHierarchyCell<String> cell : tree.cells()) {
+            places.put(cell.getItem(), cell.localToScene(cell.getLayoutBounds()));
+        }
+        return places;
+    }
+
+    private static void assertApart(Map<String, Bounds> places) {
+        List<String> texts = new ArrayList<>(places.keySet());
+        for (int i = 0; i < texts.size(); i++) {
+            for (int k = i + 1; k < texts.size(); k++) {
+                Bounds one = places.get(texts.get(i));
+                Bounds other = places.get(texts.get(k));
+                Bounds around = new BoundingBox(one.getMinX() - 23.9, one.getMinY() - 23.9,
+                        one.getWidth() + 47.8, one.getHeight() + 47.8);
+                assertFalse(around.intersects(other), texts.get(i) + " and " + texts.get(k));
+            }
+        }
+    }
+
+    private static void assertGrows(Direction direction, Map<String, Bounds> places, String from, String to,
+                                    double gap) {
+        Bounds parent = places.get(from);
+        Bounds child = places.get(to);
+        double distance = switch (direction) {
+            case TOP_TO_BOTTOM -> child.getMinY() - parent.getMaxY();
+            case BOTTOM_TO_TOP -> parent.getMinY() - child.getMaxY();
+            case LEFT_TO_RIGHT -> child.getMinX() - parent.getMaxX();
+            case RIGHT_TO_LEFT -> parent.getMinX() - child.getMaxX();
+        };
+        assertTrue(distance >= gap - 0.01, from + " to " + to + ": " + distance);
+    }
+
+    private static void assertInside(HierarchyViewTestSupport tree) {
+        Bounds content = tree.content().getLayoutBounds();
+        for (RXHierarchyCell<String> cell : tree.cells()) {
+            assertTrue(content.contains(cell.getBoundsInParent()), cell.getItem());
+        }
+    }
+
+    // A line may only touch the cards it connects, and those at their edge.
+    private static void assertLinesPassNoCard(HierarchyViewTestSupport tree) {
+        List<Path> connectors = tree.connectors();
+        assertEquals(3, connectors.size());
+        for (Path connector : connectors) {
+            for (RXHierarchyCell<String> cell : tree.cells()) {
+                Bounds card = cell.getBoundsInParent();
+                for (double x = card.getMinX() + 2.0; x < card.getMaxX() - 2.0; x += 4.0) {
+                    for (double y = card.getMinY() + 2.0; y < card.getMaxY() - 2.0; y += 4.0) {
+                        assertFalse(connector.contains(x, y), "a line crosses " + cell.getItem());
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void theLinesEndAtTheEdgesOfTheCards() throws Exception {
+        runFx(() -> {
+            for (Direction direction : Direction.values()) {
+                HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels(), SIZES);
+                tree.view.setDirection(direction);
+                tree.layout();
+                for (Path connector : tree.connectors()) {
+                    Bounds line = connector.getLayoutBounds();
+                    double length = direction == Direction.TOP_TO_BOTTOM || direction == Direction.BOTTOM_TO_TOP
+                            ? line.getHeight() : line.getWidth();
+                    assertTrue(length >= 48.0 - 0.01, direction + " " + length);
+                }
+            }
+        });
+    }
+
+    @Test
+    void theViewIsAsLargeAsTheCardsNeed() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+            // 4 cards of 100, 24 between siblings, 40 between branches
+            Insets padding = tree.view.getInsets();
+            assertEquals(488.0 + padding.getLeft() + padding.getRight(), tree.view.prefWidth(-1), 0.01);
+            assertEquals(3 * 40.0 + 2 * 48.0 + padding.getTop() + padding.getBottom(), tree.view.prefHeight(-1), 0.01);
+            assertEquals(tree.view.prefWidth(-1), tree.view.minWidth(-1), 0.01);
+            assertEquals(tree.view.prefHeight(-1), tree.view.minHeight(-1), 0.01);
+            // More room: the root stays at its edge, and the rest is centered.
+            assertEquals(0.0, tree.card("R").getMinY(), 0.01);
+            assertEquals(tree.content().getLayoutBounds().getWidth() / 2.0, tree.card("R").getCenterX(), 1.0);
+        });
+    }
+
+    @Test
+    void aCardThatGrowsMovesTheOthersAtOnce() throws Exception {
+        runFx(() -> {
+            TreeItem<String> root = twoLevels();
+            RXHierarchyView<String> view = new RXHierarchyView<>(root);
+            StackPane pane = new StackPane(view);
+            view.setCellFactory(owner -> new WrappingCell());
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(item("unused"));
+            tree.root.getChildren().setAll(pane);
+            tree.layout();
+            Bounds before = cellOf(view, "A").getBoundsInParent();
+            double below = cellOf(view, "A1").getBoundsInParent().getMinY();
+
+            cellOf(view, "A").message.setText("A longer text that needs several lines in a card of this width");
+            tree.layout();
+            Bounds after = cellOf(view, "A").getBoundsInParent();
+            assertEquals(before.getWidth(), after.getWidth(), 0.01);
+            assertTrue(after.getHeight() > before.getHeight() + 20.0);
+            assertEquals(below + after.getHeight() - before.getHeight(),
+                    cellOf(view, "A1").getBoundsInParent().getMinY(), 0.01);
+
+            cellOf(view, "A").message.setFont(Font.font(24.0));
+            tree.layout();
+            assertTrue(cellOf(view, "A").getBoundsInParent().getHeight() > after.getHeight() + 20.0);
+        });
+    }
+
+    private static final class WrappingCell extends RXHierarchyCell<String> {
+
+        private final Label message = new Label();
+        private final VBox card = new VBox(4.0, message, new Button("Open"));
+
+        private WrappingCell() {
+            message.setWrapText(true);
+            card.setPrefWidth(120.0);
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        }
+
+        @Override
+        protected void updateItem(String item, boolean empty) {
+            super.updateItem(item, empty);
+            if (!empty) {
+                message.setText(item);
+                setGraphic(card);
+            }
+        }
+    }
+
+    private static WrappingCell cellOf(RXHierarchyView<String> view, String text) {
+        return (WrappingCell) view.lookupAll(".rx-hierarchy-cell").stream()
+                .filter(node -> text.equals(((RXHierarchyCell<?>) node).getItem())).findFirst().orElseThrow();
+    }
+
+    // ==================== Items and cells ====================
+
+    @Test
+    void theWholeTreeIsShownAlthoughItsItemsAreCollapsed() throws Exception {
+        runFx(() -> {
+            Circle icon = new Circle(4.0);
+            TreeItem<String> root = closed("R", closed("A", item("A1")), item("B"));
+            root.getChildren().get(1).setGraphic(icon);
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(root);
+            tree.view.setCellFactory(null);
+            tree.layout();
+            assertEquals("R A A1 B", tree.shown());
+            assertEquals("A", tree.cell("A").getText());
+            assertSame(icon, tree.cell("B").getGraphic());
+            assertFalse(root.isExpanded());
+            assertFalse(is(tree.cell("A"), "branch"), "nothing to collapse");
+            assertFalse(tree.arrow("A").isVisible());
+
+            tree.view.setCollapsible(true);
+            tree.layout();
+            assertEquals("R", tree.shown());
+            assertTrue(is(tree.cell("R"), "branch"));
+            assertFalse(is(tree.cell("R"), "expanded"));
+            assertTrue(tree.arrow("R").isVisible());
+            assertFalse(tree.view.isItemVisible(tree.item("A")));
+
+            tree.view.expandToLevel(1);
+            tree.layout();
+            assertEquals("R A B", tree.shown());
+            tree.view.expandAll();
+            tree.layout();
+            assertEquals("R A A1 B", tree.shown());
+            assertFalse(tree.arrow("B").isVisible());
+            tree.view.collapseAll();
+            tree.layout();
+            assertEquals("R", tree.shown());
+            tree.view.setCollapsible(false);
+            tree.layout();
+            assertEquals("R A A1 B", tree.shown());
+        });
+    }
+
+    @Test
+    void withoutTheRootEveryBranchStandsOnItsOwn() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+            tree.view.setShowRoot(false);
+            tree.layout();
+            assertEquals("A A1 A2 B B1 B2", tree.shown());
+            assertEquals(0.0, tree.card("A").getMinY(), 0.01);
+            assertEquals(0.0, tree.card("B").getMinY(), 0.01);
+            assertEquals(2, tree.connectors().size());
+        });
+    }
+
+    @Test
+    void changesOfTheTreeAreShown() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+            RXHierarchyCell<String> kept = tree.cell("A1");
+            tree.item("A").getChildren().remove(tree.item("A2"));
+            tree.layout();
+            assertEquals("R A A1 B B1 B2", tree.shown());
+            assertEquals(tree.card("A").getCenterX(), tree.card("A1").getCenterX(), 0.01);
+            assertSame(kept, tree.cell("A1"));
+
+            tree.item("A").getChildren().add(0, open("A0", item("x")));
+            tree.item("B").setValue("B*");
+            tree.layout();
+            assertEquals("R A A0 x A1 B* B1 B2", tree.shown());
+            assertSame(kept, tree.cell("A1"));
+            assertEquals(4, tree.connectors().size());
+
+            tree.item("B*").getChildren().setAll(tree.item("B2"), tree.item("B1"));
+            tree.layout();
+            assertEquals("R A A0 x A1 B* B2 B1", tree.shown());
+            assertTrue(tree.card("B2").getMaxX() < tree.card("B1").getMinX());
+
+            tree.view.setRoot(open("other", item("one")));
+            tree.layout();
+            assertEquals("other one", tree.shown());
+            assertEquals(1, tree.connectors().size());
+        });
+    }
+
+    @Test
+    void cellsAreUsedAgainAndForgetTheirItem() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+            tree.selection().select(tree.item("A1"));
+            RXHierarchyCell<String> cell = tree.cell("A1");
+            tree.item("A").getChildren().remove(0);
+            tree.layout();
+            assertNull(cell.getTreeItem());
+            assertTrue(cell.isEmpty());
+            assertFalse(cell.isSelected());
+            assertNull(cell.getParent());
+
+            tree.item("B").getChildren().add(item("new"));
+            tree.layout();
+            assertSame(cell, tree.cell("new"));
+            assertFalse(is(cell, "selected"));
+            assertEquals(1.0, cell.getOpacity());
+            assertFalse(cell.isMouseTransparent());
+        });
+    }
+
+    @Test
+    void theConverterAndAnotherFactoryUpdateTheCards() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+            tree.view.setCellFactory(null);
+            tree.layout();
+            double width = tree.card("A1").getWidth();
+            tree.view.setConverter(new StringConverter<>() {
+                @Override
+                public String toString(String value) {
+                    return "Department " + value;
+                }
+
+                @Override
+                public String fromString(String text) {
+                    throw new UnsupportedOperationException();
+                }
+            });
+            tree.layout();
+            assertEquals("Department A1", tree.cell("A1").getText());
+            assertTrue(tree.card("A1").getWidth() > width + 30.0);
+
+            RXHierarchyCell<String> before = tree.cell("A1");
+            tree.view.setCellFactory(view -> new WrappingCell());
+            tree.layout();
+            assertNotSame(before, tree.cell("A1"));
+            assertEquals("R A A1 A2 B B1 B2", tree.shown());
+            assertEquals(7, tree.view.lookupAll(".rx-hierarchy-cell").size());
+        });
+    }
+
+    @Test
+    void theArrowPointsWhereTheChildrenAppear() throws Exception {
+        runFx(() -> {
+            for (NodeOrientation orientation : List.of(NodeOrientation.LEFT_TO_RIGHT, NodeOrientation.RIGHT_TO_LEFT)) {
+                for (Direction direction : Direction.values()) {
+                    HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+                    tree.root.setNodeOrientation(orientation);
+                    tree.view.setCollapsible(true);
+                    tree.view.setDirection(direction);
+                    tree.layout();
+                    Bounds card = tree.cell("A").localToScene(tree.cell("A").getLayoutBounds());
+                    Bounds arrow = tree.arrow("A").localToScene(tree.arrow("A").getLayoutBounds());
+                    double[] edge = switch (direction) {
+                        case TOP_TO_BOTTOM -> new double[]{card.getCenterX(), card.getMaxY()};
+                        case BOTTOM_TO_TOP -> new double[]{card.getCenterX(), card.getMinY()};
+                        case LEFT_TO_RIGHT -> new double[]{card.getMaxX(), card.getCenterY()};
+                        case RIGHT_TO_LEFT -> new double[]{card.getMinX(), card.getCenterY()};
+                    };
+                    assertEquals(edge[0], arrow.getCenterX(), 1.0, orientation + " " + direction);
+                    assertEquals(edge[1], arrow.getCenterY(), 1.0, orientation + " " + direction);
+                }
+            }
+        });
+    }
+
+    @Test
+    void theButtonOfTheLastLevelHasRoom() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(closed("R", item("A")));
+            double height = tree.content().prefHeight(-1);
+            assertEquals(40.0 + 48.0 + 40.0, height, 0.01);
+            tree.view.setCollapsible(true);
+            tree.layout();
+            double button = ((Region) tree.arrow("R")).getHeight();
+            assertTrue(button > 15.0);
+            assertEquals(40.0 + button / 2.0, tree.content().prefHeight(-1), 1.0);
+        });
+    }
+
+    // ==================== Placeholder ====================
+
+    @Test
+    void thePlaceholderShowsWithoutItems() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(null);
+            Label placeholder = new Label("Nothing to show");
+            tree.view.setPlaceholder(placeholder);
+            tree.layout();
+            assertTrue(is(tree.view, "empty"));
+            assertSame(tree.view, placeholder.getParent().getParent());
+            assertTrue(tree.view.prefWidth(-1) > placeholder.getWidth());
+
+            tree.view.setRoot(twoLevels());
+            tree.layout();
+            assertFalse(is(tree.view, "empty"));
+            assertNull(placeholder.getParent());
+            assertEquals("R A A1 A2 B B1 B2", tree.shown());
+
+            tree.view.setRoot(null);
+            tree.layout();
+            assertTrue(tree.cells().isEmpty());
+            assertTrue(tree.connectors().isEmpty());
+        });
+    }
+
+    // ==================== Life cycle ====================
+
+    @Test
+    void aRemovedSkinLeavesNothingBehind() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+            RXHierarchyCell<String> cell = tree.cell("A");
+            tree.view.setSkin(null);
+            assertTrue(tree.view.getChildrenUnmodifiable().isEmpty());
+            assertNull(cell.getTreeItem());
+            tree.view.getRoot().getChildren().add(item("C"));
+            tree.view.getSelectionModel().select(0);
+
+            tree.view.setSkin(new RXHierarchyViewSkin<>(tree.view));
+            tree.layout();
+            assertEquals("R A A1 A2 B B1 B2 C", tree.shown());
+            assertTrue(tree.cell("R").isSelected());
+            assertEquals(1, tree.view.lookupAll(".connector-layer").size());
+        });
+    }
+
+    @Test
+    void aTreeThatLivesOnDoesNotKeepTheView() throws Exception {
+        TreeItem<String> root = twoLevels();
+        WeakReference<RXHierarchyView<String>> view = onFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(root);
+            tree.selection().select(2);
+            return new WeakReference<>(tree.view);
+        });
+        for (int i = 0; i < 50 && view.get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(view.get());
+        assertEquals(2, root.getChildren().size());
+    }
+
+    @Test
+    void aScrollPaneScrollsWhatDoesNotFit() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+            ScrollPane pane = new ScrollPane(tree.view);
+            pane.setFitToWidth(true);
+            pane.setFitToHeight(true);
+            tree.root.getChildren().setAll(pane);
+            pane.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            pane.setPrefSize(300.0, 800.0);
+            tree.layout();
+            assertEquals(tree.view.prefWidth(-1), tree.view.getWidth(), 0.01);
+            assertTrue(tree.view.getWidth() > 488.0);
+            assertTrue(tree.view.getHeight() > 700.0);
+            pane.setPrefSize(900.0, 800.0);
+            tree.layout();
+            assertTrue(tree.view.getWidth() > 850.0);
+        });
+    }
+
+    @Test
+    void someHundredCardsAreAllThere() throws Exception {
+        runFx(() -> {
+            TreeItem<String> root = TreeTestItems.open("root");
+            for (int i = 0; i < 30; i++) {
+                TreeItem<String> branch = TreeTestItems.open("b" + i);
+                for (int k = 0; k < 15; k++) {
+                    branch.getChildren().add(item("b" + i + "." + k));
+                }
+                root.getChildren().add(branch);
+            }
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(root);
+            assertEquals(481, tree.cells().size());
+            tree.item("b3").getChildren().clear();
+            tree.layout();
+            assertEquals(466, tree.cells().size());
+        });
+    }
+}

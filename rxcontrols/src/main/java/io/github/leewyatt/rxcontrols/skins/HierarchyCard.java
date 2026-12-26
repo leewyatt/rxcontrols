@@ -1,0 +1,195 @@
+package io.github.leewyatt.rxcontrols.skins;
+
+import io.github.leewyatt.rxcontrols.RXHierarchyCell;
+import io.github.leewyatt.rxcontrols.internal.HierarchyViewAccess;
+import io.github.leewyatt.rxcontrols.internal.hierarchy.Growth;
+import javafx.geometry.Point2D;
+import javafx.scene.control.TreeItem;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * One card of a hierarchy view: the cell, the line to its children, and where it is while it moves
+ * to its place. A card that is not needed anymore is used again for another item.
+ *
+ * @param <T> the value type of the tree items
+ */
+final class HierarchyCard<T> {
+
+    /**
+     * Where a card is and how much of it can be seen.
+     *
+     * @param x       the horizontal center
+     * @param y       the vertical center
+     * @param opacity the opacity
+     */
+    record Pose(double x, double y, double opacity) {
+
+        Pose towards(Pose end, double progress) {
+            return new Pose(x + (end.x - x) * progress, y + (end.y - y) * progress,
+                    opacity + (end.opacity - opacity) * progress);
+        }
+    }
+
+    private final RXHierarchyCell<T> cell;
+    private final HierarchyConnector connector = new HierarchyConnector();
+    private final List<HierarchyCard<T>> children = new ArrayList<>();
+    private TreeItem<T> item;
+    private HierarchyCard<T> parent;
+    private int index;
+    private boolean shown;
+    private double width;
+    private double height;
+
+    // Without one the card has not been anywhere yet.
+    private Pose pose;
+    private Pose start;
+    private Pose end;
+    private boolean entering;
+    // What a card that is new comes out of, or null if it appears where it belongs.
+    private Pose entrance;
+
+    HierarchyCard(RXHierarchyCell<T> cell) {
+        this.cell = cell;
+    }
+
+    RXHierarchyCell<T> cell() {
+        return cell;
+    }
+
+    HierarchyConnector connector() {
+        return connector;
+    }
+
+    // ==================== Item ====================
+
+    TreeItem<T> item() {
+        return item;
+    }
+
+    void setItem(TreeItem<T> value) {
+        item = value;
+        HierarchyViewAccess.show(cell, value);
+    }
+
+    /** Whether the item is one of the shown ones. If not, the card is on its way out. */
+    boolean isShown() {
+        return shown;
+    }
+
+    void setShown(boolean value) {
+        shown = value;
+    }
+
+    /** The place among the shown items. */
+    int index() {
+        return index;
+    }
+
+    void setIndex(int value) {
+        index = value;
+    }
+
+    /** The card of the parent item, or {@code null}. A card on its way out keeps the one it had. */
+    HierarchyCard<T> parent() {
+        return parent;
+    }
+
+    void setParent(HierarchyCard<T> value) {
+        parent = value;
+    }
+
+    /** The cards the line of this one goes to, also those on their way out. */
+    List<HierarchyCard<T>> children() {
+        return children;
+    }
+
+    /** Leaves nothing behind for the next item. */
+    void clear() {
+        setItem(null);
+        HierarchyViewAccess.place(cell, -1, false, false);
+        cell.updateSelected(false);
+        cell.setMouseTransparent(false);
+        parent = null;
+        children.clear();
+        shown = false;
+        pose = null;
+        start = null;
+        end = null;
+        entrance = null;
+    }
+
+    // ==================== Size ====================
+
+    double width() {
+        return width;
+    }
+
+    double height() {
+        return height;
+    }
+
+    void setSize(double newWidth, double newHeight) {
+        width = newWidth;
+        height = newHeight;
+    }
+
+    // ==================== Movement ====================
+
+    Pose pose() {
+        return pose;
+    }
+
+    Pose end() {
+        return end;
+    }
+
+    void setEnd(Pose value) {
+        end = value;
+    }
+
+    /**
+     * Starts to move to the end. A card that is new comes out of the closest one above it that was
+     * there before. The parent has to be told first.
+     *
+     * @param growth the direction of the hierarchy
+     */
+    void enter(Growth growth) {
+        entering = pose == null;
+        if (entering) {
+            entrance = parent == null ? null : parent.entering ? parent.entrance : parent.doorAt(parent.pose, growth);
+            pose = entrance != null ? entrance : new Pose(end.x, end.y, 0.0);
+        }
+        start = pose;
+    }
+
+    /**
+     * Starts to go back into the closest card above it that stays, or to fade out without one.
+     *
+     * @param growth the direction of the hierarchy
+     */
+    void leave(Growth growth) {
+        HierarchyCard<T> ancestor = parent;
+        while (ancestor != null && !ancestor.shown) {
+            ancestor = ancestor.parent;
+        }
+        start = pose;
+        end = ancestor != null ? ancestor.doorAt(ancestor.end, growth) : new Pose(pose.x, pose.y, 0.0);
+    }
+
+    void moveTo(double progress) {
+        pose = progress >= 1.0 ? end : start.towards(end, progress);
+    }
+
+    /** The middle of the edge the line to the children starts at, for a card that is at a place. */
+    private Pose doorAt(Pose place, Growth growth) {
+        double half = growth.length(width, height) / 2.0;
+        return new Pose(place.x + growth.x(0.0, half), place.y + growth.y(0.0, half), 0.0);
+    }
+
+    /** The corner of the card at a place. */
+    Point2D corner(Pose place) {
+        return new Point2D(place.x - width / 2.0, place.y - height / 2.0);
+    }
+}
