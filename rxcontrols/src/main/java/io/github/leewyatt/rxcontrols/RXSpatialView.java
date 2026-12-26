@@ -57,7 +57,8 @@ import java.util.function.Function;
  * <p>Rectangles are given in <em>world coordinates</em>: the application chooses the origin,
  * negative coordinates and overlaps are fine, and one unit is one pixel. The view is moved over
  * the world, which is the {@link #worldBoundsProperty() worldBounds} or, by default, the
- * smallest rectangle around all items. A world smaller than the view is centered.
+ * smallest rectangle around all items. The view starts in its top left corner. A world smaller
+ * than the view is centered.
  *
  * <p>The order of the list is the stacking order: later items are drawn above earlier ones and
  * receive the mouse first where they overlap. It is also the order of the Tab key.
@@ -474,8 +475,9 @@ public class RXSpatialView<T> extends Control {
     // ==================== Visible Bounds ====================
 
     // The position outlives the skin. The skin clamps it to the world during layout.
-    private double viewX;
-    private double viewY;
+    // Not a number until there is a world to show for the first time.
+    private double viewX = Double.NaN;
+    private double viewY = Double.NaN;
 
     private final ReadOnlyObjectWrapper<Rectangle2D> visibleBounds =
             new ReadOnlyObjectWrapper<>(this, "visibleBounds", Rectangle2D.EMPTY);
@@ -489,7 +491,9 @@ public class RXSpatialView<T> extends Control {
      * <p>To draw connections or a grid above the view, listen to this property. A world point
      * {@code p} lies at {@code p.getX() - visibleBounds.getMinX() + insets.getLeft()} in the view,
      * and accordingly on the other axis. In a right-to-left view the world is not mirrored, but the
-     * vertical scroll bar is on the left; add its width there.
+     * vertical scroll bar is on the left: use
+     * {@code view.getWidth() - insets.getRight() - visibleBounds.getWidth()} instead of the left
+     * inset there.
      *
      * @return the read-only visible-bounds property
      */

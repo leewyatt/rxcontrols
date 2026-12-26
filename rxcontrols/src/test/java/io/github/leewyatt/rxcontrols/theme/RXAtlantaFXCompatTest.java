@@ -11,6 +11,7 @@ import atlantafx.base.theme.Theme;
 import io.github.leewyatt.rxcontrols.RXFillButton;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
+import io.github.leewyatt.rxcontrols.RXSpatialCell;
 import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.RXTileView;
 import io.github.leewyatt.rxcontrols.RXTransferView;
@@ -19,14 +20,17 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.css.PseudoClass;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.IndexedCell;
+import javafx.scene.control.TextField;
 import javafx.scene.control.TreeItem;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import org.junit.jupiter.api.AfterAll;
@@ -304,6 +308,36 @@ public class RXAtlantaFXCompatTest {
             });
         });
         assertTrue(mismatches.isEmpty(), String.join("\n", mismatches));
+    }
+
+    /**
+     * AtlantaFX strips the frame of the text fields in a cell, for the rows of a list. A text
+     * field on a card of a spatial view looks the same as one outside of it.
+     *
+     * @throws Exception if the FX action fails
+     */
+    @Test
+    public void aTextFieldOnASpatialCardKeepsItsFrame() throws Exception {
+        runOnFx(() -> {
+            Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
+            TextField onCard = new TextField();
+            TextField outside = new TextField();
+            RXSpatialView<String> view = new RXSpatialView<>(FXCollections.observableArrayList("a"));
+            view.setItemBoundsFactory(item -> new Rectangle2D(0.0, 0.0, 100.0, 60.0));
+            view.setCellFactory(spatialView -> {
+                RXSpatialCell<String> cell = new RXSpatialCell<>();
+                cell.setGraphic(onCard);
+                return cell;
+            });
+            VBox root = new VBox(outside, view);
+            RXAtlantaFXThemeBridge.install(new Scene(root, 300.0, 300.0));
+            root.applyCss();
+            root.layout();
+            root.applyCss();
+            assertNotNull(onCard.getScene());
+            assertEquals(outside.getBackground(), onCard.getBackground());
+            assertEquals(outside.getPadding(), onCard.getPadding());
+        });
     }
 
     // ==================== Helpers ====================

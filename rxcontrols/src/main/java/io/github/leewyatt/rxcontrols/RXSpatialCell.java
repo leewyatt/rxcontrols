@@ -70,6 +70,9 @@ public class RXSpatialCell<T> extends IndexedCell<T> {
      * Creates an empty cell.
      */
     public RXSpatialCell() {
+        // Themes draw the text fields and drop-downs in a ".cell" without a frame, to fit a row of
+        // a list. A card is a surface of its own, on which they need their frame.
+        getStyleClass().remove("cell");
         getStyleClass().add("rx-spatial-cell");
         setAccessibleRole(AccessibleRole.LIST_ITEM);
         // The view and the controls inside a card are Tab stops, the card itself is not.

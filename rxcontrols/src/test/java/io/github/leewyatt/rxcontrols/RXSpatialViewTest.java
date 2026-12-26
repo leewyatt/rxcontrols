@@ -108,7 +108,7 @@ class RXSpatialViewTest {
             assertNull(view.getPlaceholder());
             assertEquals(Rectangle2D.EMPTY, view.getVisibleBounds());
             RXSpatialCell<String> cell = new RXSpatialCell<>();
-            assertEquals(List.of("cell", "indexed-cell", "rx-spatial-cell"), cell.getStyleClass());
+            assertEquals(List.of("indexed-cell", "rx-spatial-cell"), cell.getStyleClass());
             assertFalse(cell.isFocusTraversable());
             assertNull(cell.getSpatialView());
         });
@@ -336,6 +336,33 @@ class RXSpatialViewTest {
             layout(view);
             assertView(-500, -328, view);
             assertEquals(new Point2D(500, 328), cell(view, 0).localToScene(0, 0));
+        });
+    }
+
+    @Test
+    void theViewStartsInTheTopLeftCornerOfTheWorld() throws Exception {
+        runFx(() -> {
+            RXSpatialView<Bay> withMargin = view(floor(100, 100), new Log());
+            withMargin.setWorldBounds(new Rectangle2D(-30, -20, 9000, 9000));
+            assertView(-30, -20, laidOut(withMargin));
+
+            // The items arrive after the first layout, and start left of and above the origin.
+            RXSpatialView<Bay> filledLater = laidOut(view(FXCollections.observableArrayList(), new Log()));
+            assertView(0, 0, filledLater);
+            filledLater.setItemBoundsFactory(bay -> new Rectangle2D(bay.id * 100 - 5000, bay.id * 100 - 3000, 80, 80));
+            filledLater.getItems().setAll(floor(100, 1));
+            layout(filledLater);
+            assertView(-5000, -3000, filledLater);
+
+            // From then on the position stays, also while there are no items.
+            filledLater.scrollBy(700, 400);
+            layout(filledLater);
+            filledLater.getItems().clear();
+            layout(filledLater);
+            assertView(-4300, -2600, filledLater);
+            filledLater.getItems().setAll(floor(100, 1));
+            layout(filledLater);
+            assertView(-4300, -2600, filledLater);
         });
     }
 

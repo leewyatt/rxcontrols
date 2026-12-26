@@ -417,9 +417,7 @@ final class SpatialViewport<T> extends Region {
         clip.setHeight(viewHeight);
         Rectangle2D visible = Rectangle2D.EMPTY;
         if (viewWidth > 0 && viewHeight > 0) {
-            moveView();
-            visible = new Rectangle2D(SpatialViewAccess.viewX(control), SpatialViewAccess.viewY(control),
-                    viewWidth, viewHeight);
+            visible = moveView();
             moveContent(visible);
             updateBar(horizontalBar);
             updateBar(verticalBar);
@@ -628,12 +626,20 @@ final class SpatialViewport<T> extends Region {
         }
     }
 
-    /** Carries out the scroll request, if there is one, and keeps the view inside the world. */
-    private void moveView() {
+    /**
+     * Carries out the scroll request, if there is one, and keeps the view inside the world.
+     *
+     * @return the visible area
+     */
+    private Rectangle2D moveView() {
         double width = viewWidth;
         double height = viewHeight;
         double x = SpatialViewAccess.viewX(control);
         double y = SpatialViewAccess.viewY(control);
+        if (Double.isNaN(x)) {
+            x = world == null ? 0 : world.getMinX();
+            y = world == null ? 0 : world.getMinY();
+        }
         SpatialScroll scroll = SpatialViewAccess.takeScroll(control);
         Entry<T> focused = revealFocus ? focusedEntry() : null;
         revealFocus = false;
@@ -644,8 +650,10 @@ final class SpatialViewport<T> extends Region {
         }
         if (world == null) {
             // The view stays there until there are items again.
-            SpatialViewAccess.setViewPosition(control, x, y);
-            return;
+            if (centered) {
+                SpatialViewAccess.setViewPosition(control, x, y);
+            }
+            return new Rectangle2D(x, y, width, height);
         }
         if (scroll != null) {
             scrollEngine.stop();
@@ -667,8 +675,10 @@ final class SpatialViewport<T> extends Region {
                 y = toY;
             }
         }
-        SpatialViewAccess.setViewPosition(control, clamp(x, width, world.getMinX(), world.getWidth()),
-                clamp(y, height, world.getMinY(), world.getHeight()));
+        x = clamp(x, width, world.getMinX(), world.getWidth());
+        y = clamp(y, height, world.getMinY(), world.getHeight());
+        SpatialViewAccess.setViewPosition(control, x, y);
+        return new Rectangle2D(x, y, width, height);
     }
 
     /** Centers a world smaller than the view, otherwise keeps the view inside the world. */

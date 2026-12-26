@@ -134,6 +134,8 @@ public class RXSpatialViewLayoutTest {
             view.setWorldBounds(new Rectangle2D(-300, -200, 2660, 2000));
             view.setSmoothScrolling(false);
             small(view);
+            view.scrollBy(300, 200);
+            layout(view);
             ScrollBar horizontal = bar(view, Orientation.HORIZONTAL);
             ScrollBar vertical = bar(view, Orientation.VERTICAL);
             Rectangle2D visible = view.getVisibleBounds();
