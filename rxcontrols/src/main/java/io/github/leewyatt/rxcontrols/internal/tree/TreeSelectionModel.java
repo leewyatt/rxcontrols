@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.tree;
 
+import io.github.leewyatt.rxcontrols.internal.HeldList;
 import javafx.collections.FXCollections;
-import javafx.collections.ModifiableObservableListBase;
 import javafx.collections.ObservableList;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.SelectionMode;
@@ -101,58 +101,6 @@ public final class TreeSelectionModel<T> extends MultipleSelectionModel<TreeItem
         }
         items.release();
         indices.release();
-    }
-
-    /** A list that tells nobody about its changes while it is held. */
-    private static final class HeldList<E> extends ModifiableObservableListBase<E> {
-
-        private final List<E> elements = new ArrayList<>();
-
-        private void hold() {
-            beginChange();
-        }
-
-        private void release() {
-            endChange();
-        }
-
-        @Override
-        public E get(int index) {
-            return elements.get(index);
-        }
-
-        @Override
-        public int size() {
-            return elements.size();
-        }
-
-        // The inherited one takes the elements out one by one from the front.
-        @Override
-        public boolean setAll(Collection<? extends E> all) {
-            beginChange();
-            List<E> old = List.copyOf(elements);
-            elements.clear();
-            elements.addAll(all);
-            nextReplace(0, elements.size(), old);
-            modCount++;
-            endChange();
-            return true;
-        }
-
-        @Override
-        protected void doAdd(int index, E element) {
-            elements.add(index, element);
-        }
-
-        @Override
-        protected E doSet(int index, E element) {
-            return elements.set(index, element);
-        }
-
-        @Override
-        protected E doRemove(int index) {
-            return elements.remove(index);
-        }
     }
 
     private void replaceWith(Collection<TreeItem<T>> selected, TreeItem<T> lead) {

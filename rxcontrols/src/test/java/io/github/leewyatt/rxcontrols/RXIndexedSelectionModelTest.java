@@ -678,13 +678,13 @@ public class RXIndexedSelectionModelTest {
             }
         }
 
+        private List<Device> itemsAt(List<Integer> indices) {
+            return indices.stream().map(property.get()::get).toList();
+        }
+
         private void assertSelected(int lead, Integer... indices) {
             assertEquals(List.of(indices), model.getSelectedIndices());
-            List<Device> items = new ArrayList<>();
-            for (int index : indices) {
-                items.add(property.get().get(index));
-            }
-            assertEquals(items, model.getSelectedItems());
+            assertEquals(itemsAt(List.of(indices)), model.getSelectedItems());
             assertEquals(lead, model.getSelectedIndex());
             assertEquals(lead < 0 ? null : property.get().get(lead), model.getSelectedItem());
         }
@@ -827,6 +827,61 @@ public class RXIndexedSelectionModelTest {
         f.assertSelected(0, 0);
     }
 
+    // ==================== Listeners of the selected lists ====================
+
+    @ParameterizedTest
+    @EnumSource(SelectionMode.class)
+    public void aListenerOfTheIndicesReadsTheNewItems(SelectionMode mode) {
+        Fixture f = new Fixture(null, 7);
+        f.model.setSelectionMode(mode);
+        List<String> expected = new ArrayList<>();
+        List<String> read = new ArrayList<>();
+        f.model.getSelectedIndices().addListener((ListChangeListener<Integer>) change -> {
+            expected.add("indices " + f.itemsAt(f.model.getSelectedIndices()));
+            read.add("indices " + f.model.getSelectedItems());
+        });
+        f.model.getSelectedItems().addListener((ListChangeListener<Device>) change -> {
+            expected.add("items " + f.itemsAt(f.model.getSelectedIndices()));
+            read.add("items " + f.model.getSelectedItems());
+        });
+        List<Runnable> steps = List.of(
+                () -> f.model.select(2),
+                () -> f.model.clearAndSelect(0),
+                () -> f.model.select(4),
+                () -> f.model.clearSelection(4),
+                () -> f.model.clearAndSelect(6),
+                () -> f.property.get().remove(6),
+                () -> f.model.clearAndSelect(1),
+                () -> f.property.get().add(0, new Device(20, 0)),
+                f.model::clearSelection);
+        for (Runnable step : steps) {
+            step.run();
+            assertEquals(expected, read);
+            // One notification each, the indices first.
+            assertEquals(List.of("indices", "items"), read.stream().map(line -> line.split(" ")[0]).toList());
+            expected.clear();
+            read.clear();
+        }
+    }
+
+    @Test
+    public void aListenerOfTheIndicesCanClearTheSelection() {
+        Fixture f = new Fixture(null);
+        AtomicInteger changes = new AtomicInteger();
+        f.model.getSelectedItems().addListener((ListChangeListener<Device>) change -> changes.incrementAndGet());
+        f.model.getSelectedIndices().addListener((ListChangeListener<Integer>) change -> {
+            if (f.model.isSelected(2)) {
+                f.model.clearSelection();
+            }
+        });
+        f.model.clearAndSelect(2);
+        f.assertSelected(-1);
+        assertEquals(0, changes.get());
+        f.model.clearAndSelect(3);
+        f.assertSelected(3, 3);
+        assertEquals(1, changes.get());
+    }
+
     // ==================== Items bound to a list property ====================
 
     @ParameterizedTest
@@ -856,6 +911,9 @@ public class RXIndexedSelectionModelTest {
 
     // ==================== Items changed by a listener ====================
 
+    /** A model that follows rows only, and one that recognizes items. */
+    private static final List<Function<Device, Object>> KEYS = Arrays.asList(null, Device::id);
+
     private enum Reorder {
         SET_ALL, NEW_LIST, SORT;
 
@@ -884,7 +942,7 @@ public class RXIndexedSelectionModelTest {
     @ParameterizedTest
     @EnumSource(Reorder.class)
     public void aListenerOfTheLeadCanMoveTheSelectedItem(Reorder reorder) {
-        for (Function<Device, Object> key : Arrays.<Function<Device, Object>>asList(null, Device::id)) {
+        for (Function<Device, Object> key : KEYS) {
             for (int[] before : List.of(new int[0], new int[] {5}, new int[] {5, 7})) {
                 Fixture f = new Fixture(key, before);
                 f.model.selectedItemProperty().addListener((observable, old, item) -> reorder.toEnd(f.property, item));
@@ -897,13 +955,67 @@ public class RXIndexedSelectionModelTest {
 
     @ParameterizedTest
     @EnumSource(Reorder.class)
-    public void aListenerOfTheLeadIndexCanMoveARecognizedItem(Reorder reorder) {
+    public void aListenerOfTheLeadIndexCanMoveTheSelectedItem(Reorder reorder) {
+        for (Function<Device, Object> key : KEYS) {
+            Fixture f = new Fixture(key, 5);
+            f.model.selectedIndexProperty().addListener((observable, old, index) ->
+                    reorder.toEnd(f.property, f.property.get().get(index.intValue())));
+            f.model.clearAndSelect(2);
+            f.assertSelected(9, 9);
+            assertEquals(new Device(2, 0), f.model.getSelectedItem());
+            f.model.setSelectionMode(SelectionMode.SINGLE);
+            f.model.select(3);
+            f.assertSelected(9, 9);
+            assertEquals(new Device(4, 0), f.model.getSelectedItem());
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Reorder.class)
+    public void aListenerOfTheLeadIndexCanMoveOneOfSeveralAddedItems(Reorder reorder) {
+        for (Function<Device, Object> key : KEYS) {
+            // Without a key a replaced row drops out, except for the lead.
+            boolean keepsAll = key != null || reorder == Reorder.SORT;
+            Fixture some = new Fixture(key);
+            some.model.selectedIndexProperty().addListener((observable, old, index) ->
+                    reorder.toEnd(some.property, some.property.get().get(index.intValue())));
+            some.model.selectIndices(2, 4);
+            if (keepsAll) {
+                some.assertSelected(9, 2, 9);
+            } else {
+                some.assertSelected(9, 9);
+            }
+            assertEquals(new Device(4, 0), some.model.getSelectedItem());
+
+            Fixture all = new Fixture(key);
+            all.model.selectedIndexProperty().addListener((observable, old, index) -> {
+                if (index.intValue() == 9) {
+                    reorder.apply(all.property, reversed(all.property.get()));
+                }
+            });
+            all.model.selectAll();
+            assertEquals(keepsAll ? 10 : 1, all.model.getSelectedIndices().size());
+            assertEquals(0, all.model.getSelectedIndex());
+            assertEquals(new Device(9, 0), all.model.getSelectedItem());
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(Reorder.class)
+    public void aListenerCanMoveTheItemFoundInANewList(Reorder reorder) {
+        for (Function<Device, Object> key : KEYS) {
+            Fixture f = new Fixture(key, 5);
+            f.model.selectedIndexProperty().addListener((observable, old, index) ->
+                    reorder.toEnd(f.property, f.property.get().get(index.intValue())));
+            f.property.set(FXCollections.observableArrayList(reversed(devices(10, 0))));
+            f.assertSelected(9, 9);
+            assertEquals(new Device(5, 0), f.model.getSelectedItem());
+        }
         Fixture f = new Fixture(Device::id, 5);
-        f.model.selectedIndexProperty().addListener((observable, old, index) ->
-                reorder.toEnd(f.property, f.property.get().get(index.intValue())));
-        f.model.clearAndSelect(2);
+        f.model.selectedItemProperty().addListener((observable, old, item) -> reorder.toEnd(f.property, item));
+        f.property.set(FXCollections.observableArrayList(devices(10, 1)));
         f.assertSelected(9, 9);
-        assertEquals(new Device(2, 0), f.model.getSelectedItem());
+        assertEquals(new Device(5, 1), f.model.getSelectedItem());
     }
 
     @ParameterizedTest
@@ -933,20 +1045,22 @@ public class RXIndexedSelectionModelTest {
     @ParameterizedTest
     @EnumSource(Reorder.class)
     public void aListenerThatMovesItemsDoesNotBringAClearedSelectionBack(Reorder reorder) {
-        for (boolean byIndex : new boolean[] {false, true}) {
-            Fixture f = new Fixture(Device::id, 5);
-            Runnable reverse = () -> {
-                if (f.model.getSelectedIndex() < 0) {
-                    reorder.apply(f.property, reversed(f.property.get()));
+        for (Function<Device, Object> key : KEYS) {
+            for (boolean byIndex : new boolean[] {false, true}) {
+                Fixture f = new Fixture(key, 5);
+                Runnable reverse = () -> {
+                    if (f.model.getSelectedIndex() < 0) {
+                        reorder.apply(f.property, reversed(f.property.get()));
+                    }
+                };
+                if (byIndex) {
+                    f.model.selectedIndexProperty().addListener(observable -> reverse.run());
+                } else {
+                    f.model.selectedItemProperty().addListener(observable -> reverse.run());
                 }
-            };
-            if (byIndex) {
-                f.model.selectedIndexProperty().addListener(observable -> reverse.run());
-            } else {
-                f.model.selectedItemProperty().addListener(observable -> reverse.run());
+                f.model.clearSelection();
+                f.assertSelected(-1);
             }
-            f.model.clearSelection();
-            f.assertSelected(-1);
         }
     }
 
@@ -986,26 +1100,28 @@ public class RXIndexedSelectionModelTest {
     @ParameterizedTest
     @EnumSource(Reorder.class)
     public void aListenerCanMoveItemsWhileTheLeadIsDeselected(Reorder reorder) {
-        for (boolean byIndex : new boolean[] {false, true}) {
-            Fixture f = new Fixture(Device::id, 3, 5);
-            Runnable move = () -> {
-                int lead = f.model.getSelectedIndex();
-                if (lead < 0) {
-                    reorder.apply(f.property, reversed(f.property.get()));
+        for (Function<Device, Object> key : KEYS) {
+            for (boolean byIndex : new boolean[] {false, true}) {
+                Fixture f = new Fixture(key, 3, 5);
+                Runnable move = () -> {
+                    int lead = f.model.getSelectedIndex();
+                    if (lead < 0) {
+                        reorder.apply(f.property, reversed(f.property.get()));
+                    } else {
+                        reorder.toEnd(f.property, f.property.get().get(lead));
+                    }
+                };
+                if (byIndex) {
+                    f.model.selectedIndexProperty().addListener((observable, old, value) -> move.run());
                 } else {
-                    reorder.toEnd(f.property, f.property.get().get(lead));
+                    f.model.selectedItemProperty().addListener((observable, old, value) -> move.run());
                 }
-            };
-            if (byIndex) {
-                f.model.selectedIndexProperty().addListener((observable, old, value) -> move.run());
-            } else {
-                f.model.selectedItemProperty().addListener((observable, old, value) -> move.run());
+                f.model.clearSelection(5);
+                f.assertSelected(9, 9);
+                assertEquals(new Device(3, 0), f.model.getSelectedItem());
+                f.model.clearSelection(9);
+                f.assertSelected(-1);
             }
-            f.model.clearSelection(5);
-            f.assertSelected(9, 9);
-            assertEquals(new Device(3, 0), f.model.getSelectedItem());
-            f.model.clearSelection(9);
-            f.assertSelected(-1);
         }
     }
 }
