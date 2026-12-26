@@ -1,10 +1,14 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
+import io.github.leewyatt.rxcontrols.RXCheckBoxTableCell;
+import io.github.leewyatt.rxcontrols.RXComboBoxTableCell;
 import io.github.leewyatt.rxcontrols.RXPopover;
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableView;
+import io.github.leewyatt.rxcontrols.RXTextFieldTableCell;
+import io.github.leewyatt.rxcontrols.event.RXTableCellEditEvent;
 import io.github.leewyatt.rxcontrols.event.RXTableFilterActionEvent;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.beans.binding.Bindings;
@@ -44,10 +48,11 @@ import java.util.function.Function;
  * the amount frozen at the end, and exposes the column settings (frozen sides, a column
  * group, a bound width, filter buttons that open a popover over a filtered list, auto fit,
  * reordering by dragging headers, right-to-left), a larger data set, the built-in row
- * number and check-box columns, selection and copy, pinned rows and the summary row, the
+ * number and check-box columns, selection and copy, cell editing in a text field, a combo
+ * box and a check box over rows that are records, pinned rows and the summary row, the
  * row height, smooth scrolling and scrolling to a row or a column, with a live readout of
- * the cursor row and cell, the selection, the sort order and the last activated or
- * filtered column.
+ * the cursor row and cell, the selection, the sort order, the cell being edited and the
+ * last activated or filtered column.
  */
 public class RXTableViewShowcase extends RXShowcaseApplication {
 
@@ -71,7 +76,44 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
         double amount() {
             return quantity * price;
         }
+
+        Order withCustomer(String value) {
+            return new Order(number, value, region, product, quantity, price, date, status, carrier, city, days,
+                    payment, paid);
+        }
+
+        Order withQuantity(int value) {
+            return new Order(number, customer, region, product, value, price, date, status, carrier, city, days,
+                    payment, paid);
+        }
+
+        Order withStatus(String value) {
+            return new Order(number, customer, region, product, quantity, price, date, value, carrier, city, days,
+                    payment, paid);
+        }
+
+        Order withPaid(boolean value) {
+            return new Order(number, customer, region, product, quantity, price, date, status, carrier, city, days,
+                    payment, value);
+        }
     }
+
+    // Text that is not a whole number from 1 is rejected and stays in the editor.
+    private static final StringConverter<Integer> QUANTITY_CONVERTER = new StringConverter<>() {
+        @Override
+        public String toString(Integer value) {
+            return value == null ? "" : value.toString();
+        }
+
+        @Override
+        public Integer fromString(String text) {
+            int value = Integer.parseInt(text.trim());
+            if (value < 1) {
+                throw new IllegalArgumentException(text);
+            }
+            return value;
+        }
+    };
 
     private RXTableView<Order> table;
     private final ObservableList<Order> orders = FXCollections.observableArrayList();
@@ -122,6 +164,7 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
                 section("Columns", columnsGrid()),
                 section("Built-in columns", builtInGrid()),
                 section("Selection", selectionGrid()),
+                section("Editing", editingGrid()),
                 section("Fixed rows", fixedRowsGrid()),
                 section("Row height", rowHeightGrid()),
                 section("Smooth scroll", smoothScrollGrid()),
@@ -142,15 +185,23 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
         numberColumn.setFrozenSide(RXTableColumn.FrozenSide.START);
         numberColumn.setSummaryFactory(rows -> rows.size() + " orders");
 
+        // Orders are records: each commit handler puts a changed copy into the list.
         customerColumn = column("Customer", 130.0, Order::customer);
+        customerColumn.setCellFactory(RXTextFieldTableCell.forTableColumn());
+        customerColumn.setOnEditCommit(event -> store(event, event.getRowValue().withCustomer(event.getNewValue())));
         regionColumn = column("Region", 90.0, Order::region);
         RXTableColumn<Order, String> product = column("Product", 100.0, Order::product);
         RXTableColumn<Order, Integer> quantity = numeric(column("Qty", 60.0, Order::quantity));
         quantity.setSummaryFactory(rows -> Integer.toString(rows.stream().mapToInt(Order::quantity).sum()));
+        quantity.setConverter(QUANTITY_CONVERTER);
+        quantity.setCellFactory(RXTextFieldTableCell.forTableColumn());
+        quantity.setOnEditCommit(event -> store(event, event.getRowValue().withQuantity(event.getNewValue())));
         RXTableColumn<Order, Double> price = numeric(column("Unit price", 90.0, Order::price));
         price.setConverter(converter(value -> String.format("%,.2f", value)));
         RXTableColumn<Order, LocalDate> date = column("Date", 100.0, Order::date);
         statusColumn = column("Status", 90.0, Order::status);
+        statusColumn.setCellFactory(RXComboBoxTableCell.forTableColumn(STATUSES));
+        statusColumn.setOnEditCommit(event -> store(event, event.getRowValue().withStatus(event.getNewValue())));
 
         RXTableColumn<Order, String> carrier = column("Carrier", 80.0, Order::carrier);
         RXTableColumn<Order, String> city = column("City", 90.0, Order::city);
@@ -163,6 +214,8 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
         RXTableColumn<Order, String> method = column("Method", 90.0, Order::payment);
         RXTableColumn<Order, Boolean> paid = column("Paid", 60.0, Order::paid);
         paid.setConverter(converter(value -> value ? "Yes" : "No"));
+        paid.setCellFactory(RXCheckBoxTableCell.forTableColumn());
+        paid.setOnEditCommit(event -> store(event, event.getRowValue().withPaid(event.getNewValue())));
         RXTableColumn<Order, Object> payment = new RXTableColumn<>("Payment");
         payment.getColumns().addAll(List.of(method, paid));
 
@@ -178,6 +231,16 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
         filterKeys.put(statusColumn, Order::status);
         return List.of(numberColumn, customerColumn, regionColumn, product, quantity, price, date, statusColumn,
                 shippingGroup, payment, notes, amountColumn);
+    }
+
+    private void store(RXTableCellEditEvent<Order, ?> event, Order changed) {
+        boolean selected = table.getSelectionModel().isSelected(event.getIndex());
+        orders.set(orders.indexOf(event.getRowValue()), changed);
+        // Under a sort or a filter the changed order may show at another row, or at none.
+        int index = table.getItems().indexOf(changed);
+        if (selected && index >= 0) {
+            table.getSelectionModel().select(index);
+        }
     }
 
     private static <T> RXTableColumn<Order, T> column(String text, double width, Function<Order, T> value) {
@@ -408,6 +471,26 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
                         + "Selection stays by row.")),
                 row(hint("Copy (also Ctrl/Cmd+C) puts the selected rows on the clipboard as tab-separated "
                         + "text in the columns' display text, ready to paste into a spreadsheet.")));
+    }
+
+    private Node editingGrid() {
+        CheckBox editable = new CheckBox("Editable");
+        editable.selectedProperty().bindBidirectional(table.editableProperty());
+        Label editing = new Label();
+        editing.textProperty().bind(Bindings.createStringBinding(() -> {
+            RXTableView.EditingCell<Order> cell = table.getEditingCell();
+            return cell == null ? "Editing: nothing"
+                    : "Editing: row " + cell.index() + ", " + cell.column().getText();
+        }, table.editingCellProperty()));
+        return createGrid(
+                row(editable),
+                row(editing),
+                row(hint("Customer and Qty edit in a text field, Status in a combo box, and Paid is a check "
+                        + "box that toggles at once. A double-click, F2, Enter or a click on a cell of a "
+                        + "selected row starts the edit. Enter commits, Esc cancels, and a click elsewhere "
+                        + "commits.")),
+                row(hint("Qty accepts whole numbers from 1: Enter on anything else keeps the editor open with "
+                        + "a red ring. The pinned rows are not edited.")));
     }
 
     private Node fixedRowsGrid() {

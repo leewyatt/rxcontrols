@@ -1,12 +1,21 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXButton;
+import io.github.leewyatt.rxcontrols.RXCheckBoxTableCell;
+import io.github.leewyatt.rxcontrols.RXComboBoxTableCell;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableView;
+import io.github.leewyatt.rxcontrols.RXTextFieldTableCell;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
@@ -16,6 +25,7 @@ import javafx.scene.control.SelectionMode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.util.StringConverter;
 
 import java.time.Month;
 import java.time.format.TextStyle;
@@ -36,7 +46,8 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.te
 /**
  * The RXTableView page: a book list with a frozen title column, sorting and a summary
  * row, whose toolbar switches between single selection and check boxes on every row;
- * and monthly sales under quarter headers, with the target pinned above the teams.
+ * monthly sales under quarter headers, with the target pinned above the teams; and a
+ * reading list edited in place through a text field, a combo box and a check box.
  */
 public final class RXTableViewSamples {
 
@@ -58,6 +69,40 @@ public final class RXTableViewSamples {
         }
     }
 
+    // A row of properties: the table stores a committed value in the property its column
+    // shows.
+    private static final class Reading {
+
+        private final StringProperty title;
+        private final StringProperty genre;
+        private final ObjectProperty<Integer> pages;
+        private final BooleanProperty read;
+
+        private Reading(String title, String genre, int pages, boolean read) {
+            this.title = new SimpleStringProperty(title);
+            this.genre = new SimpleStringProperty(genre);
+            this.pages = new SimpleObjectProperty<>(pages);
+            this.read = new SimpleBooleanProperty(read);
+        }
+    }
+
+    // Text that is not a whole number from 1 is rejected and stays in the editor.
+    private static final StringConverter<Integer> PAGES_CONVERTER = new StringConverter<>() {
+        @Override
+        public String toString(Integer value) {
+            return value == null ? "" : value.toString();
+        }
+
+        @Override
+        public Integer fromString(String text) {
+            int value = Integer.parseInt(text.trim());
+            if (value < 1) {
+                throw new IllegalArgumentException(text);
+            }
+            return value;
+        }
+    };
+
     private RXTableViewSamples() {
     }
 
@@ -77,7 +122,10 @@ public final class RXTableViewSamples {
                                 books()),
                         SampleCard.wide(example("RXTableView.monthlySales.title"),
                                 example("RXTableView.monthlySales.hint"),
-                                sales())),
+                                sales()),
+                        SampleCard.wide(example("RXTableView.readingList.title"),
+                                example("RXTableView.readingList.hint"),
+                                readingList())),
                 DataViewKit.STYLESHEET);
     }
 
@@ -206,6 +254,59 @@ public final class RXTableViewSamples {
         RXTableColumn<Sales, Integer> total = numeric(ui("RXTableView.fullYear"), 80.0, Sales::total);
         total.setFrozenSide(RXTableColumn.FrozenSide.END);
         table.getColumns().add(total);
+        return table;
+    }
+
+    // ==================== Reading list ====================
+
+    private static Node readingList() {
+        String scienceFiction = ui("RXTableView.scienceFiction");
+        String novel = ui("RXTableView.novel");
+        String mystery = ui("RXTableView.mystery");
+        String fantasy = ui("RXTableView.fantasy");
+        ObservableList<Reading> rows = FXCollections.observableArrayList(
+                new Reading("Dune", scienceFiction, 412, true),
+                new Reading("Middlemarch", novel, 880, false),
+                new Reading("The Name of the Rose", mystery, 536, true),
+                new Reading("The Hobbit", fantasy, 310, true),
+                new Reading("Rebecca", mystery, 449, false),
+                new Reading("Never Let Me Go", novel, 288, false),
+                new Reading("A Wizard of Earthsea", fantasy, 183, true),
+                new Reading("Foundation", scienceFiction, 255, false));
+        RXTableView<Reading> table = sized(new RXTableView<>(rows), TABLE_WIDTH, 300.0);
+        table.setEditable(true);
+        table.setSummaryRowVisible(true);
+
+        RXTableColumn<Reading, String> title = new RXTableColumn<>(ui("RXTableView.title"));
+        title.setCellValueFactory(features -> features.getValue().title);
+        title.setCellFactory(RXTextFieldTableCell.forTableColumn());
+        title.setPrefWidth(240.0);
+        title.setFlexGrow(1.0);
+        title.setSummaryFactory(list -> count("RXTableView.book", list.size()));
+
+        RXTableColumn<Reading, String> genre = new RXTableColumn<>(ui("RXTableView.genre"));
+        genre.setCellValueFactory(features -> features.getValue().genre);
+        genre.setCellFactory(RXComboBoxTableCell.forTableColumn(scienceFiction, novel, mystery, fantasy));
+        genre.setPrefWidth(150.0);
+
+        RXTableColumn<Reading, Integer> pages = new RXTableColumn<>(ui("RXTableView.pages"));
+        pages.setCellValueFactory(features -> features.getValue().pages);
+        pages.setConverter(PAGES_CONVERTER);
+        pages.setCellFactory(RXTextFieldTableCell.forTableColumn());
+        pages.setPrefWidth(90.0);
+        pages.getStyleClass().add("numeric");
+        pages.setSummaryFactory(list -> String.format("%,d",
+                list.stream().mapToInt(reading -> reading.pages.get()).sum()));
+
+        RXTableColumn<Reading, Boolean> read = new RXTableColumn<>(ui("RXTableView.read"));
+        read.setCellValueFactory(features -> features.getValue().read);
+        read.setCellFactory(RXCheckBoxTableCell.forTableColumn());
+        read.setPrefWidth(90.0);
+        read.setSummaryFactory(list -> list.stream().filter(reading -> reading.read.get()).count()
+                + " / " + list.size());
+
+        table.getColumns().addAll(List.of(title, genre, pages, read));
+        table.getSelectionModel().select(0);
         return table;
     }
 
