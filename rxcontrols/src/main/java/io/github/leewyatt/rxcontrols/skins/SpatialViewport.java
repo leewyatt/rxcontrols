@@ -1,23 +1,31 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXScrollAxis;
+import io.github.leewyatt.rxcontrols.RXScrollBoundaryPolicy;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollOptions;
 import io.github.leewyatt.rxcontrols.RXSpatialCell;
 import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.internal.SpatialViewAccess;
+import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollEngine;
 import io.github.leewyatt.rxcontrols.internal.spatial.SpatialGeometry;
 import io.github.leewyatt.rxcontrols.internal.spatial.SpatialScroll;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
-import javafx.beans.InvalidationListener;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.WeakListChangeListener;
+import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Callback;
+import javafx.util.Duration;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -103,6 +111,12 @@ final class SpatialViewport<T> extends Region {
     private double originX;
     private double originY;
 
+    // The area of the last pass that the view can be moved over, null without any position.
+    private Rectangle2D world;
+    private final SmoothScrollEngine scrollEngine = new SmoothScrollEngine(new SpatialScrollable(this));
+    private boolean pointerDown;
+    private boolean revealFocus;
+
     // Raised by every change of the list and on disposal: a running pass has to end then.
     private int version;
 
@@ -110,8 +124,11 @@ final class SpatialViewport<T> extends Region {
     private final ListChangeListener<T> itemsListener = this::onItemsChanged;
     private final WeakListChangeListener<T> weakItemsListener = new WeakListChangeListener<>(itemsListener);
     private Scene scene;
-    private final InvalidationListener focusListener = observable -> {
-        if (keptForFocus) {
+    private final ChangeListener<Node> focusListener = (observable, old, owner) -> {
+        // A press can focus a control that is partly visible. Moving it away from the pointer
+        // before the release would lose the click.
+        revealFocus = !pointerDown && focusedCell() != null;
+        if (revealFocus || keptForFocus) {
             requestLayout();
         }
     };
@@ -150,6 +167,7 @@ final class SpatialViewport<T> extends Region {
      */
     void dispose() {
         version++;
+        scrollEngine.dispose();
         if (items != null) {
             items.removeListener(weakItemsListener);
         }
@@ -426,23 +444,113 @@ final class SpatialViewport<T> extends Region {
 
     // ==================== Position ====================
 
-    /** Returns the area the view can be moved over, or {@code null} without any position. */
-    private Rectangle2D world() {
+    /** Returns the distance of the view from the left or the top edge of the world. */
+    double offset(Orientation axis) {
+        if (world == null) {
+            return 0;
+        }
+        return axis == Orientation.HORIZONTAL ? SpatialViewAccess.viewX(control) - world.getMinX()
+                : SpatialViewAccess.viewY(control) - world.getMinY();
+    }
+
+    /** Returns the largest offset, 0 when the view cannot be moved on the axis. */
+    double maxOffset(Orientation axis) {
+        if (world == null) {
+            return 0;
+        }
+        return Math.max(0, axis == Orientation.HORIZONTAL ? world.getWidth() - getWidth()
+                : world.getHeight() - getHeight());
+    }
+
+    /** Moves the view on one axis, as far as the edges of the world allow. */
+    void setOffset(Orientation axis, double offset) {
+        double max = maxOffset(axis);
+        if (max == 0) {
+            return;
+        }
+        double allowed = RXMath.clamp(offset, 0, max);
+        if (axis == Orientation.HORIZONTAL) {
+            SpatialViewAccess.setViewPosition(control, world.getMinX() + allowed, SpatialViewAccess.viewY(control));
+        } else {
+            SpatialViewAccess.setViewPosition(control, SpatialViewAccess.viewX(control), world.getMinY() + allowed);
+        }
+        requestLayout();
+    }
+
+    /** Moves the view with the pointer. */
+    void moveBy(double deltaX, double deltaY) {
+        setOffset(Orientation.HORIZONTAL, offset(Orientation.HORIZONTAL) + deltaX);
+        setOffset(Orientation.VERTICAL, offset(Orientation.VERTICAL) + deltaY);
+    }
+
+    /**
+     * Moves the view on one axis with the keyboard.
+     *
+     * @param axis     the axis
+     * @param pixels   the new offset, or the distance to move
+     * @param relative whether {@code pixels} is a distance
+     * @return whether the view can be moved on the axis at all
+     */
+    boolean glide(Orientation axis, double pixels, boolean relative) {
+        if (maxOffset(axis) == 0) {
+            return false;
+        }
+        scrollEngine.scroll(axis, pixels, relative, control.isSmoothScrolling()
+                ? RXSmoothScrollOptions.DEFAULT_DURATION : Duration.ZERO, null);
+        return true;
+    }
+
+    /** Moves the view with the wheel or a trackpad. */
+    void scroll(ScrollEvent event) {
+        if (control.isDisabled() || event.isShortcutDown()) {
+            return;
+        }
+        // A touch drag follows the finger; only wheel and trackpad distances are scaled.
+        boolean direct = event.isDirect();
+        if (scrollEngine.handleScroll(event, RXScrollAxis.BOTH, RXSmoothScrollOptions.DEFAULT_DURATION, null,
+                direct ? 1 : control.getWheelMultiplier(), control.getSmoothScrollMode(),
+                RXScrollBoundaryPolicy.CHAIN, true, false, control.isSmoothScrolling() && !direct, true)) {
+            event.consume();
+        }
+    }
+
+    /** Stops a scroll that is still moving the view. */
+    void stopScrolling() {
+        scrollEngine.holdStill();
+    }
+
+    /** Sets whether a mouse button is down. The view does not follow the focus meanwhile. */
+    void setPointerDown(boolean value) {
+        pointerDown = value;
+    }
+
+    private void updateWorld() {
+        Rectangle2D previous = world;
         Rectangle2D bounds = control.getWorldBounds();
-        return SpatialGeometry.isUsable(bounds) ? bounds : geometry.union();
+        world = SpatialGeometry.isUsable(bounds) ? bounds : geometry.union();
+        if (world == null) {
+            scrollEngine.stop();
+        } else if (previous != null) {
+            // The engine counts from the edges of the world, which may have moved.
+            scrollEngine.shiftHorizontalBy(previous.getMinX() - world.getMinX());
+            scrollEngine.shiftVerticalBy(previous.getMinY() - world.getMinY());
+        }
     }
 
     /** Carries out the scroll request, if there is one, and keeps the view inside the world. */
     private void moveView(double width, double height) {
         double x = SpatialViewAccess.viewX(control);
         double y = SpatialViewAccess.viewY(control);
-        Rectangle2D world = world();
+        updateWorld();
         SpatialScroll scroll = SpatialViewAccess.takeScroll(control);
+        Entry<T> focused = revealFocus ? focusedEntry() : null;
+        revealFocus = false;
         if (world == null) {
             // The view stays where it is until there are items again.
             return;
         }
         if (scroll != null) {
+            scrollEngine.stop();
             if (scroll.center() != null) {
                 x = scroll.center().getX() - width / 2;
                 y = scroll.center().getY() - height / 2;
@@ -453,6 +561,16 @@ final class SpatialViewport<T> extends Region {
             }
             x = clamp(x, width, world.getMinX(), world.getWidth()) + scroll.deltaX();
             y = clamp(y, height, world.getMinY(), world.getHeight()) + scroll.deltaY();
+        } else if (focused != null && geometry.isPlaced(focused.index)) {
+            int i = focused.index;
+            Bounds owner = focusOwnerBounds();
+            double toX = reveal(x, width, geometry.minX(i), geometry.maxX(i), owner.getMinX(), owner.getMaxX());
+            double toY = reveal(y, height, geometry.minY(i), geometry.maxY(i), owner.getMinY(), owner.getMaxY());
+            if (toX != x || toY != y) {
+                scrollEngine.stop();
+                x = toX;
+                y = toY;
+            }
         }
         SpatialViewAccess.setViewPosition(control, clamp(x, width, world.getMinX(), world.getWidth()),
                 clamp(y, height, world.getMinY(), world.getHeight()));
@@ -472,6 +590,13 @@ final class SpatialViewport<T> extends Region {
             // Between these two positions the target is inside the view or fills it.
             case NEAREST -> RXMath.clamp(position, Math.min(min, max - span), Math.max(min, max - span));
         };
+    }
+
+    /** Shows the whole cell where it fits, otherwise the focus owner inside of it. */
+    private static double reveal(double position, double span, double cellMin, double cellMax,
+                                 double ownerMin, double ownerMax) {
+        return cellMax - cellMin <= span ? align(RXScrollAlignment.NEAREST, position, span, cellMin, cellMax)
+                : align(RXScrollAlignment.NEAREST, position, span, cellMin + ownerMin, cellMin + ownerMax);
     }
 
     private void moveContent(Rectangle2D visible) {
@@ -647,6 +772,17 @@ final class SpatialViewport<T> extends Region {
             }
         }
         return null;
+    }
+
+    /** Returns the bounds of the focus owner in the cell around it. */
+    private Bounds focusOwnerBounds() {
+        Node node = scene.getFocusOwner();
+        Bounds bounds = node.getBoundsInLocal();
+        while (node.getParent() != content) {
+            bounds = node.localToParent(bounds);
+            node = node.getParent();
+        }
+        return bounds;
     }
 
     /** Returns the cell with the focus owner inside, or {@code null}. */

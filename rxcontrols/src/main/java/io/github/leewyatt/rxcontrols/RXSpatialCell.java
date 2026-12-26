@@ -4,6 +4,7 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
+import javafx.scene.Node;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Skin;
 import javafx.scene.control.skin.CellSkinBase;
@@ -50,6 +51,10 @@ import javafx.scene.control.skin.CellSkinBase;
  * also when the item was removed; the item may no longer be in the list then. Do not change the
  * list at that point.</li>
  * </ul>
+ *
+ * <p>A press on a label or on the surface of the cell can start dragging the view. Most other
+ * controls keep the mouse to themselves, also those that only display something, such as a
+ * progress bar; make these {@linkplain Node#setMouseTransparent(boolean) mouse transparent}.
  *
  * <p>The view owns the position, size, order and visibility of its cells. Do not bind those
  * properties, and do not change the state of the view from listeners on them.

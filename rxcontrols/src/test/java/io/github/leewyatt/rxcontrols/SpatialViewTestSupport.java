@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import com.sun.javafx.scene.SceneHelper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
@@ -13,8 +14,12 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 
@@ -226,9 +231,65 @@ final class SpatialViewTestSupport {
 
     /** Sends a mouse event of the primary button to whatever lies at a point of a node. */
     static void mouse(Node node, EventType<MouseEvent> type, double x, double y) {
+        mouse(node, type, MouseButton.PRIMARY, x, y);
+    }
+
+    /** Sends a mouse event to whatever lies at a point of a node. */
+    static void mouse(Node node, EventType<MouseEvent> type, MouseButton button, double x, double y) {
         Point2D at = node.localToScene(x, y);
+        boolean down = type != MouseEvent.MOUSE_RELEASED && type != MouseEvent.MOUSE_MOVED;
         SceneHelper.processMouseEvent(node.getScene(), new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(),
-                MouseButton.PRIMARY, 1, false, false, false, false, type != MouseEvent.MOUSE_RELEASED,
-                false, false, false, false, true, null));
+                button, 1, false, false, false, false, down && button == MouseButton.PRIMARY,
+                down && button == MouseButton.MIDDLE, down && button == MouseButton.SECONDARY,
+                false, false, true, null));
+    }
+
+    /** Presses a button of the mouse on a point of the view, moves in ten steps and lays out after each. */
+    static void drag(RXSpatialView<?> view, MouseButton button, double fromX, double fromY, double toX, double toY) {
+        mouse(view, MouseEvent.MOUSE_PRESSED, button, fromX, fromY);
+        for (int i = 1; i <= 10; i++) {
+            mouse(view, MouseEvent.MOUSE_DRAGGED, button, fromX + (toX - fromX) * i / 10,
+                    fromY + (toY - fromY) * i / 10);
+            layout(view);
+        }
+        mouse(view, MouseEvent.MOUSE_RELEASED, button, toX, toY);
+        layout(view);
+    }
+
+    /** Turns the wheel over a node and returns whether something in the scene used the event. */
+    static boolean wheel(Node node, double deltaX, double deltaY) {
+        return wheel(node, deltaX, deltaY, false, false, false);
+    }
+
+    static boolean wheel(Node node, double deltaX, double deltaY, boolean shift, boolean shortcut, boolean direct) {
+        Point2D at = node.localToScene(5, 5);
+        boolean[] unused = new boolean[1];
+        EventHandler<ScrollEvent> last = event -> unused[0] = true;
+        Node root = node.getScene().getRoot();
+        root.addEventHandler(ScrollEvent.SCROLL, last);
+        boolean mac = System.getProperty("os.name").startsWith("Mac");
+        node.fireEvent(new ScrollEvent(ScrollEvent.SCROLL, at.getX(), at.getY(), at.getX(), at.getY(), shift,
+                shortcut && !mac, false, shortcut && mac, direct, false, deltaX, deltaY, deltaX, deltaY,
+                ScrollEvent.HorizontalTextScrollUnits.NONE, 0, ScrollEvent.VerticalTextScrollUnits.NONE, 0, 0,
+                new PickResult(node, at.getX(), at.getY())));
+        root.removeEventHandler(ScrollEvent.SCROLL, last);
+        return !unused[0];
+    }
+
+    /** Presses a key where the focus is and returns whether something in the scene used it. */
+    static boolean key(RXSpatialView<?> view, KeyCode code, boolean shift, boolean control) {
+        Node owner = view.getScene().getFocusOwner();
+        boolean[] unused = new boolean[1];
+        EventHandler<KeyEvent> last = event -> unused[0] = true;
+        Node root = view.getScene().getRoot();
+        root.addEventHandler(KeyEvent.KEY_PRESSED, last);
+        owner.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, shift, control, false, false));
+        root.removeEventHandler(KeyEvent.KEY_PRESSED, last);
+        layout(view);
+        return !unused[0];
+    }
+
+    static boolean key(RXSpatialView<?> view, KeyCode code) {
+        return key(view, code, false, false);
     }
 }

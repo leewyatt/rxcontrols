@@ -5,12 +5,23 @@ import io.github.leewyatt.rxcontrols.internal.SpatialViewAccess;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.spatial.SpatialScroll;
 import io.github.leewyatt.rxcontrols.skins.RXSpatialViewSkin;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import javafx.css.StyleableBooleanProperty;
+import javafx.css.StyleableDoubleProperty;
+import javafx.css.StyleableObjectProperty;
+import javafx.css.StyleableProperty;
+import javafx.css.converter.BooleanConverter;
+import javafx.css.converter.EnumConverter;
+import javafx.css.converter.SizeConverter;
 import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.AccessibleRole;
@@ -19,8 +30,10 @@ import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 import javafx.util.Callback;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -48,6 +61,14 @@ import java.util.function.Function;
  * <p>The order of the list is the stacking order: later items are drawn above earlier ones and
  * receive the mouse first where they overlap. It is also the order of the Tab key.
  *
+ * <p><strong>Moving around.</strong> The view is moved by dragging with the primary mouse button
+ * where no control inside a cell uses the press, by dragging with the middle button anywhere, with
+ * the wheel or a trackpad, and, while the view itself has the focus, with the arrow keys, Page Up,
+ * Page Down, Home and End. The Tab key goes from cell to cell and moves the view along. The wheel
+ * with the shortcut key is left to the parents. The application moves the view with
+ * {@link #scrollTo(int, RXScrollAlignment) scrollTo}, {@link #centerOn(Point2D) centerOn} and
+ * {@link #scrollBy(double, double) scrollBy}.
+ *
  * <p><strong>Changing items.</strong> Changes of the list are followed by themselves. When a
  * field of an item changes, including its position, call {@link #refresh(Object)}; an item that
  * moves into the visible area this way appears. To replace all items with a new snapshot, set
@@ -68,6 +89,8 @@ public class RXSpatialView<T> extends Control {
     // ==================== Constants ====================
 
     private static final String DEFAULT_STYLE_CLASS = "rx-spatial-view";
+    private static final boolean DEFAULT_SMOOTH_SCROLLING = true;
+    private static final RXSmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
 
     static {
         SpatialViewAccess.install(new SpatialViewAccess.Bridge() {
@@ -585,5 +608,237 @@ public class RXSpatialView<T> extends Control {
         // Unlike requestLayout, this is not lost when a listener of visibleBounds calls it during
         // a layout pass. The size of the view never depends on its content.
         setNeedsLayout(true);
+    }
+
+    // ==================== Smooth Scrolling ====================
+
+    private final BooleanProperty smoothScrolling = new StyleableBooleanProperty(DEFAULT_SMOOTH_SCROLLING) {
+        @Override
+        public CssMetaData<RXSpatialView<?>, Boolean> getCssMetaData() {
+            return StyleableProperties.SMOOTH_SCROLLING;
+        }
+
+        @Override
+        public Object getBean() {
+            return RXSpatialView.this;
+        }
+
+        @Override
+        public String getName() {
+            return "smoothScrolling";
+        }
+    };
+
+    /**
+     * Whether indirect wheel input scrolls with a smooth animation. When disabled,
+     * wheel input is applied immediately while keeping the same boundary chaining
+     * behavior; inertia that the platform sends after a trackpad flick still
+     * scrolls. {@link #smoothScrollModeProperty() smoothScrollMode} chooses how the
+     * animation moves and {@link #wheelMultiplierProperty() wheelMultiplier} how far
+     * each scroll goes. The keys move the view in the same way. Styleable via
+     * {@code -rx-smooth-scrolling}, so a stylesheet can turn it off, for example to
+     * reduce motion.
+     *
+     * @return the smooth-scrolling property
+     */
+    public final BooleanProperty smoothScrollingProperty() {
+        return smoothScrolling;
+    }
+
+    /**
+     * Returns whether smooth wheel scrolling is enabled.
+     *
+     * @return {@code true} when smooth scrolling is enabled
+     */
+    public final boolean isSmoothScrolling() {
+        return smoothScrolling.get();
+    }
+
+    /**
+     * Sets whether smooth wheel scrolling is enabled.
+     *
+     * @param value {@code true} to enable smooth wheel scrolling
+     */
+    public final void setSmoothScrolling(boolean value) {
+        smoothScrolling.set(value);
+    }
+
+    // ==================== Smooth Scroll Mode ====================
+
+    private final ObjectProperty<RXSmoothScrollMode> smoothScrollMode =
+            new StyleableObjectProperty<>(DEFAULT_SMOOTH_SCROLL_MODE) {
+                @Override
+                public CssMetaData<RXSpatialView<?>, RXSmoothScrollMode> getCssMetaData() {
+                    return StyleableProperties.SMOOTH_SCROLL_MODE;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXSpatialView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "smoothScrollMode";
+                }
+            };
+
+    /**
+     * Smooth animation mode used while smooth scrolling is enabled.
+     * {@link RXSmoothScrollMode#MOMENTUM MOMENTUM}, the default, turns wheel input
+     * into velocity that decays; {@link RXSmoothScrollMode#TARGET TARGET} animates to
+     * the target offset over {@code 200ms} with {@code EASE_OUT}. A {@code null} value
+     * is treated as {@link RXSmoothScrollOptions#DEFAULT_MODE}. Styleable via
+     * {@code -rx-smooth-scroll-mode} ({@code momentum} or {@code target}).
+     *
+     * @return the smooth-scroll mode property
+     */
+    public final ObjectProperty<RXSmoothScrollMode> smoothScrollModeProperty() {
+        return smoothScrollMode;
+    }
+
+    /**
+     * Returns the smooth scroll mode.
+     *
+     * @return the smooth scroll mode, possibly {@code null}
+     */
+    public final RXSmoothScrollMode getSmoothScrollMode() {
+        return smoothScrollMode.get();
+    }
+
+    /**
+     * Sets the smooth scroll mode.
+     *
+     * @param value the mode, or {@code null} for the default
+     */
+    public final void setSmoothScrollMode(RXSmoothScrollMode value) {
+        smoothScrollMode.set(value);
+    }
+
+    // ==================== Wheel Multiplier ====================
+
+    private final DoubleProperty wheelMultiplier =
+            new StyleableDoubleProperty(RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER) {
+                @Override
+                public CssMetaData<RXSpatialView<?>, Number> getCssMetaData() {
+                    return StyleableProperties.WHEEL_MULTIPLIER;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXSpatialView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "wheelMultiplier";
+                }
+            };
+
+    /**
+     * Multiplier applied to the distance of each wheel or trackpad scroll:
+     * {@code 2} scrolls twice as far, {@code 0.5} half as far. It applies with smooth
+     * scrolling on or off, from the next scroll on; a scroll already moving keeps its
+     * distance. A touch-screen drag is not scaled, so the content stays under the
+     * finger. A non-finite value is treated as
+     * {@link RXSmoothScrollOptions#DEFAULT_WHEEL_MULTIPLIER}. Styleable via
+     * {@code -rx-wheel-multiplier}; write a plain number such as {@code 1.5}.
+     *
+     * @return the wheel-multiplier property
+     */
+    public final DoubleProperty wheelMultiplierProperty() {
+        return wheelMultiplier;
+    }
+
+    /**
+     * Returns the wheel multiplier.
+     *
+     * @return the wheel multiplier
+     */
+    public final double getWheelMultiplier() {
+        return wheelMultiplier.get();
+    }
+
+    /**
+     * Sets the wheel multiplier.
+     *
+     * @param value the wheel multiplier
+     */
+    public final void setWheelMultiplier(double value) {
+        wheelMultiplier.set(value);
+    }
+
+    // ==================== CSS ====================
+
+    private static final class StyleableProperties {
+
+        private static final CssMetaData<RXSpatialView<?>, Boolean> SMOOTH_SCROLLING =
+                new CssMetaData<>("-rx-smooth-scrolling", BooleanConverter.getInstance(),
+                        DEFAULT_SMOOTH_SCROLLING) {
+                    @Override
+                    public boolean isSettable(RXSpatialView<?> node) {
+                        return !node.smoothScrolling.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Boolean> getStyleableProperty(RXSpatialView<?> node) {
+                        return (StyleableProperty<Boolean>) node.smoothScrollingProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXSpatialView<?>, RXSmoothScrollMode> SMOOTH_SCROLL_MODE =
+                new CssMetaData<>("-rx-smooth-scroll-mode", new EnumConverter<>(RXSmoothScrollMode.class),
+                        DEFAULT_SMOOTH_SCROLL_MODE) {
+                    @Override
+                    public boolean isSettable(RXSpatialView<?> node) {
+                        return !node.smoothScrollMode.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<RXSmoothScrollMode> getStyleableProperty(RXSpatialView<?> node) {
+                        return (StyleableProperty<RXSmoothScrollMode>) node.smoothScrollModeProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXSpatialView<?>, Number> WHEEL_MULTIPLIER =
+                new CssMetaData<>("-rx-wheel-multiplier", SizeConverter.getInstance(),
+                        RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER) {
+                    @Override
+                    public boolean isSettable(RXSpatialView<?> node) {
+                        return !node.wheelMultiplier.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Number> getStyleableProperty(RXSpatialView<?> node) {
+                        return (StyleableProperty<Number>) node.wheelMultiplierProperty();
+                    }
+                };
+
+        private static final List<CssMetaData<? extends Styleable, ?>> STYLEABLES;
+
+        static {
+            List<CssMetaData<? extends Styleable, ?>> styleables =
+                    new ArrayList<>(Control.getClassCssMetaData());
+            Collections.addAll(styleables, SMOOTH_SCROLLING, SMOOTH_SCROLL_MODE, WHEEL_MULTIPLIER);
+            STYLEABLES = Collections.unmodifiableList(styleables);
+        }
+    }
+
+    /**
+     * Returns the CSS metadata associated with this class.
+     *
+     * @return the CSS metadata
+     */
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return StyleableProperties.STYLEABLES;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
+        return getClassCssMetaData();
     }
 }

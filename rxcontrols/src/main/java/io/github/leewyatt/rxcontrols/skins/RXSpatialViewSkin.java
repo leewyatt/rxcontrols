@@ -4,7 +4,13 @@ import io.github.leewyatt.rxcontrols.RXSpatialView;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.css.PseudoClass;
+import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.StackPane;
 
 /**
@@ -17,11 +23,18 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
     private static final PseudoClass EMPTY_PSEUDO_CLASS = PseudoClass.getPseudoClass("empty");
     private static final double PREF_CONTENT_WIDTH = 400;
     private static final double PREF_CONTENT_HEIGHT = 300;
+    private static final double KEY_STEP = 40;
 
     private final InvalidationListener skinListener = observable -> activate();
     private final StackPane placeholderRegion = new StackPane();
     // Created once the skin is installed, null before.
     private SpatialViewport<T> viewport;
+
+    // The button that drags the view, null while none does.
+    private MouseButton dragButton;
+    private Point2D dragPoint;
+    // Stays set after the release until the next press, for the click that follows.
+    private boolean dragged;
 
     /**
      * Creates the skin. It does nothing to the control until it is installed.
@@ -51,7 +64,26 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
         disposer.registerListener(control.cellFactoryProperty(), viewport::invalidateCells);
         disposer.registerListener(control.worldBoundsProperty(), viewport::requestLayout);
         disposer.registerListener(control.placeholderProperty(), control::requestLayout);
-        disposer.registerListener(control.sceneProperty(), viewport::observeScene);
+        disposer.registerListener(control.smoothScrollingProperty(), viewport::stopScrolling);
+        disposer.registerListener(control.disabledProperty(), this::stopMoving);
+        disposer.registerListener(control.sceneProperty(), () -> {
+            stopMoving();
+            viewport.observeScene();
+        });
+        disposer.registerEventFilter(viewport, MouseEvent.MOUSE_PRESSED, this::filterPress);
+        disposer.registerEventHandler(viewport, MouseEvent.MOUSE_PRESSED, this::handlePress);
+        disposer.registerEventFilter(viewport, MouseEvent.MOUSE_DRAGGED, event -> drag(event, MouseButton.MIDDLE));
+        disposer.registerEventHandler(viewport, MouseEvent.MOUSE_DRAGGED, event -> drag(event, MouseButton.PRIMARY));
+        disposer.registerEventFilter(viewport, MouseEvent.MOUSE_RELEASED, this::release);
+        // Moving without a button: a drag-and-drop gesture ends without a release.
+        disposer.registerEventFilter(viewport, MouseEvent.MOUSE_MOVED, event -> endDrag());
+        disposer.registerEventFilter(viewport, MouseEvent.MOUSE_CLICKED, event -> {
+            if (dragged) {
+                event.consume();
+            }
+        });
+        disposer.registerEventHandler(viewport, ScrollEvent.SCROLL, viewport::scroll);
+        disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::keyPressed);
         viewport.attachItems();
     }
 
@@ -107,6 +139,100 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
             node = node.getParent();
         }
         return node != null;
+    }
+
+    // ==================== Dragging ====================
+
+    private void stopMoving() {
+        endDrag();
+        dragged = false;
+        viewport.stopScrolling();
+    }
+
+    private void startDrag(MouseEvent event) {
+        dragButton = event.getButton();
+        dragPoint = viewport.sceneToLocal(event.getSceneX(), event.getSceneY());
+    }
+
+    private void endDrag() {
+        dragButton = null;
+        dragPoint = null;
+        viewport.setPointerDown(false);
+    }
+
+    private void filterPress(MouseEvent event) {
+        stopMoving();
+        viewport.setPointerDown(true);
+        // Unlike the primary button, the middle one drags the view from anywhere.
+        if (event.getButton() == MouseButton.MIDDLE && !event.isSynthesized()) {
+            startDrag(event);
+            event.consume();
+        }
+    }
+
+    private void handlePress(MouseEvent event) {
+        focusOnPress((Node) event.getTarget());
+        if (event.getButton() == MouseButton.PRIMARY && !event.isSynthesized()) {
+            startDrag(event);
+        }
+    }
+
+    /** Takes the focus, unless the pressed node or one around it has just taken it. */
+    private void focusOnPress(Node pressed) {
+        Node owner = pressed.getScene().getFocusOwner();
+        Node node = pressed;
+        while (node != viewport && node != owner) {
+            node = node.getParent();
+        }
+        if (node == viewport) {
+            getSkinnable().requestFocus();
+        }
+    }
+
+    private void drag(MouseEvent event, MouseButton button) {
+        if (dragButton != button || (event.isStillSincePress() && !dragged)) {
+            return;
+        }
+        event.consume();
+        dragged = true;
+        Point2D point = viewport.sceneToLocal(event.getSceneX(), event.getSceneY());
+        viewport.moveBy(dragPoint.getX() - point.getX(), dragPoint.getY() - point.getY());
+        dragPoint = point;
+    }
+
+    private void release(MouseEvent event) {
+        if (dragged || dragButton == MouseButton.MIDDLE) {
+            event.consume();
+        }
+        endDrag();
+    }
+
+    // ==================== Keyboard ====================
+
+    private void keyPressed(KeyEvent event) {
+        if (event.getTarget() != getSkinnable() || event.isAltDown() || event.isControlDown() || event.isMetaDown()) {
+            return;
+        }
+        boolean used = switch (event.getCode()) {
+            case LEFT, KP_LEFT -> viewport.glide(Orientation.HORIZONTAL, -KEY_STEP, true);
+            case RIGHT, KP_RIGHT -> viewport.glide(Orientation.HORIZONTAL, KEY_STEP, true);
+            case UP, KP_UP -> viewport.glide(Orientation.VERTICAL, -KEY_STEP, true);
+            case DOWN, KP_DOWN -> viewport.glide(Orientation.VERTICAL, KEY_STEP, true);
+            case PAGE_UP -> viewport.glide(Orientation.VERTICAL, -viewport.getHeight(), true);
+            case PAGE_DOWN -> viewport.glide(Orientation.VERTICAL, viewport.getHeight(), true);
+            case HOME -> glideTo(0, 0);
+            case END -> glideTo(viewport.maxOffset(Orientation.HORIZONTAL), viewport.maxOffset(Orientation.VERTICAL));
+            default -> false;
+        };
+        if (used) {
+            event.consume();
+        }
+    }
+
+    private boolean glideTo(double offsetX, double offsetY) {
+        boolean horizontal = viewport.glide(Orientation.HORIZONTAL, offsetX, false);
+        boolean vertical = viewport.glide(Orientation.VERTICAL, offsetY, false);
+        return horizontal || vertical;
     }
 
     // ==================== Layout ====================
