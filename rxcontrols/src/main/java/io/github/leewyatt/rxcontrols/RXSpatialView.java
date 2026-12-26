@@ -65,10 +65,10 @@ import java.util.function.Function;
  * <p><strong>Moving around.</strong> The view is moved by dragging with the primary mouse button
  * where no control inside a cell uses the press, by dragging with the middle button anywhere, with
  * the wheel or a trackpad, and, while the view itself has the focus, with the arrow keys, Page Up,
- * Page Down, Home and End. The Tab key goes from cell to cell and moves the view along. The wheel
- * with the shortcut key is left to the parents. The application moves the view with
- * {@link #scrollTo(int, RXScrollAlignment) scrollTo}, {@link #centerOn(Point2D) centerOn} and
- * {@link #scrollBy(double, double) scrollBy}.
+ * Page Down, Home and End. The Tab key goes through the cards in view, and one that is only partly
+ * visible is moved in completely. The wheel with the shortcut key is left to the parents. The
+ * application moves the view with {@link #scrollTo(int, RXScrollAlignment) scrollTo},
+ * {@link #centerOn(Point2D) centerOn} and {@link #scrollBy(double, double) scrollBy}.
  *
  * <p><strong>Changing items.</strong> Changes of the list are followed by themselves. When a
  * field of an item changes, including its position, call {@link #refresh(Object)}; an item that
@@ -243,8 +243,8 @@ public class RXSpatialView<T> extends Control {
      * <p>The factory is called on the JavaFX application thread, once for every item and again
      * when the list changes or the item is {@linkplain #refresh(Object) refreshed}, but not
      * while the view moves. It has to be fast and must not change anything. An item for which it
-     * returns {@code null}, or a rectangle with a coordinate that is not finite, has no position
-     * yet and is not shown; neither is one without a width or height.
+     * returns {@code null}, or a rectangle that is empty or has a coordinate that is not finite, has
+     * no position yet: it is not shown and does not count for the size of the world.
      *
      * <p>The view does not measure the cells: give the size the card needs, or an estimate until
      * it is known. Shadows and other parts outside the rectangle appear late at the edges of the
@@ -292,7 +292,7 @@ public class RXSpatialView<T> extends Control {
      * {@linkplain Object#equals(Object) equal} to its old one. If there is none and one item was
      * replaced by one other, the cell shows the new item in its place, as in a list: a button
      * pressed at that moment then acts on the new item. This happens with {@code set}, but also
-     * when a list of one item gets another one or a filter shows another single item.
+     * when {@code setAll} replaces the only item or a filter shows another single item.
      * <strong>Set a factory</strong> when cards have buttons or text fields and the items are
      * replaced by new objects, as with immutable items or regular snapshots.
      *
@@ -482,8 +482,9 @@ public class RXSpatialView<T> extends Control {
 
     /**
      * The visible area in world coordinates. It is updated at the end of a layout pass, after the
-     * cells, and is {@link Rectangle2D#EMPTY} before the first one. The scroll bars are outside of
-     * it. It includes the margin around a world that is smaller than the view.
+     * cells. Before the first one, and while the view has no width or height, it is
+     * {@link Rectangle2D#EMPTY}. The scroll bars are outside of it. It includes the margin around
+     * a world that is smaller than the view.
      *
      * <p>To draw connections or a grid above the view, listen to this property. A world point
      * {@code p} lies at {@code p.getX() - visibleBounds.getMinX() + insets.getLeft()} in the view,
@@ -617,7 +618,7 @@ public class RXSpatialView<T> extends Control {
 
     /**
      * Moves the view to the first item in the list that is equal to the given one. Does nothing if
-     * there is none.
+     * there is none. The item is looked up at once, so change the list first and scroll then.
      *
      * @param item      the item
      * @param alignment where the item should land; {@code null} is treated as
@@ -633,7 +634,8 @@ public class RXSpatialView<T> extends Control {
 
     /**
      * Centers a point of the world, as far as the edges of the world allow, in the next layout
-     * pass.
+     * pass. While there are no items and no {@link #worldBoundsProperty() worldBounds}, there are
+     * no edges either, and the point is still in view when the items arrive.
      *
      * @param point the point in world coordinates; {@code null} or a point that is not finite is
      *              ignored
@@ -690,9 +692,9 @@ public class RXSpatialView<T> extends Control {
      * behavior; inertia that the platform sends after a trackpad flick still
      * scrolls. {@link #smoothScrollModeProperty() smoothScrollMode} chooses how the
      * animation moves and {@link #wheelMultiplierProperty() wheelMultiplier} how far
-     * each scroll goes. The keys move the view in the same way. Styleable via
-     * {@code -rx-smooth-scrolling}, so a stylesheet can turn it off, for example to
-     * reduce motion.
+     * each scroll goes; both are for the wheel only. The keys glide or jump accordingly.
+     * Styleable via {@code -rx-smooth-scrolling}, so a stylesheet can turn it off, for
+     * example to reduce motion.
      *
      * @return the smooth-scrolling property
      */

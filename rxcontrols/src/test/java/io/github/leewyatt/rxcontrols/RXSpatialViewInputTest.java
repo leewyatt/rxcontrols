@@ -5,12 +5,15 @@ import io.github.leewyatt.rxcontrols.SpatialViewTestSupport.BayCell;
 import io.github.leewyatt.rxcontrols.SpatialViewTestSupport.Log;
 import io.github.leewyatt.rxcontrols.skins.RXSpatialViewSkin;
 import javafx.collections.FXCollections;
+import javafx.event.EventType;
 import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
+import javafx.scene.Group;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -37,11 +40,13 @@ import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.key;
 import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.laidOut;
 import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.layout;
 import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.mouse;
+import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.pan;
 import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.view;
 import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.wheel;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -140,6 +145,40 @@ public class RXSpatialViewInputTest {
     }
 
     @Test
+    void aCardSeesTheReleaseAfterADrag() throws Exception {
+        runFx(() -> {
+            RXSpatialView<Bay> view = floorView();
+            List<EventType<?>> seen = new ArrayList<>();
+            BayCell card = cell(view, 101);
+            card.setOnMousePressed(event -> seen.add(event.getEventType()));
+            card.setOnMouseReleased(event -> seen.add(event.getEventType()));
+            Point2D title = view.sceneToLocal(card.title.localToScene(2, 2));
+            drag(view, MouseButton.PRIMARY, title.getX(), title.getY(), title.getX() - 100, title.getY());
+            assertAt(100, 0, view);
+            assertEquals(List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED), seen);
+            // The view uses the middle button alone.
+            drag(view, MouseButton.MIDDLE, title.getX() - 100, title.getY(), title.getX() - 200, title.getY());
+            assertAt(200, 0, view);
+            assertEquals(2, seen.size());
+        });
+    }
+
+    @Test
+    void aFingerMovesTheViewWithoutClickingTheCardUnderIt() throws Exception {
+        runFx(() -> {
+            RXSpatialView<Bay> view = floorView();
+            List<Integer> clicks = new ArrayList<>();
+            BayCell card = cell(view, 101);
+            card.setOnMouseClicked(event -> clicks.add(event.getClickCount()));
+            pan(view, card.title, 2, 2, -100, -50);
+            assertAt(100, 50, view);
+            assertEquals(List.of(), clicks);
+            pan(view, card.title, 2, 2, 0, 0);
+            assertEquals(1, clicks.size());
+        });
+    }
+
+    @Test
     void controlsInACardKeepThePrimaryButton() throws Exception {
         runFx(() -> {
             Log log = new Log();
@@ -202,6 +241,28 @@ public class RXSpatialViewInputTest {
             mouse(handle, MouseEvent.MOUSE_PRESSED, 2, 2);
             assertSame(handle, view.getScene().getFocusOwner());
             mouse(handle, MouseEvent.MOUSE_RELEASED, 2, 2);
+        });
+    }
+
+    @Test
+    void aPressCanReplaceWhatWasPressed() throws Exception {
+        runFx(() -> {
+            RXSpatialView<Bay> view = floorView();
+            BayCell card = cell(view, 101);
+            TextField editor = new TextField();
+            card.title.setOnMousePressed(event -> {
+                card.setGraphic(editor);
+                editor.requestFocus();
+            });
+            mouse(card.title, MouseEvent.MOUSE_PRESSED, 2, 2);
+            mouse(card, MouseEvent.MOUSE_RELEASED, 2, 2);
+            assertSame(editor, view.getScene().getFocusOwner());
+
+            BayCell other = cell(view, 102);
+            Group root = (Group) view.getScene().getRoot();
+            other.title.setOnMousePressed(event -> root.getChildren().clear());
+            mouse(other.title, MouseEvent.MOUSE_PRESSED, 2, 2);
+            assertNull(view.getScene());
         });
     }
 

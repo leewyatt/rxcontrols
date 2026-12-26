@@ -56,6 +56,8 @@ import javafx.scene.control.skin.CellSkinBase;
  * <p>A press on a label or on the surface of the cell can start dragging the view. Most other
  * controls keep the mouse to themselves, also those that only display something, such as a
  * progress bar; make these {@linkplain Node#setMouseTransparent(boolean) mouse transparent}.
+ * To drag a cell itself, for example with drag and drop, consume its {@code MOUSE_DRAGGED}
+ * events, so that they do not move the view.
  *
  * <p>The view owns the position, size, order and visibility of its cells. Do not bind those
  * properties, and do not change the state of the view from listeners on them.

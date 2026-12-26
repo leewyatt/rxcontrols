@@ -52,8 +52,8 @@ import java.util.function.Function;
  * of changes before it costs one pass, and application code never runs between two changes.
  *
  * <p>Cells are moved together by moving their parent. Application code called during a pass may
- * change the list or replace the skin; the pass then ends early with all cells accounted for,
- * and the next one completes it.
+ * change the list; the pass then ends early with all cells accounted for, and the next one
+ * completes it.
  *
  * @param <T> the item type
  */
@@ -637,16 +637,19 @@ final class SpatialViewport<T> extends Region {
         SpatialScroll scroll = SpatialViewAccess.takeScroll(control);
         Entry<T> focused = revealFocus ? focusedEntry() : null;
         revealFocus = false;
+        boolean centered = scroll != null && scroll.center() != null;
+        if (centered) {
+            x = scroll.center().getX() - width / 2;
+            y = scroll.center().getY() - height / 2;
+        }
         if (world == null) {
-            // The view stays where it is until there are items again.
+            // The view stays there until there are items again.
+            SpatialViewAccess.setViewPosition(control, x, y);
             return;
         }
         if (scroll != null) {
             scrollEngine.stop();
-            if (scroll.center() != null) {
-                x = scroll.center().getX() - width / 2;
-                y = scroll.center().getY() - height / 2;
-            } else if (geometry.isPlaced(scroll.index())) {
+            if (!centered && geometry.isPlaced(scroll.index())) {
                 int i = scroll.index();
                 x = align(scroll.alignment(), x, width, geometry.minX(i), geometry.maxX(i));
                 y = align(scroll.alignment(), y, height, geometry.minY(i), geometry.maxY(i));

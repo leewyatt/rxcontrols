@@ -458,6 +458,28 @@ class RXSpatialViewTest {
     }
 
     @Test
+    void aPointCanBeCenteredBeforeThereAreItems() throws Exception {
+        runFx(() -> {
+            RXSpatialView<Bay> view = view(FXCollections.observableArrayList(), new Log());
+            view.centerOn(new Point2D(5000, 5000));
+            laidOut(view);
+            layout(view);
+            view.getItems().setAll(floor(100, 100));
+            layout(view);
+            assertView(4400, 4600, view);
+            assertLoaded(view);
+
+            view.getItems().clear();
+            layout(view);
+            view.centerOn(new Point2D(-5000, 0));
+            layout(view);
+            view.getItems().setAll(floor(100, 100));
+            layout(view);
+            assertView(0, 0, view);
+        });
+    }
+
+    @Test
     void resizingKeepsTheTopLeftCorner() throws Exception {
         runFx(() -> {
             RXSpatialView<Bay> view = laidOut(view(floor(100, 100), new Log()));

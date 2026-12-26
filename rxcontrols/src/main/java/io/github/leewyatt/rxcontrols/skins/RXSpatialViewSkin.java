@@ -93,7 +93,8 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
         // Moving without a button: a drag-and-drop gesture ends without a release.
         disposer.registerEventFilter(viewport, MouseEvent.MOUSE_MOVED, event -> endDrag());
         disposer.registerEventFilter(viewport, MouseEvent.MOUSE_CLICKED, event -> {
-            if (dragged) {
+            // A finger that moves the view stays on the same card, which must not take it for a click.
+            if (dragged || (event.isSynthesized() && !event.isStillSincePress())) {
                 event.consume();
             }
         });
@@ -198,6 +199,10 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
     }
 
     private void handlePress(MouseEvent event) {
+        if (getSkinnable().getScene() == null) {
+            // A handler inside the cell has removed the view.
+            return;
+        }
         pressed = true;
         focusOnPress((Node) event.getTarget());
         if (event.getButton() == MouseButton.PRIMARY && !event.isSynthesized()) {
@@ -209,9 +214,10 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
 
     /** Takes the focus, unless the pressed node or one around it has just taken it. */
     private void focusOnPress(Node target) {
-        Node owner = target.getScene().getFocusOwner();
+        Node owner = getSkinnable().getScene().getFocusOwner();
         Node node = target;
-        while (node != viewport && node != owner) {
+        // Without a parent, the node has just been replaced, perhaps by an editor with the focus.
+        while (node != null && node != viewport && node != owner) {
             node = node.getParent();
         }
         if (node == viewport) {
@@ -231,7 +237,8 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
     }
 
     private void release(MouseEvent event) {
-        if (dragged || dragButton == MouseButton.MIDDLE) {
+        // As the press was. A cell that has seen the press of the primary button also sees the release.
+        if (dragButton == MouseButton.MIDDLE) {
             event.consume();
         }
         endDrag();

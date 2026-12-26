@@ -9,7 +9,7 @@ import java.util.Arrays;
  * area does not call application code. The index of a rectangle is the index of its item.
  *
  * <p>Rectangles are half open: two of them meet only when they overlap by a positive
- * length on both axes, so touching edges do not count and an empty rectangle meets nothing.
+ * length on both axes, so touching edges do not count.
  */
 public final class SpatialGeometry {
 
@@ -53,8 +53,8 @@ public final class SpatialGeometry {
      * Sets the rectangle of an item.
      *
      * @param index  the item index
-     * @param bounds the rectangle; {@code null} or a rectangle with a coordinate that is not
-     *               finite leaves the item without a position
+     * @param bounds the rectangle; one that is not {@linkplain #isUsable(Rectangle2D) usable}
+     *               leaves the item without a position
      */
     public void set(int index, Rectangle2D bounds) {
         boolean placed = isUsable(bounds);
@@ -66,24 +66,16 @@ public final class SpatialGeometry {
     }
 
     /**
-     * Returns whether a rectangle can be used as a position: it is not {@code null} and all of
-     * its coordinates are finite.
+     * Returns whether a rectangle can be used: it is not {@code null}, all of its coordinates
+     * are finite, and it has a width and a height.
      *
      * @param bounds the rectangle, or {@code null}
      * @return {@code true} when it can be used
      */
     public static boolean isUsable(Rectangle2D bounds) {
         return bounds != null && Double.isFinite(bounds.getMinX()) && Double.isFinite(bounds.getMinY())
-                && Double.isFinite(bounds.getMaxX()) && Double.isFinite(bounds.getMaxY());
-    }
-
-    /**
-     * Returns the number of items.
-     *
-     * @return the item count
-     */
-    public int size() {
-        return size;
+                && Double.isFinite(bounds.getMaxX()) && Double.isFinite(bounds.getMaxY())
+                && bounds.getWidth() > 0 && bounds.getHeight() > 0;
     }
 
     /**
@@ -150,8 +142,7 @@ public final class SpatialGeometry {
      */
     public boolean intersects(int index, double x0, double y0, double x1, double y1) {
         // An item without a position fails every comparison.
-        return minX[index] < x1 && maxX[index] > x0 && minY[index] < y1 && maxY[index] > y0
-                && maxX[index] > minX[index] && maxY[index] > minY[index];
+        return minX[index] < x1 && maxX[index] > x0 && minY[index] < y1 && maxY[index] > y0;
     }
 
     /**

@@ -10,7 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Tests which rectangles overlap an area and which count toward the common bounds. */
 class SpatialGeometryTest {
@@ -40,10 +39,15 @@ class SpatialGeometryTest {
     }
 
     @Test
-    void emptyRectanglesAreNeverFound() {
-        SpatialGeometry geometry = of(new Rectangle2D(10, 10, 0, 20), new Rectangle2D(10, 10, 20, 0));
-        assertArrayEquals(new int[0], geometry.find(0, 0, 100, 100));
-        assertTrue(geometry.isPlaced(0));
+    void emptyRectanglesHaveNoPosition() {
+        SpatialGeometry geometry = of(new Rectangle2D(10, 10, 0, 20), new Rectangle2D(10, 10, 20, 0),
+                Rectangle2D.EMPTY);
+        assertArrayEquals(new int[0], geometry.find(-100, -100, 100, 100));
+        assertFalse(geometry.isPlaced(0));
+        assertFalse(geometry.isPlaced(1));
+        assertNull(geometry.union());
+        geometry.set(0, new Rectangle2D(500, 500, 10, 10));
+        assertEquals(new Rectangle2D(500, 500, 10, 10), geometry.union());
     }
 
     @Test
