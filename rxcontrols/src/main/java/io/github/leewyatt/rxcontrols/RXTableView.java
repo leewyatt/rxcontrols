@@ -78,6 +78,17 @@ import java.util.Set;
  * {@link #summaryRowVisibleProperty() summary row} at the bottom shows a text per column
  * computed from the items.
  *
+ * <p>Cells can be edited in an {@link #editableProperty() editable} table whose columns
+ * have a cell factory with cells that edit, such as {@link RXTextFieldTableCell}: by a
+ * double-click, {@code F2} or {@code Enter} on the cursor cell, or a click on a cell of
+ * a row that is already selected. {@code Enter} commits and {@code Escape} cancels. An
+ * edit is also committed when the focus moves to another node of the window or the mouse
+ * is pressed elsewhere in the table, and it stays open, with what was typed, while its
+ * row is scrolled out of view. The column's
+ * {@link RXTableColumn#onEditCommitProperty() onEditCommit} handler stores the value.
+ * A handler that reads the items without taking the focus from the editor, such as a
+ * menu item's, calls {@link #commitEdit()} first.
+ *
  * <pre>{@code
  * RXTableView<Order> table = new RXTableView<>(orders);
  * RXTableColumn<Order, String> number = new RXTableColumn<>("Order");
@@ -170,6 +181,16 @@ public class RXTableView<S> extends Control {
             @Override
             public void clearPendingAutoFit(RXTableView<?> view) {
                 view.pendingAutoFit.clear();
+            }
+
+            @Override
+            public <S> ObjectProperty<EditingCell<S>> editRequestProperty(RXTableView<S> view) {
+                return view.editRequest;
+            }
+
+            @Override
+            public <S> void setEditingCell(RXTableView<S> view, EditingCell<S> cell) {
+                view.setEditingCell(cell);
             }
         });
     }
@@ -1044,13 +1065,158 @@ public class RXTableView<S> extends Control {
         focusedColumn.set(value);
     }
 
+    // ==================== Editable ====================
+
+    private final BooleanProperty editable = new SimpleBooleanProperty(this, "editable", false) {
+        @Override
+        protected void invalidated() {
+            if (!get()) {
+                edit(-1, null);
+            }
+        }
+    };
+
+    /**
+     * Whether cells of this table can be edited. A cell is edited only when this, its
+     * column's {@link RXTableColumn#editableProperty() editable}, and the {@code editable}
+     * of the cell and of its row are all {@code true}. The cells of a column without a
+     * cell factory do not edit: give the column one whose cells do, such as
+     * {@link RXTextFieldTableCell#forTableColumn()}. The pinned rows and the summary row
+     * are never edited. Turning this off cancels an edit in progress. Defaults to
+     * {@code false}.
+     *
+     * @return the editable property
+     */
+    public final BooleanProperty editableProperty() {
+        return editable;
+    }
+
+    /**
+     * Returns whether cells of this table can be edited.
+     *
+     * @return {@code true} if they can
+     */
+    public final boolean isEditable() {
+        return editable.get();
+    }
+
+    /**
+     * Sets whether cells of this table can be edited.
+     *
+     * @param value {@code true} to allow editing
+     */
+    public final void setEditable(boolean value) {
+        editable.set(value);
+    }
+
+    // ==================== Editing Cell (read-only) ====================
+
+    /**
+     * The position of a cell being edited.
+     *
+     * @param index  the row index of the cell
+     * @param column the column of the cell
+     * @param <S>    the row item type
+     */
+    public record EditingCell<S>(int index, RXTableColumn<S, ?> column) {
+    }
+
+    private final ReadOnlyObjectWrapper<EditingCell<S>> editingCell =
+            new ReadOnlyObjectWrapper<>(this, "editingCell");
+
+    // The cell the skin is asked to start editing. It stays until the skin has taken it,
+    // which is a layout pass later when the cell had no node yet.
+    private final ObjectProperty<EditingCell<S>> editRequest = new SimpleObjectProperty<>(this, "editRequest");
+
+    /**
+     * The cell being edited, or {@code null} when none is. It is set once the cell has
+     * started editing and cleared when the edit is committed or cancelled. While rows are
+     * added, removed or sorted, the edit stays with its row item and the index here
+     * follows it; when the item leaves the items the edit is cancelled.
+     *
+     * @return the read-only editing-cell property
+     */
+    public final ReadOnlyObjectProperty<EditingCell<S>> editingCellProperty() {
+        return editingCell.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the cell being edited.
+     *
+     * @return the position of the cell, or {@code null} when none is being edited
+     */
+    public final EditingCell<S> getEditingCell() {
+        return editingCell.get();
+    }
+
+    // The cell that is editing, for commitEdit().
+    private RXTableCell<S, ?> editingNode;
+
+    // For the cells, which report the start and the end of their own edit.
+    void setEditingCell(EditingCell<S> value, RXTableCell<S, ?> cell) {
+        editingNode = cell;
+        setEditingCell(value);
+    }
+
+    private void setEditingCell(EditingCell<S> value) {
+        if (!Objects.equals(value, editingCell.get())) {
+            editingCell.set(value);
+        }
+    }
+
+    /**
+     * Starts editing the cell of {@code column} in the row at {@code index}, as a
+     * double-click on the cell does; {@code edit(-1, null)} cancels the edit in progress.
+     * An edit of another cell in progress is cancelled first, and the keyboard cursor
+     * moves to the cell that starts editing. Nothing starts when the table or the column
+     * is not editable, the index is not a row of the items, the column is not among the
+     * {@link #getVisibleLeafColumns() visible leaf columns}, or the cell itself declines.
+     * A cell out of view, or of a row added in the same pulse, is scrolled into view and
+     * starts editing in the next layout pass, so {@link #getEditingCell()} still answers
+     * {@code null} right after this call.
+     *
+     * @param index  the row index, or a negative value to cancel
+     * @param column the column, or {@code null} to cancel
+     */
+    public void edit(int index, RXTableColumn<S, ?> column) {
+        if (index < 0 || column == null) {
+            editRequest.set(null);
+            editingCell.set(null);
+            return;
+        }
+        ObservableList<S> rows = getItems();
+        if (!isEditable() || !column.isEditable() || rows == null || index >= rows.size()
+                || !getVisibleLeafColumns().contains(column)) {
+            return;
+        }
+        EditingCell<S> position = new EditingCell<>(index, column);
+        if (position.equals(editingCell.get()) || position.equals(editRequest.get())) {
+            return;
+        }
+        editingCell.set(null);
+        editRequest.set(position);
+    }
+
+    /**
+     * Ends the edit in progress with the value its editor holds, as the focus leaving
+     * the editor does; does nothing when no cell is editing. For a handler that reads the
+     * items without taking the focus from the editor: a menu item, a key combination, a
+     * tool bar button that is not focus traversable.
+     */
+    public final void commitEdit() {
+        if (editingNode != null && editingNode.isEditing()) {
+            editingNode.commitValue();
+        }
+    }
+
     // ==================== On Action ====================
 
     private ObjectProperty<EventHandler<RXTableViewActionEvent<S>>> onAction;
 
     /**
      * Handler invoked when a row is activated: by pressing {@code Enter} on the focused
-     * row or by double-clicking a row.
+     * row or by double-clicking a row. Where the cell under the cursor or the pointer can
+     * be edited, {@code Enter} and the double-click start the edit instead.
      *
      * @return the on-action property
      */

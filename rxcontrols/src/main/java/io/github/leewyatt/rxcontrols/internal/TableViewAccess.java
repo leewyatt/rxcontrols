@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableRow;
 import io.github.leewyatt.rxcontrols.RXTableView;
+import javafx.beans.property.ObjectProperty;
 import java.util.List;
 
 /**
@@ -121,6 +122,24 @@ public final class TableViewAccess {
          * @param view the table
          */
         void clearPendingAutoFit(RXTableView<?> view);
+
+        /**
+         * Returns the property holding the cell the table asks its skin to start editing.
+         *
+         * @param view the table
+         * @param <S>  the row item type
+         * @return the edit request property; its value is {@code null} for no request
+         */
+        <S> ObjectProperty<RXTableView.EditingCell<S>> editRequestProperty(RXTableView<S> view);
+
+        /**
+         * Sets the cell being edited.
+         *
+         * @param view the table
+         * @param cell the position, or {@code null} for none
+         * @param <S>  the row item type
+         */
+        <S> void setEditingCell(RXTableView<S> view, RXTableView.EditingCell<S> cell);
     }
 
     private static Bridge bridge;
@@ -267,5 +286,29 @@ public final class TableViewAccess {
      */
     public static void clearPendingAutoFit(RXTableView<?> view) {
         bridge.clearPendingAutoFit(view);
+    }
+
+    /**
+     * Returns the property holding the cell the table asks its skin to start editing.
+     * The skin clears it once it has started the cell or found that it cannot.
+     *
+     * @param view the table
+     * @param <S>  the row item type
+     * @return the edit request property; its value is {@code null} for no request
+     */
+    public static <S> ObjectProperty<RXTableView.EditingCell<S>> editRequestProperty(RXTableView<S> view) {
+        return bridge.editRequestProperty(view);
+    }
+
+    /**
+     * Sets the cell being edited: to move it with its row item, or to {@code null} to
+     * cancel the edit.
+     *
+     * @param view the table
+     * @param cell the position, or {@code null} for none
+     * @param <S>  the row item type
+     */
+    public static <S> void setEditingCell(RXTableView<S> view, RXTableView.EditingCell<S> cell) {
+        bridge.setEditingCell(view, cell);
     }
 }

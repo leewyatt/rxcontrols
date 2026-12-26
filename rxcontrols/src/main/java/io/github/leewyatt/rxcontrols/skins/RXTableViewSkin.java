@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.RXTableCell;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableRow;
 import io.github.leewyatt.rxcontrols.RXTableView;
+import io.github.leewyatt.rxcontrols.event.RXTableCellEditEvent;
 import io.github.leewyatt.rxcontrols.event.RXTableViewActionEvent;
 import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
@@ -14,6 +15,7 @@ import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.collections.FXCollections;
@@ -26,6 +28,7 @@ import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.ScrollBar;
@@ -148,6 +151,26 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     // The selection column's header under multiple selection.
     private final CheckBox selectAll = new CheckBox();
 
+    // The edit in progress: its cell, its row item, and the scene whose focus owner is
+    // watched while it lasts.
+    private ObjectProperty<RXTableView.EditingCell<S>> editRequest;
+    private RXTableCell<S, ?> editingNode;
+    private S editingItem;
+    private Scene editingScene;
+    private final ChangeListener<Node> focusOwnerListener =
+            (observable, oldOwner, newOwner) -> onFocusOwnerChanged(newOwner);
+    // True while this skin moves the editing cell's index along with its row item.
+    private boolean relocatingEdit;
+    // The requested cell has no node yet: the next layout pass scrolls to it.
+    private boolean editScrollPending;
+    // Set by an edit start event, for a gesture that needs to know whether an edit began.
+    private boolean editStarted;
+    // The first press of a click sequence began an edit, so its double-click does not
+    // begin another: a cell that commits at once would toggle twice.
+    private boolean editedOnPress;
+    // The row of the edit that has just ended, until its commit or cancel event arrives.
+    private EndedEdit<S> endedEdit;
+
     private final InvalidationListener skinListener = observable -> activate();
     private boolean activated;
     private boolean disposed;
@@ -261,9 +284,30 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_PRESSED, this::onMousePressed);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_CLICKED, this::onMouseClicked);
+        registerEditListeners(control);
+    }
+
+    private void registerEditListeners(RXTableView<S> control) {
+        editRequest = TableViewAccess.editRequestProperty(control);
+        disposer.registerListener(editRequest, () -> startRequestedEdit(false));
+        disposer.registerListener(control.editingCellProperty(), this::onEditingCellChanged);
+        // Cells may show whether they can be edited.
+        disposer.registerListener(control.editableProperty(), this::onColumnValueChanged);
+        disposer.registerListener(control.sceneProperty(), this::onSceneChanged);
+        disposer.registerEventHandler(control, RXTableCellEditEvent.EDIT_START, event -> editStarted = true);
+        disposer.registerEventHandler(control, RXTableCellEditEvent.EDIT_COMMIT, event -> onEditCommitted());
+        disposer.registerEventHandler(control, RXTableCellEditEvent.EDIT_CANCEL, event -> endedEdit = null);
+        // In the capturing phase: the header and the controls in cells consume their presses.
+        disposer.registerEventFilter(control, MouseEvent.MOUSE_PRESSED, this::commitEditOnPress);
+        disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::revealEditingCell);
+        // A request made before this skin was installed.
+        if (editRequest.get() != null) {
+            editScrollPending = true;
+        }
     }
 
     private void onRowFactoryChanged() {
+        commitEdit();
         viewport.recreateCells();
         topPinnedRows.recreateRows();
         bottomPinnedRows.recreateRows();
@@ -295,6 +339,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     }
 
     private void onItemsContentChanged() {
+        relocateEdit();
         resetAnchor();
         updatePlaceholder();
         updateSelectAll();
@@ -320,6 +365,8 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     // ==================== Columns ====================
 
     private void onColumnStructureChanged() {
+        // The cells are about to be rebuilt.
+        commitEdit();
         structure = null;
         planDirty = true;
         // Before the observed columns move on: they are still the columns as shown before.
@@ -351,6 +398,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             column.cellFactoryProperty().addListener(columnFactoryListener);
             column.cellValueFactoryProperty().addListener(columnValueListener);
             column.converterProperty().addListener(columnValueListener);
+            column.editableProperty().addListener(columnValueListener);
         }
     }
 
@@ -363,6 +411,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             column.cellFactoryProperty().removeListener(columnFactoryListener);
             column.cellValueFactoryProperty().removeListener(columnValueListener);
             column.converterProperty().removeListener(columnValueListener);
+            column.editableProperty().removeListener(columnValueListener);
         }
         observedColumns.clear();
     }
@@ -393,6 +442,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         column.setSortable(false);
         column.setResizable(false);
         column.setReorderable(false);
+        column.setEditable(false);
         column.setMinWidth(0.0);
         column.setFrozenSide(RXTableColumn.FrozenSide.START);
         column.setCellFactory(c -> cells.get());
@@ -591,6 +641,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         layoutHbar(columnPlan, contentX, summaryY + summaryHeight, columnsWidth, hbarHeight, needH);
         layoutFrozenShadows(columnPlan, contentX, contentY, columnsWidth, columnsHeight);
         publishColumnWidths(columnPlan);
+        if (editRequest.get() != null) {
+            startRequestedEdit(true);
+        }
         if (focusItemUnrealized) {
             focusItemUnrealized = false;
             RXTableRow<S> cursorRow = viewport.realizedCell(focusModel.getFocusedIndex());
@@ -773,6 +826,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
                 cursorScrollPending = false;
             }
         }
+        scrollToRequestedEdit(columnPlan);
         RXTableColumn<?, ?> column = TableViewAccess.pendingScrollColumnOf(control);
         if (column != null) {
             cursorColumnScrollPending = false;
@@ -794,6 +848,11 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
+        if (activated) {
+            // While the listeners are still attached: the editing cell is cancelled
+            // through them.
+            cancelEdit();
+        }
         disposed = true;
         viewport.dispose();
         header.dispose();
@@ -1090,11 +1149,287 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         return null;
     }
 
+    // ==================== Editing ====================
+
+    // Asks the table to edit the cell, as a gesture on it does, and tells whether an edit
+    // began, is in progress, or waits for the layout pass that gives the cell a node.
+    private boolean requestEdit(int index, RXTableColumn<S, ?> column) {
+        if (column == null) {
+            return false;
+        }
+        RXTableView<S> control = getSkinnable();
+        editStarted = false;
+        control.edit(index, column);
+        return editStarted || editRequest.get() != null || control.getEditingCell() != null;
+    }
+
+    // Starts the cell the table asked for. A row waiting to be bound again shows another
+    // item, and a cell out of view has no node: the request then stays, and the layout
+    // pass scrolls to the cell and comes back here, with laidOut set.
+    private void startRequestedEdit(boolean laidOut) {
+        RXTableView.EditingCell<S> request = editRequest.get();
+        if (request == null) {
+            return;
+        }
+        RXTableCell<S, ?> cell = cellOf(request);
+        if (cell != null && (laidOut || showsItemAt(cell.getTableRow(), request.index()))) {
+            editRequest.set(null);
+            editStarted = false;
+            cell.startEdit();
+            if (editStarted && request.index() < itemCount()) {
+                // The keys continue from the cell that was edited.
+                setCursorColumn(request.column());
+                focusModel.focus(request.index());
+                focusModel.syncSelectionLeadState();
+            }
+        } else if (!laidOut) {
+            editScrollPending = true;
+            getSkinnable().requestLayout();
+        } else if (!editScrollPending) {
+            // Scrolled to and laid out, and still without a cell. A table without a size
+            // could not scroll, and keeps the request.
+            editRequest.set(null);
+        }
+    }
+
+    private void scrollToRequestedEdit(ColumnPlan columnPlan) {
+        if (!editScrollPending) {
+            return;
+        }
+        RXTableView.EditingCell<S> request = editRequest.get();
+        if (request == null || request.index() >= itemCount()) {
+            editScrollPending = false;
+            return;
+        }
+        ColumnPlan.HeaderSpan span = columnPlan.structure.spanOf(request.column());
+        boolean rowShown = viewport.scrollToIndex(request.index(), RXScrollAlignment.NEAREST);
+        boolean columnShown = span == null || viewport.scrollToLeaves(span.firstLeaf(), span.lastLeaf());
+        if (rowShown && columnShown) {
+            editScrollPending = false;
+        }
+    }
+
+    private boolean showsItemAt(RXTableRow<S> row, int index) {
+        ObservableList<S> items = getSkinnable().getItems();
+        return items != null && index < items.size() && row.getItem() == items.get(index);
+    }
+
+    @SuppressWarnings("unchecked")
+    private RXTableCell<S, ?> cellOf(RXTableView.EditingCell<S> position) {
+        RXTableRow<S> row = viewport.realizedCell(position.index());
+        if (row != null && row.getSkin() instanceof RXTableRowSkin<?> skin) {
+            return (RXTableCell<S, ?>) skin.cellFor(position.column());
+        }
+        return null;
+    }
+
+    // The table's editing cell is set by the cell that starts editing and cleared by the
+    // cell that ends, or by the table to cancel.
+    private void onEditingCellChanged() {
+        RXTableView.EditingCell<S> position = getSkinnable().getEditingCell();
+        if (relocatingEdit) {
+            return;
+        }
+        RXTableCell<S, ?> ended = editingNode;
+        if (ended != null) {
+            endedEdit = endedEditOf(ended);
+            releaseEdit();
+            if (ended.isEditing()) {
+                ended.cancelEdit();
+            }
+        }
+        RXTableCell<S, ?> cell = position == null ? null : cellOf(position);
+        if (cell == null || !cell.isEditing()) {
+            return;
+        }
+        editingNode = cell;
+        editingItem = cell.getTableRow().getItem();
+        viewport.setEditingRow(cell.getTableRow());
+        editingScene = getSkinnable().getScene();
+        if (editingScene != null) {
+            editingScene.focusOwnerProperty().addListener(focusOwnerListener);
+        }
+    }
+
+    private void releaseEdit() {
+        editingNode = null;
+        editingItem = null;
+        if (editingScene != null) {
+            editingScene.focusOwnerProperty().removeListener(focusOwnerListener);
+            editingScene = null;
+        }
+        viewport.setEditingRow(null);
+    }
+
+    // The focus moving to another node of the window ends the edit with what was typed.
+    // A window that loses the focus keeps its focus owner, and a popup of the editor has
+    // a scene of its own, so neither ends it.
+    private void onFocusOwnerChanged(Node owner) {
+        if (editingNode != null && !isInside(editingNode, owner)) {
+            editingNode.commitValue();
+        }
+    }
+
+    // Ends the edit in progress with what its editor holds, before the table acts on
+    // something else.
+    private void commitEdit() {
+        if (editingNode != null) {
+            editingNode.commitValue();
+        }
+    }
+
+    // A press anywhere in the table but in the editing cell ends the edit first. The
+    // table's scroll bars scroll and leave the edit alone.
+    private void commitEditOnPress(MouseEvent event) {
+        if (editingNode != null && !isInside(editingNode, event.getTarget()) && !isOnScrollBar(event.getTarget())) {
+            commitEdit();
+        }
+    }
+
+    // A scroll bar inside a row belongs to a cell, not to the table.
+    private boolean isOnScrollBar(Object target) {
+        Node node = target instanceof Node n ? n : null;
+        while (node != null && node != getSkinnable() && !(node instanceof RXTableRow<?>)) {
+            if (node instanceof ScrollBar) {
+                return true;
+            }
+            node = node.getParent();
+        }
+        return false;
+    }
+
+    private EndedEdit<S> endedEditOf(RXTableCell<S, ?> cell) {
+        RXTableView<S> control = getSkinnable();
+        int index = cell.getIndex();
+        MultipleSelectionModel<S> sm = control.getSelectionModel();
+        return new EndedEdit<>(index, editingItem, itemCount(), sm != null && sm.isSelected(index),
+                control.getFocusedIndex() == index);
+    }
+
+    // The column's handler has stored the value: the rows and the summary read the model
+    // again, whether or not its values are observable.
+    private void onEditCommitted() {
+        EndedEdit<S> ended = endedEdit;
+        endedEdit = null;
+        if (ended != null) {
+            restoreReplacedRow(ended);
+        }
+        onColumnValueChanged();
+    }
+
+    // A handler that stores the value by putting a new row item in the place of the old
+    // one, as rows of records do, keeps the row selected and under the cursor: the
+    // selection and the cursor let a replaced item go.
+    private void restoreReplacedRow(EndedEdit<S> ended) {
+        RXTableView<S> control = getSkinnable();
+        ObservableList<S> items = control.getItems();
+        int index = ended.index();
+        if (items == null || items.size() != ended.count() || index < 0 || index >= items.size()
+                || items.get(index) == ended.item() || indexOfItem(ended.item(), index) >= 0) {
+            return;
+        }
+        MultipleSelectionModel<S> sm = control.getSelectionModel();
+        if (ended.selected() && sm != null && !sm.isSelected(index)
+                && (sm.getSelectionMode() == SelectionMode.MULTIPLE || sm.isEmpty())) {
+            sm.select(index);
+        }
+        if (ended.focused() && control.getFocusedIndex() < 0) {
+            focusModel.focus(index);
+        }
+        focusModel.syncSelectionLeadState();
+    }
+
+    private void cancelEdit() {
+        getSkinnable().edit(-1, null);
+    }
+
+    // An edit does not move to another scene with the table.
+    private void onSceneChanged() {
+        if (editingNode != null) {
+            cancelEdit();
+        }
+    }
+
+    // The edit stays with its row item while rows are added, removed or sorted, and is
+    // cancelled when the item has left the items.
+    private void relocateEdit() {
+        RXTableView<S> control = getSkinnable();
+        RXTableView.EditingCell<S> position = control.getEditingCell();
+        if (editingNode == null || position == null) {
+            return;
+        }
+        int index = indexOfItem(editingItem, position.index());
+        if (index < 0) {
+            cancelEdit();
+        } else if (index != position.index()) {
+            relocatingEdit = true;
+            try {
+                TableViewAccess.setEditingCell(control, new RXTableView.EditingCell<>(index, position.column()));
+            } finally {
+                relocatingEdit = false;
+            }
+            viewport.moveEditingRow(index);
+        }
+    }
+
+    // The index of this very item, looked for at the index it had first; -1 when it is
+    // no longer among the items.
+    private int indexOfItem(S item, int index) {
+        ObservableList<S> items = getSkinnable().getItems();
+        if (items == null) {
+            return -1;
+        }
+        if (index >= 0 && index < items.size() && items.get(index) == item) {
+            return index;
+        }
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i) == item) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    // A key typed into an editor that was scrolled out of view brings it back.
+    private void revealEditingCell(KeyEvent event) {
+        RXTableView.EditingCell<S> position = getSkinnable().getEditingCell();
+        ColumnPlan current = plan;
+        if (editingNode == null || position == null || current == null || current.structure != structure
+                || event.getCode().isModifierKey() || !isInside(editingNode, event.getTarget())) {
+            return;
+        }
+        viewport.scrollToIndex(position.index(), RXScrollAlignment.NEAREST);
+        ColumnPlan.HeaderSpan span = current.structure.spanOf(position.column());
+        if (span != null) {
+            viewport.scrollToLeaves(span.firstLeaf(), span.lastLeaf());
+        }
+    }
+
+    private static boolean isInside(Node ancestor, Object target) {
+        Node node = target instanceof Node n ? n : null;
+        while (node != null && node != ancestor) {
+            node = node.getParent();
+        }
+        return node != null;
+    }
+
+    private record EndedEdit<S>(int index, S item, int count, boolean selected, boolean focused) {
+    }
+
     // ==================== Keyboard ====================
 
     private void onKeyPressed(KeyEvent event) {
         RXTableView<S> control = getSkinnable();
         KeyCode code = event.getCode();
+        if (code == KeyCode.ESCAPE && (control.getEditingCell() != null || editRequest.get() != null)) {
+            cancelEdit();
+            event.consume();
+            return;
+        }
+        // The other keys an editor lets through are not the table's.
+        if (editingNode != null && isInside(editingNode, event.getTarget())) {
+            return;
+        }
         if (code == KeyCode.LEFT || code == KeyCode.KP_LEFT || code == KeyCode.RIGHT || code == KeyCode.KP_RIGHT) {
             // The side arrows move the cursor from cell to cell in the cursor row; without
             // a cursor row they scroll the columns. The layout is mirrored right-to-left,
@@ -1149,7 +1484,14 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             }
             case ENTER -> {
                 if (focus >= 0) {
-                    activate(focus);
+                    if (!requestEdit(focus, control.getFocusedColumn())) {
+                        activate(focus);
+                    }
+                    event.consume();
+                }
+            }
+            case F2 -> {
+                if (focus >= 0 && requestEdit(focus, control.getFocusedColumn())) {
                     event.consume();
                 }
             }
@@ -1274,14 +1616,23 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             return;
         }
         RXTableView<S> control = getSkinnable();
+        if (event.getClickCount() == 1) {
+            editedOnPress = false;
+        }
+        if (editingNode != null && isInside(editingNode, event.getTarget())) {
+            // A press in the editing cell beside its editor leaves the edit alone.
+            return;
+        }
+        RXTableRow<S> row = viewport.cellAt(event.getTarget());
+        // The commit this press made may have moved the row's item, and the rows are bound
+        // again only at the next layout pass.
+        int index = row == null || row.getIndex() < 0 ? -1 : indexOfItem(row.getItem(), row.getIndex());
         if (control.isFocusTraversable()) {
             control.requestFocus();
         }
-        RXTableRow<S> row = viewport.cellAt(event.getTarget());
-        if (row == null) {
+        if (index < 0) {
             return;
         }
-        int index = row.getIndex();
         MultipleSelectionModel<S> sm = control.getSelectionModel();
         boolean checks = checksRows();
         // A press in an application column's cell puts the cursor on that cell; a press in
@@ -1322,18 +1673,28 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             toggleAt(sm, index);
             setAnchor(index);
         } else {
+            // As in TableView, a plain click on a cell of a row that is already selected
+            // edits the cell.
+            boolean edit = !secondary && event.getClickCount() == 1 && sm.isSelected(index);
             setAnchor(index);
             sm.clearAndSelect(index);
+            if (edit) {
+                focusModel.syncSelectionLeadState();
+                editedOnPress = requestEdit(index, pressedColumn);
+                return;
+            }
         }
         focusModel.syncSelectionLeadState();
     }
 
     private void onMouseClicked(MouseEvent event) {
-        if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2) {
-            RXTableRow<S> row = viewport.cellAt(event.getTarget());
-            if (row != null) {
-                activate(row.getIndex());
-            }
+        if (event.getButton() != MouseButton.PRIMARY || event.getClickCount() != 2 || editedOnPress
+                || editingNode != null && isInside(editingNode, event.getTarget())) {
+            return;
+        }
+        RXTableRow<S> row = viewport.cellAt(event.getTarget());
+        if (row != null && !requestEdit(row.getIndex(), dataColumnAt(event.getTarget(), row))) {
+            activate(row.getIndex());
         }
     }
 

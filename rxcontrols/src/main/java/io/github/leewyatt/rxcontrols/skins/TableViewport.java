@@ -48,6 +48,10 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
     private final List<RXTableRow<S>> freeRows = new ArrayList<>();
     // Holds the item of the row being measured for an auto fit; never shown.
     private RXTableRow<S> measureRow;
+    // The row with the cell being edited keeps its node while the edit lasts, out of view
+    // too: another row taking the node would discard the editor and what was typed.
+    private RXTableRow<S> editingRow;
+    private int editingIndex = -1;
 
     TableViewport(RXTableView<S> control) {
         this.control = control;
@@ -70,6 +74,18 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
     void rebindAll() {
         rebindAll = true;
         requestLayout();
+    }
+
+    // Keeps the row of the cell being edited, or lets it go for null.
+    void setEditingRow(RXTableRow<S> row) {
+        editingRow = row;
+        editingIndex = row == null ? -1 : row.getIndex();
+        requestLayout();
+    }
+
+    // The index the kept row's item moved to; the pass that binds every row again applies it.
+    void moveEditingRow(int index) {
+        editingIndex = index;
     }
 
     double scrollX() {
@@ -307,7 +323,15 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
         freeRows.clear();
         boolean rebindEvery = rebindAll;
         rebindAll = false;
+        RXTableRow<S> kept = editingIndex < count ? editingRow : null;
+        boolean keptInView = kept != null && editingIndex >= first && editingIndex <= last;
+        if (keptInView) {
+            rowsInView[editingIndex - first] = kept;
+        }
         for (RXTableRow<S> row : cellPool) {
+            if (row == kept) {
+                continue;
+            }
             int index = row.getIndex();
             if (!rebindEvery && row.isVisible() && index >= first && index <= last
                     && rowsInView[index - first] == null) {
@@ -320,28 +344,16 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
         for (int i = 0; i < span; i++) {
             int index = first + i;
             RXTableRow<S> row = rowsInView[i];
-            boolean rebound = row == null;
-            if (rebound) {
+            boolean rebound = row == null || row == kept && (rebindEvery || row.getIndex() != index);
+            if (row == null) {
                 row = freeCursor < freeRows.size() ? freeRows.get(freeCursor++) : acquireCell(cellPool.size());
-                row.updateIndex(index);
-                row.setVisible(true);
-                if (row.getSkin() == null) {
-                    // A new row creates its skin here, so the cells can be placed now and
-                    // the skin can take the cell state.
-                    row.applyCss();
-                }
-                applyCellState(row, index);
             }
-            row.resizeRelocate(0.0, snapPositionY(index * rowHeight - scrollY), contentWidth, rowHeight);
-            if (row.getSkin() instanceof RXTableRowSkin<?> skin) {
-                ((RXTableRowSkin<S>) skin).layoutCells(current, spareCells, placedScrollX, centerFirst, centerLast,
-                        contentWidth, rowHeight, rebound);
-            }
-            if (rebound) {
-                // Index, selection and cell values changed pseudo-classes; apply them
-                // before this frame is painted.
-                row.applyCss();
-            }
+            placeRow(row, index, rebound, current, contentWidth);
+        }
+        if (kept != null && !keptInView) {
+            // In its place outside the clip, and still visible: hiding the row would take
+            // the focus from the editor.
+            placeRow(kept, editingIndex, rebindEvery || kept.getIndex() != editingIndex, current, contentWidth);
         }
         for (int k = freeCursor; k < freeRows.size(); k++) {
             parkCell(freeRows.get(k));
@@ -350,6 +362,32 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
         spareCells.setCapacity(span * Math.max(1, centerLast - centerFirst + 1));
         visibleFirstIndex = first;
         visibleLastIndex = last;
+    }
+
+    // Places a row at its index. A rebound row takes the index first, and its cells bind
+    // to it.
+    @SuppressWarnings("unchecked")
+    private void placeRow(RXTableRow<S> row, int index, boolean rebound, ColumnPlan current, double contentWidth) {
+        if (rebound) {
+            row.updateIndex(index);
+            row.setVisible(true);
+            if (row.getSkin() == null) {
+                // A new row creates its skin here, so the cells can be placed now and
+                // the skin can take the cell state.
+                row.applyCss();
+            }
+            applyCellState(row, index);
+        }
+        row.resizeRelocate(0.0, snapPositionY(index * rowHeight - scrollY), contentWidth, rowHeight);
+        if (row.getSkin() instanceof RXTableRowSkin<?> skin) {
+            ((RXTableRowSkin<S>) skin).layoutCells(current, spareCells, placedScrollX, centerFirst, centerLast,
+                    contentWidth, rowHeight, rebound);
+        }
+        if (rebound) {
+            // Index, selection and cell values changed pseudo-classes; apply them
+            // before this frame is painted.
+            row.applyCss();
+        }
     }
 
     // ==================== Hooks ====================

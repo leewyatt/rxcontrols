@@ -1,0 +1,988 @@
+package io.github.leewyatt.rxcontrols;
+
+import io.github.leewyatt.rxcontrols.event.RXTableCellEditEvent;
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Labeled;
+import javafx.scene.control.SelectionMode;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.util.converter.IntegerStringConverter;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Tests of cell editing in {@link RXTableView}: which cells edit, the gestures that
+ * start an edit, how an edit ends, the edit events, an editing row scrolled out of view,
+ * the items and columns changing during an edit, and the text field and check box cells.
+ */
+public class RXTableViewEditingTest {
+
+    @BeforeAll
+    public static void startToolkit() throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        try {
+            Platform.startup(latch::countDown);
+        } catch (IllegalStateException alreadyRunning) {
+            latch.countDown();
+        }
+        if (!latch.await(5, TimeUnit.SECONDS)) {
+            throw new AssertionError("JavaFX toolkit did not start");
+        }
+        Platform.runLater(() -> Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA));
+    }
+
+    // ==================== Which cells edit ====================
+
+    @Test
+    public void onlyEditableCellsWithAnEditorEdit() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.setEditable(false);
+            f.table.edit(1, f.name);
+            pump(f.root);
+            assertNull(f.table.getEditingCell(), "the table is not editable");
+
+            f.table.setEditable(true);
+            f.table.edit(1, f.note);
+            pump(f.root);
+            assertNull(f.table.getEditingCell(), "a cell without an editor does not edit");
+
+            f.name.setEditable(false);
+            f.table.edit(1, f.name);
+            assertNull(f.table.getEditingCell(), "the column is not editable");
+            f.name.setEditable(true);
+
+            f.table.setRowFactory(table -> {
+                RXTableRow<Person> row = new RXTableRow<>();
+                row.setEditable(false);
+                return row;
+            });
+            pump(f.root);
+            f.table.edit(1, f.name);
+            assertNull(f.table.getEditingCell(), "the row is not editable");
+            f.table.setRowFactory(null);
+            pump(f.root);
+
+            f.table.edit(99, f.name);
+            pump(f.root);
+            assertNull(f.table.getEditingCell(), "no such row");
+
+            f.table.edit(1, f.name);
+            assertEquals(new RXTableView.EditingCell<>(1, f.name), f.table.getEditingCell());
+        });
+    }
+
+    @Test
+    public void pinnedRowsDoNotEdit() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.getPinnedTopItems().add(new Person("Pinned", 1, true));
+            pump(f.root);
+            RXTableCell<?, ?> pinned = null;
+            for (Node node : f.table.lookupAll(".rx-text-field-table-cell")) {
+                RXTableCell<?, ?> cell = (RXTableCell<?, ?>) node;
+                if (cell.getTableRow() != null && cell.getTableRow().getPinnedSide() == RXTableRow.PinnedSide.TOP
+                        && cell.getTableColumn() == f.name) {
+                    pinned = cell;
+                }
+            }
+            assertNotNull(pinned, "the pinned row has a name cell");
+            pinned.startEdit();
+            assertFalse(pinned.isEditing());
+            assertNull(f.table.getEditingCell());
+        });
+    }
+
+    // ==================== Start, commit, cancel ====================
+
+    @Test
+    public void enterCommitsToThePropertyAndReturnsTheFocus() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.edit(1, f.name);
+            TextField editor = f.editor();
+            assertEquals("Person 1", editor.getText(), "the editor starts with the value");
+            assertTrue(hasPseudo(f.cell(1, f.name), "editing"));
+
+            editor.setText("Ada");
+            key(editor, KeyCode.ENTER);
+            assertEquals("Ada", f.items.get(1).name.get(), "the default handler writes the property");
+            assertNull(f.table.getEditingCell());
+            assertEquals("Ada", f.cell(1, f.name).getText());
+            assertNull(f.cell(1, f.name).getGraphic(), "the editor is gone");
+            assertFalse(hasPseudo(f.cell(1, f.name), "editing"));
+            assertSame(f.table, f.root.getScene().getFocusOwner(), "the focus is back on the table");
+            assertEquals(List.of("START 1 null", "COMMIT 1 Ada"), f.log);
+        });
+    }
+
+    @Test
+    public void escapeCancelsAndIsConsumedOnlyWhileEditing() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.requestFocus();
+            KeyEvent idle = keyEvent(KeyCode.ESCAPE);
+            f.table.fireEvent(idle);
+            List<Boolean> reached = new ArrayList<>();
+            f.root.addEventHandler(KeyEvent.KEY_PRESSED, event -> reached.add(event.getCode() == KeyCode.ESCAPE));
+            key(f.table, KeyCode.ESCAPE);
+            assertEquals(List.of(true), reached, "without an edit the table leaves Escape alone");
+
+            f.table.edit(1, f.name);
+            TextField editor = f.editor();
+            editor.setText("Ada");
+            key(editor, KeyCode.ESCAPE);
+            assertEquals("Person 1", f.items.get(1).name.get());
+            assertNull(f.table.getEditingCell());
+            assertEquals("Person 1", f.cell(1, f.name).getText());
+            assertSame(f.table, f.root.getScene().getFocusOwner());
+            assertEquals(List.of("START 1 null", "CANCEL 1 null"), f.log);
+            assertEquals(List.of(true), reached, "the Escape that cancels goes no further");
+        });
+    }
+
+    @Test
+    public void aHandlerOfItsOwnStoresTheValueOfRecordRows() throws Exception {
+        onFx(() -> {
+            ObservableList<Entry> items = FXCollections.observableArrayList();
+            for (int i = 0; i < 10; i++) {
+                items.add(new Entry("Entry " + i, i));
+            }
+            RXTableView<Entry> table = new RXTableView<>(items);
+            RXTableColumn<Entry, String> title = new RXTableColumn<>("Title");
+            title.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue().title()));
+            title.setCellFactory(RXTextFieldTableCell.forTableColumn());
+            title.setOnEditCommit(event -> items.set(items.indexOf(event.getRowValue()),
+                    new Entry(event.getNewValue(), event.getRowValue().amount())));
+            RXTableColumn<Entry, String> upper = new RXTableColumn<>("Upper");
+            upper.setCellValueFactory(features ->
+                    new ReadOnlyObjectWrapper<>(features.getValue().title().toUpperCase()));
+            table.getColumns().add(title);
+            table.getColumns().add(upper);
+            table.setEditable(true);
+            List<String> log = logOf(table);
+            VBox root = host(table);
+            pump(root);
+
+            press(cellIn(table, 2, upper), 1, false);
+            table.edit(2, title);
+            TextField editor = (TextField) root.getScene().getFocusOwner();
+            editor.setText("Changed");
+            key(editor, KeyCode.ENTER);
+            pump(root);
+            assertEquals(new Entry("Changed", 2), items.get(2));
+            assertEquals(List.of(2), table.getSelectionModel().getSelectedIndices(), "the row stays selected");
+            assertEquals(2, table.getFocusedIndex(), "and under the cursor");
+            assertEquals("Changed", cellIn(table, 2, title).getText());
+            assertEquals("CHANGED", cellIn(table, 2, upper).getText(), "the row's other cells read the model again");
+            assertEquals(List.of("START 2 null", "COMMIT 2 Changed"), log, "replacing the item cancels nothing");
+        });
+    }
+
+    @Test
+    public void aCommitThatStoresNothingShowsTheModelValue() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.name.setOnEditCommit(event -> {
+            });
+            f.table.edit(1, f.name);
+            TextField editor = f.editor();
+            editor.setText("Ada");
+            key(editor, KeyCode.ENTER);
+            assertEquals("Person 1", f.items.get(1).name.get());
+            assertEquals("Person 1", f.cell(1, f.name).getText());
+        });
+    }
+
+    @Test
+    public void rowsWithoutObservableValuesShowACommitEverywhere() throws Exception {
+        onFx(() -> {
+            ObservableList<int[]> items = FXCollections.observableArrayList();
+            for (int i = 0; i < 5; i++) {
+                items.add(new int[] {i});
+            }
+            RXTableView<int[]> table = new RXTableView<>(items);
+            RXTableColumn<int[], Integer> value = new RXTableColumn<>("Value");
+            value.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue()[0]));
+            value.setConverter(new IntegerStringConverter());
+            value.setCellFactory(RXTextFieldTableCell.forTableColumn());
+            value.setOnEditCommit(event -> event.getRowValue()[0] = event.getNewValue());
+            value.setSummaryFactory(rows -> String.valueOf(rows.stream().mapToInt(row -> row[0]).sum()));
+            RXTableColumn<int[], Integer> twice = new RXTableColumn<>("Twice");
+            twice.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue()[0] * 2));
+            table.getColumns().add(value);
+            table.getColumns().add(twice);
+            table.setEditable(true);
+            table.setSummaryRowVisible(true);
+            VBox root = host(table);
+            pump(root);
+            assertTrue(summaryTexts(table).contains("10"));
+
+            table.edit(0, value);
+            TextField editor = (TextField) root.getScene().getFocusOwner();
+            editor.setText("40");
+            key(editor, KeyCode.ENTER);
+            pump(root);
+            assertEquals("40", cellIn(table, 0, value).getText());
+            assertEquals("80", cellIn(table, 0, twice).getText());
+            assertTrue(summaryTexts(table).contains("50"), "the summary is computed again: " + summaryTexts(table));
+        });
+    }
+
+    @Test
+    public void rejectedTextStaysOnEnterAndCancelsOnFocusLoss() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.edit(1, f.age);
+            TextField editor = f.editor();
+            editor.setText("abc");
+            key(editor, KeyCode.ENTER);
+            assertEquals(new RXTableView.EditingCell<>(1, f.age), f.table.getEditingCell(), "still editing");
+            assertTrue(hasPseudo(f.cell(1, f.age), "invalid"));
+            editor.setText("abcd");
+            assertFalse(hasPseudo(f.cell(1, f.age), "invalid"), "typing clears the mark");
+
+            f.other.requestFocus();
+            assertNull(f.table.getEditingCell());
+            assertEquals(31, f.items.get(1).age.get());
+            assertEquals(List.of("START 1 null", "CANCEL 1 null"), f.log);
+
+            f.table.edit(1, f.age);
+            editor = f.editor();
+            editor.setText("52");
+            key(editor, KeyCode.ENTER);
+            assertEquals(52, f.items.get(1).age.get());
+        });
+    }
+
+    @Test
+    public void theTableCommitsTheEditOnRequest() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.commitEdit();
+            assertEquals(List.of(), f.log, "nothing to commit");
+            f.table.edit(1, f.name);
+            f.editor().setText("Ada");
+            f.table.commitEdit();
+            assertEquals("Ada", f.items.get(1).name.get());
+            assertNull(f.table.getEditingCell());
+            assertSame(f.table, f.root.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void aCommitHandlerMayEditTheNextRow() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.name.setOnEditCommit(event -> {
+                event.getRowValue().name.set(event.getNewValue());
+                f.table.edit(event.getIndex() + 1, f.name);
+            });
+            f.table.edit(1, f.name);
+            TextField editor = f.editor();
+            editor.setText("Ada");
+            key(editor, KeyCode.ENTER);
+            pump(f.root);
+            assertEquals("Ada", f.items.get(1).name.get());
+            assertEquals(new RXTableView.EditingCell<>(2, f.name), f.table.getEditingCell());
+            assertEquals("Person 2", f.editor().getText(), "the next editor has the focus");
+        });
+    }
+
+    @Test
+    public void editMovesTheCursorToTheCell() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.edit(3, f.age);
+            assertEquals(3, f.table.getFocusedIndex());
+            assertSame(f.age, f.table.getFocusedColumn());
+            key(f.editor(), KeyCode.ESCAPE);
+            f.table.edit(4, f.note);
+            assertEquals(3, f.table.getFocusedIndex(), "a cell that declines leaves the cursor");
+        });
+    }
+
+    @Test
+    public void anotherEditCancelsTheOneInProgress() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.edit(1, f.name);
+            f.editor().setText("typed");
+            f.table.edit(2, f.name);
+            pump(f.root);
+            assertEquals(new RXTableView.EditingCell<>(2, f.name), f.table.getEditingCell());
+            assertEquals("Person 1", f.items.get(1).name.get());
+            assertEquals(List.of("START 1 null", "CANCEL 1 null", "START 2 null"), f.log);
+
+            f.table.setEditable(false);
+            assertNull(f.table.getEditingCell(), "turning editable off cancels");
+            assertEquals("CANCEL 2 null", f.log.get(f.log.size() - 1));
+        });
+    }
+
+    // ==================== Gestures ====================
+
+    @Test
+    public void doubleClickEditsWhereItCanAndActivatesElsewhere() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            List<Integer> actions = new ArrayList<>();
+            f.table.setOnAction(event -> actions.add(event.getIndex()));
+
+            doubleClick(f.cell(3, f.name));
+            assertEquals(new RXTableView.EditingCell<>(3, f.name), f.table.getEditingCell());
+            assertEquals(List.of(), actions);
+            key(f.editor(), KeyCode.ESCAPE);
+
+            doubleClick(f.cell(4, f.note));
+            assertNull(f.table.getEditingCell());
+            assertEquals(List.of(4), actions, "a cell that does not edit activates its row");
+        });
+    }
+
+    @Test
+    public void f2AndEnterEditTheCursorCell() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            List<Integer> actions = new ArrayList<>();
+            f.table.setOnAction(event -> actions.add(event.getIndex()));
+            press(f.cell(2, f.name), 1, false);
+            assertNull(f.table.getEditingCell(), "the first press only selects");
+
+            key(f.table, KeyCode.F2);
+            assertEquals(new RXTableView.EditingCell<>(2, f.name), f.table.getEditingCell());
+            key(f.editor(), KeyCode.ESCAPE);
+
+            key(f.table, KeyCode.ENTER);
+            assertEquals(new RXTableView.EditingCell<>(2, f.name), f.table.getEditingCell());
+            assertEquals(List.of(), actions);
+            key(f.editor(), KeyCode.ESCAPE);
+
+            key(f.table, KeyCode.RIGHT);
+            key(f.table, KeyCode.RIGHT);
+            key(f.table, KeyCode.RIGHT);
+            assertSame(f.note, f.table.getFocusedColumn());
+            key(f.table, KeyCode.ENTER);
+            assertNull(f.table.getEditingCell());
+            assertEquals(List.of(2), actions, "Enter on a cell that does not edit activates the row");
+        });
+    }
+
+    @Test
+    public void aClickOnASelectedRowEditsTheCell() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            press(f.cell(2, f.name), 1, false);
+            assertNull(f.table.getEditingCell());
+            press(f.cell(2, f.age), 1, true);
+            assertNull(f.table.getEditingCell(), "a Shift click extends the selection");
+            press(f.cell(2, f.age), 1, false);
+            assertEquals(new RXTableView.EditingCell<>(2, f.age), f.table.getEditingCell());
+            assertEquals(List.of(2), f.table.getSelectionModel().getSelectedIndices());
+        });
+    }
+
+    @Test
+    public void keysOfTheEditorAreNotTheTables() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            press(f.cell(2, f.name), 1, false);
+            key(f.table, KeyCode.F2);
+            TextField editor = f.editor();
+            key(editor, KeyCode.DOWN);
+            key(editor, KeyCode.PAGE_DOWN);
+            assertEquals(2, f.table.getFocusedIndex(), "the cursor stays");
+            assertEquals(new RXTableView.EditingCell<>(2, f.name), f.table.getEditingCell());
+        });
+    }
+
+    // ==================== Ending by focus and mouse ====================
+
+    @Test
+    public void focusMovingToAnotherNodeCommits() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.edit(1, f.name);
+            f.editor().setText("Ada");
+            f.other.requestFocus();
+            assertEquals("Ada", f.items.get(1).name.get());
+            assertNull(f.table.getEditingCell());
+            assertSame(f.other, f.root.getScene().getFocusOwner(), "the focus stays where it went");
+            assertEquals(List.of("START 1 null", "COMMIT 1 Ada"), f.log);
+        });
+    }
+
+    @Test
+    public void aPressElsewhereInTheTableCommitsFirst() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.edit(1, f.name);
+            f.editor().setText("Ada");
+            press(f.cell(4, f.note), 1, false);
+            assertEquals("Ada", f.items.get(1).name.get());
+            assertNull(f.table.getEditingCell());
+            assertEquals(List.of(4), f.table.getSelectionModel().getSelectedIndices(), "then the press selects");
+
+            f.table.edit(1, f.name);
+            f.editor().setText("Grace");
+            press(f.table.lookup(".column-header"), 1, false);
+            assertEquals("Grace", f.items.get(1).name.get(), "a press on the header commits too");
+        });
+    }
+
+    @Test
+    public void aPressOnAScrollBarLeavesTheEditAlone() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(200);
+            f.table.edit(1, f.name);
+            TextField editor = f.editor();
+            editor.setText("typed");
+            Node thumb = f.table.lookup(".scroll-bar .thumb");
+            assertNotNull(thumb, "the table scrolls");
+            press(thumb, 1, false);
+            assertEquals(new RXTableView.EditingCell<>(1, f.name), f.table.getEditingCell());
+            assertSame(editor, f.root.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void aPressInTheEditingCellKeepsTheEdit() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.edit(1, f.name);
+            TextField editor = f.editor();
+            editor.setText("Ada");
+            press(f.cell(1, f.name), 1, false);
+            assertEquals(new RXTableView.EditingCell<>(1, f.name), f.table.getEditingCell());
+            assertSame(editor, f.root.getScene().getFocusOwner());
+            assertEquals("Ada", editor.getText());
+        });
+    }
+
+    @Test
+    public void thePressedRowIsFoundAgainAfterACommitThatMovesRows() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            // The commit drops the edited row, as a filter on the edited value would.
+            f.name.setOnEditCommit(event -> f.items.remove(event.getRowValue()));
+            Person pressed = f.items.get(4);
+            f.table.edit(1, f.name);
+            press(f.cell(4, f.note), 1, false);
+            assertEquals(19, f.items.size());
+            assertSame(pressed, f.table.getSelectionModel().getSelectedItem(), "not the row now at index 4");
+        });
+    }
+
+    // ==================== Scrolled out of view ====================
+
+    @Test
+    public void anEditScrolledOutOfViewKeepsItsEditor() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(200);
+            f.table.edit(1, f.name);
+            TextField editor = f.editor();
+            editor.setText("typed");
+
+            f.table.scrollTo(150);
+            pump(f.root);
+            assertEquals(new RXTableView.EditingCell<>(1, f.name), f.table.getEditingCell());
+            assertSame(editor, f.root.getScene().getFocusOwner(), "the editor keeps the focus");
+            assertEquals("typed", editor.getText());
+            assertTrue(f.log.equals(List.of("START 1 null")), "neither committed nor cancelled: " + f.log);
+
+            // Typing brings the editor back.
+            key(editor, KeyCode.A);
+            pump(f.root);
+            RXTableCell<?, ?> cell = f.cell(1, f.name);
+            assertSame(editor, cell.getGraphic());
+            assertTrue(cell.localToScene(cell.getBoundsInLocal()).getMinY() >= 0.0);
+
+            key(editor, KeyCode.ENTER);
+            f.table.scrollTo(150);
+            pump(f.root);
+            assertNull(rowAt(f.table, 1), "once the edit has ended the row is reused");
+            assertEquals("typed", f.items.get(1).name.get());
+        });
+    }
+
+    @Test
+    public void anEditScrolledOutSidewaysKeepsItsEditor() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            List<RXTableColumn<Person, String>> extra = new ArrayList<>();
+            for (int i = 0; i < 20; i++) {
+                RXTableColumn<Person, String> column = new RXTableColumn<>("X" + i);
+                column.setPrefWidth(120);
+                column.setCellValueFactory(features -> new SimpleStringProperty("x"));
+                extra.add(column);
+            }
+            f.table.getColumns().addAll(extra);
+            pump(f.root);
+            f.table.edit(1, f.name);
+            TextField editor = f.editor();
+            editor.setText("typed");
+
+            f.table.scrollToColumn(extra.get(19));
+            pump(f.root);
+            assertNull(cellIn(f.table, 2, f.name), "the column is out of view: other rows gave its cells back");
+            assertEquals(new RXTableView.EditingCell<>(1, f.name), f.table.getEditingCell());
+            assertSame(editor, f.root.getScene().getFocusOwner());
+            assertEquals("typed", editor.getText());
+
+            f.table.scrollToColumn(f.name);
+            pump(f.root);
+            assertSame(editor, f.cell(1, f.name).getGraphic());
+            key(editor, KeyCode.ENTER);
+            assertEquals("typed", f.items.get(1).name.get());
+
+            f.table.scrollToColumn(extra.get(19));
+            pump(f.root);
+            assertNull(cellIn(f.table, 1, f.name), "once the edit has ended the cell is given back");
+
+            // An edit that ends out of view gives its cell back without another scroll.
+            f.table.scrollToColumn(f.name);
+            pump(f.root);
+            f.table.edit(1, f.name);
+            f.table.scrollToColumn(extra.get(19));
+            pump(f.root);
+            assertNotNull(cellIn(f.table, 1, f.name));
+            f.other.requestFocus();
+            pump(f.root);
+            assertNull(f.table.getEditingCell());
+            assertNull(cellIn(f.table, 1, f.name));
+        });
+    }
+
+    @Test
+    public void editingACellOutOfViewScrollsToItFirst() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(200);
+            f.table.edit(150, f.name);
+            assertNull(f.table.getEditingCell(), "the cell has no node yet");
+            pump(f.root);
+            assertEquals(new RXTableView.EditingCell<>(150, f.name), f.table.getEditingCell());
+            assertEquals("Person 150", f.editor().getText());
+            assertNotNull(rowAt(f.table, 150));
+        });
+    }
+
+    @Test
+    public void aRowAddedAndEditedInOneGoEditsTheNewRow() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            Person added = new Person("New", 0, false);
+            f.items.add(0, added);
+            f.table.edit(0, f.name);
+            pump(f.root);
+            assertEquals(new RXTableView.EditingCell<>(0, f.name), f.table.getEditingCell());
+            assertEquals("New", f.editor().getText());
+            f.editor().setText("Named");
+            key(f.editor(), KeyCode.ENTER);
+            assertEquals("Named", added.name.get());
+        });
+    }
+
+    // ==================== The model changing during an edit ====================
+
+    @Test
+    public void theEditFollowsItsRowItem() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            Person edited = f.items.get(5);
+            f.table.edit(5, f.name);
+            TextField editor = f.editor();
+            editor.setText("typed");
+
+            f.items.add(0, new Person("New", 0, false));
+            pump(f.root);
+            assertEquals(new RXTableView.EditingCell<>(6, f.name), f.table.getEditingCell());
+            assertSame(editor, f.cell(6, f.name).getGraphic());
+            assertEquals("typed", editor.getText());
+
+            FXCollections.sort(f.items, Comparator.comparing((Person person) -> person.name.get()).reversed());
+            pump(f.root);
+            int index = f.items.indexOf(edited);
+            assertEquals(new RXTableView.EditingCell<>(index, f.name), f.table.getEditingCell());
+            assertEquals("typed", editor.getText());
+            assertSame(editor, f.root.getScene().getFocusOwner());
+
+            key(editor, KeyCode.ENTER);
+            assertEquals("typed", edited.name.get(), "the value goes to the row that was edited");
+
+            f.table.edit(f.items.indexOf(edited), f.name);
+            pump(f.root);
+            f.items.remove(edited);
+            assertNull(f.table.getEditingCell(), "the edit ends with its row");
+            assertEquals("CANCEL", f.log.get(f.log.size() - 1).split(" ")[0]);
+        });
+    }
+
+    @Test
+    public void aModelChangeLeavesTheTypedTextAlone() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.edit(1, f.name);
+            TextField editor = f.editor();
+            editor.setText("typed");
+            f.items.get(1).name.set("Elsewhere");
+            pump(f.root);
+            assertEquals("typed", editor.getText());
+            key(editor, KeyCode.ESCAPE);
+            assertEquals("Elsewhere", f.cell(1, f.name).getText(), "the cell shows the model when the edit ends");
+        });
+    }
+
+    @Test
+    public void hidingAColumnCommitsTheEdit() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.edit(1, f.name);
+            f.editor().setText("Ada");
+            f.age.setVisible(false);
+            assertEquals("Ada", f.items.get(1).name.get());
+            assertNull(f.table.getEditingCell());
+            pump(f.root);
+            assertEquals("Ada", f.cell(1, f.name).getText());
+        });
+    }
+
+    @Test
+    public void replacingTheSkinCancelsAndLeavesNothingBehind() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.edit(1, f.name);
+            f.editor().setText("typed");
+            f.table.setSkin(null);
+            assertNull(f.table.getEditingCell());
+            assertEquals("Person 1", f.items.get(1).name.get());
+            assertEquals(List.of("START 1 null", "CANCEL 1 null"), f.log);
+            // The focus listener of the edit is gone: later focus changes reach no cell.
+            f.other.requestFocus();
+            assertEquals(2, f.log.size());
+        });
+    }
+
+    @Test
+    public void leavingTheSceneCancelsTheEdit() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.edit(1, f.name);
+            f.editor().setText("typed");
+            f.root.getChildren().remove(f.table);
+            assertNull(f.table.getEditingCell());
+            assertEquals("Person 1", f.items.get(1).name.get());
+            assertEquals(List.of("START 1 null", "CANCEL 1 null"), f.log);
+            f.other.requestFocus();
+            assertEquals(2, f.log.size(), "the focus of the scene it left is no longer watched");
+        });
+    }
+
+    // ==================== Check box cell ====================
+
+    @Test
+    public void theCheckBoxTogglesThroughTheCommitHandler() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            CheckBox box = (CheckBox) f.cell(2, f.active).getGraphic();
+            assertFalse(box.isDisabled());
+            assertTrue(box.isSelected());
+            box.fire();
+            pump(f.root);
+            assertFalse(f.items.get(2).active.get());
+            assertFalse(box.isSelected());
+            assertNull(f.table.getEditingCell(), "the edit ends at once");
+            assertEquals(List.of("START 2 null", "COMMIT 2 false"), f.log);
+
+            f.active.setOnEditCommit(event -> {
+            });
+            box.fire();
+            pump(f.root);
+            assertFalse(box.isSelected(), "a handler that stores nothing leaves the box as the model is");
+        });
+    }
+
+    @Test
+    public void theKeyboardTogglesTheCursorCheckBox() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            List<Integer> actions = new ArrayList<>();
+            f.table.setOnAction(event -> actions.add(event.getIndex()));
+            press(f.cell(3, f.active), 1, false);
+            assertFalse(f.items.get(3).active.get());
+            key(f.table, KeyCode.F2);
+            assertTrue(f.items.get(3).active.get());
+            key(f.table, KeyCode.ENTER);
+            assertFalse(f.items.get(3).active.get());
+            assertEquals(List.of(), actions, "Enter toggles and does not activate the row");
+        });
+    }
+
+    @Test
+    public void aDoubleClickTogglesOnce() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            RXTableCell<?, ?> cell = f.cell(3, f.active);
+            doubleClick(cell);
+            assertTrue(f.items.get(3).active.get(), "the row was not selected: the double-click toggles");
+
+            // Now the row is selected: the first press already toggles.
+            pump(f.root);
+            doubleClick(f.cell(3, f.active));
+            assertFalse(f.items.get(3).active.get());
+        });
+    }
+
+    @Test
+    public void theCheckBoxIsDisabledWhereTheCellCannotBeEdited() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.setEditable(false);
+            pump(f.root);
+            assertTrue(((CheckBox) f.cell(2, f.active).getGraphic()).isDisabled());
+            f.table.setEditable(true);
+            pump(f.root);
+            assertFalse(((CheckBox) f.cell(2, f.active).getGraphic()).isDisabled());
+            f.active.setEditable(false);
+            pump(f.root);
+            assertTrue(((CheckBox) f.cell(2, f.active).getGraphic()).isDisabled());
+        });
+    }
+
+    @Test
+    public void aClickOnACheckBoxCommitsATextEditInProgress() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.edit(1, f.name);
+            f.editor().setText("Ada");
+            CheckBox box = (CheckBox) f.cell(4, f.active).getGraphic();
+            press(box, 1, false);
+            assertEquals("Ada", f.items.get(1).name.get(), "the press commits, though the check box consumes it");
+            box.fire();
+            pump(f.root);
+            assertEquals("Ada", f.items.get(1).name.get());
+            assertFalse(f.items.get(4).active.get());
+            assertNull(f.table.getEditingCell());
+        });
+    }
+
+    // ==================== Fixture ====================
+
+    private record Entry(String title, int amount) {
+    }
+
+    private static final class Person {
+
+        private final StringProperty name = new SimpleStringProperty();
+        private final ObjectProperty<Integer> age = new SimpleObjectProperty<>();
+        private final BooleanProperty active = new SimpleBooleanProperty();
+
+        private Person(String name, int age, boolean active) {
+            this.name.set(name);
+            this.age.set(age);
+            this.active.set(active);
+        }
+    }
+
+    // An editable table of people in a scene, with a button to move the focus to: a
+    // text field column for a string, one for a number, a check box column, and a column
+    // of plain cells.
+    private static final class Fixture {
+
+        private final ObservableList<Person> items = FXCollections.observableArrayList();
+        private final RXTableView<Person> table = new RXTableView<>(items);
+        private final RXTableColumn<Person, String> name = new RXTableColumn<>("Name");
+        private final RXTableColumn<Person, Integer> age = new RXTableColumn<>("Age");
+        private final RXTableColumn<Person, Boolean> active = new RXTableColumn<>("Active");
+        private final RXTableColumn<Person, String> note = new RXTableColumn<>("Note");
+        private final Button other = new Button("Other");
+        private final VBox root;
+        private final List<String> log;
+
+        private Fixture(int count) {
+            for (int i = 0; i < count; i++) {
+                items.add(new Person("Person " + i, 30 + i, i % 2 == 0));
+            }
+            name.setCellValueFactory(features -> features.getValue().name);
+            name.setCellFactory(RXTextFieldTableCell.forTableColumn());
+            age.setCellValueFactory(features -> features.getValue().age);
+            age.setConverter(new IntegerStringConverter());
+            age.setCellFactory(RXTextFieldTableCell.forTableColumn());
+            active.setCellValueFactory(features -> features.getValue().active);
+            active.setCellFactory(RXCheckBoxTableCell.forTableColumn());
+            note.setCellValueFactory(features -> new SimpleStringProperty("note"));
+            for (RXTableColumn<Person, ?> column : List.of(name, age, active, note)) {
+                column.setPrefWidth(120);
+                table.getColumns().add(column);
+            }
+            table.setEditable(true);
+            log = logOf(table);
+            root = host(table);
+            root.getChildren().add(other);
+            pump(root);
+        }
+
+        private RXTableCell<?, ?> cell(int row, RXTableColumn<?, ?> column) {
+            RXTableCell<?, ?> cell = cellIn(table, row, column);
+            assertNotNull(cell, "a cell at row " + row);
+            return cell;
+        }
+
+        private TextField editor() {
+            Node owner = root.getScene().getFocusOwner();
+            assertTrue(owner instanceof TextField, "the editor has the focus, not " + owner);
+            return (TextField) owner;
+        }
+    }
+
+    // ==================== Helpers ====================
+
+    // Every edit event that reaches the table, as "TYPE index newValue".
+    private static List<String> logOf(RXTableView<?> table) {
+        List<String> log = new ArrayList<>();
+        table.addEventHandler(RXTableCellEditEvent.ANY, event -> {
+            String type = event.getEventType() == RXTableCellEditEvent.EDIT_START ? "START"
+                    : event.getEventType() == RXTableCellEditEvent.EDIT_COMMIT ? "COMMIT" : "CANCEL";
+            log.add(type + " " + event.getIndex() + " " + event.getNewValue());
+        });
+        return log;
+    }
+
+    private static VBox host(RXTableView<?> table) {
+        VBox root = new VBox(table);
+        table.setPrefSize(500, 300);
+        table.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        table.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        new Scene(root, 500, 360);
+        return root;
+    }
+
+    private static void pump(Region root) {
+        for (int i = 0; i < 4; i++) {
+            root.applyCss();
+            root.layout();
+        }
+    }
+
+    private static List<String> summaryTexts(RXTableView<?> table) {
+        List<String> texts = new ArrayList<>();
+        for (Node node : table.lookupAll(".summary-row .label")) {
+            if (node instanceof Labeled labeled && labeled.getText() != null) {
+                texts.add(labeled.getText());
+            }
+        }
+        return texts;
+    }
+
+    private static RXTableRow<?> rowAt(RXTableView<?> table, int index) {
+        for (Node node : table.lookupAll(".rx-table-row")) {
+            if (node instanceof RXTableRow<?> row && row.isVisible() && row.getIndex() == index
+                    && row.getPinnedSide() == RXTableRow.PinnedSide.NONE) {
+                return row;
+            }
+        }
+        return null;
+    }
+
+    private static RXTableCell<?, ?> cellIn(RXTableView<?> table, int row, RXTableColumn<?, ?> column) {
+        for (Node node : table.lookupAll(".rx-table-cell")) {
+            if (node instanceof RXTableCell<?, ?> cell && cell.getTableRow() != null && cell.getTableRow().isVisible()
+                    && cell.getIndex() == row && cell.getTableColumn() == column
+                    && cell.getTableRow().getPinnedSide() == RXTableRow.PinnedSide.NONE) {
+                return cell;
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasPseudo(Node node, String name) {
+        return node.getPseudoClassStates().stream().anyMatch(pc -> pc.getPseudoClassName().equals(name));
+    }
+
+    private static void press(Node target, int clickCount, boolean shift) {
+        assertNotNull(target, "a press target");
+        target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 5, 5, 5, 5, MouseButton.PRIMARY, clickCount,
+                shift, false, false, false, true, false, false, false, false, true,
+                new PickResult(target, 5, 5)));
+    }
+
+    // Both presses and the click that reports the double-click, as the platform sends them.
+    private static void doubleClick(Node target) {
+        press(target, 1, false);
+        press(target, 2, false);
+        target.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 5, 5, 5, 5, MouseButton.PRIMARY, 2,
+                false, false, false, false, false, false, false, false, false, true,
+                new PickResult(target, 5, 5)));
+    }
+
+    private static KeyEvent keyEvent(KeyCode code) {
+        return new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false);
+    }
+
+    private static void key(Node target, KeyCode code) {
+        target.fireEvent(keyEvent(code));
+    }
+
+    private static void onFx(FxAction action) throws Exception {
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        CountDownLatch latch = new CountDownLatch(1);
+        Platform.runLater(() -> {
+            try {
+                action.run();
+            } catch (Throwable t) {
+                error.set(t);
+            } finally {
+                latch.countDown();
+            }
+        });
+        if (!latch.await(10, TimeUnit.SECONDS)) {
+            throw new AssertionError("FX action timed out");
+        }
+        Throwable t = error.get();
+        if (t instanceof AssertionError assertion) {
+            throw assertion;
+        }
+        if (t != null) {
+            throw new AssertionError(t);
+        }
+    }
+
+    @FunctionalInterface
+    private interface FxAction {
+        void run() throws Exception;
+    }
+}

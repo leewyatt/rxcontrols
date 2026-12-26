@@ -12,7 +12,8 @@ import javafx.scene.shape.Rectangle;
  * Default skin of {@link RXTableRow}: places the row's cells across the columns in view.
  * The cells sit in three segments, start, center and end; only the center segment
  * follows the horizontal offset, and only the cells of center columns in view exist.
- * A cell whose column leaves the view goes back to the table's spare cells.
+ * A cell whose column leaves the view goes back to the table's spare cells, unless it is
+ * being edited.
  *
  * <p>The table hands this skin the column plan, the horizontal offset and the columns in
  * view on every layout pass; {@link #layoutChildren(double, double, double, double)}
@@ -32,6 +33,9 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
     private RXTableCell<?, ?>[] cells = new RXTableCell<?, ?>[0];
     private int shownFirst = -1;
     private int shownLast = -1;
+    // The center leaf whose cell is being edited while its column is out of view, or -1:
+    // the cell stays until the edit ends, with its editor and what was typed.
+    private int editingLeaf = -1;
     private ColumnPlan lastPlan;
     private double lastScrollX = Double.NaN;
     private double lastWidth = -1.0;
@@ -112,9 +116,22 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
         RXTableRow<S> row = getSkinnable();
         int rowIndex = row.getIndex();
 
+        if (editingLeaf >= 0) {
+            if (editingLeaf >= centerFirst && editingLeaf <= centerLast) {
+                // Back in view: placed with the other center cells below.
+                editingLeaf = -1;
+            } else if (cells[editingLeaf] == null || !cells[editingLeaf].isEditing()) {
+                release(editingLeaf);
+                editingLeaf = -1;
+            }
+        }
         for (int leaf = shownFirst; leaf >= 0 && leaf <= shownLast; leaf++) {
             if (leaf < centerFirst || leaf > centerLast) {
-                release(leaf);
+                if (cells[leaf] != null && cells[leaf].isEditing()) {
+                    editingLeaf = leaf;
+                } else {
+                    release(leaf);
+                }
             }
         }
         if (rebound) {
@@ -150,6 +167,10 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
         for (int leaf = centerFirst; leaf >= 0 && leaf <= centerLast; leaf++) {
             boolean move = geometry || scrolled || leaf < shownFirst || leaf > shownLast;
             place(plan, leaf, centerSegment, plan.offsets[leaf] - scrollX, height, row, move);
+        }
+        if (editingLeaf >= 0) {
+            place(plan, editingLeaf, centerSegment, plan.offsets[editingLeaf] - scrollX, height, row,
+                    geometry || scrolled);
         }
         shownFirst = centerFirst;
         shownLast = centerLast;
@@ -221,6 +242,7 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
         }
         shownFirst = -1;
         shownLast = -1;
+        editingLeaf = -1;
         lastPlan = null;
     }
 

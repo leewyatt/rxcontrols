@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.event.RXTableCellEditEvent;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
@@ -13,6 +14,7 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.beans.value.ObservableValue;
+import javafx.beans.value.WritableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -20,6 +22,7 @@ import javafx.collections.ObservableSet;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
+import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.util.Callback;
 import javafx.util.StringConverter;
@@ -826,8 +829,9 @@ public class RXTableColumn<S, T> implements Styleable {
 
     /**
      * Turns a cell value into the text the default cell shows. When {@code null}, the
-     * value's {@code toString()} is used and a {@code null} value shows no text. Only
-     * {@code toString} is used; {@code fromString} is never called.
+     * value's {@code toString()} is used and a {@code null} value shows no text.
+     * {@link RXTextFieldTableCell} shows the same text and turns the edited text back
+     * into a value with {@code fromString}; nothing else calls {@code fromString}.
      *
      * @return the converter property
      */
@@ -851,6 +855,161 @@ public class RXTableColumn<S, T> implements Styleable {
      */
     public final void setConverter(StringConverter<T> value) {
         converter.set(value);
+    }
+
+    // ==================== Editable ====================
+
+    private final BooleanProperty editable = new SimpleBooleanProperty(this, "editable", true);
+
+    /**
+     * Whether the cells of this column can be edited, once the table is
+     * {@link RXTableView#editableProperty() editable}. The column also needs a cell
+     * factory whose cells edit, such as {@link RXTextFieldTableCell}. Defaults to
+     * {@code true}.
+     *
+     * @return the editable property
+     */
+    public final BooleanProperty editableProperty() {
+        return editable;
+    }
+
+    /**
+     * Returns whether the cells of this column can be edited.
+     *
+     * @return {@code true} if they can
+     */
+    public final boolean isEditable() {
+        return editable.get();
+    }
+
+    /**
+     * Sets whether the cells of this column can be edited.
+     *
+     * @param value {@code true} to allow editing
+     */
+    public final void setEditable(boolean value) {
+        editable.set(value);
+    }
+
+    // ==================== On Edit Start ====================
+
+    private final ObjectProperty<EventHandler<RXTableCellEditEvent<S, T>>> onEditStart =
+            new SimpleObjectProperty<>(this, "onEditStart");
+
+    /**
+     * Handler invoked when a cell of this column starts being edited. The column is not
+     * an event target: the cell calls the handler directly, and then fires the event on
+     * the table.
+     *
+     * @return the on-edit-start property
+     */
+    public final ObjectProperty<EventHandler<RXTableCellEditEvent<S, T>>> onEditStartProperty() {
+        return onEditStart;
+    }
+
+    /**
+     * Returns the edit start handler.
+     *
+     * @return the handler, or {@code null}
+     */
+    public final EventHandler<RXTableCellEditEvent<S, T>> getOnEditStart() {
+        return onEditStart.get();
+    }
+
+    /**
+     * Sets the edit start handler.
+     *
+     * @param value the handler, or {@code null} for none
+     */
+    public final void setOnEditStart(EventHandler<RXTableCellEditEvent<S, T>> value) {
+        onEditStart.set(value);
+    }
+
+    // ==================== On Edit Commit ====================
+
+    // Stores the value where the cell value factory returned something writable.
+    private final EventHandler<RXTableCellEditEvent<S, T>> defaultEditCommitHandler = event -> {
+        ObservableValue<T> value = getCellObservableValue(event.getRowValue());
+        if (value instanceof WritableValue<?>) {
+            @SuppressWarnings("unchecked")
+            WritableValue<T> writable = (WritableValue<T>) value;
+            writable.setValue(event.getNewValue());
+        }
+    };
+
+    private final ObjectProperty<EventHandler<RXTableCellEditEvent<S, T>>> onEditCommit =
+            new SimpleObjectProperty<>(this, "onEditCommit", defaultEditCommitHandler);
+
+    /**
+     * Handler invoked when an edit of a cell of this column is committed; it stores
+     * {@link RXTableCellEditEvent#getNewValue() the new value} in
+     * {@link RXTableCellEditEvent#getRowValue() the row item}. The initial handler writes
+     * the value to what the {@link #cellValueFactoryProperty() cell value factory}
+     * returns for the row item when that is a {@link WritableValue}, such as a property
+     * of the item, and does nothing otherwise. A handler set here replaces it, as in
+     * JavaFX's {@code TableColumn}: rows that are records or have no properties need
+     * their own handler. After the handler returns, the rows in view read their values
+     * again, so the table shows what the model holds.
+     *
+     * <p>A handler may store the value by putting a new row item in the place of the old
+     * one ({@code items.set(event.getIndex(), changed)}): the row stays selected and under
+     * the keyboard cursor. It may also start the next edit with
+     * {@link RXTableView#edit(int, RXTableColumn)}, for an {@code Enter} that moves down.
+     *
+     * @return the on-edit-commit property
+     */
+    public final ObjectProperty<EventHandler<RXTableCellEditEvent<S, T>>> onEditCommitProperty() {
+        return onEditCommit;
+    }
+
+    /**
+     * Returns the edit commit handler.
+     *
+     * @return the handler, or {@code null}
+     */
+    public final EventHandler<RXTableCellEditEvent<S, T>> getOnEditCommit() {
+        return onEditCommit.get();
+    }
+
+    /**
+     * Sets the edit commit handler.
+     *
+     * @param value the handler, or {@code null} to store nothing
+     */
+    public final void setOnEditCommit(EventHandler<RXTableCellEditEvent<S, T>> value) {
+        onEditCommit.set(value);
+    }
+
+    // ==================== On Edit Cancel ====================
+
+    private final ObjectProperty<EventHandler<RXTableCellEditEvent<S, T>>> onEditCancel =
+            new SimpleObjectProperty<>(this, "onEditCancel");
+
+    /**
+     * Handler invoked when an edit of a cell of this column is cancelled.
+     *
+     * @return the on-edit-cancel property
+     */
+    public final ObjectProperty<EventHandler<RXTableCellEditEvent<S, T>>> onEditCancelProperty() {
+        return onEditCancel;
+    }
+
+    /**
+     * Returns the edit cancel handler.
+     *
+     * @return the handler, or {@code null}
+     */
+    public final EventHandler<RXTableCellEditEvent<S, T>> getOnEditCancel() {
+        return onEditCancel.get();
+    }
+
+    /**
+     * Sets the edit cancel handler.
+     *
+     * @param value the handler, or {@code null} for none
+     */
+    public final void setOnEditCancel(EventHandler<RXTableCellEditEvent<S, T>> value) {
+        onEditCancel.set(value);
     }
 
     // ==================== Summary Factory ====================

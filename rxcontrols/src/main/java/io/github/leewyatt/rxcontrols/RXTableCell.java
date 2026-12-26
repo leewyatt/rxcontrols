@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.event.RXTableCellEditEvent;
 import io.github.leewyatt.rxcontrols.skins.RXTableCellSkin;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
@@ -9,8 +10,12 @@ import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
 import javafx.collections.WeakListChangeListener;
 import javafx.css.PseudoClass;
+import javafx.event.EventHandler;
+import javafx.event.EventType;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
+import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Skin;
 import java.util.ArrayList;
@@ -45,6 +50,17 @@ import java.util.List;
  * styles its cells. The column's inline style becomes the cell's style unless the cell
  * has a style of its own, set or bound elsewhere, as in JavaFX's {@code TableCell}.
  *
+ * <p>A plain cell does not edit: its {@link #editableProperty() editable} is {@code false},
+ * unlike that of other JavaFX cells, so that a cell without an editor never enters the
+ * editing state. A cell that edits sets it to {@code true} in its constructor, overrides
+ * {@link #startEdit()} to show its editor once {@code super.startEdit()} has put it in
+ * the editing state, calls
+ * {@link #commitEdit(Object)} or {@link #cancelEdit()} when the user is done, and
+ * overrides {@link #commitValue()} to commit what the editor holds. While the cell is
+ * editing, {@code updateItem} is not called, so the editor keeps what was typed; when the
+ * edit ends, {@code updateItem} is called with the value read from the model again, and
+ * shows it in place of the editor. {@link RXTextFieldTableCell} is such a cell.
+ *
  * @param <S> the row item type
  * @param <T> the cell value type
  */
@@ -53,6 +69,7 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
     // The skin drives the keyboard focus ring through this pseudo-class. Cells are never
     // focus-traversable, so Cell's own Node-focus listener never writes it.
     private static final PseudoClass FOCUSED_PSEUDO_CLASS = PseudoClass.getPseudoClass("focused");
+    private static final PseudoClass EDITING_PSEUDO_CLASS = PseudoClass.getPseudoClass("editing");
 
     private ObservableValue<T> observedValue;
     private final InvalidationListener valueListener = observable -> onValueInvalidated();
@@ -76,6 +93,8 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
         getStyleClass().add("rx-table-cell");
         setAccessibleRole(AccessibleRole.TABLE_CELL);
         setFocusTraversable(false);
+        // Only a cell with an editor edits; such a subclass turns this on.
+        setEditable(false);
     }
 
     /** {@inheritDoc} */
@@ -146,6 +165,9 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
         RXTableColumn<S, T> old = tableColumn.get();
         if (old == value) {
             return;
+        }
+        if (isEditing()) {
+            cancelEdit();
         }
         if (old != null) {
             old.getStyleClass().removeListener(weakColumnStyleClassListener);
@@ -221,6 +243,9 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
      * @param value the row, or {@code null} to release the cell
      */
     public final void updateTableRow(RXTableRow<S> value) {
+        if (isEditing() && value != tableRow.get()) {
+            cancelEdit();
+        }
         tableRow.set(value);
     }
 
@@ -253,11 +278,29 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
      *
      * <p>Takes the cell value from the column's cell value factory for the row's item
      * and keeps following that value. The cell is empty when its row is empty or it has
-     * no row or column.
+     * no row or column. An edit in progress goes on while the cell stays with its row
+     * item, and is cancelled when the cell is bound to another item or to none.
      */
     @Override
     public void updateIndex(int i) {
+        RXTableRow<S> row = getTableRow();
+        if (isEditing() && (i < 0 || row == null || row.isEmpty() || row.getItem() != editingItem)) {
+            cancelEdit();
+        }
         super.updateIndex(i);
+        readValue();
+    }
+
+    private void onValueInvalidated() {
+        ObservableValue<T> value = observedValue;
+        if (value != null && !isEditing()) {
+            updateItem(value.getValue(), isEmpty());
+        }
+    }
+
+    // Follows the value of this cell's column for its row item and shows it, unless an
+    // edit is in progress: the editor keeps what was typed until the edit ends.
+    private void readValue() {
         RXTableRow<S> row = getTableRow();
         RXTableColumn<S, T> column = getTableColumn();
         boolean empty = row == null || row.isEmpty() || column == null;
@@ -271,13 +314,146 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
                 value.addListener(weakValueListener);
             }
         }
-        updateItem(value == null ? null : value.getValue(), empty);
+        if (!isEditing()) {
+            updateItem(value == null ? null : value.getValue(), empty);
+        }
     }
 
-    private void onValueInvalidated() {
-        ObservableValue<T> value = observedValue;
-        if (value != null) {
-            updateItem(value.getValue(), isEmpty());
+    // ==================== Editing ====================
+
+    // The row item of the edit in progress, which ends when the cell leaves that item.
+    private S editingItem;
+
+    /**
+     * Starts editing this cell, when the table, the column, the row and the cell are all
+     * editable and the cell shows a row of the table's items: the cells of the pinned
+     * rows do not edit. An edit of another cell in progress is cancelled first. The
+     * column's {@link RXTableColumn#onEditStartProperty() onEditStart} handler is called
+     * and the event fired on the table.
+     *
+     * <p>A subclass calls {@code super.startEdit()} and shows its editor when
+     * {@link #isEditing()} then answers {@code true}.
+     */
+    @Override
+    public void startEdit() {
+        RXTableView<S> table = getTableView();
+        RXTableColumn<S, T> column = getTableColumn();
+        RXTableRow<S> row = getTableRow();
+        if (isEditing() || !isEditable() || isEmpty() || table == null || column == null || getIndex() < 0
+                || !table.isEditable() || !column.isEditable() || !row.isEditable()) {
+            return;
         }
+        // One cell edits at a time; this also drops a request the table has not started.
+        table.edit(-1, null);
+        super.startEdit();
+        if (!isEditing()) {
+            return;
+        }
+        editingItem = row.getItem();
+        pseudoClassStateChanged(EDITING_PSEUDO_CLASS, true);
+        table.setEditingCell(new RXTableView.EditingCell<>(getIndex(), column), this);
+        fireEditEvent(RXTableCellEditEvent.EDIT_START, getItem(), null);
+    }
+
+    /**
+     * Ends the edit with the given value. The cell leaves the editing state, the column's
+     * {@link RXTableColumn#onEditCommitProperty() onEditCommit} handler stores the value,
+     * and the event is fired on the table. The cell then shows the value the model holds,
+     * which is the old one when the handler stored nothing. The focus returns to the
+     * table when it was inside this cell and the handler left it there.
+     *
+     * @param newValue the value to store
+     */
+    @Override
+    public void commitEdit(T newValue) {
+        if (!isEditing()) {
+            return;
+        }
+        T oldValue = getItem();
+        super.commitEdit(newValue);
+        endEdit(RXTableCellEditEvent.EDIT_COMMIT, oldValue, newValue);
+    }
+
+    /**
+     * Ends the edit without storing a value. The cell leaves the editing state, the
+     * column's {@link RXTableColumn#onEditCancelProperty() onEditCancel} handler is
+     * called, and the event is fired on the table. The cell then shows the value the
+     * model holds. The focus returns to the table when it was inside this cell and the
+     * handler left it there.
+     */
+    @Override
+    public void cancelEdit() {
+        if (!isEditing()) {
+            return;
+        }
+        T oldValue = getItem();
+        super.cancelEdit();
+        endEdit(RXTableCellEditEvent.EDIT_CANCEL, oldValue, null);
+    }
+
+    /**
+     * Ends the edit in progress with what the editor holds. The table calls this when
+     * the focus moves from the editing cell to another node of the window, when the mouse
+     * is pressed elsewhere in the table, and from {@link RXTableView#commitEdit()}. This
+     * implementation cancels the edit: a
+     * cell with an editor overrides it to commit the editor's value, and may still cancel
+     * when that value cannot be used.
+     */
+    public void commitValue() {
+        cancelEdit();
+    }
+
+    private void endEdit(EventType<RXTableCellEditEvent<?, ?>> type, T oldValue, T newValue) {
+        pseudoClassStateChanged(EDITING_PSEUDO_CLASS, false);
+        RXTableView<S> table = getTableView();
+        Node editorFocus = focusOwnerInside();
+        if (table != null) {
+            table.setEditingCell(null, null);
+        }
+        try {
+            fireEditEvent(type, oldValue, newValue);
+        } finally {
+            editingItem = null;
+            readValue();
+            // Unless the handler moved the focus: to the editor of the next cell it
+            // edits, for one.
+            Scene scene = table == null ? null : table.getScene();
+            if (editorFocus != null && scene != null && scene.getFocusOwner() == editorFocus) {
+                table.requestFocus();
+            }
+        }
+    }
+
+    private void fireEditEvent(EventType<RXTableCellEditEvent<?, ?>> type, T oldValue, T newValue) {
+        RXTableView<S> table = getTableView();
+        RXTableColumn<S, T> column = getTableColumn();
+        if (table == null || column == null) {
+            return;
+        }
+        RXTableCellEditEvent<S, T> event =
+                new RXTableCellEditEvent<>(table, column, type, getIndex(), editingItem, oldValue, newValue);
+        EventHandler<RXTableCellEditEvent<S, T>> handler;
+        if (type == RXTableCellEditEvent.EDIT_START) {
+            handler = column.getOnEditStart();
+        } else if (type == RXTableCellEditEvent.EDIT_COMMIT) {
+            handler = column.getOnEditCommit();
+        } else {
+            handler = column.getOnEditCancel();
+        }
+        if (handler != null) {
+            handler.handle(event);
+        }
+        table.fireEvent(event);
+    }
+
+    // The focus owner when it is this cell's editor, or anything else inside the cell.
+    private Node focusOwnerInside() {
+        Scene scene = getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        Node node = owner;
+        while (node != null && node != this) {
+            node = node.getParent();
+        }
+        return node == null ? null : owner;
     }
 }
