@@ -18,6 +18,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
+import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -64,6 +65,8 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
     // Whether the last press was one that can end in a click on the card, or next to all cards.
     private boolean pressed;
     private TreeItem<T> pressedItem;
+    // Where the mouse was last while the primary button is down, in the scene.
+    private Point2D dragPoint;
 
     /**
      * Creates the skin for a hierarchy view. It adds nothing to the view until it is its skin.
@@ -118,9 +121,11 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
         disposer.registerEventFilter(view, MouseEvent.MOUSE_PRESSED, event -> {
             pointerDown = true;
             pressed = false;
+            dragPoint = null;
         });
         disposer.registerEventFilter(view, MouseEvent.MOUSE_RELEASED, event -> pointerDown = false);
         disposer.registerEventHandler(view, MouseEvent.MOUSE_PRESSED, this::onMousePressed);
+        disposer.registerEventHandler(view, MouseEvent.MOUSE_DRAGGED, this::onMouseDragged);
         disposer.registerEventHandler(view, MouseEvent.MOUSE_CLICKED, this::onMouseClicked);
 
         observeSelectionModel();
@@ -458,6 +463,7 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
             return;
         }
         pressed = true;
+        dragPoint = event.getButton() == MouseButton.PRIMARY ? pointOf(event) : null;
         pressedItem = content.itemAround((Node) event.getTarget());
         focusOnPress((Node) event.getTarget());
         if (event.getButton() == MouseButton.SECONDARY ? !event.isPrimaryButtonDown() : event.isPopupTrigger()) {
@@ -490,8 +496,25 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
         }
     }
 
-    // Selects a card, not before the button is released, because a press can also start dragging
-    // whatever the view is in.
+    // The pane around the view never sees the press, as with every control: a scroll pane would
+    // take the focus. So the view drags it.
+    private void onMouseDragged(MouseEvent event) {
+        if (dragPoint == null || event.isStillSincePress()) {
+            return;
+        }
+        SurroundingViewport viewport = SurroundingViewport.around(getSkinnable());
+        Point2D point = pointOf(event);
+        if (viewport != null) {
+            viewport.drag(dragPoint, point);
+        }
+        dragPoint = point;
+    }
+
+    private static Point2D pointOf(MouseEvent event) {
+        return new Point2D(event.getSceneX(), event.getSceneY());
+    }
+
+    // Selects a card, not before the button is released, because a press can also start a drag.
     private void onMouseClicked(MouseEvent event) {
         if (!pressed || event.getButton() != MouseButton.PRIMARY || !event.isStillSincePress()) {
             return;

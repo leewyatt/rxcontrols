@@ -171,7 +171,10 @@ final class HierarchyViewTestSupport {
 
     void drag(String text, double x, double y) {
         RXHierarchyCell<String> cell = cell(text);
-        Point2D from = cell.localToScene(cell.getWidth() / 2.0, cell.getHeight() / 2.0);
+        dragFrom(cell.localToScene(cell.getWidth() / 2.0, cell.getHeight() / 2.0), x, y);
+    }
+
+    void dragFrom(Point2D from, double x, double y) {
         mouse(MouseEvent.MOUSE_MOVED, from, MouseButton.NONE, 0);
         mouse(MouseEvent.MOUSE_PRESSED, from, MouseButton.PRIMARY, 1);
         mouse(MouseEvent.MOUSE_DRAGGED, from.add(x, y), MouseButton.PRIMARY, 1);

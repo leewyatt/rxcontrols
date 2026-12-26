@@ -205,6 +205,58 @@ class RXHierarchyViewScrollTest {
         assertTrue(visible.contains(card), message + ": " + card + " in " + visible);
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void draggingMovesAScrollPaneThatAllowsIt(boolean rightToLeft) throws Exception {
+        ScrollPane pane = showInScrollPane(rightToLeft ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.LEFT_TO_RIGHT);
+        runFx(() -> {
+            pane.setHvalue(0.5);
+            pane.setVvalue(0.5);
+        });
+        waitPulses(60);
+        runFx(() -> {
+            Point2D before = onScreen("C");
+            tree.drag("C", -40.0, 0.0);
+            assertEquals(before, onScreen("C"), "not pannable");
+            pane.setPannable(true);
+            tree.drag("C", -40.0, 0.0);
+            assertEquals(before.getX() - 40.0, onScreen("C").getX(), 1.0);
+            assertEquals(before.getY(), onScreen("C").getY(), 1.0);
+            Point2D nextToTheCards = tree.cell("C").localToScene(-10.0, 5.0);
+            tree.dragFrom(nextToTheCards, 70.0, 0.0);
+            assertEquals(before.getX() + 30.0, onScreen("C").getX(), 1.0);
+            assertTrue(tree.view.getSelectionModel().isEmpty());
+            assertTrue(tree.view.isFocused(), "the scroll pane does not take the focus");
+        });
+    }
+
+    @Test
+    void draggingMovesAZoomPane() throws Exception {
+        show(wide(), FAST);
+        RXZoomPane pane = onFx(() -> {
+            RXZoomPane zoomPane = new RXZoomPane(tree.view);
+            zoomPane.setMaxSize(500.0, 200.0);
+            tree.root.getChildren().setAll(zoomPane);
+            return zoomPane;
+        });
+        waitPulses(100);
+        runFx(() -> {
+            pane.zoomTo(1.5);
+            tree.layout();
+            pane.centerOn(tree.cell("C"));
+        });
+        waitPulses(60);
+        runFx(() -> {
+            Point2D before = onScreen("C");
+            tree.drag("C", -40.0, 0.0);
+            assertEquals(before.getX() - 40.0, onScreen("C").getX(), 1.0);
+            assertEquals(before.getY(), onScreen("C").getY(), 1.0);
+            tree.click("C");
+            assertEquals("C", tree.selected());
+            assertTrue(tree.view.isFocused());
+        });
+    }
+
     @Test
     void withoutAnythingToScrollNothingHappens() throws Exception {
         show(twoLevels(), FAST);

@@ -45,8 +45,20 @@ abstract class SurroundingViewport {
     /** The size on the screen of what is one pixel large in the content. */
     abstract double zoom();
 
+    /** Whether dragging moves the content. */
+    abstract boolean isPannable();
+
     /** Moves the content, as far as there is something to scroll to. */
     abstract void moveBy(double x, double y);
+
+    /** Moves the content along with the mouse, from one point of the scene to another. */
+    final void drag(Point2D from, Point2D to) {
+        if (isPannable()) {
+            Node area = areaAround(content());
+            Point2D way = area.sceneToLocal(to).subtract(area.sceneToLocal(from));
+            moveBy(way.getX(), way.getY());
+        }
+    }
 
     /** Returns where a point of a node inside of the viewport is. */
     final Point2D locate(Node node, double x, double y) {
@@ -92,6 +104,11 @@ abstract class SurroundingViewport {
         }
 
         @Override
+        boolean isPannable() {
+            return pane.isPannable();
+        }
+
+        @Override
         void moveBy(double x, double y) {
             if (offsets.isHorizontalWritable()) {
                 offsets.setOffsetX(offsets.getOffsetX() - x, false);
@@ -124,6 +141,11 @@ abstract class SurroundingViewport {
         double zoom() {
             View view = pane.getView();
             return view == null ? 1.0 : view.zoom();
+        }
+
+        @Override
+        boolean isPannable() {
+            return true;
         }
 
         @Override
