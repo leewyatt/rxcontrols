@@ -82,10 +82,15 @@ import java.util.List;
  * ScrollPane scrollPane = new ScrollPane(view);
  * scrollPane.setFitToWidth(true);
  * scrollPane.setFitToHeight(true);
+ * scrollPane.setPannable(true);
+ * view.scrollTo(view.getRoot(), RXScrollAlignment.CENTER);
  * }</pre>
  *
  * <p>In either of them a branch that is collapsed or expanded stays where it is on the screen, and
- * the card the user goes to with the keyboard is scrolled into view.
+ * the card the user goes to with the keyboard is scrolled into view. A zoom pane that shows the
+ * whole hierarchy fits it into view again instead. Dragging the mouse on the view moves a pannable
+ * scroll pane and a zoom pane. Call {@code scrollTo} as above to start a large hierarchy at its
+ * root instead of at its top left corner.
  *
  * <p>Selection is held by a {@link #selectionModelProperty() selectionModel}, for a single
  * item by default. A click selects a card; in multiple selection mode a click with {@code Shift} or

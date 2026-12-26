@@ -51,6 +51,40 @@ directory.setOnItemMoved(event -> {
 
 All rows have the same height, and a text that is too long ends in an ellipsis. Editing in place is not supported.
 
+## Hierarchy view
+
+`RXHierarchyView<T>` draws a tree of `TreeItem`s as cards that are connected by lines. Use it for organization charts, work plans, tournament brackets and other hierarchies to take in at a glance. The same root item can be shown in an `RXTreeView`.
+
+```java
+RXHierarchyView<Employee> chart = new RXHierarchyView<>(director);
+chart.setCellFactory(view -> new EmployeeCell());
+```
+
+A card is as large as its content, and the cards of one chart can have different sizes. `direction` says to which side the hierarchy grows. It can be changed at any time, and the cards glide to their new places:
+
+```java
+chart.setDirection(RXHierarchyView.Direction.LEFT_TO_RIGHT);
+```
+
+Everything is shown at first. With `collapsible` the user can collapse branches with a button on the edge of a card. Which branches are open is then up to `TreeItem.expanded`, so open the first levels yourself:
+
+```java
+chart.setCollapsible(true);
+chart.expandToLevel(2);
+```
+
+The view is as large as the hierarchy and does not scroll by itself. Put it into a `ScrollPane`, or into an `RXZoomPane` to zoom it as well. In both, the card the user collapses or expands stays where it is on the screen. `scrollTo` brings a card into view and expands the branches above it:
+
+```java
+ScrollPane pane = new ScrollPane(chart);
+pane.setFitToWidth(true);
+pane.setFitToHeight(true);
+pane.setPannable(true);
+chart.scrollTo(chart.getRoot(), RXScrollAlignment.CENTER);
+```
+
+Every shown item has a live card, so the view is meant for some hundred cards at a time. An item has one parent; a network, in which a card is below several others, cannot be shown. The [sampler page](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXHierarchyViewSamples.java) has cards with controls that add and delete tasks, and the [showcase](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXHierarchyViewShowcase.java) has a switch for each property.
+
 ## Spatial view
 
 `RXSpatialView<T>` is a virtualized canvas. Each item of a list has a place of its own on a large plane, and only the items in or near the visible area have a cell. Use it for floor plans, walls of devices, node diagrams and other surfaces with thousands of cards that contain real controls.
@@ -106,7 +140,7 @@ Single arrows move marked rows. Double arrows move all eligible matches, includi
 
 The views and the search field also expose these cell types for custom rendering.
 
-`RXListCell<T>`, `RXListSectionHeaderCell`, `RXTreeCell<T>`, `RXTileCell<T>`, `RXTileSectionHeaderCell`, `RXMasonryCell<T>`, `RXSpatialCell<T>`, `RXKanbanCardCell<T>`, `RXCascaderCell<T>`, and `RXSearchFieldCell<T>`.
+`RXListCell<T>`, `RXListSectionHeaderCell`, `RXTreeCell<T>`, `RXHierarchyCell<T>`, `RXTileCell<T>`, `RXTileSectionHeaderCell`, `RXMasonryCell<T>`, `RXSpatialCell<T>`, `RXKanbanCardCell<T>`, `RXCascaderCell<T>`, and `RXSearchFieldCell<T>`.
 
 ## Pagination and paged loading
 
