@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.internal.HierarchyViewAccess;
 import io.github.leewyatt.rxcontrols.internal.hierarchy.Growth;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeRows;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import javafx.geometry.NodeOrientation;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.skin.CellSkinBase;
 import javafx.scene.input.MouseButton;
@@ -38,6 +39,9 @@ public class RXHierarchyCellSkin<T> extends CellSkinBase<RXHierarchyCell<T>> {
         RXSizing.lockToPrefSize(arrow);
         arrowButton.getStyleClass().add("arrow-button");
         arrowButton.setManaged(false);
+        // The arrow is turned to a direction on the screen. Not set on the arrow itself, because
+        // JavaFX mirrors a node inside of its rotation.
+        arrowButton.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         disposer.registerEventHandler(arrowButton, MouseEvent.MOUSE_PRESSED, this::onArrowPressed);
         disposer.registerEventHandler(arrowButton, MouseEvent.MOUSE_CLICKED, this::onArrowClicked);
         // The first pass ran in the base constructor, before the button was there.

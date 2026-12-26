@@ -9,6 +9,7 @@ import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
+import javafx.geometry.Point2D;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
@@ -483,6 +484,36 @@ class RXHierarchyViewTest {
                     };
                     assertEquals(edge[0], arrow.getCenterX(), 1.0, orientation + " " + direction);
                     assertEquals(edge[1], arrow.getCenterY(), 1.0, orientation + " " + direction);
+                }
+            }
+        });
+    }
+
+    @Test
+    void theArrowTurnsWithTheDirectionButNotWithTheOrientation() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+            tree.view.setCollapsible(true);
+            // The orientation changes while the arrow is shown.
+            for (NodeOrientation orientation : List.of(NodeOrientation.LEFT_TO_RIGHT, NodeOrientation.RIGHT_TO_LEFT)) {
+                tree.root.setNodeOrientation(orientation);
+                for (Direction direction : Direction.values()) {
+                    tree.view.setDirection(direction);
+                    for (boolean expanded : new boolean[]{true, false}) {
+                        tree.item("A").setExpanded(expanded);
+                        tree.layout();
+                        Region arrow = (Region) tree.arrow("A").lookup(".arrow");
+                        Point2D tip = arrow.localToScene(arrow.getWidth() / 2.0, arrow.getHeight())
+                                .subtract(arrow.localToScene(arrow.getWidth() / 2.0, 0.0)).normalize();
+                        Point2D away = switch (direction) {
+                            case TOP_TO_BOTTOM -> new Point2D(0.0, 1.0);
+                            case BOTTOM_TO_TOP -> new Point2D(0.0, -1.0);
+                            case LEFT_TO_RIGHT -> new Point2D(1.0, 0.0);
+                            case RIGHT_TO_LEFT -> new Point2D(-1.0, 0.0);
+                        };
+                        assertEquals(expanded ? -1.0 : 1.0, tip.dotProduct(away), 0.001,
+                                orientation + " " + direction + " " + expanded);
+                    }
                 }
             }
         });

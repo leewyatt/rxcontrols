@@ -4971,17 +4971,6 @@
     -fx-rotate: 90;
 }
 
-/* The direction is the one on the screen, but the arrow is mirrored with everything else. */
-.rx-hierarchy-view:left-to-right:dir(rtl) > .content > .rx-hierarchy-cell > .arrow-button > .arrow,
-.rx-hierarchy-view:right-to-left:dir(rtl) > .content > .rx-hierarchy-cell:expanded > .arrow-button > .arrow {
-    -fx-rotate: 90;
-}
-
-.rx-hierarchy-view:left-to-right:dir(rtl) > .content > .rx-hierarchy-cell:expanded > .arrow-button > .arrow,
-.rx-hierarchy-view:right-to-left:dir(rtl) > .content > .rx-hierarchy-cell > .arrow-button > .arrow {
-    -fx-rotate: -90;
-}
-
 /*******************************************************************************
  *                                                                             *
  * RXMenuList                                                                  *
