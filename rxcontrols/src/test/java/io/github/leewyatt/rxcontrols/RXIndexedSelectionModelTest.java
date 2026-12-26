@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -724,6 +725,31 @@ public class RXIndexedSelectionModelTest {
         f.assertSelected(7, 7);
         f.property.get().setAll(devices(10, 2));
         f.assertSelected(-1);
+    }
+
+    @ParameterizedTest
+    @EnumSource(SelectionMode.class)
+    public void anItemSelectedInAdvanceIsRecognizedWhenItArrives(SelectionMode mode) {
+        boolean multiple = mode == SelectionMode.MULTIPLE;
+        List<Consumer<Fixture>> arrivals = List.of(
+                f -> f.property.set(FXCollections.observableArrayList(devices(12, 1))),
+                f -> f.property.get().setAll(devices(12, 1)),
+                f -> f.property.get().addAll(devices(12, 1).subList(10, 12)));
+        for (Consumer<Fixture> arrival : arrivals) {
+            Fixture f = new Fixture(Device::id);
+            f.model.setSelectionMode(mode);
+            f.model.select(3);
+            f.model.select(new Device(10, 0));
+            arrival.accept(f);
+            f.assertSelected(10, multiple ? new Integer[] {3, 10} : new Integer[] {10});
+        }
+
+        Fixture f = new Fixture(Device::id, 3);
+        f.model.select(new Device(99, 0));
+        f.property.get().setAll(devices(12, 1));
+        f.assertSelected(3, 3);
+        f.property.get().add(new Device(99, 0));
+        f.assertSelected(3, 3);
     }
 
     @Test

@@ -410,7 +410,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         if (items != null) {
             items.addListener(weakItemsContentListener);
         }
-        if (itemKey == null || selectedIndicesBacking.isEmpty()) {
+        if (itemKey == null) {
             resolveSelectionForNewList();
         } else {
             findSelectionInNewList();
@@ -419,6 +419,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
 
     private void findSelectionInNewList() {
         Map<Object, Boolean> lost = new HashMap<>();
+        putAbsent(lost);
         for (int i = 0; i < selectedIndicesBacking.size(); i++) {
             putLost(lost, selectedItemsBacking.get(i), selectedIndicesBacking.get(i) == getSelectedIndex());
         }
@@ -466,6 +467,9 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
             int revertFrom = -1;
             Map<Object, Boolean> lost = new HashMap<>();
             BitSet added = new BitSet();
+            if (itemKey != null) {
+                putAbsent(lost);
+            }
             while (change.next()) {
                 int from = change.getFrom();
                 if (change.wasPermutated()) {
@@ -541,6 +545,13 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         }
     }
 
+    /** Adds the item that was selected before it was in the list. Once found, it is the lead. */
+    private void putAbsent(Map<Object, Boolean> lost) {
+        if (getSelectedIndex() < 0) {
+            putLost(lost, getSelectedItem(), true);
+        }
+    }
+
     /**
      * Looks among the added rows for the selected items that were taken out.
      *
@@ -572,7 +583,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         if (revertFrom >= 0) {
             return selectPreviousOnRemoval ? RXMath.clamp(revertFrom - 1, 0, getItemCount() - 1) : -1;
         }
-        if (itemKey != null && getSelectedIndex() >= 0) {
+        if (itemKey != null) {
             // It was looked for by its key already.
             return -1;
         }
