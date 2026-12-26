@@ -958,8 +958,12 @@ public class RXIndexedSelectionModelTest {
     public void aListenerOfTheLeadIndexCanMoveTheSelectedItem(Reorder reorder) {
         for (Function<Device, Object> key : KEYS) {
             Fixture f = new Fixture(key, 5);
-            f.model.selectedIndexProperty().addListener((observable, old, index) ->
-                    reorder.toEnd(f.property, f.property.get().get(index.intValue())));
+            f.model.selectedIndexProperty().addListener((observable, old, index) -> {
+                // Changing the selection mode clears the selection first.
+                if (index.intValue() >= 0) {
+                    reorder.toEnd(f.property, f.property.get().get(index.intValue()));
+                }
+            });
             f.model.clearAndSelect(2);
             f.assertSelected(9, 9);
             assertEquals(new Device(2, 0), f.model.getSelectedItem());
@@ -1016,6 +1020,37 @@ public class RXIndexedSelectionModelTest {
         f.property.set(FXCollections.observableArrayList(devices(10, 1)));
         f.assertSelected(9, 9);
         assertEquals(new Device(5, 1), f.model.getSelectedItem());
+    }
+
+    @Test
+    public void aListenerOfTheLeadIndexCanAddTheItemThatIsSelected() {
+        for (Function<Device, Object> key : KEYS) {
+            for (SelectionMode mode : SelectionMode.values()) {
+                Fixture f = new Fixture(key);
+                f.model.setSelectionMode(mode);
+                f.model.select(5);
+                Device absent = new Device(20, 0);
+                f.model.selectedIndexProperty().addListener((observable, old, index) -> {
+                    if (index.intValue() < 0) {
+                        f.property.set(FXCollections.observableArrayList(devices(21, 0)));
+                    }
+                });
+                f.model.select(absent);
+                assertEquals(20, f.model.getSelectedIndex());
+                assertEquals(absent, f.model.getSelectedItem());
+                assertTrue(f.model.isSelected(20));
+            }
+        }
+    }
+
+    @Test
+    public void aNewListReplacesAnEqualSelectedItem() {
+        for (Function<Device, Object> key : KEYS) {
+            Fixture f = new Fixture(key, 5);
+            f.property.set(FXCollections.observableArrayList(devices(10, 0)));
+            f.assertSelected(5, 5);
+            assertSame(f.property.get().get(5), f.model.getSelectedItems().get(0));
+        }
     }
 
     @ParameterizedTest

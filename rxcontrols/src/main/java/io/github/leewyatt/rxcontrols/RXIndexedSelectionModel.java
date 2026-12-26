@@ -49,6 +49,10 @@ import java.util.function.Function;
  * it is dropped. When items arrive in batches, call {@code select(T)} again after
  * the batch that contains the item.
  *
+ * <p>A listener of {@link #getSelectedIndices()} or {@link #getSelectedItems()} must not change
+ * the selection or the items. Do that in a listener of {@link #selectedIndexProperty()} or
+ * {@link #selectedItemProperty()}.
+ *
  * <p>Focus is not managed here — the skin owns the (internal) focus model and
  * coordinates focus, anchor and scrolling around the selection.
  *
@@ -200,10 +204,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         if (getSelectionMode() == SelectionMode.SINGLE) {
             selectedIndicesBacking.clear();
         }
-        setSelectedIndex(-1);
-        if (getSelectedIndex() == -1) {
-            setSelectedItem(obj);
-        }
+        updateLead(-1, obj);
     }
 
     /** {@inheritDoc} */
@@ -605,7 +606,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
     /** Adds the item that was selected before it was in the list. Once found, it is the lead. */
     private void putAbsent(Map<Object, Boolean> lost) {
         if (getSelectedIndex() < 0) {
-            putLost(lost, getSelectedItem(), true);
+            putLost(lost, getLeadItem(), true);
         }
     }
 
@@ -654,7 +655,11 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
     // Either notification can trigger a new selection. Only finish replacing
     // the indices if the lead still belongs to this operation.
     private boolean updateLead(int index) {
-        pendingItem = getModelItem(index);
+        return updateLead(index, getModelItem(index));
+    }
+
+    private boolean updateLead(int index, T item) {
+        pendingItem = item;
         leadPending = true;
         setSelectedIndex(index);
         leadPending = false;
@@ -662,7 +667,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         if (getSelectedIndex() != index) {
             return false;
         }
-        setSelectedItem(getModelItem(index));
+        setSelectedItem(index < 0 ? item : getModelItem(index));
         return getSelectedIndex() == index;
     }
 
