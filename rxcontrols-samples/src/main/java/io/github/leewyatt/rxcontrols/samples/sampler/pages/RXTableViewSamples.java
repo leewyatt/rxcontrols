@@ -17,10 +17,16 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
+import java.time.Month;
+import java.time.format.TextStyle;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.converter;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.sized;
@@ -36,8 +42,7 @@ public final class RXTableViewSamples {
 
     private static final double TABLE_WIDTH = 640.0;
 
-    private static final String[] MONTHS = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep",
-            "Oct", "Nov", "Dec"};
+    private static final Month[] MONTHS = Month.values();
 
     private record Book(String title, String author, String genre, int year, int pages, double rating) {
     }
@@ -63,17 +68,15 @@ public final class RXTableViewSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A virtualized table with frozen columns, sorting, nested headers, pinned rows and a summary row.",
-                List.of("Records with many fields to compare side by side: orders, inventory, reports, logs.",
-                        "One field per row reads better in RXListView; a few fixed rows fit a GridPane."),
+                example("RXTableView.description"),
+                List.of(example("RXTableView.usage1"),
+                        example("RXTableView.usage2")),
                 List.of(
-                        SampleCard.wide("Books",
-                                "Click a header to sort, Shift-click to add a column. The title stays put while the "
-                                        + "rest scrolls; Multiple adds a check box to every row.",
+                        SampleCard.wide(example("RXTableView.books.title"),
+                                example("RXTableView.books.hint"),
                                 books()),
-                        SampleCard.wide("Monthly sales",
-                                "Months grouped under quarter headers; the target row stays pinned above the "
-                                        + "teams and the summary row adds up each month.",
+                        SampleCard.wide(example("RXTableView.monthlySales.title"),
+                                example("RXTableView.monthlySales.hint"),
                                 sales())),
                 DataViewKit.STYLESHEET);
     }
@@ -81,40 +84,44 @@ public final class RXTableViewSamples {
     // ==================== Books ====================
 
     private static Node books() {
+        String scienceFiction = ui("RXTableView.scienceFiction");
+        String novel = ui("RXTableView.novel");
+        String mystery = ui("RXTableView.mystery");
+        String fantasy = ui("RXTableView.fantasy");
         ObservableList<Book> books = FXCollections.observableArrayList(
-                new Book("The Left Hand of Darkness", "Ursula K. Le Guin", "Science fiction", 1969, 304, 4.1),
-                new Book("Middlemarch", "George Eliot", "Novel", 1871, 880, 4.0),
-                new Book("The Remains of the Day", "Kazuo Ishiguro", "Novel", 1989, 258, 4.1),
-                new Book("Dune", "Frank Herbert", "Science fiction", 1965, 412, 4.3),
-                new Book("Beloved", "Toni Morrison", "Novel", 1987, 324, 3.9),
-                new Book("The Name of the Rose", "Umberto Eco", "Mystery", 1980, 536, 4.2),
-                new Book("Pride and Prejudice", "Jane Austen", "Novel", 1813, 432, 4.3),
-                new Book("The Hobbit", "J. R. R. Tolkien", "Fantasy", 1937, 310, 4.3),
-                new Book("Rebecca", "Daphne du Maurier", "Mystery", 1938, 449, 4.2),
-                new Book("Neuromancer", "William Gibson", "Science fiction", 1984, 271, 3.9),
-                new Book("A Wizard of Earthsea", "Ursula K. Le Guin", "Fantasy", 1968, 183, 4.0),
-                new Book("Never Let Me Go", "Kazuo Ishiguro", "Novel", 2005, 288, 3.8),
-                new Book("The Big Sleep", "Raymond Chandler", "Mystery", 1939, 231, 4.0),
-                new Book("Foundation", "Isaac Asimov", "Science fiction", 1951, 255, 4.2),
-                new Book("Jane Eyre", "Charlotte Brontë", "Novel", 1847, 532, 4.1),
-                new Book("The Lathe of Heaven", "Ursula K. Le Guin", "Science fiction", 1971, 184, 4.1));
+                new Book("The Left Hand of Darkness", "Ursula K. Le Guin", scienceFiction, 1969, 304, 4.1),
+                new Book("Middlemarch", "George Eliot", novel, 1871, 880, 4.0),
+                new Book("The Remains of the Day", "Kazuo Ishiguro", novel, 1989, 258, 4.1),
+                new Book("Dune", "Frank Herbert", scienceFiction, 1965, 412, 4.3),
+                new Book("Beloved", "Toni Morrison", novel, 1987, 324, 3.9),
+                new Book("The Name of the Rose", "Umberto Eco", mystery, 1980, 536, 4.2),
+                new Book("Pride and Prejudice", "Jane Austen", novel, 1813, 432, 4.3),
+                new Book("The Hobbit", "J. R. R. Tolkien", fantasy, 1937, 310, 4.3),
+                new Book("Rebecca", "Daphne du Maurier", mystery, 1938, 449, 4.2),
+                new Book("Neuromancer", "William Gibson", scienceFiction, 1984, 271, 3.9),
+                new Book("A Wizard of Earthsea", "Ursula K. Le Guin", fantasy, 1968, 183, 4.0),
+                new Book("Never Let Me Go", "Kazuo Ishiguro", novel, 2005, 288, 3.8),
+                new Book("The Big Sleep", "Raymond Chandler", mystery, 1939, 231, 4.0),
+                new Book("Foundation", "Isaac Asimov", scienceFiction, 1951, 255, 4.2),
+                new Book("Jane Eyre", "Charlotte Brontë", novel, 1847, 532, 4.1),
+                new Book("The Lathe of Heaven", "Ursula K. Le Guin", scienceFiction, 1971, 184, 4.1));
         RXTableView<Book> table = sized(new RXTableView<>(books), TABLE_WIDTH, 380.0);
 
-        RXTableColumn<Book, String> title = column("Title", 200.0, Book::title);
+        RXTableColumn<Book, String> title = column(ui("RXTableView.title"), 200.0, Book::title);
         title.setFrozenSide(RXTableColumn.FrozenSide.START);
-        title.setSummaryFactory(rows -> rows.size() + " books");
-        RXTableColumn<Book, Integer> year = column("Year", 70.0, Book::year);
+        title.setSummaryFactory(rows -> count("RXTableView.book", rows.size()));
+        RXTableColumn<Book, Integer> year = column(ui("RXTableView.year"), 70.0, Book::year);
         year.getStyleClass().add("numeric");
-        RXTableColumn<Book, Integer> pages = column("Pages", 70.0, Book::pages);
+        RXTableColumn<Book, Integer> pages = column(ui("RXTableView.pages"), 70.0, Book::pages);
         pages.getStyleClass().add("numeric");
         pages.setSummaryFactory(rows -> String.format("%,d", rows.stream().mapToInt(Book::pages).sum()));
-        RXTableColumn<Book, Double> rating = column("Rating", 70.0, Book::rating);
+        RXTableColumn<Book, Double> rating = column(ui("RXTableView.rating"), 70.0, Book::rating);
         rating.setConverter(converter(value -> String.format("%.1f", value)));
         rating.getStyleClass().add("numeric");
-        rating.setSummaryFactory(rows -> String.format("avg %.2f",
+        rating.setSummaryFactory(rows -> ui("RXTableView.average").formatted(
                 rows.stream().mapToDouble(Book::rating).average().orElse(0.0)));
-        table.getColumns().addAll(List.of(title, column("Author", 160.0, Book::author),
-                column("Genre", 120.0, Book::genre), year, pages, rating));
+        table.getColumns().addAll(List.of(title, column(ui("RXTableView.author"), 160.0, Book::author),
+                column(ui("RXTableView.genre"), 120.0, Book::genre), year, pages, rating));
         table.setSummaryRowVisible(true);
         table.getSortOrder().add(year);
         table.getSelectionModel().select(0);
@@ -123,9 +130,10 @@ public final class RXTableViewSamples {
         selected.textProperty().bind(Bindings.createStringBinding(() -> {
             List<Book> picked = table.getSelectionModel().getSelectedItems();
             if (picked.isEmpty()) {
-                return "No book selected";
+                return ui("RXTableView.noBookSelected");
             }
-            return picked.size() == 1 ? "Selected: " + picked.get(0).title() : picked.size() + " books selected";
+            return picked.size() == 1 ? ui("RXTableView.selected").formatted(picked.get(0).title())
+                    : ui("RXTableView.booksSelected").formatted(picked.size());
         }, table.getSelectionModel().getSelectedItems()));
 
         VBox box = new VBox(12.0, booksToolbar(table, selected), table, selected);
@@ -136,8 +144,8 @@ public final class RXTableViewSamples {
 
     private static Node booksToolbar(RXTableView<Book> table, Label selected) {
         RXSegmentedControl<SelectionMode> mode = new RXSegmentedControl<>(
-                RXSegmentedItem.of(SelectionMode.SINGLE, "Single"),
-                RXSegmentedItem.of(SelectionMode.MULTIPLE, "Multiple"));
+                RXSegmentedItem.of(SelectionMode.SINGLE, ui("common.single")),
+                RXSegmentedItem.of(SelectionMode.MULTIPLE, ui("common.multiple")));
         mode.setValue(SelectionMode.SINGLE);
         mode.valueProperty().addListener((obs, old, picked) -> {
             table.getSelectionModel().setSelectionMode(picked);
@@ -145,7 +153,7 @@ public final class RXTableViewSamples {
             table.setSelectionColumnVisible(picked == SelectionMode.MULTIPLE);
         });
 
-        RXButton copy = plain("Copy selected");
+        RXButton copy = plain(ui("RXTableView.copySelected"));
         copy.setOnAction(event -> table.copy());
         copy.disableProperty().bind(Bindings.isEmpty(table.getSelectionModel().getSelectedItems()));
 
@@ -160,7 +168,9 @@ public final class RXTableViewSamples {
     // ==================== Monthly sales ====================
 
     private static Node sales() {
-        String[] teams = {"North", "South", "East", "West", "Central", "Online", "Partners", "Export"};
+        String[] teams = {ui("RXTableView.north"), ui("RXTableView.south"), ui("RXTableView.east"),
+                ui("RXTableView.west"), ui("RXTableView.central"), ui("RXTableView.online"),
+                ui("RXTableView.partners"), ui("RXTableView.export")};
         ObservableList<Sales> rows = FXCollections.observableArrayList();
         for (int t = 0; t < teams.length; t++) {
             int[] months = new int[MONTHS.length];
@@ -176,22 +186,24 @@ public final class RXTableViewSamples {
         }
 
         RXTableView<Sales> table = sized(new RXTableView<>(rows), TABLE_WIDTH, 340.0);
-        table.getPinnedTopItems().add(new Sales("Target", targets));
+        table.getPinnedTopItems().add(new Sales(ui("RXTableView.target"), targets));
         table.setSummaryRowVisible(true);
 
-        RXTableColumn<Sales, String> team = column("Team", 100.0, Sales::team);
+        RXTableColumn<Sales, String> team = column(ui("RXTableView.team"), 100.0, Sales::team);
         team.setFrozenSide(RXTableColumn.FrozenSide.START);
-        team.setSummaryFactory(list -> "Total");
+        team.setSummaryFactory(list -> ui("RXTableView.total"));
         table.getColumns().add(team);
         for (int quarter = 0; quarter < 4; quarter++) {
-            RXTableColumn<Sales, Integer> group = new RXTableColumn<>("Q" + (quarter + 1));
+            RXTableColumn<Sales, Integer> group = new RXTableColumn<>(
+                    ui("RXTableView.quarter").formatted(quarter + 1));
             for (int m = quarter * 3; m < quarter * 3 + 3; m++) {
                 int month = m;
-                group.getColumns().add(numeric(MONTHS[m], 64.0, sales -> sales.months()[month]));
+                String name = MONTHS[m].getDisplayName(TextStyle.SHORT_STANDALONE, Locale.getDefault());
+                group.getColumns().add(numeric(name, 64.0, sales -> sales.months()[month]));
             }
             table.getColumns().add(group);
         }
-        RXTableColumn<Sales, Integer> total = numeric("Year", 80.0, Sales::total);
+        RXTableColumn<Sales, Integer> total = numeric(ui("RXTableView.fullYear"), 80.0, Sales::total);
         total.setFrozenSide(RXTableColumn.FrozenSide.END);
         table.getColumns().add(total);
         return table;
