@@ -17,6 +17,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.text;
@@ -31,27 +34,11 @@ public final class RXHighlightTextViewSamples {
 
     private static final double TEXT_WIDTH = 400.0;
 
-    private static final String RELEASE = "This release makes the list view faster when it holds many rows. "
-            + "Sticky headers now follow the theme, and a new option lets groups collapse. "
-            + "The tile view and the masonry view share the same smooth scrolling.";
-
     private static final String LOG = "09:41:02  INFO   Server started on port 8080\n"
             + "09:41:05  WARN   Disk is 90% full\n"
             + "09:41:07  ERROR  Payment service did not answer\n"
             + "09:41:09  INFO   Retrying the payment service\n"
             + "09:41:12  ERROR  Payment service did not answer";
-
-    private static final String INVOICE ="Invoice sent on 2026-03-14 for $1,250.00. A second payment of "
-            + "$480.50 is due on 2026-04-01, and a late fee of $25.00 applies after 2026-04-15.";
-
-    private static final String JAVA = "Write JAVA, Java or java: a search that ignores case finds all three.";
-
-    private static final String[][] QUESTIONS = {
-            {"How do I reset my password?", "Open the sign-in page and choose Forgot password. We send a link to your email."},
-            {"Can I change my email address?", "Yes. Go to Settings, then Account, and enter the new address."},
-            {"How long does shipping take?", "Most orders arrive in three to five working days."},
-            {"Do you ship abroad?", "We ship to 40 countries. Shipping costs are shown at checkout."},
-            {"How do I cancel an order?", "Orders can be cancelled from the order page until they ship."}};
 
     private RXHighlightTextViewSamples() {
     }
@@ -63,27 +50,27 @@ public final class RXHighlightTextViewSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "Selectable text that highlights every match of one or more keywords.",
-                List.of("Showing where a search term appears: search results, help articles, logs, filters.",
-                        "When nothing needs highlighting, RXTextView or a Label is enough."),
+                example("RXHighlightTextView.description"),
+                List.of(example("RXHighlightTextView.usage1"),
+                        example("RXHighlightTextView.usage2")),
                 List.of(
-                        SampleCard.large("Search as you type",
-                                "Each word in the field becomes a keyword; highlightRanges counts the matches.",
+                        SampleCard.large(example("RXHighlightTextView.searchAsYouType.title"),
+                                example("RXHighlightTextView.searchAsYouType.hint"),
                                 search()),
-                        SampleCard.large("Select and copy",
-                                "Selection is off by default; setSelectable(true) lets people select a line and copy it, and setFocusTraversable(true) makes the view a Tab stop.",
+                        SampleCard.large(example("RXHighlightTextView.selectAndCopy.title"),
+                                example("RXHighlightTextView.selectAndCopy.hint"),
                                 selectAndCopy()),
-                        SampleCard.large("Regular expressions",
-                                "MatchRules REGEX finds patterns such as dates and prices.",
+                        SampleCard.large(example("RXHighlightTextView.regularExpressions.title"),
+                                example("RXHighlightTextView.regularExpressions.hint"),
                                 regex()),
-                        SampleCard.large("Match case",
-                                "The default ignores case; LITERAL_CASE_SENSITIVE matches “Java” only as written.",
+                        SampleCard.large(example("RXHighlightTextView.matchCase.title"),
+                                example("RXHighlightTextView.matchCase.hint"),
                                 matchCase()),
-                        SampleCard.large("Filter questions",
-                                "The read-only matched property hides every question that does not contain the search.",
+                        SampleCard.large(example("RXHighlightTextView.filterQuestions.title"),
+                                example("RXHighlightTextView.filterQuestions.hint"),
                                 questions()),
-                        SampleCard.large("Highlight colors",
-                                "highlightFill, or -rx-highlight-fill in CSS, changes the marker color; a translucent color reads well on light and dark themes.",
+                        SampleCard.large(example("RXHighlightTextView.highlightColors.title"),
+                                example("RXHighlightTextView.highlightColors.hint"),
                                 colors())),
                 DataViewKit.STYLESHEET);
     }
@@ -91,14 +78,14 @@ public final class RXHighlightTextViewSamples {
     // ==================== Search as you type ====================
 
     private static Node search() {
-        RXHighlightTextView view = sized(new RXHighlightTextView(RELEASE));
-        RXTextField field = searchField("Search the release notes");
+        RXHighlightTextView view = sized(new RXHighlightTextView(ui("RXHighlightTextView.thisReleaseMakesTheListView")));
+        RXTextField field = searchField(ui("RXHighlightTextView.searchTheReleaseNotes"));
         field.textProperty().addListener((obs, old, value) -> view.getKeywords().setAll(words(value)));
-        field.setText("view rows");
+        field.setText(ui("RXHighlightTextView.viewRows"));
         Label count = text("", "hint");
         count.textProperty().bind(Bindings.createStringBinding(() -> {
             int matches = view.getHighlightRanges().size();
-            return matches == 1 ? "1 match" : matches + " matches";
+            return count("RXHighlightTextView.matches", matches);
         }, view.highlightRangesProperty()));
         return column(field, view, count);
     }
@@ -118,9 +105,9 @@ public final class RXHighlightTextViewSamples {
         Label count = text("", "hint");
         count.textProperty().bind(Bindings.createStringBinding(() -> {
             int length = view.getSelectedText().length();
-            return length == 0 ? "Nothing selected" : length + " characters selected";
+            return length == 0 ? ui("common.nothingSelected") : count("common.charactersSelected", length);
         }, view.selectedTextProperty()));
-        RXCopyButton copy = new RXCopyButton("Copy");
+        RXCopyButton copy = new RXCopyButton(ui("common.copy"));
         copy.setContentFactory(() -> RXCopyButton.textContent(view.getSelectedText()));
         copy.disableProperty().bind(view.selectedTextProperty().isEmpty());
         HBox actions = new HBox(8.0, count, spacer(), copy);
@@ -131,7 +118,7 @@ public final class RXHighlightTextViewSamples {
     // ==================== Regular expressions ====================
 
     private static Node regex() {
-        RXHighlightTextView view = sized(new RXHighlightTextView(INVOICE));
+        RXHighlightTextView view = sized(new RXHighlightTextView(ui("RXHighlightTextView.invoiceSentOn20260314")));
         view.getStyleClass().add("teal");
         view.setMatchRules(MatchRules.REGEX);
         view.getKeywords().setAll("\\d{4}-\\d{2}-\\d{2}", "\\$[\\d,]+\\.\\d{2}");
@@ -142,18 +129,25 @@ public final class RXHighlightTextViewSamples {
     // ==================== Match case ====================
 
     private static Node matchCase() {
-        RXHighlightTextView ignore = sized(new RXHighlightTextView(JAVA, "java"));
-        RXHighlightTextView exact = sized(new RXHighlightTextView(JAVA, "Java"));
+        RXHighlightTextView ignore = sized(new RXHighlightTextView(ui("RXHighlightTextView.writeJavaJavaOrJavaA"), "java"));
+        RXHighlightTextView exact = sized(new RXHighlightTextView(ui("RXHighlightTextView.writeJavaJavaOrJavaA"), "Java"));
         exact.setMatchRules(MatchRules.LITERAL_CASE_SENSITIVE);
-        return column(text("Ignore case: “java”", "hint"), ignore, text("Match case: “Java”", "hint"), exact);
+        return column(text(ui("RXHighlightTextView.ignoreCaseJava"), "hint"), ignore,
+                text(ui("RXHighlightTextView.matchCaseJava"), "hint"), exact);
     }
 
     // ==================== Filter questions ====================
 
     private static Node questions() {
-        RXTextField field = searchField("Search help");
+        String[][] questionsData = {
+                {ui("common.howDoIResetMyPassword"), ui("RXHighlightTextView.openTheSignInPageAnd")},
+                {ui("RXHighlightTextView.canIChangeMyEmailAddress"), ui("RXHighlightTextView.yesGoToSettingsThenAccount")},
+                {ui("RXHighlightTextView.howLongDoesShippingTake"), ui("RXHighlightTextView.mostOrdersArriveInThreeTo")},
+                {ui("RXHighlightTextView.doYouShipAbroad"), ui("RXHighlightTextView.weShipTo40CountriesShipping")},
+                {ui("RXHighlightTextView.howDoICancelAnOrder"), ui("RXHighlightTextView.ordersCanBeCancelledFromThe")}};
+        RXTextField field = searchField(ui("RXHighlightTextView.searchHelp"));
         VBox list = new VBox(10.0);
-        for (String[] question : QUESTIONS) {
+        for (String[] question : questionsData) {
             Label title = text(question[0], "name");
             RXHighlightTextView answer = sized(new RXHighlightTextView(question[1]));
             field.textProperty().addListener((obs, old, value) -> answer.getKeywords().setAll(words(value)));
@@ -163,7 +157,7 @@ public final class RXHighlightTextViewSamples {
             entry.managedProperty().bind(shown);
             list.getChildren().add(entry);
         }
-        field.setText("order");
+        field.setText(ui("RXHighlightTextView.order"));
         return column(field, list);
     }
 
@@ -171,10 +165,12 @@ public final class RXHighlightTextViewSamples {
 
     private static Node colors() {
         RXHighlightTextView standard = sized(new RXHighlightTextView(
-                "The default marker takes its color from the theme.", "default marker"));
-        RXHighlightTextView pink = sized(new RXHighlightTextView("A pink marker draws the eye to warnings.", "pink"));
+                ui("RXHighlightTextView.theDefaultMarkerTakesItsColor"), ui("RXHighlightTextView.defaultMarker")));
+        RXHighlightTextView pink = sized(new RXHighlightTextView(ui("RXHighlightTextView.aPinkMarkerDrawsTheEye"),
+                ui("RXHighlightTextView.pink")));
         pink.getStyleClass().add("pink");
-        RXHighlightTextView sky = sized(new RXHighlightTextView("A sky blue marker feels calm and quiet.", "sky blue"));
+        RXHighlightTextView sky = sized(new RXHighlightTextView(ui("RXHighlightTextView.aSkyBlueMarkerFeelsCalm"),
+                ui("RXHighlightTextView.skyBlue")));
         sky.getStyleClass().add("sky");
         return column(standard, pink, sky);
     }

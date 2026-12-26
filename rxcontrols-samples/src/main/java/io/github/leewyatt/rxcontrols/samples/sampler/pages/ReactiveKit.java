@@ -8,7 +8,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * Text helpers, icons, the tally counter and the stylesheet shared by the reactive utility pages. Each icon is a
+ * Text helpers, icons, the tally counter and the stylesheet shared by the utility pages. Each icon is a
  * shape-backed region whose shape comes from its style class in the stylesheet.
  */
 final class ReactiveKit {

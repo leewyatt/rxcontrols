@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXDatePickerSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
@@ -364,10 +365,12 @@ public class RXDatePicker extends RXPickerBase<LocalDate> {
 
     // ==================== Today Button Text ====================
 
-    private final StringProperty todayButtonText = new SimpleStringProperty(this, "todayButtonText", "Today");
+    private final StringProperty todayButtonText =
+            new SimpleStringProperty(this, "todayButtonText", Translations.text("RXDatePicker.todayButton"));
 
     /**
-     * Text of the Today button. Defaults to {@code "Today"}.
+     * Text of the Today button. The initial value is {@code "Today"}, translated for the default
+     * locale when the picker is created.
      *
      * @return the today-button-text property
      */

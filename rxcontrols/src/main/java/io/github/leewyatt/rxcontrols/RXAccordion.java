@@ -249,8 +249,8 @@ public class RXAccordion extends Control {
 
     /**
      * Gap opened above and below an expanded pane, so that it stands out as a separate
-     * card (as in the Material Design accordion); collapsed neighbours stay joined by
-     * a divider, and no gap is added at the ends of the group. The gap grows and
+     * card; collapsed neighbours stay joined by a divider, and no gap is added at the
+     * ends of the group. The gap grows and
      * shrinks with the expand / collapse animation. Defaults to {@code 0}, which keeps
      * every pane joined in one card. Negative or non-finite values are treated as zero.
      *

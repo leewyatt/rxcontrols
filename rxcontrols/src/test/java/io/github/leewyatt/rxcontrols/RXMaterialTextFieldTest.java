@@ -42,8 +42,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Headless unit tests for {@link RXMaterialTextField} and its skin: property
- * plumbing, invalid / floated pseudo-classes, CSS metadata, the band
- * height contract (label + line + supporting, each counted once; min &lt;= pref == max),
+ * plumbing, the floated pseudo-class, CSS metadata, the band
+ * height contract (label + line, each counted once; min &lt;= pref == max),
  * the label-band baseline shift, label width clamping to the editor inner width,
  * labelFloatScale robustness to non-finite / negative values,
  * prompt-text label fallback, accessible name, hit-test correctness, snapped
@@ -54,7 +54,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 public class RXMaterialTextFieldTest {
 
-    private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
     private static final PseudoClass FLOATED = PseudoClass.getPseudoClass("floated");
 
     /**
@@ -86,17 +85,13 @@ public class RXMaterialTextFieldTest {
             assertTrue(field.isFloatingLabel());
             assertTrue(field.isAnimated());
             assertTrue(field.isClearable());
-            assertFalse(field.isInvalid());
             assertEquals(Duration.millis(180.0), field.getAnimationDuration());
             assertEquals(0.85, field.getLabelFloatScale(), 0.0);
             assertEquals(4.0, field.getLabelGap(), 0.0);
-            assertEquals(4.0, field.getSupportingGap(), 0.0);
             assertEquals("", field.getLabelText());
             assertEquals(Insets.EMPTY, field.getTextPadding());
 
             field.setLabelText("Name");
-            field.setHelperText("required");
-            field.setErrorText("too short");
             field.setFloatingLabel(false);
             field.setAnimated(false);
             field.setAnimationDuration(Duration.millis(90));
@@ -110,8 +105,6 @@ public class RXMaterialTextFieldTest {
             field.setTextPadding(padding);
 
             assertEquals("Name", field.getLabelText());
-            assertEquals("required", field.getHelperText());
-            assertEquals("too short", field.getErrorText());
             assertFalse(field.isFloatingLabel());
             assertFalse(field.isAnimated());
             assertEquals(Duration.millis(90), field.getAnimationDuration());
@@ -243,18 +236,6 @@ public class RXMaterialTextFieldTest {
     // ==================== Pseudo-classes ====================
 
     @Test
-    public void invalidDrivesPseudoClass() {
-        runOnFx(() -> {
-            RXMaterialTextField field = new RXMaterialTextField();
-            assertFalse(field.getPseudoClassStates().contains(INVALID));
-            field.setInvalid(true);
-            assertTrue(field.getPseudoClassStates().contains(INVALID));
-            field.setInvalid(false);
-            assertFalse(field.getPseudoClassStates().contains(INVALID));
-        });
-    }
-
-    @Test
     public void floatedReflectsTextAndFloatingLabelToggle() {
         runOnFx(() -> {
             RXMaterialTextField field = new RXMaterialTextField();
@@ -288,7 +269,6 @@ public class RXMaterialTextFieldTest {
                 .collect(Collectors.toSet());
         assertTrue(names.contains("-rx-floating-label"), names::toString);
         assertTrue(names.contains("-rx-label-gap"), names::toString);
-        assertTrue(names.contains("-rx-supporting-gap"), names::toString);
         assertTrue(names.contains("-fx-animated"), names::toString);
         assertTrue(names.contains("-rx-animation-duration"), names::toString);
         assertTrue(names.contains("-rx-label-float-scale"), names::toString);
@@ -307,14 +287,12 @@ public class RXMaterialTextFieldTest {
         runOnFx(() -> {
             RXMaterialTextField field = new RXMaterialTextField();
             field.setLabelText("Name");
-            field.setHelperText("required");
             inScene(field);
 
             assertNotNull(floatingLabel(field), "floating label node missing");
             assertEquals("Name", floatingLabel(field).getText());
             assertNotNull(field.lookup(".activation-line"), "activation line missing");
             assertNotNull(field.lookup(".accent-line"), "accent line missing");
-            assertNotNull(field.lookup(".supporting"), "supporting row missing");
 
             Region accent = (Region) field.lookup(".accent-line");
             assertEquals(0.0, accent.getOpacity(), 0.0, "accent line should be hidden when unfocused");
@@ -381,29 +359,26 @@ public class RXMaterialTextFieldTest {
     public void skinFallbacksMatchControlDefaults() {
         // The skin keeps private FALLBACK_* copies of the controls' defaults for
         // null / non-finite property values. Pin them behaviorally: a field whose
-        // gaps / float scale are NaN (and duration null) must render exactly like
+        // label gap / float scale are NaN (and duration null) must render exactly like
         // a default field. The duration fallback itself has no headless-observable
         // value (only the animation end state is observable), so this also just
         // exercises the null-duration path.
         runOnFx(() -> {
             RXMaterialTextField reference = new RXMaterialTextField();
             reference.setLabelText("Name");
-            reference.setHelperText("Help");
             reference.setText("hello");
             inScene(reference);
 
             RXMaterialTextField fallback = new RXMaterialTextField();
             fallback.setLabelText("Name");
-            fallback.setHelperText("Help");
             fallback.setText("hello");
             fallback.setLabelGap(Double.NaN);
-            fallback.setSupportingGap(Double.NaN);
             fallback.setLabelFloatScale(Double.NaN);
             fallback.setAnimationDuration(null);
             inScene(fallback);
 
             assertEquals(reference.prefHeight(-1), fallback.prefHeight(-1), 0.001,
-                    "NaN gaps must fall back to the controls' defaults");
+                    "a NaN label gap must fall back to the control default");
             assertEquals(scaleOf(floatingLabel(reference)).getX(),
                     scaleOf(floatingLabel(fallback)).getX(), 0.001,
                     "a NaN labelFloatScale must fall back to the control default");
@@ -432,27 +407,11 @@ public class RXMaterialTextFieldTest {
     }
 
     @Test
-    public void supportingBandReservesHeight() {
-        runOnFx(() -> {
-            RXMaterialTextField noHelper = new RXMaterialTextField();
-            noHelper.setLabelText("Name");
-            inScene(noHelper);
-            RXMaterialTextField withHelper = new RXMaterialTextField();
-            withHelper.setLabelText("Name");
-            withHelper.setHelperText("required");
-            inScene(withHelper);
-            assertTrue(withHelper.prefHeight(-1) > noHelper.prefHeight(-1),
-                    "helper text must reserve a supporting band");
-        });
-    }
-
-    @Test
     public void maxHeightTracksBandInclusivePrefHeight() {
         runOnFx(() -> {
             RXMaterialTextField bare = inScene(new RXMaterialTextField());
             RXMaterialTextField banded = new RXMaterialTextField();
             banded.setLabelText("Name");
-            banded.setHelperText("required");
             inScene(banded);
 
             double bandedMax = banded.maxHeight(-1);
@@ -461,10 +420,10 @@ public class RXMaterialTextFieldTest {
                     "max height must equal pref height");
             // ... be finite (not the SkinBase Double.MAX_VALUE default) ...
             assertTrue(bandedMax < 10_000, "max height must be finite, not MAX_VALUE");
-            // ... and be band-inclusive: a labelled+helper field is taller than a bare one,
-            // so the bands genuinely flow through into max (not just into pref).
+            // ... and be band-inclusive: a labelled field is taller than a bare one,
+            // so the band genuinely flows through into max (not just into pref).
             assertTrue(bandedMax > bare.maxHeight(-1),
-                    "label + supporting bands must be reflected in max height");
+                    "the label band must be reflected in max height");
         });
     }
 
@@ -473,7 +432,6 @@ public class RXMaterialTextFieldTest {
         runOnFx(() -> {
             RXMaterialTextField field = new RXMaterialTextField();
             field.setLabelText("Name");
-            field.setHelperText("required");
             inScene(field);
 
             double min = field.minHeight(-1);
@@ -582,7 +540,7 @@ public class RXMaterialTextFieldTest {
             RXMaterialTextField field = new RXMaterialTextField();
             field.setStyle("-rx-floating-label: false; -fx-animated: false;"
                     + " -rx-animation-duration: 250ms; -rx-label-float-scale: 0.9;"
-                    + " -rx-label-gap: 9; -rx-supporting-gap: 7;"
+                    + " -rx-label-gap: 9;"
                     + " -rx-text-padding: 1 2 3 4;");
             inScene(field);
             assertFalse(field.isFloatingLabel(), "-rx-floating-label must reach the property");
@@ -592,8 +550,6 @@ public class RXMaterialTextFieldTest {
             assertEquals(0.9, field.getLabelFloatScale(), 0.001,
                     "-rx-label-float-scale must reach the property");
             assertEquals(9.0, field.getLabelGap(), 0.001, "-rx-label-gap must reach the property");
-            assertEquals(7.0, field.getSupportingGap(), 0.001,
-                    "-rx-supporting-gap must reach the property");
             assertEquals(new Insets(1, 2, 3, 4), field.getTextPadding(),
                     "-rx-text-padding must reach the property");
 
@@ -656,46 +612,26 @@ public class RXMaterialTextFieldTest {
     }
 
     @Test
-    public void gapPropertiesDriveBands() {
+    public void labelGapDrivesTheLabelBand() {
         runOnFx(() -> {
             RXMaterialTextField narrow = new RXMaterialTextField();
             narrow.setLabelText("Name");
-            narrow.setHelperText("required");
             narrow.setLabelGap(0);
-            narrow.setSupportingGap(0);
             inScene(narrow);
             RXMaterialTextField wide = new RXMaterialTextField();
             wide.setLabelText("Name");
-            wide.setHelperText("required");
             wide.setLabelGap(8);
-            wide.setSupportingGap(8);
             inScene(wide);
 
-            assertEquals(narrow.prefHeight(-1) + 16.0, wide.prefHeight(-1), 0.001,
-                    "each gap property must flow into its band exactly once");
+            assertEquals(narrow.prefHeight(-1) + 8.0, wide.prefHeight(-1), 0.001,
+                    "the label gap must flow into the label band exactly once");
 
             wide.setLabelGap(-5);
-            wide.setSupportingGap(Double.NaN);
+            assertEquals(narrow.prefHeight(-1), wide.prefHeight(-1), 0.001,
+                    "a negative label gap clamps to 0");
+            wide.setLabelGap(Double.NaN);
             assertEquals(narrow.prefHeight(-1) + 4.0, wide.prefHeight(-1), 0.001,
-                    "negative gaps clamp to 0 and non-finite gaps fall back to the 4px default");
-        });
-    }
-
-    @Test
-    public void invalidToggleKeepsSupportingBandStable() {
-        runOnFx(() -> {
-            RXMaterialTextField field = new RXMaterialTextField();
-            field.setLabelText("Name");
-            field.setHelperText("required");
-            field.setErrorText("too short");
-            inScene(field);
-            double before = field.prefHeight(-1);
-            field.setInvalid(true);
-            field.applyCss();
-            field.layout();
-            double after = field.prefHeight(-1);
-            assertEquals(before, after, 0.01,
-                    "switching helper<->error must not resize the field (band stays reserved, counted once)");
+                    "a non-finite label gap falls back to the 4px default");
         });
     }
 
@@ -896,7 +832,6 @@ public class RXMaterialTextFieldTest {
         runOnFx(() -> {
             RXMaterialTextField field = new RXMaterialTextField("Hello World");
             field.setLabelText("Name");
-            field.setHelperText("required");
             inScene(field, 320, 160);
 
             Node textNode = editorTextNode(field);
@@ -976,26 +911,24 @@ public class RXMaterialTextFieldTest {
         runOnFx(() -> {
             StatefulField field = new StatefulField();
             field.setLabelText("Name");
-            field.setHelperText("Helper");
             StackPane root = new StackPane(field);
             Scene scene = new Scene(root, 300, 200);
             scene.getStylesheets().add("data:text/css;base64," + Base64.getEncoder().encodeToString((
                     ".rx-material-text-field:thick > .activation-line { -fx-pref-height: 5px; }"
-                            + ".rx-material-text-field:thick > .supporting { -fx-font-size: 24px; }")
+                            + ".rx-material-text-field:thick > .label { -fx-padding: 6px 0 6px 0; }")
                     .getBytes(StandardCharsets.UTF_8)));
             root.applyCss();
             root.layout();
             Region line = (Region) field.lookup(".activation-line");
-            Node supporting = field.lookup(".supporting");
-            double supportingHeight = supporting.getLayoutBounds().getHeight();
+            Label label = floatingLabel(field);
+            double labelHeight = label.getHeight();
 
             // Only CSS changes: nothing else asks the field for a new layout.
             field.setState(THICK, true);
             root.applyCss();
             root.layout();
             assertEquals(5.0, line.getHeight(), 0.01, "the thicker activation line is laid out");
-            assertTrue(supporting.getLayoutBounds().getHeight() > supportingHeight,
-                    "the larger supporting text gets a taller band");
+            assertTrue(label.getHeight() > labelHeight, "the padded floating label is laid out taller");
         });
     }
 
@@ -1118,36 +1051,6 @@ public class RXMaterialTextFieldTest {
         });
     }
 
-    // ==================== Supporting ====================
-
-    @Test
-    public void supportingSwitchesBetweenHelperAndError() {
-        runOnFx(() -> {
-            RXMaterialTextField field = new RXMaterialTextField();
-            field.setLabelText("Name");
-            field.setHelperText("required");
-            field.setErrorText("too short");
-            inScene(field);
-            Label supporting = (Label) field.lookup(".supporting");
-            assertNotNull(supporting, "supporting label missing");
-
-            // valid -> helper text shown
-            assertTrue(supporting.isVisible(), "valid: supporting visible");
-            assertEquals("required", supporting.getText(), "valid: shows helper text");
-
-            // invalid + errorText -> error text replaces helper in the same label
-            field.setInvalid(true);
-            assertTrue(supporting.isVisible(), "invalid: supporting visible");
-            assertEquals("too short", supporting.getText(), "invalid: shows error text");
-
-            // invalid + no errorText -> falls back to helper text (turns red via :invalid CSS)
-            field.setErrorText("");
-            assertTrue(supporting.isVisible(), "invalid without errorText: supporting visible");
-            assertEquals("required", supporting.getText(),
-                    "invalid without errorText: shows helper text");
-        });
-    }
-
     // ==================== Icon alignment / readonly ====================
 
     @Test
@@ -1155,7 +1058,6 @@ public class RXMaterialTextFieldTest {
         runOnFx(() -> {
             RXMaterialTextField field = new RXMaterialTextField("hello");
             field.setLabelText("Name");
-            field.setHelperText("required");
             inScene(field, 320, 140);
             StackPane clear = clearButton(field);
             Node textNode = editorTextNode(field);
@@ -1214,7 +1116,6 @@ public class RXMaterialTextFieldTest {
         runOnFx(() -> {
             RXMaterialTextField field = new RXMaterialTextField();
             field.setLabelText("Name");
-            field.setHelperText("required");
             inScene(field);
             Label label = floatingLabel(field);
             assertNotNull(label, "floating label missing");
@@ -1227,8 +1128,6 @@ public class RXMaterialTextFieldTest {
             // (Mutating text is avoided — it trips JFX TextFieldSkin's own
             // post-dispose internals, unrelated to this skin's cleanup.)
             field.setLabelText("Changed");
-            field.setHelperText("other");
-            field.setInvalid(true);
             assertEquals("Name", label.getText(),
                     "the label-source listener must be detached after dispose");
         });
@@ -1239,7 +1138,6 @@ public class RXMaterialTextFieldTest {
         runOnFx(() -> {
             RXMaterialTextField field = new RXMaterialTextField();
             field.setLabelText("Name");
-            field.setHelperText("required");
             inScene(field);
             assertEquals(1, field.lookupAll(".activation-line").size(), "decoration not installed");
 
@@ -1253,32 +1151,20 @@ public class RXMaterialTextFieldTest {
                     "dispose must remove the activation line it added");
             assertEquals(0, field.lookupAll(".accent-line").size(),
                     "dispose must remove the accent line it added");
-            assertEquals(0, field.lookupAll(".supporting").size(),
-                    "dispose must remove the supporting row it added");
         });
     }
 
     // ==================== Helpers ====================
 
     private static Label floatingLabel(RXMaterialTextField field) {
-        // The floating label is the control's direct-child ".label"; the supporting
-        // text carries ".supporting" (its default ".label" is stripped), so the
-        // inSupporting guard is belt-and-suspenders against any nested graphic label.
-        for (Node node : field.lookupAll(".label")) {
-            if (node instanceof Label label && !inSupporting(node)) {
+        // The floating label is the control's direct-child ".label"; labels in the
+        // slots sit deeper.
+        for (Node node : field.getChildrenUnmodifiable()) {
+            if (node instanceof Label label && label.getStyleClass().contains("label")) {
                 return label;
             }
         }
         return null;
-    }
-
-    private static boolean inSupporting(Node node) {
-        for (Node p = node.getParent(); p != null; p = p.getParent()) {
-            if (p.getStyleClass().contains("supporting")) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static final PseudoClass THICK = PseudoClass.getPseudoClass("thick");

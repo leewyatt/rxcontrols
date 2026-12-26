@@ -1,6 +1,10 @@
 package io.github.leewyatt.rxcontrols;
 
+import atlantafx.base.theme.CupertinoLight;
+import atlantafx.base.theme.PrimerLight;
 import io.github.leewyatt.rxcontrols.carousel.DefaultNavigator;
+import io.github.leewyatt.rxcontrols.theme.RXAtlantaFXThemeBridge;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidationOutcome;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -15,18 +19,21 @@ import javafx.scene.control.PopupControl;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -82,11 +89,36 @@ public class ControlIconSizingTest {
         cases.put(".thumb > .icon", RXSwitchButton::new);
         cases.put(".item > .empty", RXRating::new);
         cases.put(".copy-face > .indicator", RXCopyButton::new);
-        cases.put(".arrow-button > .arrow", RXSelectionBox::new);
+        cases.put(".arrow-button > .arrow", RXSelectBox::new);
         cases.put(".arrow", RXMenuButton::new);
         cases.put(".reaction-icon", RXReactionButton::new);
         cases.put(".default-icon", RXAvatar::new);
         cases.put(".item > .arrow", () -> new RXNavigationMenu(RXNavigationMenuItem.of("Products", new Label("x"))));
+        cases.put(".previous-button > .arrow", RXPagination::new);
+        cases.put(".next-button > .arrow", RXPagination::new);
+        cases.put(".step > .container > .indicator", () -> new RXStepper(new RXStep("A")));
+        cases.put(".indicator > .check", () -> {
+            RXStepper stepper = new RXStepper(new RXStep("A"), new RXStep("B"));
+            stepper.next();
+            return stepper;
+        });
+        cases.put(".indicator > .error-icon", () -> {
+            RXStep step = new RXStep("A");
+            step.setValidation(new ManualStepValidation().answerAtOnce(RXValidationOutcome.REJECTED));
+            RXStepper stepper = new RXStepper(step, new RXStep("B"));
+            stepper.next();
+            return stepper;
+        });
+        cases.put(".prompt > .icon", RXFileUploadView::new);
+        cases.put(".item > .thumbnail", ControlIconSizingTest::fileUpload);
+        cases.put(".item > .thumbnail > .icon", ControlIconSizingTest::fileUpload);
+        cases.put(".item > .action-button > .icon", ControlIconSizingTest::fileUpload);
+        cases.put(".item > .action-button > .indicator", () -> {
+            RXFileUploadView upload = fileUpload();
+            upload.uploadAll();
+            return upload;
+        });
+        cases.put(".item > .remove-button > .icon", ControlIconSizingTest::fileUpload);
         runOnFx(() -> cases.forEach((selector, factory) -> {
             Node control = factory.get();
             layOut(new StackPane(control));
@@ -160,9 +192,102 @@ public class ControlIconSizingTest {
     }
 
     @Test
-    public void selectionBoxPopupChecksAreLocked() throws Exception {
+    public void paginationNavigationButtonsAreLocked() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(
+            Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            RXPagination pagination = new RXPagination();
+            layOut(new StackPane(pagination));
+            for (String button : List.of(".previous-button", ".next-button")) {
+                String where = "RXPagination " + button;
+                Region node = (Region) pagination.lookup(button);
+                assertLocked(node, where);
+                assertEquals(node.prefWidth(-1), node.prefHeight(-1), EPSILON, where + " is square");
+                assertEquals(Insets.EMPTY, node.getBackground().getFills().get(0).getInsets(), where + " fill insets");
+            }
+        });
+    }
+
+    @Test
+    public void fileUploadRowButtonsAreLocked() throws Exception {
+        runOnFx(() -> {
+            Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            RXFileUploadView upload = fileUpload();
+            StackPane root = new StackPane(upload);
+            root.setStyle("-fx-font-size: 12px;");
+            layOut(root);
+            for (String button : List.of(".action-button", ".remove-button")) {
+                String where = "RXFileUploadView " + button;
+                Region node = (Region) upload.lookup(button);
+                assertLocked(node, where);
+                assertEquals(24.0, node.prefWidth(-1), 1.0, where + " width");
+                assertEquals(node.prefWidth(-1), node.prefHeight(-1), EPSILON, where + " is square");
+                assertEquals(Insets.EMPTY, node.getBackground().getFills().get(0).getInsets(), where + " fill insets");
+            }
+        });
+    }
+
+    @Test
+    public void paginationPageButtonsAreAsTallAsTheArrows() throws Exception {
+        runOnFx(() -> {
+            Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            RXPagination pagination = new RXPagination();
+            pagination.getModel().setTotalItems(1000);
+            pagination.getModel().setCurrentPageIndex(97);
+            StackPane root = new StackPane(pagination);
+            root.setStyle("-fx-font-size: 12px;");
+            layOut(root);
+            double arrowHeight = ((Region) pagination.lookup(".previous-button")).prefHeight(-1);
+            for (Node node : pagination.lookupAll(".page-button")) {
+                Region button = (Region) node;
+                assertEquals(arrowHeight, button.prefHeight(-1), 1.0, "page button height");
+                assertTrue(button.prefWidth(-1) >= button.prefHeight(-1), "page button at least square");
+            }
+        });
+    }
+
+    @Test
+    public void paginationInputsAreAsTallAsThePageButtonsInModenaAndAtlantaFX() throws Exception {
+        runOnFx(() -> {
+            Map<String, String> themes = new LinkedHashMap<>();
+            themes.put("Modena", Application.STYLESHEET_MODENA);
+            themes.put("Primer Light", new PrimerLight().getUserAgentStylesheet());
+            themes.put("Cupertino Light", new CupertinoLight().getUserAgentStylesheet());
+            try {
+                for (Map.Entry<String, String> theme : themes.entrySet()) {
+                    Application.setUserAgentStylesheet(theme.getValue());
+                    for (String fontSize : List.of("12px", "14px", "16px")) {
+                        RXPagination full = new RXPagination();
+                        full.getModel().setTotalItems(1000);
+                        full.setPageSizeSelectorVisible(true);
+                        full.setPageJumperVisible(true);
+                        RXPagination editable = new RXPagination();
+                        editable.getModel().setTotalItems(1000);
+                        editable.setDisplayMode(RXPagination.DisplayMode.COMPACT_EDITABLE);
+                        VBox root = new VBox(full, editable);
+                        root.setStyle("-fx-font-size: " + fontSize + ";");
+                        Scene scene = new Scene(root, 800, 200);
+                        if (!theme.getValue().equals(Application.STYLESHEET_MODENA)) {
+                            RXAtlantaFXThemeBridge.install(scene);
+                        }
+                        root.applyCss();
+                        root.layout();
+                        String where = " in " + theme.getKey() + " at " + fontSize;
+                        double pageButton = prefHeight(full, ".page-button");
+                        assertEquals(pageButton, prefHeight(full, ".page-size-selector"), 1.0, "page size selector" + where);
+                        assertEquals(pageButton, prefHeight(full, ".page-jumper > .page-field"), 1.0, "page jumper field" + where);
+                        assertEquals(pageButton, prefHeight(editable, ".page-editor > .page-field"), 1.0, "page editor field" + where);
+                    }
+                }
+            } finally {
+                Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            }
+        });
+    }
+
+    @Test
+    public void selectBoxPopupChecksAreLocked() throws Exception {
+        runOnFx(() -> {
+            RXSelectBox<String> box = new RXSelectBox<>(
                     FXCollections.observableArrayList("apple", "banana"));
             box.setSelectionMode(SelectionMode.MULTIPLE);
             Stage stage = new Stage();
@@ -177,7 +302,7 @@ public class ControlIconSizingTest {
                 root.layout();
                 Set<Node> checks = root.lookupAll(".rx-list-cell > .box > .mark");
                 assertFalse(checks.isEmpty(), "popup checks not found");
-                checks.forEach(check -> assertLocked(check, "RXSelectionBox popup check"));
+                checks.forEach(check -> assertLocked(check, "RXSelectBox popup check"));
             } finally {
                 box.hide();
                 stage.hide();
@@ -277,6 +402,8 @@ public class ControlIconSizingTest {
                     return sidebar;
                 }),
                 new EmCase(".separator > .icon", 4, 9, () -> new RXBreadcrumbBar<>("Home", "Docs")),
+                new EmCase(".previous-button", 23, 23, RXPagination::new),
+                new EmCase(".previous-button > .arrow", 6, 9.6, RXPagination::new),
                 new EmCase(".selection-indicator > .check", 14, 14, () -> {
                     RXMenuList list = new RXMenuList();
                     list.getItems().add(RXMenuItem.checkbox("Check", new SimpleBooleanProperty(true)));
@@ -326,6 +453,14 @@ public class ControlIconSizingTest {
 
     // ==================== Helpers ====================
 
+    // One file that can be uploaded; the file is only a name, nothing opens it.
+    private static RXFileUploadView fileUpload() {
+        RXFileUploadView upload = new RXFileUploadView();
+        upload.setUploadHandler(run -> new CompletableFuture<>());
+        upload.getItems().add(new RXFileItem(new File("photo-001.jpg"), 1200L));
+        return upload;
+    }
+
     private static void assertLocked(Node node, String where) {
         Region icon = assertInstanceOf(Region.class, node, where);
         assertEquals(Region.USE_PREF_SIZE, icon.getMinWidth(), where + " min width");
@@ -341,6 +476,10 @@ public class ControlIconSizingTest {
         assertEquals(height, icon.maxHeight(-1), EPSILON, where + " computed max height");
     }
 
+    private static double prefHeight(Parent parent, String selector) {
+        return ((Region) parent.lookup(selector)).prefHeight(-1);
+    }
+
     private static void layOut(Parent root) {
         new Scene(root, 400, 300);
         root.applyCss();
@@ -350,7 +489,7 @@ public class ControlIconSizingTest {
     private static PopupControl findPopup() {
         for (Window window : Window.getWindows()) {
             if (window instanceof PopupControl popup
-                    && popup.getStyleClass().contains("rx-selection-box-popup")) {
+                    && popup.getStyleClass().contains("rx-select-box-popup")) {
                 return popup;
             }
         }

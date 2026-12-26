@@ -21,7 +21,7 @@ import javafx.util.Duration;
  *
  * <p>Works in both horizontal and vertical orientations.</p>
  */
-public class AnimStack extends PageAnimationBase {
+public class AnimStack extends CachingPageAnimationBase {
 
     private final Orientation orientation;
     private Interpolator interpolator = Interpolator.EASE_BOTH;
@@ -101,7 +101,10 @@ public class AnimStack extends PageAnimationBase {
             currentPage.toFront();
         }
 
+        beginPageCache(nextPage);
+
         Runnable finish = () -> {
+            endPageCache();
             if (progressListener != null) {
                 progress.removeListener(progressListener);
                 progressListener = null;

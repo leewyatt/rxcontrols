@@ -103,14 +103,15 @@ final class CascaderShowcaseSupport {
     // ==================== Sample data ====================
 
     static List<RXCascaderItem<CascaderOption>> sampleOptions() {
-        RXCascaderItem<CascaderOption> disabledCity = item("disabled", "Disabled City");
-        disabledCity.setDisable(true);
-
         RXCascaderItem<CascaderOption> china = item("china", "China");
         china.getChildren().setAll(List.of(
                 item("shanghai", "Shanghai"),
-                item("hangzhou", "Hangzhou"),
-                disabledCity));
+                item("hangzhou", "Hangzhou")));
+
+        RXCascaderItem<CascaderOption> india = item("india", "India");
+        india.getChildren().setAll(List.of(
+                item("new-delhi", "New Delhi"),
+                item("mumbai", "Mumbai")));
 
         RXCascaderItem<CascaderOption> japan = item("japan", "Japan");
         japan.getChildren().setAll(List.of(
@@ -118,7 +119,7 @@ final class CascaderShowcaseSupport {
                 item("osaka", "Osaka")));
 
         RXCascaderItem<CascaderOption> asia = item("asia", "Asia");
-        asia.getChildren().setAll(List.of(china, japan));
+        asia.getChildren().setAll(List.of(china, india, japan));
 
         RXCascaderItem<CascaderOption> germany = item("germany", "Germany");
         germany.getChildren().setAll(List.of(
@@ -128,7 +129,19 @@ final class CascaderShowcaseSupport {
         RXCascaderItem<CascaderOption> europe = item("europe", "Europe");
         europe.getChildren().setAll(List.of(germany));
 
-        return List.of(asia, europe);
+        RXCascaderItem<CascaderOption> seattle = item("seattle", "Seattle (full)");
+        seattle.setDisable(true);
+
+        RXCascaderItem<CascaderOption> unitedStates = item("united-states", "United States");
+        unitedStates.getChildren().setAll(List.of(
+                item("new-york", "New York"),
+                item("san-francisco", "San Francisco"),
+                seattle));
+
+        RXCascaderItem<CascaderOption> northAmerica = item("north-america", "North America");
+        northAmerica.getChildren().setAll(List.of(unitedStates));
+
+        return List.of(asia, europe, northAmerica);
     }
 
     static List<RXCascaderItem<CascaderOption>> lazyRoots() {

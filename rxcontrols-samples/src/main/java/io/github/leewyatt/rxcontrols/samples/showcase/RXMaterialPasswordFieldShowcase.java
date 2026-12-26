@@ -19,7 +19,7 @@ import java.util.List;
  * Showcase for {@link RXMaterialPasswordField}.
  *
  * <p>Exercises the shared Material properties (floating label + scale,
- * animation, invalid / helper / error, toggleable leading / trailing nodes, clear button) plus the
+ * animation, toggleable leading / trailing nodes, clear button) plus the
  * password-specific reveal-button switch and echo character; reveal itself is
  * toggled via the in-pane eye button. The theme bar (Modena / AtlantaFX)
  * shows the role-token theming; the text sibling has its own
@@ -38,7 +38,7 @@ public class RXMaterialPasswordFieldShowcase extends RXShowcaseApplication {
 
     @Override
     protected String subtitle() {
-        return "Floating label, mask / reveal, supporting text, clear button";
+        return "Floating label, mask / reveal, clear button";
     }
 
     @Override
@@ -55,7 +55,6 @@ public class RXMaterialPasswordFieldShowcase extends RXShowcaseApplication {
     protected Node createPreview() {
         field = new RXMaterialPasswordField("s3cr3t-pw");
         field.setLabelText("Password");
-        field.setHelperText("At least 8 characters");
         field.setLeading(icon("lock-icon"));
         field.setPrefColumnCount(18);
 
@@ -81,28 +80,13 @@ public class RXMaterialPasswordFieldShowcase extends RXShowcaseApplication {
         labelBox.setMaxWidth(Double.MAX_VALUE);
         field.labelTextProperty().bind(labelBox.textProperty());
 
-        TextField helperBox = new TextField(field.getHelperText());
-        helperBox.setMaxWidth(Double.MAX_VALUE);
-        field.helperTextProperty().bind(helperBox.textProperty());
-
-        TextField errorBox = new TextField();
-        errorBox.setMaxWidth(Double.MAX_VALUE);
-        errorBox.setPromptText("shown when invalid");
-        field.errorTextProperty().bind(errorBox.textProperty());
-
-        return createGrid(
-                row("Label", labelBox),
-                row("Helper", helperBox),
-                row("Error", errorBox));
+        return createGrid(row("Label", labelBox));
     }
 
     private Node buildStateGrid() {
         CheckBox floatingBox = new CheckBox();
         floatingBox.setSelected(field.isFloatingLabel());
         field.floatingLabelProperty().bind(floatingBox.selectedProperty());
-
-        CheckBox invalidBox = new CheckBox();
-        field.invalidProperty().bind(invalidBox.selectedProperty());
 
         CheckBox clearBox = new CheckBox();
         clearBox.setSelected(field.isClearable());
@@ -126,7 +110,6 @@ public class RXMaterialPasswordFieldShowcase extends RXShowcaseApplication {
 
         return createGrid(
                 row("Floating label", floatingBox),
-                row("Invalid", invalidBox),
                 row("Clear button", clearBox),
                 row("Leading icon", leadingBox),
                 row("Trailing icon", trailingBox),
@@ -151,16 +134,11 @@ public class RXMaterialPasswordFieldShowcase extends RXShowcaseApplication {
         labelGapSlider.valueProperty().addListener((obs, oldV, newV) ->
                 field.setLabelGap(newV.doubleValue()));
 
-        Slider supportingGapSlider = createSlider(0.0, 16.0, field.getSupportingGap());
-        supportingGapSlider.valueProperty().addListener((obs, oldV, newV) ->
-                field.setSupportingGap(newV.doubleValue()));
-
         return createGrid(
                 row("Animated", animatedBox),
                 row("Duration", durationSlider, createValueLabel(durationSlider, "%.0f ms")),
                 row("Label scale", scaleSlider, createValueLabel(scaleSlider, "%.2f")),
-                row("Label gap", labelGapSlider, createValueLabel(labelGapSlider, "%.0f px")),
-                row("Supporting gap", supportingGapSlider, createValueLabel(supportingGapSlider, "%.0f px")));
+                row("Label gap", labelGapSlider, createValueLabel(labelGapSlider, "%.0f px")));
     }
 
     private Node buildPasswordGrid() {

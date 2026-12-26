@@ -32,7 +32,7 @@ import javafx.util.Duration;
  *
  * <p>This animation does not use snapshots and is fully resize-safe.</p>
  */
-public class AnimDoorway extends PageAnimationBase {
+public class AnimDoorway extends CachingPageAnimationBase {
 
     private double maxScale;
     private Interpolator interpolator = Interpolator.EASE_BOTH;
@@ -114,7 +114,10 @@ public class AnimDoorway extends PageAnimationBase {
             currentPage.toFront();
         }
 
+        beginPageCache(currentPage, nextPage);
+
         Runnable finish = () -> {
+            endPageCache();
             if (progressListener != null) {
                 progress.removeListener(progressListener);
                 progressListener = null;

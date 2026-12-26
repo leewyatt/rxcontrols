@@ -15,6 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * The RXMonthRange page: month range pickers for a subscription term and with a custom
  * text, and RXMonthRangeView driving a revenue chart and planning a season across the
@@ -35,22 +39,21 @@ public final class RXMonthRangeSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A two-part field for a first and a last month, picked from grids of months, "
-                        + "and the grids as a view.",
-                List.of("Subscription terms, budgets, seasons and reports that run from month to month.",
-                        "For a single month use RXMonthPicker; for exact days use RXDateRangePicker."),
+                example("RXMonthRange.description"),
+                List.of(example("RXMonthRange.usage1"),
+                        example("RXMonthRange.usage2")),
                 List.of(
-                        SampleCard.medium("Subscription term",
-                                "minMonth set to this month; the length in months comes from the value.",
+                        SampleCard.medium(example("RXMonthRange.subscriptionTerm.title"),
+                                example("RXMonthRange.subscriptionTerm.hint"),
                                 subscription()).forType(RXMonthRangePicker.class),
-                        SampleCard.medium("Custom format",
-                                "A converter with the MMM yyyy pattern writes both fields in English.",
+                        SampleCard.medium(example("RXMonthRange.customFormat.title"),
+                                example("RXMonthRange.customFormat.hint"),
                                 customFormat()).forType(RXMonthRangePicker.class),
-                        SampleCard.wide("Revenue by month",
-                                "yearCount 1 shows a single year; the chart highlights the months in the range.",
+                        SampleCard.wide(example("RXMonthRange.revenueByMonth.title"),
+                                example("RXMonthRange.revenueByMonth.hint"),
                                 revenue()).forType(RXMonthRangeView.class),
-                        SampleCard.wide("Ski season",
-                                "Two years side by side, so a range can cross the turn of the year.",
+                        SampleCard.wide(example("RXMonthRange.skiSeason.title"),
+                                example("RXMonthRange.skiSeason.hint"),
                                 season()).forType(RXMonthRangeView.class)),
                 DateTimeKit.STYLESHEET);
     }
@@ -59,9 +62,9 @@ public final class RXMonthRangeSamples {
         YearMonth now = YearMonth.now();
         RXMonthRangePicker picker = new RXMonthRangePicker(RXMonthRange.of(now, now.plusMonths(11)));
         picker.setMinMonth(now);
-        Label months = DateTimeKit.bound("result", () -> picker.getValue() == null ? "No term"
-                : DateTimeKit.plural(picker.getValue().lengthInMonths(), "month"), picker.valueProperty());
-        return DateTimeKit.field("Pro plan", DateTimeKit.icon("card-shape", "teal"), picker, FIELD_WIDTH, months);
+        Label months = DateTimeKit.bound("result", () -> picker.getValue() == null ? ui("RXMonthRange.noTerm")
+                : count("common.month", picker.getValue().lengthInMonths()), picker.valueProperty());
+        return DateTimeKit.field(ui("RXMonthRange.proPlan"), DateTimeKit.icon("card-shape", "teal"), picker, FIELD_WIDTH, months);
     }
 
     private static Node customFormat() {
@@ -69,7 +72,7 @@ public final class RXMonthRangeSamples {
         RXMonthRangePicker picker = new RXMonthRangePicker(
                 RXMonthRange.of(YearMonth.of(year + 1, 3), YearMonth.of(year + 1, 6)));
         picker.setConverter(DateTimeKit.converter("MMM yyyy", YearMonth::from));
-        return DateTimeKit.field("Internship", DateTimeKit.icon("school-shape", "amber"), picker, FIELD_WIDTH);
+        return DateTimeKit.field(ui("RXMonthRange.internship"), DateTimeKit.icon("school-shape", "amber"), picker, FIELD_WIDTH);
     }
 
     private static Node[] revenue() {
@@ -79,7 +82,7 @@ public final class RXMonthRangeSamples {
         view.setYearCount(1);
         List<String> labels = new ArrayList<>();
         for (Month month : Month.values()) {
-            labels.add(month.getDisplayName(TextStyle.NARROW, Locale.ENGLISH));
+            labels.add(month.getDisplayName(TextStyle.NARROW, Locale.getDefault(Locale.Category.FORMAT)));
         }
         DateTimeKit.Bars bars = new DateTimeKit.Bars("teal", labels, REVENUE);
         Runnable mark = () -> bars.mark(i -> view.getValue() != null
@@ -87,8 +90,9 @@ public final class RXMonthRangeSamples {
         view.valueProperty().addListener(observable -> mark.run());
         mark.run();
         Label total = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : "$" + total(view.getValue(), year) + "k", view.valueProperty());
-        VBox chart = new VBox(12.0, DateTimeKit.text("Revenue " + year, "panel-heading"), total, bars);
+                : ui("RXMonthRange.revenueTotal").formatted(total(view.getValue(), year)), view.valueProperty());
+        VBox chart = new VBox(12.0, DateTimeKit.text(ui("RXMonthRange.revenue").formatted(year),
+                "panel-heading"), total, bars);
         chart.getStyleClass().add("side-panel");
         return new Node[] {view, chart};
     }
@@ -99,10 +103,10 @@ public final class RXMonthRangeSamples {
                 RXMonthRange.of(YearMonth.of(year, 12), YearMonth.of(year + 1, 3)));
         view.getStyleClass().add("accent-indigo");
         Label length = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : DateTimeKit.plural(view.getValue().lengthInMonths(), "month"), view.valueProperty());
-        Label note = DateTimeKit.text("Lifts open daily, snow permitting.", "hint");
+                : count("common.month", view.getValue().lengthInMonths()), view.valueProperty());
+        Label note = DateTimeKit.text(ui("RXMonthRange.liftsOpenDailySnowPermitting"), "hint");
         note.setWrapText(true);
-        VBox panel = DateTimeKit.panel("Season pass", 160.0, length, note);
+        VBox panel = DateTimeKit.panel(ui("RXMonthRange.seasonPass"), 160.0, length, note);
         return new Node[] {view, panel};
     }
 

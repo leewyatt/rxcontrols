@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXTimeRangePickerSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
@@ -77,10 +78,12 @@ public class RXTimeRangePicker extends RXPickerBase<RXTimeRange> {
 
     // ==================== Start Prompt Text ====================
 
-    private final StringProperty startPromptText = new SimpleStringProperty(this, "startPromptText", "Start");
+    private final StringProperty startPromptText =
+            new SimpleStringProperty(this, "startPromptText", Translations.text("RXTimeRangePicker.startPrompt"));
 
     /**
-     * Text shown while the start field is empty. Defaults to {@code "Start"}.
+     * Text shown while the start field is empty. The initial value is {@code "Start"}, translated
+     * for the default locale when the picker is created.
      *
      * @return the start-prompt-text property
      */
@@ -108,10 +111,12 @@ public class RXTimeRangePicker extends RXPickerBase<RXTimeRange> {
 
     // ==================== End Prompt Text ====================
 
-    private final StringProperty endPromptText = new SimpleStringProperty(this, "endPromptText", "End");
+    private final StringProperty endPromptText =
+            new SimpleStringProperty(this, "endPromptText", Translations.text("RXTimeRangePicker.endPrompt"));
 
     /**
-     * Text shown while the end field is empty. Defaults to {@code "End"}.
+     * Text shown while the end field is empty. The initial value is {@code "End"}, translated for
+     * the default locale when the picker is created.
      *
      * @return the end-prompt-text property
      */
@@ -499,10 +504,12 @@ public class RXTimeRangePicker extends RXPickerBase<RXTimeRange> {
 
     // ==================== Ok Button Text ====================
 
-    private final StringProperty okButtonText = new SimpleStringProperty(this, "okButtonText", "OK");
+    private final StringProperty okButtonText =
+            new SimpleStringProperty(this, "okButtonText", Translations.text("RXTimeRangePicker.okButton"));
 
     /**
-     * Text of the OK button. Defaults to {@code "OK"}.
+     * Text of the OK button. The initial value is {@code "OK"}, translated for the default locale
+     * when the picker is created.
      *
      * @return the ok-button-text property
      */

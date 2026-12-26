@@ -1,11 +1,13 @@
 package io.github.leewyatt.rxcontrols.animation.page;
 
+import io.github.leewyatt.rxcontrols.RXTransitionPane;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.TilePane;
@@ -26,12 +28,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
- * Tests every page transition preset interrupted from another animation's
- * KeyFrame in a showing window: the preset's own timeline, stopped in that
- * pulse, still receives the pulse, and the pages must keep the end state the
- * interruption left them in.
+ * Tests that page presets keep their end state when interrupted by another
+ * animation in the same pulse or by focus loss during a page swap.
  */
 public class PagePresetInterruptTest {
 
@@ -46,6 +49,61 @@ public class PagePresetInterruptTest {
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new AssertionError("JavaFX toolkit did not start");
         }
+    }
+
+    @Test
+    public void shutterCanBeInterruptedByFocusLossAtTheSwap() throws Exception {
+        onFx(() -> {
+            clearOnFocusLoss(new AnimShutter());
+            return null;
+        });
+    }
+
+    @Test
+    public void squeezeCanBeInterruptedByFocusLossAtTheSwap() throws Exception {
+        onFx(() -> {
+            clearOnFocusLoss(new AnimSqueeze());
+            return null;
+        });
+    }
+
+    private static void clearOnFocusLoss(PageAnimationBase preset) {
+        TextField editor = new TextField();
+        RXTransitionPane pane = new RXTransitionPane(editor);
+        pane.setAnimation(preset);
+        Scene scene = new Scene(pane, 320, 200);
+        pane.applyCss();
+        pane.layout();
+        pane.setContent(page());
+        editor.requestFocus();
+        assertSame(editor, scene.getFocusOwner());
+        scene.focusOwnerProperty().addListener((obs, old, owner) -> {
+            if (old == editor) {
+                pane.setContent(null);
+            }
+        });
+
+        List<Throwable> errors = new ArrayList<>();
+        Thread thread = Thread.currentThread();
+        Thread.UncaughtExceptionHandler previous = thread.getUncaughtExceptionHandler();
+        thread.setUncaughtExceptionHandler((t, error) -> errors.add(error));
+        try {
+            Animation animation = preset.getCurrentAnimation();
+            final double pastSwap = 0.6;
+            animation.jumpTo(animation.getTotalDuration().multiply(pastSwap));
+        } finally {
+            thread.setUncaughtExceptionHandler(previous);
+        }
+        assertEquals(List.of(), errors);
+        assertNull(pane.getContent());
+        assertFalse(pane.isTransitioning());
+
+        Region replacement = page();
+        pane.setContent(replacement);
+        Node wrapper = replacement.getParent();
+        assertEquals(1.0, wrapper.getScaleX());
+        assertEquals(1.0, wrapper.getScaleY());
+        assertEquals(1.0, wrapper.getOpacity());
     }
 
     @Test

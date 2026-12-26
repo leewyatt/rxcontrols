@@ -17,7 +17,9 @@ import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -124,6 +126,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     // it again.
     private boolean focusItemUnrealized;
 
+    private final InvalidationListener itemsSwapListener = obs -> onItemsListSwapped();
     // The items list may outlive the view (an application-held list); a strong listener
     // would keep this skin, the control and its scene reachable from it.
     private final ListChangeListener<T> itemsContentListener = this::onItemsContentChanged;
@@ -139,6 +142,13 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     // True while a gesture changes the selection without moving the focus (see keepingFocus).
     private boolean keepFocus;
     private final ChangeListener<SelectionMode> selectionModeListener = (obs, oldM, newM) -> onSelectionModeChanged();
+    // Weak, because the model can belong to the application and outlive the control.
+    private final WeakListChangeListener<Integer> weakSelectionListener =
+            new WeakListChangeListener<>(selectionListener);
+    private final WeakChangeListener<Number> weakSelectedIndexListener =
+            new WeakChangeListener<>(selectedIndexListener);
+    private final WeakChangeListener<SelectionMode> weakSelectionModeListener =
+            new WeakChangeListener<>(selectionModeListener);
 
     // The content-space x to hold while moving up / down so the focus does not drift
     // sideways through items of varying width; NaN means "use the focused item's own
@@ -213,8 +223,9 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     }
 
     private void registerListeners(RXMasonryView<T> control) {
-        disposer.registerListener(control.itemsProperty(), this::onItemsListSwapped);
-        disposer.registerListener(control.placeholderProperty(), this::updatePlaceholder);
+        control.itemsProperty().addListener(itemsSwapListener);
+        disposer.registerDisposeTask(() -> control.itemsProperty().removeListener(itemsSwapListener));
+        disposer.registerListener(control.placeholderProperty(), this::onPlaceholderChanged);
         disposer.registerListener(control.cellFactoryProperty(), this::onCellFactoryChanged);
 
         // Every property that changes the placement geometry asks for a relayout; the
@@ -380,6 +391,13 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         }
     }
 
+    private void onPlaceholderChanged() {
+        // A binding may change the placeholder before selection has processed the new items.
+        if (itemCount() == 0) {
+            updatePlaceholder();
+        }
+    }
+
     private void updatePlaceholder() {
         RXMasonryView<T> control = getSkinnable();
         boolean empty = itemCount() == 0;
@@ -387,6 +405,8 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
         Node placeholder = control.getPlaceholder();
         boolean showPlaceholder = empty && placeholder != null;
+        Node oldPlaceholder = !empty && !placeholderRegion.getChildren().isEmpty()
+                ? placeholderRegion.getChildren().get(0) : null;
         if (showPlaceholder) {
             placeholderRegion.getChildren().setAll(placeholder);
         } else {
@@ -394,6 +414,17 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         }
         placeholderRegion.setVisible(showPlaceholder);
         viewport.setVisible(!showPlaceholder);
+
+        // A detached retry button can still own focus until the next scene pulse.
+        if (oldPlaceholder != null && oldPlaceholder.getScene() == null && control.isFocusTraversable()
+                && control.getScene() != null) {
+            for (Node node = control.getScene().getFocusOwner(); node != null; node = node.getParent()) {
+                if (node == oldPlaceholder) {
+                    control.requestFocus();
+                    break;
+                }
+            }
+        }
     }
 
     private int itemCount() {
@@ -443,20 +474,25 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         finishMarquee();
         resetAnchor();
         resetPreferredNav();
-        attachSelectionModel(getSkinnable().getSelectionModel());
+        RXMasonryView<T> control = getSkinnable();
+        attachSelectionModel(control.getSelectionModel());
+        // Let the new model process additions before the placeholder gives up focus, even after a list swap.
+        control.itemsProperty().removeListener(itemsSwapListener);
+        control.itemsProperty().addListener(itemsSwapListener);
+        attachItems(control.getItems());
         focusModel.moveItemsObserversToEnd();
         focusModel.syncSelectionLeadState();
         refreshSelectionAndFocus();
-        getSkinnable().requestLayout();
+        control.requestLayout();
     }
 
     private void attachSelectionModel(MultipleSelectionModel<T> model) {
         detachSelectionModel();
         observedSelectionModel = model;
         if (model != null) {
-            model.getSelectedIndices().addListener(selectionListener);
-            model.selectedIndexProperty().addListener(selectedIndexListener);
-            model.selectionModeProperty().addListener(selectionModeListener);
+            model.getSelectedIndices().addListener(weakSelectionListener);
+            model.selectedIndexProperty().addListener(weakSelectedIndexListener);
+            model.selectionModeProperty().addListener(weakSelectionModeListener);
         }
     }
 
@@ -467,9 +503,9 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
     private void detachSelectionModel() {
         if (observedSelectionModel != null) {
-            observedSelectionModel.getSelectedIndices().removeListener(selectionListener);
-            observedSelectionModel.selectedIndexProperty().removeListener(selectedIndexListener);
-            observedSelectionModel.selectionModeProperty().removeListener(selectionModeListener);
+            observedSelectionModel.getSelectedIndices().removeListener(weakSelectionListener);
+            observedSelectionModel.selectedIndexProperty().removeListener(weakSelectedIndexListener);
+            observedSelectionModel.selectionModeProperty().removeListener(weakSelectionModeListener);
             observedSelectionModel = null;
         }
     }
@@ -1254,7 +1290,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
             // The column choice ignores the item's own height, so each height is asked
             // once its columns are known, at the width it is laid out at; the placement
             // below re-runs the same deterministic fold over these heights.
-            MasonryLayoutEngine.place(new double[Math.max(1, columns)], snappedVgap, spans,
+            MasonryLayoutEngine.place(columns, snappedVgap, spans,
                     (index, startColumn, span) -> {
                         double cellWidth = resolution.spanWidth(startX, startColumn, span);
                         double provided = provider.computeHeight(new RXMasonryView.CellHeightContext<>(

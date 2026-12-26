@@ -1,0 +1,9 @@
+.example-card .readout {
+    -fx-font-size: 12px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.example-card .match-count {
+    -fx-font-size: 0.916667em; /* 11 */
+    -fx-opacity: 0.7;
+}

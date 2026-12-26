@@ -1,0 +1,22 @@
+.tree-view-preview {
+    -fx-padding: 24px;
+}
+
+.hint {
+    -fx-font-size: 11px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+/* As the text of the row, so that they are seen on a selected one as well. */
+.small-dots {
+    -rx-dot-size: 3px;
+    -rx-dot-gap: 2px;
+    -rx-dot-fill: -fx-text-background-color;
+}
+
+.jumping-note {
+    -fx-pref-width: 0.75em; /* 9 */
+    -fx-pref-height: 1em; /* 12 */
+    -fx-background-color: -fx-text-background-color;
+    -fx-shape: "M 4 0 H 5.4 C 5.6 2.4 8.6 3 8.4 6.8 C 7.8 5.2 6.8 4.6 5.4 4.4 V 9.4 C 5.4 11 4 12 2.4 12 C 1 12 0 11.2 0 10.2 C 0 8.9 1.4 7.9 2.9 7.9 C 3.3 7.9 3.7 8 4 8.1 Z";
+}

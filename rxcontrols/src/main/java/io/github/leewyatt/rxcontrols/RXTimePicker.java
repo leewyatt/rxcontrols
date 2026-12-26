@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXTimePickerSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
@@ -455,10 +456,12 @@ public class RXTimePicker extends RXPickerBase<LocalTime> {
 
     // ==================== Now Button Text ====================
 
-    private final StringProperty nowButtonText = new SimpleStringProperty(this, "nowButtonText", "Now");
+    private final StringProperty nowButtonText =
+            new SimpleStringProperty(this, "nowButtonText", Translations.text("RXTimePicker.nowButton"));
 
     /**
-     * Text of the Now button. Defaults to {@code "Now"}.
+     * Text of the Now button. The initial value is {@code "Now"}, translated for the default locale
+     * when the picker is created.
      *
      * @return the now-button-text property
      */
@@ -486,10 +489,12 @@ public class RXTimePicker extends RXPickerBase<LocalTime> {
 
     // ==================== Ok Button Text ====================
 
-    private final StringProperty okButtonText = new SimpleStringProperty(this, "okButtonText", "OK");
+    private final StringProperty okButtonText =
+            new SimpleStringProperty(this, "okButtonText", Translations.text("RXTimePicker.okButton"));
 
     /**
-     * Text of the OK button. Defaults to {@code "OK"}.
+     * Text of the OK button. The initial value is {@code "OK"}, translated for the default locale
+     * when the picker is created.
      *
      * @return the ok-button-text property
      */

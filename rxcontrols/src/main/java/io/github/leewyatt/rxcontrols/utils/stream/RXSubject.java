@@ -7,18 +7,27 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * A stream whose values are pushed in by hand. Every current subscriber receives each value; values emitted
- * before a subscription are not replayed.
+ * A stream for broadcasting values or application events to multiple components. Each call to
+ * {@link #emit(Object)} delivers the value synchronously to current subscribers, even if the value is
+ * the same as the last one. New subscribers receive only future events.
+ *
+ * <p>For example, a file browser can publish a file name once and let a preview and a history view react
+ * independently. Pass the subject as an {@link RXEmitter} to the publisher and as an {@link RXObservableStream}
+ * to components that only subscribe.
  *
  * <pre>{@code
- * RXSubject<String> queries = RXStreams.subject();
- * queries.switchMapAsync(api::search).subscribe(this::show);
+ * RXSubject<String> opened = RXStreams.subject();
+ * RXSubscription preview = opened.subscribe(previewPane::showFile);
+ * RXSubscription history = opened.subscribe(historyView::record);
  *
- * searchButton.setOnAction(e -> queries.emit(field.getText()));
+ * opened.emit("Route.txt");
+ * history.unsubscribe();
+ * opened.emit("Kit.txt"); // Only the preview receives this event.
+ * preview.unsubscribe();
  * }</pre>
  *
  * <p>{@link #emit(Object)} and {@link #emitError(Throwable)} must be called on the JavaFX Application Thread.
- * Background threads use {@link #post(Object)}.
+ * Background threads can use {@link #post(Object)} for progress updates when only the latest value matters.
  *
  * @param <T> the value type
  */

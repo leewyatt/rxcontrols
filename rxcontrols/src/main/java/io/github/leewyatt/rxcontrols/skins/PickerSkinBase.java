@@ -521,15 +521,6 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
     }
 
     /**
-     * Returns the popup view.
-     *
-     * @return the view installed by {@link #install}
-     */
-    final RXTemporalViewBase<?> view() {
-        return view;
-    }
-
-    /**
      * Binds a footer button's text and registers its action, consuming the button's
      * own action event.
      *

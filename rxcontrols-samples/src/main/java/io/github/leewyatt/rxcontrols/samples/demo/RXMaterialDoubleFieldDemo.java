@@ -15,7 +15,7 @@ import javafx.stage.Stage;
  *
  * <p>Shows a scale-factor scenario: the field accepts plain decimal text and
  * exposes the committed {@link Double}; the Material surface contributes the
- * floating "Scale factor" label and the helper row. Double is binary floating
+ * floating "Scale factor" label. Double is binary floating
  * point — for money and other exact decimal quantities use
  * {@code RXMaterialDecimalField}. For a full property explorer (bounds, the
  * finiteness policy, the Material knobs) see
@@ -27,7 +27,6 @@ public class RXMaterialDoubleFieldDemo extends Application {
     public void start(Stage primaryStage) {
         RXMaterialDoubleField field = new RXMaterialDoubleField(0.75);
         field.setLabelText("Scale factor");
-        field.setHelperText("1.0 renders at the original size");
         field.setPrefColumnCount(16);
 
         Label valueLabel = new Label();

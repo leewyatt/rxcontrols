@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXChip;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import io.github.leewyatt.rxcontrols.utils.RXMouse;
 import io.github.leewyatt.rxcontrols.utils.RXOS;
@@ -135,7 +136,7 @@ public class RXChipSkin extends LabeledSkinBase<RXChip> {
 
     private void updateCloseAccessibleText() {
         String text = getSkinnable().getText();
-        closeButton.setAccessibleText("Remove " + (text == null ? "" : text));
+        closeButton.setAccessibleText(Translations.format("RXChip.removeButton", text == null ? "" : text));
     }
 
     private void updateCheckVisibility() {

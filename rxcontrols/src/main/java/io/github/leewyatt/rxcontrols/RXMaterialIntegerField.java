@@ -14,8 +14,8 @@ import java.util.function.UnaryOperator;
 
 /**
  * Material-style field for {@link Integer} input. Extends
- * {@link RXMaterialTextField}, so the floating label, bottom activation line,
- * and supporting (helper / error) row come with it; the typed value model is
+ * {@link RXMaterialTextField}, so the floating label and the bottom
+ * activation line come with it; the typed value model is
  * identical to the plain {@link RXIntegerField}. The value is committed on
  * focus loss, ENTER, and {@link #commitValue()}; {@code null} represents an
  * empty field.

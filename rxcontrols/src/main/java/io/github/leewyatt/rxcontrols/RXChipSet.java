@@ -11,6 +11,7 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ObjectPropertyBase;
 import javafx.beans.property.ReadOnlyListProperty;
 import javafx.beans.property.ReadOnlyListWrapper;
+import javafx.beans.value.WritableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -61,6 +62,8 @@ import java.util.Map;
  * previous one. Removal is
  * structural, so it is allowed even for the sole selected chip under
  * {@code allowEmptySelection=false} (that floor guards only user deselection).</p>
+ *
+ * <p>Requesting focus for the set focuses its first chip that can take the focus.</p>
  */
 public class RXChipSet extends Control {
 
@@ -104,6 +107,9 @@ public class RXChipSet extends Control {
      */
     public RXChipSet() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // The chips take the focus, not the set.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
         chips.addListener((ListChangeListener<RXChip>) this::onChipsListChanged);
         // Honor a removable chip's remove affordance: a REMOVE_REQUEST bubbling from a chip
         // node deletes it from this set (unless a chip-level handler vetoed it).
@@ -612,6 +618,16 @@ public class RXChipSet extends Control {
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The chips take the focus, not the set, so the set is not focus traversable.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     /**

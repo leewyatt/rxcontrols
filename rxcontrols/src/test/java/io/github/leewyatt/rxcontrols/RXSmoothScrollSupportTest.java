@@ -6,6 +6,7 @@ import javafx.animation.PauseTransition;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
+import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
@@ -16,6 +17,7 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -31,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Integration tests for installing smooth scrolling on ordinary JavaFX
+ * Integration tests for wheel scrolling and programmatic navigation on JavaFX
  * {@link ScrollPane} instances.
  */
 public class RXSmoothScrollSupportTest {
@@ -78,6 +80,187 @@ public class RXSmoothScrollSupportTest {
             assertEquals(RXSmoothScrollMode.TARGET, scroller.getMode());
         });
     }
+
+    // ==================== Programmatic scrolling ====================
+
+    @Test
+    public void pixelCommandsPreserveUntouchedAxesAndClampAtBothEnds() throws Exception {
+        onFx(() -> {
+            ScrollPane pane = scrollPane(1200, 1000);
+            pump(host(pane, 320, 200));
+            RXSmoothScroller scroller = RXSmoothScrollSupport.install(pane);
+            scroller.setReducedMotion(true);
+            scroller.setWheelMultiplier(2);
+
+            scroller.scrollTo(300, 500);
+            scroller.scrollBy(-100, 100);
+            assertOffsets(pane, 200, 600);
+            scroller.scrollTo(250);
+            scroller.scrollBy(100);
+            assertOffsets(pane, 200, 350);
+            scroller.scrollBy(Double.NaN, -500);
+            assertOffsets(pane, 200, 0);
+            scroller.scrollToBottom();
+            assertEquals(pane.getVmax(), pane.getVvalue());
+            scroller.scrollToTop();
+            assertOffsets(pane, 200, 0);
+        });
+    }
+
+    @Test
+    public void pixelCommandsHonorBindingOrientationAndAxis() throws Exception {
+        onFx(() -> {
+            ScrollPane pane = scrollPane(1200, 1000);
+            pane.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            pane.getContent().setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+            pump(host(pane, 320, 200));
+            pane.vvalueProperty().bind(new SimpleDoubleProperty(0.0));
+            RXSmoothScroller scroller = RXSmoothScrollSupport.install(pane);
+            scroller.setEnabled(false);
+            scroller.scrollTo(100, 200);
+            double travel = pane.getContent().getLayoutBounds().getWidth() - pane.getViewportBounds().getWidth();
+            assertEquals(1 - 100 / travel, pane.getHvalue(), 0.0001);
+            assertEquals(0.0, pane.getVvalue());
+            assertTrue(pane.vvalueProperty().isBound());
+
+            pane.vvalueProperty().unbind();
+            scroller.setAxis(RXScrollAxis.HORIZONTAL);
+            scroller.scrollBy(200);
+            assertEquals(0.0, pane.getVvalue());
+            assertEquals(1 - 100 / travel, pane.getHvalue(), 0.0001);
+        });
+    }
+
+    @Test
+    public void requestsAccumulateOnlyWhileACommandIsPending() throws Exception {
+        onFx(() -> {
+            ScrollPane pane = scrollPane(1200, 1000);
+            pump(host(pane, 320, 200));
+            RXSmoothScroller scroller = RXSmoothScrollSupport.install(pane);
+            scroller.scrollBy(100);
+            scroller.scrollBy(100);
+            assertOffsets(pane, 0, 0);
+            // Resolve the pending target synchronously before another pulse can run.
+            scroller.setDuration(Duration.ZERO);
+            scroller.scrollBy(-20);
+            assertOffsets(pane, 0, 180);
+
+            scroller.setDuration(Duration.millis(300));
+            scroller.scrollTo(500);
+            scroller.stop();
+            scroller.setDuration(null);
+            scroller.scrollBy(50);
+            assertOffsets(pane, 0, 230);
+        });
+    }
+
+    @Test
+    public void inertiaLeavesCommandRunningAndFreshWheelTakesOverAtTheBoundary() throws Exception {
+        onFx(() -> {
+            ScrollPane pane = scrollPane(1200, 1000);
+            StackPane root = host(pane, 320, 200);
+            pump(root);
+            RXSmoothScroller scroller = RXSmoothScrollSupport.install(pane);
+            scroller.setMode(RXSmoothScrollMode.TARGET);
+            AtomicInteger bubbled = new AtomicInteger();
+            root.addEventHandler(ScrollEvent.SCROLL, event -> bubbled.incrementAndGet());
+            scroller.scrollTo(300, 500);
+            pane.getContent().fireEvent(scroll(0, -8, false, false, true));
+            assertOffsets(pane, 0, 0);
+            assertEquals(0, bubbled.get());
+
+            pane.getContent().fireEvent(scroll(0, 40, false));
+            assertEquals(1, bubbled.get(), "the first upward step chains at the visible top");
+            scroller.setDuration(Duration.ZERO);
+            scroller.scrollBy(10, 10);
+            assertOffsets(pane, 310, 10);
+        });
+    }
+
+    @Test
+    public void nodeAlignmentUsesTransformedBoundsRelativeToTheContentOrigin() throws Exception {
+        onFx(() -> {
+            Rectangle item = new Rectangle(80, 40);
+            item.relocate(80, 550);
+            item.setScaleY(1.5);
+            Group section = new Group(item);
+            section.setTranslateY(110);
+            ScrollPane pane = new ScrollPane(new Group(new Rectangle(-30, -80, 1200, 1000), section));
+            pane.setRotate(18);
+            pump(host(pane, 320, 200));
+            RXSmoothScroller scroller = RXSmoothScrollSupport.install(pane);
+            scroller.setDuration(Duration.ZERO);
+            double height = pane.getViewportBounds().getHeight();
+
+            scroller.scrollTo(item, RXScrollAlignment.START);
+            assertOffsets(pane, 110, 730);
+            scroller.scrollTo(item, RXScrollAlignment.CENTER);
+            assertOffsets(pane, 0, 760 - height / 2);
+            scroller.scrollTo(item, RXScrollAlignment.END);
+            assertOffsets(pane, 0, 790 - height);
+            scroller.scrollTo(item);
+            assertOffsets(pane, 0, 790 - height);
+        });
+    }
+
+    @Test
+    public void nearestDoesNotOscillateOnAnOversizedSection() throws Exception {
+        onFx(() -> {
+            Rectangle section = new Rectangle(0, 300, 80, 400);
+            ScrollPane pane = new ScrollPane(new Group(new Rectangle(180, 1000), section));
+            pump(host(pane, 320, 200));
+            RXSmoothScroller scroller = RXSmoothScrollSupport.install(pane);
+            scroller.setDuration(Duration.ZERO);
+            scroller.scrollTo(section);
+            assertOffsets(pane, 0, 300);
+            scroller.scrollTo(400);
+            scroller.scrollTo(section, null);
+            assertOffsets(pane, 0, 400);
+            scroller.scrollToBottom();
+            scroller.scrollTo(section);
+            scroller.scrollTo(section);
+            assertOffsets(pane, 0, 700 - pane.getViewportBounds().getHeight());
+        });
+    }
+
+    @Test
+    public void commandsIgnoreForeignTargetsAndDoNotOutliveTheirContent() throws Exception {
+        onFx(() -> {
+            Rectangle child = new Rectangle(150, 800);
+            ScrollPane inner = new ScrollPane(child);
+            ScrollPane pane = new ScrollPane(new Group(new Rectangle(180, 1000), inner));
+            StackPane root = host(pane, 320, 200);
+            RXSmoothScroller scroller = RXSmoothScrollSupport.install(pane);
+            scroller.setDuration(Duration.ZERO);
+            scroller.scrollTo(300);
+            pump(root);
+            assertOffsets(pane, 0, 0);
+            scroller.scrollTo(200);
+            scroller.scrollTo(child, RXScrollAlignment.START);
+            scroller.scrollTo(new Rectangle(50, 50));
+            assertOffsets(pane, 0, 200);
+
+            scroller.setDuration(Duration.millis(300));
+            scroller.scrollTo(600);
+            pane.setContent(new Rectangle(180, 1000));
+            pump(root);
+            scroller.setDuration(Duration.ZERO);
+            scroller.scrollBy(50);
+            assertOffsets(pane, 0, 250);
+            scroller.dispose();
+            scroller.scrollToTop();
+            assertOffsets(pane, 0, 250);
+        });
+    }
+
+    private static void assertOffsets(ScrollPane pane, double x, double y) {
+        double width = pane.getContent().getLayoutBounds().getWidth() - pane.getViewportBounds().getWidth();
+        double height = pane.getContent().getLayoutBounds().getHeight() - pane.getViewportBounds().getHeight();
+        assertEquals(x, pane.getHvalue() * Math.max(0, width), 0.0001);
+        assertEquals(y, pane.getVvalue() * Math.max(0, height), 0.0001);
+    }
+
+    // ==================== Wheel scrolling ====================
 
     @Test
     public void verticalWheelUpdatesVvalueAndConsumes() throws Exception {
@@ -639,10 +822,14 @@ public class RXSmoothScrollSupportTest {
     }
 
     private static ScrollEvent scroll(double deltaX, double deltaY, boolean shift, boolean direct) {
+        return scroll(deltaX, deltaY, shift, direct, false);
+    }
+
+    private static ScrollEvent scroll(double deltaX, double deltaY, boolean shift, boolean direct, boolean inertia) {
         return new ScrollEvent(ScrollEvent.SCROLL,
                 0.0, 0.0, 0.0, 0.0,
                 shift, false, false, false,
-                direct, false,
+                direct, inertia,
                 deltaX, deltaY, deltaX, deltaY,
                 ScrollEvent.HorizontalTextScrollUnits.NONE, 0.0,
                 ScrollEvent.VerticalTextScrollUnits.NONE, 0.0,

@@ -20,7 +20,7 @@ import javafx.util.Duration;
  * <p>FORWARD: current page rotates out (0 → 90°).
  * BACKWARD: next page rotates in (90° → 0).</p>
  */
-public class AnimRotate extends PageAnimationBase {
+public class AnimRotate extends CachingPageAnimationBase {
 
     private Interpolator interpolator = Interpolator.EASE_IN;
     private final Rotate rotate = new Rotate();
@@ -76,7 +76,10 @@ public class AnimRotate extends PageAnimationBase {
             rotatedNode.getTransforms().add(rotate);
         }
 
+        beginPageCache(rotatedNode);
+
         Runnable finish = () -> {
+            endPageCache();
             if (progressListener != null) {
                 progress.removeListener(progressListener);
                 progressListener = null;

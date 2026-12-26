@@ -62,11 +62,11 @@ public final class TimeColumns extends HBox {
         }
     }
 
-    private final Column hourColumn = new Column(Kind.HOUR, 24);
-    private final Column minuteColumn = new Column(Kind.MINUTE, 60);
-    private final Column secondColumn = new Column(Kind.SECOND, 60);
-    private final Column meridiemColumn = new Column(Kind.MERIDIEM, 2);
-    private final List<Column> visibleColumns = new ArrayList<>();
+    private final TimeColumn hourColumn = new TimeColumn(Kind.HOUR, 24);
+    private final TimeColumn minuteColumn = new TimeColumn(Kind.MINUTE, 60);
+    private final TimeColumn secondColumn = new TimeColumn(Kind.SECOND, 60);
+    private final TimeColumn meridiemColumn = new TimeColumn(Kind.MERIDIEM, 2);
+    private final List<TimeColumn> visibleColumns = new ArrayList<>();
 
     private TimeConstraints constraints = new TimeConstraints(null, null, null, 1, 1, 1, false);
     private boolean twelveHour;
@@ -182,7 +182,7 @@ public final class TimeColumns extends HBox {
      * Stops running scroll animations and releases the wheel scrolling.
      */
     public void dispose() {
-        for (Column column : List.of(hourColumn, minuteColumn, secondColumn, meridiemColumn)) {
+        for (TimeColumn column : List.of(hourColumn, minuteColumn, secondColumn, meridiemColumn)) {
             column.stopScroll();
             column.wheelScroll.dispose();
         }
@@ -302,18 +302,14 @@ public final class TimeColumns extends HBox {
             visibleColumns.add(meridiemColumn);
         }
         activeColumn = Math.min(activeColumn, visibleColumns.size() - 1);
-        List<ScrollPane> panes = new ArrayList<>();
-        for (Column column : visibleColumns) {
-            panes.add(column.timeColumn);
-        }
-        getChildren().setAll(panes);
+        getChildren().setAll(visibleColumns);
     }
 
     private void refresh(boolean animate) {
         LocalTime base = baseTime();
         for (int i = 0; i < visibleColumns.size(); i++) {
-            Column column = visibleColumns.get(i);
-            column.timeColumn.pseudoClassStateChanged(PSEUDO_ACTIVE, cursorVisible && i == activeColumn);
+            TimeColumn column = visibleColumns.get(i);
+            column.pseudoClassStateChanged(PSEUDO_ACTIVE, cursorVisible && i == activeColumn);
             column.update(cursorVisible && i == activeColumn, base);
             column.scrollToSelection(animate);
         }
@@ -354,31 +350,30 @@ public final class TimeColumns extends HBox {
         }
     }
 
-    // ==================== Column ====================
+    // ==================== TimeColumn ====================
 
-    private final class Column {
+    private final class TimeColumn extends ScrollPane {
 
         private final Kind kind;
-        private final ScrollPane timeColumn = new ScrollPane();
         private final VBox items = new VBox();
         private final List<Label> cells = new ArrayList<>();
         private final int[] itemValues;
         private final Region spacer = new Region();
-        private final ScrollPaneSmoothScrollable wheelTarget = new ScrollPaneSmoothScrollable(timeColumn);
+        private final ScrollPaneSmoothScrollable wheelTarget = new ScrollPaneSmoothScrollable(this);
         private final SmoothScrollEngine wheelScroll;
         private int itemCount;
         private int selectedIndex = -1;
         private Timeline scrollAnimation;
         private boolean scrollPending;
 
-        Column(Kind kind, int capacity) {
+        TimeColumn(Kind kind, int capacity) {
             this.kind = kind;
             this.itemValues = new int[capacity];
-            timeColumn.getStyleClass().addAll("time-column", kind.styleClass);
-            timeColumn.setFocusTraversable(false);
-            timeColumn.setFitToWidth(true);
-            timeColumn.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-            timeColumn.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            getStyleClass().addAll("time-column", kind.styleClass);
+            setFocusTraversable(false);
+            setFitToWidth(true);
+            setHbarPolicy(ScrollBarPolicy.NEVER);
+            setVbarPolicy(ScrollBarPolicy.NEVER);
             items.getStyleClass().add("items");
             for (int i = 0; i < capacity; i++) {
                 Label timeCell = new Label();
@@ -397,19 +392,19 @@ public final class TimeColumns extends HBox {
                     onCommit.run();
                 }
             });
-            timeColumn.setContent(items);
+            setContent(items);
             wheelScroll = new SmoothScrollEngine(wheelTarget);
             items.addEventHandler(MouseEvent.MOUSE_PRESSED, this::onPressed);
             items.addEventHandler(ScrollEvent.SCROLL, this::onWheel);
             // Scrolling to a picked item takes over from a wheel scroll still running.
-            timeColumn.vvalueProperty().addListener(observable -> {
+            vvalueProperty().addListener(observable -> {
                 if (!wheelTarget.isWritingScrollValue() && wheelScroll.isRunning()) {
                     wheelScroll.stop();
                     wheelScroll.snapToCurrentOffsets();
                 }
             });
             // The trailing spacer lets the last item scroll up to the top of the column.
-            timeColumn.viewportBoundsProperty().addListener((obs, oldBounds, bounds) -> {
+            viewportBoundsProperty().addListener((obs, oldBounds, bounds) -> {
                 double cellHeight = cells.get(0).prefHeight(-1);
                 spacer.setPrefHeight(Math.max(0.0, bounds.getHeight() - cellHeight));
                 if (scrollPending) {
@@ -589,7 +584,7 @@ public final class TimeColumns extends HBox {
         }
 
         void scrollToSelection(boolean animate) {
-            double viewportHeight = timeColumn.getViewportBounds().getHeight();
+            double viewportHeight = getViewportBounds().getHeight();
             double cellHeight = cells.get(0).prefHeight(-1);
             if (selectedIndex < 0) {
                 scrollPending = false;
@@ -611,11 +606,11 @@ public final class TimeColumns extends HBox {
             double target = range <= 0.0 || kind == Kind.MERIDIEM ? 0.0 : Math.min(1.0, offset / range);
             stopScroll();
             if (!animate) {
-                timeColumn.setVvalue(target);
+                setVvalue(target);
                 return;
             }
             scrollAnimation = new Timeline(new KeyFrame(SCROLL_DURATION,
-                    new KeyValue(timeColumn.vvalueProperty(), target, Interpolator.EASE_OUT)));
+                    new KeyValue(vvalueProperty(), target, Interpolator.EASE_OUT)));
             scrollAnimation.play();
         }
 

@@ -1,13 +1,15 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
+import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXCheckBox;
 import io.github.leewyatt.rxcontrols.RXMenuButton;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXScrollAxis;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollOptions;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollSupport;
 import io.github.leewyatt.rxcontrols.RXSmoothScroller;
-import io.github.leewyatt.rxcontrols.RXScrollAxis;
-import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.Choice;
 import javafx.geometry.Pos;
@@ -21,13 +23,17 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.menu;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.picker;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.plain;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.text;
 
 /**
- * The RXSmoothScroller page: a configurable vertical playlist and a horizontal
- * album shelf that demonstrate the two common installation patterns.
+ * Demonstrates wheel scrolling, pixel offsets and node navigation in a playlist
+ * and a horizontal album shelf.
  */
 public final class RXSmoothScrollerSamples {
 
@@ -50,15 +56,15 @@ public final class RXSmoothScrollerSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A handle that adds smooth, animated mouse-wheel scrolling to an ordinary JavaFX ScrollPane through RXSmoothScrollSupport.install.",
-                List.of("Long articles, feeds and lists in a ScrollPane where wheel steps should glide instead of jump.",
-                        "RXListView, RXTileView and RXMasonryView scroll smoothly on their own and need no installer."),
+                example("RXSmoothScroller.description"),
+                List.of(example("RXSmoothScroller.usage1"),
+                        example("RXSmoothScroller.usage2")),
                 List.of(
-                        SampleCard.canvas("Tune the glide",
-                                "Toggle smooth scrolling, then tune its mode, wheel distance and animation duration.",
+                        SampleCard.canvas(example("RXSmoothScroller.tuneTheGlide.title"),
+                                example("RXSmoothScroller.tuneTheGlide.hint"),
                                 playlist()),
-                        SampleCard.canvas("Horizontal collection",
-                                "A horizontal installation maps Shift+wheel or a sideways trackpad gesture to the album shelf.",
+                        SampleCard.canvas(example("RXSmoothScroller.horizontalCollection.title"),
+                                example("RXSmoothScroller.horizontalCollection.hint"),
                                 shelf())),
                 MotionKit.STYLESHEET);
     }
@@ -79,16 +85,16 @@ public final class RXSmoothScrollerSamples {
         ScrollPane pane = verticalPane(tracks);
         RXSmoothScroller scroller = RXSmoothScrollSupport.install(pane);
 
-        RXCheckBox smooth = new RXCheckBox("Smooth");
+        RXCheckBox smooth = new RXCheckBox(ui("RXSmoothScroller.smooth"));
         smooth.setSelected(scroller.isEnabled());
         smooth.selectedProperty().bindBidirectional(scroller.enabledProperty());
         RXSegmentedControl<RXSmoothScrollMode> mode = picker(scroller::setMode,
                 RXSmoothScrollMode.MOMENTUM, RXSmoothScrollMode.TARGET);
-        RXMenuButton speed = menu("Speed", 1, scroller::setWheelMultiplier,
+        RXMenuButton speed = menu(ui("RXSmoothScroller.speed"), 1, scroller::setWheelMultiplier,
                 new Choice<>("0.65x", 0.65),
                 new Choice<>("1x", RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER),
                 new Choice<>("1.75x", 1.75));
-        RXMenuButton duration = menu("Duration", 1, scroller::setDuration,
+        RXMenuButton duration = menu(ui("RXSmoothScroller.duration"), 1, scroller::setDuration,
                 new Choice<>("120 ms", Duration.millis(120.0)),
                 new Choice<>("200 ms", RXSmoothScrollOptions.DEFAULT_DURATION),
                 new Choice<>("360 ms", Duration.millis(360.0)));
@@ -97,10 +103,16 @@ public final class RXSmoothScrollerSamples {
             option.managedProperty().bind(smooth.selectedProperty());
         }
 
-        RXFlowPane options = new RXFlowPane(8.0, 8.0, smooth, mode, speed, duration);
-        options.setAnimated(false);
-        options.getStyleClass().add("smooth-toolbar");
-        return new VBox(12.0, options, pane);
+        RXFlowPane options = toolbar(smooth, mode, speed, duration);
+        int middle = tracks.getChildren().size() / 2;
+        Node track = tracks.getChildren().get(middle - 1);
+        RXButton top = plain(ui("common.top"));
+        top.setOnAction(event -> scroller.scrollToTop());
+        RXButton locate = solid(ui("RXSmoothScroller.track").formatted(middle));
+        locate.setOnAction(event -> scroller.scrollTo(track, RXScrollAlignment.CENTER));
+        RXButton bottom = plain(ui("common.bottom"));
+        bottom.setOnAction(event -> scroller.scrollToBottom());
+        return new VBox(12.0, options, pane, toolbar(top, locate, bottom));
     }
 
     private static Node song(int number, String title, String artist, String color) {
@@ -125,6 +137,7 @@ public final class RXSmoothScrollerSamples {
             for (int i = 0; i < SONGS.length; i++) {
                 Region cover = new Region();
                 cover.getStyleClass().addAll("album", COLORS[i % COLORS.length]);
+                cover.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
                 VBox album = new VBox(5.0, cover, text(SONGS[i][0], "copy"), text(SONGS[i][1], "muted"));
                 album.getStyleClass().add("album-card");
                 albums.getChildren().add(album);
@@ -136,18 +149,26 @@ public final class RXSmoothScrollerSamples {
         pane.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         pane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         pane.setPrefHeight(178.0);
-        RXSmoothScrollSupport.install(pane, RXSmoothScrollOptions.builder()
+        RXSmoothScroller scroller = RXSmoothScrollSupport.install(pane, RXSmoothScrollOptions.builder()
                 .axis(RXScrollAxis.HORIZONTAL)
                 .wheelMultiplier(1.25)
                 .build());
 
-        HBox hint = new HBox(8.0, text("Shift + wheel", "gesture-chip"),
-                text("or swipe sideways over the shelf", "muted"));
-        hint.setAlignment(Pos.CENTER_LEFT);
-        return new VBox(10.0, hint, pane);
+        RXButton previous = plain(ui("common.previous"));
+        previous.setOnAction(event -> scroller.scrollBy(-pane.getViewportBounds().getWidth(), 0));
+        RXButton next = plain(ui("common.next"));
+        next.setOnAction(event -> scroller.scrollBy(pane.getViewportBounds().getWidth(), 0));
+        return new VBox(10.0, toolbar(previous, next, text(ui("RXSmoothScroller.shiftWheel"), "gesture-chip")), pane);
     }
 
     // ==================== Helpers ====================
+
+    private static RXFlowPane toolbar(Node... items) {
+        RXFlowPane toolbar = new RXFlowPane(8.0, 8.0, items);
+        toolbar.setAnimated(false);
+        toolbar.getStyleClass().add("smooth-toolbar");
+        return toolbar;
+    }
 
     private static ScrollPane verticalPane(Region content) {
         ScrollPane pane = new ScrollPane(content);

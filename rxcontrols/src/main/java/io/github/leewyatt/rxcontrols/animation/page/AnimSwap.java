@@ -38,7 +38,7 @@ import javafx.util.Duration;
  *
  * <p>This animation does not use snapshots and is fully resize-safe.</p>
  */
-public class AnimSwap extends PageAnimationBase {
+public class AnimSwap extends CachingPageAnimationBase {
 
     private double arcHeight;
     private double midScale;
@@ -143,7 +143,10 @@ public class AnimSwap extends PageAnimationBase {
             currentPage.setVisible(true);
         }
 
+        beginPageCache(currentPage, nextPage);
+
         Runnable finish = () -> {
+            endPageCache();
             if (progressListener != null) {
                 progress.removeListener(progressListener);
                 progressListener = null;

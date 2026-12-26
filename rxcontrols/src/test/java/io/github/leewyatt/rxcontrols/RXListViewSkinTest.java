@@ -4,7 +4,9 @@ import io.github.leewyatt.rxcontrols.internal.ListViewAccess;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
@@ -12,6 +14,7 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.MultipleSelectionModel;
@@ -29,6 +32,8 @@ import javafx.util.Duration;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -44,6 +49,7 @@ import java.util.function.IntFunction;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -86,6 +92,117 @@ public class RXListViewSkinTest {
             assertTrue(view.getPseudoClassStates().stream()
                     .anyMatch(pc -> pc.getPseudoClassName().equals("empty")));
             assertTrue(placeholder.isVisible(), "placeholder shows when empty");
+        });
+    }
+
+    @Test
+    public void firstItemsUseTheDisplayedPlaceholder() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = new RXListView<>();
+            Button retry = new Button("Retry");
+            Node placeholder = new StackPane(retry);
+            view.placeholderProperty().bind(Bindings.when(Bindings.isEmpty(view.getItems()))
+                    .then(placeholder).otherwise((Node) null));
+            StackPane root = host(view, 400, 300);
+            pump(root);
+            retry.requestFocus();
+            assertSame(retry, root.getScene().getFocusOwner());
+
+            view.getItems().add("First");
+            assertNull(view.getPlaceholder());
+            assertSame(view, root.getScene().getFocusOwner());
+            assertEquals(-1, view.getFocusedIndex());
+            assertEquals(-1, view.getSelectionModel().getSelectedIndex());
+        });
+    }
+
+    @Test
+    public void firstItemsTakeFocusFromRetryWithoutSelecting() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = new RXListView<>();
+            Button retry = new Button("Retry");
+            view.setPlaceholder(new StackPane(retry));
+            StackPane root = host(view, 300, 400);
+            pump(root);
+            retry.requestFocus();
+            assertSame(retry, root.getScene().getFocusOwner());
+
+            view.getItems().add("First");
+            pump(root);
+            assertSame(view, root.getScene().getFocusOwner());
+            assertEquals(-1, view.getFocusedIndex());
+            assertEquals(-1, view.getSelectionModel().getSelectedIndex());
+
+            key(view, KeyCode.DOWN, false, false);
+            assertEquals(0, view.getFocusedIndex());
+            assertEquals(0, view.getSelectionModel().getSelectedIndex());
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    public void firstItemsKeepSelectionRestoredOnFocus(boolean replaceModel) throws Exception {
+        onFx(() -> {
+            RXListView<String> view = new RXListView<>();
+            Button retry = new Button("Retry");
+            view.setPlaceholder(retry);
+            StackPane root = host(view, 300, 400);
+            pump(root);
+            if (replaceModel) {
+                view.setSelectionModel(new RXIndexedSelectionModel<>(view.itemsProperty()));
+            }
+            retry.requestFocus();
+            root.getScene().focusOwnerProperty().addListener((obs, previous, current) -> {
+                if (current == view) {
+                    view.getSelectionModel().select("C");
+                }
+            });
+
+            view.getItems().addAll("A", "B", "C", "D");
+            assertSame(view, root.getScene().getFocusOwner());
+            assertEquals(2, view.getSelectionModel().getSelectedIndex());
+            assertEquals(List.of("C"), view.getSelectionModel().getSelectedItems());
+            assertEquals(2, view.getFocusedIndex());
+            key(view, KeyCode.DOWN, false, false);
+            assertEquals("D", view.getSelectionModel().getSelectedItem());
+        });
+    }
+
+    @Test
+    public void loadingRespectsFocusRedirectedByTheApplication() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = new RXListView<>();
+            Button retry = new Button("Retry");
+            Button next = new Button("Next");
+            view.setPlaceholder(retry);
+            StackPane root = host(view, 300, 400);
+            root.getChildren().add(next);
+            pump(root);
+            retry.requestFocus();
+            retry.sceneProperty().addListener((obs, oldScene, newScene) -> {
+                if (newScene == null) {
+                    next.requestFocus();
+                }
+            });
+
+            view.getItems().add("First");
+            assertSame(next, root.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void nonTraversableListDoesNotTakeFocusFromRetry() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = new RXListView<>();
+            view.setFocusTraversable(false);
+            Button retry = new Button("Retry");
+            view.setPlaceholder(retry);
+            pump(host(view, 300, 400));
+            retry.requestFocus();
+            assertSame(retry, view.getScene().getFocusOwner());
+
+            view.getItems().add("First");
+            assertNotSame(view, view.getScene().getFocusOwner());
         });
     }
 
@@ -388,6 +505,8 @@ public class RXListViewSkinTest {
             pump(root);
             key(view, KeyCode.DOWN, false, false);
             key(view, KeyCode.SPACE, false, false);
+            assertTrue(view.getSelectionModel().isSelected(0), "space toggles the focused row on");
+            key(view, KeyCode.SPACE, false, false);
             assertFalse(view.getSelectionModel().isSelected(0), "space toggles the focused row off");
         });
     }
@@ -425,11 +544,11 @@ public class RXListViewSkinTest {
         onFx(() -> {
             RXListView<String> view = items(10);
             view.setSelectionMode(SelectionMode.MULTIPLE);
-            view.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW); // arrows select (not checkbox-accumulate)
             StackPane root = host(view, 300, 400);
             pump(root);
-            key(view, KeyCode.DOWN, false, false); // select + focus 0
-            key(view, KeyCode.DOWN, true, true);   // Shift + Shortcut together
+            key(view, KeyCode.DOWN, false, false);  // focus 0
+            key(view, KeyCode.SPACE, false, false); // select 0
+            key(view, KeyCode.DOWN, true, true);    // Shift + Shortcut together
             assertEquals(List.of(0), List.copyOf(view.getSelectionModel().getSelectedIndices()),
                     "Shortcut wins over Shift: focus-only move, no range extension (matches the pointer path)");
             assertEquals(1, view.getFocusedIndex(), "the focus cursor still moved");
@@ -920,6 +1039,29 @@ public class RXListViewSkinTest {
     }
 
     @Test
+    public void multipleSelectionTogglesInEveryVisualMode() throws Exception {
+        onFx(() -> {
+            for (RXListView.SelectionVisualMode mode : RXListView.SelectionVisualMode.values()) {
+                RXListView<String> view = items(10);
+                view.setSelectionMode(SelectionMode.MULTIPLE);
+                view.setSelectionVisualMode(mode);
+                pump(host(view, 300, 400));
+                press(cellByIndex(view, 2), false, false);
+                press(cellByIndex(view, 5), false, false);
+                assertEquals(List.of(2, 5), new ArrayList<>(view.getSelectionModel().getSelectedIndices()),
+                        mode + ": a plain click adds the row");
+                key(view, KeyCode.DOWN, false, false);
+                assertEquals(6, view.getFocusedIndex(), mode + ": the arrow moves the cursor");
+                assertEquals(List.of(2, 5), new ArrayList<>(view.getSelectionModel().getSelectedIndices()),
+                        mode + ": the arrow keeps the marks");
+                press(cellByIndex(view, 2), false, false);
+                assertEquals(List.of(5), new ArrayList<>(view.getSelectionModel().getSelectedIndices()),
+                        mode + ": a plain click on a selected row removes it");
+            }
+        });
+    }
+
+    @Test
     public void rapidClickTogglesEachTime() throws Exception {
         // Regression: a fast repeated click on one row must toggle every time (no
         // click-count gate). JavaFX reports rising click counts for a fast burst.
@@ -955,6 +1097,42 @@ public class RXListViewSkinTest {
             pump(root);
             assertEquals(List.of(3, 5), new ArrayList<>(view.getSelectionModel().getSelectedIndices()));
             assertTrue(cellByIndex(view, 3).isSelected() && cellByIndex(view, 5).isSelected());
+        });
+    }
+
+    @Test
+    public void cardinalityPseudoClassesFollowTheSelectionMode() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = items(10);
+            StackPane root = host(view, 300, 400);
+            pump(root);
+            assertTrue(hasPseudo(view, "single") && !hasPseudo(view, "multiple"));
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            assertTrue(hasPseudo(view, "multiple") && !hasPseudo(view, "single"));
+            view.setSelectionModel(null);
+            assertFalse(hasPseudo(view, "single") || hasPseudo(view, "multiple"));
+        });
+    }
+
+    @Test
+    public void stylesheetSetsVisualMode() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = items(10);
+            view.setSelectionMode(SelectionMode.MULTIPLE); // AUTO -> CHECKBOX
+            StackPane root = host(view, 300, 400);
+            root.getScene().getStylesheets().add("data:text/css,"
+                    + ".rx-list-view { -rx-selection-visual-mode: checkmark; }");
+            pump(root);
+            assertEquals(RXListView.SelectionVisualMode.CHECKMARK, view.getSelectionVisualMode());
+            assertTrue(hasPseudo(view, "selection-checkmark"));
+            assertNull(cellByIndex(view, 0).lookup(".check-box"), "the stylesheet replaced the checkbox");
+            assertNotNull(cellByIndex(view, 0).lookup(".rx-list-cell > .selection-indicator > .check"));
+            // A bound property is not settable from CSS.
+            view.selectionVisualModeProperty().bind(Bindings.createObjectBinding(
+                    () -> RXListView.SelectionVisualMode.ROW));
+            view.setStyle("-rx-selection-visual-mode: checkbox;");
+            pump(root);
+            assertEquals(RXListView.SelectionVisualMode.ROW, view.getSelectionVisualMode());
         });
     }
 
@@ -1716,35 +1894,34 @@ public class RXListViewSkinTest {
     }
 
     /**
-     * Verifies a secondary-button press on a selected row keeps the selection and the
-     * focus, as ListView does.
+     * Verifies that under single selection a secondary-button press on the selected row
+     * keeps the selection and the focus, as ListView does.
      */
     @Test
     public void secondaryPressOnASelectedRowKeepsTheSelection() throws Exception {
         onFx(() -> {
-            RXListView<String> view = items(20);
+            RXListView<String> view = items(20); // SINGLE
             view.setFixedCellSize(20);
-            view.setSelectionMode(SelectionMode.MULTIPLE);
-            view.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
             pump(host(view, 300, 400));
             press(cellByIndex(view, 2), false, false);
-            press(cellByIndex(view, 5), false, true);
+            key(view, KeyCode.DOWN, false, true); // Shortcut moves the focus only
             secondaryPress(cellByIndex(view, 2));
-            assertEquals(List.of(2, 5), view.getSelectionModel().getSelectedIndices());
-            assertEquals(5, view.getFocusedIndex());
+            assertEquals(List.of(2), view.getSelectionModel().getSelectedIndices());
+            assertEquals(3, view.getFocusedIndex());
         });
     }
 
     /**
-     * Verifies that where a plain press toggles a row (checkbox or checkmark, multiple
-     * selection), a secondary-button press only moves the focus to the row, checked or
+     * Verifies that under multiple selection, where a plain press toggles a row in every
+     * visual mode, a secondary-button press only moves the focus to the row, checked or
      * not, as a CheckBox ignores the secondary button.
      */
     @Test
     public void secondaryPressInACheckListOnlyMovesTheFocus() throws Exception {
         onFx(() -> {
             for (RXListView.SelectionVisualMode mode
-                    : List.of(RXListView.SelectionVisualMode.CHECKBOX, RXListView.SelectionVisualMode.CHECKMARK)) {
+                    : List.of(RXListView.SelectionVisualMode.CHECKBOX, RXListView.SelectionVisualMode.CHECKMARK,
+                    RXListView.SelectionVisualMode.ROW)) {
                 RXListView<String> view = items(20);
                 view.setFixedCellSize(20);
                 view.setSelectionMode(SelectionMode.MULTIPLE);
@@ -1857,6 +2034,47 @@ public class RXListViewSkinTest {
     }
 
     // ==================== Render scale ====================
+
+    @Test
+    public void accumulatedRowHeightsKeepARealDevicePixelOfOverflow() throws Exception {
+        onFx(() -> {
+            double scale = 1.5;
+            int count = 20;
+            int deviceRowHeight = 37;
+            double rowHeight = deviceRowHeight / scale;
+            for (double overflow : new double[] {0, 1, 0.25}) {
+                RXListView<Integer> view = new RXListView<>();
+                view.setSnapToPixel(overflow != 0.25);
+                view.setStyle("-fx-padding: 0; -fx-border-width: 0;");
+                view.setFixedCellSize(-1);
+                view.setEstimatedCellSize(rowHeight);
+                view.setCellFactory(list -> {
+                    RXListCell<Integer> cell = new RXListCell<>();
+                    cell.setPrefHeight(rowHeight);
+                    return cell;
+                });
+                for (int i = 0; i < count; i++) {
+                    view.getItems().add(i);
+                }
+                view.setManaged(false);
+                scaledHost(view, scale);
+                view.resize(360, (count * deviceRowHeight - overflow) / scale);
+                pump(view);
+                ScrollBar bar = verticalBar(view);
+                assertEquals(overflow > 0, bar.isVisible(), "device pixel overflow " + overflow);
+                double width = shownRows(view).get(0).getWidth();
+                if (overflow == 0) {
+                    assertEquals(view.getWidth(), width, 1e-8);
+                } else {
+                    assertTrue(width < view.getWidth());
+                    assertEquals(overflow / scale, bar.getMax(), 1e-8);
+                }
+                view.scrollBy(100);
+                pump(view);
+                assertEquals(overflow / scale, bar.getValue(), 1e-8);
+            }
+        });
+    }
 
     /**
      * Verifies a view switched to a new render scale shows the scroll bar a view built at
@@ -2360,6 +2578,36 @@ public class RXListViewSkinTest {
 
     // ==================== Programmatic selection ====================
 
+    @ParameterizedTest
+    @ValueSource(strings = {"Alice", "Ben"})
+    public void selectingTheFirstRowOnListSwapKeepsKeyboardFocus(String previous) throws Exception {
+        onFx(() -> {
+            RXListView<String> view = new RXListView<>(FXCollections.observableArrayList("Alice", "Ben"));
+            StackPane root = host(view, 300, 200);
+            pump(root);
+            MultipleSelectionModel<String> sm = view.getSelectionModel();
+            sm.select(previous);
+            sm.getSelectedItems().addListener((ListChangeListener<String>) change -> {
+                if (change.getList().isEmpty()) {
+                    sm.selectFirst();
+                }
+            });
+            AtomicReference<String> activated = new AtomicReference<>();
+            view.setOnAction(event -> activated.set(event.getItem()));
+
+            view.setItems(FXCollections.observableArrayList("Dan", "Eli"));
+            pump(root);
+
+            assertEquals("Dan", sm.getSelectedItem());
+            assertEquals(List.of("Dan"), sm.getSelectedItems());
+            assertEquals(0, view.getFocusedIndex());
+            key(view, KeyCode.ENTER, false, false);
+            assertEquals("Dan", activated.get());
+            key(view, KeyCode.DOWN, false, false);
+            assertEquals("Eli", sm.getSelectedItem());
+        });
+    }
+
     @Test
     public void programmaticSelectionMovesKeyboardFocus() throws Exception {
         onFx(() -> {
@@ -2376,6 +2624,49 @@ public class RXListViewSkinTest {
             assertFalse(hasPseudo(cellByIndex(view, 3), "focused"));
             key(view, KeyCode.DOWN, false, false);
             assertEquals(11, sm.getSelectedIndex(), "the next arrow continues from the selected item");
+        });
+    }
+
+    @Test
+    public void focusFollowsASelectionListenerThatRedirectsARange() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = items(8);
+            MultipleSelectionModel<String> sm = view.getSelectionModel();
+            sm.setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 300, 600);
+            pump(root);
+            sm.selectedIndexProperty().addListener((o, old, index) -> {
+                if (index.intValue() == 5) {
+                    sm.clearAndSelect(3);
+                }
+            });
+            press(cellByIndex(view, 1), false, false);
+            press(cellByIndex(view, 5), true, false);
+            assertEquals(List.of(3), sm.getSelectedIndices());
+            assertEquals(3, view.getFocusedIndex());
+            key(view, KeyCode.HOME, false, false);
+            for (int i = 0; i < 5; i++) {
+                key(view, KeyCode.DOWN, true, false);
+            }
+            assertEquals(3, view.getFocusedIndex());
+        });
+    }
+
+    @Test
+    public void aDisabledListFadesItsRowsAndCheckBoxesOnce() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = items(2);
+            view.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 200, 120);
+            pump(root);
+            RXListCell<?> row = cellByIndex(view, 0);
+            Node checkBox = row.lookup(".check-box");
+            assertEquals(1, view.getOpacity());
+            view.setDisable(true);
+            pump(root);
+            assertEquals(0.4, view.getOpacity(), 0.001);
+            assertEquals(1, row.getOpacity());
+            assertEquals(1, checkBox.getOpacity());
         });
     }
 

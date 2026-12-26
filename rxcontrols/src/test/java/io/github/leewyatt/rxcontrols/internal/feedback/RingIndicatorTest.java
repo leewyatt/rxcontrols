@@ -26,11 +26,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the built-in ring: what it draws for a progress, its paint, its
- * layout, its stop mark, and that it only animates while it can be seen.
+ * layout, its stop mark, that it only animates while it can be seen, and that
+ * it keeps still when it is not animated.
  */
 public class RingIndicatorTest {
 
     private static final double REST_LENGTH = -12.0;
+    private static final double STATIC_LENGTH = -90.0;
 
     /**
      * Starts the JavaFX toolkit before loading Control subclasses.
@@ -291,6 +293,63 @@ public class RingIndicatorTest {
             assertRests(ring);
         } finally {
             onFx(() -> stageRef.get().hide());
+        }
+    }
+
+    @Test
+    public void ringThatIsNotAnimatedTakesEveryPoseAtOnce() throws InterruptedException {
+        AtomicReference<RingIndicator> ringRef = new AtomicReference<>();
+        AtomicReference<Stage> stageRef = new AtomicReference<>();
+        onFx(() -> {
+            RingIndicator ring = new RingIndicator();
+            assertTrue(ring.isAnimated());
+            ring.setAnimated(false);
+            assertEquals(STATIC_LENGTH, arc(ring).getLength(), "not on show either");
+            ring.setPrefSize(16.0, 16.0);
+            Stage stage = new Stage();
+            stage.setScene(new Scene(new StackPane(ring), 100.0, 100.0));
+            stage.show();
+            ringRef.set(ring);
+            stageRef.set(stage);
+        });
+        RingIndicator ring = ringRef.get();
+        List<Double> quarter = List.of(STATIC_LENGTH, 90.0, 0.0);
+        try {
+            assertRests(ring);
+            assertEquals(quarter, pose(ring));
+            assertEquals(-180.0, onFxGet(() -> {
+                ring.setProgress(0.5);
+                return arc(ring).getLength();
+            }));
+            assertRests(ring);
+
+            // Turned on, it travels; turned off on the way, it stops inside the call.
+            onFx(() -> {
+                ring.setProgress(-1.0);
+                ring.setAnimated(true);
+            });
+            awaitTurning(ring);
+            assertEquals(quarter, onFxGet(() -> {
+                ring.setAnimated(false);
+                return List.of(arc(ring).getLength(), arc(ring).getStartAngle(), spin(ring).getAngle());
+            }));
+            assertRests(ring);
+            assertEquals(quarter, pose(ring));
+
+            // Turned off during a tween, it is at the end of it.
+            assertEquals(-270.0, onFxGet(() -> {
+                ring.setProgress(0.0);
+                ring.setAnimated(true);
+                ring.setProgress(0.75);
+                ring.setAnimated(false);
+                return arc(ring).getLength();
+            }));
+            assertRests(ring);
+        } finally {
+            onFx(() -> {
+                ring.dispose();
+                stageRef.get().hide();
+            });
         }
     }
 

@@ -1599,6 +1599,21 @@ public class RXRangeSliderTest {
     }
 
     @Test
+    public void focusTakenBeforeTheSkinExistsMovesToTheActiveThumb() throws Exception {
+        runOnFx(() -> {
+            FocusableRangeSlider slider = new FocusableRangeSlider();
+            StackPane root = new StackPane(slider);
+            new Scene(root, 300.0, 130.0);
+            slider.requestFocus();
+
+            root.applyCss();
+            layout(slider, 200.0, 30.0);
+
+            assertSame(roleThumb(slider, true), slider.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
     public void thumbsAnswerAccessibilityActions() throws Exception {
         runOnFx(() -> {
             RXRangeSlider slider = scened(200.0, 30.0);

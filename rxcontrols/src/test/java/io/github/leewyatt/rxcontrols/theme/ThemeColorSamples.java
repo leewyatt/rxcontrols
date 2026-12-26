@@ -22,6 +22,7 @@ import io.github.leewyatt.rxcontrols.RXSegmentedStepIndicator;
 import io.github.leewyatt.rxcontrols.RXSidebar;
 import io.github.leewyatt.rxcontrols.RXSidebarItem;
 import io.github.leewyatt.rxcontrols.RXSlider;
+import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.RXSnackbarHost;
 import io.github.leewyatt.rxcontrols.RXSnackbarRequest;
 import io.github.leewyatt.rxcontrols.RXSnackbarSeverity;
@@ -130,10 +131,12 @@ final class ThemeColorSamples {
         RXTileView<String> tileView = new RXTileView<>();
         RXListView<String> listView = new RXListView<>();
         RXMasonryView<String> masonryView = new RXMasonryView<>();
+        RXSpatialView<String> spatialView = new RXSpatialView<>();
 
         VBox root = new VBox(cascader, cascaderView, segmented, seekBar, backdrop, dialog, drawerPane, statePane, slider, rangeSlider, wave, circular, completedCircular,
                 avatar, textAvatar, plainHost, severityHost, progressBar, completedProgressBar, steps, navigator, digit,
-                fillButton, sidebar, plainTimeline, primaryTimeline, hollowTimeline, tileView, listView, masonryView);
+                fillButton, sidebar, plainTimeline, primaryTimeline, hollowTimeline, tileView, listView, masonryView,
+                spatialView);
         Scene scene = new Scene(root, 800, 1600);
         themer.accept(scene);
         refresh(root);
@@ -225,7 +228,8 @@ final class ThemeColorSamples {
         samples.put("timeline.hollow-dot.border", hollowBorder(hollowTimeline.lookup(".dot")));
 
         for (Map.Entry<String, Region> view : Map.<String, Region>of(
-                "tile-view", tileView, "list-view", listView, "masonry-view", masonryView).entrySet()) {
+                "tile-view", tileView, "list-view", listView, "masonry-view", masonryView,
+                "spatial-view", spatialView).entrySet()) {
             List<String> layers = layers(view.getValue().getBackground());
             samples.put(view.getKey() + ".background", String.join(" ", layers));
         }

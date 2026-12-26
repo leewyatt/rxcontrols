@@ -4,6 +4,7 @@ import javafx.application.Platform;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
+import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.layout.Region;
@@ -524,5 +525,51 @@ public class RXHighlightTextViewLayoutTest {
         assertNotNull(before.get(), "the keyword highlight should have geometry to begin with");
         assertNotSame(before.get(), after.get(),
                 "a .text-flow padding change that re-wraps the text must rebuild the keyword highlight");
+    }
+
+    @Test
+    public void horizontalPaddingWidensPreferredWidth() throws Exception {
+        final Insets padding = new Insets(0, 10, 0, 18);
+        AtomicReference<Double> bareWidth = new AtomicReference<>();
+        AtomicReference<Double> paddedWidth = new AtomicReference<>();
+        onFx(() -> {
+            RXHighlightTextView control = new RXHighlightTextView("one line of text that should fit", "line");
+            Group root = new Group(control);
+            new Scene(root, 600, 200);
+            root.applyCss();
+            bareWidth.set(control.prefWidth(-1));
+            control.setPadding(padding);
+            paddedWidth.set(control.prefWidth(-1));
+        });
+        assertEquals(bareWidth.get() + padding.getLeft() + padding.getRight(), paddedWidth.get(), 0.01,
+                "the preferred width must include the control's left and right padding");
+    }
+
+    @Test
+    public void singleLineStaysOnOneLineAtPreferredWidthWithPadding() throws Exception {
+        final Insets padding = new Insets(12, 14, 12, 14);
+        AtomicReference<Double> bareTextHeight = new AtomicReference<>();
+        AtomicReference<Double> paddedTextHeight = new AtomicReference<>();
+        AtomicReference<Double> bareHeight = new AtomicReference<>();
+        AtomicReference<Double> paddedHeight = new AtomicReference<>();
+        onFx(() -> {
+            RXHighlightTextView bare = new RXHighlightTextView("one line of text that should fit", "line");
+            RXHighlightTextView padded = new RXHighlightTextView("one line of text that should fit", "line");
+            padded.setPadding(padding);
+            // A Group sizes its children to their preferred width, and to their preferred
+            // height at that width.
+            Group root = new Group(bare, padded);
+            new Scene(root, 600, 200);
+            root.applyCss();
+            root.layout();
+            bareTextHeight.set(bare.lookup(".plain").getLayoutBounds().getHeight());
+            paddedTextHeight.set(padded.lookup(".plain").getLayoutBounds().getHeight());
+            bareHeight.set(bare.getHeight());
+            paddedHeight.set(padded.getHeight());
+        });
+        assertEquals(bareTextHeight.get(), paddedTextHeight.get(), 0.01,
+                "text that fits on one line must not wrap at the preferred width");
+        assertEquals(bareHeight.get() + padding.getTop() + padding.getBottom(), paddedHeight.get(), 0.01,
+                "the height must be one line plus the top and bottom padding");
     }
 }

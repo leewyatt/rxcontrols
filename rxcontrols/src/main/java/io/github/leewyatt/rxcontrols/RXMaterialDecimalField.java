@@ -15,8 +15,8 @@ import java.util.function.UnaryOperator;
 /**
  * Material-style field for exact-decimal {@link BigDecimal} input — money,
  * rates, and other quantities where binary floating point is not acceptable.
- * Extends {@link RXMaterialTextField}, so the floating label, bottom
- * activation line, and supporting (helper / error) row come with it; the typed
+ * Extends {@link RXMaterialTextField}, so the floating label and the bottom
+ * activation line come with it; the typed
  * value model is identical to the plain {@link RXDecimalField}. The value is
  * committed on focus loss, ENTER, and {@link #commitValue()}; {@code null}
  * represents an empty field.

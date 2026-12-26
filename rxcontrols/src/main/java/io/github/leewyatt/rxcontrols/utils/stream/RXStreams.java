@@ -27,8 +27,12 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
- * Entry point for streams of values on the JavaFX Application Thread: creates the streams that operators
- * are applied to.
+ * Creates streams of values and events on the JavaFX Application Thread.
+ *
+ * <p>For communication between components, share an {@link RXSubject} created by {@link #subject()}.
+ * For an existing JavaFX event, use {@link #events(Node, EventType)} to observe it directly.
+ *
+ * <p>For example, a search can start from a text property and discard stale answers.
  *
  * <pre>{@code
  * RXSubscription search = RXStreams.values(searchField.textProperty())
@@ -289,10 +293,12 @@ public final class RXStreams {
     }
 
     /**
-     * Creates a stream whose values are pushed in by hand.
+     * Creates a subject for publishing values to multiple independent subscribers.
+     * Each call creates a separate channel, so components in one window can share events locally.
      *
      * @param <T> the value type
      * @return a new subject
+     * @see RXSubject
      */
     public static <T> RXSubject<T> subject() {
         return new RXSubject<>();

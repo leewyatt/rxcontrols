@@ -213,6 +213,8 @@ public final class RXAutoCompletion<T> {
     public void dispose() {
         disposed = true;
         disposer.dispose();
+        // The showing listener is removed before the popup is disposed, so it does
+        // not hear the popup close.
         popupShowing.set(false);
         if (field.getProperties().get(KEY) == this) {
             field.getProperties().remove(KEY);

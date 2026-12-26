@@ -191,7 +191,7 @@ public class RXMasonryViewShowcase extends RXShowcaseApplication {
 
     private Node responsiveGrid() {
         ComboBox<RXBreakpointProfile> profile = new ComboBox<>(FXCollections.observableArrayList(
-                RXBreakpointProfile.ANT_DESIGN, RXBreakpointProfile.ELEMENT, RXBreakpointProfile.BOOTSTRAP));
+                RXBreakpointProfile.GRID_24_XXXL, RXBreakpointProfile.GRID_24_XL, RXBreakpointProfile.GRID_12_XXL));
         profile.setValue(masonry.getBreakpointProfile());
         profile.setMaxWidth(Double.MAX_VALUE);
         profile.setConverter(converter(this::profileName));
@@ -346,14 +346,14 @@ public class RXMasonryViewShowcase extends RXShowcaseApplication {
     }
 
     private String profileName(RXBreakpointProfile profile) {
-        if (profile == RXBreakpointProfile.ANT_DESIGN) {
-            return "ANT DESIGN (xs..xxxl)";
+        if (profile == RXBreakpointProfile.GRID_24_XXXL) {
+            return "GRID_24_XXXL";
         }
-        if (profile == RXBreakpointProfile.ELEMENT) {
-            return "ELEMENT (xs..xl)";
+        if (profile == RXBreakpointProfile.GRID_24_XL) {
+            return "GRID_24_XL";
         }
-        if (profile == RXBreakpointProfile.BOOTSTRAP) {
-            return "BOOTSTRAP (xs..xxl)";
+        if (profile == RXBreakpointProfile.GRID_12_XXL) {
+            return "GRID_12_XXL";
         }
         return String.valueOf(profile);
     }

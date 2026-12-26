@@ -202,9 +202,8 @@ public class RXFlowPaneShowcase extends RXShowcaseApplication {
         flow.animationInterpolatorProperty().bind(interpolatorBox.valueProperty());
 
         Label note = new Label(
-                "On by default — change the alignment / gaps or add a chip and the "
-                        + "existing chips glide to their new positions while a newly added chip "
-                        + "snaps in. Untick to snap every reflow.");
+                "Existing chips glide when their positions change. The Add button uses addAnimated "
+                        + "to fade in a new chip. Turn animation off to place all chips directly.");
         note.getStyleClass().add("note-label");
         note.setWrapText(true);
 
@@ -233,7 +232,7 @@ public class RXFlowPaneShowcase extends RXShowcaseApplication {
 
     private Node buildContentGrid() {
         Button addButton = new Button("Add chip");
-        addButton.setOnAction(e -> flow.getChildren().add(createChip(nextChipIndex++)));
+        addButton.setOnAction(e -> flow.addAnimated(createChip(nextChipIndex++)));
 
         // Removing the first chip shifts every other chip, so its glide shows the removal reflow.
         Button removeFirstButton = new Button("Remove first");

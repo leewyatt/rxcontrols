@@ -8,10 +8,14 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
+import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.temporal.WeekFields;
 import java.util.List;
 import java.util.Locale;
+
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXWeek page: week pickers for a timesheet and a sprint with a custom text, and
@@ -31,32 +35,31 @@ public final class RXWeekSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A field for picking a whole week from a popup calendar whose rows are weeks, "
-                        + "and the calendar as a view.",
-                List.of("Timesheets, weekly reports and sprints: anything planned or counted by the week.",
-                        "For several weeks in a row use RXWeekRangePicker; for single days use RXDatePicker."),
+                example("RXWeek.description"),
+                List.of(example("RXWeek.usage1"),
+                        example("RXWeek.usage2")),
                 List.of(
-                        SampleCard.medium("Timesheet",
-                                "The value is the first day of the week; the field shows the year and week number.",
+                        SampleCard.medium(example("RXWeek.timesheet.title"),
+                                example("RXWeek.timesheet.hint"),
                                 timesheet()).forType(RXWeekPicker.class),
-                        SampleCard.medium("Sprint week",
-                                "minWeek and maxWeek allow the next eight weeks; a converter writes the field's text.",
+                        SampleCard.medium(example("RXWeek.sprintWeek.title"),
+                                example("RXWeek.sprintWeek.hint"),
                                 sprintWeek()).forType(RXWeekPicker.class),
-                        SampleCard.wide("Weekly report",
-                                "An inline RXWeekView with ISO weekFields; the report beside it follows the week.",
+                        SampleCard.wide(example("RXWeek.weeklyReport.title"),
+                                example("RXWeek.weeklyReport.hint"),
                                 weeklyReport()).forType(RXWeekView.class),
-                        SampleCard.wide("Every other week",
-                                "A weekFilter keeps the even weeks for a pay calendar; the others are disabled.",
+                        SampleCard.wide(example("RXWeek.everyOtherWeek.title"),
+                                example("RXWeek.everyOtherWeek.hint"),
                                 payWeeks()).forType(RXWeekView.class)),
                 DateTimeKit.STYLESHEET);
     }
 
     private static Node timesheet() {
         RXWeekPicker picker = new RXWeekPicker(LocalDate.now());
-        Label days = DateTimeKit.bound("hint", () -> picker.getValue() == null ? "No week"
+        Label days = DateTimeKit.bound("hint", () -> picker.getValue() == null ? ui("RXWeek.noWeek")
                 : span(picker.getValue(), WeekFields.of(Locale.getDefault(Locale.Category.FORMAT))),
                 picker.valueProperty());
-        return DateTimeKit.field("Timesheet for", DateTimeKit.icon("work-shape", "sky"), picker, FIELD_WIDTH, days);
+        return DateTimeKit.field(ui("RXWeek.timesheetFor"), DateTimeKit.icon("work-shape", "sky"), picker, FIELD_WIDTH, days);
     }
 
     private static Node sprintWeek() {
@@ -65,8 +68,8 @@ public final class RXWeekSamples {
         picker.setMinWeek(today);
         picker.setMaxWeek(today.plusWeeks(8));
         picker.setEditable(false);
-        picker.setConverter(DateTimeKit.converter("'Week of' MMM d, yyyy", LocalDate::from));
-        return DateTimeKit.field("Sprint 25 starts", DateTimeKit.icon("flag-shape", "orange"), picker,
+        picker.setConverter(DateTimeKit.converter(ui("RXWeek.weekPattern"), LocalDate::from));
+        return DateTimeKit.field(ui("RXWeek.sprint25Starts"), DateTimeKit.icon("flag-shape", "orange"), picker,
                 FIELD_WIDTH);
     }
 
@@ -75,13 +78,14 @@ public final class RXWeekSamples {
         view.getStyleClass().add("accent-orange");
         view.setWeekFields(WeekFields.ISO);
         Label week = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
-                : "Week " + view.getValue().get(WeekFields.ISO.weekOfWeekBasedYear()), view.valueProperty());
+                : ui("RXWeek.week").formatted(view.getValue().get(WeekFields.ISO.weekOfWeekBasedYear())),
+                view.valueProperty());
         Label days = DateTimeKit.bound("hint", () -> view.getValue() == null ? ""
                 : span(view.getValue(), WeekFields.ISO), view.valueProperty());
         Label hours = DateTimeKit.bound("body", () -> view.getValue() == null ? ""
-                : hoursLogged(view.getValue()) + " h logged", view.valueProperty());
+                : ui("RXWeek.hoursLogged").formatted(hoursLogged(view.getValue())), view.valueProperty());
         days.setWrapText(true);
-        VBox panel = DateTimeKit.panel("Report", 160.0, week, days, hours);
+        VBox panel = DateTimeKit.panel(ui("RXWeek.report"), 160.0, week, days, hours);
         HBox row = new HBox(16.0, view, panel);
         row.setAlignment(Pos.CENTER);
         return row;
@@ -100,11 +104,12 @@ public final class RXWeekSamples {
 
     private static String span(LocalDate day, WeekFields rules) {
         LocalDate first = day.with(rules.dayOfWeek(), 1);
-        return DateTimeKit.SHORT_DAY.format(first) + " – " + DateTimeKit.SHORT_DAY.format(first.plusDays(6));
+        return DateTimeKit.shortDay(first) + " – " + DateTimeKit.shortDay(first.plusDays(6));
     }
 
     private static String hoursLogged(LocalDate day) {
         int week = day.get(WeekFields.ISO.weekOfWeekBasedYear());
-        return String.valueOf(32 + (week * 7) % 9) + (week % 2 == 0 ? ".5" : "");
+        double hours = 32 + (week * 7) % 9 + (week % 2 == 0 ? 0.5 : 0.0);
+        return NumberFormat.getNumberInstance().format(hours);
     }
 }

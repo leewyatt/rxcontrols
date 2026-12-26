@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.RXPopupMenu;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.internal.color.ColorMath;
 import io.github.leewyatt.rxcontrols.internal.color.HsbaCursor;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
@@ -89,21 +90,21 @@ final class ColorInputRow extends HBox {
     private static final int LARGE_STEP = 10;
 
     private enum Channel {
-        HEX("Hex", "hex-field", HEX_MAX_DIGITS),
-        RED("Red", "red-field", BYTE_MAX),
-        GREEN("Green", "green-field", BYTE_MAX),
-        BLUE("Blue", "blue-field", BYTE_MAX),
-        HUE("Hue", "hue-field", (int) ColorMath.MAX_HUE),
-        SATURATION("Saturation", "saturation-field", PERCENT_MAX),
-        BRIGHTNESS("Brightness", "brightness-field", PERCENT_MAX),
-        ALPHA("Alpha", "alpha-field", PERCENT_MAX);
+        HEX("RXColorView.hexField", "hex-field", HEX_MAX_DIGITS),
+        RED("RXColorView.redField", "red-field", BYTE_MAX),
+        GREEN("RXColorView.greenField", "green-field", BYTE_MAX),
+        BLUE("RXColorView.blueField", "blue-field", BYTE_MAX),
+        HUE("RXColorView.hueField", "hue-field", (int) ColorMath.MAX_HUE),
+        SATURATION("RXColorView.saturationField", "saturation-field", PERCENT_MAX),
+        BRIGHTNESS("RXColorView.brightnessField", "brightness-field", PERCENT_MAX),
+        ALPHA("RXColorView.alphaField", "alpha-field", PERCENT_MAX);
 
-        private final String label;
+        private final String nameKey;
         private final String styleClass;
         private final int max;
 
-        Channel(String label, String styleClass, int max) {
-            this.label = label;
+        Channel(String nameKey, String styleClass, int max) {
+            this.nameKey = nameKey;
             this.styleClass = styleClass;
             this.max = max;
         }
@@ -144,7 +145,7 @@ final class ColorInputRow extends HBox {
         // Fills the row's height, so the hover background matches the fields.
         formatButton.setMaxHeight(Double.MAX_VALUE);
         formatButton.setAccessibleRole(AccessibleRole.MENU_BUTTON);
-        formatButton.setAccessibleText("Color format");
+        formatButton.setAccessibleText(Translations.text("RXColorView.formatButton"));
 
         formatMenu.getMenuList().getStyleClass().add("color-format-menu");
         ToggleGroup group = new ToggleGroup();
@@ -247,7 +248,7 @@ final class ColorInputRow extends HBox {
 
         private Field(Channel channel) {
             this.channel = channel;
-            input.setAccessibleText(channel.label);
+            input.setAccessibleText(Translations.text(channel.nameKey));
             input.setPrefColumnCount(channel == Channel.HEX ? 5 : 2);
             HBox.setHgrow(input, channel == Channel.ALPHA ? Priority.NEVER : Priority.ALWAYS);
             if (channel == Channel.HEX) {

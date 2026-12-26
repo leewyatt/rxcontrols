@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXWeekRangePickerSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
@@ -71,10 +72,12 @@ public class RXWeekRangePicker extends RXPickerBase<RXDateRange> {
 
     // ==================== Start Prompt Text ====================
 
-    private final StringProperty startPromptText = new SimpleStringProperty(this, "startPromptText", "Start week");
+    private final StringProperty startPromptText =
+            new SimpleStringProperty(this, "startPromptText", Translations.text("RXWeekRangePicker.startPrompt"));
 
     /**
-     * Text shown while the start field is empty. Defaults to {@code "Start week"}.
+     * Text shown while the start field is empty. The initial value is {@code "Start week"},
+     * translated for the default locale when the picker is created.
      *
      * @return the start-prompt-text property
      */
@@ -102,10 +105,12 @@ public class RXWeekRangePicker extends RXPickerBase<RXDateRange> {
 
     // ==================== End Prompt Text ====================
 
-    private final StringProperty endPromptText = new SimpleStringProperty(this, "endPromptText", "End week");
+    private final StringProperty endPromptText =
+            new SimpleStringProperty(this, "endPromptText", Translations.text("RXWeekRangePicker.endPrompt"));
 
     /**
-     * Text shown while the end field is empty. Defaults to {@code "End week"}.
+     * Text shown while the end field is empty. The initial value is {@code "End week"}, translated
+     * for the default locale when the picker is created.
      *
      * @return the end-prompt-text property
      */

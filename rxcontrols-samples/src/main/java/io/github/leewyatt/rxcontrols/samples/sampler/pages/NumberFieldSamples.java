@@ -18,6 +18,9 @@ import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * The number fields page: one card per field type, each with a value that suits it, and
  * a card on when a typed value is committed.
@@ -36,24 +39,24 @@ public final class NumberFieldSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "Text fields that parse a typed number, clamp it to a range and commit it as a value.",
-                List.of("Quantities, measurements and prices that your model keeps as a number.",
-                        "Pick the type your model uses; for money and exact decimals use RXDecimalField."),
+                example("NumberField.description"),
+                List.of(example("NumberField.usage1"),
+                        example("NumberField.usage2")),
                 List.of(
                         SampleCard.medium("RXIntegerField",
-                                "Whole numbers only; a decimal point is rejected as you type. Clamped to 1–999.",
+                                example("NumberField.rxIntegerField.hint"),
                                 integerField()).forType(RXIntegerField.class),
                         SampleCard.medium("RXLongField",
-                                "64-bit whole numbers for values past the int range, here a disk size with an icon in front.",
+                                example("NumberField.rxLongField.hint"),
                                 longField()).forType(RXLongField.class),
                         SampleCard.medium("RXDoubleField",
-                                "Floating-point input; a committed value outside 35–42 is clamped.",
+                                example("NumberField.rxDoubleField.hint"),
                                 doubleField()).forType(RXDoubleField.class),
                         SampleCard.medium("RXDecimalField",
-                                "BigDecimal with a NumberFormat, here US currency, so amounts are never rounded.",
+                                example("NumberField.rxDecimalField.hint"),
                                 decimalField()).forType(RXDecimalField.class),
-                        SampleCard.wide("Commit on Enter or focus loss",
-                                "Typing changes only the text; the value updates when you press Enter or leave the field.",
+                        SampleCard.wide(example("NumberField.commitOnEnterOrFocus.title"),
+                                example("NumberField.commitOnEnterOrFocus.hint"),
                                 committedValue())),
                 SampleContent.class.getResource("rx-number-field-samples.css").toExternalForm());
     }
@@ -62,7 +65,7 @@ public final class NumberFieldSamples {
         RXIntegerField field = new RXIntegerField(25);
         field.setMin(1);
         field.setMax(999);
-        field.setTrailing(FieldSlots.trailingAddon(field, "pcs"));
+        field.setTrailing(FieldSlots.trailingAddon(field, ui("NumberField.pcs")));
         return sized(field);
     }
 
@@ -72,7 +75,7 @@ public final class NumberFieldSamples {
         glyph.getStyleClass().addAll("glyph", "storage-glyph");
         RXSizing.lockToPrefSize(glyph);
         field.setLeading(glyph);
-        field.setTrailing(FieldSlots.unit("bytes"));
+        field.setTrailing(FieldSlots.unit(ui("NumberField.bytes")));
         return sized(field);
     }
 
@@ -92,7 +95,7 @@ public final class NumberFieldSamples {
 
     private static Node committedValue() {
         RXIntegerField field = new RXIntegerField(520);
-        field.setPromptText("Quantity");
+        field.setPromptText(ui("NumberField.quantity"));
         Label value = new Label();
         value.getStyleClass().add("committed-value");
         value.textProperty().bind(Bindings.createStringBinding(

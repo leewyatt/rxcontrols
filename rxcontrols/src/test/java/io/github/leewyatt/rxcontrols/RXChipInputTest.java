@@ -20,10 +20,15 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.PopupWindow;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,13 +36,17 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Tests for {@link RXChipInput}: defaults, chip-node mirroring (add / remove /
@@ -650,22 +659,348 @@ public class RXChipInputTest {
     }
 
     /**
-     * Verifies disposing the skin tears down the popup / listeners cleanly and clears
-     * the mirrored popupShowing state, so it cannot stay stuck at true.
+     * Verifies disposing the skin while the suggestion popup is open tears down the
+     * popup / listeners cleanly and clears the mirrored popupShowing state, so it
+     * cannot stay stuck at true. Needs a shown window that receives focus.
      *
      * @throws Exception if the FX-thread assertion fails
      */
     @Test
-    public void skinDisposeResetsPopupShowingAndDoesNotThrow() throws Exception {
-        runOnFx(() -> {
-            RXChipInput<String> input = attach(new RXChipInput<>());
-            input.getSuggestions().addAll("a", "b");
-            input.getChips().add("a");
-            // Simulate the dropdown being open, then dispose the skin directly: a
-            // same-class setSkin is a no-op in JavaFX 17, so it would not dispose.
-            ChipInputAccess.setPopupShowing(input, true);
-            input.getSkin().dispose();
-            assertFalse(input.isPopupShowing(), "disposing the skin clears the popup-showing mirror");
+    public void skinDisposeClosesTheOpenPopupAndResetsPopupShowing() throws Exception {
+        AtomicReference<Stage> stageRef = new AtomicReference<>();
+        AtomicReference<RXChipInput<String>> inputRef = new AtomicReference<>();
+        try {
+            runOnFx(() -> {
+                // Hiding the last window must not shut the toolkit down for later tests.
+                Platform.setImplicitExit(false);
+                RXChipInput<String> input = new RXChipInput<>();
+                input.getSuggestions().addAll("a", "b");
+                input.getChips().add("a");
+                Stage stage = new Stage();
+                stage.setScene(new Scene(new VBox(input), 220, 200));
+                stage.show();
+                input.lookup(".editor").requestFocus();
+                stageRef.set(stage);
+                inputRef.set(input);
+            });
+            runOnFx(() -> {
+                RXChipInput<String> input = inputRef.get();
+                // Node.focused needs a focused window, which a test run cannot always get.
+                assumeTrue(input.lookup(".editor").isFocused(), "the test window did not receive focus");
+                input.showSuggestions();
+                assertTrue(input.isPopupShowing(), "precondition: the dropdown is open");
+                input.setSkin(null);
+                assertFalse(input.isPopupShowing(), "disposing the skin clears the popup-showing mirror");
+            });
+        } finally {
+            runOnFx(() -> {
+                if (stageRef.get() != null) {
+                    stageRef.get().hide();
+                }
+            });
+        }
+    }
+
+    /**
+     * Verifies committing a suggestion closes the popup, and leaves it open when
+     * {@code hideOnSelect} is off. Needs a shown window that receives focus.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void committingASuggestionClosesThePopupUnlessHideOnSelectIsOff() throws Exception {
+        AtomicReference<Stage> stageRef = new AtomicReference<>();
+        AtomicReference<RXChipInput<String>> inputRef = new AtomicReference<>();
+        try {
+            runOnFx(() -> {
+                // Hiding the last window must not shut the toolkit down for later tests.
+                Platform.setImplicitExit(false);
+                RXChipInput<String> input = new RXChipInput<>();
+                input.getSuggestions().addAll("a", "b", "c");
+                input.setAutoSelectFirstSuggestion(true);
+                Stage stage = new Stage();
+                stage.setScene(new Scene(new VBox(input), 220, 200));
+                stage.show();
+                input.lookup(".editor").requestFocus();
+                stageRef.set(stage);
+                inputRef.set(input);
+            });
+            runOnFx(() -> {
+                RXChipInput<String> input = inputRef.get();
+                Node editor = input.lookup(".editor");
+                // Node.focused needs a focused window, which a test run cannot always get.
+                assumeTrue(editor.isFocused(), "the test window did not receive focus");
+                input.showSuggestions();
+                assertTrue(input.isPopupShowing(), "precondition: the dropdown is open");
+                editor.fireEvent(key(KeyCode.ENTER));
+                assertEquals(1, input.getChips().size(), "the highlighted suggestion becomes a chip");
+                assertFalse(input.isPopupShowing(), "committing closes the dropdown");
+
+                input.setHideOnSelect(false);
+                input.showSuggestions();
+                assertTrue(input.isPopupShowing(), "precondition: the dropdown is open again");
+                editor.fireEvent(key(KeyCode.ENTER));
+                assertEquals(2, input.getChips().size(), "the next suggestion becomes a chip");
+                assertTrue(input.isPopupShowing(), "with hideOnSelect off the dropdown stays open");
+            });
+        } finally {
+            runOnFx(() -> {
+                if (stageRef.get() != null) {
+                    stageRef.get().hide();
+                }
+            });
+        }
+    }
+
+    /**
+     * Verifies turning {@code autoSelectFirstSuggestion} on while the dropdown is
+     * closed highlights nothing. The filter reuses one predicate, so re-opening does
+     * not refilter and a highlight made while closed would still be there: with the
+     * option off again, Enter must commit the typed text, not the first suggestion.
+     * Turned on while the dropdown is open, the option highlights at once. Needs a
+     * shown window that receives focus.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void autoSelectFirstTurnedOnWhileClosedLeavesNoHighlightBehind() throws Exception {
+        AtomicReference<Stage> stageRef = new AtomicReference<>();
+        AtomicReference<RXChipInput<String>> inputRef = new AtomicReference<>();
+        try {
+            runOnFx(() -> {
+                // Hiding the last window must not shut the toolkit down for later tests.
+                Platform.setImplicitExit(false);
+                RXChipInput<String> input = new RXChipInput<>();
+                input.getSuggestions().addAll("alice", "alex", "amy");
+                input.setCustomInputPolicy(RXChipInput.CustomInputPolicy.FREE);
+                Predicate<String> acceptAll = item -> true;
+                input.setFilterFactory(query -> acceptAll);
+                Stage stage = new Stage();
+                stage.setScene(new Scene(new VBox(input), 220, 200));
+                stage.show();
+                input.lookup(".editor").requestFocus();
+                stageRef.set(stage);
+                inputRef.set(input);
+            });
+            runOnFx(() -> {
+                RXChipInput<String> input = inputRef.get();
+                Node editor = input.lookup(".editor");
+                // Node.focused needs a focused window, which a test run cannot always get.
+                assumeTrue(editor.isFocused(), "the test window did not receive focus");
+                input.showSuggestions();
+                assertTrue(input.isPopupShowing(), "precondition: the dropdown opened once");
+                editor.fireEvent(key(KeyCode.ESCAPE));
+                assertFalse(input.isPopupShowing(), "precondition: Escape closed it");
+
+                input.setAutoSelectFirstSuggestion(true);
+                input.setAutoSelectFirstSuggestion(false);
+                input.setEditorText("a");
+                input.showSuggestions();
+                assertTrue(input.isPopupShowing(), "precondition: the dropdown is open again");
+                editor.fireEvent(key(KeyCode.ENTER));
+                assertEquals(List.of("a"), input.getChips(), "Enter commits the typed text");
+
+                input.showSuggestions();
+                assertTrue(input.isPopupShowing(), "precondition: the dropdown is open");
+                input.setAutoSelectFirstSuggestion(true);
+                editor.fireEvent(key(KeyCode.ENTER));
+                assertEquals(List.of("a", "alice"), input.getChips(),
+                        "turned on while open, the option highlights the first suggestion at once");
+            });
+        } finally {
+            runOnFx(() -> {
+                if (stageRef.get() != null) {
+                    stageRef.get().hide();
+                }
+            });
+        }
+    }
+
+    @ParameterizedTest(name = "Down reopens at the first suggestion, reusePredicate={0}")
+    @ValueSource(booleans = {true, false})
+    void downReopensAtFirstSuggestionAfterManualNavigation(boolean reusePredicate) throws Exception {
+        withFocusedSuggestions(reusePredicate, (input, editor) -> {
+            input.setAutoSelectFirstSuggestion(true);
+            editor.fireEvent(key(KeyCode.DOWN));
+            assertEquals(0, highlightedIndex(editor));
+            editor.fireEvent(key(KeyCode.DOWN));
+            assertEquals(1, highlightedIndex(editor));
+            editor.fireEvent(key(KeyCode.ESCAPE));
+            assertFalse(input.isPopupShowing());
+
+            editor.fireEvent(key(KeyCode.DOWN));
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+        });
+    }
+
+    @ParameterizedTest(name = "Auto-select enabled while closed, reusePredicate={0}")
+    @ValueSource(booleans = {true, false})
+    void showSuggestionsHonoursAutoSelectEnabledWhileClosed(boolean reusePredicate) throws Exception {
+        withFocusedSuggestions(reusePredicate, (input, editor) -> {
+            input.showSuggestions();
+            assertEquals(-1, highlightedIndex(editor));
+            editor.fireEvent(key(KeyCode.ESCAPE));
+            assertFalse(input.isPopupShowing());
+
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+        });
+    }
+
+    @Test
+    void reopeningSkipsTheAlreadyChosenFirstSuggestion() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.getChips().add("alice");
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            assertEquals(1, highlightedIndex(editor));
+            editor.fireEvent(key(KeyCode.DOWN));
+            assertEquals(2, highlightedIndex(editor));
+            editor.fireEvent(key(KeyCode.ESCAPE));
+            assertFalse(input.isPopupShowing());
+
+            input.showSuggestions();
+            assertEnterCommits(input, editor, 1, List.of("alice", "alex"));
+        });
+    }
+
+    @Test
+    void reopeningClearsTheHighlightWhenAllSuggestionsBecameDisabled() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            assertEquals(0, highlightedIndex(editor));
+            editor.fireEvent(key(KeyCode.ESCAPE));
+            assertFalse(input.isPopupShowing());
+
+            input.getChips().setAll(input.getSuggestions());
+            input.showSuggestions();
+            assertEnterCommits(input, editor, -1, List.of("alice", "alex", "amy", "a"));
+        });
+    }
+
+    @Test
+    void showSuggestionsKeepsManualHighlightWhileAlreadyOpen() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            editor.fireEvent(key(KeyCode.DOWN));
+            assertEquals(1, highlightedIndex(editor));
+
+            input.showSuggestions();
+            assertEnterCommits(input, editor, 1, List.of("alex"));
+        });
+    }
+
+    @Test
+    void downStillHighlightsTheFirstSuggestionWithAutoSelectOff() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            editor.fireEvent(key(KeyCode.DOWN));
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+        });
+    }
+
+    @Test
+    void consecutiveEntersAdvanceToTheNextSelectableSuggestion() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.setHideOnSelect(false);
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+            assertEnterCommits(input, editor, 1, List.of("alice", "alex"));
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aDisabledManualHighlightDoesNotBlockTextCommit(boolean hideOnSelect) throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.setHideOnSelect(hideOnSelect);
+            editor.fireEvent(key(KeyCode.DOWN));
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+            assertEquals(!hideOnSelect, input.isPopupShowing());
+
+            input.setEditorText("al");
+            input.showSuggestions();
+            assertEnterCommits(input, editor, -1, List.of("alice", "al"));
+            assertEquals("", input.getEditorText());
+        });
+    }
+
+    @Test
+    void choosingTheLastSelectableSuggestionLeavesEnterFreeForText() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.getSuggestions().setAll("alice");
+            input.setHideOnSelect(false);
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+
+            input.setEditorText("al");
+            assertEnterCommits(input, editor, -1, List.of("alice", "al"));
+        });
+    }
+
+    @ParameterizedTest
+    @EnumSource(RXChipInput.CustomInputPolicy.class)
+    void backspaceRestoresTheOnlySelectableSuggestion(RXChipInput.CustomInputPolicy policy) throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.getSuggestions().setAll("alice");
+            input.setCustomInputPolicy(policy);
+            input.setHideOnSelect(false);
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+
+            editor.fireEvent(key(KeyCode.BACK_SPACE));
+            assertTrue(input.getChips().isEmpty());
+            assertTrue(input.isPopupShowing());
+            input.setEditorText("al");
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+            assertEquals(List.of("alice"), input.getSuggestions());
+            assertEquals("", input.getEditorText());
+            assertFalse(hasError(input));
+        });
+    }
+
+    @Test
+    void allowingDuplicatesRestoresTheHighlightWithoutTyping() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.getSuggestions().setAll("alice");
+            input.setHideOnSelect(false);
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+
+            input.setAllowDuplicates(true);
+            assertEnterCommits(input, editor, 0, List.of("alice", "alice"));
+        });
+    }
+
+    @Test
+    void changingOtherChipsPreservesASelectableManualHighlight() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            editor.fireEvent(key(KeyCode.DOWN));
+            input.getChips().add("amy");
+            assertEnterCommits(input, editor, 1, List.of("amy", "alex"));
+        });
+    }
+
+    @Test
+    void disallowingDuplicatesReplacesOnlyANowDisabledHighlight() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.setAllowDuplicates(true);
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            editor.fireEvent(key(KeyCode.DOWN));
+            input.getChips().add("alex");
+            assertEquals(1, highlightedIndex(editor));
+
+            input.setAllowDuplicates(false);
+            assertEnterCommits(input, editor, 0, List.of("alex", "alice"));
         });
     }
 
@@ -925,6 +1260,62 @@ public class RXChipInputTest {
     }
 
     // ==================== Helpers ====================
+
+    private static void withFocusedSuggestions(boolean reusePredicate,
+                                               BiConsumer<RXChipInput<String>, Node> action) throws Exception {
+        AtomicReference<Stage> stageRef = new AtomicReference<>();
+        AtomicReference<RXChipInput<String>> inputRef = new AtomicReference<>();
+        try {
+            runOnFx(() -> {
+                Platform.setImplicitExit(false);
+                RXChipInput<String> input = new RXChipInput<>();
+                input.getSuggestions().addAll("alice", "alex", "amy");
+                input.setCustomInputPolicy(RXChipInput.CustomInputPolicy.FREE);
+                if (reusePredicate) {
+                    Predicate<String> acceptAll = item -> true;
+                    input.setFilterFactory(query -> acceptAll);
+                }
+                Stage stage = new Stage();
+                stageRef.set(stage);
+                inputRef.set(input);
+                stage.setScene(new Scene(new VBox(input), 220, 200));
+                stage.show();
+                input.lookup(".editor").requestFocus();
+            });
+            runOnFx(() -> {
+                RXChipInput<String> input = inputRef.get();
+                Node editor = input.lookup(".editor");
+                assumeTrue(editor.isFocused(), "the test window did not receive focus");
+                input.setEditorText("a");
+                action.accept(input, editor);
+            });
+        } finally {
+            runOnFx(() -> {
+                if (stageRef.get() != null) {
+                    stageRef.get().hide();
+                }
+            });
+        }
+    }
+
+    private static int highlightedIndex(Node editor) {
+        for (Window window : Window.getWindows()) {
+            if (window instanceof PopupWindow popup && popup.getOwnerNode() == editor
+                    && popup.getScene().lookup(".rx-list-view") instanceof RXListView<?> list) {
+                return list.getSelectionModel().getSelectedIndex();
+            }
+        }
+        throw new AssertionError("No suggestion popup for the editor");
+    }
+
+    private static void assertEnterCommits(RXChipInput<String> input, Node editor,
+                                            int expectedIndex, List<String> expectedChips) {
+        assertTrue(input.isPopupShowing());
+        int index = highlightedIndex(editor);
+        editor.fireEvent(key(KeyCode.ENTER));
+        assertAll(() -> assertEquals(expectedIndex, index, "highlight before Enter"),
+                () -> assertEquals(expectedChips, input.getChips(), "chips after Enter"));
+    }
 
     private static RXChipInput<String> attach(RXChipInput<String> input) {
         input.setSkin(new RXChipInputSkin<>(input));

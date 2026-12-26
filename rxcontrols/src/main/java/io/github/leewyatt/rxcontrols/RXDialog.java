@@ -15,6 +15,7 @@ import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.WritableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
@@ -228,6 +229,7 @@ public class RXDialog<R> extends Control {
     private static final String DEFAULT_STYLE_CLASS = "rx-dialog";
 
     private static final PseudoClass SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("showing");
+    private static final PseudoClass HAS_CLOSE_BUTTON_PSEUDO_CLASS = PseudoClass.getPseudoClass("has-close-button");
 
     static {
         DialogAccess.install(new DialogAccess.Bridge() {
@@ -262,6 +264,9 @@ public class RXDialog<R> extends Control {
      */
     public RXDialog() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // The card takes the focus, not the dialog.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
         setAccessibleRole(AccessibleRole.DIALOG);
         // Region's constructor flips pickOnBounds to TRUE (unlike Node's false), so
         // this scene-filling control would swallow every mouse event even when
@@ -285,6 +290,17 @@ public class RXDialog<R> extends Control {
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The card takes the focus, not the dialog, so the dialog is not focus
+     * traversable.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     // ==================== Content ====================
@@ -328,8 +344,10 @@ public class RXDialog<R> extends Control {
 
     /**
      * The card's main content node — an {@link RXDialogContent} or any bare
-     * {@code Node}. The skin renders it above the action bar built from
-     * {@link #getButtonTypes() buttonTypes}. May be {@code null} for an empty card.
+     * {@code Node}. May be {@code null} for an empty card. The skin renders
+     * the content above the action bar built from {@link #getButtonTypes() buttonTypes}.
+     * {@code RXDialogContent} supplies standard padding and leaves room for
+     * the optional close button. A bare node controls its own spacing.
      *
      * <p>If the content implements {@link RXDialogAware} (as {@link RXDialogContent}
      * does), this dialog injects itself into it while it is the content, so the
@@ -610,6 +628,13 @@ public class RXDialog<R> extends Control {
      * takes focus on show and gives it back on hide, and Tab stays in whichever card holds
      * focus.</p>
      *
+     * <p>When a modal dialog contains another {@code RXOverlayPane} with its own
+     * modal dialog, Tab and Shift+Tab stay in the inner card while it has focus.
+     * From the outer card, traversal skips controls behind the inner backdrop
+     * and can enter the foreground card. These guarantees apply only when the
+     * focused node and both dialogs are connected by ordinary parent links
+     * without an intervening {@code SubScene}.</p>
+     *
      * @return the modal property
      */
     public final BooleanProperty modalProperty() {
@@ -650,6 +675,10 @@ public class RXDialog<R> extends Control {
      * it. A list or tree, an editable table, and a menu button whose
      * menu is closed are treated the same way. While a cell is edited, ESC first
      * cancels the edit, also from a formatted text field in the cell.
+     *
+     * <p>When several dialogs are on the focused node's parent chain, only the
+     * innermost one can close on ESC. Disabling ESC there leaves the enclosing
+     * dialogs open. This lookup stops at a {@code SubScene} boundary.</p>
      *
      * @return the close-on-escape property
      */
@@ -712,6 +741,11 @@ public class RXDialog<R> extends Control {
     // ==================== Close Button Visible ====================
 
     private final BooleanProperty closeButtonVisible = new StyleableBooleanProperty(DEFAULT_CLOSE_BUTTON_VISIBLE) {
+        @Override
+        protected void invalidated() {
+            pseudoClassStateChanged(HAS_CLOSE_BUTTON_PSEUDO_CLASS, get());
+        }
+
         @Override
         public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
             return StyleableProperties.CLOSE_BUTTON_VISIBLE;
@@ -1344,6 +1378,30 @@ public class RXDialog<R> extends Control {
         animationInterpolator.set(value);
     }
 
+    // ==================== Stacking ====================
+
+    /**
+     * Moves this dialog to the front, keeping its validation hints directly above it.
+     */
+    @Override
+    public void toFront() {
+        if (getParent() instanceof DialogLayer layer && layer.moveWithHints(this, true)) {
+            return;
+        }
+        super.toFront();
+    }
+
+    /**
+     * Moves this dialog to the back, keeping its validation hints directly above it.
+     */
+    @Override
+    public void toBack() {
+        if (getParent() instanceof DialogLayer layer && layer.moveWithHints(this, false)) {
+            return;
+        }
+        super.toBack();
+    }
+
     // ==================== Show ====================
 
     /**
@@ -1418,6 +1476,11 @@ public class RXDialog<R> extends Control {
     /**
      * Requests a programmatic close with no candidate button type. Flows through the
      * {@code CLOSE_REQUEST} veto. A no-op when already hidden.
+     *
+     * <p>A focused editor can still receive input while the dialog closes.
+     * Removing the editor or its containing form during the closing transition
+     * is unsupported. Register an {@link #onHiddenProperty() onHidden} handler
+     * before requesting the close and remove the nodes in that handler.</p>
      */
     public final void close() {
         requestClose(null, CloseReason.PROGRAMMATIC);
@@ -1426,7 +1489,7 @@ public class RXDialog<R> extends Control {
     /**
      * Requests a programmatic close attributing the given button type as the result
      * candidate. Flows through the {@code CLOSE_REQUEST} veto. A no-op when already
-     * hidden.
+     * hidden. See {@link #close()} for when to remove a focused editor.
      *
      * @param buttonType the candidate button type, or {@code null}
      */

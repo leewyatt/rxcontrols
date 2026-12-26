@@ -32,6 +32,7 @@ import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -1002,6 +1003,27 @@ public class PopupSupportTest {
                 }
             });
             disposed.show(anchor);
+            assertNull(findTestPopup(), "no window is left on screen");
+        });
+    }
+
+    @Test
+    @Tag("ui")
+    public void disposeWhileShowingTurnsShowingOffWithoutTheHiddenCallback() throws InterruptedException {
+        runOnFx(() -> {
+            Region anchor = newShownAnchor(150);
+            PopupSupport support = newTestSupport(sizedContent(120, 60));
+            AtomicInteger hiddenCalls = new AtomicInteger();
+            List<Boolean> states = new ArrayList<>();
+            support.setOnHidden(hiddenCalls::incrementAndGet);
+            support.showingProperty().addListener((obs, was, now) -> states.add(now));
+            support.show(anchor);
+            assertTrue(support.isShowing(), "precondition: the popup is open");
+
+            support.dispose();
+            assertFalse(support.isShowing(), "a disposed support is not showing");
+            assertEquals(List.of(true, false), states, "showing listeners hear the popup close");
+            assertEquals(0, hiddenCalls.get(), "dispose does not run the hidden callback");
             assertNull(findTestPopup(), "no window is left on screen");
         });
     }

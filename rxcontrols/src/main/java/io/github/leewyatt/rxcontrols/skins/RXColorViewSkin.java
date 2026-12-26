@@ -9,6 +9,7 @@ import io.github.leewyatt.rxcontrols.internal.color.ColorSlider;
 import io.github.leewyatt.rxcontrols.internal.color.ColorSwatch;
 import io.github.leewyatt.rxcontrols.internal.color.ColorViewAccess;
 import io.github.leewyatt.rxcontrols.internal.color.HsbaCursor;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.utils.RXMouse;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.InvalidationListener;
@@ -133,7 +134,7 @@ public class RXColorViewSkin extends RXSkinBase<RXColorView> {
         clearButton.setGraphic(icon);
         clearButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         RXSizing.lockToPrefSize(clearButton);
-        clearButton.setAccessibleText("Clear color");
+        clearButton.setAccessibleText(Translations.text("RXColorView.clearButton"));
         header.getStyleClass().add("header");
         header.setAlignment(Pos.CENTER_RIGHT);
         header.getChildren().add(clearButton);
@@ -603,7 +604,8 @@ public class RXColorViewSkin extends RXSkinBase<RXColorView> {
         hueSlider.setFraction(hue / ColorMath.MAX_HUE);
         hueSlider.setThumbFill(ColorMath.hsb(hue, 1.0, 1.0, 1.0));
         int degrees = ColorMath.toDegrees(hue);
-        hueSlider.setAccessibleState(degrees, ColorMath.MAX_HUE, "Hue " + degrees + "°");
+        hueSlider.setAccessibleState(degrees, ColorMath.MAX_HUE,
+                Translations.format("RXColorView.hueSlider", String.valueOf(degrees)));
 
         double opacity = cursor.getOpacity();
         alphaSlider.setFraction(opacity);
@@ -612,7 +614,8 @@ public class RXColorViewSkin extends RXSkinBase<RXColorView> {
                 CycleMethod.NO_CYCLE, new Stop(0.0, Color.color(opaque.getRed(), opaque.getGreen(),
                 opaque.getBlue(), 0.0)), new Stop(1.0, opaque)));
         int percent = ColorMath.toPercent(opacity);
-        alphaSlider.setAccessibleState(percent, PERCENT, "Alpha " + percent + "%");
+        alphaSlider.setAccessibleState(percent, PERCENT,
+                Translations.format("RXColorView.alphaSlider", String.valueOf(percent)));
 
         preview.showColor(value);
         inputRow.refresh();

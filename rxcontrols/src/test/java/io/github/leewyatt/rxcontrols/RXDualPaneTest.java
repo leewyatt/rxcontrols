@@ -10,6 +10,7 @@ import javafx.animation.Animation;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
@@ -462,6 +463,62 @@ public class RXDualPaneTest {
     }
 
     @Test
+    public void replacingTheFocusedFaceStopsAtThePane() {
+        TextField field = new TextField();
+        RXDualPane pane = laidOutPane(field, new Label("other"));
+        try {
+            field.requestFocus();
+            pane.setSecondContent(new TextField());
+            assertSame(field, focusOwner(pane));
+            pane.setFirstContent(new TextField());
+            assertSame(pane, focusOwner(pane));
+        } finally {
+            pane.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void aReplacementDoesNotInheritThePendingFocusOfTheOriginalFace() throws Exception {
+        RXDualPane[] pane = new RXDualPane[1];
+        RecordingAnimation late = new RecordingAnimation(Duration.millis(60.0));
+        late.revealIncomingAtEnd = true;
+        onFx(() -> {
+            TextField first = new TextField();
+            pane[0] = laidOutPane(first, new TextField());
+            pane[0].setAnimation(late);
+            first.requestFocus();
+            pane[0].setShowingSecond(true);
+            assertSame(pane[0], focusOwner(pane[0]));
+            pane[0].setSecondContent(new TextField());
+        });
+        awaitStopped(late.animations);
+        onFx(() -> {
+            assertSame(pane[0], focusOwner(pane[0]));
+            pane[0].getSkin().dispose();
+        });
+    }
+
+    @Test
+    public void focusReturningToTheLeavingFaceMovesWhenItHides() throws Exception {
+        RXDualPane[] pane = new RXDualPane[1];
+        TextField second = new TextField();
+        RecordingAnimation fade = new RecordingAnimation(Duration.millis(60.0));
+        onFx(() -> {
+            TextField first = new TextField();
+            pane[0] = laidOutPane(first, second);
+            pane[0].setAnimation(fade);
+            pane[0].setShowingSecond(true);
+            first.requestFocus();
+            assertSame(first, focusOwner(pane[0]));
+        });
+        awaitStopped(fade.animations);
+        onFx(() -> {
+            assertSame(second, focusOwner(pane[0]));
+            pane[0].getSkin().dispose();
+        });
+    }
+
+    @Test
     public void focusWaitsInThePaneUntilALateShownFaceAppears() throws Exception {
         RXDualPane[] pane = new RXDualPane[1];
         TextField second = new TextField();
@@ -474,6 +531,8 @@ public class RXDualPaneTest {
             first.requestFocus();
 
             pane[0].setShowingSecond(true);
+            // Binding to the same face invalidates the slot without replacing the editor.
+            pane[0].secondContentProperty().bind(new SimpleObjectProperty<>(second));
 
             assertTrue(pane[0].isTransitioning());
             assertSame(pane[0], focusOwner(pane[0]));

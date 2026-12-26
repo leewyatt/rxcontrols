@@ -120,6 +120,42 @@
 
 /*******************************************************************************
  *                                                                             *
+ * RXSpatialView                                                               *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .shelf-cell {
+    -fx-font-size: 12px;
+    -fx-background-color: rgba(34, 197, 94, 0.18);
+}
+
+.example-card .shelf-cell:low {
+    -fx-background-color: rgba(245, 158, 11, 0.30);
+}
+
+.example-card .shelf-cell:sold-out {
+    -fx-background-color: rgba(244, 63, 94, 0.28);
+}
+
+.example-card .machine-cell {
+    -fx-background-color: -fx-box-border, -fx-control-inner-background;
+    -fx-background-insets: 1px, 2px;
+    -fx-background-radius: 5px, 4px;
+    -fx-padding: 11px;
+}
+
+.example-card .machine-cell .light {
+    -fx-pref-width: 8px;
+    -fx-pref-height: 8px;
+    -fx-background-color: #22c55e;
+    -fx-background-radius: 999px;
+}
+
+.example-card .machine-cell:overloaded .light {
+    -fx-background-color: #ef4444;
+}
+
+/*******************************************************************************
+ *                                                                             *
  * RXKanbanView                                                                *
  *                                                                             *
  ******************************************************************************/
@@ -231,6 +267,53 @@
 
 .example-card .rx-cascader-view.dense .rx-cascader-cell {
     -fx-font-size: 12px;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXTreeView                                                                  *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .rx-tree-cell > .symbol {
+    -fx-pref-width: 1.166667em; /* 14 */
+    -fx-pref-height: 1.166667em; /* 14 */
+}
+
+.example-card .rx-tree-cell:selected > .symbol {
+    -fx-background-color: -fx-text-background-color;
+}
+
+.example-card .folder-icon {
+    -fx-shape: "M2 5a1 1 0 0 1 1-1h6l2 2h10a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1ZM0 0L0 0M24 24L24 24";
+}
+
+.example-card .file-icon {
+    -fx-shape: "M5 2h8v6h6v14H5ZM14.5 2L19 6.5H14.5ZM0 0L0 0M24 24L24 24";
+}
+
+.example-card .file-preview {
+    -fx-background-color: -fx-box-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 1px;
+    -fx-padding: 1px;
+}
+
+.example-card .file-preview > .rx-breadcrumb-bar {
+    -fx-padding: 6px 10px;
+    -fx-border-color: -fx-box-border;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.example-card .file-preview .content {
+    -fx-padding: 12px 14px;
+}
+
+.example-card .file-preview .hyperlink {
+    -fx-padding: 4px 0;
+}
+
+.example-card .file-preview .hyperlink > .symbol {
+    -fx-pref-width: 1.166667em; /* 14 */
+    -fx-pref-height: 1.166667em; /* 14 */
 }
 
 /*******************************************************************************

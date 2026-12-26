@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXMaterialPasswordField;
 import io.github.leewyatt.rxcontrols.RXMaterialTextField;
+import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import io.github.leewyatt.rxcontrols.utils.stream.RXObservableStream;
 import io.github.leewyatt.rxcontrols.utils.stream.RXStreams;
@@ -11,6 +12,7 @@ import io.github.leewyatt.rxcontrols.utils.stream.RXSubscription;
 import javafx.application.Application;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.css.PseudoClass;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -25,9 +27,11 @@ import java.util.concurrent.CompletableFuture;
  * drops the verdict on an outdated name; {@code onErrorReturn} turns a failed check into a verdict of its own;
  * {@code startWith} supplies the verdict for the untouched field, so that {@code combineLatest} can work out the
  * form state before the first check. The button is enabled only while every field passes and no check is running.
+ * A label under each field says what its check found.
  */
 public class SignUpFormDemo extends Application {
 
+    private static final PseudoClass ERROR = PseudoClass.getPseudoClass("error");
     private static final int MIN_USERNAME_LENGTH = 3;
     private static final int MIN_PASSWORD_LENGTH = 8;
     private static final double FAILURE_RATE = 0.1;
@@ -62,12 +66,13 @@ public class SignUpFormDemo extends Application {
         RXMaterialTextField usernameField = new RXMaterialTextField();
         usernameField.setLabelText("Username");
         usernameField.setTrailing(busyIndicator);
+        Label usernameStatus = status("");
         RXMaterialTextField emailField = new RXMaterialTextField();
         emailField.setLabelText("Email");
-        emailField.setErrorText("Enter an address such as ann@example.com");
+        Label emailStatus = status("");
         RXMaterialPasswordField passwordField = new RXMaterialPasswordField();
         passwordField.setLabelText("Password");
-        passwordField.setHelperText("At least " + MIN_PASSWORD_LENGTH + " characters");
+        Label passwordStatus = status("At least " + MIN_PASSWORD_LENGTH + " characters");
 
         RXButton createButton = new RXButton("Create account");
         Label resultLabel = new Label();
@@ -89,10 +94,11 @@ public class SignUpFormDemo extends Application {
                         RXStreams.values(passwordField.textProperty(), true).map(SignUpFormDemo::checkPassword),
                         FormState::new)
                 .subscribe(state -> {
-                    showUsername(usernameField, state);
-                    emailField.setInvalid(state.email() == Check.INVALID);
-                    // No error text: the helper text is shown in the error color.
-                    passwordField.setInvalid(state.password() == Check.INVALID);
+                    showUsername(usernameStatus, state);
+                    boolean badEmail = state.email() == Check.INVALID;
+                    showStatus(emailStatus, badEmail ? "Enter an address such as ann@example.com" : "", badEmail);
+                    // The rule stays in place; it turns the error color while it is not met.
+                    passwordStatus.pseudoClassStateChanged(ERROR, state.password() == Check.INVALID);
                     createButton.setDisable(!state.ready());
                 });
 
@@ -102,10 +108,12 @@ public class SignUpFormDemo extends Application {
         VBox root = new VBox(DemoSupport.header("Sign-up form",
                 "The username is checked by a slow server after each pause in typing; the other fields are "
                         + "checked locally. About one check in ten fails on purpose."),
-                usernameField, emailField, passwordField, createButton, resultLabel, hint);
+                new VBox(4.0, usernameField, usernameStatus), new VBox(4.0, emailField, emailStatus),
+                new VBox(4.0, passwordField, passwordStatus), createButton, resultLabel, hint);
         root.getStyleClass().add("stream-demo");
 
-        primaryStage.setScene(DemoSupport.scene(root, 420.0, 520.0));
+        // The overlay pane carries the library's colors, which the status labels use.
+        primaryStage.setScene(DemoSupport.scene(new RXOverlayPane(root), 420.0, 560.0));
         primaryStage.setTitle("RXStreams - Sign-up Form");
         primaryStage.show();
     }
@@ -144,34 +152,29 @@ public class SignUpFormDemo extends Application {
         return text.length() >= MIN_PASSWORD_LENGTH ? Check.VALID : Check.INVALID;
     }
 
-    private static void showUsername(RXMaterialTextField field, FormState state) {
+    private static Label status(String text) {
+        Label status = new Label(text);
+        status.getStyleClass().add("status");
+        return status;
+    }
+
+    private static void showUsername(Label status, FormState state) {
         if (state.checking()) {
-            field.setInvalid(false);
-            field.setHelperText("Checking...");
+            showStatus(status, "Checking...", false);
             return;
         }
         switch (state.username()) {
-            case EMPTY -> {
-                field.setInvalid(false);
-                field.setHelperText("At least " + MIN_USERNAME_LENGTH + " characters");
-            }
-            case TOO_SHORT -> {
-                field.setInvalid(true);
-                field.setErrorText("At least " + MIN_USERNAME_LENGTH + " characters");
-            }
-            case AVAILABLE -> {
-                field.setInvalid(false);
-                field.setHelperText("Available");
-            }
-            case TAKEN -> {
-                field.setInvalid(true);
-                field.setErrorText("This name is taken");
-            }
-            case CHECK_FAILED -> {
-                field.setInvalid(true);
-                field.setErrorText("Could not check the name; edit it to try again");
-            }
+            case EMPTY -> showStatus(status, "At least " + MIN_USERNAME_LENGTH + " characters", false);
+            case TOO_SHORT -> showStatus(status, "At least " + MIN_USERNAME_LENGTH + " characters", true);
+            case AVAILABLE -> showStatus(status, "Available", false);
+            case TAKEN -> showStatus(status, "This name is taken", true);
+            case CHECK_FAILED -> showStatus(status, "Could not check the name; edit it to try again", true);
         }
+    }
+
+    private static void showStatus(Label status, String text, boolean error) {
+        status.setText(text);
+        status.pseudoClassStateChanged(ERROR, error);
     }
 
     @Override

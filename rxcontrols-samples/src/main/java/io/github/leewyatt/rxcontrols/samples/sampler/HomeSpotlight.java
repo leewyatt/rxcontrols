@@ -4,15 +4,13 @@ import io.github.leewyatt.rxcontrols.RXBorderBeam;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXChip;
 import io.github.leewyatt.rxcontrols.RXChipSet;
-import io.github.leewyatt.rxcontrols.RXReactionButton;
 import io.github.leewyatt.rxcontrols.RXRibbonBadge;
-import io.github.leewyatt.rxcontrols.animation.burst.BurstAnimation;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpoint;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
 import io.github.leewyatt.rxcontrols.layout.RXCol;
 import io.github.leewyatt.rxcontrols.layout.RXColSpec;
 import io.github.leewyatt.rxcontrols.layout.RXRow;
-import javafx.animation.PauseTransition;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Hyperlink;
@@ -31,6 +29,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.iconButton;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.wrapped;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
 
 /**
  * The panel beside the home page title: a few components working together on cards
@@ -45,8 +44,6 @@ final class HomeSpotlight {
             .breakpoint(RXBreakpoint.SM, 360.0)
             .build();
 
-    private static final Duration STAR_LINK_DELAY = Duration.seconds(2.0);
-    private static final String STAR_HINT = "A star helps others find it.";
 
     private HomeSpotlight() {
     }
@@ -86,9 +83,9 @@ final class HomeSpotlight {
     // ==================== Library ====================
 
     private static Node libraryCard(int controls, int transitions, Runnable browse) {
-        HBox count = new HBox(6.0, text(String.valueOf(controls), "big-number"), text("components", "caption"));
+        HBox count = new HBox(6.0, text(String.valueOf(controls), "big-number"), text(msg("home.components"), "caption"));
         count.setAlignment(Pos.BASELINE_LEFT);
-        RXButton all = new RXButton("See all components");
+        RXButton all = new RXButton(msg("home.all"));
         all.getStyleClass().add("violet-button");
         all.setMaxWidth(Double.MAX_VALUE);
         all.setOnAction(event -> browse.run());
@@ -98,10 +95,10 @@ final class HomeSpotlight {
         VBox card = new VBox(10.0,
                 text("RXControls", "brand"),
                 count,
-                text("Apache 2.0 · open source", "caption"),
-                check(transitions + " page transitions"),
-                check("Virtualized list, tile and masonry views"),
-                check("Responsive layout containers"),
+                text(msg("home.license"), "caption"),
+                check(msg("home.transitions", transitions)),
+                check(msg("home.virtual")),
+                check(msg("home.responsive")),
                 gap,
                 all);
         card.getStyleClass().addAll("spotlight-card", "library-card");
@@ -113,7 +110,7 @@ final class HomeSpotlight {
         beam.setCycleDuration(Duration.seconds(4.0));
 
         // The ribbon sits over the beam, so the beam runs round the card under it.
-        RXRibbonBadge ribbon = new RXRibbonBadge(beam, "Open source");
+        RXRibbonBadge ribbon = new RXRibbonBadge(beam, msg("home.openSource"));
         ribbon.getStyleClass().add("violet-ribbon");
         ribbon.setRibbonOffset(16.0);
         return ribbon;
@@ -128,54 +125,37 @@ final class HomeSpotlight {
     // ==================== Star ====================
 
     private static Node starCard(Consumer<String> openLink) {
-        Label hint = wrapped("", "caption");
-        VBox card = new VBox(10.0, wrapped("Enjoying RXControls?", "strong"), starButton(openLink, hint), hint);
+        VBox card = new VBox(10.0, wrapped(msg("home.like"), "strong"),
+                starButton(openLink), wrapped(msg("home.starHint"), "caption"));
         card.setAlignment(Pos.CENTER);
         card.getStyleClass().add("spotlight-card");
         return card;
     }
 
-    /** A star toggle that thanks the user in the hint and then opens the repository. */
-    private static RXReactionButton starButton(Consumer<String> openLink, Label hint) {
-        RXReactionButton star = new RXReactionButton("Star on GitHub");
-        star.getStyleClass().addAll(RXReactionButton.STYLE_CLASS_STAR, "star-button");
-        star.setBurstAnimation(BurstAnimation.SPARKLES);
-        star.setMinWidth(Region.USE_PREF_SIZE);
-        hint.setText(STAR_HINT);
-        // The browser opens once the burst has played; un-starring before then cancels it.
-        PauseTransition delay = new PauseTransition(STAR_LINK_DELAY);
-        delay.setOnFinished(event -> openLink.accept(SamplerHome.REPO_URL));
-        star.selectedProperty().addListener((obs, was, starred) -> {
-            star.setText(starred ? "Starred" : "Star on GitHub");
-            hint.setText(starred ? "Thank you!" : STAR_HINT);
-            if (starred) {
-                delay.playFromStart();
-            } else {
-                delay.stop();
-            }
-        });
-        return star;
+    private static RXButton starButton(Consumer<String> openLink) {
+        RXButton starButton = new RXButton(msg("home.star"), glyph("star-glyph"));
+        starButton.setMinWidth(Region.USE_PREF_SIZE);
+        starButton.setOnAction(event -> openLink.accept(SamplerHome.REPO_URL));
+        return starButton;
     }
 
     // ==================== Author ====================
 
+    private static RXButton emailButton(Consumer<String> openLink) {
+        return iconButton("mail-glyph", msg("home.email", SampleAuthor.EMAIL),
+                () -> openLink.accept("mailto:" + SampleAuthor.EMAIL));
+    }
+
     private static Node authorCard(Consumer<String> openLink) {
-        HBox head = new HBox(6.0, text(SamplerHome.AUTHOR, "name-pill"), text("Author", "caption"), spacer(),
-                iconButton("github-glyph", "GitHub profile", () -> openLink.accept(SamplerHome.GITHUB_URL)));
+        HBox head = new HBox(6.0, text(SampleAuthor.NAME, "name-pill"), text(msg("home.author"), "caption"), spacer(),
+                emailButton(openLink));
         head.setAlignment(Pos.CENTER_LEFT);
-        RXChipSet roles = new RXChipSet(new RXChip("Freelancer"), new RXChip("JavaFX consultant"));
+        RXChipSet roles = new RXChipSet(new RXChip(msg("home.freelancer")), new RXChip(msg("home.consultant")));
         roles.setHgap(6.0);
         roles.setVgap(6.0);
         VBox card = new VBox(10.0, head, roles);
         card.getStyleClass().addAll("spotlight-card", "author-card");
-
-        RXBorderBeam beam = new RXBorderBeam(card);
-        beam.getStyleClass().add("green-beam");
-        beam.setBeamCount(2);
-        beam.setLineWidth(2.0);
-        beam.setBeamSize(60.0);
-        beam.setCycleDuration(Duration.seconds(3.0));
-        return beam;
+        return card;
     }
 
     // ==================== Compact strip ====================
@@ -188,26 +168,20 @@ final class HomeSpotlight {
      * @return the strip
      */
     static Node strip(Consumer<String> openLink) {
-        Label hint = text("", "caption");
-        RXReactionButton star = starButton(openLink, hint);
-        star.getStyleClass().add("solid-star");
-        FlowPane starHead = new FlowPane(8.0, 4.0, text("Enjoying RXControls?", "strong"),
-                text("Open source · Apache 2.0", "caption"));
-        HBox starLine = new HBox(12.0, star, hint);
+        FlowPane starHead = new FlowPane(8.0, 4.0, text(msg("home.like"), "strong"),
+                text(msg("home.apache"), "caption"));
+        HBox starLine = new HBox(12.0, starButton(openLink), wrapped(msg("home.starHint"), "caption"));
         starLine.setAlignment(Pos.CENTER_LEFT);
         VBox starSide = new VBox(10.0, starHead, starLine);
 
-        Label name = text(SamplerHome.AUTHOR, "name-pill");
+        Label name = text(SampleAuthor.NAME, "name-pill");
         name.setMinWidth(Region.USE_PREF_SIZE);
-        HBox authorHead = new HBox(8.0, name, text("Author", "caption"), spacer(),
-                iconButton("github-glyph", "GitHub profile", () -> openLink.accept(SamplerHome.GITHUB_URL)),
-                iconButton("mail-glyph", "Email " + SamplerHome.EMAIL,
-                        () -> openLink.accept("mailto:" + SamplerHome.EMAIL)));
+        HBox authorHead = new HBox(8.0, name, text(msg("home.author"), "caption"), spacer(), emailButton(openLink));
         authorHead.setAlignment(Pos.CENTER_LEFT);
-        Hyperlink available = new Hyperlink("Available for projects");
+        Hyperlink available = new Hyperlink(msg("home.available"));
         available.getStyleClass().add("available");
-        available.setOnAction(event -> openLink.accept("mailto:" + SamplerHome.EMAIL));
-        FlowPane roles = new FlowPane(6.0, 6.0, new RXChip("Freelancer"), new RXChip("JavaFX consultant"),
+        available.setOnAction(event -> openLink.accept("mailto:" + SampleAuthor.EMAIL));
+        FlowPane roles = new FlowPane(6.0, 6.0, new RXChip(msg("home.freelancer")), new RXChip(msg("home.consultant")),
                 available);
         roles.setAlignment(Pos.CENTER_LEFT);
         VBox authorSide = new VBox(10.0, authorHead, roles);

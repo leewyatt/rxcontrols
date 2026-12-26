@@ -104,15 +104,6 @@ final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardC
     // ==================== Skin-facing API ====================
 
     /**
-     * The column this viewport renders.
-     *
-     * @return the column model
-     */
-    RXKanbanColumn<T> getColumn() {
-        return column;
-    }
-
-    /**
      * Collapses the slot of a card lifted out of this column by a drag, or restores
      * all slots.
      *
@@ -138,13 +129,6 @@ final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardC
             settleDirty = true;
             requestLayout();
         }
-    }
-
-    /**
-     * @return the current drop-gap index, or {@code -1} when no gap is open
-     */
-    int getDropGap() {
-        return dropGapIndex;
     }
 
     /**

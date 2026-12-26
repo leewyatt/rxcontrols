@@ -239,7 +239,7 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
         if (sectionIndex + 1 < plan.sectionCount()) {
             double nextTop = plan.sectionTop(sectionIndex + 1);
             if (nextTop - scrollY < stickyH) {
-                double maxScroll = Math.max(0.0, plan.contentHeight() - viewportHeight);
+                double maxScroll = maxScrollFor(plan.contentHeight(), viewportHeight);
                 stopSmoothScrolling();
                 setVerticalScrollOffset(RXMath.clamp(nextTop - stickyH, 0.0, maxScroll));
                 requestLayout();
@@ -297,7 +297,7 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
             return scrollToSectionIndex(plan.sectionIndexOfItem(clamped), alignment);
         }
         ListRowPlan.RowInfo info = plan.rowInfo(visualRow);
-        double maxScroll = Math.max(0.0, plan.contentHeight() - viewportHeight);
+        double maxScroll = maxScrollFor(plan.contentHeight(), viewportHeight);
         // Land the item within the area below an active sticky header instead of under it.
         double target = targetScrollFor(info.top(), info.height(), viewportHeight,
                 stickyOverlayHeight(plan), alignment);
@@ -331,7 +331,7 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
             return true;
         }
         ListRowPlan.RowInfo info = plan.rowInfo(visualRow);
-        double maxScroll = Math.max(0.0, plan.contentHeight() - viewportHeight);
+        double maxScroll = maxScrollFor(plan.contentHeight(), viewportHeight);
         double target = targetScrollFor(info.top(), info.height(), viewportHeight, alignment);
         stopSmoothScrolling();
         setVerticalScrollOffset(RXMath.clamp(target, 0.0, maxScroll));
@@ -355,7 +355,7 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
         if (plan == null || viewportHeight <= 0.0) {
             return;
         }
-        double maxScroll = Math.max(0.0, plan.contentHeight() - viewportHeight);
+        double maxScroll = maxScrollFor(plan.contentHeight(), viewportHeight);
         double corrected = RXMath.clamp(target, 0.0, maxScroll);
         double correction = corrected - scrollY;
         explicitScrollPending = true;
@@ -378,12 +378,17 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
      */
     @Override
     protected boolean scrollByPixels(double deltaY) {
-        ListRowPlan plan = rowPlan;
-        if (plan == null || plan.totalVisualRows() == 0) {
-            // An empty view has nothing to scroll: consume once sized.
-            return getHeight() > 0.0;
+        if (getHeight() <= 0.0) {
+            return false;
         }
-        return applyPendingScrollDelta(deltaY, plan.contentHeight());
+        if (rowPlan != null && rowPlan.totalVisualRows() > 0) {
+            double target = RXMath.clamp(scrollY + deltaY, 0.0, computeMaxVerticalScrollOffset());
+            if (target != scrollY) {
+                stopSmoothScrolling();
+                setVerticalScrollOffset(target);
+            }
+        }
+        return true;
     }
 
     /**
@@ -455,7 +460,7 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
         }
 
         double contentHeight = plan.contentHeight();
-        double maxScroll = Math.max(0.0, contentHeight - h);
+        double maxScroll = maxScrollFor(contentHeight, h);
         cachedMaxScroll = maxScroll;
 
         // Anchor pin (variable-height only): keep the previously top-most visible item at
@@ -762,6 +767,16 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
         return plan != null ? plan.rowHeight() : RXListView.DEFAULT_FIXED_CELL_SIZE;
     }
 
+    private double maxScrollFor(double contentHeight, double viewportHeight) {
+        double overflow = Math.max(0.0, contentHeight - viewportHeight);
+        // Summing snapped rows can put an exactly fitting last edge several ULPs past the viewport.
+        if (overflow > 0.0 && isSnapToPixel()
+                && snapPositionY(contentHeight) - viewportHeight <= Math.ulp(viewportHeight)) {
+            return 0.0;
+        }
+        return overflow;
+    }
+
     @Override
     protected double computeMaxVerticalScrollOffset() {
         double viewportHeight = getHeight();
@@ -769,7 +784,7 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
         if (viewportHeight <= 0.0 || plan == null || plan.totalVisualRows() == 0) {
             return cachedMaxScroll;
         }
-        return Math.max(0.0, plan.contentHeight() - viewportHeight);
+        return maxScrollFor(plan.contentHeight(), viewportHeight);
     }
 
     @Override

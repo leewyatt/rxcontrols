@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import io.github.leewyatt.rxcontrols.skins.RXCascaderCellSkin;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.event.EventType;
@@ -21,6 +22,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.util.converter.DefaultStringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +30,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -326,6 +329,69 @@ public class RXCascaderViewSkinTest {
         });
     }
 
+    @Test
+    void renamedItemsUpdateTheLabelWithoutReplacingIt() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascaderView<String> view = new RXCascaderView<>();
+            RXCascaderItem<String> entry = item("a");
+            view.getRootItems().add(entry);
+            Scene scene = new Scene(new StackPane(view), 260, 220);
+            relayout(scene);
+            ListView<?> column = (ListView<?>) view.lookup(".column0");
+            Label label = (Label) filledCell(column, entry).lookup(".text-label");
+            AtomicInteger changes = new AtomicInteger();
+            label.getParent().getChildrenUnmodifiable().addListener(
+                    (ListChangeListener<Node>) change -> changes.incrementAndGet());
+
+            entry.setValue("b");
+            assertEquals("b", label.getText());
+            assertEquals(0, changes.get());
+
+            view.setConverter(new DefaultStringConverter() {
+                @Override
+                public String toString(String value) {
+                    return "item-" + value;
+                }
+            });
+            relayout(scene);
+            Label refreshed = (Label) filledCell(column, entry).lookup(".text-label");
+            assertEquals("item-b", refreshed.getText());
+        });
+    }
+
+    @Test
+    void customContentCanChangeOrDisappearForTheSameItem() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascaderView<String> view = new RXCascaderView<>();
+            view.setCellFactory(owner -> new RXCascaderCell<>(owner) {
+                private final Label alternate = new Label("alternate");
+
+                @Override
+                protected Node createContent(RXCascaderItem<String> item) {
+                    return switch (item.getValue()) {
+                        case "alternate" -> alternate;
+                        case "blank" -> null;
+                        default -> super.createContent(item);
+                    };
+                }
+            });
+            RXCascaderItem<String> entry = item("a");
+            view.getRootItems().add(entry);
+            Scene scene = new Scene(new StackPane(view), 260, 220);
+            relayout(scene);
+            ListView<?> column = (ListView<?>) view.lookup(".column0");
+            Node original = filledCell(column, entry).lookup(".text-label");
+            ObservableList<Node> children = original.getParent().getChildrenUnmodifiable();
+            entry.setValue("alternate");
+            assertEquals(1, children.size());
+            assertEquals("alternate", ((Label) children.get(0)).getText());
+            entry.setValue("blank");
+            assertTrue(children.isEmpty());
+            entry.setValue("a");
+            assertEquals(List.of(original), children);
+        });
+    }
+
     /**
      * Verifies the active-path accent targets the default text label only: a label the
      * application returns from {@code createContent} keeps its own weight.
@@ -576,7 +642,7 @@ public class RXCascaderViewSkinTest {
             assertEquals(1, view.lookupAll(".column2").size(),
                     "columns expand down to the selected leaf's column");
 
-            var checks = view.lookupAll(".rx-cascader-cell > .container > .check");
+            Set<Node> checks = view.lookupAll(".rx-cascader-cell > .container > .check");
             assertEquals(1, checks.stream().filter(Node::isVisible).count(),
                     "the revealed selected leaf shows its selection mark");
         });
@@ -717,7 +783,7 @@ public class RXCascaderViewSkinTest {
             scene.getRoot().applyCss();
             scene.getRoot().layout();
 
-            var checks = view.lookupAll(".rx-cascader-cell > .container > .check");
+            Set<Node> checks = view.lookupAll(".rx-cascader-cell > .container > .check");
             assertFalse(checks.isEmpty(), "check nodes should be present");
             assertEquals(1, checks.stream().filter(Node::isVisible).count(),
                     "only the selected leaf shows the check mark");
@@ -745,7 +811,7 @@ public class RXCascaderViewSkinTest {
             scene.getRoot().applyCss();
             scene.getRoot().layout();
 
-            var checks = view.lookupAll(".rx-cascader-cell > .container > .check");
+            Set<Node> checks = view.lookupAll(".rx-cascader-cell > .container > .check");
             assertFalse(checks.isEmpty(), "check nodes should be present");
             assertTrue(checks.stream().noneMatch(Node::isVisible),
                     "no check mark in multiple mode");

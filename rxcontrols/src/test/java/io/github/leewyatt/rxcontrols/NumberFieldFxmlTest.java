@@ -128,7 +128,7 @@ public class NumberFieldFxmlTest {
                         <RXMaterialIntegerField value="42" min="0" max="100" labelText="Count"/>
                         <RXMaterialLongField value="9007199254740993" labelText="Id"/>
                         <RXMaterialDoubleField value="2.5" min="-1.5" max="9.75"/>
-                        <RXMaterialDecimalField value="19.99" helperText="Price"/>
+                        <RXMaterialDecimalField value="19.99" labelText="Price"/>
                     </VBox>
                     """;
             try {
@@ -157,6 +157,6 @@ public class NumberFieldFxmlTest {
         RXMaterialDecimalField decimalField = (RXMaterialDecimalField) root.getChildren().get(3);
         assertEquals(0, new BigDecimal("19.99").compareTo(decimalField.getValue()),
                 "BigDecimal value lands via the exact String constructor");
-        assertEquals("Price", decimalField.getHelperText());
+        assertEquals("Price", decimalField.getLabelText());
     }
 }

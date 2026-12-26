@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -80,6 +81,14 @@ public class RXSkeletonPane extends Region {
         setSkeleton(skeleton);
         setContent(content);
         setLoading(loading);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String getUserAgentStylesheet() {
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Skeleton ====================

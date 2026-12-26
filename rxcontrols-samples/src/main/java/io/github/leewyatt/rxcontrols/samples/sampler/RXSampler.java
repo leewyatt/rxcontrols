@@ -1,21 +1,29 @@
 package io.github.leewyatt.rxcontrols.samples.sampler;
 
-import atlantafx.base.theme.PrimerDark;
 import io.github.leewyatt.rxcontrols.RXBreadcrumbBar;
+import io.github.leewyatt.rxcontrols.RXCommandPalette;
+import io.github.leewyatt.rxcontrols.RXMenuButton;
+import io.github.leewyatt.rxcontrols.RXMenuItem;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
-import io.github.leewyatt.rxcontrols.RXSelectionBox;
+import io.github.leewyatt.rxcontrols.RXPlacement;
+import io.github.leewyatt.rxcontrols.RXPopover;
 import io.github.leewyatt.rxcontrols.RXTaskButton;
 import io.github.leewyatt.rxcontrols.RXTransitionPane;
+import io.github.leewyatt.rxcontrols.animation.page.AnimBlend;
+import io.github.leewyatt.rxcontrols.animation.page.AnimCards;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
+import io.github.leewyatt.rxcontrols.animation.page.AnimFlip;
+import io.github.leewyatt.rxcontrols.animation.page.AnimFold;
+import io.github.leewyatt.rxcontrols.animation.page.AnimZoom;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
-import io.github.leewyatt.rxcontrols.samples.demo.RXThemeGallery;
-import io.github.leewyatt.rxcontrols.samples.support.PageAnimationPresets;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.samples.support.ShowcaseThemes;
 import io.github.leewyatt.rxcontrols.samples.support.ShowcaseThemes.ThemeChoice;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.application.Application;
+import javafx.css.PseudoClass;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.PerspectiveCamera;
@@ -24,6 +32,7 @@ import javafx.scene.SnapshotParameters;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.Clipboard;
@@ -35,6 +44,8 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.TilePane;
+import javafx.scene.layout.VBox;
 import javafx.scene.transform.Transform;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -44,28 +55,36 @@ import javafx.util.StringConverter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
+
 /**
- * The component sampler: a searchable sidebar of every component, grouped by category, and
- * the selected component's page beside it, with the playground of its showcase, a
- * generated CSS reference and a launcher for its demo. Only the page on display and a
- * few recently visited ones are kept, so the scene stays small however many components
- * the library has. {@link RXThemeGallery} remains the one-screen overview for development.
+ * Browse components by category or search the sidebar. Each page offers examples
+ * or a playground, with links to available demos and showcases. The sampler keeps
+ * only the current page and a few recently visited pages in memory.
  */
 public class RXSampler extends Application {
 
     private static final Logger LOG = Logger.getLogger(RXSampler.class.getName());
     private static final int PAGE_CACHE_SIZE = 4;
-    private static final String DEFAULT_TRANSITION = "Fade";
-    // A plain fade reads best quick; the patterned effects need time to be seen.
+    private static final PseudoClass CURRENT = PseudoClass.getPseudoClass("current");
+    private static final Duration LANGUAGE_FADE_DURATION = Duration.millis(240.0);
+    // A quick fade keeps navigation snappy. The other effects need more time to read.
     private static final Duration FADE_DURATION = Duration.millis(180.0);
     private static final Duration EFFECT_DURATION = Duration.millis(520.0);
+    private static final KeyCombination SEARCH_KEYS =
+            new KeyCodeCombination(KeyCode.K, KeyCombination.SHORTCUT_DOWN);
+    private static final KeyCombination COMMAND_KEYS =
+            new KeyCodeCombination(KeyCode.P, KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN);
 
-    private final List<SamplerEntry> entries = SamplerCatalog.entries();
+    private static final String FADE = "transition.fade";
+
+    private final SamplerPreferences preferences;
+    private List<SamplerEntry> entries;
     // In access order the eldest page is never the one on display or the one fading out,
     // which was shown just before it, so a dropped page is out of view when disposed.
     private final Map<SamplerEntry, Node> pages = new LinkedHashMap<>(16, 0.75f, true) {
@@ -79,56 +98,190 @@ public class RXSampler extends Application {
         }
     };
 
-    private final RXTransitionPane host = new RXTransitionPane();
+    private RXTransitionPane languageHost;
+    private RXTransitionPane host;
     // The path is the category followed by the entry, so the item type is their common one.
-    private final RXBreadcrumbBar<Object> crumbs = new RXBreadcrumbBar<>();
-    private final Button previous = new Button();
-    private final Button next = new Button();
-    private final Label position = new Label();
+    private RXBreadcrumbBar<Object> crumbs;
+    private Button previous;
+    private Button next;
+    private Label position;
+    private RXCommandPalette palette;
+    private Button commandsButton;
+    private RXMenuButton languageButton;
+    private Label commandKeys;
+    private final Map<String, Runnable> transitions = new LinkedHashMap<>();
 
     private SamplerNav nav;
     private SamplerEntry current;
+    private Button currentTransition;
+    private String transitionKey;
+    private final Runnable showPalette = () -> palette.show(commandsButton);
+
+    /** Creates a sampler that remembers this user's language, theme and page transition. */
+    public RXSampler() {
+        this(SamplerPreferences.forUser());
+    }
+
+    RXSampler(SamplerPreferences preferences) {
+        this.preferences = preferences;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public void init() {
+        SamplerLanguage language = preferences.language();
+        Locale format = Locale.getDefault(Locale.Category.FORMAT);
+        Locale.setDefault(language.locale);
+        // FORMAT also supplies month and weekday names. An unsupported language
+        // maps to English in the menu but would still supply its own calendar text.
+        if (format.getLanguage().equals(language.locale.getLanguage()) && SamplerLanguage.from(format) == language) {
+            Locale.setDefault(Locale.Category.FORMAT, format);
+        }
+    }
 
     /** {@inheritDoc} */
     @Override
     public void start(Stage stage) {
-        ShowcaseThemes.apply(startTheme());
+        ShowcaseThemes.apply(preferences.theme());
+        transitionKey = preferences.transitionKey();
+        stage.setMinWidth(960.0);
+        stage.setMinHeight(600.0);
+        languageHost = new RXTransitionPane();
+        // A unit zoom fades only the front layer, keeping shared colors constant.
+        languageHost.setAnimation(new AnimZoom(1.0));
+        languageHost.setAnimationDuration(LANGUAGE_FADE_DURATION);
+        Scene scene = new Scene(languageHost, 1360, 860);
+        scene.getStylesheets().addAll(RXShowcaseApplication.shellStylesheet(),
+                RXSampler.class.getResource("rx-sampler.css").toExternalForm());
+        // Some page animations of the carousel showcase rotate in 3D.
+        scene.setCamera(new PerspectiveCamera());
+        // Scene accelerators also run while the palette is open, over the page.
+        scene.getAccelerators().put(SEARCH_KEYS, () -> {
+            if (!palette.isShowing()) {
+                nav.focusSearch();
+            }
+        });
+        scene.getAccelerators().putIfAbsent(COMMAND_KEYS, showPalette);
+        stage.setOnHidden(event -> {
+            scene.getAccelerators().remove(COMMAND_KEYS, showPalette);
+            disposePages();
+            languageHost.setContent(null);
+        });
+        stage.setScene(scene);
+        languageHost.setContent(buildView(stage, 0));
+        stage.show();
+
+        // The first view is laid out by show(). For later views, finish the costly
+        // first layout while the old view still covers it, before the fade clock starts.
+        languageHost.setOnContentOpening(event -> {
+            languageHost.applyCss();
+            languageHost.layout();
+        });
+    }
+
+    private RXOverlayPane buildView(Stage stage, int index) {
+        entries = SamplerCatalog.entries();
+        host = new RXTransitionPane();
+        crumbs = new RXBreadcrumbBar<>();
+        previous = new Button();
+        next = new Button();
+        position = new Label();
+        commandsButton = new Button();
+        commandKeys = new Label(COMMAND_KEYS.getDisplayText());
+        palette = new RXCommandPalette();
         nav = new SamplerNav(entries);
         nav.currentProperty().addListener((obs, old, entry) -> show(entry));
 
         host.getStyleClass().add("page-host");
-        host.setAnimation(new AnimFade());
-        host.setAnimationDuration(FADE_DURATION);
 
         BorderPane main = new BorderPane(host);
         main.getStyleClass().add("sampler-main");
-        main.setTop(buildTopBar());
+        main.setTop(buildTopBar(stage));
         main.setBottom(buildPager());
 
         BorderPane root = new BorderPane(main);
         root.getStyleClass().add("sampler");
         root.setLeft(nav);
 
-        Scene scene = new Scene(new RXOverlayPane(root), 1360, 860);
-        scene.getStylesheets().addAll(RXShowcaseApplication.shellStylesheet(),
-                RXSampler.class.getResource("rx-sampler.css").toExternalForm());
-        // Some page animations of the carousel showcase rotate in 3D.
-        scene.setCamera(new PerspectiveCamera());
-        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.K, KeyCombination.SHORTCUT_DOWN),
-                nav::focusSearch);
+        palette.getStyleClass().add("sampler-commands");
+        palette.getCommands().setAll(SamplerCommands.create(entries, this::openFromPalette, this::chooseTheme, transitions));
+        // Taken keys stay with what took them, and the button does not name them.
+        boolean keysFree = stage.getScene().getAccelerators().get(COMMAND_KEYS) == showPalette;
+        commandKeys.setVisible(keysFree);
+        commandKeys.setManaged(keysFree);
 
-        show(entries.get(0));
-        stage.setOnHidden(event -> pages.values().forEach(RXSampler::dispose));
-        stage.setScene(scene);
-        stage.setTitle("RXControls Sampler");
-        stage.setMinWidth(960.0);
-        stage.setMinHeight(600.0);
-        stage.show();
+        show(entries.get(index));
+        stage.setTitle(msg("app.title"));
+        RXOverlayPane view = new RXOverlayPane(root);
+        // Fill the viewport like a scene root, even below the content minimum.
+        view.setMinSize(0, 0);
+        return view;
+    }
+
+    private void disposePages() {
+        palette.close();
+        palette.getCommands().clear();
+        pages.values().forEach(RXSampler::dispose);
+        pages.clear();
+    }
+
+    // ==================== Language ====================
+
+    private RXMenuButton buildLanguageButton(Stage stage) {
+        SamplerLanguage currentLanguage = SamplerLanguage.current();
+        languageButton = new RXMenuButton(currentLanguage.caption, glyph("language-glyph"));
+        languageButton.getStyleClass().add("language-button");
+        languageButton.setMinWidth(Region.USE_PREF_SIZE);
+        String description = msg("app.language") + " · " + currentLanguage.label;
+        languageButton.setAccessibleText(description);
+        languageButton.setTooltip(new Tooltip(description));
+
+        ToggleGroup group = new ToggleGroup();
+        for (SamplerLanguage language : SamplerLanguage.ALL) {
+            RXMenuItem item = RXMenuItem.radio(language.label, group);
+            item.setKeepOpen(false);
+            item.setSelected(language == currentLanguage);
+            item.setOnAction(event -> switchLanguage(stage, language));
+            languageButton.getItems().add(item);
+        }
+        return languageButton;
+    }
+
+    private void switchLanguage(Stage stage, SamplerLanguage language) {
+        preferences.saveLanguage(language);
+        if (language == SamplerLanguage.current()) {
+            return;
+        }
+        int index = entries.indexOf(current);
+        SamplerNav.Mode mode = nav.getMode();
+        String query = nav.query();
+        boolean restoreFocus = stage.getScene().getFocusOwner() == languageButton;
+        languageHost.getContent().setMouseTransparent(true);
+        disposePages();
+        current = null;
+        currentTransition = null;
+        transitions.clear();
+
+        // Controls read their default captions at construction. Rebuild the view
+        // inside the same scene so the window never loses its rendering surface.
+        Locale.setDefault(language.locale);
+        RXOverlayPane view = buildView(stage, index);
+        nav.setMode(mode);
+        nav.restoreQuery(query);
+        languageHost.setContent(view);
+        if (restoreFocus) {
+            languageButton.requestFocus();
+        }
     }
 
     // ==================== Chrome ====================
 
-    private HBox buildTopBar() {
+    private void chooseTheme(ThemeChoice choice) {
+        ShowcaseThemes.apply(choice);
+        preferences.saveTheme(choice);
+    }
+
+    private HBox buildTopBar(Stage stage) {
         crumbs.setConverter(new StringConverter<>() {
             @Override
             public String toString(Object item) {
@@ -148,65 +301,91 @@ public class RXSampler extends Application {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        RXSelectionBox<Transition> transitionPicker = buildTransitionPicker();
-        Label transitionLabel = new Label("Transition");
-        transitionLabel.getStyleClass().add("theme-label");
-        transitionLabel.setLabelFor(transitionPicker);
-
-        HBox bar = new HBox(10.0, crumbs, spacer, transitionLabel, transitionPicker, buildSnapshotButton(),
-                new SamplerThemeSwitcher());
+        // In a narrow window only the path gives way: it folds into a menu.
+        SamplerThemeSwitcher themes = new SamplerThemeSwitcher(this::chooseTheme);
+        themes.setMinWidth(Region.USE_PREF_SIZE);
+        HBox bar = new HBox(10.0, crumbs, spacer, buildCommandsButton(), buildTransitionButton(),
+                // buildSnapshotButton(),
+                themes, buildLanguageButton(stage));
         bar.getStyleClass().add("top-bar");
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
     }
 
-    /** One row, the room the picker's popup leaves for an empty list. */
-    private static Node transitionPlaceholder() {
-        Region glyph = new Region();
-        glyph.getStyleClass().add("search-glyph");
-        RXSizing.lockToPrefSize(glyph);
-        HBox row = new HBox(6.0, glyph, new Label("No matching transitions"));
-        row.getStyleClass().add("transition-placeholder");
-        row.setAlignment(Pos.CENTER);
-        return row;
+    private Button buildCommandsButton() {
+        commandKeys.getStyleClass().add("keys");
+        HBox content = new HBox(glyph("search-glyph"), new Label(msg("app.commands")), commandKeys);
+        content.getStyleClass().add("container");
+        commandsButton.getStyleClass().add("commands-button");
+        commandsButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        commandsButton.setGraphic(content);
+        commandsButton.setMinWidth(Region.USE_PREF_SIZE);
+        commandsButton.setAccessibleText(msg("app.commands"));
+        commandsButton.setOnAction(event -> palette.show(commandsButton));
+        return commandsButton;
     }
 
-    /** Picks the page transition from every preset, grouped and searchable. */
-    private RXSelectionBox<Transition> buildTransitionPicker() {
-        List<Transition> transitions = new ArrayList<>();
-        PageAnimationPresets.byCategory().forEach((category, presets) ->
-                presets.forEach((name, factory) -> transitions.add(new Transition(category, name, factory))));
+    private Button buildTransitionButton() {
+        Button button = new Button(null, glyph("motion-glyph"));
+        button.getStyleClass().add("transition-button");
+        button.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        RXSizing.lockToPrefSize(button);
+        button.setTooltip(new Tooltip());
 
-        RXSelectionBox<Transition> picker = new RXSelectionBox<>();
-        picker.getStyleClass().add("transition-picker");
-        picker.getItems().setAll(transitions);
-        picker.setSectionKeyFactory(Transition::category);
-        picker.setSearchPromptText("Search transitions");
-        picker.setPlaceholder(transitionPlaceholder());
-        picker.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(Transition transition) {
-                return transition == null ? "" : transition.name();
-            }
+        Label title = new Label(msg("transition.title"));
+        title.getStyleClass().add("title");
+        Label description = new Label(msg("transition.description"));
+        description.getStyleClass().add("description");
+        VBox header = new VBox(3.0, title, description);
+        header.getStyleClass().add("header");
+        TilePane options = new TilePane(6.0, 6.0);
+        options.setPrefColumns(3);
+        options.setAlignment(Pos.TOP_CENTER);
+        VBox panel = new VBox(10.0, header, options);
+        panel.getStyleClass().add("transition-panel");
+        RXPopover popover = new RXPopover(panel);
+        popover.setPlacement(RXPlacement.BOTTOM);
+        popover.setOnShown(event -> currentTransition.requestFocus());
+        button.setOnAction(event -> popover.toggle(button));
 
-            @Override
-            public Transition fromString(String text) {
-                throw new UnsupportedOperationException();
-            }
-        });
-        for (Transition transition : transitions) {
-            if (transition.name().equals(DEFAULT_TRANSITION)) {
-                picker.getSelectionModel().select(transition);
-            }
+        for (Transition transition : List.of(
+                new Transition("transition.cards", "cards-glyph", new AnimCards()),
+                new Transition("transition.blend", "blend-glyph", new AnimBlend()),
+                new Transition("transition.flip", "flip-glyph", new AnimFlip(Orientation.HORIZONTAL)),
+                new Transition("transition.fold", "fold-glyph", new AnimFold(Orientation.VERTICAL)),
+                new Transition(FADE, "fade-glyph", new AnimFade()),
+                new Transition("transition.none", "none-glyph", null))) {
+            Button option = new Button(transition.name(), glyph(transition.glyphClass()));
+            option.getStyleClass().add("transition-option");
+            option.setContentDisplay(ContentDisplay.TOP);
+            option.setOnAction(event -> {
+                selectTransition(button, option, transition);
+                popover.hide();
+            });
+            options.getChildren().add(option);
+            transitions.put(transition.key(), () -> selectTransition(button, option, transition));
         }
-        picker.getSelectionModel().selectedItemProperty().addListener((obs, old, transition) -> {
-            if (transition != null) {
-                host.setAnimation(transition.factory().get());
-                host.setAnimationDuration(transition.name().equals(DEFAULT_TRANSITION)
-                        ? FADE_DURATION : EFFECT_DURATION);
-            }
-        });
-        return picker;
+        transitions.getOrDefault(transitionKey, transitions.get(FADE)).run();
+        return button;
+    }
+
+    private void selectTransition(Button button, Button option, Transition transition) {
+        // Initial selection and language rebuilds have no previous button.
+        if (currentTransition != null) {
+            preferences.saveTransition(transition.key());
+            currentTransition.pseudoClassStateChanged(CURRENT, false);
+            currentTransition.setAccessibleText(null);
+        }
+        currentTransition = option;
+        transitionKey = transition.key();
+        option.pseudoClassStateChanged(CURRENT, true);
+        option.setAccessibleText(msg("transition.current", transition.name()));
+        String description = msg("transition.tooltip", transition.name());
+        button.setAccessibleText(description);
+        button.getTooltip().setText(description);
+        languageHost.setAnimated(transition.animation() != null);
+        host.setAnimation(transition.animation());
+        host.setAnimationDuration(transition.animation() instanceof AnimFade ? FADE_DURATION : EFFECT_DURATION);
     }
 
     /** A camera button that copies the page on display to the clipboard as an image. */
@@ -216,8 +395,8 @@ public class RXSampler extends Application {
         button.setMinWidth(Region.USE_PREF_SIZE);
         // A click leaves the focus in the page, so a focused control is captured as it was.
         button.setFocusTraversable(false);
-        button.setAccessibleText("Copy a snapshot of the page");
-        button.setTooltip(new Tooltip("Copy a snapshot of the page"));
+        button.setAccessibleText(msg("app.snapshot"));
+        button.setTooltip(new Tooltip(msg("app.snapshot")));
         button.setOnAction(event -> {
             RXTaskButton.Run run = button.start();
             if (copySnapshot()) {
@@ -297,6 +476,11 @@ public class RXSampler extends Application {
         position.setText((to + 1) + " / " + entries.size());
     }
 
+    private void openFromPalette(SamplerEntry entry) {
+        nav.reveal(entry);
+        show(entry);
+    }
+
     private List<Object> crumbChildren(List<Object> path) {
         if (path.isEmpty()) {
             return List.of((Object[]) SamplerCategory.values());
@@ -335,8 +519,7 @@ public class RXSampler extends Application {
 
     private Node createPage(SamplerEntry entry) {
         if (entry.isHome()) {
-            return new SamplerHome(entries, this::show, RXSampler::openThemeGallery,
-                    getHostServices()::showDocument);
+            return new SamplerHome(entries, this::show, getHostServices()::showDocument);
         }
         return new SamplerPage(entry);
     }
@@ -359,25 +542,10 @@ public class RXSampler extends Application {
         return page;
     }
 
-    private static ThemeChoice startTheme() {
-        String stylesheet = new PrimerDark().getUserAgentStylesheet();
-        for (ThemeChoice choice : ShowcaseThemes.all()) {
-            if (choice.userAgentStylesheet().equals(stylesheet)) {
-                return choice;
-            }
+    private record Transition(String key, String glyphClass, PageAnimation animation) {
+        String name() {
+            return msg(key);
         }
-        return ShowcaseThemes.getCurrent();
-    }
-
-    private static void openThemeGallery() {
-        try {
-            new RXThemeGallery().start(new Stage());
-        } catch (RuntimeException e) {
-            LOG.log(Level.WARNING, "Could not open the theme gallery", e);
-        }
-    }
-
-    private record Transition(String category, String name, Supplier<PageAnimation> factory) {
     }
 
     /**

@@ -24,6 +24,8 @@ import javafx.scene.layout.VBox;
 import java.util.Locale;
 import java.util.function.Consumer;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * Icons, text helpers, choice pickers, the resizable width frame and the stylesheet
  * shared by the layout pages. Each icon is a shape-backed region whose shape comes from
@@ -201,7 +203,7 @@ final class LayoutKit {
         content.widthProperty().addListener((obs, old, width) ->
                 size.setText(Math.round(width.doubleValue()) + " px"));
 
-        HBox bar = new HBox(10.0, icon("width-icon"), text("Width", "frame-caption"), slider, size);
+        HBox bar = new HBox(10.0, icon("width-icon"), text(ui("common.width"), "frame-caption"), slider, size);
         bar.getChildren().addAll(extras);
         bar.setAlignment(Pos.CENTER_LEFT);
 

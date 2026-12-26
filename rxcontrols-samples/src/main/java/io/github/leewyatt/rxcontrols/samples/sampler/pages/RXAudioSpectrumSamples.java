@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.function.DoubleBinaryOperator;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.iconButton;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.setIcon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.spacer;
@@ -56,36 +57,36 @@ public final class RXAudioSpectrumSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "An audio visualizer that draws the magnitude frames you feed it as bars, a line or a ring.",
-                List.of("Music and podcast players, voice recorders and any screen that shows sound as it plays.",
-                        "For a level that only shows progress, use a progress bar or RXSeekBar."),
+                example("RXAudioSpectrum.description"),
+                List.of(example("RXAudioSpectrum.usage1"),
+                        example("RXAudioSpectrum.usage2")),
                 List.of(
-                        SampleCard.wide("Music player",
-                                "The default VisBars with peak caps; pause and the bars settle to silence on their own.",
+                        SampleCard.wide(example("RXAudioSpectrum.musicPlayer.title"),
+                                example("RXAudioSpectrum.musicPlayer.hint"),
                                 player(life)),
-                        SampleCard.medium("Aurora",
-                                "Three VisLine spectrums stacked, each with its own color, wave and glow.",
+                        SampleCard.medium(example("RXAudioSpectrum.aurora.title"),
+                                example("RXAudioSpectrum.aurora.hint"),
                                 screen(aurora(life))),
-                        SampleCard.medium("Radial ring",
-                                "VisRadial grows bars outwards around a hole, here filled with the album cover.",
+                        SampleCard.medium(example("RXAudioSpectrum.radialRing.title"),
+                                example("RXAudioSpectrum.radialRing.hint"),
                                 screen(radial(life))),
-                        SampleCard.medium("Flower",
-                                "VisRadial with a small hole; a wave travelling across the bands turns the petals.",
+                        SampleCard.medium(example("RXAudioSpectrum.flower.title"),
+                                example("RXAudioSpectrum.flower.hint"),
                                 screen(flower(life))),
-                        SampleCard.medium("Double flower",
-                                "Two VisRadial spectrums, one inside the hole of the other, turning opposite ways.",
+                        SampleCard.medium(example("RXAudioSpectrum.doubleFlower.title"),
+                                example("RXAudioSpectrum.doubleFlower.hint"),
                                 screen(doubleFlower(life))),
-                        SampleCard.medium("Mirrored bars",
-                                "VisBarsMirror reflects the bars below the middle line; -rx-bar-fill sets the gradient.",
+                        SampleCard.medium(example("RXAudioSpectrum.mirroredBars.title"),
+                                example("RXAudioSpectrum.mirroredBars.hint"),
                                 screen(mirrored(life))),
-                        SampleCard.medium("Line",
-                                "VisLine draws one smooth curve through the band levels.",
+                        SampleCard.medium(example("RXAudioSpectrum.line.title"),
+                                example("RXAudioSpectrum.line.hint"),
                                 screen(line(life))),
-                        SampleCard.medium("Centered with glow",
-                                "BandLayout.CENTER_FOLD puts the bass in the middle; glow adds a soft light.",
+                        SampleCard.medium(example("RXAudioSpectrum.centeredWithGlow.title"),
+                                example("RXAudioSpectrum.centeredWithGlow.hint"),
                                 screen(centered(life))),
-                        SampleCard.medium("Corona",
-                                "VisRadial with CENTER_FOLD and glow: both halves of the ring move alike.",
+                        SampleCard.medium(example("RXAudioSpectrum.corona.title"),
+                                example("RXAudioSpectrum.corona.hint"),
                                 screen(corona(life)))),
                 MediaKit.STYLESHEET);
     }

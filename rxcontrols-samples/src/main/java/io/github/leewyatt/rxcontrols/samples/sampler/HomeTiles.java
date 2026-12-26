@@ -1,8 +1,9 @@
 package io.github.leewyatt.rxcontrols.samples.sampler;
 
 import io.github.leewyatt.rxcontrols.RXItemsJustify;
-import io.github.leewyatt.rxcontrols.RXBadge;
+import io.github.leewyatt.rxcontrols.RXAudioSpectrum;
 import io.github.leewyatt.rxcontrols.RXButton;
+import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXDateRange;
 import io.github.leewyatt.rxcontrols.RXDateRangeView;
 import io.github.leewyatt.rxcontrols.RXDigit;
@@ -12,16 +13,13 @@ import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
 import io.github.leewyatt.rxcontrols.RXMasonryCell;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
-import io.github.leewyatt.rxcontrols.RXRibbonBadge;
-import io.github.leewyatt.rxcontrols.RXSegmentedControl;
-import io.github.leewyatt.rxcontrols.RXSegmentedItem;
-import io.github.leewyatt.rxcontrols.RXSegmentedStepIndicator;
 import io.github.leewyatt.rxcontrols.RXTimelineItem;
 import io.github.leewyatt.rxcontrols.RXTimelineView;
 import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
 import io.github.leewyatt.rxcontrols.layout.RXCol;
 import io.github.leewyatt.rxcontrols.layout.RXRow;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleLifecycle;
+import io.github.leewyatt.rxcontrols.spectrum.VisRadial;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -52,6 +50,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.glyph;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.wrapped;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
 
 /**
  * The "See them working" tiles of the home page: live, working components in a bento
@@ -62,6 +61,13 @@ final class HomeTiles {
     private static final List<String> PALETTE = List.of("rose", "orange", "amber", "teal", "sky", "indigo", "violet");
     private static final double WALL_MIN_HEIGHT = 320.0;
     private static final double DIGIT_WIDTH = 24.0;
+    private static final double RING_SIZE = 168.0;
+    private static final double RING_STROKE = 16.0;
+    private static final double RING_GAP = 4.0;
+    private static final int RAW_BANDS = 128;
+    private static final double MIN_DECIBELS = -60.0;
+    private static final double FLOWER_SIZE = 176.0;
+    private static final Duration FLOWER_FRAME = Duration.millis(100.0);
 
     private record Task(String title, String tag, String owner, int points) {
     }
@@ -86,16 +92,16 @@ final class HomeTiles {
         RXRow left = HomeKit.row(16.0, 16.0);
         left.setAlign(RXRow.Align.STRETCH);
         VBox small = new VBox(16.0,
-                tile("RXWaveProgressIndicator", "Wave progress", "Fill as a wave.", wave(), openType),
-                tile("RXDigit", "RXDigit", "Seven-segment glyphs.", clock(life), openType));
+                tile("RXWaveProgressIndicator", msg("tile.wave"), msg("tile.fill"), wave(), openType),
+                tile("RXDigit", "RXDigit", msg("tile.digit"), clock(life), openType));
         small.getChildren().forEach(child -> VBox.setVgrow(child, Priority.ALWAYS));
         left.getChildren().addAll(
-                col(tile("RXKanbanView", "Drag cards within and between columns.", kanban(), openType), 24, 24, 24),
-                col(tile("RXDateRangeView", "A start and an end date on one calendar.", dateRange(), openType),
+                col(tile("RXKanbanView", msg("tile.kanban"), kanban(), openType), 24, 24, 24),
+                col(tile("RXDateRangeView", msg("tile.range"), dateRange(), openType),
                         24, 14, 14),
                 col(small, 24, 10, 10));
 
-        RXCol wall = col(tile("RXMasonryView", "Virtualized wall of cards in columns.", wall(), openType), 24, 24, 8);
+        RXCol wall = col(tile("RXMasonryView", msg("tile.wall"), wall(), openType), 24, 24, 8);
         wall.setMinHeight(WALL_MIN_HEIGHT);
 
         RXRow grid = HomeKit.row(16.0, 16.0);
@@ -104,12 +110,12 @@ final class HomeTiles {
         grid.getChildren().addAll(
                 col(left, 24, 24, 16),
                 wall,
-                col(tile("RXTimelineView", "Events on a vertical or horizontal line.", timeline(), openType),
+                col(tile("RXTimelineView", msg("tile.timeline"), timeline(), openType),
                         24, 12, 8),
-                col(tile("RXSegmentedControl", "One of many, with a sliding indicator.", segmented(), openType),
-                        24, 12, 8),
-                col(tile("RXRibbonBadge", "RXRibbonBadge and RXBadge", "Mark one card among many.", badges(),
-                        openType), 24, 24, 8));
+                col(tile("RXCircularProgressIndicator", msg("tile.ring"), rings(),
+                        openType), 24, 12, 8),
+                col(tile("RXAudioSpectrum", msg("tile.spectrum"), flower(life), openType),
+                        24, 24, 8));
         return grid;
     }
 
@@ -131,14 +137,14 @@ final class HomeTiles {
         VBox words = new VBox(2.0, text(title, "title"), wrapped(caption, "caption"));
         words.setMinWidth(0.0);
         HBox.setHgrow(words, Priority.ALWAYS);
-        RXButton open = new RXButton("Open", glyph("arrow-right-glyph"));
+        RXButton open = new RXButton(msg("tile.open"), glyph("arrow-right-glyph"));
         open.getStyleClass().add("link-button");
         open.setContentDisplay(ContentDisplay.RIGHT);
         open.setMinWidth(Region.USE_PREF_SIZE);
-        open.setTooltip(new Tooltip("Open the " + type + " page"));
-        open.setAccessibleText("Open the " + type + " page");
+        open.setTooltip(new Tooltip(msg("tile.openPage", type)));
+        open.setAccessibleText(msg("tile.openPage", type));
         open.setOnAction(event -> openType.accept(type));
-        HBox footer = new HBox(10.0, words, open);
+        HBox footer = new HBox(6.0, words, open);
         footer.getStyleClass().add("footer");
         footer.setAlignment(Pos.CENTER_LEFT);
 
@@ -152,16 +158,16 @@ final class HomeTiles {
     private static Node kanban() {
         RXKanbanView<Task> board = new RXKanbanView<>();
         board.getColumns().addAll(
-                column("To do",
-                        new Task("Write release notes", "Docs", "Lee Wyatt", 2),
-                        new Task("Empty state for search", "Design", "Hana Sato", 3),
-                        new Task("Export to CSV", "Feature", "Mia Chen", 3)),
-                column("In progress",
-                        new Task("Dark theme colors", "Design", "Ada Brooks", 5),
-                        new Task("Login rate limit", "Security", "Omar Haddad", 3)),
-                column("Done",
-                        new Task("Fix date parsing", "Bug", "Lee Wyatt", 1),
-                        new Task("Onboarding tour", "Feature", "Mia Chen", 8)));
+                column(msg("tile.todo"),
+                        new Task(msg("tile.notes"), msg("tile.docs"), "Lee Wyatt", 2),
+                        new Task(msg("tile.empty"), msg("tile.design"), "Hana Sato", 3),
+                        new Task(msg("tile.export"), msg("tile.feature"), "Mia Chen", 3)),
+                column(msg("tile.doing"),
+                        new Task(msg("tile.dark"), msg("tile.design"), "Ada Brooks", 5),
+                        new Task(msg("tile.login"), msg("tile.security"), "Omar Haddad", 3)),
+                column(msg("tile.done"),
+                        new Task(msg("tile.fix"), msg("tile.bug"), "Lee Wyatt", 1),
+                        new Task(msg("tile.tour"), msg("tile.feature"), "Mia Chen", 8)));
         board.setPrefColumnWidth(150.0);
         board.setColumnsJustify(RXItemsJustify.STRETCH);
         board.setPrefCardHeight(76.0);
@@ -211,7 +217,7 @@ final class HomeTiles {
                 title.setText(task.title());
                 owner.setText(initials(task.owner()));
                 paint(owner, task.owner());
-                points.setText(task.points() + " pt");
+                points.setText(msg("tile.points", task.points()));
                 setGraphic(card);
             }
         }
@@ -342,10 +348,10 @@ final class HomeTiles {
 
     private static Node timeline() {
         RXTimelineView timeline = new RXTimelineView(
-                event("09:24", "Placed", "Order created", RXTimelineItem.Type.PRIMARY),
-                event("09:31", "Paid", "Payment confirmed", RXTimelineItem.Type.SUCCESS),
-                event("13:40", "Delayed", "Hub closed", RXTimelineItem.Type.WARNING),
-                event("19:15", "Notified", "Email sent", RXTimelineItem.Type.INFO));
+                event("09:24", msg("tile.placed"), msg("tile.order"), RXTimelineItem.Type.PRIMARY),
+                event("09:31", msg("tile.paid"), msg("tile.payment"), RXTimelineItem.Type.SUCCESS),
+                event("13:40", msg("tile.delayed"), msg("tile.hub"), RXTimelineItem.Type.WARNING),
+                event("19:15", msg("tile.notified"), msg("tile.email"), RXTimelineItem.Type.INFO));
         timeline.setOppositeContentVisible(true);
         timeline.setItemSpacing(6.0);
         return timeline;
@@ -359,56 +365,61 @@ final class HomeTiles {
         return item;
     }
 
-    // ==================== Segmented ====================
+    // ==================== Rings ====================
 
-    private static Node segmented() {
-        RXSegmentedControl<String> period = new RXSegmentedControl<>(
-                RXSegmentedItem.of("daily", "Day"),
-                RXSegmentedItem.of("weekly", "Week"),
-                RXSegmentedItem.of("monthly", "Month"),
-                RXSegmentedItem.of("yearly", "Year"));
-        period.select("weekly");
-
-        RXSegmentedStepIndicator steps = new RXSegmentedStepIndicator(5);
-        steps.setSelectedIndex(2);
-        steps.setSegmentProgress(1.0);
-        steps.setSegmentHeight(6.0);
-        steps.setMaxWidth(Double.MAX_VALUE);
-        Label step = text("", "caption");
-        steps.selectedIndexProperty().addListener((obs, old, index) ->
-                step.setText("Step " + (index.intValue() + 1) + " of 5"));
-        step.setText("Step 3 of 5");
-        // The indicator only reports the click; the page decides which step is current.
-        steps.setOnSegmentClicked(event -> steps.setSelectedIndex(event.getSegmentIndex()));
-
-        VBox box = new VBox(16.0, period, new VBox(8.0, steps, step));
-        box.setAlignment(Pos.CENTER_LEFT);
-        return box;
+    private static Node rings() {
+        String[] styleClasses = {"outer-ring", "middle-ring", "inner-ring"};
+        double[] progress = {0.72, 0.6, 0.88};
+        List<RXCircularProgressIndicator> rings = new ArrayList<>();
+        for (int i = 0; i < styleClasses.length; i++) {
+            // Each ring fits inside the one around it, a gap apart.
+            double size = RING_SIZE - i * 2.0 * (RING_STROKE + RING_GAP);
+            RXCircularProgressIndicator ring = new RXCircularProgressIndicator(progress[i]);
+            ring.getStyleClass().add(styleClasses[i]);
+            ring.setPrefSize(size, size);
+            ring.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            ring.setTrackStrokeWidth(RING_STROKE);
+            ring.setProgressStrokeWidth(RING_STROKE);
+            ring.setTextFactory(value -> "");
+            rings.add(ring);
+        }
+        StackPane stack = new StackPane();
+        stack.getChildren().addAll(rings);
+        stack.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        // A click moves every ring on by a tenth, and a full ring starts over.
+        stack.setOnMouseClicked(event -> rings.forEach(ring -> ring.setProgress(ring.getProgress() >= 0.99 ? 0.0
+                : Math.min(1.0, ring.getProgress() + 0.1))));
+        return stack;
     }
 
-    // ==================== Badges ====================
+    // ==================== Spectrum ====================
 
-    private static Node badges() {
-        StackPane icon = new StackPane(glyph("gift-glyph"));
-        icon.getStyleClass().add("app-icon");
-        icon.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        icon.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        RXBadge count = new RXBadge(icon);
-        count.setCount(3);
-        count.getStyleClass().add("danger");
+    private static Node flower(SampleLifecycle life) {
+        RXAudioSpectrum spectrum = new RXAudioSpectrum();
+        VisRadial radial = new VisRadial();
+        radial.setInnerRadiusRatio(0.15);
+        spectrum.setVisualization(radial);
+        spectrum.setPrefSize(FLOWER_SIZE, FLOWER_SIZE);
+        spectrum.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
-        VBox words = new VBox(2.0, text("Spring sale", "strong"), text("Ends on Sunday", "caption"));
-        words.setAlignment(Pos.CENTER_LEFT);
-        HBox card = new HBox(12.0, count, words);
-        card.getStyleClass().add("promo-card");
-        card.setAlignment(Pos.CENTER_LEFT);
-        card.setMaxWidth(Double.MAX_VALUE);
-        // A click on the card clears the unread count, as opening the offer would.
-        card.setOnMouseClicked(event -> count.setCount(count.getCount() == 0 ? 3 : 0));
-
-        RXRibbonBadge ribbon = new RXRibbonBadge(card, "New");
-        ribbon.getStyleClass().add("success");
-        ribbon.setMaxSize(Double.MAX_VALUE, Region.USE_PREF_SIZE);
-        return ribbon;
+        // The home page plays no audio: a sine wave travelling across the bands turns the
+        // petals, louder in the bass. Its height stays the same, so the flower is full
+        // whenever the page is looked at.
+        float[] frame = new float[RAW_BANDS];
+        double[] time = {0.0};
+        Runnable feed = () -> {
+            time[0] += FLOWER_FRAME.toSeconds();
+            for (int i = 0; i < RAW_BANDS; i++) {
+                double wave = Math.max(0.0, Math.sin(time[0] * 4.0 + i * 0.25));
+                double tilt = 1.0 - 0.6 * i / RAW_BANDS;
+                frame[i] = (float) (MIN_DECIBELS * (1.0 - wave * tilt));
+            }
+            spectrum.updateSpectrum(frame);
+        };
+        feed.run();
+        Timeline frames = new Timeline(new KeyFrame(FLOWER_FRAME, event -> feed.run()));
+        frames.setCycleCount(Animation.INDEFINITE);
+        life.playWhileShown(frames);
+        return spectrum;
     }
 }

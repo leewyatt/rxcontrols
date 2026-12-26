@@ -13,6 +13,7 @@ import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionContext;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.internal.PixelGrid;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollEngine;
 import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollable;
 import io.github.leewyatt.rxcontrols.internal.transition.PageTransitionEngine;
@@ -23,6 +24,7 @@ import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
@@ -32,6 +34,7 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
@@ -58,6 +61,10 @@ import java.util.function.Predicate;
  *
  * <p>Only the selected tab's content is attached to the content region, so the
  * pane's preferred size follows the current page.</p>
+ *
+ * <p>The tab that holds the keyboard focus carries {@code :focused}; it is marked
+ * unless the focus came from a click and no key has been pressed since: the skin
+ * sets the {@code :focus-shown} pseudo-class on the pane while the mark shows.</p>
  */
 public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
@@ -67,9 +74,9 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     private static final PseudoClass HAS_TEXT_PSEUDO = PseudoClass.getPseudoClass("has-text");
     private static final PseudoClass FIRST_PSEUDO = PseudoClass.getPseudoClass("first");
     private static final PseudoClass LAST_PSEUDO = PseudoClass.getPseudoClass("last");
-    // The focus ring is drawn on the cell that holds the roving keyboard focus,
-    // following the ListCell convention (cells are never real focus owners, so
-    // this pseudo-class has a single writer).
+    // Set on the cell that holds the roving keyboard focus, following the ListCell
+    // convention (cells are never real focus owners, so this pseudo-class has a
+    // single writer). The theme draws the ring only while :focus-shown is on.
     private static final PseudoClass FOCUSED_PSEUDO = PseudoClass.getPseudoClass("focused");
 
     // ==================== Constants ====================
@@ -99,6 +106,13 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
     private Node currentContent;
     private final PageTransitionEngine contentEngine = new PageTransitionEngine();
+    private StackPane leavingPage;
+    private final ChangeListener<Boolean> leavingVisibility = (obs, was, visible) -> {
+        if (!visible) {
+            // A flip can hide a page halfway through, after Tab has returned to it.
+            returnPageFocus(pageFocusOwner());
+        }
+    };
     /**
      * User content node to its skin-owned page wrapper. Every page shown in
      * {@code content} is a wrapper hosting one user content node, so a page
@@ -158,7 +172,6 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         super(control);
 
         header.getStyleClass().add("header");
-        header.setManaged(false);
         // Clip the header so overflowing cells in the SCROLLABLE variant never paint
         // past the header rectangle (or under the neighbouring content region).
         header.setClip(headerClip);
@@ -201,6 +214,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         disposer.registerListener(control.tabClosingPolicyProperty(), this::updateAllCloseButtons);
         disposer.registerListener(control.focusedProperty(), this::onFocusChanged);
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
+        FocusShownTracker.install(control, disposer);
         disposer.registerEventHandler(header, ScrollEvent.SCROLL, this::onScroll);
         disposer.registerEventFilter(header, MouseEvent.MOUSE_PRESSED, event -> scrollEngine.holdStill());
         disposer.registerEventHandler(previousButton, ActionEvent.ACTION, event -> {
@@ -303,6 +317,8 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         RXTabPane control = getSkinnable();
         RXTab selected = control.getSelectedItem();
         Node newContent = selected == null ? null : selected.getContent();
+        Node owner = pageFocusOwner();
+        stopWatchingLeavingPage();
         // A real page change animates when a contentAnimation is configured and both
         // pages exist; everything else (initial fill, to/from null, preserveContent or
         // alignment toggles that keep the same page) settles instantly.
@@ -311,6 +327,46 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
             animateContentChange(newContent);
         } else {
             setContentImmediate(newContent);
+        }
+        // A focus listener may select another tab. Complete the page change first.
+        returnPageFocus(owner);
+    }
+
+    private Node pageFocusOwner() {
+        Scene scene = content.getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        return pageOf(owner) == null ? null : owner;
+    }
+
+    private Node pageOf(Node node) {
+        for (Node current = node; current != null; current = current.getParent()) {
+            if (current.getParent() == content) {
+                return current;
+            }
+        }
+        return null;
+    }
+
+    private void returnPageFocus(Node owner) {
+        RXTabPane control = getSkinnable();
+        Scene scene = content.getScene();
+        if (owner == null || control == null || scene == null || scene.getFocusOwner() != owner) {
+            return;
+        }
+        Node page = pageOf(owner);
+        // Reversing a flip can temporarily hide the very page we are returning to.
+        boolean removed = owner.getScene() == null;
+        boolean leaving = page != null && (page != pageWrappers.get(currentContent) || !page.isVisible());
+        if (removed || leaving) {
+            // Focusing the tab list with no selection would select the first available tab.
+            (control.getSelectedItem() == null ? content : control).requestFocus();
+        }
+    }
+
+    private void stopWatchingLeavingPage() {
+        if (leavingPage != null) {
+            leavingPage.visibleProperty().removeListener(leavingVisibility);
+            leavingPage = null;
         }
     }
 
@@ -472,31 +528,87 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                     // re-entrant call reading currentContent as the next old page.
                     currentContent = newContent;
                     lastContentIndex = control.getSelectedIndex();
+                    leavingPage = oldWrapper;
+                    oldWrapper.visibleProperty().addListener(leavingVisibility);
                 },
-                () -> setContentImmediate(newContent),
+                () -> {
+                    if (leavingPage == oldWrapper) {
+                        updateContent();
+                    }
+                },
                 () -> showPage(newWrapper));
         control.requestLayout();
     }
 
     private double contentPrefWidth() {
         if (getSkinnable().isPreserveContent()) {
-            return preservedPref(maxContentPref(true),
+            return preservedPref(maxContentPrefWidth(),
                     content.snappedLeftInset() + content.snappedRightInset());
         }
         return currentContent == null ? 0.0 : content.prefWidth(-1);
     }
 
-    private double contentPrefHeight() {
+    /**
+     * The height of the content area for an inner width of the pane, or for -1
+     * when the width is not known. Each page is measured through its wrapper,
+     * which gives the page a width within the page's own minimum and maximum, as
+     * the layout does. The insets of {@code content} are taken off the width
+     * here: {@code StackPane.computeMinHeight} passes the width to its children
+     * as it is.
+     */
+    private double contentHeight(double width, boolean minimum) {
         RXTabPane control = getSkinnable();
-        if (control.isPreserveContent()) {
+        double contentWidth = contentWidth(width);
+        double pageWidth = contentWidth < 0.0
+                ? -1.0
+                : Math.max(0.0, contentWidth - content.snappedLeftInset() - content.snappedRightInset());
+        if (!minimum && control.isPreserveContent()) {
             double insets = content.snappedTopInset() + content.snappedBottomInset();
             if (control.isDynamicHeight()) {
-                return preservedPref(currentContent == null ? 0.0 : currentContent.prefHeight(-1), insets);
+                StackPane wrapper = currentContent == null ? null : pageWrappers.get(currentContent);
+                return preservedPref(wrapper == null ? 0.0 : wrapper.prefHeight(pageWidth), insets);
             }
             // Locked to the tallest page so switching does not jump the pane height.
-            return preservedPref(maxContentPref(false), insets);
+            // The wrappers hold every page, hidden ones too, and none of the nodes
+            // an animation lays over them.
+            double tallest = 0.0;
+            for (StackPane wrapper : pageWrappers.values()) {
+                tallest = Math.max(tallest, wrapper.prefHeight(pageWidth));
+            }
+            return preservedPref(tallest, insets);
         }
-        return currentContent == null ? 0.0 : content.prefHeight(-1);
+        if (currentContent == null) {
+            return 0.0;
+        }
+        // The application may give the content area a height of its own in CSS.
+        if ((minimum ? content.getMinHeight() : content.getPrefHeight()) != Region.USE_COMPUTED_SIZE) {
+            return minimum ? content.minHeight(contentWidth) : content.prefHeight(contentWidth);
+        }
+        // Hidden preserved pages are unmanaged. While the animation plays both
+        // pages are managed: the larger one counts.
+        double largest = 0.0;
+        for (Node wrapper : content.getChildren()) {
+            if (wrapper.isManaged()) {
+                largest = Math.max(largest, minimum ? wrapper.minHeight(pageWidth) : wrapper.prefHeight(pageWidth));
+            }
+        }
+        return content.snappedTopInset() + largest + content.snappedBottomInset();
+    }
+
+    /**
+     * The width the content area gets for an inner width of the pane, or -1 when
+     * the width is not known. Tabs at a side take the strip off first, as the
+     * layout does.
+     */
+    private double contentWidth(double width) {
+        if (width < 0.0 || !isVertical()) {
+            return width;
+        }
+        return Math.max(0.0, width - computeHeaderThickness());
+    }
+
+    private static double innerWidth(double width, double leftInset, double rightInset) {
+        return width < 0.0 ? -1.0 : Math.max(0.0, width - leftInset - rightInset);
     }
 
     /**
@@ -508,12 +620,12 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         return contentSize <= 0.0 ? 0.0 : contentSize + insets;
     }
 
-    private double maxContentPref(boolean width) {
+    private double maxContentPrefWidth() {
         double max = 0.0;
         for (RXTab tab : getSkinnable().getTabs()) {
             Node tabContent = tab.getContent();
             if (tabContent != null) {
-                max = Math.max(max, width ? tabContent.prefWidth(-1) : tabContent.prefHeight(-1));
+                max = Math.max(max, tabContent.prefWidth(-1));
             }
         }
         return max;
@@ -878,11 +990,6 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     /** Primary-axis pixel-offset adapter over {@link #scrollOffset} for {@link #scrollEngine}. */
     private final class StripScrollable implements SmoothScrollable {
         @Override
-        public Node eventNode() {
-            return header;
-        }
-
-        @Override
         public double getOffsetX() {
             return scrollOffset;
         }
@@ -909,11 +1016,6 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         @Override
         public double getMaxOffsetY() {
             return 0.0;
-        }
-
-        @Override
-        public double getViewportWidth() {
-            return lastViewportPrimary;
         }
 
         @Override
@@ -1299,6 +1401,12 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         return Math.max(0.0, clamped);
     }
 
+    private double headerInsets(boolean verticalAxis) {
+        return verticalAxis
+                ? header.snappedTopInset() + header.snappedBottomInset()
+                : header.snappedLeftInset() + header.snappedRightInset();
+    }
+
     /** Header cross-axis size: strip height (horizontal) or strip width (vertical). */
     private double computeHeaderThickness() {
         boolean vertical = isVertical();
@@ -1311,10 +1419,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
             // width, so a wrapped label's second line is included in the header height.
             thick = Math.max(thick, vertical ? clampedWidth : cell.prefHeight(clampedWidth));
         }
-        if (vertical) {
-            thick += header.snappedLeftInset() + header.snappedRightInset();
-        }
-        return Math.max(DEFAULT_HEADER_MIN_HEIGHT, thick);
+        return Math.max(DEFAULT_HEADER_MIN_HEIGHT, thick + headerInsets(!vertical));
     }
 
     /** Sum of tab sizes along the strip: widths (horizontal) or heights (vertical). */
@@ -1333,7 +1438,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                 sum += clampTabWidth(raw, min, max);
             }
         }
-        return sum;
+        return sum + headerInsets(vertical);
     }
 
     /** SCROLLABLE header min along the strip: one tab plus the scroll buttons. */
@@ -1348,7 +1453,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                 first = false;
             }
         }
-        return smallest + scrollButtonPrimarySize(previousButton, -1, vertical)
+        return headerInsets(vertical) + smallest + scrollButtonPrimarySize(previousButton, -1, vertical)
                 + scrollButtonPrimarySize(nextButton, -1, vertical);
     }
 
@@ -1382,7 +1487,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        double contentSize = currentContent == null ? 0.0 : content.minHeight(-1);
+        double contentSize = contentHeight(innerWidth(width, leftInset, rightInset), true);
         double inner;
         if (isVertical()) {
             double headerSize = isScrollable() ? scrollableMinHeaderPrimary() : computeHeaderPrimary(true);
@@ -1397,7 +1502,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
-        double contentSize = contentPrefHeight();
+        double contentSize = contentHeight(innerWidth(width, leftInset, rightInset), false);
         double inner = isVertical()
                 ? Math.max(computeHeaderPrimary(false), contentSize)
                 : computeHeaderThickness() + contentSize;
@@ -1435,6 +1540,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         stopSlide();
         // Stop the strip's momentum/glide timers so no frame fires after disposal.
         scrollEngine.dispose();
+        stopWatchingLeavingPage();
         // Interrupt first so a mid-flight transition runs its finish action, clearing
         // the transforms it put on the wrappers (dispose() alone stops the timeline
         // without running it). Then dispose the engine.
@@ -1597,6 +1703,9 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
             pressHandler = event -> {
                 if (event.getButton() == MouseButton.PRIMARY) {
                     activateCell(this);
+                    // The press stops here, so the pane's tracker is told the focus
+                    // came from the pointer. Not in activateCell: screen readers call it too.
+                    FocusShownTracker.pressHandled(getSkinnable());
                     event.consume();
                 } else if (event.getButton() == MouseButton.MIDDLE && isCloseAllowed(tab)) {
                     requestClose(tab);
@@ -1620,6 +1729,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
             RXSizing.lockToPrefSize(closeButton);
             closeButton.setGraphic(closeIcon);
             closeButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            closeButton.setAccessibleText(Translations.text("RXTabPane.closeButton"));
             // Not a keyboard focus stop (that would break the single-focus tablist);
             // close via mouse / accessibility action / Delete on the selected tab.
             closeButton.setFocusTraversable(false);

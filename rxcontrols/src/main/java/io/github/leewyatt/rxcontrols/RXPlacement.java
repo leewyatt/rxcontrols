@@ -14,7 +14,9 @@ package io.github.leewyatt.rxcontrols;
  *
  * <p>{@link RXPopover#placementProperty()}, {@link RXMenuButton#placementProperty()},
  * {@link RXPopupMenu#show(javafx.scene.Node, RXPlacement)},
- * {@link RXTour#placementProperty()} and {@link RXTourStep#placementProperty()}
+ * {@link RXTour#placementProperty()}, {@link RXTourStep#placementProperty()}
+ * and
+ * {@link io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback#hintCardPlacement(RXPlacement)}
  * take all twelve values. The library's drop-downs, such as pickers and
  * suggestion lists, open in the vertical family.
  */

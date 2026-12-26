@@ -26,8 +26,10 @@ import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableDoubleProperty;
+import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
 import javafx.css.converter.BooleanConverter;
+import javafx.css.converter.EnumConverter;
 import javafx.css.converter.SizeConverter;
 import javafx.event.EventHandler;
 import javafx.scene.AccessibleAttribute;
@@ -67,7 +69,11 @@ import java.util.Objects;
  * re-selects and never empties), selects all with {@code Shortcut+A} (in
  * multiple-selection mode), jumps to an item by first-letter type-ahead, and activates the focused
  * item — firing {@link #onActionProperty() onAction} — with {@code Enter} or a
- * double-click. Unlike {@link RXTileView} and {@link RXMasonryView}, there is no
+ * double-click. Under multiple selection a plain click toggles the clicked row and
+ * a plain arrow only moves the cursor, whatever the
+ * {@link #selectionVisualModeProperty() selectionVisualMode}: a plain click never
+ * replaces the selection as it does in {@link javafx.scene.control.ListView}.
+ * Unlike {@link RXTileView} and {@link RXMasonryView}, there is no
  * marquee (drag-rectangle) selection. There is no property to switch the keyboard
  * handling off; to disable a key (or all of them), add a consuming filter, e.g.
  * {@code listView.addEventFilter(KeyEvent.KEY_PRESSED, KeyEvent::consume)}.
@@ -116,6 +122,8 @@ public class RXListView<T> extends Control {
      * Default for {@link #stickySectionHeaderProperty()}.
      */
     private static final boolean DEFAULT_STICKY_SECTION_HEADER = true;
+
+    private static final SelectionVisualMode DEFAULT_SELECTION_VISUAL_MODE = SelectionVisualMode.AUTO;
 
     private static final boolean DEFAULT_COLLAPSIBLE_SECTIONS = false;
 
@@ -251,10 +259,9 @@ public class RXListView<T> extends Control {
      *   <li>{@link #AUTO} — derives from the cardinality.</li>
      * </ul>
      *
-     * <p>Under multiple selection, a plain click in {@code CHECKMARK} or
-     * {@code CHECKBOX} mode toggles that one row; in {@code ROW} mode, and in every
-     * mode under single selection, a plain click replaces the selection with the
-     * clicked row.</p>
+     * <p>The mode changes only the look. What a click does follows the cardinality:
+     * under multiple selection a plain click toggles that one row in every mode;
+     * under single selection it replaces the selection with the clicked row.</p>
      */
     public enum SelectionVisualMode {
 
@@ -264,18 +271,10 @@ public class RXListView<T> extends Control {
         /** Full-row highlight of the selected rows. */
         ROW,
 
-        /**
-         * A lightweight leading checkmark on each selected row; under multiple
-         * selection a row click toggles selection, under single selection it
-         * replaces it.
-         */
+        /** A lightweight leading checkmark on each selected row. */
         CHECKMARK,
 
-        /**
-         * A leading checkbox per row, checked when the row is selected; under multiple
-         * selection a row click toggles selection, under single selection it replaces
-         * it.
-         */
+        /** A leading checkbox per row, checked when the row is selected. */
         CHECKBOX;
 
         /**
@@ -543,7 +542,22 @@ public class RXListView<T> extends Control {
     // ==================== Selection Visual Mode ====================
 
     private final ObjectProperty<SelectionVisualMode> selectionVisualMode =
-            new SimpleObjectProperty<>(this, "selectionVisualMode", SelectionVisualMode.AUTO);
+            new StyleableObjectProperty<>(DEFAULT_SELECTION_VISUAL_MODE) {
+                @Override
+                public CssMetaData<RXListView<?>, SelectionVisualMode> getCssMetaData() {
+                    return StyleableProperties.SELECTION_VISUAL_MODE;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXListView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "selectionVisualMode";
+                }
+            };
 
     /**
      * The visual affordance used to express selection (the "how it looks" axis,
@@ -551,9 +565,11 @@ public class RXListView<T> extends Control {
      * default) derives from the cardinality: single selection looks like
      * {@link SelectionVisualMode#ROW ROW}, multiple like
      * {@link SelectionVisualMode#CHECKBOX CHECKBOX}. A {@code null} value is
-     * treated as {@code AUTO}. Not styleable: switching to {@code CHECKBOX} changes
-     * which model the checked state is written to (a data-semantics change), which a
-     * theme must not make.
+     * treated as {@code AUTO}. The mode changes only the look: switching it keeps
+     * the selection and what a click does. Styleable via
+     * {@code -rx-selection-visual-mode} ({@code auto}, {@code row}, {@code checkmark}
+     * or {@code checkbox}), so a stylesheet can also change the lists inside another
+     * control.
      *
      * @return the selection-visual-mode property
      */
@@ -677,16 +693,32 @@ public class RXListView<T> extends Control {
 
     // ==================== Smooth Scrolling ====================
 
-    private final BooleanProperty smoothScrolling =
-            new SimpleBooleanProperty(this, "smoothScrolling", DEFAULT_SMOOTH_SCROLLING);
+    private final BooleanProperty smoothScrolling = new StyleableBooleanProperty(DEFAULT_SMOOTH_SCROLLING) {
+        @Override
+        public CssMetaData<RXListView<?>, Boolean> getCssMetaData() {
+            return StyleableProperties.SMOOTH_SCROLLING;
+        }
+
+        @Override
+        public Object getBean() {
+            return RXListView.this;
+        }
+
+        @Override
+        public String getName() {
+            return "smoothScrolling";
+        }
+    };
 
     /**
-     * Whether indirect wheel input scrolls with a short smooth animation. When
-     * disabled, wheel input is applied immediately while keeping the same boundary
-     * chaining behavior. {@link #smoothScrollModeProperty() smoothScrollMode} and
-     * {@link #wheelMultiplierProperty() wheelMultiplier} tune the scrolling; its
-     * duration ({@code 200ms}), interpolator ({@code EASE_OUT}) and boundary
-     * chaining are fixed to the library defaults.
+     * Whether indirect wheel input scrolls with a smooth animation. When disabled,
+     * wheel input is applied immediately while keeping the same boundary chaining
+     * behavior; inertia that the platform sends after a trackpad flick still
+     * scrolls. {@link #smoothScrollModeProperty() smoothScrollMode} chooses how the
+     * animation moves and {@link #wheelMultiplierProperty() wheelMultiplier} how far
+     * each scroll goes. Styleable via {@code -rx-smooth-scrolling}, so a stylesheet
+     * can also turn it off for the lists inside other controls, for example to
+     * reduce motion.
      *
      * @return the smooth-scrolling property
      */
@@ -715,11 +747,30 @@ public class RXListView<T> extends Control {
     // ==================== Smooth Scroll Mode ====================
 
     private final ObjectProperty<RXSmoothScrollMode> smoothScrollMode =
-            new SimpleObjectProperty<>(this, "smoothScrollMode", DEFAULT_SMOOTH_SCROLL_MODE);
+            new StyleableObjectProperty<>(DEFAULT_SMOOTH_SCROLL_MODE) {
+                @Override
+                public CssMetaData<RXListView<?>, RXSmoothScrollMode> getCssMetaData() {
+                    return StyleableProperties.SMOOTH_SCROLL_MODE;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXListView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "smoothScrollMode";
+                }
+            };
 
     /**
-     * Smooth animation mode used while smooth scrolling is enabled. A
-     * {@code null} value is treated as {@link RXSmoothScrollOptions#DEFAULT_MODE}.
+     * Smooth animation mode used while smooth scrolling is enabled.
+     * {@link RXSmoothScrollMode#MOMENTUM MOMENTUM}, the default, turns wheel input
+     * into velocity that decays; {@link RXSmoothScrollMode#TARGET TARGET} animates to
+     * the target offset over {@code 200ms} with {@code EASE_OUT}. A {@code null} value
+     * is treated as {@link RXSmoothScrollOptions#DEFAULT_MODE}. Styleable via
+     * {@code -rx-smooth-scroll-mode} ({@code momentum} or {@code target}).
      *
      * @return the smooth-scroll mode property
      */
@@ -748,7 +799,22 @@ public class RXListView<T> extends Control {
     // ==================== Wheel Multiplier ====================
 
     private final DoubleProperty wheelMultiplier =
-            new SimpleDoubleProperty(this, "wheelMultiplier", RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER);
+            new StyleableDoubleProperty(RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER) {
+                @Override
+                public CssMetaData<RXListView<?>, Number> getCssMetaData() {
+                    return StyleableProperties.WHEEL_MULTIPLIER;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXListView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "wheelMultiplier";
+                }
+            };
 
     /**
      * Multiplier applied to the distance of each wheel or trackpad scroll:
@@ -756,7 +822,8 @@ public class RXListView<T> extends Control {
      * scrolling on or off, from the next scroll on; a scroll already moving keeps its
      * distance. A touch-screen drag is not scaled, so the content stays under the
      * finger. A non-finite value is treated as
-     * {@link RXSmoothScrollOptions#DEFAULT_WHEEL_MULTIPLIER}.
+     * {@link RXSmoothScrollOptions#DEFAULT_WHEEL_MULTIPLIER}. Styleable via
+     * {@code -rx-wheel-multiplier}; write a plain number such as {@code 1.5}.
      *
      * @return the wheel-multiplier property
      */
@@ -1688,13 +1755,74 @@ public class RXListView<T> extends Control {
                     }
                 };
 
+        private static final CssMetaData<RXListView<?>, SelectionVisualMode> SELECTION_VISUAL_MODE =
+                new CssMetaData<>("-rx-selection-visual-mode", new EnumConverter<>(SelectionVisualMode.class),
+                        DEFAULT_SELECTION_VISUAL_MODE) {
+                    @Override
+                    public boolean isSettable(RXListView<?> node) {
+                        return !node.selectionVisualMode.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<SelectionVisualMode> getStyleableProperty(RXListView<?> node) {
+                        return (StyleableProperty<SelectionVisualMode>) node.selectionVisualModeProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXListView<?>, Boolean> SMOOTH_SCROLLING =
+                new CssMetaData<>("-rx-smooth-scrolling", BooleanConverter.getInstance(),
+                        DEFAULT_SMOOTH_SCROLLING) {
+                    @Override
+                    public boolean isSettable(RXListView<?> node) {
+                        return !node.smoothScrolling.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Boolean> getStyleableProperty(RXListView<?> node) {
+                        return (StyleableProperty<Boolean>) node.smoothScrollingProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXListView<?>, RXSmoothScrollMode> SMOOTH_SCROLL_MODE =
+                new CssMetaData<>("-rx-smooth-scroll-mode", new EnumConverter<>(RXSmoothScrollMode.class),
+                        DEFAULT_SMOOTH_SCROLL_MODE) {
+                    @Override
+                    public boolean isSettable(RXListView<?> node) {
+                        return !node.smoothScrollMode.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<RXSmoothScrollMode> getStyleableProperty(RXListView<?> node) {
+                        return (StyleableProperty<RXSmoothScrollMode>) node.smoothScrollModeProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXListView<?>, Number> WHEEL_MULTIPLIER =
+                new CssMetaData<>("-rx-wheel-multiplier", SizeConverter.getInstance(),
+                        RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER) {
+                    @Override
+                    public boolean isSettable(RXListView<?> node) {
+                        return !node.wheelMultiplier.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Number> getStyleableProperty(RXListView<?> node) {
+                        return (StyleableProperty<Number>) node.wheelMultiplierProperty();
+                    }
+                };
+
         private static final List<CssMetaData<? extends Styleable, ?>> STYLEABLES;
 
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Control.getClassCssMetaData());
-            Collections.addAll(styleables, FIXED_CELL_SIZE, SECTION_HEADER_HEIGHT, SECTION_SPACING,
-                    STICKY_SECTION_HEADER);
+            Collections.addAll(styleables, SELECTION_VISUAL_MODE, FIXED_CELL_SIZE, SECTION_HEADER_HEIGHT,
+                    SECTION_SPACING, STICKY_SECTION_HEADER, SMOOTH_SCROLLING, SMOOTH_SCROLL_MODE,
+                    WHEEL_MULTIPLIER);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }

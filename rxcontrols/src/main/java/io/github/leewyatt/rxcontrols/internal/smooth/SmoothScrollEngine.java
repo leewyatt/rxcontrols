@@ -5,11 +5,12 @@ import io.github.leewyatt.rxcontrols.RXScrollAxis;
 import io.github.leewyatt.rxcontrols.RXScrollBoundaryPolicy;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import javafx.animation.Interpolator;
+import javafx.geometry.Orientation;
 import javafx.scene.input.ScrollEvent;
 import javafx.util.Duration;
 
 /**
- * Smooth wheel scrolling engine that works in pixel-offset space and delegates
+ * Smooth scrolling engine that works in pixel-offset space and delegates
  * concrete reads / writes to an {@link SmoothScrollable}.
  */
 public final class SmoothScrollEngine {
@@ -29,6 +30,8 @@ public final class SmoothScrollEngine {
     private RXSmoothScrollMode mode = RXSmoothScrollOptions.DEFAULT_MODE;
     private boolean disposed;
     private boolean immediateWrite;
+    private boolean xCommand;
+    private boolean yCommand;
 
     // ==================== Constructors ====================
 
@@ -101,6 +104,13 @@ public final class SmoothScrollEngine {
             return false;
         }
 
+        // A trackpad may keep sending inertia after a new command has started.
+        // Fresh wheel input takes over from the visible offset, even in TARGET mode.
+        if (event.isInertia() && ((useX && xCommand && xValue.isRunning())
+                || (useY && yCommand && yValue.isRunning()))) {
+            return true;
+        }
+        cancelCommands(useX, useY);
         syncStateToCurrentMax();
         double multiplier = multiplierOrDefault(wheelMultiplier);
         double offsetDeltaX = -deltaX * multiplier;
@@ -131,12 +141,73 @@ public final class SmoothScrollEngine {
         return true;
     }
 
+    // ==================== Programmatic scrolling ====================
+
+    /**
+     * Drives one axis to a pixel target, independently of the wheel mode.
+     *
+     * @param axis the axis to move
+     * @param pixels absolute offset or signed delta
+     * @param relative whether to add the delta to a pending command or the current offset
+     * @param duration glide duration, or zero for immediate positioning
+     * @param interpolator easing, or {@code null} for the default
+     */
+    public void scroll(Orientation axis, double pixels, boolean relative, Duration duration,
+                       Interpolator interpolator) {
+        boolean horizontal = axis == Orientation.HORIZONTAL;
+        if (disposed || !Double.isFinite(pixels) || (relative && pixels == 0.0)
+                || (horizontal && !scrollable.isHorizontalWritable())
+                || (!horizontal && !scrollable.isVerticalWritable())) {
+            return;
+        }
+        SmoothDouble value = horizontal ? xValue : yValue;
+        MomentumDouble momentum = horizontal ? xMomentum : yMomentum;
+        double current = horizontal ? scrollable.getOffsetX() : scrollable.getOffsetY();
+        double max = horizontal ? scrollable.getMaxOffsetX() : scrollable.getMaxOffsetY();
+        boolean pending = (horizontal ? xCommand : yCommand) && value.isRunning();
+        double base = pending ? clamp(value.targetValue(), 0.0, max) : current;
+        double target = clamp(relative ? base + pixels : pixels, 0.0, max);
+
+        momentum.stopAt(current);
+        value.resetTo(current);
+        if (horizontal) {
+            xCommand = true;
+        } else {
+            yCommand = true;
+        }
+        if (target != current) {
+            value.setDuration(duration);
+            value.setInterpolator(interpolator == null ? RXSmoothScrollOptions.DEFAULT_INTERPOLATOR : interpolator);
+            value.animateTo(target);
+        }
+    }
+
+    /**
+     * Discards pending commands when the host replaces the content or skin.
+     */
+    public void cancelCommands() {
+        cancelCommands(true, true);
+    }
+
+    private void cancelCommands(boolean horizontal, boolean vertical) {
+        if (horizontal && xCommand) {
+            xCommand = false;
+            xValue.stop();
+        }
+        if (vertical && yCommand) {
+            yCommand = false;
+            yValue.stop();
+        }
+    }
+
     // ==================== Axis state ====================
 
     /**
      * Stops active animations without writing an update.
      */
     public void stop() {
+        xCommand = false;
+        yCommand = false;
         xValue.stop();
         yValue.stop();
         xMomentum.stop();
@@ -189,6 +260,7 @@ public final class SmoothScrollEngine {
         if (disposed || !scrollable.isHorizontalWritable()) {
             return;
         }
+        xCommand = false;
         xMomentum.stop();
         xValue.setDuration(duration);
         xValue.setInterpolator(interpolator == null

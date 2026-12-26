@@ -468,12 +468,6 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
 
         /** {@inheritDoc} */
         @Override
-        public Node eventNode() {
-            return getSkinnable();
-        }
-
-        /** {@inheritDoc} */
-        @Override
         public double getOffsetX() {
             return boardScrollX;
         }
@@ -505,12 +499,6 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         @Override
         public double getMaxOffsetY() {
             return 0.0;
-        }
-
-        /** {@inheritDoc} */
-        @Override
-        public double getViewportWidth() {
-            return cachedBoardWidth;
         }
 
         /** {@inheritDoc} */

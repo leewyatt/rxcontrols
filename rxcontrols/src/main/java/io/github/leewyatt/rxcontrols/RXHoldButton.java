@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.internal.FeedbackSignals;
 import io.github.leewyatt.rxcontrols.internal.KeywordConverter;
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXHoldButtonSkin;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -59,8 +60,8 @@ import java.util.List;
  * {@code completedGraphic} must be different nodes. The button is sized to the
  * largest face and keeps that size when the face changes; the default holding
  * and completed texts count toward its width too, so an icon-only button
- * should set both texts to {@code null}. The default texts are English and
- * not localized; set them for other locales.</p>
+ * should set both texts to {@code null}. The default texts are translated for
+ * the default locale when the button is created.</p>
  *
  * <p>The idle and holding faces swap instantly. The completed face comes in,
  * and goes back to the idle face, with the
@@ -142,10 +143,11 @@ public class RXHoldButton extends ButtonBase {
     // ==================== Constructors ====================
 
     /**
-     * Creates a hold button with the text caption {@code "Hold to confirm"}.
+     * Creates a hold button with the text caption {@code "Hold to confirm"}, translated for
+     * the default locale.
      */
     public RXHoldButton() {
-        this("Hold to confirm");
+        this(Translations.text("RXHoldButton.text"));
     }
 
     /**
@@ -256,10 +258,11 @@ public class RXHoldButton extends ButtonBase {
     // ==================== Holding Text ====================
 
     private final StringProperty holdingText =
-            new SimpleStringProperty(this, "holdingText", "Keep holding…");
+            new SimpleStringProperty(this, "holdingText", Translations.text("RXHoldButton.holdingText"));
 
     /**
-     * Text of the holding face. Defaults to {@code "Keep holding…"};
+     * Text of the holding face. The initial value is {@code "Keep holding…"},
+     * translated for the default locale when the button is created;
      * {@code null} or an empty string shows no text while holding.
      *
      * @return the holding text property
@@ -323,10 +326,11 @@ public class RXHoldButton extends ButtonBase {
     // ==================== Completed Text ====================
 
     private final StringProperty completedText =
-            new SimpleStringProperty(this, "completedText", "Done");
+            new SimpleStringProperty(this, "completedText", Translations.text("RXHoldButton.completedText"));
 
     /**
-     * Text of the completed face. Defaults to {@code "Done"};
+     * Text of the completed face. The initial value is {@code "Done"},
+     * translated for the default locale when the button is created;
      * {@code null} or an empty string shows no text on the completed face.
      *
      * @return the completed text property

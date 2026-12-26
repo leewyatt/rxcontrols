@@ -552,6 +552,74 @@ public class RXStatePaneTest {
     }
 
     @Test
+    public void aDepartingBaseLosesFocusWhenTheFadeStartsUnlessItIsReused() throws Exception {
+        runOnFx(() -> {
+            RXStatePane pane = new RXStatePane();
+            Button editor = new Button();
+            pane.setContent(editor);
+            pane.setEmptyContent(editor);
+            Scene scene = attachWithNeighbor(pane, new Button());
+            editor.requestFocus();
+            pane.setState(State.EMPTY);
+            assertSame(editor, scene.getFocusOwner());
+            pane.setEmptyContent(new Label("Empty"));
+            assertSame(pane, scene.getFocusOwner());
+            assertFalse(pane.isFocusTraversable());
+        });
+    }
+
+    @Test
+    public void unblockingDuringAFadeDoesNotRestoreTheDepartingBase() throws Exception {
+        runOnFx(() -> {
+            RXStatePane pane = new RXStatePane();
+            Button editor = new Button();
+            pane.setContent(editor);
+            Scene scene = attachWithNeighbor(pane, new Button());
+            editor.requestFocus();
+            pane.setLoading(true);
+            pane.setState(State.ERROR);
+            pane.setBlocking(false);
+            assertSame(pane.lookup(".overlay"), scene.getFocusOwner());
+            pane.setLoading(false);
+            assertSame(pane, scene.getFocusOwner());
+        });
+    }
+
+    @Test
+    public void restoringFocusRequiresTheSavedFieldToRemainInTheBase() throws Exception {
+        runOnFx(() -> {
+            RXStatePane pane = new RXStatePane();
+            pane.setAnimated(false);
+            Button editor = new Button();
+            pane.setContent(new StackPane(editor));
+            StackPane outside = new StackPane();
+            Scene scene = attachWithNeighbor(pane, outside);
+            editor.requestFocus();
+            pane.setLoading(true);
+            outside.getChildren().add(editor);
+            pane.setLoading(false);
+            assertSame(pane, scene.getFocusOwner());
+        });
+    }
+
+    @Test
+    public void replacingTheFocusedLoadingGraphicKeepsFocusUntilWithdrawal() throws Exception {
+        runOnFx(() -> {
+            RXStatePane pane = new RXStatePane();
+            pane.setAnimated(false);
+            Button cancel = new Button();
+            pane.setLoadingGraphic(cancel);
+            Scene scene = attachWithNeighbor(pane, new Button());
+            pane.setLoading(true);
+            cancel.requestFocus();
+            pane.setLoadingGraphic(null);
+            assertSame(pane.lookup(".overlay"), scene.getFocusOwner());
+            pane.setLoading(false);
+            assertSame(pane, scene.getFocusOwner());
+        });
+    }
+
+    @Test
     public void focusEvacuatesToTheSinkAndRestoresConditionally() throws Exception {
         runOnFx(() -> {
             RXStatePane pane = new RXStatePane();
@@ -799,7 +867,9 @@ public class RXStatePaneTest {
             assertEquals(1, handled.get(), "onRetry received the RETRY event");
             assertEquals(1, listened.get(), "addEventHandler also received it");
 
+            retry.requestFocus();
             pane.setOnRetry(null);
+            assertSame(pane, pane.getScene().getFocusOwner());
             assertTrue(actions.getChildren().isEmpty(), "clearing onRetry removes the button");
             assertFalse(actions.isVisible(), "no ghost footer");
         });

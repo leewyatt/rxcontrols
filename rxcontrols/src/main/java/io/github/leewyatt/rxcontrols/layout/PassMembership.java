@@ -9,18 +9,18 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * Records which children a pane laid out on its previous layout pass and which joined
- * it since, so the pane can tell a child it showed (which may glide from where it
- * showed) from one that is new (which enters) and from one that is neither.
+ * Records which children a pane laid out on its previous layout pass and which have
+ * pending entrances, so the pane can tell a child it showed (which may glide from where it
+ * showed) from a new child with an entrance request and from one that is neither.
  *
  * <p>A glide needs a position the child was last shown at. Only a pass in the scene the
  * pane was last laid out in animates, and only a child that pass laid out glides. A
- * child added to the list since, while the pane animates, enters; any other child
- * (added while animation is off, newly managed, back after missing a pass) snaps into
- * its slot instead of gliding in from a stale position or the pane origin. A child
+ * child added since enters only if the pane accepted an entrance request for it.
+ * Other children (ordinary additions, newly managed or back after missing a pass) snap into
+ * their slots instead of gliding in from a stale position or the pane origin. A child
  * removed and put back before the next pass goes on as it stood when it was removed:
- * one the last pass laid out glides on from where it showed, one added since still
- * enters, and one that was in the list but not laid out snaps.</p>
+ * one the last pass laid out glides on from where it showed, one awaiting an entrance
+ * still enters, and one that was in the list but not laid out snaps.</p>
  *
  * <p>A listener reached from a layout pass can take the pane out of its scene while the
  * pass is still running. The pane samples {@link #sceneChanges()} when the pass starts;
@@ -33,8 +33,8 @@ final class PassMembership {
     private int sceneChanges;
     private Set<Node> laidOutLastPass = new HashSet<>();
     private Set<Node> laidOutThisPass = new HashSet<>();
-    // Children added since the last pass; all are in the list, so they are held anyway.
-    private final Set<Node> addedSinceLastPass = new HashSet<>();
+    // Pending entrances since the last pass; all are in the list, so they are held anyway.
+    private final Set<Node> pendingEntrances = new HashSet<>();
     // Children added while a pass runs. The pass took its children before, so one it does
     // not lay out keeps its entrance for the next pass; one added before the pass and left
     // unmanaged does not.
@@ -58,7 +58,7 @@ final class PassMembership {
     }
 
     // How a child stood when it was removed: laid out by the last pass (shown is where it
-    // showed), added since (entering), or neither (shown and entering both unset).
+    // showed), waiting to enter, or neither (shown and entering both unset).
     private record Departure(Shown shown, boolean entering) {
     }
 
@@ -125,13 +125,13 @@ final class PassMembership {
     }
 
     /**
-     * Returns whether the child joined the list since the last pass, and so enters.
+     * Returns whether the child has an entrance pending for this pass.
      *
      * @param child the child
      * @return whether it enters
      */
     boolean isEntering(Node child) {
-        return addedSinceLastPass.contains(child);
+        return pendingEntrances.contains(child);
     }
 
     /**
@@ -158,7 +158,7 @@ final class PassMembership {
         laidOutThisPass.remove(child);
         addedDuringPass.remove(child);
         boolean laidOut = laidOutLastPass.remove(child);
-        boolean entering = addedSinceLastPass.remove(child);
+        boolean entering = pendingEntrances.remove(child);
         // Taken out again after being put back: how it stood is recorded already.
         if (departures.containsKey(child)) {
             return;
@@ -173,17 +173,15 @@ final class PassMembership {
     /**
      * Notes that a child really joined the children list. A child put back goes on as it
      * stood when it was removed, as one that setAll keeps in the list would, whatever the
-     * animation does now. A new child enters, unless it joins while the pane does not
-     * animate (animation turned off around a batch of additions, say): it then joins as it
-     * is.
+     * animation does now.
      *
-     * @param child     the child added
-     * @param animating whether the pane animates now
+     * @param child the child added
+     * @param enter whether the pane accepted an explicit entrance for a new child
      */
-    void added(Node child, boolean animating) {
+    void added(Node child, boolean enter) {
         Departure departure = departures.get(child);
-        if (departure != null ? departure.entering() : animating) {
-            addedSinceLastPass.add(child);
+        if (departure != null ? departure.entering() : enter) {
+            pendingEntrances.add(child);
             if (passRunning) {
                 addedDuringPass.add(child);
             }
@@ -205,11 +203,11 @@ final class PassMembership {
         laidOutLastPass = laidOutThisPass;
         laidOutThisPass = previous;
         laidOutThisPass.clear();
-        addedSinceLastPass.clear();
+        pendingEntrances.clear();
         // Added while this pass ran and not laid out by it: it enters on its first layout.
         for (Node child : addedDuringPass) {
             if (!laidOutLastPass.contains(child)) {
-                addedSinceLastPass.add(child);
+                pendingEntrances.add(child);
             }
         }
         addedDuringPass.clear();
@@ -225,7 +223,7 @@ final class PassMembership {
         layoutScene = null;
         laidOutLastPass.clear();
         laidOutThisPass.clear();
-        addedSinceLastPass.clear();
+        pendingEntrances.clear();
         addedDuringPass.clear();
         passRunning = false;
         departures.clear();

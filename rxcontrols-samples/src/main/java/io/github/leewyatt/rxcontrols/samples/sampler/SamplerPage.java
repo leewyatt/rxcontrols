@@ -39,6 +39,8 @@ import java.util.logging.Level;
 import java.util.function.Supplier;
 import java.util.logging.Logger;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
+
 /**
  * One component page: a header with the name, a one-line description and the launchers,
  * then the body.
@@ -69,10 +71,10 @@ final class SamplerPage extends BorderPane {
     private final RXTextView title = new RXTextView();
     private final Label chip = new Label();
     private final Label description = new Label();
-    private final Button demoButton = launcherButton("Open demo");
+    private final Button demoButton = launcherButton(msg("page.demo"));
     // Takes the place of the demo button when the variant has several demos.
-    private final RXMenuButton demoMenu = launcherMenu("Open demo");
-    private final Button showcaseButton = launcherButton("Open showcase");
+    private final RXMenuButton demoMenu = launcherMenu(msg("page.demo"));
+    private final Button showcaseButton = launcherButton(msg("page.showcase"));
     private final StackPane body = new StackPane();
 
     private ScrollPane examples;
@@ -86,6 +88,8 @@ final class SamplerPage extends BorderPane {
         // On a narrow page the base-class chip gives up its room before the title does.
         title.setMinWidth(Region.USE_PREF_SIZE);
         chip.getStyleClass().add("chip");
+        chip.setWrapText(true);
+        chip.setMinHeight(Region.USE_PREF_SIZE);
         description.getStyleClass().add("page-description");
         description.setWrapText(true);
         body.getStyleClass().add("page-body");
@@ -223,7 +227,7 @@ final class SamplerPage extends BorderPane {
             if (v.type() != type) {
                 continue;
             }
-            Hyperlink demo = new Hyperlink("Demo");
+            Hyperlink demo = new Hyperlink(msg("page.demoLink"));
             if (v.demos().size() > 1) {
                 RXPopupMenu menu = new RXPopupMenu();
                 menu.getItems().setAll(demoItems(v));
@@ -232,7 +236,7 @@ final class SamplerPage extends BorderPane {
                 demo.setOnAction(event -> launch(v.demos().get(0)));
             }
             show(demo, !v.demos().isEmpty());
-            Hyperlink showcase = new Hyperlink("Showcase");
+            Hyperlink showcase = new Hyperlink(msg("page.showcaseLink"));
             showcase.setOnAction(event -> launch(v.showcase(), v.typeName() + " showcase"));
             showcase.setVisible(v.showcase() != null);
             showcase.setManaged(v.showcase() != null);
@@ -242,7 +246,7 @@ final class SamplerPage extends BorderPane {
     }
 
     private static Node whenToUse(List<String> lines) {
-        Label heading = new Label("When to use");
+        Label heading = new Label(msg("page.usage"));
         heading.getStyleClass().add("heading");
         VBox box = new VBox(4.0, heading);
         for (String line : lines) {
@@ -285,7 +289,7 @@ final class SamplerPage extends BorderPane {
 
     private Node buildPlayground(SamplerVariant v) {
         if (v.showcase() == null) {
-            descriptions.put(v, "Shown with its default settings; the demo has a working example.");
+            descriptions.put(v, msg("page.defaults"));
             return defaultPreview(v);
         }
         try {
@@ -296,14 +300,14 @@ final class SamplerPage extends BorderPane {
         } catch (RuntimeException e) {
             LOG.log(Level.WARNING, "Could not build the showcase of " + v.typeName(), e);
             descriptions.put(v, "");
-            return message("The showcase of " + v.typeName() + " failed to start: " + e);
+            return message(msg("page.failed", v.typeName(), e));
         }
     }
 
     private static Node defaultPreview(SamplerVariant v) {
         Node instance = SamplerInstances.create(v.type());
         if (instance == null) {
-            return message(v.typeName() + " has no default instance to show.");
+            return message(msg("page.noInstance", v.typeName()));
         }
         if (instance instanceof Region region) {
             region.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
@@ -324,7 +328,7 @@ final class SamplerPage extends BorderPane {
 
     private static String lineage(Class<?> type) {
         Class<?> parent = type.getSuperclass();
-        return parent == null || parent == Object.class ? "utility" : "extends " + parent.getSimpleName();
+        return parent == null || parent == Object.class ? msg("page.utility") : "extends " + parent.getSimpleName();
     }
 
     // ==================== Launchers ====================
@@ -388,7 +392,7 @@ final class SamplerPage extends BorderPane {
             app.start(stage);
         } catch (Exception e) {
             LOG.log(Level.WARNING, "Could not start the " + name, e);
-            new Alert(Alert.AlertType.ERROR, "Could not start the " + name + ":\n" + e).show();
+            new Alert(Alert.AlertType.ERROR, msg("page.launchFailed", name, e)).show();
         }
     }
 }

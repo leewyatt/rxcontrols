@@ -80,6 +80,10 @@ import javafx.scene.text.HitInfo;
  * in the control. To change the slots or the padding, change the values of the
  * observables given here instead of installing another instance.
  * <p>
+ * JavaFX 17's {@link TextFieldSkin} also leaves text and selection listeners
+ * attached after disposal. Install a custom skin before the first CSS pass.
+ * Use CSS for theme changes and create a new field to switch skin classes.
+ * <p>
  * {@code effectiveTextPadding} resolves to the active text-editor inner
  * padding. A {@code null} value is treated as {@link Insets#EMPTY}, and a
  * negative or non-finite side as {@code 0}.

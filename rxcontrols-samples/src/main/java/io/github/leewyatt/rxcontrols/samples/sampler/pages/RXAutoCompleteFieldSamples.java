@@ -14,6 +14,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * The RXAutoCompleteField page: matching anywhere in the text, matching from the start,
  * reacting to a pick, and suggestion rows with a second column.
@@ -43,34 +46,34 @@ public final class RXAutoCompleteFieldSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A text field that lists matching suggestions under it while the user types.",
-                List.of("Free text input where most answers come from a known list: countries, tags, recent searches.",
-                        "To add suggestions to an existing TextField or to suggest objects, use RXAutoCompletion."),
+                example("RXAutoCompleteField.description"),
+                List.of(example("RXAutoCompleteField.usage1"),
+                        example("RXAutoCompleteField.usage2")),
                 List.of(
-                        SampleCard.medium("Match anywhere",
-                                "By default a suggestion matches when it contains the typed text, in any case.",
+                        SampleCard.medium(example("RXAutoCompleteField.matchAnywhere.title"),
+                                example("RXAutoCompleteField.matchAnywhere.hint"),
                                 countryField()),
-                        SampleCard.medium("Match from the start",
-                                "A filter factory changes the rule; here only names that start with the text match.",
+                        SampleCard.medium(example("RXAutoCompleteField.matchFromTheStart.title"),
+                                example("RXAutoCompleteField.matchFromTheStart.hint"),
                                 prefixField()),
-                        SampleCard.medium("React to a pick",
-                                "onAutoCompleted fires when a suggestion is taken with the mouse or the keyboard.",
+                        SampleCard.medium(example("RXAutoCompleteField.reactToAPick.title"),
+                                example("RXAutoCompleteField.reactToAPick.hint"),
                                 pickField()),
-                        SampleCard.medium("Rich rows",
-                                "A suggestion cell factory adds a second column, here the year each language appeared.",
+                        SampleCard.medium(example("RXAutoCompleteField.richRows.title"),
+                                example("RXAutoCompleteField.richRows.hint"),
                                 languageField())),
                 SampleContent.class.getResource("rx-auto-complete-samples.css").toExternalForm());
     }
 
     private static Node countryField() {
-        RXAutoCompleteField field = field("Country, try \"land\"");
+        RXAutoCompleteField field = field(ui("RXAutoCompleteField.countryTryLand"));
         field.getSuggestions().setAll(COUNTRIES);
         field.setLeading(FieldSlots.glyph("search-glyph"));
         return field;
     }
 
     private static Node prefixField() {
-        RXAutoCompleteField field = field("Country, try \"s\"");
+        RXAutoCompleteField field = field(ui("RXAutoCompleteField.countryTryS"));
         field.getSuggestions().setAll(COUNTRIES);
         field.setFilterFactory(query -> {
             String prefix = query.toLowerCase(Locale.ROOT);
@@ -80,16 +83,17 @@ public final class RXAutoCompleteFieldSamples {
     }
 
     private static Node pickField() {
-        RXAutoCompleteField field = field("Ship to");
+        RXAutoCompleteField field = field(ui("common.shipTo"));
         field.getSuggestions().setAll(COUNTRIES);
-        Label picked = new Label("Nothing picked yet");
+        Label picked = new Label(ui("RXAutoCompleteField.nothingPickedYet"));
         picked.getStyleClass().add("picked");
-        field.setOnAutoCompleted(event -> picked.setText("Shipping to " + event.getCompletion()));
+        field.setOnAutoCompleted(event ->
+                picked.setText(ui("RXAutoCompleteField.shippingTo").formatted(event.getCompletion())));
         return new VBox(10.0, field, picked);
     }
 
     private static Node languageField() {
-        RXAutoCompleteField field = field("Language, try \"ja\"");
+        RXAutoCompleteField field = field(ui("RXAutoCompleteField.languageTryJa"));
         field.getSuggestions().setAll(LANGUAGES.keySet().stream().sorted().toList());
         field.setSuggestionCellFactory(list -> new LanguageCell());
         return field;

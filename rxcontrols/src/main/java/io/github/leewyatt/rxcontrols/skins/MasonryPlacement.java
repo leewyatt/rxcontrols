@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.internal.MasonryColumns.Resolution;
 import io.github.leewyatt.rxcontrols.internal.MasonryLayoutEngine;
-import io.github.leewyatt.rxcontrols.internal.MasonryLayoutEngine.OutlineResult;
+import io.github.leewyatt.rxcontrols.internal.MasonryLayoutEngine.Result;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -75,7 +75,7 @@ final class MasonryPlacement {
         this.heights = heights.clone();
         this.spans = spans.clone();
 
-        OutlineResult result = MasonryLayoutEngine.place(new double[this.columns], vgap, spans, heights);
+        Result result = MasonryLayoutEngine.place(this.columns, vgap, spans, heights);
         this.startColumns = result.startColumns();
         this.tops = result.tops();
         this.contentHeight = result.contentHeight();

@@ -25,7 +25,3 @@
 .example-card .rx-material-text-field:focused > .label > .glyph {
     -fx-background-color: -rx-primary;
 }
-
-.example-card .rx-material-text-field:invalid > .label > .glyph {
-    -fx-background-color: -rx-danger;
-}

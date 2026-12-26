@@ -13,12 +13,12 @@ public final class RXSmoothScrollOptions {
     // ==================== Defaults ====================
 
     /**
-     * Default smooth wheel duration.
+     * Default duration for scroll commands and target-mode wheel animations.
      */
     public static final Duration DEFAULT_DURATION = Duration.millis(200.0);
 
     /**
-     * Default smooth wheel interpolator.
+     * Default interpolator for scroll commands and target-mode wheel animations.
      */
     public static final Interpolator DEFAULT_INTERPOLATOR = Interpolator.EASE_OUT;
 
@@ -208,10 +208,10 @@ public final class RXSmoothScrollOptions {
         }
 
         /**
-         * Sets the smooth wheel duration.
+         * Sets the duration for scroll commands and target-mode wheel animations.
          *
-         * @param value the duration; a {@code null}, non-positive, unknown or indefinite
-         *        value applies wheel input immediately
+         * @param value the duration, with {@code null}, non-positive, unknown or
+         *        indefinite values disabling animation
          * @return this builder
          */
         public Builder duration(Duration value) {
@@ -243,7 +243,7 @@ public final class RXSmoothScrollOptions {
         }
 
         /**
-         * Sets the smooth scroll animation mode.
+         * Sets the wheel animation mode. Scroll commands always use a target.
          *
          * @param value the mode, or {@code null} to use the default
          * @return this builder

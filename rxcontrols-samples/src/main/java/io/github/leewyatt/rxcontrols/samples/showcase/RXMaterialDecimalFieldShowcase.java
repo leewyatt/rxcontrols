@@ -24,13 +24,12 @@ import java.util.Locale;
  * Showcase application for {@link RXMaterialDecimalField}.
  *
  * <p>Exercises the Material surface inherited from RXMaterialTextField
- * (floating label, helper / error supporting text, the invalid state, the
- * animation toggle, and the built-in clear button) together with the typed
- * knobs shared with the plain RXDecimalField: the committed {@link BigDecimal}
- * value, the {@code numberFormat} that drives both rendering and commit
- * parsing ({@code null} = plain {@code toPlainString}), and the inclusive
- * nullable min / max bounds with Slider-style convergence. Alignment and the
- * editable flag round out the layout section.
+ * (floating label, the animation toggle, and the built-in clear button)
+ * together with the typed knobs shared with the plain RXDecimalField: the
+ * committed {@link BigDecimal} value, the {@code numberFormat} that drives both
+ * rendering and commit parsing ({@code null} = plain {@code toPlainString}),
+ * and the inclusive nullable min / max bounds with Slider-style convergence.
+ * Alignment and the editable flag round out the layout section.
  *
  * <p>For a minimal "few lines of code" example see
  * {@link RXMaterialDecimalFieldDemo}.
@@ -72,7 +71,6 @@ public class RXMaterialDecimalFieldShowcase extends RXShowcaseApplication {
     protected Node createPreview() {
         field = new RXMaterialDecimalField(new BigDecimal("1234.50"));
         field.setLabelText("Amount");
-        field.setHelperText("Exact decimal, money-safe");
         field.setPrefColumnCount(14);
 
         Label readout = new Label();
@@ -104,18 +102,6 @@ public class RXMaterialDecimalFieldShowcase extends RXShowcaseApplication {
         labelBox.setMaxWidth(Double.MAX_VALUE);
         field.labelTextProperty().bind(labelBox.textProperty());
 
-        TextField helperBox = new TextField(field.getHelperText());
-        helperBox.setMaxWidth(Double.MAX_VALUE);
-        field.helperTextProperty().bind(helperBox.textProperty());
-
-        TextField errorBox = new TextField();
-        errorBox.setMaxWidth(Double.MAX_VALUE);
-        errorBox.setPromptText("shown when invalid");
-        field.errorTextProperty().bind(errorBox.textProperty());
-
-        CheckBox invalidBox = new CheckBox("Invalid");
-        field.invalidProperty().bind(invalidBox.selectedProperty());
-
         CheckBox floatingBox = new CheckBox("Floating label");
         floatingBox.setSelected(field.isFloatingLabel());
         field.floatingLabelProperty().bind(floatingBox.selectedProperty());
@@ -128,9 +114,9 @@ public class RXMaterialDecimalFieldShowcase extends RXShowcaseApplication {
         clearBox.setSelected(field.isClearable());
         field.clearableProperty().bind(clearBox.selectedProperty());
 
-        HBox stateRow = new HBox(18.0, invalidBox, floatingBox);
+        HBox stateRow = new HBox(18.0, floatingBox, animatedBox);
         stateRow.getStyleClass().add("toggle-row");
-        HBox chromeRow = new HBox(18.0, animatedBox, clearBox);
+        HBox chromeRow = new HBox(18.0, clearBox);
         chromeRow.getStyleClass().add("toggle-row");
 
         Label hint = new Label("The clear button clears the committed value, not just the "
@@ -140,8 +126,6 @@ public class RXMaterialDecimalFieldShowcase extends RXShowcaseApplication {
 
         return createGrid(
                 row("Label", labelBox),
-                row("Helper", helperBox),
-                row("Error", errorBox),
                 row(stateRow),
                 row(chromeRow),
                 row(hint));

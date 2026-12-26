@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXBreadcrumbEvent;
 import io.github.leewyatt.rxcontrols.internal.FeedbackSignals;
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXBreadcrumbBarSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
@@ -11,8 +12,10 @@ import javafx.beans.property.ObjectPropertyBase;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.WritableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.css.StyleableProperty;
 import javafx.event.EventHandler;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
@@ -77,8 +80,9 @@ import java.util.function.Supplier;
  * its minimum width, which the bar reports as its own minimum width.</p>
  *
  * <p>Every interactive part is a regular Tab stop; separators are not focusable.
- * The default accessibility texts are English ("breadcrumb", "current page",
- * "&lt;item&gt; options", "Show hidden path items"); an application can replace the
+ * The default accessibility texts ("breadcrumb", "current page",
+ * "&lt;item&gt; options", "Show hidden path items") are translated for the default
+ * locale; an application can replace the
  * bar's own with {@link #setAccessibleRoleDescription(String)} and
  * {@link #setAccessibleText(String)}. Not thread-safe; use on the JavaFX
  * Application Thread.</p>
@@ -117,8 +121,11 @@ public class RXBreadcrumbBar<T> extends Control {
      */
     public RXBreadcrumbBar() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // The crumbs and their arrows take the focus, not the bar.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
         setAccessibleRole(AccessibleRole.PARENT);
-        setAccessibleRoleDescription("breadcrumb");
+        setAccessibleRoleDescription(Translations.text("RXBreadcrumbBar.roleDescription"));
     }
 
     /**
@@ -142,6 +149,17 @@ public class RXBreadcrumbBar<T> extends Control {
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The crumbs and their arrows take the focus, not the bar, so the bar is not
+     * focus traversable.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     /**

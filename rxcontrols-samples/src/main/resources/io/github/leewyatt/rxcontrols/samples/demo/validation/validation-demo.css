@@ -1,0 +1,58 @@
+.validation-demo {
+    -fx-padding: 20;
+    -fx-spacing: 12;
+}
+
+.validation-demo > .header > .title {
+    -fx-font-size: 1.333333em;
+    -fx-font-weight: bold;
+}
+
+.validation-demo > .header > .description,
+.validation-demo .hint {
+    -fx-opacity: 0.72;
+}
+
+.validation-demo .field-row > .label {
+    -fx-font-weight: bold;
+}
+
+.validation-demo .busy-indicator {
+    -fx-pref-width: 1.333333em; /* 16 */
+    -fx-pref-height: 1.333333em; /* 16 */
+    -rx-track-stroke-width: 2;
+    -rx-progress-stroke-width: 2;
+}
+
+.validation-demo .rx-text-field > .trailing-slot {
+    -fx-padding: 0 0.583333em 0 0; /* 7 */
+}
+
+.validation-demo .checklist {
+    -fx-spacing: 4;
+}
+
+.validation-demo .checklist > .requirement {
+    -fx-spacing: 6;
+    -fx-alignment: center-left;
+}
+
+.validation-demo .checklist > .requirement > .icon {
+    -fx-pref-width: 1em; /* 12 */
+    -fx-pref-height: 1em; /* 12 */
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-shape: "M8 2a6 6 0 1 0 0 12a6 6 0 1 0 0-12z M8 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8z";
+}
+
+.validation-demo .checklist > .requirement:met > .icon {
+    -fx-background-color: -rx-success;
+    -fx-shape: "M8 1a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M6.8 10.9l-3-3l1.1-1.1l1.9 1.9l4.3-4.3l1.1 1.1z";
+}
+
+.validation-demo .checklist > .requirement:met > .label {
+    -fx-opacity: 0.72;
+}
+
+.validation-demo .result {
+    -fx-font-weight: bold;
+}

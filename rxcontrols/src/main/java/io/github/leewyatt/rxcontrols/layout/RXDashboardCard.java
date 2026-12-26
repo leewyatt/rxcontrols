@@ -51,8 +51,9 @@ import java.util.Objects;
  * <p>The pane drives the card's {@code translateX}, {@code translateY} and {@code viewOrder} while it animates or drags
  * the card, its {@code opacity} while it fades in, and sets the {@code :dragging} and {@code :resizing} pseudo-classes;
  * applications should not change these.
- * The card needs a background fill, transparent or not, for presses on its empty parts to reach it; the default style
- * gives it one, and makes a card being dragged slightly translucent. Style class {@code rx-dashboard-card};
+ * A background fill lets empty parts of the card receive presses, even when the fill is transparent.
+ * The default style supplies a fill and makes the card slightly translucent while the user moves or resizes it.
+ * The style class is {@code rx-dashboard-card}. The card supports the following
  * pseudo-classes {@code :draggable} (the user can drag the card now: its dashboard is
  * {@link RXDashboardPane#editableProperty() editable}, it is {@link #dragEnabledProperty() drag-enabled} and not
  * {@link #lockedProperty() locked}), {@code :resizable} (likewise, with {@link #resizeEnabledProperty() resizeEnabled}

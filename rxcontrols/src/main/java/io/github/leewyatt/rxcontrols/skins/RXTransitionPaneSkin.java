@@ -14,6 +14,7 @@ import javafx.collections.ObservableList;
 import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Skin;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
@@ -42,8 +43,12 @@ public class RXTransitionPaneSkin extends RXSkinBase<RXTransitionPane> {
     private Node shown;
     // The node animating out of the spare page while a transition plays.
     private Node leaving;
+    // A focused subtree can move to the incoming page or return in a later step of sync().
+    private Scene previousScene;
+    private Node previousFocusOwner;
     // The playing transition has ended and its CLOSED / OPENED are still due.
     private boolean settlePending;
+    private boolean movingFocusOnStop;
     // Tags the playing transition, so callbacks of an ended one are ignored.
     private int transitionId;
     // The node a replaced skin left opened is still to be taken over.
@@ -157,6 +162,8 @@ public class RXTransitionPaneSkin extends RXSkinBase<RXTransitionPane> {
         ledger.activate(this, this::sync);
         disposer.registerListener(control.contentProperty(),
                 (observable, oldValue, newValue) -> sync());
+        watchPageVisibility(pages.getPageA());
+        watchPageVisibility(pages.getPageB());
         getChildren().add(pages);
         takeOverPending = true;
         sync();
@@ -187,7 +194,7 @@ public class RXTransitionPaneSkin extends RXSkinBase<RXTransitionPane> {
     // and activation. While a step is in progress, a further call only
     // records that the content changed; the loop then re-reads it.
     private void sync() {
-        if (!activated || disposed) {
+        if (!activated || disposed || movingFocusOnStop) {
             return;
         }
         if (ledger.isBusy()) {
@@ -199,7 +206,14 @@ public class RXTransitionPaneSkin extends RXSkinBase<RXTransitionPane> {
             while (!disposed && step()) {
                 // Each step fires events, which may change the content again.
             }
+            if (!disposed && previousFocusOwner != null && getSkinnable().getScene() == previousScene
+                    && previousScene.getFocusOwner() == previousFocusOwner
+                    && !canKeepFocus(previousFocusOwner, previousScene)) {
+                getSkinnable().requestFocus();
+            }
         } finally {
+            previousFocusOwner = null;
+            previousScene = null;
             ledger.exit();
         }
     }
@@ -231,8 +245,12 @@ public class RXTransitionPaneSkin extends RXSkinBase<RXTransitionPane> {
             return false;
         }
         Node from = shown;
-        if (from != null && !announce(RXTransitionPaneEvent.CLOSING, from)) {
-            return true;
+        if (from != null) {
+            // A closing handler can move the focused editor out of the page.
+            rememberPageFocus(pages.getCurrentPage());
+            if (!announce(RXTransitionPaneEvent.CLOSING, from)) {
+                return true;
+            }
         }
         proceedFrom(from);
         return true;
@@ -257,9 +275,10 @@ public class RXTransitionPaneSkin extends RXSkinBase<RXTransitionPane> {
             boolean animate = from != null && target != null && target != from
                     && PageTransitionEngine.canAnimate(animation, control.isAnimated(), 2,
                             duration, false);
+            StackPane page = pages.getCurrentPage();
+            rememberPageFocus(page);
             if (!animate) {
                 if (from != null) {
-                    StackPane page = pages.getCurrentPage();
                     page.setVisible(false);
                     shown = null;
                     if (!announce(RXTransitionPaneEvent.CLOSED, from)) {
@@ -276,6 +295,12 @@ public class RXTransitionPaneSkin extends RXSkinBase<RXTransitionPane> {
             pages.attachHidden(spare);
             if (!announce(RXTransitionPaneEvent.OPENING, target)) {
                 return;
+            }
+            if (control.getContent() == target && focusOwnerIn(page) != null) {
+                control.requestFocus();
+                if (disposed) {
+                    return;
+                }
             }
             if (control.getContent() != target) {
                 // Replaced before the animation started: never show it, and
@@ -385,6 +410,12 @@ public class RXTransitionPaneSkin extends RXSkinBase<RXTransitionPane> {
         StackPane incomingPage = pages.getCurrentPage();
         outgoingPage.setVisible(false);
         incomingPage.setVisible(true);
+        if (closing != null && focusOwnerIn(outgoingPage) != null) {
+            getSkinnable().requestFocus();
+            if (disposed) {
+                return;
+            }
+        }
         TransitionPaneAccess.setTransitioning(getSkinnable(), false);
         if (closing != null && !announce(RXTransitionPaneEvent.CLOSED, closing)) {
             return;
@@ -412,6 +443,58 @@ public class RXTransitionPaneSkin extends RXSkinBase<RXTransitionPane> {
     private static TransitionDirection directionOrDefault(RXTransitionPane control) {
         TransitionDirection direction = control.getDirection();
         return direction == null ? TransitionDirection.FORWARD : direction;
+    }
+
+    // ==================== Focus ====================
+
+    private void rememberPageFocus(StackPane page) {
+        Node owner = focusOwnerIn(page);
+        if (owner != null) {
+            previousFocusOwner = owner;
+            previousScene = getSkinnable().getScene();
+        }
+    }
+
+    // Focus can return to a still visible outgoing page. A flip hides it
+    // mid-transition, and an external stop can hide it before deferred cleanup.
+    // Natural completion goes through settle() after the animation's finish action.
+    private void watchPageVisibility(StackPane page) {
+        disposer.registerListener(page.visibleProperty(), (obs, was, visible) -> {
+            if (!visible && !disposed && leaving != null && page == pages.getSparePage()
+                    && (pages.isTransitioning() || settlePending) && focusOwnerIn(page) != null) {
+                // During a stop the finish action still owns both pages. The pending
+                // settle will pick up any content change made by a focus listener.
+                movingFocusOnStop = settlePending;
+                try {
+                    getSkinnable().requestFocus();
+                } finally {
+                    movingFocusOnStop = false;
+                }
+            }
+        });
+    }
+
+    private Node focusOwnerIn(StackPane page) {
+        Scene scene = getSkinnable().getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        for (Node node = owner; node != null; node = node.getParent()) {
+            if (node == page) {
+                return owner;
+            }
+        }
+        return null;
+    }
+
+    private static boolean canKeepFocus(Node owner, Scene scene) {
+        if (owner.getScene() != scene || owner.isDisabled()) {
+            return false;
+        }
+        for (Node node = owner; node != null; node = node.getParent()) {
+            if (!node.isVisible()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     // ==================== Dispose ====================

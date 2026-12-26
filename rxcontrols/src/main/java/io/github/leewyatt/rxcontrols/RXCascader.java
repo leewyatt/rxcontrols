@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXCascaderSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
@@ -506,12 +507,14 @@ public class RXCascader<T> extends Control {
     // ==================== Empty Text ====================
 
     private final StringProperty emptyText =
-            new SimpleStringProperty(this, "emptyText", RXCascaderView.DEFAULT_EMPTY_TEXT);
+            new SimpleStringProperty(this, "emptyText", Translations.text("RXCascader.emptyText"));
 
     /**
      * Placeholder text shown in an empty popup column — the root column when there
      * are no root items, or a forced branch ({@code leafHint=false}) that resolved
-     * to zero children. A {@code null} value renders a blank placeholder.
+     * to zero children. The initial value is {@code "No data"}, translated for
+     * the default locale when the cascader is created; a {@code null} value
+     * renders a blank placeholder.
      *
      * @return empty-column placeholder text property
      */

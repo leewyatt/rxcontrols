@@ -33,7 +33,7 @@ import javafx.util.Duration;
  * <p>This animation is resize-safe: it reads the content pane
  * dimensions on every frame.</p>
  */
-public class AnimGallery extends PageAnimationBase {
+public class AnimGallery extends CachingPageAnimationBase {
 
     private double sideScale;
     private Interpolator interpolator = Interpolator.EASE_BOTH;
@@ -114,7 +114,10 @@ public class AnimGallery extends PageAnimationBase {
             currentPage.setVisible(true);
         }
 
+        beginPageCache(currentPage, nextPage);
+
         Runnable finish = () -> {
+            endPageCache();
             if (progressListener != null) {
                 progress.removeListener(progressListener);
                 progressListener = null;

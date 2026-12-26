@@ -1,15 +1,21 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
+import io.github.leewyatt.rxcontrols.animation.page.AnimFlash;
+import io.github.leewyatt.rxcontrols.animation.page.AnimFlip;
 import io.github.leewyatt.rxcontrols.animation.page.AnimSlide;
 import io.github.leewyatt.rxcontrols.animation.page.AnimZoom;
 import javafx.application.Platform;
+import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.input.PickResult;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
@@ -30,8 +36,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Content behaviour for {@link RXTabPane}: the detach vs {@code preserveContent}
  * attach model and its pref-size consequences, {@code dynamicHeight}, the
- * {@code contentAnimation} gate (animate vs direct cut), {@code wheelScrollEnabled},
- * and {@code tabAlignment} placement.
+ * height of wrapping content, a content height given in CSS, the height while
+ * an overlay covers preserved pages, the {@code contentAnimation} gate (animate
+ * vs direct cut), {@code wheelScrollEnabled}, and {@code tabAlignment}
+ * placement.
  */
 public class RXTabPaneContentTest {
 
@@ -375,6 +383,72 @@ public class RXTabPaneContentTest {
     }
 
     @Test
+    public void focusLeavesTheOldBodyWithoutSelectingATabOnClear() throws Exception {
+        runOnFx(() -> {
+            for (boolean preserve : List.of(false, true)) {
+                TextField first = new TextField();
+                TextField second = new TextField();
+                RXTab tab = new RXTab("B", second);
+                RXTabPane pane = new RXTabPane(new RXTab("A", first), tab);
+                pane.setPreserveContent(preserve);
+                pane.setAnimated(false);
+                laidOut(pane);
+                first.requestFocus();
+                pane.getSelectionModel().select(1);
+                assertSame(pane, pane.getScene().getFocusOwner());
+                second.requestFocus();
+                TextField replacement = new TextField();
+                tab.setContent(replacement);
+                assertSame(pane, pane.getScene().getFocusOwner());
+                replacement.requestFocus();
+                pane.getSelectionModel().clearSelection();
+                assertSame(contentRegionOf(pane), pane.getScene().getFocusOwner());
+                assertEquals(-1, pane.getSelectedIndex());
+            }
+        });
+    }
+
+    @Test
+    public void reversingATransitionKeepsFocusOnlyIfTheReturningPageIsVisible() throws Exception {
+        runOnFx(() -> {
+            for (boolean flip : List.of(false, true)) {
+                TextField first = new TextField();
+                RXTabPane pane = new RXTabPane(new RXTab("A", first), new RXTab("B", new Label("Done")));
+                pane.setContentAnimation(flip ? new AnimFlip() : new AnimFade());
+                laidOut(pane);
+                pane.getSelectionModel().select(1);
+                first.requestFocus();
+                assertSame(first, pane.getScene().getFocusOwner());
+                pane.getSelectionModel().select(0);
+                assertSame(flip ? pane : first, pane.getScene().getFocusOwner());
+                pane.getSkin().dispose();
+            }
+        });
+    }
+
+    @Test
+    public void changingTheTabFromALossListenerKeepsTheLatestSelection() throws Exception {
+        runOnFx(() -> {
+            TextField first = new TextField();
+            RXTab last = new RXTab("C", new TextField());
+            RXTabPane pane = new RXTabPane(new RXTab("A", first), new RXTab("B", new TextField()), last);
+            pane.setContentAnimation(new AnimFade());
+            laidOut(pane);
+            first.requestFocus();
+            pane.getScene().focusOwnerProperty().addListener((obs, old, owner) -> {
+                if (old == first) {
+                    pane.getSelectionModel().select(2);
+                }
+            });
+            pane.getSelectionModel().select(1);
+            assertSame(pane, pane.getScene().getFocusOwner());
+            assertSame(last, pane.getSelectedItem());
+            assertTrue(attachedContents(pane).contains(last.getContent()));
+            pane.getSkin().dispose();
+        });
+    }
+
+    @Test
     public void clearingSelectionMidTransitionDoesNotResurrectPage() throws Exception {
         RXTab t0 = tab("A", 120, 40);
         RXTab t1 = tab("B", 300, 160);
@@ -500,6 +574,116 @@ public class RXTabPaneContentTest {
         });
     }
 
+    // ==================== Wrapping content ====================
+
+    @Test
+    public void wrappingContentGetsTheHeightItNeedsInAColumn() throws Exception {
+        for (Side side : new Side[]{Side.TOP, Side.LEFT}) {
+            runOnFx(() -> {
+                Label text = wrappingLabel();
+                RXTab tab = new RXTab("A");
+                tab.setContent(new VBox(text));
+                RXTabPane pane = new RXTabPane(tab, new RXTab("B"));
+                pane.setSide(side);
+                layOutInColumn(pane);
+                assertTrue(text.prefHeight(text.getWidth()) > text.prefHeight(-1) + EPSILON,
+                        "the text wraps at its width");
+                assertEquals(text.prefHeight(text.getWidth()), text.getHeight(), EPSILON, "side " + side);
+            });
+        }
+    }
+
+    @Test
+    public void aPageIsMeasuredWithinItsMaxWidth() throws Exception {
+        // Detached pages, preserved pages, and preserved pages with a dynamic height.
+        boolean[][] modes = {{false, false}, {true, false}, {true, true}};
+        for (boolean[] mode : modes) {
+            runOnFx(() -> {
+                Label text = wrappingLabel();
+                VBox form = new VBox(text);
+                form.setMaxWidth(180.0);
+                RXTab tab = new RXTab("A");
+                tab.setContent(form);
+                RXTabPane pane = new RXTabPane(tab, tab("B", 100.0, 20.0));
+                pane.setSide(Side.LEFT);
+                pane.setPreserveContent(mode[0]);
+                pane.setDynamicHeight(mode[1]);
+                layOutInColumn(pane);
+                StackPane content = contentRegionOf(pane);
+                double contentWidth = content.getWidth() - content.snappedLeftInset() - content.snappedRightInset();
+                assertTrue(text.prefHeight(text.getWidth()) > text.prefHeight(contentWidth) + EPSILON,
+                        "the form wraps onto more lines than the content area would");
+                assertEquals(text.prefHeight(text.getWidth()), text.getHeight(), EPSILON,
+                        "preserve " + mode[0] + ", dynamic height " + mode[1]);
+            });
+        }
+    }
+
+    @Test
+    public void theMinimumHeightTakesTheContentPaddingOffTheWidth() throws Exception {
+        runOnFx(() -> {
+            Label text = wrappingLabel();
+            VBox form = new VBox(text);
+            form.setMinHeight(Region.USE_PREF_SIZE);
+            RXTab tab = new RXTab("A");
+            tab.setContent(form);
+            RXTabPane pane = new RXTabPane(tab, new RXTab("B"));
+            layOutInColumn(pane);
+            StackPane content = contentRegionOf(pane);
+            content.setStyle("-fx-padding: 0 90 0 90;");
+            Region root = (Region) pane.getParent();
+            root.applyCss();
+            root.resize(600.0, 50.0);
+            root.layout();
+            assertEquals(pane.minHeight(pane.getWidth()), pane.getHeight(), EPSILON,
+                    "the column squeezes the pane to its minimum height");
+            double pageWidth = content.getWidth() - 180.0;
+            assertTrue(form.prefHeight(pageWidth) > form.prefHeight(content.getWidth()) + EPSILON,
+                    "the padding adds lines to the text");
+            double pageHeight = content.getHeight() - content.snappedTopInset() - content.snappedBottomInset();
+            assertEquals(form.prefHeight(pageWidth), pageHeight, EPSILON, "the minimum height holds the whole page");
+        });
+    }
+
+    @Test
+    public void theContentAreaKeepsTheHeightGivenInCss() throws Exception {
+        runOnFx(() -> {
+            RXTabPane pane = new RXTabPane(tab("A", 100.0, 20.0), new RXTab("B"));
+            layOutInColumn(pane);
+            StackPane content = contentRegionOf(pane);
+            content.setStyle("-fx-pref-height: 240px; -fx-min-height: 200px;");
+            Region root = (Region) pane.getParent();
+            root.applyCss();
+            root.layout();
+            assertEquals(240.0, content.getHeight(), EPSILON, "the preferred height");
+            root.resize(600.0, 50.0);
+            root.layout();
+            assertEquals(200.0, content.getHeight(), EPSILON, "the minimum height");
+        });
+    }
+
+    @Test
+    public void anOverlayOverPreservedPagesLeavesTheHeightAlone() throws Exception {
+        runOnFx(() -> {
+            RXTabPane pane = new RXTabPane(tab("A", 100.0, 40.0), tab("B", 100.0, 40.0));
+            pane.setPreserveContent(true);
+            pane.setDynamicHeight(false);
+            pane.setContentAnimation(new AnimFlash());
+            layOutInColumn(pane);
+            StackPane content = contentRegionOf(pane);
+            content.setStyle("-fx-padding: 12 0 0 0;");
+            Region root = (Region) pane.getParent();
+            root.applyCss();
+            root.layout();
+            double height = pane.getHeight();
+            pane.getSelectionModel().select(1);
+            assertTrue(content.getChildrenUnmodifiable().stream().anyMatch(Rectangle.class::isInstance),
+                    "the flash lays its overlay over the pages");
+            root.layout();
+            assertEquals(height, pane.getHeight(), 1e-9);
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static StackPane contentRegionOf(RXTabPane pane) {
@@ -577,6 +761,24 @@ public class RXTabPaneContentTest {
 
     private static RXTab tab(String text) {
         return new RXTab(text);
+    }
+
+    private static Label wrappingLabel() {
+        Label text = new Label("The content of this tab is a long sentence that has to wrap onto"
+                + " more than one line when the tab pane is narrower than the sentence.");
+        text.setWrapText(true);
+        return text;
+    }
+
+    /** Lays the pane out 380 wide in a column, which gives it its preferred height. */
+    private static void layOutInColumn(RXTabPane pane) {
+        pane.setPrefWidth(380.0);
+        pane.setMaxWidth(380.0);
+        VBox root = new VBox(pane);
+        new Scene(root);
+        root.applyCss();
+        root.resize(600.0, 400.0);
+        root.layout();
     }
 
     private static RXTab tab(String text, double prefW, double prefH) {

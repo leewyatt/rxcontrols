@@ -21,14 +21,13 @@ import java.util.List;
  * Showcase application for {@link RXMaterialDoubleField}.
  *
  * <p>Exercises the Material surface inherited from RXMaterialTextField
- * (floating label, helper / error supporting text, the invalid state, the
- * animation toggle, and the built-in clear button) together with the typed
- * knobs shared with the plain RXDoubleField: the committed {@link Double}
- * value and the inclusive primitive min / max bounds with Slider-style
- * convergence. A dedicated section demonstrates the double policies — the
- * exact binary representation of {@code 0.1 + 0.2} and the rejected
- * (coerced-to-empty) {@code NaN}. Alignment and the editable flag round out
- * the layout section.
+ * (floating label, the animation toggle, and the built-in clear button)
+ * together with the typed knobs shared with the plain RXDoubleField: the
+ * committed {@link Double} value and the inclusive primitive min / max bounds
+ * with Slider-style convergence. A dedicated section demonstrates the double
+ * policies — the exact binary representation of {@code 0.1 + 0.2} and the
+ * rejected (coerced-to-empty) {@code NaN}. Alignment and the editable flag
+ * round out the layout section.
  *
  * <p>For a minimal "few lines of code" example see
  * {@link RXMaterialDoubleFieldDemo}.
@@ -70,7 +69,6 @@ public class RXMaterialDoubleFieldShowcase extends RXShowcaseApplication {
     protected Node createPreview() {
         field = new RXMaterialDoubleField(0.75);
         field.setLabelText("Scale factor");
-        field.setHelperText("Plain decimal text");
         field.setPrefColumnCount(14);
 
         Label readout = new Label();
@@ -101,18 +99,6 @@ public class RXMaterialDoubleFieldShowcase extends RXShowcaseApplication {
         labelBox.setMaxWidth(Double.MAX_VALUE);
         field.labelTextProperty().bind(labelBox.textProperty());
 
-        TextField helperBox = new TextField(field.getHelperText());
-        helperBox.setMaxWidth(Double.MAX_VALUE);
-        field.helperTextProperty().bind(helperBox.textProperty());
-
-        TextField errorBox = new TextField();
-        errorBox.setMaxWidth(Double.MAX_VALUE);
-        errorBox.setPromptText("shown when invalid");
-        field.errorTextProperty().bind(errorBox.textProperty());
-
-        CheckBox invalidBox = new CheckBox("Invalid");
-        field.invalidProperty().bind(invalidBox.selectedProperty());
-
         CheckBox floatingBox = new CheckBox("Floating label");
         floatingBox.setSelected(field.isFloatingLabel());
         field.floatingLabelProperty().bind(floatingBox.selectedProperty());
@@ -125,9 +111,9 @@ public class RXMaterialDoubleFieldShowcase extends RXShowcaseApplication {
         clearBox.setSelected(field.isClearable());
         field.clearableProperty().bind(clearBox.selectedProperty());
 
-        HBox stateRow = new HBox(18.0, invalidBox, floatingBox);
+        HBox stateRow = new HBox(18.0, floatingBox, animatedBox);
         stateRow.getStyleClass().add("toggle-row");
-        HBox chromeRow = new HBox(18.0, animatedBox, clearBox);
+        HBox chromeRow = new HBox(18.0, clearBox);
         chromeRow.getStyleClass().add("toggle-row");
 
         Label hint = new Label("The clear button clears the committed value, not just the "
@@ -137,8 +123,6 @@ public class RXMaterialDoubleFieldShowcase extends RXShowcaseApplication {
 
         return createGrid(
                 row("Label", labelBox),
-                row("Helper", helperBox),
-                row("Error", errorBox),
                 row(stateRow),
                 row(chromeRow),
                 row(hint));

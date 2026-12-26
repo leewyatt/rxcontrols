@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXPlaceholderSkin;
 
 import javafx.beans.property.ObjectProperty;
@@ -54,7 +55,7 @@ public class RXPlaceholder extends Control {
         // A pure display view is not a Tab stop (Control defaults to true);
         // focusability belongs to the nodes placed in the actions slot.
         setFocusTraversable(false);
-        setAccessibleRoleDescription("placeholder");
+        setAccessibleRoleDescription(Translations.text("RXPlaceholder.roleDescription"));
     }
 
     /**

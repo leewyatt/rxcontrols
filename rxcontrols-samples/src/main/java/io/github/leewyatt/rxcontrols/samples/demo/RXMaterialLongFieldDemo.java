@@ -16,7 +16,7 @@ import javafx.stage.Stage;
  * <p>The initial value 9007199254740993 (2^53 + 1) is beyond the double-safe
  * integer range — a double-based field would silently round it to ...992,
  * while the committed {@link Long} stays exact. The Material surface
- * contributes the floating "Snowflake ID" label and the helper row. For a
+ * contributes the floating "Snowflake ID" label. For a
  * full property explorer (bounds, 64-bit policies, the Material knobs) see
  * {@link RXMaterialLongFieldShowcase}.
  */
@@ -26,7 +26,6 @@ public class RXMaterialLongFieldDemo extends Application {
     public void start(Stage primaryStage) {
         RXMaterialLongField field = new RXMaterialLongField(9007199254740993L);
         field.setLabelText("Snowflake ID");
-        field.setHelperText("64-bit IDs stay exact");
         field.setPrefColumnCount(16);
 
         Label valueLabel = new Label();

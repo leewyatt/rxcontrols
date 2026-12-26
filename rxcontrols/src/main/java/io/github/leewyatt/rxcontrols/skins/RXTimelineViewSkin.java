@@ -418,7 +418,6 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         private final RXTimelineItem item;
         private final int modelIndex;
         private int displayIndex;
-        private boolean first;
         private boolean last;
         private Orientation orientation = Orientation.VERTICAL;
         private RXTimelineView.Position position = RXTimelineView.DEFAULT_POSITION;
@@ -725,7 +724,6 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
 
         private void setRole(int displayIndex, int count) {
             this.displayIndex = displayIndex;
-            this.first = displayIndex == 0;
             this.last = displayIndex == count - 1;
             pseudoClassStateChanged(LAST_PSEUDO_CLASS, last);
         }

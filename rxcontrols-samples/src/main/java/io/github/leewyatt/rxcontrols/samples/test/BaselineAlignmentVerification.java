@@ -7,7 +7,7 @@ import io.github.leewyatt.rxcontrols.RXColorPicker;
 import io.github.leewyatt.rxcontrols.RXDatePicker;
 import io.github.leewyatt.rxcontrols.RXMenuButton;
 import io.github.leewyatt.rxcontrols.RXRadioButton;
-import io.github.leewyatt.rxcontrols.RXSelectionBox;
+import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.RXSwitchButton;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
@@ -67,8 +67,8 @@ public class BaselineAlignmentVerification extends Application {
         ShowcaseThemes.bindPicker(themes);
 
         VBox suspected = group("Suspected",
-                row("RXSelectionBox", selectionBox(false)),
-                row("RXSelectionBox + graphic", selectionBox(true)),
+                row("RXSelectBox", selectBox(false)),
+                row("RXSelectBox + graphic", selectBox(true)),
                 row("RXCascader", cascader()),
                 row("RXColorPicker (colorLabelVisible)", colorPicker()),
                 row("RXCheckBox", new RXCheckBox(SAMPLE)),
@@ -103,8 +103,8 @@ public class BaselineAlignmentVerification extends Application {
 
     // ==================== Controls ====================
 
-    private static RXSelectionBox<String> selectionBox(boolean graphic) {
-        RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList(SAMPLE, "Kotlin"));
+    private static RXSelectBox<String> selectBox(boolean graphic) {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList(SAMPLE, "Kotlin"));
         box.getSelectionModel().select(0);
         if (graphic) {
             box.setGraphic(new Circle(8.0, Color.web("#1677FF")));

@@ -54,7 +54,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
     private RXCol regionCol;
     private RXCol shapeCol;
     private RXCol baseCol;
-    private ProfilePreset profilePreset = ProfilePreset.ANT_DESIGN;
+    private ProfilePreset profilePreset = ProfilePreset.GRID_24_XXXL;
     private Slider baseSpanSlider;
     private Slider mdOffsetSlider;
     private Slider mdOrderSlider;
@@ -614,9 +614,9 @@ public class RXRowShowcase extends RXShowcaseApplication {
     }
 
     private enum ProfilePreset {
-        ANT_DESIGN("Ant Design 24", RXBreakpointProfile.ANT_DESIGN),
-        ELEMENT("Element 24", RXBreakpointProfile.ELEMENT),
-        BOOTSTRAP("Bootstrap 12", RXBreakpointProfile.BOOTSTRAP);
+        GRID_24_XXXL("GRID_24_XXXL", RXBreakpointProfile.GRID_24_XXXL),
+        GRID_24_XL("GRID_24_XL", RXBreakpointProfile.GRID_24_XL),
+        GRID_12_XXL("GRID_12_XXL", RXBreakpointProfile.GRID_12_XXL);
 
         private final String text;
         private final RXBreakpointProfile profile;

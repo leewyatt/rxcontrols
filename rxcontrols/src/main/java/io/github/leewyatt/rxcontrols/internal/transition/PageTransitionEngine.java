@@ -47,16 +47,6 @@ public final class PageTransitionEngine {
     }
 
     /**
-     * Returns the animation that played (or is playing) the most recent
-     * transition, or {@code null} if none has played yet.
-     *
-     * @return the last played animation
-     */
-    public PageAnimation getUsedAnimation() {
-        return usedAnimation;
-    }
-
-    /**
      * Jumps the running transition to its end state. The host's external-stop
      * callback runs before this method returns, except for a run that
      * completed inside {@code Animation.play()} and is still in its

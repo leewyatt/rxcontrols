@@ -31,6 +31,9 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.text;
@@ -48,9 +51,6 @@ public final class RXTileViewSamples {
     private static final double VIEW_HEIGHT = 560.0;
     private static final double TILE_INSET = 4.0;
 
-    private static final String[] ALBUMS = {"Mountain trip", "Lake weekend", "Road to the coast", "Autumn walks"};
-    private static final String[] PLACES = {"Ridge", "Valley", "Shore", "Pines", "Summit", "Meadow", "Harbor"};
-
     private record Photo(String album, String title, int image) {
     }
 
@@ -64,13 +64,12 @@ public final class RXTileViewSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A virtualized grid of equal tiles, with optional section headers and multiple selection.",
-                List.of("Large collections shown as pictures or cards: photos, apps, products, swatches.",
-                        "For items of different heights use RXMasonryView; for a single column use RXListView."),
+                example("RXTileView.description"),
+                List.of(example("RXTileView.usage1"),
+                        example("RXTileView.usage2")),
                 List.of(
-                        SampleCard.wide("Photo library",
-                                "Photos grouped by album; drag the width to watch the columns change, and set the "
-                                        + "tile size, the row spacing and the headers from the Options menu.",
+                        SampleCard.wide(example("RXTileView.photoLibrary.title"),
+                                example("RXTileView.photoLibrary.hint"),
                                 photos())),
                 DataViewKit.STYLESHEET);
     }
@@ -78,12 +77,16 @@ public final class RXTileViewSamples {
     // ==================== Photo library ====================
 
     private static Node photos() {
+        String[] albums = {ui("RXTileView.mountainTrip"), ui("RXTileView.lakeWeekend"), ui("RXTileView.roadToTheCoast"),
+                ui("RXTileView.autumnWalks")};
+        String[] places = {ui("RXTileView.ridge"), ui("RXTileView.valley"), ui("RXTileView.shore"), ui("RXTileView.pines"),
+                ui("RXTileView.summit"), ui("RXTileView.meadow"), ui("RXTileView.harbor")};
         List<Image> images = scenery();
         ObservableList<Photo> photos = FXCollections.observableArrayList();
-        for (int album = 0; album < ALBUMS.length; album++) {
+        for (int album = 0; album < albums.length; album++) {
             int count = 9 + album * 3;
             for (int i = 0; i < count; i++) {
-                photos.add(new Photo(ALBUMS[album], PLACES[(i + album) % PLACES.length] + " " + (i + 1),
+                photos.add(new Photo(albums[album], places[(i + album) % places.length] + " " + (i + 1),
                         (i + album) % images.size()));
             }
         }
@@ -110,9 +113,10 @@ public final class RXTileViewSamples {
         Label count = text("", "hint");
         count.textProperty().bind(Bindings.createStringBinding(() -> {
             int selected = tiles.getSelectionModel().getSelectedItems().size();
-            return selected == 0 ? photos.size() + " photos" : selected + " of " + photos.size() + " selected";
+            return selected == 0 ? ui("RXTileView.photos").formatted(photos.size())
+                    : ui("RXTileView.selection").formatted(selected, photos.size());
         }, tiles.getSelectionModel().getSelectedItems()));
-        Button clear = plain("Clear selection");
+        Button clear = plain(ui("RXTileView.clearSelection"));
         clear.setOnAction(event -> tiles.getSelectionModel().clearSelection());
         clear.disableProperty().bind(Bindings.isEmpty(tiles.getSelectionModel().getSelectedItems()));
         FocusHandOff.onDisable(clear, tiles);
@@ -135,16 +139,16 @@ public final class RXTileViewSamples {
         size.textProperty().bind(Bindings.createStringBinding(() -> {
             int count = tiles.getActualColumnCount();
             // The view's own width: on a narrow page it is smaller than the slider asks for.
-            return Math.round(tiles.getWidth()) + " px · " + count + (count == 1 ? " column" : " columns");
+            return Math.round(tiles.getWidth()) + " px · " + count("common.column", count);
         }, tiles.widthProperty(), tiles.actualColumnCountProperty()));
 
         RXSegmentedControl<SelectionMode> mode = new RXSegmentedControl<>(
-                RXSegmentedItem.of(SelectionMode.SINGLE, "Single"),
-                RXSegmentedItem.of(SelectionMode.MULTIPLE, "Multiple"));
+                RXSegmentedItem.of(SelectionMode.SINGLE, ui("common.single")),
+                RXSegmentedItem.of(SelectionMode.MULTIPLE, ui("common.multiple")));
         mode.setValue(tiles.getSelectionModel().getSelectionMode());
         mode.valueProperty().addListener((obs, old, picked) -> tiles.getSelectionModel().setSelectionMode(picked));
 
-        Label caption = text("Width", "body");
+        Label caption = text(ui("common.width"), "body");
         RXMenuButton options = options(tiles);
         // On a narrow card only the slider gives up room; the labels and buttons keep theirs.
         for (Region region : List.of(caption, mode, options)) {
@@ -156,30 +160,30 @@ public final class RXTileViewSamples {
     }
 
     private static RXMenuButton options(RXTileView<Photo> tiles) {
-        RXMenuButton options = new RXMenuButton("Options");
+        RXMenuButton options = new RXMenuButton(ui("common.options"));
 
-        options.getItems().add(RXMenuItem.header("Tile size"));
+        options.getItems().add(RXMenuItem.header(ui("common.tileSize")));
         ToggleGroup sizes = new ToggleGroup();
         options.getItems().addAll(
-                tileSize("Small", 116.0, 96.0, tiles, sizes),
-                tileSize("Medium", 150.0, 124.0, tiles, sizes),
-                tileSize("Large", 200.0, 160.0, tiles, sizes));
+                tileSize(ui("common.small"), 116.0, 96.0, tiles, sizes),
+                tileSize(ui("common.medium"), 150.0, 124.0, tiles, sizes),
+                tileSize(ui("common.large"), 200.0, 160.0, tiles, sizes));
 
-        options.getItems().add(RXMenuItem.header("Spare row width"));
+        options.getItems().add(RXMenuItem.header(ui("RXTileView.spareRowWidth")));
         ToggleGroup justify = new ToggleGroup();
         options.getItems().addAll(
-                justify("Leave at the end", RXItemsJustify.START, tiles, justify),
-                justify("Center the row", RXItemsJustify.CENTER, tiles, justify),
-                justify("Space evenly", RXItemsJustify.SPACE_EVENLY, tiles, justify),
-                justify("Stretch the tiles", RXItemsJustify.STRETCH, tiles, justify));
+                justify(ui("RXTileView.leaveAtTheEnd"), RXItemsJustify.START, tiles, justify),
+                justify(ui("RXTileView.centerTheRow"), RXItemsJustify.CENTER, tiles, justify),
+                justify(ui("RXTileView.spaceEvenly"), RXItemsJustify.SPACE_EVENLY, tiles, justify),
+                justify(ui("RXTileView.stretchTheTiles"), RXItemsJustify.STRETCH, tiles, justify));
 
         BooleanProperty grouped = new SimpleBooleanProperty(true);
         grouped.addListener((obs, was, on) -> tiles.setSectionKeyFactory(on ? Photo::album : null));
-        RXMenuItem sticky = RXMenuItem.checkbox("Sticky album headers", tiles.stickySectionHeaderProperty());
+        RXMenuItem sticky = RXMenuItem.checkbox(ui("RXTileView.stickyAlbumHeaders"), tiles.stickySectionHeaderProperty());
         sticky.disableProperty().bind(grouped.not());
-        options.getItems().addAll(RXMenuItem.separator(), RXMenuItem.header("Albums"),
-                RXMenuItem.checkbox("Group by album", grouped), sticky,
-                RXMenuItem.checkbox("Animate re-layout", tiles.animatedProperty()));
+        options.getItems().addAll(RXMenuItem.separator(), RXMenuItem.header(ui("RXTileView.albums")),
+                RXMenuItem.checkbox(ui("RXTileView.groupByAlbum"), grouped), sticky,
+                RXMenuItem.checkbox(ui("RXTileView.animateReLayout"), tiles.animatedProperty()));
         return options;
     }
 
@@ -237,7 +241,7 @@ public final class RXTileViewSamples {
         @Override
         protected void updateItem(RXTileSection section, boolean empty) {
             super.updateItem(section, empty);
-            setText(empty || section == null ? null : section.key() + "  ·  " + section.itemCount() + " photos");
+            setText(empty || section == null ? null : section.key() + "  ·  " + ui("RXTileView.photos").formatted(section.itemCount()));
         }
     }
 }

@@ -3,25 +3,33 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.skins.RXTabPaneSkin;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
+import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
+import javafx.geometry.Side;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Rectangle;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -85,6 +93,129 @@ public class RXTabPaneSkinTest {
             assertTrue(cellAt(pane, 2).getPseudoClassStates().contains(LAST));
             assertFalse(cellAt(pane, 1).getPseudoClassStates().contains(FIRST));
             assertFalse(cellAt(pane, 1).getPseudoClassStates().contains(LAST));
+        });
+    }
+
+    // ==================== Header sizing ====================
+
+    @Test
+    public void horizontalHeaderKeepsItsMinimumHeightAndFitsTallGraphicsAboveTheBorder() throws Exception {
+        runOnFx(() -> {
+            RXTabPane plain = laidOut(new RXTabPane(new RXTab("Products")));
+            assertEquals(48.0, ((Region) plain.lookup(".header")).getHeight());
+
+            RXTab tab = new RXTab("Products");
+            tab.setGraphic(new Rectangle(40, 40));
+            RXTabPane pane = laidOut(new RXTabPane(tab));
+            Region cell = (Region) cellAt(pane, 0);
+            assertEquals(cell.prefHeight(cell.getWidth()), cell.getHeight(), EPSILON);
+        });
+    }
+
+    @ParameterizedTest
+    @EnumSource(Side.class)
+    public void tabsFitInsideThePaddedHeaderAtPreferredSize(Side side) throws Exception {
+        runOnFx(() -> {
+            RXTabPane pane = new RXTabPane(new RXTab("Products"), new RXTab("Pricing"));
+            pane.setSide(side);
+            Pane root = new Pane(pane);
+            Scene scene = new Scene(root, 640, 400);
+            scene.getStylesheets().add("data:text/css,.rx-tab-pane > .header { -fx-padding: 13 11 19 17; }");
+            root.applyCss();
+            root.layout();
+
+            Region header = (Region) pane.lookup(".header");
+            Region first = (Region) cellAt(pane, 0);
+            Region last = (Region) cellAt(pane, 1);
+            assertAll(
+                    () -> assertEquals(first.prefWidth(-1), first.getWidth(), EPSILON),
+                    () -> assertEquals(first.prefHeight(first.getWidth()), first.getHeight(), EPSILON),
+                    () -> assertEquals(header.getHeight() - header.snappedBottomInset(),
+                            last.getLayoutY() + last.getHeight(), EPSILON));
+        });
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = RXTabPane.Variant.class, names = {"STANDARD", "SCROLLABLE"})
+    public void changingHeaderPaddingUpdatesMinimumAndPreferredStripLength(RXTabPane.Variant variant) throws Exception {
+        runOnFx(() -> {
+            final Insets padding = new Insets(9.0, 11.0, 13.0, 17.0);
+            for (Side side : new Side[]{Side.TOP, Side.LEFT}) {
+                RXTabPane pane = new RXTabPane(new RXTab("Products"), new RXTab("Pricing"));
+                pane.setSide(side);
+                pane.setVariant(variant);
+                laidOut(pane);
+                double min = side.isVertical() ? pane.minHeight(-1) : pane.minWidth(-1);
+                double pref = side.isVertical() ? pane.prefHeight(-1) : pane.prefWidth(-1);
+                double extra = side.isVertical() ? padding.getTop() + padding.getBottom()
+                        : padding.getLeft() + padding.getRight();
+
+                ((Region) pane.lookup(".header")).setPadding(padding);
+                assertAll(side.toString(),
+                        () -> assertEquals(min + extra, side.isVertical() ? pane.minHeight(-1) : pane.minWidth(-1)),
+                        () -> assertEquals(pref + extra, side.isVertical() ? pane.prefHeight(-1) : pane.prefWidth(-1)));
+            }
+        });
+    }
+
+    @Test
+    public void renamingATabWidensTheLeftHeaderWithoutChangingSelection() throws Exception {
+        runOnFx(() -> {
+            RXTab settings = tab("Settings");
+            RXTabPane pane = new RXTabPane(settings, tab("Home"));
+            pane.setSide(Side.LEFT);
+            laidOut(pane);
+            double width = pane.prefWidth(-1);
+
+            settings.setText("Account and privacy settings");
+            pane.getScene().getRoot().layout();
+
+            Region cell = (Region) cellAt(pane, 0);
+            assertAll(
+                    () -> assertTrue(pane.prefWidth(-1) > width),
+                    () -> assertEquals(cell.prefWidth(-1), cell.getWidth(), EPSILON));
+        });
+    }
+
+    @Test
+    public void changingTheGraphicAndItsPositionResizesTheTopHeader() throws Exception {
+        runOnFx(() -> {
+            RXTab settings = tab("Settings");
+            RXTabPane pane = laidOut(new RXTabPane(settings));
+            Region cell = (Region) cellAt(pane, 0);
+            double height = pane.prefHeight(-1);
+
+            settings.setGraphic(new Rectangle(32, 64));
+            pane.getScene().getRoot().layout();
+            double withGraphic = pane.prefHeight(-1);
+            assertTrue(withGraphic > height);
+            assertEquals(cell.prefHeight(cell.getWidth()), cell.getHeight(), EPSILON);
+
+            settings.setContentDisplay(ContentDisplay.TOP);
+            pane.getScene().getRoot().layout();
+            assertTrue(pane.prefHeight(-1) > withGraphic);
+            assertEquals(cell.prefHeight(cell.getWidth()), cell.getHeight(), EPSILON);
+        });
+    }
+
+    @Test
+    public void preferredWidthTracksCloseButtonVisibility() throws Exception {
+        runOnFx(() -> {
+            RXTab settings = tab("Settings");
+            RXTabPane pane = new RXTabPane(settings);
+            pane.setTabClosingPolicy(RXTabPane.TabClosingPolicy.ALL_TABS);
+            laidOut(pane);
+            double withButton = pane.prefWidth(-1);
+
+            settings.setClosable(false);
+            pane.getScene().getRoot().layout();
+            double withoutButton = pane.prefWidth(-1);
+            assertTrue(withoutButton < withButton);
+
+            settings.setClosable(true);
+            assertEquals(withButton, pane.prefWidth(-1));
+            pane.setTabClosingPolicy(RXTabPane.TabClosingPolicy.UNAVAILABLE);
+            assertEquals(withoutButton, pane.prefWidth(-1));
         });
     }
 

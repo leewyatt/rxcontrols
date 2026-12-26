@@ -1,6 +1,10 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
 import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
+import io.github.leewyatt.rxcontrols.RXCommand;
+import io.github.leewyatt.rxcontrols.RXCommandPalette;
+import io.github.leewyatt.rxcontrols.RXFileItem;
+import io.github.leewyatt.rxcontrols.RXFileUploadView;
 import io.github.leewyatt.rxcontrols.RXImageFit;
 import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.RXAccordion;
@@ -44,6 +48,7 @@ import io.github.leewyatt.rxcontrols.RXDrawerPane;
 import io.github.leewyatt.rxcontrols.RXDualPane;
 import io.github.leewyatt.rxcontrols.RXFillButton;
 import io.github.leewyatt.rxcontrols.RXFillLabel;
+import io.github.leewyatt.rxcontrols.RXFilterField;
 import io.github.leewyatt.rxcontrols.RXFloatingActionButton;
 import io.github.leewyatt.rxcontrols.RXHighlightTextView;
 import io.github.leewyatt.rxcontrols.RXHoldButton;
@@ -89,12 +94,13 @@ import io.github.leewyatt.rxcontrols.RXRating;
 import io.github.leewyatt.rxcontrols.RXReactionButton;
 import io.github.leewyatt.rxcontrols.RXRibbonBadge;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
+import io.github.leewyatt.rxcontrols.RXSearchField;
 import io.github.leewyatt.rxcontrols.RXSeekBar;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
 import io.github.leewyatt.rxcontrols.RXSegmentedProgressBar;
 import io.github.leewyatt.rxcontrols.RXSegmentedStepIndicator;
-import io.github.leewyatt.rxcontrols.RXSelectionBox;
+import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.RXSidebar;
 import io.github.leewyatt.rxcontrols.RXSidebarCaption;
 import io.github.leewyatt.rxcontrols.RXSidebarItem;
@@ -103,6 +109,8 @@ import io.github.leewyatt.rxcontrols.RXSkeleton;
 import io.github.leewyatt.rxcontrols.RXSkeletonPane;
 import io.github.leewyatt.rxcontrols.RXSlider;
 import io.github.leewyatt.rxcontrols.RXSnackbars;
+import io.github.leewyatt.rxcontrols.RXSpatialCell;
+import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.RXSpeedDial;
 import io.github.leewyatt.rxcontrols.RXSpeedDialAction;
 import io.github.leewyatt.rxcontrols.RXStatePane;
@@ -130,6 +138,7 @@ import io.github.leewyatt.rxcontrols.RXToggleButton;
 import io.github.leewyatt.rxcontrols.RXTransitionButton;
 import io.github.leewyatt.rxcontrols.RXTransitionLabel;
 import io.github.leewyatt.rxcontrols.RXTransitionPane;
+import io.github.leewyatt.rxcontrols.RXTreeView;
 import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXWeekPicker;
 import io.github.leewyatt.rxcontrols.RXWeekRangePicker;
@@ -163,6 +172,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
@@ -173,6 +183,7 @@ import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -184,6 +195,7 @@ import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.TreeItem;
 import javafx.scene.image.Image;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.CornerRadii;
@@ -242,6 +254,7 @@ final class ThemeGalleryCards {
         list.add(card("RXChipSet", "Wrapping group of selectable chips.", buildRXChipSet()));
         list.add(card("RXCircularProgressIndicator", "Ring progress with centered text.", buildRXCircularProgressIndicator()));
         list.add(card("RXClipPathImageView", "Image clipped to an SVG path.", buildRXClipPathImageView()));
+        list.add(card("RXCommandPalette", "Commands found by typing, over the window.", buildRXCommandPalette()));
         list.add(card("RXCopyButton", "Copies to the clipboard and confirms with a check.", buildRXCopyButton()));
         list.add(wide("RXDashboardPane", "Grid of cards the user drags and resizes.", buildRXDashboardPane()));
         list.add(card("RXDatePicker", "Text field with a popup calendar.", buildRXDatePicker()));
@@ -257,8 +270,10 @@ final class ThemeGalleryCards {
         list.add(card("RXDoubleField", "Double number input with range checks.", buildRXDoubleField()));
         list.add(card("RXDrawerPane", "Content with a sliding overlay drawer.", buildRXDrawerPane()));
         list.add(card("RXDualPane", "Two slots that flip with a page transition.", buildRXDualPane()));
+        list.add(card("RXFileUploadView", "Takes files, checks them and lists their uploads.", buildRXFileUploadView()));
         list.add(card("RXFillButton", "Button with an animated fill sweep.", buildRXFillButton()));
         list.add(card("RXFillLabel", "Label with a hover fill sweep.", buildRXFillLabel()));
+        list.add(card("RXFilterField", "Filter box that lists earlier filters only on request.", buildRXFilterField()));
         list.add(card("RXFloatingActionButton", "Circular button for the primary action.", buildRXFloatingActionButton()));
         list.add(card("RXHighlightTextView", "Selectable text with highlighted keywords.", buildRXHighlightTextView()));
         list.add(card("RXHoldButton", "Fires only after being held down.", buildRXHoldButton()));
@@ -298,16 +313,19 @@ final class ThemeGalleryCards {
         list.add(card("RXReactionButton", "Like / favorite toggle that bursts when selected.", buildRXReactionButton()));
         list.add(card("RXRibbonBadge", "Text ribbon folded over the edge of a card.", buildRXRibbonBadge()));
         list.add(card("RXRipplePane", "Container with ripple and hover feedback.", buildRXRipplePane()));
+        list.add(card("RXSearchField", "Search field with recent searches and suggestions in one popup.",
+                buildRXSearchField()));
         list.add(card("RXSeekBar", "Seek bar with buffered progress.", buildRXSeekBar()));
         list.add(card("RXSegmentedControl", "One-of-many switcher with a sliding indicator.", buildRXSegmentedControl()));
         list.add(card("RXSegmentedProgressBar", "Progress split into segments.", buildRXSegmentedProgressBar()));
         list.add(card("RXSegmentedStepIndicator", "Step progress across segments.", buildRXSegmentedStepIndicator()));
-        list.add(card("RXSelectionBox", "Searchable drop-down for one or many items.", buildRXSelectionBox()));
+        list.add(card("RXSelectBox", "Searchable drop-down for one or many items.", buildRXSelectBox()));
         list.add(wide("RXSidebar", "Navigation sidebar, expanded or icon-only.", buildRXSidebar()));
         list.add(card("RXSkeleton", "Loading placeholder shapes with shimmer.", buildRXSkeleton()));
         list.add(card("RXSkeletonPane", "Swaps a skeleton for the content once loaded.", buildRXSkeletonPane()));
         list.add(card("RXSlider", "Material slider with a value bubble.", buildRXSlider()));
         list.add(card("RXSnackbarHost", "Short, auto-hiding notices.", buildRXSnackbarHost()));
+        list.add(card("RXSpatialView", "Cards at positions of their own on a large plane.", buildRXSpatialView()));
         list.add(card("RXSpeedDial", "Floating button that fans out related actions.", buildRXSpeedDial()));
         list.add(card("RXStatePane", "Loading overlay over content.", buildRXStatePane()));
         list.add(card("RXSwitchButton", "On / off switch.", buildRXSwitchButton()));
@@ -330,6 +348,7 @@ final class ThemeGalleryCards {
         list.add(card("RXTransitionButton", "Button that flips to alternate content.", buildRXTransitionButton()));
         list.add(card("RXTransitionLabel", "Label that animates text changes.", buildRXTransitionLabel()));
         list.add(card("RXTransitionPane", "Container that animates content changes.", buildRXTransitionPane()));
+        list.add(card("RXTreeView", "Tree that loads its branches in pages.", buildRXTreeView()));
         list.add(card("RXWaveProgressIndicator", "Circular progress filled by a wave.", buildRXWaveProgressIndicator()));
         list.add(card("RXWeekPicker", "Text field with a popup calendar that picks whole weeks.", buildRXWeekPicker()));
         list.add(card("RXWeekRangePicker", "First and last weeks picked on two linked months.",
@@ -645,22 +664,28 @@ final class ThemeGalleryCards {
         RXCascaderItem<String> hangzhou = new RXCascaderItem<>("Hangzhou");
         RXCascaderItem<String> china = new RXCascaderItem<>("China");
         china.getChildren().setAll(List.of(shanghai, hangzhou));
+        RXCascaderItem<String> india = new RXCascaderItem<>("India");
+        india.getChildren().setAll(List.of(new RXCascaderItem<>("New Delhi"), new RXCascaderItem<>("Mumbai")));
         RXCascaderItem<String> tokyo = new RXCascaderItem<>("Tokyo");
         RXCascaderItem<String> osaka = new RXCascaderItem<>("Osaka");
         RXCascaderItem<String> japan = new RXCascaderItem<>("Japan");
         japan.getChildren().setAll(List.of(tokyo, osaka));
         RXCascaderItem<String> asia = new RXCascaderItem<>("Asia");
-        asia.getChildren().setAll(List.of(china, japan));
+        asia.getChildren().setAll(List.of(china, india, japan));
         RXCascaderItem<String> berlin = new RXCascaderItem<>("Berlin");
         RXCascaderItem<String> germany = new RXCascaderItem<>("Germany");
         germany.getChildren().add(berlin);
         RXCascaderItem<String> europe = new RXCascaderItem<>("Europe");
         europe.getChildren().add(germany);
+        RXCascaderItem<String> unitedStates = new RXCascaderItem<>("United States");
+        unitedStates.getChildren().setAll(List.of(new RXCascaderItem<>("New York"), new RXCascaderItem<>("San Francisco")));
+        RXCascaderItem<String> northAmerica = new RXCascaderItem<>("North America");
+        northAmerica.getChildren().add(unitedStates);
 
         RXCascader<String> cascader = new RXCascader<>();
         cascader.setPromptText("Choose a location");
         cascader.setClearable(true);
-        cascader.getRootItems().setAll(List.of(asia, europe));
+        cascader.getRootItems().setAll(List.of(asia, europe, northAmerica));
         cascader.select(shanghai);
         cascader.setMaxWidth(Double.MAX_VALUE);
 
@@ -670,28 +695,33 @@ final class ThemeGalleryCards {
     }
 
     private static Node buildRXCascaderView() {
-        RXCascaderItem<String> shanghai = new RXCascaderItem<>("Shanghai");
-        RXCascaderItem<String> hangzhou = new RXCascaderItem<>("Hangzhou");
-        RXCascaderItem<String> disabledCity = new RXCascaderItem<>("Disabled City");
-        disabledCity.setDisable(true);
         RXCascaderItem<String> china = new RXCascaderItem<>("China");
-        china.getChildren().setAll(List.of(shanghai, hangzhou, disabledCity));
+        china.getChildren().setAll(List.of(new RXCascaderItem<>("Shanghai"), new RXCascaderItem<>("Hangzhou")));
+        RXCascaderItem<String> india = new RXCascaderItem<>("India");
+        india.getChildren().setAll(List.of(new RXCascaderItem<>("New Delhi"), new RXCascaderItem<>("Mumbai")));
         RXCascaderItem<String> japan = new RXCascaderItem<>("Japan");
         japan.getChildren().setAll(List.of(new RXCascaderItem<>("Tokyo"), new RXCascaderItem<>("Osaka")));
         RXCascaderItem<String> asia = new RXCascaderItem<>("Asia");
-        asia.getChildren().setAll(List.of(china, japan));
+        asia.getChildren().setAll(List.of(china, india, japan));
         RXCascaderItem<String> germany = new RXCascaderItem<>("Germany");
         germany.getChildren().setAll(List.of(new RXCascaderItem<>("Berlin"), new RXCascaderItem<>("Munich")));
         RXCascaderItem<String> europe = new RXCascaderItem<>("Europe");
         europe.getChildren().setAll(List.of(germany));
+        RXCascaderItem<String> seattle = new RXCascaderItem<>("Seattle (full)");
+        seattle.setDisable(true);
+        RXCascaderItem<String> unitedStates = new RXCascaderItem<>("United States");
+        unitedStates.getChildren().setAll(List.of(new RXCascaderItem<>("New York"),
+                new RXCascaderItem<>("San Francisco"), seattle));
+        RXCascaderItem<String> northAmerica = new RXCascaderItem<>("North America");
+        northAmerica.getChildren().setAll(List.of(unitedStates));
 
         RXCascaderView<String> view = new RXCascaderView<>();
         view.setSelectionMode(SelectionMode.MULTIPLE);
         view.setVisibleRowCount(5);
         view.setPrefColumnWidth(150.0);
-        view.getRootItems().setAll(List.of(asia, europe));
-        view.activate(asia);
-        view.activate(china);
+        view.getRootItems().setAll(List.of(asia, europe, northAmerica));
+        view.activate(northAmerica);
+        view.activate(unitedStates);
         view.setMaxWidth(Double.MAX_VALUE);
         return view;
     }
@@ -1099,7 +1129,6 @@ final class ThemeGalleryCards {
     private static Node buildRXMaterialPasswordField() {
         RXMaterialPasswordField field = new RXMaterialPasswordField("hunter2");
         field.setLabelText("Password");
-        field.setHelperText("At least 8 characters");
         field.setMaxWidth(Double.MAX_VALUE);
         return field;
     }
@@ -1107,7 +1136,6 @@ final class ThemeGalleryCards {
     private static Node buildRXMaterialTextField() {
         RXMaterialTextField field = new RXMaterialTextField();
         field.setLabelText("Full name");
-        field.setHelperText("As it appears on your ID");
         field.setMaxWidth(Double.MAX_VALUE);
         return field;
     }
@@ -1265,6 +1293,21 @@ final class ThemeGalleryCards {
         sidebar.setAnimated(false);
         sidebar.setPrefHeight(460.0);
         return sidebar;
+    }
+
+    private static Node buildRXSpatialView() {
+        RXSpatialView<Integer> plan = new RXSpatialView<>();
+        for (int i = 1; i <= 200; i++) {
+            plan.getItems().add(i);
+        }
+        // Each row starts a little further to the right than the one above it.
+        plan.setItemBoundsFactory(place -> new Rectangle2D(
+                (place - 1) % 20 * 92.0 + (place - 1) / 20 * 18.0, (place - 1) / 20 * 56.0, 80.0, 44.0));
+        plan.setCellFactory(view -> new GallerySpatialCell());
+        plan.getSelectionModel().select(1);
+        plan.setPrefSize(260.0, 200.0);
+        plan.setMaxSize(Double.MAX_VALUE, 200.0);
+        return plan;
     }
 
     private static Node buildRXSpeedDial() {
@@ -1552,6 +1595,35 @@ final class ThemeGalleryCards {
         return field;
     }
 
+    private static Node buildRXSearchField() {
+        List<String> words = List.of("java", "javafx", "javafx css", "javadoc", "java records", "kotlin",
+                "gradle", "maven", "virtual threads", "pattern matching");
+        RXSearchField<String> field = new RXSearchField<>();
+        field.setPromptText("Search, e.g. \"java\"");
+        field.getHistory().setAll("javafx css", "gradle");
+        field.setSuggestionFactory(query -> CompletableFuture.completedFuture(
+                words.stream().filter(word -> word.contains(query.toLowerCase(Locale.ROOT))).toList()));
+        field.setMaxWidth(Double.MAX_VALUE);
+        return field;
+    }
+
+    private static Node buildRXFileUploadView() {
+        RXFileUploadView upload = new RXFileUploadView();
+        upload.getItems().addAll(
+                RXFileItem.uploaded("contract.pdf", 482_000L, "doc-1"),
+                RXFileItem.uploaded("photo-001.jpg", 2_400_000L, "doc-2"));
+        upload.setMaxWidth(Double.MAX_VALUE);
+        return upload;
+    }
+
+    private static Node buildRXFilterField() {
+        RXFilterField field = new RXFilterField();
+        field.setPromptText("Filter, then press Down for earlier filters");
+        field.getHistory().setAll("javafx css", "gradle", "virtual threads");
+        field.setMaxWidth(Double.MAX_VALUE);
+        return field;
+    }
+
     private static Node buildRXCheckBox() {
         RXCheckBox email = new RXCheckBox("Email notifications");
         email.setSelected(true);
@@ -1606,8 +1678,8 @@ final class ThemeGalleryCards {
         return slider;
     }
 
-    private static Node buildRXSelectionBox() {
-        RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList(
+    private static Node buildRXSelectBox() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList(
                 "Java", "Kotlin", "Scala", "Groovy", "Clojure", "Python", "Rust", "Go"));
         box.setPromptText("Choose languages");
         box.setSelectionMode(SelectionMode.MULTIPLE);
@@ -1743,6 +1815,27 @@ final class ThemeGalleryCards {
         return open;
     }
 
+    private static Node buildRXCommandPalette() {
+        Label last = new Label("Nothing run yet");
+        RXCommandPalette palette = new RXCommandPalette();
+        for (String text : List.of("New file", "Open file", "Save", "Print")) {
+            RXCommand command = new RXCommand(text, event -> last.setText("Last run: " + text));
+            command.setSection("File");
+            palette.getCommands().add(command);
+        }
+        RXCommand align = new RXCommand("Align text");
+        align.setSection("Format");
+        for (String text : List.of("Left", "Center", "Right")) {
+            align.getChildren().add(new RXCommand(text, event -> last.setText("Last run: " + text)));
+        }
+        palette.getCommands().add(align);
+        Button open = new Button("Open command palette");
+        open.setOnAction(event -> palette.show(open));
+        VBox box = new VBox(10.0, open, last);
+        box.setAlignment(Pos.CENTER);
+        return box;
+    }
+
     private static Node buildRXSnackbarHost() {
         Button show = new Button("Save file");
         show.setOnAction(event -> RXSnackbars.show(show, "File saved"));
@@ -1776,6 +1869,29 @@ final class ThemeGalleryCards {
         list.setPrefSize(260.0, 200.0);
         list.setMaxSize(Double.MAX_VALUE, 200.0);
         return list;
+    }
+
+    // A selected row, a branch with another page and one that failed, so that all row colors show.
+    private static Node buildRXTreeView() {
+        TreeItem<String> root = new TreeItem<>("Company");
+        for (String department : List.of("Design", "Sales", "Support")) {
+            root.getChildren().add(new TreeItem<>(department));
+        }
+        RXTreeView<String> tree = new RXTreeView<>(root);
+        tree.setShowRoot(false);
+        tree.setAutoLoadMore(false);
+        tree.setBranchFilter(item -> item.getParent() == root);
+        tree.setChildrenLoader(request -> request.getParent().getValue().equals("Sales")
+                ? CompletableFuture.failedFuture(new IllegalStateException("offline"))
+                : CompletableFuture.completedFuture(request.getCursor() == null
+                        ? new RXTreeView.Page<>(List.of(new TreeItem<>("Ada Brooks"), new TreeItem<>("Ben Carter")), 2)
+                        : new RXTreeView.Page<>(List.of(new TreeItem<>("Cleo Diaz")), null)));
+        root.getChildren().get(0).setExpanded(true);
+        root.getChildren().get(1).setExpanded(true);
+        tree.getSelectionModel().select(1);
+        tree.setPrefSize(260.0, 200.0);
+        tree.setMaxSize(Double.MAX_VALUE, 200.0);
+        return tree;
     }
 
     private static Node buildRXTileView() {
@@ -1921,6 +2037,21 @@ final class ThemeGalleryCards {
         protected void updateItem(String item, boolean empty) {
             super.updateItem(item, empty);
             setText(empty ? null : item);
+        }
+    }
+
+    private static final class GallerySpatialCell extends RXSpatialCell<Integer> {
+
+        private GallerySpatialCell() {
+            setAlignment(Pos.CENTER);
+            setStyle("-fx-background-color: -fx-box-border, -fx-control-inner-background;"
+                    + " -fx-background-insets: 1, 2; -fx-background-radius: 5, 4;");
+        }
+
+        @Override
+        protected void updateItem(Integer place, boolean empty) {
+            super.updateItem(place, empty);
+            setText(empty ? null : "Place " + place);
         }
     }
 

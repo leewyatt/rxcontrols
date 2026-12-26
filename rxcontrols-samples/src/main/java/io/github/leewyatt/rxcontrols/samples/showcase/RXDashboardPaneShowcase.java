@@ -201,7 +201,7 @@ public class RXDashboardPaneShowcase extends RXShowcaseApplication {
         layoutButtons.setAlignment(Pos.CENTER_LEFT);
 
         Button add = new Button("Add card");
-        add.setOnAction(e -> dashboard.getCards().add(card("note-" + (cardCount + 1), "Note", "Added by Add card")));
+        add.setOnAction(e -> dashboard.addAnimated(card("note-" + (cardCount + 1), "Note", "Added by Add card")));
         Button remove = new Button("Remove last");
         remove.setOnAction(e -> {
             if (!dashboard.getCards().isEmpty()) {

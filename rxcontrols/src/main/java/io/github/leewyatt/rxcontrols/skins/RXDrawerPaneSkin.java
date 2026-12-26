@@ -20,6 +20,7 @@ import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.SubScene;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
@@ -103,8 +104,7 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
             }
         });
 
-        // Focus trap: while modal and open, Tab / Shift+Tab cycle within the drawer
-        // subtree and never escape (capturing filter takes over traversal).
+        // Keep Tab inside the drawer until the backdrop releases the content.
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::handleTabTrap);
 
         // Clicking the backdrop requests a close (it is pickable only while
@@ -154,11 +154,17 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
     }
 
     private void updateDrawerContent() {
+        Scene scene = drawerWrapper.getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        boolean hadFocus = isInside(owner, drawerWrapper);
         Node content = getSkinnable().getDrawerContent();
         if (content == null) {
             drawerWrapper.getChildren().clear();
         } else {
             drawerWrapper.getChildren().setAll(content);
+        }
+        if (hadFocus && trapsFocus() && scene.getFocusOwner() == owner && owner.getScene() != scene) {
+            firstFocusTarget().requestFocus();
         }
     }
 
@@ -365,6 +371,10 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         Timeline timeline = playTimeline(keyValues, this::finalizeClose);
         animation = timeline;
         timeline.play();
+        // The form may already be gone while the backdrop still blocks the page.
+        if (trapsFocus() && eligibleFocusOwner() == null) {
+            drawerWrapper.requestFocus();
+        }
     }
 
     private Timeline playTimeline(List<KeyValue> keyValues, Runnable onFinish) {
@@ -390,7 +400,7 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
             drawerWrapper.setTranslateY(0.0);
         }
         applyDrawerWrapperRest(true);
-        applyBackdropRest(true);
+        settleOpenBackdrop();
         if (openInFlight) {
             openInFlight = false;
             fireLifecycle(RXDrawerEvent.SHOWN);
@@ -438,18 +448,62 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         if (scene == null) {
             return;
         }
-        prevFocusOwner = scene.getFocusOwner();
-        Node target = firstFocusTarget();
-        if (target != null) {
-            target.requestFocus();
+        // Reversing a close can leave focus inside the drawer with a return target already saved.
+        Node owner = eligibleFocusOwner();
+        if (!isInside(owner, drawerWrapper)) {
+            prevFocusOwner = owner;
+            firstFocusTarget().requestFocus();
         }
     }
 
     private void restoreFocus() {
-        if (prevFocusOwner != null && prevFocusOwner.getScene() != null) {
-            prevFocusOwner.requestFocus();
-        }
+        Node target = prevFocusOwner;
         prevFocusOwner = null;
+        Scene scene = drawerWrapper.getScene();
+        Node owner = eligibleFocusOwner();
+        if (target != null && scene != null && target.getScene() == scene
+                && (owner == null || isInside(owner, drawerWrapper))) {
+            target.requestFocus();
+        }
+    }
+
+    private Node eligibleFocusOwner() {
+        Scene scene = drawerWrapper.getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        if (owner == null || owner.getScene() != scene || owner.isDisabled()) {
+            return null;
+        }
+        for (Node n = owner; n != null; n = n.getParent()) {
+            if (!n.isVisible()) {
+                return null;
+            }
+        }
+        return owner;
+    }
+
+    private static boolean isInside(Node node, Parent ancestor) {
+        if (node == null || node.getScene() == null || node.getScene() != ancestor.getScene()) {
+            return false;
+        }
+        Node root = node;
+        while (root != ancestor && root.getParent() != null) {
+            root = root.getParent();
+        }
+        // Only a SubScene root lacks a public link to its containing node.
+        return root == ancestor || (root != node.getScene().getRoot() && containsSubScene(ancestor, root));
+    }
+
+    private static boolean containsSubScene(Parent parent, Node root) {
+        for (Node child : parent.getChildrenUnmodifiable()) {
+            if (child instanceof SubScene subScene) {
+                if (subScene.getRoot() == root || containsSubScene(subScene.getRoot(), root)) {
+                    return true;
+                }
+            } else if (child instanceof Parent branch && containsSubScene(branch, root)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Node firstFocusTarget() {
@@ -481,7 +535,7 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
     }
 
     private void handleTabTrap(KeyEvent event) {
-        if (event.getCode() != KeyCode.TAB || !backdropActive() || !getSkinnable().isShowing()) {
+        if (event.getCode() != KeyCode.TAB || !trapsFocus()) {
             return;
         }
         Scene scene = getSkinnable().getScene();
@@ -618,11 +672,29 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         backdrop.setFadeOutInterpolator(interpolator);
     }
 
+    private boolean trapsFocus() {
+        // While sliding in either direction, configuration changes wait for the slide to settle.
+        return closeInFlight || isAnimationRunning() ? backdrop.isVisible() && !backdrop.isMouseTransparent()
+                : getSkinnable().isShowing() && backdropActive();
+    }
+
+    private void settleOpenBackdrop() {
+        boolean wasBlocking = backdrop.isVisible() && !backdrop.isMouseTransparent();
+        applyBackdropRest(true);
+        Scene scene = drawerWrapper.getScene();
+        if (!wasBlocking && backdropActive() && scene != null) {
+            Node owner = eligibleFocusOwner();
+            if (owner == null || isInside(owner, contentPane)) {
+                moveFocusIntoDrawer();
+            }
+        }
+    }
+
     private void onBackdropChanged() {
         // A backdropVisible change re-settles the resting pose unless a transition
         // is in flight; finalizeOpen/finalizeClose will settle the latest state.
-        if (!isAnimationRunning()) {
-            applyBackdropRest(getSkinnable().isShowing());
+        if (!isAnimationRunning() && getSkinnable().isShowing()) {
+            settleOpenBackdrop();
         }
     }
 

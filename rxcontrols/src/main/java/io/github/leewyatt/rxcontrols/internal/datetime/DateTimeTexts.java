@@ -23,6 +23,7 @@ import java.time.temporal.TemporalQuery;
 import java.time.temporal.WeekFields;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -39,6 +40,14 @@ public final class DateTimeTexts {
     /** Matches exactly-doubled numeric fields, which parse as fixed width; a single letter accepts 1 or 2 digits. */
     private static final Pattern DOUBLED_NUMERIC = Pattern.compile("(?<![dMHh])([dMHh])\\1(?![dMHh])");
     private static final Pattern WEEK_TEXT = Pattern.compile("(\\d{4})\\s*-?\\s*[Ww]\\s*(\\d{1,2})");
+    /**
+     * Languages whose own short quarter names fit a quarter cell: the languages the controls
+     * are translated into. In other languages the short name can be a whole phrase (Thai,
+     * Arabic, Khmer) that a cell cuts off before the part telling the quarters apart, and so
+     * can a region's name in these languages (1.º trimestre in Mexico and Portugal).
+     */
+    private static final Set<String> SHORT_QUARTER_LANGUAGES =
+            Set.of("de", "en", "es", "fr", "it", "ja", "ko", "pt", "sv", "zh");
 
     private DateTimeTexts() {
     }
@@ -122,13 +131,27 @@ public final class DateTimeTexts {
     }
 
     /**
-     * Returns the quarter label, such as {@code Q3}.
+     * Returns the abbreviated quarter label for a locale, such as {@code Q3} in English or
+     * {@code T3} in French. The label is the language's own whatever the region, so it is
+     * {@code T3} in Mexico and Portugal too; Chinese keeps the region, which picks the
+     * script. In languages the controls are not translated into, the label is {@code Q}
+     * and the number.
      *
      * @param quarter the quarter, 1 to 4
+     * @param locale the locale, or {@code null}
      * @return the quarter label
      */
-    public static String quarterLabel(int quarter) {
-        return "Q" + quarter;
+    public static String quarterLabel(int quarter, Locale locale) {
+        Locale resolved = locale(locale);
+        if (!SHORT_QUARTER_LANGUAGES.contains(resolved.getLanguage())) {
+            return "Q" + quarter;
+        }
+        Month firstMonth = Month.of((quarter - 1) * 3 + 1);
+        // A Chinese locale's region picks the script: zh_TW, for one, names no script.
+        Locale names = "zh".equals(resolved.getLanguage())
+                ? resolved
+                : Locale.forLanguageTag(resolved.getLanguage());
+        return DateTimeFormatter.ofPattern("QQQ", names).format(firstMonth);
     }
 
     /**

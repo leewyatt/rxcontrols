@@ -14,6 +14,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
+import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -36,6 +37,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
@@ -55,6 +57,7 @@ import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -110,6 +113,34 @@ public class RXNavigationMenuSkinTest {
                 stage.hide();
                 stage = null;
             }
+        });
+    }
+
+    // ==================== Sizing ====================
+
+    @Test
+    public void preferredSizeIncludesPaddingAndKeepsItemTextIntact() throws Exception {
+        onFx(() -> {
+            products = RXNavigationMenuItem.of("Products");
+            pricing = RXNavigationMenuItem.of("Pricing");
+            menu = new RXNavigationMenu(products, pricing);
+            pane = new RXOverlayPane(new Group(menu));
+            new Scene(pane, 600.0, 200.0);
+            pane.applyCss();
+            double width = menu.prefWidth(-1);
+            double height = menu.prefHeight(-1);
+
+            final Insets padding = new Insets(8.0, 16.0, 12.0, 24.0);
+            menu.setPadding(padding);
+            pane.layout();
+
+            Text productsText = (Text) nodeOf(products).lookup(".text");
+            Text pricingText = (Text) nodeOf(pricing).lookup(".text");
+            assertAll(
+                    () -> assertEquals(width + padding.getLeft() + padding.getRight(), menu.prefWidth(-1)),
+                    () -> assertEquals(height + padding.getTop() + padding.getBottom(), menu.prefHeight(-1)),
+                    () -> assertEquals(products.getText(), productsText.getText()),
+                    () -> assertEquals(pricing.getText(), pricingText.getText()));
         });
     }
 

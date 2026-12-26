@@ -11,7 +11,9 @@ import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
 import io.github.leewyatt.rxcontrols.internal.ListViewAccess;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
+import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -56,6 +58,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
             PseudoClass.getPseudoClass("selection-checkmark");
     private static final PseudoClass SELECTION_CHECKBOX_PSEUDO_CLASS =
             PseudoClass.getPseudoClass("selection-checkbox");
+    private static final PseudoClass SINGLE_PSEUDO_CLASS = PseudoClass.getPseudoClass("single");
+    private static final PseudoClass MULTIPLE_PSEUDO_CLASS = PseudoClass.getPseudoClass("multiple");
 
     private static final double FALLBACK_FIXED_CELL_SIZE = RXListView.DEFAULT_FIXED_CELL_SIZE;
     // Fallback content extents when the control is laid out unconstrained; real
@@ -104,6 +108,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // now-stale height cache (the cache is dormant — its splice skipped — in fixed mode).
     private boolean lastVariable;
 
+    private final InvalidationListener itemsSwapListener = obs -> onItemsListSwapped();
     // The items list may outlive the view (an application-held list); a strong listener
     // would keep this skin, the control and its scene reachable from it.
     private final ListChangeListener<T> itemsContentListener = this::onItemsContentChanged;
@@ -120,6 +125,13 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     private boolean keepFocus;
     private final ChangeListener<SelectionMode> selectionModeListener =
             (obs, oldMode, newMode) -> onSelectionModeChanged();
+    // Weak, because the model can belong to the application and outlive the control.
+    private final WeakListChangeListener<Integer> weakSelectionListener =
+            new WeakListChangeListener<>(selectionListener);
+    private final WeakChangeListener<Number> weakSelectedIndexListener =
+            new WeakChangeListener<>(selectedIndexListener);
+    private final WeakChangeListener<SelectionMode> weakSelectionModeListener =
+            new WeakChangeListener<>(selectionModeListener);
 
     private final StringBuilder typeAheadBuffer = new StringBuilder();
     private long lastTypeAheadTime;
@@ -206,7 +218,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     }
 
     private void registerListeners(RXListView<T> control) {
-        disposer.registerListener(control.itemsProperty(), this::onItemsListSwapped);
+        control.itemsProperty().addListener(itemsSwapListener);
+        disposer.registerDisposeTask(() -> control.itemsProperty().removeListener(itemsSwapListener));
         disposer.registerListener(control.cellFactoryProperty(), this::onCellFactoryChanged);
         disposer.registerListener(control.converterProperty(), this::onConverterChanged);
         disposer.registerListener(control.fixedCellSizeProperty(), this::onFixedCellSizeChanged);
@@ -248,7 +261,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     // Dirties the viewport (forcing a re-fill) and, by propagation, the control
     // (so the skin rebuilds the row plan and republishes the metrics).
-    private void requestLayoutPass() {
+    // Updates the shown cells again as well, even those whose item stays the same.
+    void requestLayoutPass() {
         viewport.requestLayout();
     }
 
@@ -555,7 +569,10 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     }
 
     private void onPlaceholderChanged() {
-        updatePlaceholder();
+        // A binding may change the placeholder before selection has processed the new items.
+        if (itemCount() == 0) {
+            updatePlaceholder();
+        }
         viewport.requestLayout();
     }
 
@@ -648,6 +665,9 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         control.pseudoClassStateChanged(SELECTION_ROW_PSEUDO_CLASS, mode == RXListView.SelectionVisualMode.ROW);
         control.pseudoClassStateChanged(SELECTION_CHECKMARK_PSEUDO_CLASS, mode == RXListView.SelectionVisualMode.CHECKMARK);
         control.pseudoClassStateChanged(SELECTION_CHECKBOX_PSEUDO_CLASS, mode == RXListView.SelectionVisualMode.CHECKBOX);
+        SelectionMode selectionMode = control.getSelectionMode();
+        control.pseudoClassStateChanged(SINGLE_PSEUDO_CLASS, selectionMode == SelectionMode.SINGLE);
+        control.pseudoClassStateChanged(MULTIPLE_PSEUDO_CLASS, selectionMode == SelectionMode.MULTIPLE);
     }
 
     // ==================== Visible range ====================
@@ -691,6 +711,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
         Node placeholder = control.getPlaceholder();
         boolean showPlaceholder = empty && placeholder != null;
+        Node oldPlaceholder = !empty && !placeholderRegion.getChildren().isEmpty()
+                ? placeholderRegion.getChildren().get(0) : null;
         if (showPlaceholder) {
             placeholderRegion.getChildren().setAll(placeholder);
         } else {
@@ -698,6 +720,17 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         }
         placeholderRegion.setVisible(showPlaceholder);
         viewport.setVisible(!showPlaceholder);
+
+        // A detached retry button can still own focus until the next scene pulse.
+        if (oldPlaceholder != null && oldPlaceholder.getScene() == null && control.isFocusTraversable()
+                && control.getScene() != null) {
+            for (Node node = control.getScene().getFocusOwner(); node != null; node = node.getParent()) {
+                if (node == oldPlaceholder) {
+                    control.requestFocus();
+                    break;
+                }
+            }
+        }
     }
 
     // ==================== Scrolling ====================
@@ -1037,9 +1070,14 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         syncFocusSelectionLead();
     }
 
+    // Moves the keyboard cursor and leaves the selection alone.
+    void focusItem(int index) {
+        focusModel.focus(index);
+    }
+
     // Runs a selection change from a gesture that leaves the focus where it is: toggling
     // an item off or selecting everything moves the selection lead, not the focus.
-    private void keepingFocus(Runnable selectionChange) {
+    void keepingFocus(Runnable selectionChange) {
         keepFocus = true;
         try {
             selectionChange.run();
@@ -1050,38 +1088,44 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     private void onSelectionModelSwapped() {
         resetAnchor();
-        attachSelectionModel(getSkinnable().getSelectionModel());
+        RXListView<T> control = getSkinnable();
+        attachSelectionModel(control.getSelectionModel());
+        // Let the new model process additions before the placeholder gives up focus, even after a list swap.
+        control.itemsProperty().removeListener(itemsSwapListener);
+        control.itemsProperty().addListener(itemsSwapListener);
+        attachItems(control.getItems());
         focusModel.moveItemsObserversToEnd();
         focusModel.syncSelectionLeadState();
         refreshSelectionAndFocus();
-        // The new model's cardinality may change the AUTO visual mode.
+        // The new model's cardinality may change the AUTO visual mode and the
+        // cardinality pseudo-classes.
         updateControlPseudoClasses();
-        getSkinnable().requestLayout();
+        control.requestLayout();
     }
 
     private void attachSelectionModel(MultipleSelectionModel<T> model) {
         detachSelectionModel();
         observedSelectionModel = model;
         if (model != null) {
-            model.getSelectedIndices().addListener(selectionListener);
-            model.selectedIndexProperty().addListener(selectedIndexListener);
-            model.selectionModeProperty().addListener(selectionModeListener);
+            model.getSelectedIndices().addListener(weakSelectionListener);
+            model.selectedIndexProperty().addListener(weakSelectedIndexListener);
+            model.selectionModeProperty().addListener(weakSelectionModeListener);
         }
     }
 
     private void onSelectionModeChanged() {
         resetAnchor();
-        // The cardinality drives the AUTO visual mode, so refresh the pseudo-classes
-        // and re-render the cells.
+        // The cardinality drives the AUTO visual mode and the cardinality
+        // pseudo-classes, so refresh them and re-render the cells.
         updateControlPseudoClasses();
         requestLayoutPass();
     }
 
     private void detachSelectionModel() {
         if (observedSelectionModel != null) {
-            observedSelectionModel.getSelectedIndices().removeListener(selectionListener);
-            observedSelectionModel.selectedIndexProperty().removeListener(selectedIndexListener);
-            observedSelectionModel.selectionModeProperty().removeListener(selectionModeListener);
+            observedSelectionModel.getSelectedIndices().removeListener(weakSelectionListener);
+            observedSelectionModel.selectedIndexProperty().removeListener(weakSelectedIndexListener);
+            observedSelectionModel.selectionModeProperty().removeListener(weakSelectionModeListener);
             observedSelectionModel = null;
         }
     }
@@ -1374,11 +1418,10 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     }
 
     // Navigation works on item indices and the focus model; selection follows the
-    // modifier keys and the visual mode: Shortcut = move focus only; Shift = extend
-    // range from the anchor; a plain arrow selects in ROW / single-selection
-    // (highlight follows the cursor) but only moves focus in an accumulate mode
-    // (checkbox / checkmark multiple), so arrowing never wipes the accumulated
-    // selection — Space toggles there instead.
+    // modifier keys and the cardinality: Shortcut = move focus only; Shift = extend
+    // range from the anchor; a plain arrow selects under single selection (highlight
+    // follows the cursor) but only moves focus under multiple selection, so arrowing
+    // never wipes the accumulated selection — Space toggles there instead.
     private void moveTo(int target, boolean shift, boolean shortcut) {
         MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();
         // Without a selection model navigation still moves the keyboard focus and
@@ -1555,7 +1598,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         int index = cell.getIndex();
         MultipleSelectionModel<T> sm = control.getSelectionModel();
         boolean accumulate = isAccumulateMode();
-        // Where a plain press toggles a check, a secondary press leaves the checks alone,
+        // Where a plain press toggles a row, a secondary press leaves the selection alone,
         // as a CheckBox does, and only moves the focus to the row.
         if (secondary && accumulate) {
             focusModel.focus(index);
@@ -1590,23 +1633,18 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         toggleSection(sectionIndex);
     }
 
-    // "Accumulate" modes show a per-item indicator (checkbox / checkmark) in
-    // multiple-selection, where a plain click toggles that one row (and a plain
-    // arrow only moves the cursor) — independent toggling, not "replace with the
-    // clicked row". ROW (a whole-row highlight) and any single-selection mode use
-    // the native replace-on-plain semantics instead.
+    // Under multiple selection a plain click toggles that one row and a plain arrow
+    // only moves the cursor, in every visual mode: a stylesheet can switch the mode,
+    // and a theme must not change what a click does to the selection. Single
+    // selection uses the native replace-on-plain semantics.
     private boolean isAccumulateMode() {
         MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();
-        if (sm == null || sm.getSelectionMode() != SelectionMode.MULTIPLE) {
-            return false;
-        }
-        RXListView.SelectionVisualMode mode = effectiveSelectionVisualMode();
-        return mode == RXListView.SelectionVisualMode.CHECKBOX || mode == RXListView.SelectionVisualMode.CHECKMARK;
+        return sm != null && sm.getSelectionMode() == SelectionMode.MULTIPLE;
     }
 
     // Pointer selection: any press first updates focus. Ctrl toggles just that row
     // (priority over Shift, mirroring CellBehaviorBase); Shift extends the range
-    // from the anchor (replace); a plain press toggles in an accumulate mode (so
+    // from the anchor (replace); a plain press toggles under multiple selection (so
     // rapid clicking selects / deselects freely) or replaces otherwise.
     private void handlePointerSelect(MouseEvent event, int index, boolean accumulate) {
         MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();

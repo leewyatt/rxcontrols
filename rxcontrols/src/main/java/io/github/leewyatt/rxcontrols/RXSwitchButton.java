@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXSwitchButtonSkin;
 import javafx.animation.Interpolator;
 import javafx.beans.property.BooleanProperty;
@@ -114,7 +115,7 @@ public class RXSwitchButton extends ButtonBase {
         // same TEXT / SELECTED attributes and FIRE action a switch needs, and the
         // role description makes a screen reader announce "switch", not "toggle button".
         setAccessibleRole(AccessibleRole.TOGGLE_BUTTON);
-        setAccessibleRoleDescription("switch");
+        setAccessibleRoleDescription(Translations.text("RXSwitchButton.roleDescription"));
         // invalidated() only fires on a change; sync the initial position pseudo-class
         // explicitly so .rx-switch-button:right styling applies for the default value.
         boolean left = getSwitchPosition() == HorizontalDirection.LEFT;

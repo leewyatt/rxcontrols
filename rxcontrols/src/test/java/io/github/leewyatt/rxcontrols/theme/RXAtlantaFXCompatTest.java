@@ -9,20 +9,28 @@ import atlantafx.base.theme.PrimerDark;
 import atlantafx.base.theme.PrimerLight;
 import atlantafx.base.theme.Theme;
 import io.github.leewyatt.rxcontrols.RXFillButton;
-import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
+import io.github.leewyatt.rxcontrols.RXSpatialCell;
+import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.RXTileView;
+import io.github.leewyatt.rxcontrols.RXTransferView;
+import io.github.leewyatt.rxcontrols.RXTreeView;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.css.PseudoClass;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.IndexedCell;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TreeItem;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import org.junit.jupiter.api.AfterAll;
@@ -49,6 +57,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Handler;
 import java.util.logging.Level;
@@ -82,10 +91,8 @@ public class RXAtlantaFXCompatTest {
     private static final Pattern DEFAULT_STYLE_CLASS =
             Pattern.compile("DEFAULT_STYLE_CLASS\\s*=\\s*\"(rx-[a-z0-9-]+)\"");
 
-    // The color picker frame, the menu button and selection box bodies, and the popup menu
-    // rows copy Modena's own controls; under the bridge every rule reading these is
-    // overridden, and supplying them in the compat block would recolor plain JavaFX controls
-    // placed inside RX containers.
+    // The bridge overrides these Modena colors locally. Defining them on every RX
+    // container would also recolor plain JavaFX controls placed inside it.
     private static final String MODENA_ONLY = "read only by Modena rules the AtlantaFX scope overrides";
 
     /**
@@ -93,6 +100,7 @@ public class RXAtlantaFXCompatTest {
      * no reference is resolved under the bridge.
      */
     private static final Map<String, String> EXCEPTIONS = Map.of(
+            "-fx-control-inner-background-alt", MODENA_ONLY,
             "-fx-outer-border", MODENA_ONLY,
             "-fx-shadow-highlight-color", MODENA_ONLY,
             "-fx-mark-color", MODENA_ONLY,
@@ -220,7 +228,15 @@ public class RXAtlantaFXCompatTest {
                 int count = 0;
                 for (Map.Entry<String, String> root : roots.entrySet()) {
                     try {
-                        Node control = (Node) Class.forName(root.getValue()).getDeclaredConstructor().newInstance();
+                        Class<?> type = Class.forName(root.getValue());
+                        Node control;
+                        if (type == RXTransferView.class) {
+                            RXTransferView<String, String> transfer = new RXTransferView<>(Function.identity());
+                            transfer.load(List.of("a", "b"), List.of());
+                            control = transfer;
+                        } else {
+                            control = (Node) type.getDeclaredConstructor().newInstance();
+                        }
                         StackPane host = new StackPane(control);
                         RXAtlantaFXThemeBridge.install(new Scene(host, 400, 400));
                         host.applyCss();
@@ -258,8 +274,9 @@ public class RXAtlantaFXCompatTest {
 
     /**
      * The bridge marks the scene root, so a scoped rule reaches a view that is itself the
-     * root only through its compound form: a focused list, tile or masonry view, and a
-     * selected cell of a focused list, look the same as root and as a nested view.
+     * root only through its compound form: a focused list, tree, tile, masonry or
+     * spatial view, and a selected cell of a focused list or tree, look the same as root and
+     * as a nested view.
      *
      * @throws Exception if the FX action fails
      */
@@ -270,8 +287,10 @@ public class RXAtlantaFXCompatTest {
             Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
             Map<String, Supplier<Region>> views = new LinkedHashMap<>();
             views.put("RXListView", () -> new RXListView<>(FXCollections.observableArrayList("a", "b")));
+            views.put("RXTreeView", RXAtlantaFXCompatTest::treeView);
             views.put("RXTileView", () -> new RXTileView<>(FXCollections.observableArrayList("a", "b")));
             views.put("RXMasonryView", () -> new RXMasonryView<>(FXCollections.observableArrayList("a", "b")));
+            views.put("RXSpatialView", RXSpatialView::new);
             views.forEach((name, factory) -> {
                 Region nested = focusedView(factory, true);
                 Region root = focusedView(factory, false);
@@ -279,7 +298,7 @@ public class RXAtlantaFXCompatTest {
                     mismatches.add(name + " frame: nested " + nested.getBackground().getFills()
                             + " vs root " + root.getBackground().getFills());
                 }
-                if (nested instanceof RXListView<?>) {
+                if (nested instanceof RXListView<?> || nested instanceof RXTreeView<?>) {
                     Background nestedCell = selectedCellBackground(nested);
                     Background rootCell = selectedCellBackground(root);
                     if (nestedCell == null || !nestedCell.equals(rootCell)) {
@@ -291,6 +310,36 @@ public class RXAtlantaFXCompatTest {
         assertTrue(mismatches.isEmpty(), String.join("\n", mismatches));
     }
 
+    /**
+     * AtlantaFX strips the frame of the text fields in a cell, for the rows of a list. A text
+     * field on a card of a spatial view looks the same as one outside of it.
+     *
+     * @throws Exception if the FX action fails
+     */
+    @Test
+    public void aTextFieldOnASpatialCardKeepsItsFrame() throws Exception {
+        runOnFx(() -> {
+            Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
+            TextField onCard = new TextField();
+            TextField outside = new TextField();
+            RXSpatialView<String> view = new RXSpatialView<>(FXCollections.observableArrayList("a"));
+            view.setItemBoundsFactory(item -> new Rectangle2D(0.0, 0.0, 100.0, 60.0));
+            view.setCellFactory(spatialView -> {
+                RXSpatialCell<String> cell = new RXSpatialCell<>();
+                cell.setGraphic(onCard);
+                return cell;
+            });
+            VBox root = new VBox(outside, view);
+            RXAtlantaFXThemeBridge.install(new Scene(root, 300.0, 300.0));
+            root.applyCss();
+            root.layout();
+            root.applyCss();
+            assertNotNull(onCard.getScene());
+            assertEquals(outside.getBackground(), onCard.getBackground());
+            assertEquals(outside.getPadding(), onCard.getPadding());
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static final PseudoClass FOCUSED = PseudoClass.getPseudoClass("focused");
@@ -299,6 +348,8 @@ public class RXAtlantaFXCompatTest {
         Region view = factory.get();
         if (view instanceof RXListView<?> list) {
             list.getSelectionModel().select(0);
+        } else if (view instanceof RXTreeView<?> tree) {
+            tree.getSelectionModel().select(0);
         }
         Parent sceneRoot = nested ? new StackPane(view) : view;
         RXAtlantaFXThemeBridge.install(new Scene(sceneRoot, 300, 300));
@@ -309,9 +360,16 @@ public class RXAtlantaFXCompatTest {
         return view;
     }
 
-    private static Background selectedCellBackground(Region list) {
-        for (Node node : list.lookupAll(".rx-list-cell")) {
-            if (node instanceof RXListCell<?> cell && cell.isSelected()) {
+    private static RXTreeView<String> treeView() {
+        TreeItem<String> root = new TreeItem<>("a");
+        root.setExpanded(true);
+        root.getChildren().add(new TreeItem<>("b"));
+        return new RXTreeView<>(root);
+    }
+
+    private static Background selectedCellBackground(Region view) {
+        for (Node node : view.lookupAll(".indexed-cell")) {
+            if (node instanceof IndexedCell<?> cell && cell.isSelected()) {
                 return cell.getBackground();
             }
         }

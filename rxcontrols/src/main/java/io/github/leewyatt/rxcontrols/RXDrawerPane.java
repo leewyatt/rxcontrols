@@ -14,6 +14,7 @@ import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.WritableValue;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
@@ -143,6 +144,9 @@ public class RXDrawerPane extends Control {
      */
     public RXDrawerPane() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // The content and the drawer take the focus, not the pane.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
         setAccessibleRole(AccessibleRole.DIALOG);
         updateDirectionPseudoClass();
         updatePushPseudoClass();
@@ -162,6 +166,17 @@ public class RXDrawerPane extends Control {
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The content and the drawer take the focus, not the pane, so the pane is not
+     * focus traversable.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     /**
@@ -737,6 +752,11 @@ public class RXDrawerPane extends Control {
      * Requests the drawer closed through the {@code CLOSE_REQUEST} veto: a handler
      * may {@link javafx.event.Event#consume() consume} the event to keep it open. A
      * no-op when already closed.
+     *
+     * <p>A focused editor can still receive input while the drawer closes.
+     * Removing the editor or its containing form during the closing transition
+     * is unsupported. Register an {@link #onHiddenProperty() onHidden} handler
+     * before requesting the close and remove the nodes in that handler.</p>
      */
     public final void close() {
         if (!isShowing()) {

@@ -136,16 +136,6 @@ final class DashboardGrid {
     }
 
     /**
-     * Returns the height of a block of rows, without a gap after the last one.
-     *
-     * @param rows the number of rows
-     * @return the height, 0 for no rows
-     */
-    double heightOfRows(int rows) {
-        return rows <= 0 ? 0.0 : rowBottom(0, rows) - top;
-    }
-
-    /**
      * Returns the column whose left edge is nearest to {@code x} among the columns an area of the given span can
      * start at.
      *

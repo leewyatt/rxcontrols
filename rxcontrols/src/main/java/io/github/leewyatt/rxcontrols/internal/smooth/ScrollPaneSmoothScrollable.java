@@ -40,8 +40,11 @@ public final class ScrollPaneSmoothScrollable implements SmoothScrollable {
 
     // ==================== Event node ====================
 
-    /** {@inheritDoc} */
-    @Override
+    /**
+     * Returns the content parent that receives wheel events.
+     *
+     * @return the event node, or {@code null} until the content has a parent
+     */
     public Node eventNode() {
         Node content = scrollPane.getContent();
         return content == null ? null : content.getParent();
@@ -127,8 +130,11 @@ public final class ScrollPaneSmoothScrollable implements SmoothScrollable {
         return Math.max(0.0, effectiveContentHeight() - getViewportHeight());
     }
 
-    /** {@inheritDoc} */
-    @Override
+    /**
+     * Returns the width of the scroll pane's viewport.
+     *
+     * @return the non-negative viewport width in pixels
+     */
     public double getViewportWidth() {
         return Math.max(0.0, scrollPane.getViewportBounds().getWidth());
     }

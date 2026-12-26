@@ -26,6 +26,8 @@ import java.util.Locale;
 import java.util.function.IntPredicate;
 import java.util.function.Supplier;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * Icons, captions, side panels, a small bar chart and the stylesheet shared by the date
  * and time pages. Each icon is a shape-backed region whose shape comes from its style
@@ -36,14 +38,25 @@ final class DateTimeKit {
     static final String STYLESHEET =
             DateTimeKit.class.getResource("rx-datetime-samples.css").toExternalForm();
 
-    static final DateTimeFormatter DAY = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM);
-    static final DateTimeFormatter SHORT_DAY = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT);
-    static final DateTimeFormatter TIME = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT);
-    static final DateTimeFormatter DAY_TIME = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT);
-
     private static final PseudoClass IN_RANGE = PseudoClass.getPseudoClass("in-range");
 
     private DateTimeKit() {
+    }
+
+    static String day(TemporalAccessor value) {
+        return DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(value);
+    }
+
+    static String shortDay(TemporalAccessor value) {
+        return DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).format(value);
+    }
+
+    static String time(TemporalAccessor value) {
+        return DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).format(value);
+    }
+
+    static String dayTime(TemporalAccessor value) {
+        return DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).format(value);
     }
 
     static Region icon(String shape, String color) {
@@ -98,13 +111,10 @@ final class DateTimeKit {
         long hours = length.toHours();
         long minutes = length.toMinutesPart();
         if (hours == 0) {
-            return minutes + " min";
+            return ui("DateTimeKit.minutes").formatted(minutes);
         }
-        return minutes == 0 ? hours + " h" : hours + " h " + minutes + " min";
-    }
-
-    static String plural(long count, String unit) {
-        return count + " " + unit + (count == 1 ? "" : "s");
+        return minutes == 0 ? ui("DateTimeKit.hours").formatted(hours)
+                : ui("DateTimeKit.hoursAndMinutes").formatted(hours, minutes);
     }
 
     /**

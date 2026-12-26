@@ -15,6 +15,9 @@ import javafx.scene.layout.HBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+
 /**
  * The RXTransitionButton page: details revealed on hover, a choice of transitions, a
  * press trigger and a price on the second face.
@@ -31,29 +34,29 @@ public final class RXTransitionButtonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A button with a second face that slides, flips or fades in on hover or press, then returns.",
-                List.of("Buttons that can show one more detail on demand: a file size, a price, a shortcut, a count.",
-                        "Keep the second face short; the button is sized to the wider of the two."),
+                example("RXTransitionButton.description"),
+                List.of(example("RXTransitionButton.usage1"),
+                        example("RXTransitionButton.usage2")),
                 List.of(
-                        SampleCard.medium("Details on hover",
-                                "Hover to swap the label for the download size; the default slides up.",
+                        SampleCard.medium(example("RXTransitionButton.detailsOnHover.title"),
+                                example("RXTransitionButton.detailsOnHover.hint"),
                                 download()),
-                        SampleCard.medium("Price on the back",
-                                "The second face can be any node, here an icon and a price.",
+                        SampleCard.medium(example("RXTransitionButton.priceOnTheBack.title"),
+                                example("RXTransitionButton.priceOnTheBack.hint"),
                                 cart()),
-                        SampleCard.wide("Transitions",
-                                "Any page animation can carry the swap; hover each button.",
-                                animated("Slide", new AnimSlide(Orientation.HORIZONTAL), "indigo"),
-                                animated("Flip", new AnimFlip(), "teal"),
-                                animated("Cube", new AnimCube(Orientation.VERTICAL), "orange"),
-                                animated("Squeeze", new AnimSqueeze(), "pink"),
-                                animated("Fade", new AnimFade(), "violet")),
-                        SampleCard.medium("Press to swap",
-                                "With the PRESSED trigger the second face shows only while the button is held.",
+                        SampleCard.wide(example("RXTransitionButton.transitions.title"),
+                                example("RXTransitionButton.transitions.hint"),
+                                animated(ui("common.slide"), new AnimSlide(Orientation.HORIZONTAL), "indigo"),
+                                animated(ui("common.flip"), new AnimFlip(), "teal"),
+                                animated(ui("common.cube"), new AnimCube(Orientation.VERTICAL), "orange"),
+                                animated(ui("RXTransitionButton.squeeze"), new AnimSqueeze(), "pink"),
+                                animated(ui("common.fade"), new AnimFade(), "violet")),
+                        SampleCard.medium(example("RXTransitionButton.pressToSwap.title"),
+                                example("RXTransitionButton.pressToSwap.hint"),
                                 pressed()),
-                        SampleCard.medium("Shortcut hint",
-                                "A flat button that reveals its keyboard shortcut on hover.",
-                                row(shortcut("Search", "Ctrl K"), shortcut("New file", "Ctrl N")))),
+                        SampleCard.medium(example("RXTransitionButton.shortcutHint.title"),
+                                example("RXTransitionButton.shortcutHint.hint"),
+                                row(shortcut(ui("common.search"), "Ctrl K"), shortcut(ui("common.newFile"), "Ctrl N")))),
                 ButtonIcons.STYLESHEET);
     }
 
@@ -62,16 +65,16 @@ public final class RXTransitionButtonSamples {
     }
 
     private static Node download() {
-        RXTransitionButton button = new RXTransitionButton("Download", ButtonIcons.icon("download-icon"));
+        RXTransitionButton button = new RXTransitionButton(ui("common.download"), ButtonIcons.icon("download-icon"));
         button.getStyleClass().add("solid-transition");
-        button.setAlternateContent(face("12.4 MB · ZIP"));
+        button.setAlternateContent(face(ui("RXTransitionButton.downloadSize")));
         return button;
     }
 
     private static Node cart() {
-        RXTransitionButton button = new RXTransitionButton("Add to cart", ButtonIcons.icon("cart-icon"));
+        RXTransitionButton button = new RXTransitionButton(ui("RXTransitionButton.addToCart"), ButtonIcons.icon("cart-icon"));
         button.getStyleClass().add("solid-transition");
-        Label price = face("$29.00");
+        Label price = face(ui("RXTransitionButton.cartPrice"));
         price.setGraphic(ButtonIcons.icon("tag-icon"));
         button.setAlternateContent(price);
         button.setAnimation(new AnimFlip(Orientation.HORIZONTAL));
@@ -82,15 +85,15 @@ public final class RXTransitionButtonSamples {
         RXTransitionButton button = new RXTransitionButton(text);
         button.getStyleClass().addAll("solid-transition", color);
         button.setPrefWidth(130.0);
-        button.setAlternateContent(face("Hello!"));
+        button.setAlternateContent(face(ui("RXTransitionButton.hello")));
         button.setAnimation(animation);
         return button;
     }
 
     private static Node pressed() {
-        RXTransitionButton button = new RXTransitionButton("Hold to peek");
+        RXTransitionButton button = new RXTransitionButton(ui("RXTransitionButton.holdToPeek"));
         button.getStyleClass().add("solid-transition");
-        button.setAlternateContent(face("Secret: 4096"));
+        button.setAlternateContent(face(ui("RXTransitionButton.secret4096")));
         button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         return button;
     }

@@ -111,9 +111,9 @@ public class RXCascaderShowcase extends RXShowcaseApplication {
         customCell.selectedProperty().addListener((obs, was, on) ->
                 cascader.setCellFactory(on ? CascaderShowcaseSupport.DotCell::new : null));
 
-        Label hint = new Label("\"Disabled City\" under Asia / China is a locked "
-                + "leaf. In multiple mode it keeps China and Asia indeterminate "
-                + "even when every enabled sibling is checked.");
+        Label hint = new Label("\"Seattle (full)\" under North America / United States is "
+                + "a locked leaf. In multiple mode it keeps both levels above it "
+                + "indeterminate even when every enabled sibling is checked.");
         hint.getStyleClass().add("hint");
         hint.setWrapText(true);
 

@@ -26,6 +26,7 @@ import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
 import javafx.css.converter.DurationConverter;
 import javafx.css.converter.SizeConverter;
+import javafx.geometry.Orientation;
 import javafx.geometry.Side;
 import javafx.scene.AccessibleRole;
 import javafx.scene.control.Control;
@@ -188,6 +189,17 @@ public class RXTabPane extends Control {
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXTabPaneSkin(this);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Always {@link Orientation#HORIZONTAL}: tab contents can wrap, so the
+     * height depends on the width.</p>
+     */
+    @Override
+    public Orientation getContentBias() {
+        return Orientation.HORIZONTAL;
     }
 
     // ==================== Tabs ====================

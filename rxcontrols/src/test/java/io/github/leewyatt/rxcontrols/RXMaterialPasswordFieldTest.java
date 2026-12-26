@@ -11,7 +11,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -82,7 +81,6 @@ public class RXMaterialPasswordFieldTest {
             assertEquals(Duration.millis(180.0), field.getAnimationDuration());
             assertEquals(0.85, field.getLabelFloatScale(), 0.0);
             assertEquals(4.0, field.getLabelGap(), 0.0);
-            assertEquals(4.0, field.getSupportingGap(), 0.0);
             assertEquals("", field.getLabelText());
             assertEquals(Insets.EMPTY, field.getTextPadding());
             // password-specific defaults
@@ -96,8 +94,6 @@ public class RXMaterialPasswordFieldTest {
             field.setLabelFloatScale(0.7);
             field.setClearable(false);
             field.setLabelText("Password");
-            field.setHelperText("8+ chars");
-            field.setErrorText("too short");
             Insets padding = new Insets(0, 4, 0, 6);
             field.setTextPadding(padding);
             field.setRevealPassword(true);
@@ -110,8 +106,6 @@ public class RXMaterialPasswordFieldTest {
             assertEquals(0.7, field.getLabelFloatScale(), 0.0);
             assertFalse(field.isClearable());
             assertEquals("Password", field.getLabelText());
-            assertEquals("8+ chars", field.getHelperText());
-            assertEquals("too short", field.getErrorText());
             assertEquals(padding, field.getTextPadding());
             assertTrue(field.isRevealPassword());
             assertFalse(field.isRevealButtonVisible());
@@ -191,20 +185,28 @@ public class RXMaterialPasswordFieldTest {
     }
 
     @Test
-    public void revealButtonCoexistsWithClearButton() {
+    public void revealButtonStaysAtTheTrailingEdgeWhenTextChanges() {
         runOnFx(() -> {
-            RXMaterialPasswordField field = new RXMaterialPasswordField("secret");
+            RXMaterialPasswordField field = new RXMaterialPasswordField();
             field.setLabelText("Password");
             inScene(field);
             StackPane reveal = revealButton(field);
             StackPane clear = clearButton(field);
-            assertNotNull(reveal, "reveal button present");
-            assertNotNull(clear, "clear button present");
-            assertEquals(reveal.getParent(), clear.getParent(),
-                    "reveal and clear share the internal trailing container");
-            HBox container = (HBox) reveal.getParent();
-            assertTrue(container.getChildren().indexOf(reveal) < container.getChildren().indexOf(clear),
-                    "the reveal button must precede the clear button");
+            assertTrue(reveal.isVisible());
+            assertEquals(0.0, clear.getOpacity());
+            double revealX = reveal.localToScene(0, 0).getX();
+
+            field.setText("secret");
+            field.getScene().getRoot().layout();
+            assertEquals(1.0, clear.getOpacity());
+            assertTrue(clear.localToScene(0, 0).getX() < revealX, "clear must appear before reveal");
+            assertEquals(revealX, reveal.localToScene(0, 0).getX());
+
+            clear.fireEvent(click());
+            field.getScene().getRoot().layout();
+            assertEquals("", field.getText());
+            assertEquals(0.0, clear.getOpacity());
+            assertEquals(revealX, reveal.localToScene(0, 0).getX());
         });
     }
 
@@ -267,14 +269,14 @@ public class RXMaterialPasswordFieldTest {
     public void cssDrivesEchoCharMask() {
         runOnFx(() -> {
             RXMaterialPasswordField field = new RXMaterialPasswordField("ab");
-            // The password field duplicates all six CssMetaData wirings (own
+            // The password field duplicates the Material CssMetaData wirings (own
             // class), so exercise every one — not just echo-char. Deliberately
             // not '#': a quoted hash does not survive the JavaFX CSS parser
             // (the whole declaration is silently dropped).
             field.setStyle("-rx-echo-char: 'x'; -rx-floating-label: false;"
                     + " -fx-animated: false; -rx-animation-duration: 250ms;"
                     + " -rx-label-float-scale: 0.9; -rx-label-gap: 9;"
-                    + " -rx-supporting-gap: 7; -rx-text-padding: 1 2 3 4;");
+                    + " -rx-text-padding: 1 2 3 4;");
             inScene(field);
             assertEquals('x', field.getEchoChar(),
                     "-rx-echo-char must travel CSS -> converter -> property");
@@ -283,7 +285,6 @@ public class RXMaterialPasswordFieldTest {
             assertEquals(Duration.millis(250), field.getAnimationDuration());
             assertEquals(0.9, field.getLabelFloatScale(), 0.001);
             assertEquals(9.0, field.getLabelGap(), 0.001);
-            assertEquals(7.0, field.getSupportingGap(), 0.001);
             assertEquals(new Insets(1, 2, 3, 4), field.getTextPadding());
             Text textNode = (Text) editorTextNode(field);
             assertNotNull(textNode);
@@ -409,21 +410,12 @@ public class RXMaterialPasswordFieldTest {
     }
 
     private static Label floatingLabel(RXMaterialPasswordField field) {
-        for (Node node : field.lookupAll(".label")) {
-            if (node instanceof Label label && !inSupporting(node)) {
+        for (Node node : field.getChildrenUnmodifiable()) {
+            if (node instanceof Label label && label.getStyleClass().contains("label")) {
                 return label;
             }
         }
         return null;
-    }
-
-    private static boolean inSupporting(Node node) {
-        for (Node p = node.getParent(); p != null; p = p.getParent()) {
-            if (p.getStyleClass().contains("supporting")) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static Node editorTextNode(RXMaterialPasswordField field) {

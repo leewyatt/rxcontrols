@@ -24,6 +24,7 @@ import io.github.leewyatt.rxcontrols.RXChipInput;
 import io.github.leewyatt.rxcontrols.RXChipSet;
 import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXClipPathImageView;
+import io.github.leewyatt.rxcontrols.RXCommandPalette;
 import io.github.leewyatt.rxcontrols.RXCopyButton;
 import io.github.leewyatt.rxcontrols.RXDatePicker;
 import io.github.leewyatt.rxcontrols.RXDateRangePicker;
@@ -38,8 +39,10 @@ import io.github.leewyatt.rxcontrols.RXDotPulse;
 import io.github.leewyatt.rxcontrols.RXDoubleField;
 import io.github.leewyatt.rxcontrols.RXDrawerPane;
 import io.github.leewyatt.rxcontrols.RXDualPane;
+import io.github.leewyatt.rxcontrols.RXFileUploadView;
 import io.github.leewyatt.rxcontrols.RXFillButton;
 import io.github.leewyatt.rxcontrols.RXFillLabel;
+import io.github.leewyatt.rxcontrols.RXFilterField;
 import io.github.leewyatt.rxcontrols.RXHighlightTextView;
 import io.github.leewyatt.rxcontrols.RXHoldButton;
 import io.github.leewyatt.rxcontrols.RXImagePane;
@@ -64,6 +67,8 @@ import io.github.leewyatt.rxcontrols.RXMonthPicker;
 import io.github.leewyatt.rxcontrols.RXMonthRangePicker;
 import io.github.leewyatt.rxcontrols.RXMonthRangeView;
 import io.github.leewyatt.rxcontrols.RXMonthView;
+import io.github.leewyatt.rxcontrols.RXPagedPane;
+import io.github.leewyatt.rxcontrols.RXPagination;
 import io.github.leewyatt.rxcontrols.RXPasswordField;
 import io.github.leewyatt.rxcontrols.RXPlaceholder;
 import io.github.leewyatt.rxcontrols.RXPopover;
@@ -77,20 +82,23 @@ import io.github.leewyatt.rxcontrols.RXRating;
 import io.github.leewyatt.rxcontrols.RXReactionButton;
 import io.github.leewyatt.rxcontrols.RXRibbonBadge;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
+import io.github.leewyatt.rxcontrols.RXSearchField;
 import io.github.leewyatt.rxcontrols.RXSeekBar;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedProgressBar;
 import io.github.leewyatt.rxcontrols.RXSegmentedStepIndicator;
-import io.github.leewyatt.rxcontrols.RXSelectionBox;
+import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.RXNavigationMenu;
 import io.github.leewyatt.rxcontrols.RXSidebar;
 import io.github.leewyatt.rxcontrols.RXSkeleton;
 import io.github.leewyatt.rxcontrols.RXSlider;
 import io.github.leewyatt.rxcontrols.RXSmoothScroller;
 import io.github.leewyatt.rxcontrols.RXSnackbarHost;
+import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.RXSpeedDial;
 import io.github.leewyatt.rxcontrols.RXStatePane;
 import io.github.leewyatt.rxcontrols.RXSwitchButton;
+import io.github.leewyatt.rxcontrols.RXStepper;
 import io.github.leewyatt.rxcontrols.RXTabPane;
 import io.github.leewyatt.rxcontrols.RXTableView;
 import io.github.leewyatt.rxcontrols.RXTaskButton;
@@ -104,9 +112,11 @@ import io.github.leewyatt.rxcontrols.RXTimelineView;
 import io.github.leewyatt.rxcontrols.RXTitledPane;
 import io.github.leewyatt.rxcontrols.RXToggleButton;
 import io.github.leewyatt.rxcontrols.RXTour;
+import io.github.leewyatt.rxcontrols.RXTransferView;
 import io.github.leewyatt.rxcontrols.RXTransitionButton;
 import io.github.leewyatt.rxcontrols.RXTransitionLabel;
 import io.github.leewyatt.rxcontrols.RXTransitionPane;
+import io.github.leewyatt.rxcontrols.RXTreeView;
 import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXWeekPicker;
 import io.github.leewyatt.rxcontrols.RXWeekRangePicker;
@@ -116,6 +126,8 @@ import io.github.leewyatt.rxcontrols.RXYearPicker;
 import io.github.leewyatt.rxcontrols.RXYearRangePicker;
 import io.github.leewyatt.rxcontrols.RXYearRangeView;
 import io.github.leewyatt.rxcontrols.RXYearView;
+import io.github.leewyatt.rxcontrols.RXZoomNavigator;
+import io.github.leewyatt.rxcontrols.RXZoomPane;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import io.github.leewyatt.rxcontrols.layout.RXDashboardPane;
@@ -140,6 +152,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXCheckBoxDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXChipInputDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXCircularProgressIndicatorDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXClipPathImageViewDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXCommandPaletteDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXCopyButtonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXDatePickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXDateRangePickerDemo;
@@ -155,7 +168,9 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXDigitDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXDotPulseDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXDoubleFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXDrawerPaneDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXFileUploadViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXFillButtonDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXFilterFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXFlowPaneDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXHighlightTextViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXHoldButtonDemo;
@@ -185,6 +200,8 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXMonthPickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMonthRangePickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMonthRangeViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMonthViewDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXPagedPaneDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXPaginationDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXPasswordFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXQuarterPickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXQuarterRangePickerDemo;
@@ -196,6 +213,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXRatingDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXReactionButtonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXRowDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXRowFXMLDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXSearchFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSeekBarDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSeekBarMediaDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSegmentedControlDemo;
@@ -207,9 +225,11 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXSkeletonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSliderDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSmoothScrollerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSnackbarHostDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXSpatialViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSpeedDialDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXStatePaneDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSwitchButtonDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXStepperDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTabPaneDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTableViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTaskButtonDemo;
@@ -223,8 +243,10 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXTimeViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTimelineViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTitledPaneDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTourDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXTransferViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTransitionButtonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTreeShowingPropertyDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXTreeViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXWaveProgressIndicatorDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXWeekPickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXWeekRangePickerDemo;
@@ -234,6 +256,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXYearPickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXYearRangePickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXYearRangeViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXYearViewDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXZoomPaneDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.AutoPlayProgressDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.CarouselAppDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.CustomNavigatorDemo;
@@ -242,9 +265,11 @@ import io.github.leewyatt.rxcontrols.samples.demo.carousel.LifecycleEventDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.SegmentedProgressNavigatorDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.SimpleAppDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.SimpleDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.spatial.RpgWorldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.AutoCompleteDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.AutoRefreshDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.AutoSaveDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.stream.ComponentCommunicationDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.DownloadProgressDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.MessageBusDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.ProductFilterDemo;
@@ -255,6 +280,10 @@ import io.github.leewyatt.rxcontrols.samples.demo.stream.SignUpFormDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.SubmitDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.TagPickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.ThrottleDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.validation.NativeControlsFxmlDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.validation.PasswordChecklistDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.validation.SignUpDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.validation.UsernameLookupDemo;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.MaterialNumberFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.NumberFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXAccordionSamples;
@@ -279,6 +308,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXChipSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXChipSetSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXCircularProgressIndicatorSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXClipPathImageViewSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXCommandPaletteSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXCopyButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDashboardPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDateRangeSamples;
@@ -290,8 +320,10 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDigitSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDotPulseSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDrawerPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDualPaneSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXFileUploadViewSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXFillButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXFillLabelSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXFilterFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXFlowPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXHighlightTextViewSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXHoldButtonSamples;
@@ -310,6 +342,8 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMaterialTextFieldSa
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMenuButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMonthRangeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMonthSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPagedPaneSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPaginationSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPasswordFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPlaceholderSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPopoverSamples;
@@ -323,21 +357,24 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXReactionButtonSampl
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXRibbonBadgeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXRipplePaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXRowSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSearchFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSeekBarSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSegmentedControlSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSegmentedProgressBarSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSegmentedStepIndicatorSamples;
-import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSelectionBoxSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSelectBoxSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXNavigationMenuSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSidebarSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSkeletonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSliderSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSmoothScrollerSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSnackbarHostSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSpatialViewSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSpeedDialSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXStatePaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXStreamsSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSwitchButtonSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXStepperSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTabPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTableViewSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTaskButtonSamples;
@@ -351,15 +388,19 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTimelineViewSamples
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTitledPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXToggleButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTourSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransferViewSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionLabelSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTreeShowingPropertySamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTreeViewSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXValidatorSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWaveProgressIndicatorSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWeekRangeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWeekSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXYearRangeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXYearSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXZoomPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXAccordionShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXAudioSpectrumShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXAutoCompleteFieldShowcase;
@@ -384,6 +425,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXChipSetShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXChipShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXCircularProgressIndicatorShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXClipPathImageViewShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXCommandPaletteShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXCopyButtonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXDatePickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXDateRangePickerShowcase;
@@ -398,8 +440,10 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXDotPulseShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXDoubleFieldShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXDrawerPaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXDualPaneShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXFileUploadViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXFillButtonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXFillLabelShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXFilterFieldShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXFlowPaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXHighlightTextViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXHoldButtonShowcase;
@@ -427,6 +471,8 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthPickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthRangePickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthRangeViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthViewShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXPagedPaneShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXPaginationShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXPlaceholderShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXPopoverShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXQuarterPickerShowcase;
@@ -442,20 +488,23 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXReactionButtonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXRibbonBadgeShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXRipplePaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXRowShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXSearchFieldShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSeekBarShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSegmentedControlShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSegmentedProgressBarShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSegmentedStepIndicatorShowcase;
-import io.github.leewyatt.rxcontrols.samples.showcase.RXSelectionBoxShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXSelectBoxShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXNavigationMenuShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSidebarShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSkeletonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSliderShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSmoothScrollerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSnackbarHostShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXSpatialViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSpeedDialShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXStatePaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSwitchButtonShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXStepperShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTabPaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTableViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTaskButtonShowcase;
@@ -469,9 +518,12 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXTimelineViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTitledPaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXToggleButtonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTourShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXTransferViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTransitionButtonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTransitionLabelShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTransitionPaneShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXTreeViewShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXValidatorShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXWaveProgressIndicatorShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXWeekPickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXWeekRangePickerShowcase;
@@ -481,13 +533,18 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXYearPickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXYearRangePickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXYearRangeViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXYearViewShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXZoomPaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
 import io.github.leewyatt.rxcontrols.utils.stream.RXStreams;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
 import javafx.application.Application;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
@@ -497,18 +554,18 @@ import java.util.function.Supplier;
  */
 final class SamplerCatalog {
 
-    private static final List<SamplerEntry> ENTRIES = build();
+    private static final Map<Locale, List<SamplerEntry>> CATALOGS = new ConcurrentHashMap<>();
 
     private SamplerCatalog() {
     }
 
     static List<SamplerEntry> entries() {
-        return ENTRIES;
+        return CATALOGS.computeIfAbsent(SamplerLanguage.current().locale, SamplerCatalog::build);
     }
 
-    private static List<SamplerEntry> build() {
+    private static List<SamplerEntry> build(Locale locale) {
         List<SamplerEntry> list = new ArrayList<>();
-        list.add(new SamplerEntry("Overview", SamplerCategory.START, List.of()));
+        list.add(localized(locale, SamplerCategory.START, "page.overview"));
 
         SamplerCategory c = SamplerCategory.BUTTONS;
         list.add(single(c, RXButton.class, RXButtonShowcase::new, null)
@@ -548,8 +605,8 @@ final class SamplerCatalog {
         list.add(single(c, RXRangeSlider.class, RXRangeSliderShowcase::new, RXRangeSliderDemo.class)
                 .withSamples(RXRangeSliderSamples::create));
         list.add(single(c, RXSeekBar.class, RXSeekBarShowcase::new,
-                demo("Two progress layers", RXSeekBarDemo.class),
-                demo("Media player", RXSeekBarMediaDemo.class))
+                demo(Messages.in(locale, "demo.layers"), RXSeekBarDemo.class),
+                demo(Messages.in(locale, "demo.player"), RXSeekBarMediaDemo.class))
                 .withSamples(RXSeekBarSamples::create));
         list.add(single(c, RXRating.class, RXRatingShowcase::new, RXRatingDemo.class)
                 .withSamples(RXRatingSamples::create));
@@ -557,14 +614,16 @@ final class SamplerCatalog {
                 .withSamples(RXChipSamples::create));
         list.add(single(c, RXChipSet.class, RXChipSetShowcase::new, null)
                 .withSamples(RXChipSetSamples::create));
-        list.add(single(c, RXSelectionBox.class, RXSelectionBoxShowcase::new, null)
-                .withSamples(RXSelectionBoxSamples::create));
+        list.add(single(c, RXSelectBox.class, RXSelectBoxShowcase::new, null)
+                .withSamples(RXSelectBoxSamples::create));
+        list.add(single(c, RXTransferView.class, RXTransferViewShowcase::new, RXTransferViewDemo.class)
+                .withSamples(RXTransferViewSamples::create));
 
         c = SamplerCategory.INPUT;
         list.add(single(c, RXTextField.class, null, RXTextFieldDemo.class).withSamples(RXTextFieldSamples::create));
         list.add(single(c, RXPasswordField.class, null, RXPasswordFieldDemo.class)
                 .withSamples(RXPasswordFieldSamples::create));
-        list.add(family(c, "Number fields",
+        list.add(localized(locale, c, "page.numbers",
                 variant("Integer", RXIntegerField.class, RXIntegerFieldShowcase::new, RXIntegerFieldDemo.class),
                 variant("Long", RXLongField.class, RXLongFieldShowcase::new, RXLongFieldDemo.class),
                 variant("Double", RXDoubleField.class, RXDoubleFieldShowcase::new, RXDoubleFieldDemo.class),
@@ -574,7 +633,7 @@ final class SamplerCatalog {
                 RXMaterialTextFieldDemo.class).withSamples(RXMaterialTextFieldSamples::create));
         list.add(single(c, RXMaterialPasswordField.class, RXMaterialPasswordFieldShowcase::new,
                 RXMaterialPasswordFieldDemo.class).withSamples(RXMaterialPasswordFieldSamples::create));
-        list.add(family(c, "Material number fields",
+        list.add(localized(locale, c, "page.materialNumbers",
                 variant("Integer", RXMaterialIntegerField.class, RXMaterialIntegerFieldShowcase::new,
                         RXMaterialIntegerFieldDemo.class),
                 variant("Long", RXMaterialLongField.class, RXMaterialLongFieldShowcase::new,
@@ -588,101 +647,113 @@ final class SamplerCatalog {
                 RXAutoCompleteFieldDemo.class).withSamples(RXAutoCompleteFieldSamples::create));
         list.add(single(c, RXAutoCompletion.class, RXAutoCompletionShowcase::new, RXAutoCompletionDemo.class)
                 .withSamples(RXAutoCompletionSamples::create));
+        list.add(single(c, RXSearchField.class, RXSearchFieldShowcase::new, RXSearchFieldDemo.class)
+                .withSamples(RXSearchFieldSamples::create));
+        list.add(single(c, RXFilterField.class, RXFilterFieldShowcase::new, RXFilterFieldDemo.class)
+                .withSamples(RXFilterFieldSamples::create));
         list.add(single(c, RXChipInput.class, RXChipInputShowcase::new, RXChipInputDemo.class)
                 .withSamples(RXChipInputSamples::create));
+        list.add(single(c, RXFileUploadView.class, RXFileUploadViewShowcase::new, RXFileUploadViewDemo.class)
+                .withSamples(RXFileUploadViewSamples::create));
         list.add(family(c, "RXColor",
-                variant("Picker", RXColorPicker.class, RXColorPickerShowcase::new, RXColorPickerDemo.class),
-                variant("View", RXColorView.class, RXColorViewShowcase::new, RXColorViewDemo.class))
+                variant(Messages.in(locale, "variant.picker"), RXColorPicker.class, RXColorPickerShowcase::new, RXColorPickerDemo.class),
+                variant(Messages.in(locale, "variant.view"), RXColorView.class, RXColorViewShowcase::new, RXColorViewDemo.class))
                 .withSamples(RXColorSamples::create));
 
         c = SamplerCategory.DATE_TIME;
         list.add(family(c, "RXDate",
-                variant("Picker", RXDatePicker.class, RXDatePickerShowcase::new, RXDatePickerDemo.class),
-                variant("View", RXCalendarView.class, RXCalendarViewShowcase::new, RXCalendarViewDemo.class))
+                variant(Messages.in(locale, "variant.picker"), RXDatePicker.class, RXDatePickerShowcase::new, RXDatePickerDemo.class),
+                variant(Messages.in(locale, "variant.view"), RXCalendarView.class, RXCalendarViewShowcase::new, RXCalendarViewDemo.class))
                 .withSamples(RXDateSamples::create));
         list.add(family(c, "RXDateRange",
-                variant("Range picker", RXDateRangePicker.class, RXDateRangePickerShowcase::new,
+                variant(Messages.in(locale, "variant.rangePicker"), RXDateRangePicker.class, RXDateRangePickerShowcase::new,
                         RXDateRangePickerDemo.class),
-                variant("Range view", RXDateRangeView.class, RXDateRangeViewShowcase::new,
+                variant(Messages.in(locale, "variant.rangeView"), RXDateRangeView.class, RXDateRangeViewShowcase::new,
                         RXDateRangeViewDemo.class))
                 .withSamples(RXDateRangeSamples::create));
         list.add(family(c, "RXDateTime",
-                variant("Picker", RXDateTimePicker.class, RXDateTimePickerShowcase::new,
+                variant(Messages.in(locale, "variant.picker"), RXDateTimePicker.class, RXDateTimePickerShowcase::new,
                         RXDateTimePickerDemo.class),
-                variant("View", RXDateTimeView.class, RXDateTimeViewShowcase::new, RXDateTimeViewDemo.class))
+                variant(Messages.in(locale, "variant.view"), RXDateTimeView.class, RXDateTimeViewShowcase::new, RXDateTimeViewDemo.class))
                 .withSamples(RXDateTimeSamples::create));
         list.add(family(c, "RXDateTimeRange",
-                variant("Range picker", RXDateTimeRangePicker.class, RXDateTimeRangePickerShowcase::new,
+                variant(Messages.in(locale, "variant.rangePicker"), RXDateTimeRangePicker.class, RXDateTimeRangePickerShowcase::new,
                         RXDateTimeRangePickerDemo.class))
                 .withSamples(RXDateTimeRangeSamples::create));
         list.add(family(c, "RXTime",
-                variant("Picker", RXTimePicker.class, RXTimePickerShowcase::new, RXTimePickerDemo.class),
-                variant("View", RXTimeView.class, RXTimeViewShowcase::new, RXTimeViewDemo.class))
+                variant(Messages.in(locale, "variant.picker"), RXTimePicker.class, RXTimePickerShowcase::new, RXTimePickerDemo.class),
+                variant(Messages.in(locale, "variant.view"), RXTimeView.class, RXTimeViewShowcase::new, RXTimeViewDemo.class))
                 .withSamples(RXTimeSamples::create));
         list.add(family(c, "RXTimeRange",
-                variant("Range picker", RXTimeRangePicker.class, RXTimeRangePickerShowcase::new,
+                variant(Messages.in(locale, "variant.rangePicker"), RXTimeRangePicker.class, RXTimeRangePickerShowcase::new,
                         RXTimeRangePickerDemo.class))
                 .withSamples(RXTimeRangeSamples::create));
         list.add(family(c, "RXWeek",
-                variant("Picker", RXWeekPicker.class, RXWeekPickerShowcase::new, RXWeekPickerDemo.class),
-                variant("View", RXWeekView.class, RXWeekViewShowcase::new, RXWeekViewDemo.class))
+                variant(Messages.in(locale, "variant.picker"), RXWeekPicker.class, RXWeekPickerShowcase::new, RXWeekPickerDemo.class),
+                variant(Messages.in(locale, "variant.view"), RXWeekView.class, RXWeekViewShowcase::new, RXWeekViewDemo.class))
                 .withSamples(RXWeekSamples::create));
         list.add(family(c, "RXWeekRange",
-                variant("Range picker", RXWeekRangePicker.class, RXWeekRangePickerShowcase::new,
+                variant(Messages.in(locale, "variant.rangePicker"), RXWeekRangePicker.class, RXWeekRangePickerShowcase::new,
                         RXWeekRangePickerDemo.class),
-                variant("Range view", RXWeekRangeView.class, RXWeekRangeViewShowcase::new,
+                variant(Messages.in(locale, "variant.rangeView"), RXWeekRangeView.class, RXWeekRangeViewShowcase::new,
                         RXWeekRangeViewDemo.class))
                 .withSamples(RXWeekRangeSamples::create));
         list.add(family(c, "RXMonth",
-                variant("Picker", RXMonthPicker.class, RXMonthPickerShowcase::new, RXMonthPickerDemo.class),
-                variant("View", RXMonthView.class, RXMonthViewShowcase::new, RXMonthViewDemo.class))
+                variant(Messages.in(locale, "variant.picker"), RXMonthPicker.class, RXMonthPickerShowcase::new, RXMonthPickerDemo.class),
+                variant(Messages.in(locale, "variant.view"), RXMonthView.class, RXMonthViewShowcase::new, RXMonthViewDemo.class))
                 .withSamples(RXMonthSamples::create));
         list.add(family(c, "RXMonthRange",
-                variant("Range picker", RXMonthRangePicker.class, RXMonthRangePickerShowcase::new,
+                variant(Messages.in(locale, "variant.rangePicker"), RXMonthRangePicker.class, RXMonthRangePickerShowcase::new,
                         RXMonthRangePickerDemo.class),
-                variant("Range view", RXMonthRangeView.class, RXMonthRangeViewShowcase::new,
+                variant(Messages.in(locale, "variant.rangeView"), RXMonthRangeView.class, RXMonthRangeViewShowcase::new,
                         RXMonthRangeViewDemo.class))
                 .withSamples(RXMonthRangeSamples::create));
         list.add(family(c, "RXQuarter",
-                variant("Picker", RXQuarterPicker.class, RXQuarterPickerShowcase::new, RXQuarterPickerDemo.class),
-                variant("View", RXQuarterView.class, RXQuarterViewShowcase::new, RXQuarterViewDemo.class))
+                variant(Messages.in(locale, "variant.picker"), RXQuarterPicker.class, RXQuarterPickerShowcase::new, RXQuarterPickerDemo.class),
+                variant(Messages.in(locale, "variant.view"), RXQuarterView.class, RXQuarterViewShowcase::new, RXQuarterViewDemo.class))
                 .withSamples(RXQuarterSamples::create));
         list.add(family(c, "RXQuarterRange",
-                variant("Range picker", RXQuarterRangePicker.class, RXQuarterRangePickerShowcase::new,
+                variant(Messages.in(locale, "variant.rangePicker"), RXQuarterRangePicker.class, RXQuarterRangePickerShowcase::new,
                         RXQuarterRangePickerDemo.class),
-                variant("Range view", RXQuarterRangeView.class, RXQuarterRangeViewShowcase::new,
+                variant(Messages.in(locale, "variant.rangeView"), RXQuarterRangeView.class, RXQuarterRangeViewShowcase::new,
                         RXQuarterRangeViewDemo.class))
                 .withSamples(RXQuarterRangeSamples::create));
         list.add(family(c, "RXYear",
-                variant("Picker", RXYearPicker.class, RXYearPickerShowcase::new, RXYearPickerDemo.class),
-                variant("View", RXYearView.class, RXYearViewShowcase::new, RXYearViewDemo.class))
+                variant(Messages.in(locale, "variant.picker"), RXYearPicker.class, RXYearPickerShowcase::new, RXYearPickerDemo.class),
+                variant(Messages.in(locale, "variant.view"), RXYearView.class, RXYearViewShowcase::new, RXYearViewDemo.class))
                 .withSamples(RXYearSamples::create));
         list.add(family(c, "RXYearRange",
-                variant("Range picker", RXYearRangePicker.class, RXYearRangePickerShowcase::new,
+                variant(Messages.in(locale, "variant.rangePicker"), RXYearRangePicker.class, RXYearRangePickerShowcase::new,
                         RXYearRangePickerDemo.class),
-                variant("Range view", RXYearRangeView.class, RXYearRangeViewShowcase::new,
+                variant(Messages.in(locale, "variant.rangeView"), RXYearRangeView.class, RXYearRangeViewShowcase::new,
                         RXYearRangeViewDemo.class))
                 .withSamples(RXYearRangeSamples::create));
 
         c = SamplerCategory.DATA_VIEWS;
         list.add(single(c, RXListView.class, RXListViewShowcase::new,
-                demo("Pick your interests", RXListViewDemo.class),
-                demo("Contacts", RXListViewContactsDemo.class),
-                demo("Collapsible sections", RXListViewCollapsibleDemo.class))
+                demo(Messages.in(locale, "demo.interests"), RXListViewDemo.class),
+                demo(Messages.in(locale, "demo.contacts"), RXListViewContactsDemo.class),
+                demo(Messages.in(locale, "demo.sections"), RXListViewCollapsibleDemo.class))
                 .withSamples(RXListViewSamples::create));
         list.add(single(c, RXTableView.class, RXTableViewShowcase::new, RXTableViewDemo.class)
                 .withSamples(RXTableViewSamples::create));
+        list.add(single(c, RXTreeView.class, RXTreeViewShowcase::new, RXTreeViewDemo.class)
+                .withSamples(RXTreeViewSamples::create));
         list.add(single(c, RXTileView.class, RXTileViewShowcase::new, RXTileViewDemo.class)
                 .withSamples(RXTileViewSamples::create));
         list.add(single(c, RXMasonryView.class, RXMasonryViewShowcase::new, RXMasonryViewDemo.class)
                 .withSamples(RXMasonryViewSamples::create));
+        list.add(single(c, RXSpatialView.class, RXSpatialViewShowcase::new,
+                demo(Messages.in(locale, "demo.warehouse"), RXSpatialViewDemo.class),
+                demo(Messages.in(locale, "demo.rpgWorld"), RpgWorldDemo.class))
+                .withSamples(RXSpatialViewSamples::create));
         list.add(single(c, RXKanbanView.class, RXKanbanViewShowcase::new, RXKanbanViewDemo.class)
                 .withSamples(RXKanbanViewSamples::create));
         list.add(single(c, RXTimelineView.class, RXTimelineViewShowcase::new, RXTimelineViewDemo.class)
                 .withSamples(RXTimelineViewSamples::create));
         list.add(family(c, "RXCascader",
-                variant("Options", RXCascader.class, RXCascaderShowcase::new, RXCascaderDemo.class),
-                variant("Lazy loading", RXCascader.class, RXCascaderLazyShowcase::new, RXCascaderDemo.class))
+                variant(Messages.in(locale, "variant.options"), RXCascader.class, RXCascaderShowcase::new, RXCascaderDemo.class),
+                variant(Messages.in(locale, "variant.lazy"), RXCascader.class, RXCascaderLazyShowcase::new, RXCascaderDemo.class))
                 .withSamples(RXCascaderSamples::create));
         list.add(single(c, RXCascaderView.class, RXCascaderViewShowcase::new, RXCascaderViewDemo.class)
                 .withSamples(RXCascaderViewSamples::create));
@@ -718,12 +789,18 @@ final class SamplerCatalog {
                 .withSamples(RXPlaceholderSamples::create));
         list.add(single(c, RXStatePane.class, RXStatePaneShowcase::new, RXStatePaneDemo.class)
                 .withSamples(RXStatePaneSamples::create));
-        list.add(single(c, RXSnackbarHost.class, RXSnackbarHostShowcase::new, RXSnackbarHostDemo.class)
-                .withSamples(RXSnackbarHostSamples::create));
+
+        c = SamplerCategory.OVERLAYS;
         list.add(single(c, RXDialog.class, RXDialogShowcase::new, RXDialogDemo.class)
                 .withSamples(RXDialogSamples::create));
+        list.add(single(c, RXCommandPalette.class, RXCommandPaletteShowcase::new, RXCommandPaletteDemo.class)
+                .withSamples(RXCommandPaletteSamples::create));
         list.add(single(c, RXPopover.class, RXPopoverShowcase::new, null)
                 .withSamples(RXPopoverSamples::create));
+        list.add(single(c, RXDrawerPane.class, RXDrawerPaneShowcase::new, RXDrawerPaneDemo.class)
+                .withSamples(RXDrawerPaneSamples::create));
+        list.add(single(c, RXSnackbarHost.class, RXSnackbarHostShowcase::new, RXSnackbarHostDemo.class)
+                .withSamples(RXSnackbarHostSamples::create));
         list.add(single(c, RXTour.class, RXTourShowcase::new, RXTourDemo.class)
                 .withSamples(RXTourSamples::create));
         list.add(single(c, RXBackdrop.class, RXBackdropShowcase::new, RXBackdropDemo.class)
@@ -738,23 +815,27 @@ final class SamplerCatalog {
                 .withSamples(RXTabPaneSamples::create));
         list.add(single(c, RXBreadcrumbBar.class, RXBreadcrumbBarShowcase::new, RXBreadcrumbBarDemo.class)
                 .withSamples(RXBreadcrumbBarSamples::create));
+        list.add(single(c, RXStepper.class, RXStepperShowcase::new, RXStepperDemo.class)
+                .withSamples(RXStepperSamples::create));
+        list.add(single(c, RXPagination.class, RXPaginationShowcase::new, RXPaginationDemo.class)
+                .withSamples(RXPaginationSamples::create));
+        list.add(single(c, RXPagedPane.class, RXPagedPaneShowcase::new, RXPagedPaneDemo.class)
+                .withSamples(RXPagedPaneSamples::create));
         list.add(single(c, RXAccordion.class, RXAccordionShowcase::new, RXAccordionDemo.class)
                 .withSamples(RXAccordionSamples::create));
         list.add(single(c, RXTitledPane.class, RXTitledPaneShowcase::new, RXTitledPaneDemo.class)
                 .withSamples(RXTitledPaneSamples::create));
-        list.add(single(c, RXDrawerPane.class, RXDrawerPaneShowcase::new, RXDrawerPaneDemo.class)
-                .withSamples(RXDrawerPaneSamples::create));
         list.add(single(c, RXDualPane.class, RXDualPaneShowcase::new, null)
                 .withSamples(RXDualPaneSamples::create));
         list.add(single(c, RXCarousel.class, RXCarouselShowcase::new,
-                demo("Simplest setup", SimpleDemo.class),
-                demo("Image pages", ImageCarouselDemo.class),
-                demo("Auto-play progress", AutoPlayProgressDemo.class),
-                demo("Custom navigator", CustomNavigatorDemo.class),
-                demo("Segmented progress navigator", SegmentedProgressNavigatorDemo.class),
-                demo("Page lifecycle events", LifecycleEventDemo.class),
-                demo("App skeleton", SimpleAppDemo.class),
-                demo("Complete app", CarouselAppDemo.class))
+                demo(Messages.in(locale, "demo.basic"), SimpleDemo.class),
+                demo(Messages.in(locale, "demo.images"), ImageCarouselDemo.class),
+                demo(Messages.in(locale, "demo.autoplay"), AutoPlayProgressDemo.class),
+                demo(Messages.in(locale, "demo.navigator"), CustomNavigatorDemo.class),
+                demo(Messages.in(locale, "demo.segments"), SegmentedProgressNavigatorDemo.class),
+                demo(Messages.in(locale, "demo.lifecycle"), LifecycleEventDemo.class),
+                demo(Messages.in(locale, "demo.skeleton"), SimpleAppDemo.class),
+                demo(Messages.in(locale, "demo.complete"), CarouselAppDemo.class))
                 .withSamples(RXCarouselSamples::create));
         list.add(single(c, RXTransitionPane.class, RXTransitionPaneShowcase::new, null)
                 .withSamples(RXTransitionPaneSamples::create));
@@ -766,6 +847,10 @@ final class SamplerCatalog {
                 .withSamples(RXImageViewSamples::create));
         list.add(single(c, RXImagePane.class, RXImagePaneShowcase::new, RXImagePaneDemo.class)
                 .withSamples(RXImagePaneSamples::create));
+        list.add(family(c, "RXZoomPane",
+                variant(Messages.in(locale, "variant.viewport"), RXZoomPane.class, RXZoomPaneShowcase::new, RXZoomPaneDemo.class),
+                variant(Messages.in(locale, "variant.navigator"), RXZoomNavigator.class, () -> new RXZoomPaneShowcase(true), RXZoomPaneDemo.class))
+                .withSamples(RXZoomPaneSamples::create));
         list.add(single(c, RXClipPathImageView.class, RXClipPathImageViewShowcase::new,
                 RXClipPathImageViewDemo.class)
                 .withSamples(RXClipPathImageViewSamples::create));
@@ -788,8 +873,8 @@ final class SamplerCatalog {
         list.add(single(c, RXBox.class, RXBoxShowcase::new, RXBoxDemo.class)
                 .withSamples(RXBoxSamples::create));
         list.add(family(c, "RXRow / RXCol", variant("RXRow", RXRow.class, RXRowShowcase::new,
-                        demo("Power dashboard", RXRowDemo.class),
-                        demo("Gallery with RXMasonryPane", RXMasonryResponsiveDemo.class),
+                        demo(Messages.in(locale, "demo.dashboard"), RXRowDemo.class),
+                        demo(Messages.in(locale, "demo.gallery"), RXMasonryResponsiveDemo.class),
                         demo("FXML", RXRowFXMLDemo.class)))
                 .withSamples(RXRowSamples::create));
         list.add(single(c, RXFlowPane.class, RXFlowPaneShowcase::new, RXFlowPaneDemo.class)
@@ -797,8 +882,8 @@ final class SamplerCatalog {
         list.add(single(c, RXTilePane.class, RXTilePaneShowcase::new, RXTilePaneDemo.class)
                 .withSamples(RXTilePaneSamples::create));
         list.add(single(c, RXMasonryPane.class, RXMasonryPaneShowcase::new,
-                demo("Notes wall", RXMasonryPaneDemo.class),
-                demo("Gallery with RXRow", RXMasonryResponsiveDemo.class),
+                demo(Messages.in(locale, "demo.notesWall"), RXMasonryPaneDemo.class),
+                demo(Messages.in(locale, "demo.galleryWithRow"), RXMasonryResponsiveDemo.class),
                 demo("FXML", RXMasonryPaneFXMLDemo.class))
                 .withSamples(RXMasonryPaneSamples::create));
         list.add(single(c, RXDashboardPane.class, RXDashboardPaneShowcase::new, RXDashboardPaneDemo.class)
@@ -814,24 +899,31 @@ final class SamplerCatalog {
         list.add(single(c, RXSmoothScroller.class, RXSmoothScrollerShowcase::new, RXSmoothScrollerDemo.class)
                 .withSamples(RXSmoothScrollerSamples::create));
 
-        c = SamplerCategory.REACTIVE;
+        c = SamplerCategory.UTILITIES;
         list.add(single(c, RXStreams.class, null,
-                demo("Search", SearchDemo.class),
-                demo("Auto-complete", AutoCompleteDemo.class),
-                demo("Product filters", ProductFilterDemo.class),
-                demo("Sign-up form", SignUpFormDemo.class),
-                demo("Submit once", SubmitDemo.class),
-                demo("Auto-save", AutoSaveDemo.class),
-                demo("Auto-refresh", AutoRefreshDemo.class),
-                demo("Throttling", ThrottleDemo.class),
-                demo("Race condition", RaceConditionDemo.class),
-                demo("Background progress", DownloadProgressDemo.class),
-                demo("Tag picker", TagPickerDemo.class),
-                demo("Message bus", MessageBusDemo.class),
-                demo("Profile fallback", ProfileFallbackDemo.class))
+                demo(Messages.in(locale, "demo.search"), SearchDemo.class),
+                demo(Messages.in(locale, "demo.communication"), ComponentCommunicationDemo.class),
+                demo(Messages.in(locale, "demo.completeInput"), AutoCompleteDemo.class),
+                demo(Messages.in(locale, "demo.filter"), ProductFilterDemo.class),
+                demo(Messages.in(locale, "demo.signUp"), SignUpFormDemo.class),
+                demo(Messages.in(locale, "demo.submit"), SubmitDemo.class),
+                demo(Messages.in(locale, "demo.save"), AutoSaveDemo.class),
+                demo(Messages.in(locale, "demo.refresh"), AutoRefreshDemo.class),
+                demo(Messages.in(locale, "demo.throttle"), ThrottleDemo.class),
+                demo(Messages.in(locale, "demo.race"), RaceConditionDemo.class),
+                demo(Messages.in(locale, "demo.progress"), DownloadProgressDemo.class),
+                demo(Messages.in(locale, "demo.tags"), TagPickerDemo.class),
+                demo(Messages.in(locale, "demo.bus"), MessageBusDemo.class),
+                demo(Messages.in(locale, "demo.profile"), ProfileFallbackDemo.class))
                 .withSamples(RXStreamsSamples::create));
         list.add(single(c, RXTreeShowingProperty.class, null, RXTreeShowingPropertyDemo.class)
                 .withSamples(RXTreeShowingPropertySamples::create));
+        list.add(single(c, RXValidator.class, RXValidatorShowcase::new,
+                demo(Messages.in(locale, "demo.signUp"), SignUpDemo.class),
+                demo(Messages.in(locale, "demo.password"), PasswordChecklistDemo.class),
+                demo(Messages.in(locale, "demo.retry"), UsernameLookupDemo.class),
+                demo(Messages.in(locale, "demo.fxml"), NativeControlsFxmlDemo.class))
+                .withSamples(RXValidatorSamples::create));
         return List.copyOf(list);
     }
 
@@ -850,7 +942,12 @@ final class SamplerCatalog {
     }
 
     private static SamplerEntry family(SamplerCategory category, String name, SamplerVariant... variants) {
-        return new SamplerEntry(name, category, List.of(variants));
+        return SamplerEntry.named(name, category, List.of(variants), null);
+    }
+
+    private static SamplerEntry localized(Locale locale, SamplerCategory category, String key,
+                                          SamplerVariant... variants) {
+        return SamplerEntry.named(Messages.in(locale, key), category, List.of(variants), key);
     }
 
     private static SamplerVariant variant(String label, Class<?> type, Supplier<RXShowcaseApplication> showcase,

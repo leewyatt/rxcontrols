@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.RXCascaderItem.LoadState;
 import io.github.leewyatt.rxcontrols.internal.CascaderViewAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXCascaderViewSkin;
 import javafx.application.Platform;
 import javafx.beans.property.DoubleProperty;
@@ -92,11 +93,6 @@ public class RXCascaderView<T> extends Control {
      * Default visible row count.
      */
     public static final int DEFAULT_VISIBLE_ROW_COUNT = 6;
-
-    /**
-     * Default empty-column placeholder text.
-     */
-    public static final String DEFAULT_EMPTY_TEXT = "No data";
 
     private static final String DEFAULT_STYLE_CLASS = "rx-cascader-view";
 
@@ -380,14 +376,15 @@ public class RXCascaderView<T> extends Control {
     // ==================== Empty Text ====================
 
     private final StringProperty emptyText =
-            new SimpleStringProperty(this, "emptyText", DEFAULT_EMPTY_TEXT);
+            new SimpleStringProperty(this, "emptyText", Translations.text("RXCascaderView.emptyText"));
 
     /**
      * Placeholder text shown in a rendered column that has no items — the root
      * column when there are no root items, or a forced branch
      * ({@code leafHint=false}) that resolved to zero children. (An ordinary empty
-     * node is a leaf and simply ends the cascade, so it renders no column.) A
-     * {@code null} value renders a blank placeholder.
+     * node is a leaf and simply ends the cascade, so it renders no column.) The
+     * initial value is {@code "No data"}, translated for the default locale when
+     * the view is created; a {@code null} value renders a blank placeholder.
      *
      * @return empty-column placeholder text property
      */

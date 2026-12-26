@@ -16,28 +16,33 @@ import java.util.Objects;
  * identity; the pixel threshold is profile-relative, so different frameworks
  * reuse the same tier at different widths.</p>
  *
- * <p>Three built-in presets are provided. {@link #ANT_DESIGN} is the default
- * because it matches this library's grid API (24 columns, {@code XS..XXXL}).
- * {@link #ELEMENT} and {@link #BOOTSTRAP} mirror those frameworks. Any other
- * convention can be built with {@link #of(int, Map)} or {@link #builder()}.</p>
+ * <p>Three built-in presets are provided, each named by its column count and
+ * highest tier. {@link #GRID_24_XXXL} is the default because it matches this
+ * library's grid API (24 columns, {@code XS..XXXL}). Each preset uses the same
+ * thresholds as a common web component library, so users of that library can
+ * pick a familiar grid; the presets are fixed and do not follow later changes
+ * in those libraries. Any other convention can be built with
+ * {@link #of(int, Map)} or {@link #builder()}.</p>
  *
  * <p>Built-in presets:</p>
  * <pre>
- *                cols  XS   SM    MD    LG     XL     XXL    XXXL
- *   ANT_DESIGN    24   0    576   768   992    1200   1600   1920
- *   ELEMENT       24   0    768   992   1200   1920   --     --
- *   BOOTSTRAP     12   0    576   768   992    1200   1400   --
+ *                  cols  XS   SM    MD    LG     XL     XXL    XXXL   same as
+ *   GRID_24_XXXL    24   0    576   768   992    1200   1600   1920   Ant Design 6.3
+ *   GRID_24_XL      24   0    768   992   1200   1920   --     --     Element UI, Element Plus
+ *   GRID_12_XXL     12   0    576   768   992    1200   1400   --     Bootstrap 5
  * </pre>
+ *
+ * <p>A tier name does not mean the same width in every preset: {@code XL}
+ * starts at 1200 in {@link #GRID_24_XXXL} but at 1920 in {@link #GRID_24_XL}.</p>
  */
 public final class RXBreakpointProfile {
 
     /**
-     * Ant Design-style profile and library default: 24 columns and
-     * XS/SM/MD/LG/XL/XXL/XXXL thresholds, values taken from Ant Design 6.3
-     * ({@code XXXL} = 1920). This is a fixed preset, not a live mirror of the
-     * framework. Shares the XS..XL thresholds with {@link #BOOTSTRAP}.
+     * Library default: 24 columns and XS/SM/MD/LG/XL/XXL/XXXL thresholds, the
+     * same as Ant Design 6.3 ({@code XXXL} = 1920). Shares the XS..XL thresholds
+     * with {@link #GRID_12_XXL}.
      */
-    public static final RXBreakpointProfile ANT_DESIGN = builder()
+    public static final RXBreakpointProfile GRID_24_XXXL = builder()
             .columnCount(24)
             .breakpoint(RXBreakpoint.XS, 0.0)
             .breakpoint(RXBreakpoint.SM, 576.0)
@@ -49,11 +54,11 @@ public final class RXBreakpointProfile {
             .build();
 
     /**
-     * Element-style profile: 24 columns and XS/SM/MD/LG/XL thresholds, aligned
-     * with Element UI and Element Plus, which share these values. This is a
-     * fixed preset, not a live mirror of the framework.
+     * 24 columns and XS/SM/MD/LG/XL thresholds, the same as Element UI and
+     * Element Plus. Its tiers start wider than in {@link #GRID_24_XXXL}
+     * ({@code SM} = 768, {@code XL} = 1920).
      */
-    public static final RXBreakpointProfile ELEMENT = builder()
+    public static final RXBreakpointProfile GRID_24_XL = builder()
             .columnCount(24)
             .breakpoint(RXBreakpoint.XS, 0.0)
             .breakpoint(RXBreakpoint.SM, 768.0)
@@ -63,11 +68,10 @@ public final class RXBreakpointProfile {
             .build();
 
     /**
-     * Bootstrap-style profile: 12 columns and XS/SM/MD/LG/XL/XXL thresholds,
-     * aligned with Bootstrap 5 ({@code XXL} = 1400). This is a fixed preset,
-     * not a live mirror of the framework.
+     * 12 columns and XS/SM/MD/LG/XL/XXL thresholds, the same as Bootstrap 5
+     * ({@code XXL} = 1400).
      */
-    public static final RXBreakpointProfile BOOTSTRAP = builder()
+    public static final RXBreakpointProfile GRID_12_XXL = builder()
             .columnCount(12)
             .breakpoint(RXBreakpoint.XS, 0.0)
             .breakpoint(RXBreakpoint.SM, 576.0)

@@ -3,14 +3,21 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.RXFillButton;
 import io.github.leewyatt.rxcontrols.animation.fill.FillAnimation;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 
 import java.util.List;
+import java.util.function.Consumer;
+
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
- * The RXFillButton page: a selection of sweep directions, vertical sweeps, color classes,
- * a pill shape and a sweep that plays on press.
+ * Shows button sweeps in different directions, colors and shapes, on press and in a mailbox side menu.
  */
 public final class RXFillButtonSamples {
 
@@ -24,39 +31,38 @@ public final class RXFillButtonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "An outlined button whose color sweeps in to fill it on hover, in one of twelve directions.",
-                List.of("Call-to-action buttons on landing pages, cards and empty states that should invite a click.",
-                        "For a quieter link-like action, use RXLineButton."),
+                example("RXFillButton.description"),
+                List.of(example("RXFillButton.usage1"),
+                        example("RXFillButton.usage2")),
                 List.of(
-                        SampleCard.wide("Sweep directions",
-                                "Hover each button; fillAnimation picks how the color enters.",
-                                fill("Left to right", FillAnimation.LEFT_TO_RIGHT),
-                                fill("Center out", FillAnimation.CENTER_OUT),
-                                fill("Edges in", FillAnimation.EDGES_IN),
-                                fill("Circle", FillAnimation.CIRCLE),
-                                fill("Corners in", FillAnimation.CORNERS_IN),
-                                fill("Zigzag", FillAnimation.ZIGZAG)),
-                        SampleCard.medium("Vertical sweeps",
-                                "The same sweeps run top to bottom, bottom to top or out from the middle line.",
-                                row(fill("Top down", FillAnimation.TOP_TO_BOTTOM),
-                                        fill("Bottom up", FillAnimation.BOTTOM_TO_TOP),
-                                        fill("Middle", FillAnimation.CENTER_OUT_VERTICAL))),
-                        SampleCard.medium("Colors",
-                                "-rx-fill colors the outline, the text and the sweep in one value.",
-                                row(colored("Confirm", "success"), colored("Retry", "warning"),
-                                        colored("Remove", "danger"))),
-                        SampleCard.medium("Pill shape",
-                                "The sweep follows the background radius, so a pill fills as a pill.",
-                                row(pill("Subscribe", FillAnimation.CENTER_OUT),
-                                        pill("Follow", FillAnimation.LEFT_TO_RIGHT))),
-                        SampleCard.medium("Fill on press",
-                                "With the PRESSED trigger the sweep plays while the button is held down.",
-                                pressed())),
+                        SampleCard.wide(example("RXFillButton.sweepDirections.title"),
+                                example("RXFillButton.sweepDirections.hint"),
+                                fill(ui("common.leftToRight"), FillAnimation.LEFT_TO_RIGHT),
+                                fill(ui("common.centerOut"), FillAnimation.CENTER_OUT),
+                                fill(ui("common.edgesIn"), FillAnimation.EDGES_IN),
+                                fill(ui("common.circle"), FillAnimation.CIRCLE),
+                                fill(ui("RXFillButton.cornersIn"), FillAnimation.CORNERS_IN),
+                                fill(ui("common.zigzag"), FillAnimation.ZIGZAG)),
+                        SampleCard.medium(example("RXFillButton.verticalSweeps.title"),
+                                example("RXFillButton.verticalSweeps.hint"),
+                                fill(ui("RXFillButton.topDown"), FillAnimation.TOP_TO_BOTTOM),
+                                fill(ui("RXFillButton.bottomUp"), FillAnimation.BOTTOM_TO_TOP),
+                                fill(ui("RXFillButton.middle"), FillAnimation.CENTER_OUT_VERTICAL)),
+                        SampleCard.medium(example("RXFillButton.colors.title"),
+                                example("RXFillButton.colors.hint"),
+                                colored(ui("RXFillButton.confirm"), "success"), colored(ui("common.retry"), "warning"),
+                                colored(ui("RXFillButton.remove"), "danger")),
+                        SampleCard.medium(example("RXFillButton.pillShape.title"),
+                                example("RXFillButton.pillShape.hint"),
+                                pill(ui("RXFillButton.subscribe"), FillAnimation.CENTER_OUT),
+                                pill(ui("common.follow"), FillAnimation.LEFT_TO_RIGHT)),
+                        SampleCard.medium(example("RXFillButton.fillOnPress.title"),
+                                example("RXFillButton.fillOnPress.hint"),
+                                pressed()),
+                        SampleCard.wide(example("RXFillButton.sideMenu.title"),
+                                example("RXFillButton.sideMenu.hint"),
+                                sideMenu())),
                 ButtonIcons.STYLESHEET);
-    }
-
-    private static Node row(Node... buttons) {
-        return new HBox(10.0, buttons);
     }
 
     private static RXFillButton fill(String text, FillAnimation animation) {
@@ -78,9 +84,57 @@ public final class RXFillButtonSamples {
     }
 
     private static Node pressed() {
-        RXFillButton button = new RXFillButton("Hold me");
+        RXFillButton button = new RXFillButton(ui("RXFillButton.holdMe"));
         button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         button.setFillAnimation(FillAnimation.BOTTOM_TO_TOP);
         return button;
+    }
+
+    // ==================== Side menu ====================
+
+    private static Node sideMenu() {
+        record Folder(String name, String icon, String subject, String snippet) {
+        }
+        List<Folder> folders = List.of(
+                new Folder(ui("common.inbox"), "inbox-icon", ui("common.designReview"), ui("RXFillButton.canWeMeetAt10Tomorrow")),
+                new Folder(ui("common.starred"), "star-icon", ui("RXFillButton.trainTickets"),
+                        ui("RXFillButton.yourTrainLeavesKyotoAt9")),
+                new Folder(ui("common.drafts"), "note-icon", ui("RXFillButton.weekendPlans"), ui("RXFillButton.howAboutAWalkAlongThe")),
+                new Folder(ui("common.archive"), "archive-icon", ui("RXFillButton.photoPrints"),
+                        ui("RXFillButton.yourPrintsAreReadyForPickup")));
+
+        Label folderName = new Label();
+        folderName.getStyleClass().add("folder-name");
+        Label subject = new Label();
+        subject.getStyleClass().add("subject");
+        subject.setWrapText(true);
+        Label snippet = new Label();
+        snippet.setWrapText(true);
+        VBox preview = new VBox(8.0, folderName, subject, snippet);
+        preview.getStyleClass().add("preview");
+        preview.setAlignment(Pos.CENTER_LEFT);
+        preview.setPrefWidth(284.0);
+        Consumer<Folder> open = folder -> {
+            folderName.setText(folder.name());
+            subject.setText(folder.subject());
+            snippet.setText(folder.snippet());
+        };
+
+        VBox folderMenu = new VBox(2.0);
+        folderMenu.getStyleClass().add("folder-menu");
+        folderMenu.setPrefWidth(148.0);
+        for (Folder folder : folders) {
+            RXFillButton button = new RXFillButton(folder.name(), ButtonIcons.icon(folder.icon()));
+            button.setAlignment(Pos.CENTER_LEFT);
+            button.setGraphicTextGap(10.0);
+            button.setMinWidth(Region.USE_PREF_SIZE);
+            button.setMaxWidth(Double.MAX_VALUE);
+            button.setOnAction(event -> open.accept(folder));
+            folderMenu.getChildren().add(button);
+        }
+        open.accept(folders.get(0));
+        HBox mailbox = new HBox(folderMenu, preview);
+        mailbox.getStyleClass().add("mailbox");
+        return mailbox;
     }
 }

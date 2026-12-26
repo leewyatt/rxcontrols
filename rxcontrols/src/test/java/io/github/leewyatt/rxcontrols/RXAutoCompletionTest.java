@@ -370,6 +370,45 @@ public class RXAutoCompletionTest {
         });
     }
 
+    @Test
+    @Tag("ui")
+    public void committingASuggestionClosesTheDropdownBeforeTheWriteBack() throws InterruptedException {
+        runOnFx(() -> {
+            FocusableField field = new FocusableField();
+            RXAutoCompletion<String> completion = RXAutoCompletion.bind(field, List.of("apple", "apricot"));
+            AtomicReference<Boolean> showingWhenWritten = new AtomicReference<>();
+            field.textProperty().addListener(
+                    (obs, oldText, newText) -> showingWhenWritten.set(completion.isPopupShowing()));
+            AtomicReference<Boolean> showingWhenCompleted = new AtomicReference<>();
+            completion.setOnAutoCompleted(event -> showingWhenCompleted.set(completion.isPopupShowing()));
+            Stage stage = new Stage();
+            stage.setScene(new Scene(new VBox(8, field), 300, 160));
+            Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+            stage.setX(screen.getMinX() + 60);
+            stage.setY(screen.getMinY() + 60);
+            stage.show();
+            try {
+                field.focusInPlace();
+                completion.showSuggestions();
+                assertTrue(completion.isPopupShowing(), "precondition: the dropdown is open");
+
+                field.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN,
+                        false, false, false, false));
+                field.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER,
+                        false, false, false, false));
+                assertEquals("apple", field.getText(), "the highlighted suggestion is written back");
+                assertFalse(completion.isPopupShowing(), "committing closes the dropdown");
+                assertEquals(Boolean.FALSE, showingWhenWritten.get(),
+                        "the dropdown is already closed when the text is written back");
+                assertEquals(Boolean.FALSE, showingWhenCompleted.get(),
+                        "the dropdown is already closed when the completion is reported");
+            } finally {
+                completion.dispose();
+                stage.hide();
+            }
+        });
+    }
+
     // Node focus needs OS window focus, which a test JVM may not get; the dropdown
     // only opens for a focused field, so the test field sets its focus directly.
     private static final class FocusableField extends TextField {

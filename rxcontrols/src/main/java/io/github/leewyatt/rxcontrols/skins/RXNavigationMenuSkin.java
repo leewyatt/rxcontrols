@@ -225,6 +225,20 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
+    @Override
+    protected double computePrefWidth(double height, double topInset, double rightInset,
+                                      double bottomInset, double leftInset) {
+        return leftInset + container.prefWidth(-1) + rightInset;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected double computePrefHeight(double width, double topInset, double rightInset,
+                                       double bottomInset, double leftInset) {
+        return topInset + container.prefHeight(-1) + bottomInset;
+    }
+
     /**
      * {@inheritDoc}
      */

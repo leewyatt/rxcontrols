@@ -4,7 +4,6 @@ import io.github.leewyatt.rxcontrols.RXScrollAxis;
 import io.github.leewyatt.rxcontrols.RXScrollBoundaryPolicy;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import javafx.application.Platform;
-import javafx.scene.Node;
 import javafx.scene.input.ScrollEvent;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
@@ -218,11 +217,6 @@ public class SmoothScrollEngineTest {
         private boolean lastSmoothFrame;
 
         @Override
-        public Node eventNode() {
-            return null;
-        }
-
-        @Override
         public double getOffsetX() {
             return offsetX;
         }
@@ -252,11 +246,6 @@ public class SmoothScrollEngineTest {
         @Override
         public double getMaxOffsetY() {
             return maxY;
-        }
-
-        @Override
-        public double getViewportWidth() {
-            return 200.0;
         }
 
         @Override

@@ -9,6 +9,7 @@ import io.github.leewyatt.rxcontrols.SidebarTestSupport;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import javafx.application.Platform;
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -35,6 +36,7 @@ import static io.github.leewyatt.rxcontrols.SidebarTestSupport.label;
 import static io.github.leewyatt.rxcontrols.SidebarTestSupport.layout;
 import static io.github.leewyatt.rxcontrols.SidebarTestSupport.row;
 import static io.github.leewyatt.rxcontrols.SidebarTestSupport.runOnFx;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -159,6 +161,32 @@ public class RXSidebarSkinTest {
             assertEquals(RXSidebar.DEFAULT_MINI_WIDTH, sidebar.prefWidth(-1), EPSILON);
             assertEquals(sidebar.prefWidth(-1), sidebar.minWidth(-1), EPSILON);
             assertEquals(sidebar.prefWidth(-1), sidebar.maxWidth(-1), EPSILON);
+        });
+    }
+
+    /**
+     * Padding increases the preferred height without taking space from the scrolling list.
+     */
+    @Test
+    public void preferredHeightIncludesVerticalPadding() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            sidebar.getItems().addAll(RXSidebarItem.of("Home"), RXSidebarItem.of("Projects"),
+                    RXSidebarItem.of("Inbox"), RXSidebarItem.of("Settings"));
+            Scene scene = host(sidebar);
+            ScrollPane content = (ScrollPane) sidebar.lookup(".scroll-pane");
+            double height = sidebar.prefHeight(-1);
+            double viewportHeight = content.getViewportBounds().getHeight();
+
+            final Insets padding = new Insets(12, 0, 20, 0);
+            sidebar.setPadding(padding);
+            layout(scene);
+
+            final double expectedHeight = height + padding.getTop() + padding.getBottom();
+            assertAll(
+                    () -> assertEquals(expectedHeight, sidebar.prefHeight(-1), EPSILON),
+                    () -> assertEquals(expectedHeight, sidebar.prefHeight(sidebar.getWidth()), EPSILON),
+                    () -> assertEquals(viewportHeight, content.getViewportBounds().getHeight(), EPSILON));
         });
     }
 

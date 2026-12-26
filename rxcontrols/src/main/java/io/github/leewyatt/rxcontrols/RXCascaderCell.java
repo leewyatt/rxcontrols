@@ -570,7 +570,7 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
         Node node = createContent(item);
         if (node == null) {
             content.getChildren().clear();
-        } else {
+        } else if (content.getChildren().size() != 1 || content.getChildren().get(0) != node) {
             content.getChildren().setAll(node);
         }
     }

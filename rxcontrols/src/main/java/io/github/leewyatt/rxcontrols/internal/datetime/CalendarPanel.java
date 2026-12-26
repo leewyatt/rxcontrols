@@ -360,15 +360,6 @@ public final class CalendarPanel extends HBox {
     // ==================== Navigation API ====================
 
     /**
-     * Returns the current level.
-     *
-     * @return the level shown
-     */
-    public Level getMode() {
-        return mode;
-    }
-
-    /**
      * Returns the month shown by the first day page (also the reference period of the
      * upper levels).
      *
@@ -1197,7 +1188,7 @@ public final class CalendarPanel extends HBox {
                         break;
                     case QUARTER:
                         start = pageStart.withMonth(i * MONTHS_PER_QUARTER + 1);
-                        text = DateTimeTexts.quarterLabel(i + 1);
+                        text = DateTimeTexts.quarterLabel(i + 1, resolvedLocale);
                         break;
                     case YEAR:
                         start = pageStart.plusYears(i - 1L);

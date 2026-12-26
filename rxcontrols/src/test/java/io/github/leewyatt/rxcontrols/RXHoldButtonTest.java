@@ -33,8 +33,10 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -750,6 +752,49 @@ public class RXHoldButtonTest {
 
         void focus(boolean value) {
             setFocused(value);
+        }
+    }
+
+    @Test
+    public void theFocusRingFollowsTheFillAndTheCompletedColor() throws InterruptedException {
+        onFx(() -> {
+            Color orange = Color.web("#f97316");
+            Color success = Color.web("#67c23a");
+            for (boolean dark : new boolean[] {false, true}) {
+                FocusableHoldButton button = new FocusableHoldButton();
+                button.setStyle("-rx-fill: #f97316;");
+                StackPane root = new StackPane(button);
+                root.setStyle(dark ? "-fx-base: #2b2c3a;" : "");
+                new Scene(root);
+                button.focus(true);
+                root.applyCss();
+                assertRing(button, orange, dark);
+
+                button.pseudoClassStateChanged(COMPLETED, true);
+                root.applyCss();
+                assertRing(button, success, dark);
+
+                button.pseudoClassStateChanged(COMPLETED, false);
+                root.applyCss();
+                assertRing(button, orange, dark);
+                button.getSkin().dispose();
+            }
+        });
+    }
+
+    // The halo is the outermost layer, the ring the one above it.
+    private static void assertRing(RXHoldButton button, Color color, boolean dark) {
+        List<BackgroundFill> layers = button.getBackground().getFills();
+        Color halo = (Color) layers.get(0).getFill();
+        Color ring = (Color) layers.get(1).getFill();
+        assertEquals(color.getHue(), ring.getHue(), 3.0);
+        assertEquals(color.getHue(), halo.getHue(), 8.0);
+        if (dark) {
+            assertTrue(ring.grayscale().getRed() > color.grayscale().getRed(), "ring " + ring);
+            assertTrue(halo.getBrightness() < color.getBrightness(), "halo " + halo);
+        } else {
+            assertTrue(ring.grayscale().getRed() < color.grayscale().getRed(), "ring " + ring);
+            assertTrue(halo.getSaturation() < 0.25, "halo " + halo);
         }
     }
 

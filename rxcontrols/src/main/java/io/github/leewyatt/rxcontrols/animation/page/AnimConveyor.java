@@ -28,7 +28,7 @@ import javafx.util.Duration;
  * <p>This animation is resize-safe: it reads the content pane
  * dimensions on every frame.</p>
  */
-public class AnimConveyor extends PageAnimationBase {
+public class AnimConveyor extends CachingPageAnimationBase {
 
     private static final double MIN_SCALE = 0.7;
 
@@ -92,7 +92,10 @@ public class AnimConveyor extends PageAnimationBase {
             currentPage.setVisible(true);
         }
 
+        beginPageCache(currentPage, nextPage);
+
         Runnable finish = () -> {
+            endPageCache();
             if (progressListener != null) {
                 progress.removeListener(progressListener);
                 progressListener = null;

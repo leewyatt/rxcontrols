@@ -23,9 +23,10 @@ import javafx.scene.paint.Color;
 import javafx.util.Duration;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.iconButton;
@@ -35,6 +36,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wideFrame;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wrapped;
 
 /**
  * The RXDrawerPane page: order details sliding in from the right over a dimmed list,
@@ -50,13 +52,6 @@ public final class RXDrawerPaneSamples {
     private static final double SIDE_BUTTON_WIDTH = 90.0;
     private static final Color BEAM_COLOR = Color.web("#8b5cf6");
 
-    private static final String[][] ORDERS = {
-            {"#1042", "Desk lamp", "$39.00", "Shipped", "sky"},
-            {"#1041", "Wool throw", "$54.00", "Delivered", "lime"},
-            {"#1040", "Tea set", "$46.00", "Processing", "amber"},
-            {"#1039", "Wall clock", "$27.00", "Delivered", "lime"},
-            {"#1038", "Plant pot", "$18.00", "Refunded", "rose"}};
-
     private RXDrawerPaneSamples() {
     }
 
@@ -67,30 +62,24 @@ public final class RXDrawerPaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A panel that slides in from an edge of an area, over its content or pushing it aside.",
-                List.of("Details, menus and filters that are needed now and then, without leaving the current screen.",
-                        "For a menu that is always visible use RXSidebar; for a question that needs an answer use RXDialog."),
+                example("RXDrawerPane.description"),
+                List.of(example("RXDrawerPane.usage1"),
+                        example("RXDrawerPane.usage2")),
                 List.of(
-                        SampleCard.large("Order details",
-                                "side RIGHT (the default) with a backdrop, open on the first order: Details or a "
-                                        + "click on a row opens an order; a click on the dimmed list, Close or Esc "
-                                        + "closes the drawer.",
+                        SampleCard.large(example("RXDrawerPane.orderDetails.title"),
+                                example("RXDrawerPane.orderDetails.hint"),
                                 orders()),
-                        SampleCard.large("Navigation menu",
-                                "side LEFT; picking a page sets the title and calls close(). While the drawer is "
-                                        + "closed an RXBorderBeam runs round the menu button.",
+                        SampleCard.large(example("RXDrawerPane.navigationMenu.title"),
+                                example("RXDrawerPane.navigationMenu.hint"),
                                 menu()),
-                        SampleCard.large("Filters that push",
-                                "drawerMode PUSH moves the grid aside instead of covering it, without a backdrop, "
-                                        + "so the grid stays usable.",
-                                filters(DrawerMode.PUSH)).ribbon("Push"),
-                        SampleCard.large("Filters that overlay",
-                                "The same panel with drawerMode OVERLAY slides over the grid and leaves it in place, "
-                                        + "with a backdrop: a click on the dimmed grid closes the drawer.",
-                                filters(DrawerMode.OVERLAY)).ribbon("Overlay"),
-                        SampleCard.canvas("Four sides",
-                                "Each button sets side and opens the drawer from that edge; LEFT and RIGHT take "
-                                        + "prefDrawerWidth, TOP and BOTTOM prefDrawerHeight.",
+                        SampleCard.large(example("RXDrawerPane.filtersThatPush.title"),
+                                example("RXDrawerPane.filtersThatPush.hint"),
+                                filters(DrawerMode.PUSH)).ribbon(ui("common.push")),
+                        SampleCard.large(example("RXDrawerPane.filtersThatOverlay.title"),
+                                example("RXDrawerPane.filtersThatOverlay.hint"),
+                                filters(DrawerMode.OVERLAY)).ribbon(ui("RXDrawerPane.overlay")),
+                        SampleCard.canvas(example("RXDrawerPane.fourSides.title"),
+                                example("RXDrawerPane.fourSides.hint"),
                                 sides())),
                 NavKit.STYLESHEET);
     }
@@ -98,6 +87,12 @@ public final class RXDrawerPaneSamples {
     // ==================== Order details ====================
 
     private static Node orders() {
+        String[][] ordersData = {
+                {"#1042", ui("common.deskLamp"), ui("RXDrawerPane.price").formatted(39), ui("common.shipped"), "sky"},
+                {"#1041", ui("common.woolThrow"), ui("RXDrawerPane.price").formatted(54), ui("common.delivered"), "lime"},
+                {"#1040", ui("common.teaSet"), ui("RXDrawerPane.price").formatted(46), ui("RXDrawerPane.processing"), "amber"},
+                {"#1039", ui("common.wallClock"), ui("RXDrawerPane.price").formatted(27), ui("common.delivered"), "lime"},
+                {"#1038", ui("common.plantPot"), ui("RXDrawerPane.price").formatted(18), ui("common.refunded"), "rose"}};
         RXDrawerPane drawer = new RXDrawerPane();
         drawer.setPrefDrawerWidth(230.0);
 
@@ -110,36 +105,38 @@ public final class RXDrawerPaneSamples {
         close.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> drawer.close());
         HBox head = new HBox(number, spacer(), close);
         head.setAlignment(Pos.CENTER_LEFT);
-        VBox details = new VBox(10.0, head, status, text("Item", "muted"), product,
-                text("Total", "muted"), total, spacer(), closeButton(drawer));
+        VBox details = new VBox(10.0, head, status, text(ui("RXDrawerPane.item"), "muted"), product,
+                text(ui("common.total"), "muted"), total, spacer(), closeButton(drawer));
         details.setPadding(new Insets(14.0, 16.0, 16.0, 16.0));
         drawer.setDrawerContent(details);
 
         Consumer<String[]> show = order -> {
-            number.setText("Order " + order[0]);
+            number.setText(ui("RXDrawerPane.order").formatted(order[0]));
             product.setText(order[1]);
             total.setText(order[2]);
             status.getChildren().setAll(pill(order[3], order[4]));
         };
         VBox list = new VBox(2.0);
         list.setPadding(new Insets(10.0, 12.0, 10.0, 12.0));
-        list.getChildren().add(text("Recent orders", "headline", "list-title"));
-        for (String[] order : ORDERS) {
+        list.getChildren().add(text(ui("RXDrawerPane.recentOrders"), "headline", "list-title"));
+        for (String[] order : ordersData) {
             Runnable open = () -> {
                 show.accept(order);
                 drawer.show();
             };
-            RXButton detailsButton = plain("Details");
+            RXButton detailsButton = plain(ui("common.details"));
             detailsButton.setOnAction(event -> open.run());
-            HBox row = new HBox(10.0, text(order[0], "muted"), text(order[1], "copy"), spacer(),
-                    pill(order[3], order[4]), text(order[2], "copy"), detailsButton);
+            VBox item = new VBox(text(order[0], "muted"), text(order[1], "copy"));
+            VBox summary = new VBox(text(order[2], "copy"), pill(order[3], order[4]));
+            summary.setAlignment(Pos.CENTER_RIGHT);
+            HBox row = new HBox(10.0, item, spacer(), summary, detailsButton);
             row.setAlignment(Pos.CENTER_LEFT);
             row.getStyleClass().addAll("list-row", "clickable");
             row.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> open.run());
             list.getChildren().add(row);
         }
         drawer.setContent(list);
-        show.accept(ORDERS[0]);
+        show.accept(ordersData[0]);
         drawer.show();
         return frame(FRAME_WIDTH, FRAME_HEIGHT, drawer);
     }
@@ -151,13 +148,13 @@ public final class RXDrawerPaneSamples {
         drawer.setSide(Side.LEFT);
         drawer.setPrefDrawerWidth(200.0);
 
-        Label title = text("Home", "page-title");
+        Label title = text(ui("common.home"), "page-title");
         StackPane burger = iconButton("menu-icon");
         burger.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> drawer.show());
         HBox bar = new HBox(10.0, beckon(burger, drawer), title);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("frame-bar");
-        VBox body = new VBox(8.0, text("Tap the menu button to switch pages.", "muted"),
+        VBox body = new VBox(8.0, text(ui("RXDrawerPane.choosePage"), "muted"),
                 placeholder(260.0), placeholder(200.0), placeholder(230.0));
         body.setPadding(new Insets(14.0, 16.0, 14.0, 16.0));
         BorderPane page = new BorderPane(body);
@@ -168,8 +165,9 @@ public final class RXDrawerPaneSamples {
         items.setPadding(new Insets(12.0, 8.0, 12.0, 8.0));
         Label brand = text("Northwind", "headline", "list-title");
         items.getChildren().add(brand);
-        String[][] pages = {{"Home", "home-icon"}, {"Inbox", "inbox-icon"}, {"Calendar", "calendar-icon"},
-                {"Files", "folder-icon"}, {"Settings", "settings-icon"}};
+        String[][] pages = {{ui("common.home"), "home-icon"}, {ui("common.inbox"), "inbox-icon"}, {ui("common.calendar"),
+                "calendar-icon"},
+                {ui("common.files"), "folder-icon"}, {ui("common.settings"), "settings-icon"}};
         for (String[] entry : pages) {
             HBox row = new HBox(12.0, icon(entry[1]), text(entry[0], "copy"));
             row.setAlignment(Pos.CENTER_LEFT);
@@ -197,25 +195,26 @@ public final class RXDrawerPaneSamples {
         drawer.setBackdropVisible(mode == DrawerMode.OVERLAY);
         drawer.setPrefDrawerWidth(150.0);
 
-        VBox panel = new VBox(10.0, text("Filters", "headline"),
-                new RXCheckBox("In stock"), new RXCheckBox("On sale"), new RXCheckBox("Free shipping"),
+        VBox panel = new VBox(10.0, text(ui("common.filters"), "headline"),
+                filter(ui("common.inStock")), filter(ui("common.onSale")), filter(ui("common.freeShipping")),
                 spacer(), closeButton(drawer));
         panel.setPadding(new Insets(14.0));
         drawer.setDrawerContent(panel);
 
-        RXButton open = plain("Open Drawer");
+        String[] colors = {"amber", "sky", "pink", "teal", "violet", "orange", "lime", "indigo"};
+        RXButton open = plain(ui("RXDrawerPane.openDrawer"));
         open.setGraphic(icon("tune-icon"));
         open.setOnAction(event -> drawer.show());
-        HBox bar = new HBox(10.0, text("24 products", "headline"), spacer(), beckon(open, drawer));
+        Label count = wrapped(ui("common.products").formatted(colors.length), "headline");
+        HBox bar = new HBox(10.0, count, spacer(), beckon(open, drawer));
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("frame-bar");
 
         RXFlowPane grid = new RXFlowPane(10.0, 10.0);
         grid.setPadding(new Insets(12.0));
-        String[] colors = {"amber", "sky", "pink", "teal", "violet", "orange", "lime", "indigo"};
         for (String color : colors) {
             StackPane tile = new StackPane(icon("photo-icon", "on-color"));
-            tile.getStyleClass().addAll("tile", color);
+            tile.getStyleClass().addAll("tile", "product-tile", color);
             grid.getChildren().add(tile);
         }
         BorderPane page = new BorderPane(grid);
@@ -223,6 +222,12 @@ public final class RXDrawerPaneSamples {
         drawer.setContent(page);
         drawer.show();
         return frame(FRAME_WIDTH, FRAME_HEIGHT, drawer);
+    }
+
+    private static RXCheckBox filter(String text) {
+        RXCheckBox filter = new RXCheckBox(text);
+        filter.setWrapText(true);
+        return filter;
     }
 
     // ==================== Four sides ====================
@@ -234,7 +239,7 @@ public final class RXDrawerPaneSamples {
 
         Label from = text("", "headline");
         Label property = text("", "muted");
-        RXButton close = solid("Close", "indigo");
+        RXButton close = solid(ui("RXDrawerPane.close"), "indigo");
         close.setOnAction(event -> drawer.close());
         VBox panel = new VBox(8.0, from, property, close);
         panel.setAlignment(Pos.CENTER);
@@ -247,11 +252,11 @@ public final class RXDrawerPaneSamples {
         cross.setHgap(10.0);
         cross.setVgap(10.0);
         cross.setAlignment(Pos.CENTER);
-        cross.add(sideButton("Top", Side.TOP, drawer, from, property), 1, 0);
-        cross.add(sideButton("Left", Side.LEFT, drawer, from, property), 0, 1);
-        cross.add(text("Pick a side", "muted"), 1, 1);
-        cross.add(sideButton("Right", Side.RIGHT, drawer, from, property), 2, 1);
-        cross.add(sideButton("Bottom", Side.BOTTOM, drawer, from, property), 1, 2);
+        cross.add(sideButton(ui("common.top"), Side.TOP, drawer, from, property), 1, 0);
+        cross.add(sideButton(ui("common.left"), Side.LEFT, drawer, from, property), 0, 1);
+        cross.add(text(ui("RXDrawerPane.pickASide"), "muted"), 1, 1);
+        cross.add(sideButton(ui("common.right"), Side.RIGHT, drawer, from, property), 2, 1);
+        cross.add(sideButton(ui("common.bottom"), Side.BOTTOM, drawer, from, property), 1, 2);
         for (Node node : cross.getChildren()) {
             GridPane.setHalignment(node, HPos.CENTER);
         }
@@ -263,8 +268,13 @@ public final class RXDrawerPaneSamples {
         RXButton button = plain(name);
         button.setPrefWidth(SIDE_BUTTON_WIDTH);
         button.setOnAction(event -> {
-            from.setText("From the " + name.toLowerCase(Locale.ROOT));
-            property.setText("side " + side.name());
+            from.setText(switch (side) {
+                case TOP -> ui("RXDrawerPane.fromTop");
+                case RIGHT -> ui("RXDrawerPane.fromRight");
+                case BOTTOM -> ui("RXDrawerPane.fromBottom");
+                case LEFT -> ui("RXDrawerPane.fromLeft");
+            });
+            property.setText("side = " + side.name());
             drawer.setSide(side);
             drawer.show();
         });
@@ -274,7 +284,7 @@ public final class RXDrawerPaneSamples {
     // ==================== Shared ====================
 
     private static RXButton closeButton(RXDrawerPane drawer) {
-        RXButton close = solid("Close", "sky");
+        RXButton close = solid(ui("RXDrawerPane.close"), "sky");
         close.setMaxWidth(Double.MAX_VALUE);
         close.setOnAction(event -> drawer.close());
         return close;
@@ -288,6 +298,7 @@ public final class RXDrawerPaneSamples {
         beam.setLineWidth(1.5);
         beam.setCycleDuration(Duration.seconds(2.5));
         beam.activeProperty().bind(drawer.showingProperty().not());
+        beam.setMinWidth(Region.USE_PREF_SIZE);
         beam.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         return beam;
     }

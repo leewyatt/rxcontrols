@@ -25,7 +25,6 @@ import io.github.leewyatt.rxcontrols.RXDateRangePicker;
 import io.github.leewyatt.rxcontrols.RXDialog;
 import io.github.leewyatt.rxcontrols.RXDrawerPane;
 import io.github.leewyatt.rxcontrols.RXFillButton;
-import io.github.leewyatt.rxcontrols.RXHoldButton;
 import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
 import io.github.leewyatt.rxcontrols.RXLineButton;
@@ -40,8 +39,9 @@ import io.github.leewyatt.rxcontrols.RXRating;
 import io.github.leewyatt.rxcontrols.RXSeekBar;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
-import io.github.leewyatt.rxcontrols.RXSelectionBox;
+import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.RXSlider;
+import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.RXSpeedDial;
 import io.github.leewyatt.rxcontrols.RXSpeedDialAction;
 import io.github.leewyatt.rxcontrols.RXTextField;
@@ -49,13 +49,16 @@ import io.github.leewyatt.rxcontrols.RXTileView;
 import io.github.leewyatt.rxcontrols.RXTimeView;
 import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXYearRangeView;
+import io.github.leewyatt.rxcontrols.internal.popup.FilterHistoryListView;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
+import io.github.leewyatt.rxcontrols.internal.popup.SearchPopupContent;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
+import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -177,6 +180,7 @@ public class RXControlColorsTest {
         DEFAULT_MODENA.put("list-view.background", "#c9c9c9ff #f4f4f4ff");
         DEFAULT_MODENA.put("tile-view.background", "#c9c9c9ff #f4f4f4ff");
         DEFAULT_MODENA.put("masonry-view.background", "#c9c9c9ff #f4f4f4ff");
+        DEFAULT_MODENA.put("spatial-view.background", "#c9c9c9ff #f4f4f4ff");
     }
 
     static {
@@ -240,6 +244,7 @@ public class RXControlColorsTest {
         // The views read -rx-surface; AtlantaFX does not define -fx-background.
         PRIMER_LIGHT.put("tile-view.background", "#d0d7deff #ffffffff");
         PRIMER_LIGHT.put("masonry-view.background", "#d0d7deff #ffffffff");
+        PRIMER_LIGHT.put("spatial-view.background", "#d0d7deff #ffffffff");
     }
 
     static {
@@ -304,6 +309,7 @@ public class RXControlColorsTest {
         // The views read -rx-surface; AtlantaFX does not define -fx-background.
         PRIMER_DARK.put("tile-view.background", "#30363dff #0d1117ff");
         PRIMER_DARK.put("masonry-view.background", "#30363dff #0d1117ff");
+        PRIMER_DARK.put("spatial-view.background", "#30363dff #0d1117ff");
     }
 
     private static final double WCAG_AA_CONTRAST = 4.5;
@@ -419,7 +425,7 @@ public class RXControlColorsTest {
         assertEquals(roles.get("primary"), samples.get("timeline.dot"), "default timeline dot");
         assertEquals(roles.get("primary"), samples.get("timeline.primary-dot"), "primary timeline dot");
         assertEquals(roles.get("primary"), samples.get("timeline.hollow-dot.border"), "hollow timeline dot outline");
-        for (String view : List.of("tile-view", "list-view", "masonry-view")) {
+        for (String view : List.of("tile-view", "list-view", "masonry-view", "spatial-view")) {
             assertTrue(samples.get(view + ".background").endsWith(roles.get("surface")),
                     view + " background ends on -rx-surface: " + samples.get(view + ".background"));
         }
@@ -859,9 +865,13 @@ public class RXControlColorsTest {
                 new PopupContent("picker", () -> styled(new StackPane(), "container"), "rx-date-picker",
                         "rx-picker-popup"),
                 new PopupContent("cascader", RXCascaderView::new, "rx-cascader", "rx-cascader-popup"),
-                new PopupContent("selection box", () -> styled(new VBox(), "container"), "rx-selection-box",
-                        "rx-selection-box-popup"),
+                new PopupContent("select box", () -> styled(new VBox(), "container"), "rx-select-box",
+                        "rx-select-box-popup"),
                 new PopupContent("suggestions", RXListView::new, "rx-auto-complete-field", "rx-suggestion-popup"),
+                new PopupContent("search", () -> new SearchPopupContent<String>(new TextField()), "rx-search-field",
+                        "rx-search-field-popup"),
+                new PopupContent("filter history", FilterHistoryListView::new, "rx-filter-field",
+                        "rx-filter-field-popup"),
                 new PopupContent("menu", RXMenuList::new, "rx-menu-button", "rx-menu-popup"),
                 new PopupContent("sidebar flyout", () -> styled(new StackPane(), "flyout"), "rx-sidebar",
                         "rx-sidebar-popup"));
@@ -894,6 +904,7 @@ public class RXControlColorsTest {
                 card.put("shadow", shadow.getRadius() + " " + shadow.getOffsetY() + " "
                         + ThemeColorSamples.hex(shadow.getColor()));
                 card.put("content", content.getBackground() + " " + content.getBorder() + " " + content.getEffect());
+                card.put("nested", paintedNestedLists(content));
             });
             String name = popup.name() + " popup under " + host;
             assertEquals("2", card.get("layers"), name + " card layers");
@@ -905,12 +916,35 @@ public class RXControlColorsTest {
             assertEquals("12.0 4.0 " + expected.get("-rx-elevation-umbra-color"), card.get("shadow"),
                     name + " card shadow");
             assertEquals("null null null", card.get("content"), name + " content draws no frame of its own");
+            assertEquals("", card.get("nested"), name + " lists inside the content draw no frame or fill");
             if (dark) {
                 // A shadow barely shows on a dark host: the card is lighter than the window.
                 assertTrue(relativeLuminance(Color.web(card.get("fill")))
                         > relativeLuminance(Color.web(expected.get("-rx-surface"))), name + " is lighter than the window");
             }
         }
+    }
+
+    // The lists a popup keeps inside its content, and their viewports, that paint
+    // anything: the card's rule reaches only its own child.
+    private static String paintedNestedLists(Region content) {
+        List<String> painted = new ArrayList<>();
+        for (Node list : content.lookupAll(".rx-list-view")) {
+            if (list == content) {
+                continue;
+            }
+            List<Node> regions = new ArrayList<>(List.of(list));
+            regions.addAll(list.lookupAll(".viewport"));
+            for (Node node : regions) {
+                Region region = (Region) node;
+                boolean filled = region.getBackground() != null && region.getBackground().getFills().stream()
+                        .anyMatch(fill -> !Color.TRANSPARENT.equals(fill.getFill()));
+                if (filled || region.getBorder() != null) {
+                    painted.add(region.getStyleClass() + " " + region.getBackground() + " " + region.getBorder());
+                }
+            }
+        }
+        return String.join("; ", painted);
     }
 
     @Test
@@ -1058,15 +1092,15 @@ public class RXControlColorsTest {
         runOnFx(() -> {
             Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
             RXCascader cascader = new RXCascader();
-            RXSelectionBox<String> selectionBox = new RXSelectionBox<>(FXCollections.observableArrayList("Apple"));
+            RXSelectBox<String> selectBox = new RXSelectBox<>(FXCollections.observableArrayList("Apple"));
             RXMenuButton menuButton = new RXMenuButton("Menu");
             RXColorPicker colorPicker = new RXColorPicker();
-            VBox root = new VBox(cascader, selectionBox, menuButton, colorPicker);
+            VBox root = new VBox(cascader, selectBox, menuButton, colorPicker);
             new Scene(root, 600, 400);
             root.applyCss();
             Map<String, Node> arrows = new LinkedHashMap<>();
             arrows.put("cascader", cascader.lookup(".arrow-button").lookup(".arrow"));
-            arrows.put("selection box", selectionBox.lookup(".arrow-button").lookup(".arrow"));
+            arrows.put("select box", selectBox.lookup(".arrow-button").lookup(".arrow"));
             arrows.put("menu button", menuButton.lookup(".arrow"));
             arrows.put("color picker", colorPicker.lookup(".arrow-button").lookup(".arrow"));
             PseudoClass showing = PseudoClass.getPseudoClass("showing");
@@ -1096,9 +1130,9 @@ public class RXControlColorsTest {
             Map<String, Region> controls = new LinkedHashMap<>();
             controls.put("text field", new TextField("Text"));
             controls.put("native menu button", new MenuButton("Menu"));
-            RXSelectionBox<String> selectionBox = new RXSelectionBox<>(FXCollections.observableArrayList("Apple"));
-            selectionBox.getSelectionModel().select(0);
-            controls.put("selection box", selectionBox);
+            RXSelectBox<String> selectBox = new RXSelectBox<>(FXCollections.observableArrayList("Apple"));
+            selectBox.getSelectionModel().select(0);
+            controls.put("select box", selectBox);
             controls.put("cascader", new RXCascader());
             controls.put("date picker", new RXDatePicker());
             controls.put("date range picker", new RXDateRangePicker());
@@ -1114,7 +1148,7 @@ public class RXControlColorsTest {
             root.applyCss();
             controls.forEach((name, control) -> heights.put(name, control.prefHeight(-1)));
         });
-        for (String field : List.of("selection box", "cascader", "date picker", "date range picker")) {
+        for (String field : List.of("select box", "cascader", "date picker", "date range picker")) {
             assertEquals(heights.get("text field"), heights.get(field), 0.0, field + " height under " + host);
         }
         assertEquals(heights.get("native menu button"), heights.get("menu button"), 0.0,
@@ -1167,16 +1201,16 @@ public class RXControlColorsTest {
     private static final List<String> PICKER_STATES = List.of("idle", "hover", "showing", "focused");
 
     @Test
-    public void selectionBoxFrameMatchesModenasComboBox() throws Exception {
+    public void selectBoxFrameMatchesModenasComboBox() throws Exception {
         for (Consumer<Scene> themer : List.<Consumer<Scene>>of(scene -> { }, RXControlColorsTest::darkPalette)) {
             Map<String, String> ours = new LinkedHashMap<>();
             Map<String, String> theirs = new LinkedHashMap<>();
             runOnFx(() -> {
                 Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
-                ours.putAll(frameStates(new RXSelectionBox<String>(), ".display", PICKER_STATES, themer));
+                ours.putAll(frameStates(new RXSelectBox<String>(), ".display", PICKER_STATES, themer));
                 theirs.putAll(frameStates(new ComboBox<String>(), null, PICKER_STATES, themer));
             });
-            theirs.forEach((state, frame) -> assertEquals(frame, ours.get(state), state + " selection box frame"));
+            theirs.forEach((state, frame) -> assertEquals(frame, ours.get(state), state + " select box frame"));
         }
     }
 
@@ -1304,11 +1338,10 @@ public class RXControlColorsTest {
         return List.of(
                 new FocusMember("date picker", RXDatePicker::new, null, "field"),
                 new FocusMember("cascader", RXCascader::new, ".display", "field"),
-                new FocusMember("selection box", RXSelectionBox::new, ".display", "button"),
+                new FocusMember("select box", RXSelectBox::new, ".display", "button"),
                 new FocusMember("chip input", RXChipInput::new, null, "field"),
                 new FocusMember("menu button", () -> new RXMenuButton("Menu"), null, "button"),
                 new FocusMember("color picker", RXColorPicker::new, null, "button"),
-                new FocusMember("hold button", () -> new RXHoldButton("Hold"), null, "button"),
                 new FocusMember("chip", () -> new RXChip("Chip"), null, "button"),
                 new FocusMember("selected chip", () -> {
                     RXChip chip = new RXChip("Chip");
@@ -1321,6 +1354,7 @@ public class RXControlColorsTest {
                 new FocusMember("list view", RXListView::new, null, "container"),
                 new FocusMember("tile view", RXTileView::new, null, "container"),
                 new FocusMember("masonry view", RXMasonryView::new, null, "container"),
+                new FocusMember("spatial view", RXSpatialView::new, null, "container"),
                 new FocusMember("cascader view", RXCascaderView::new, null, "container"),
                 new FocusMember("calendar view", RXCalendarView::new, null, "container"),
                 new FocusMember("time view", RXTimeView::new, null, "container"),
@@ -1629,10 +1663,10 @@ public class RXControlColorsTest {
         }
     }
 
-    // ==================== Tile / masonry cells ====================
+    // ==================== Tile / masonry / spatial cells ====================
 
     /**
-     * Under default Modena a selected tile or masonry cell takes the light accent tint
+     * Under default Modena a selected tile, masonry or spatial cell takes the light accent tint
      * with the default text, and an unselected cell keeps the default text.
      *
      * @throws Exception if the FX action fails
@@ -1642,7 +1676,8 @@ public class RXControlColorsTest {
         List<String> samples = cellSamples(Application.STYLESHEET_MODENA, scene -> { });
         assertEquals(List.of(
                 "RXTileView unselected text #000000ff", "RXTileView selected #d7f0f8ff text #000000ff",
-                "RXMasonryView unselected text #000000ff", "RXMasonryView selected #d7f0f8ff text #000000ff"),
+                "RXMasonryView unselected text #000000ff", "RXMasonryView selected #d7f0f8ff text #000000ff",
+                "RXSpatialView unselected text #000000ff", "RXSpatialView selected #d7f0f8ff text #000000ff"),
                 samples);
     }
 
@@ -1938,17 +1973,21 @@ public class RXControlColorsTest {
             tile.getItems().addAll("alpha", "beta");
             RXMasonryView<String> masonry = new RXMasonryView<>();
             masonry.getItems().addAll("alpha", "beta");
-            StackPane root = new StackPane(tile, masonry);
+            RXSpatialView<String> spatial = new RXSpatialView<>(FXCollections.observableArrayList("alpha", "beta"));
+            spatial.setItemBoundsFactory(item -> new Rectangle2D("alpha".equals(item) ? 0 : 100, 0, 80, 40));
+            StackPane root = new StackPane(tile, masonry, spatial);
             Scene scene = new Scene(root, 600, 400);
             themer.accept(scene);
             root.applyCss();
             root.layout();
             tile.getSelectionModel().select(0);
             masonry.getSelectionModel().select(0);
+            spatial.getSelectionModel().select(0);
             root.applyCss();
             root.layout();
             found.add(cellColors("RXTileView", tile, ".rx-tile-cell"));
             found.add(cellColors("RXMasonryView", masonry, ".rx-masonry-cell"));
+            found.add(cellColors("RXSpatialView", spatial, ".rx-spatial-cell"));
         });
         return found;
     }

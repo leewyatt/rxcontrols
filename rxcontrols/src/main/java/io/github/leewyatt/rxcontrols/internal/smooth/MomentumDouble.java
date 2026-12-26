@@ -78,17 +78,6 @@ final class MomentumDouble {
         push(delta, nanoTime.getAsLong());
     }
 
-    void snapTo(double value) {
-        if (disposed) {
-            return;
-        }
-        stopTimer();
-        running = false;
-        currentValue = value;
-        velocity = 0.0;
-        notifyUpdate(value);
-    }
-
     void shiftBy(double delta) {
         if (disposed || delta == 0.0) {
             return;

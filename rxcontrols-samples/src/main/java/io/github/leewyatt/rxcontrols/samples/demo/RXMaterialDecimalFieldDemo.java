@@ -19,7 +19,7 @@ import java.util.Locale;
  *
  * <p>A US currency format drives the display while the committed
  * {@link BigDecimal} keeps its exact value and scale; the Material surface
- * contributes the floating "Amount" label and the helper row. For a full
+ * contributes the floating "Amount" label. For a full
  * property explorer (formats, min/max bounds, the Material knobs) see
  * {@link RXMaterialDecimalFieldShowcase}.
  */
@@ -29,7 +29,6 @@ public class RXMaterialDecimalFieldDemo extends Application {
     public void start(Stage primaryStage) {
         RXMaterialDecimalField field = new RXMaterialDecimalField(new BigDecimal("1234.50"));
         field.setLabelText("Amount");
-        field.setHelperText("US dollars, exact to the cent");
         field.setNumberFormat(NumberFormat.getCurrencyInstance(Locale.US));
         field.setPrefColumnCount(16);
 

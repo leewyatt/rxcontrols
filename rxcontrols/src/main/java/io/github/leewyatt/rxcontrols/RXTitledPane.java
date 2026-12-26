@@ -899,7 +899,9 @@ public class RXTitledPane extends Control {
         END,
 
         /**
-         * Not shown.
+         * Hides the indicator. In JavaFX 17 CSS, use
+         * {@code -rx-indicator-position: "IndicatorPosition.NONE";} because
+         * the parser treats bare {@code none} as a null value.
          */
         NONE
     }

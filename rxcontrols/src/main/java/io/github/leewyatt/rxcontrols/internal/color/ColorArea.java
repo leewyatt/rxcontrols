@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.color;
 
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
@@ -226,8 +227,9 @@ public final class ColorArea extends Region {
             case MAX_VALUE:
                 return (double) PERCENT;
             case TEXT:
-                return "Saturation " + ColorMath.toPercent(saturation) + "%, Brightness "
-                        + ColorMath.toPercent(brightness) + "%";
+                return Translations.format("RXColorView.colorArea",
+                        String.valueOf(ColorMath.toPercent(saturation)),
+                        String.valueOf(ColorMath.toPercent(brightness)));
             default:
                 return super.queryAccessibleAttribute(attribute, parameters);
         }

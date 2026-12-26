@@ -5,8 +5,11 @@ import io.github.leewyatt.rxcontrols.internal.AutoCompleteFieldAccess;
 import io.github.leewyatt.rxcontrols.skins.RXAutoCompleteFieldSkin;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
+import javafx.stage.Screen;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -43,6 +46,9 @@ public class RXAutoCompleteFieldTest {
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new AssertionError("JavaFX toolkit did not start");
         }
+        // The window-level test hides its stage; with the default implicit exit,
+        // hiding the last window would shut the toolkit down for the fork.
+        Platform.setImplicitExit(false);
     }
 
     @Test
@@ -168,16 +174,35 @@ public class RXAutoCompleteFieldTest {
     }
 
     @Test
-    public void skinDisposeResetsPopupShowing() throws InterruptedException {
+    public void skinDisposeClosesTheOpenDropdownAndResetsPopupShowing() throws InterruptedException {
         runOnFx(() -> {
-            RXAutoCompleteField field = attach(new RXAutoCompleteField());
+            FocusableField field = new FocusableField();
             field.getSuggestions().addAll("a", "b");
-            // Simulate the dropdown being open, then dispose the skin directly: a
-            // same-class setSkin is a no-op in JavaFX 17, so it would not dispose.
-            AutoCompleteFieldAccess.setPopupShowing(field, true);
-            field.getSkin().dispose();
-            assertFalse(field.isPopupShowing(), "disposing the skin clears the popup-showing mirror");
+            Stage stage = new Stage();
+            stage.setScene(new Scene(new StackPane(field), 300, 160));
+            Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+            stage.setX(screen.getMinX() + 60);
+            stage.setY(screen.getMinY() + 60);
+            stage.show();
+            try {
+                field.focusInPlace();
+                field.showSuggestions();
+                assertTrue(field.isPopupShowing(), "precondition: the dropdown is open");
+                field.setSkin(null);
+                assertFalse(field.isPopupShowing(), "disposing the skin clears the popup-showing mirror");
+            } finally {
+                stage.hide();
+            }
         });
+    }
+
+    // Node.focused needs a focused window, which a test run cannot always get.
+    private static final class FocusableField extends RXAutoCompleteField {
+
+        private void focusInPlace() {
+            requestFocus();
+            setFocused(true);
+        }
     }
 
     private static RXAutoCompleteField attach(RXAutoCompleteField field) {

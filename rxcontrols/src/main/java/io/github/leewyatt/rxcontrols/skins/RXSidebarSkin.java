@@ -1335,6 +1335,13 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
 
     /** {@inheritDoc} */
     @Override
+    protected double computePrefHeight(double width, double topInset, double rightInset,
+                                       double bottomInset, double leftInset) {
+        return topInset + container.prefHeight(-1) + bottomInset;
+    }
+
+    /** {@inheritDoc} */
+    @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         // Do not force the parent to be tall; the ScrollPane absorbs overflow.

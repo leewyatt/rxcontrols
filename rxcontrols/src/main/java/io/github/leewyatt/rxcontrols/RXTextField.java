@@ -28,6 +28,11 @@ import java.util.List;
  * "clear" / "reveal" affordance — callers compose those with
  * {@link #setLeading(Node)} / {@link #setTrailing(Node)}.
  * <p>
+ * <b>Custom skins on JavaFX 17.</b> Install a custom skin before the first
+ * CSS pass. JavaFX's text field skin can retain listeners after disposal.
+ * Use CSS for theme changes and create a new field if you need a different
+ * skin at runtime.
+ * <p>
  * <b>Slot migration semantics.</b> A single {@link Node} instance is moved
  * between slots rather than displayed in both: assigning a node to one slot
  * via the setter automatically clears the opposite slot if it currently holds

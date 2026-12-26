@@ -35,7 +35,9 @@ import javafx.util.Duration;
  * <p>The ring is sized from CSS through its {@code indicator} style class and
  * keeps its preferred size. It animates only while it can be seen, that is
  * while it and all its ancestors are visible in a showing window; hidden, it
- * rests on the pose a newly shown ring starts from.</p>
+ * rests on the pose a newly shown ring starts from. With
+ * {@link #animatedProperty() animated} off it never moves: it takes each
+ * progress at once and draws an indeterminate one as a quarter arc.</p>
  */
 public final class RingIndicator extends Region {
 
@@ -55,6 +57,8 @@ public final class RingIndicator extends Region {
     private static final double SWEEP_MIN_LENGTH = 12.0;
     /** Length of the travelling arc at the middle of a cycle. */
     private static final double SWEEP_MAX_LENGTH = 270.0;
+    /** Length of the arc that stands for an indeterminate progress when nothing may move. */
+    private static final double STATIC_LENGTH = 90.0;
     private static final Duration SWEEP_CYCLE = Duration.millis(1500.0);
     private static final Interpolator SWEEP_EASING = Interpolator.SPLINE(0.4, 0.0, 0.2, 1.0);
     private static final Duration TWEEN_DURATION = Duration.millis(200.0);
@@ -176,13 +180,52 @@ public final class RingIndicator extends Region {
         stopMarkVisible.set(value);
     }
 
+    // ==================== Animated ====================
+
+    private final BooleanProperty animated = new SimpleBooleanProperty(this, "animated", true) {
+        @Override
+        protected void invalidated() {
+            refresh(true);
+        }
+    };
+
+    /**
+     * Whether the ring moves. Turned off, it stops at once on the pose of its
+     * progress, a quarter arc from twelve o'clock for an indeterminate one, and
+     * takes every new progress without a tween. On by default.
+     *
+     * @return the animated property
+     */
+    public BooleanProperty animatedProperty() {
+        return animated;
+    }
+
+    /**
+     * Returns whether the ring moves.
+     *
+     * @return whether the ring moves
+     */
+    public boolean isAnimated() {
+        return animated.get();
+    }
+
+    /**
+     * Sets whether the ring moves.
+     *
+     * @param value {@code false} to keep the ring still
+     */
+    public void setAnimated(boolean value) {
+        animated.set(value);
+    }
+
     // ==================== Progress ====================
 
     /**
      * Sets the progress to draw. A negative value or NaN is indeterminate; a
      * value above 1 is drawn as 1. While the ring can be seen, the arc moves
      * to a new length in a short tween that restarts from where the arc is
-     * on every call; a ring that cannot be seen takes the new length at once.
+     * on every call; a ring that cannot be seen, or is not
+     * {@link #animatedProperty() animated}, takes the new length at once.
      *
      * @param value the progress
      */
@@ -197,6 +240,14 @@ public final class RingIndicator extends Region {
     }
 
     private void refresh(boolean modeChanged) {
+        if (!isAnimated()) {
+            stopTween();
+            stopSweep();
+            sweepOffset.set(0.0);
+            spin.setAngle(0.0);
+            arc.setLength(isIndeterminate() ? -STATIC_LENGTH : progressLength());
+            return;
+        }
         if (isIndeterminate()) {
             if (!showing.get()) {
                 stopTween();
@@ -226,12 +277,15 @@ public final class RingIndicator extends Region {
         stopSweep();
         sweepOffset.set(0.0);
         spin.setAngle(0.0);
-        double length = -FULL_CIRCLE * RXMath.clamp0To1(progress);
         if (showing.get()) {
-            tweenLengthTo(length, null);
+            tweenLengthTo(progressLength(), null);
         } else {
-            arc.setLength(length);
+            arc.setLength(progressLength());
         }
+    }
+
+    private double progressLength() {
+        return -FULL_CIRCLE * RXMath.clamp0To1(progress);
     }
 
     // ==================== Animations ====================

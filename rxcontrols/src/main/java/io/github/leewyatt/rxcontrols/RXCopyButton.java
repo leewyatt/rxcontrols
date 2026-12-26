@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.internal.FeedbackSignals;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXCopyButtonSkin;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -254,14 +255,14 @@ public class RXCopyButton extends RXButton {
     // ==================== Copied Text ====================
 
     private final StringProperty copiedText =
-            new SimpleStringProperty(this, "copiedText", "Copied");
+            new SimpleStringProperty(this, "copiedText", Translations.text("RXCopyButton.copiedText"));
 
     /**
-     * Text of the feedback face. Defaults to {@code "Copied"};
+     * Text of the feedback face. The initial value is {@code "Copied"},
+     * translated for the default locale when the button is created;
      * {@code null} or an empty string shows no text; nothing is borrowed from
      * the button text. To keep the button text, set the same text or bind it
-     * with {@code copiedTextProperty().bind(textProperty())}. The default is
-     * English and not localized; set it for other locales.
+     * with {@code copiedTextProperty().bind(textProperty())}.
      *
      * @return the copied text property
      */

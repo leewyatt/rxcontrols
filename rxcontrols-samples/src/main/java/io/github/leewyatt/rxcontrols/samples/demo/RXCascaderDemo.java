@@ -133,26 +133,38 @@ public class RXCascaderDemo extends Application {
     private static List<RXCascaderItem<Option>> sampleOptions() {
         RXCascaderItem<Option> asia = item("asia", "Asia");
         RXCascaderItem<Option> europe = item("europe", "Europe");
+        RXCascaderItem<Option> northAmerica = item("north-america", "North America");
         RXCascaderItem<Option> china = item("china", "China");
+        RXCascaderItem<Option> india = item("india", "India");
         RXCascaderItem<Option> japan = item("japan", "Japan");
         RXCascaderItem<Option> germany = item("germany", "Germany");
+        RXCascaderItem<Option> unitedStates = item("united-states", "United States");
         RXCascaderItem<Option> berlin = item("berlin", "Berlin");
-        RXCascaderItem<Option> disabledCity = item("disabled", "Disabled City");
-        disabledCity.setDisable(true);
+        RXCascaderItem<Option> seattle = item("seattle", "Seattle (full)");
+        seattle.setDisable(true);
 
         china.getChildren().setAll(List.of(
                 item("shanghai", "Shanghai"),
-                item("hangzhou", "Hangzhou"),
-                disabledCity
+                item("hangzhou", "Hangzhou")
+        ));
+        india.getChildren().setAll(List.of(
+                item("new-delhi", "New Delhi"),
+                item("mumbai", "Mumbai")
         ));
         japan.getChildren().setAll(List.of(
                 item("tokyo", "Tokyo"),
                 item("osaka", "Osaka")
         ));
         germany.getChildren().add(berlin);
-        asia.getChildren().setAll(List.of(china, japan));
+        unitedStates.getChildren().setAll(List.of(
+                item("new-york", "New York"),
+                item("san-francisco", "San Francisco"),
+                seattle
+        ));
+        asia.getChildren().setAll(List.of(china, india, japan));
         europe.getChildren().add(germany);
-        return List.of(asia, europe);
+        northAmerica.getChildren().add(unitedStates);
+        return List.of(asia, europe, northAmerica);
     }
 
     private static RXCascaderItem<Option> findById(List<RXCascaderItem<Option>> items, String id) {

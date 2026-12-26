@@ -1,10 +1,12 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXButton;
-import javafx.scene.Node;
 import javafx.scene.layout.HBox;
 
 import java.util.List;
+
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXButton page: a centered ripple on icon buttons, the ripple on plain and filled
@@ -22,30 +24,26 @@ public final class RXButtonSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A standard Button that answers a press with a Material ripple and a hover and focus overlay.",
-                List.of("Any action button where a press should feel physical: dialogs, forms, toolbars.",
-                        "It is a plain Button underneath, so existing button code and styles keep working."),
+                example("RXButton.description"),
+                List.of(example("RXButton.usage1"),
+                        example("RXButton.usage2")),
                 List.of(
-                        SampleCard.medium("Icon buttons",
-                                "A centered ripple grows from the middle, which suits round icon buttons.",
+                        SampleCard.medium(example("RXButton.iconButtons.title"),
+                                example("RXButton.iconButtons.hint"),
                                 new HBox(14.0, iconButton("bold-icon"), iconButton("italic-icon"),
                                         iconButton("underline-icon"), iconButton("link-icon"))),
-                        SampleCard.medium("Ripple",
-                                "The ripple starts where the button is pressed and is clipped to its shape.",
-                                row(new RXButton("Cancel"), new RXButton("Save draft"),
-                                        new RXButton("Upload", ButtonIcons.icon("upload-icon")))),
-                        SampleCard.medium("Filled buttons",
-                                "On a colored button a white ripple reads better; -rx-ripple-fill sets it from CSS.",
-                                row(solid("Publish", "primary"), solid("Approve", "success"),
-                                        solid("Delete", "danger"))),
-                        SampleCard.medium("Overlay only",
-                                "With the ripple off, hover, focus and press still show through the state overlay.",
-                                row(quiet("Previous"), quiet("Next")))),
+                        SampleCard.medium(example("RXButton.ripple.title"),
+                                example("RXButton.ripple.hint"),
+                                new RXButton(ui("common.cancel")), new RXButton(ui("RXButton.saveDraft")),
+                                new RXButton(ui("common.upload"), ButtonIcons.icon("upload-icon"))),
+                        SampleCard.medium(example("RXButton.filledButtons.title"),
+                                example("RXButton.filledButtons.hint"),
+                                solid(ui("common.publish"), "primary"), solid(ui("common.approve"), "success"),
+                                solid(ui("common.delete"), "danger")),
+                        SampleCard.medium(example("RXButton.overlayOnly.title"),
+                                example("RXButton.overlayOnly.hint"),
+                                quiet(ui("common.previous")), quiet(ui("common.next")))),
                 ButtonIcons.STYLESHEET);
-    }
-
-    private static Node row(Node... buttons) {
-        return new HBox(10.0, buttons);
     }
 
     private static RXButton solid(String text, String color) {
