@@ -495,8 +495,8 @@ public class RXSpatialView<T> extends Control {
      * and accordingly on the other axis. In a right-to-left view the world is not mirrored, but the
      * vertical scroll bar is on the left: use
      * {@code view.getWidth() - insets.getLeft() - visibleBounds.getWidth()} instead of the left
-     * inset there, and give the node that is drawn on a left-to-right
-     * {@linkplain Node#setNodeOrientation orientation}.
+     * inset there, and set the {@linkplain Node#setNodeOrientation orientation} of the node you
+     * draw on to left-to-right.
      *
      * @return the read-only visible-bounds property
      */
@@ -656,8 +656,8 @@ public class RXSpatialView<T> extends Control {
 
     /**
      * Moves the view by a distance, as far as the edges of the world allow, in the next layout
-     * pass. Several calls before it add up. Without a world there is nothing to move over, and the
-     * distance is ignored.
+     * pass. Several calls before it add up. If there is still no world then, the distance is
+     * ignored.
      *
      * @param deltaX the distance to the right in pixels, negative to the left
      * @param deltaY the distance down in pixels, negative up
