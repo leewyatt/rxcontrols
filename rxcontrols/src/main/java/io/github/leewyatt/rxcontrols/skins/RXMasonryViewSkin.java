@@ -19,6 +19,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -141,6 +142,13 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     // True while a gesture changes the selection without moving the focus (see keepingFocus).
     private boolean keepFocus;
     private final ChangeListener<SelectionMode> selectionModeListener = (obs, oldM, newM) -> onSelectionModeChanged();
+    // Weak, because the model can belong to the application and outlive the control.
+    private final WeakListChangeListener<Integer> weakSelectionListener =
+            new WeakListChangeListener<>(selectionListener);
+    private final WeakChangeListener<Number> weakSelectedIndexListener =
+            new WeakChangeListener<>(selectedIndexListener);
+    private final WeakChangeListener<SelectionMode> weakSelectionModeListener =
+            new WeakChangeListener<>(selectionModeListener);
 
     // The content-space x to hold while moving up / down so the focus does not drift
     // sideways through items of varying width; NaN means "use the focused item's own
@@ -482,9 +490,9 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         detachSelectionModel();
         observedSelectionModel = model;
         if (model != null) {
-            model.getSelectedIndices().addListener(selectionListener);
-            model.selectedIndexProperty().addListener(selectedIndexListener);
-            model.selectionModeProperty().addListener(selectionModeListener);
+            model.getSelectedIndices().addListener(weakSelectionListener);
+            model.selectedIndexProperty().addListener(weakSelectedIndexListener);
+            model.selectionModeProperty().addListener(weakSelectionModeListener);
         }
     }
 
@@ -495,9 +503,9 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
     private void detachSelectionModel() {
         if (observedSelectionModel != null) {
-            observedSelectionModel.getSelectedIndices().removeListener(selectionListener);
-            observedSelectionModel.selectedIndexProperty().removeListener(selectedIndexListener);
-            observedSelectionModel.selectionModeProperty().removeListener(selectionModeListener);
+            observedSelectionModel.getSelectedIndices().removeListener(weakSelectionListener);
+            observedSelectionModel.selectedIndexProperty().removeListener(weakSelectedIndexListener);
+            observedSelectionModel.selectionModeProperty().removeListener(weakSelectionModeListener);
             observedSelectionModel = null;
         }
     }

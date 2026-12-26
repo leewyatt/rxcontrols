@@ -13,6 +13,7 @@ import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -124,6 +125,13 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     private boolean keepFocus;
     private final ChangeListener<SelectionMode> selectionModeListener =
             (obs, oldMode, newMode) -> onSelectionModeChanged();
+    // Weak, because the model can belong to the application and outlive the control.
+    private final WeakListChangeListener<Integer> weakSelectionListener =
+            new WeakListChangeListener<>(selectionListener);
+    private final WeakChangeListener<Number> weakSelectedIndexListener =
+            new WeakChangeListener<>(selectedIndexListener);
+    private final WeakChangeListener<SelectionMode> weakSelectionModeListener =
+            new WeakChangeListener<>(selectionModeListener);
 
     private final StringBuilder typeAheadBuffer = new StringBuilder();
     private long lastTypeAheadTime;
@@ -1099,9 +1107,9 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         detachSelectionModel();
         observedSelectionModel = model;
         if (model != null) {
-            model.getSelectedIndices().addListener(selectionListener);
-            model.selectedIndexProperty().addListener(selectedIndexListener);
-            model.selectionModeProperty().addListener(selectionModeListener);
+            model.getSelectedIndices().addListener(weakSelectionListener);
+            model.selectedIndexProperty().addListener(weakSelectedIndexListener);
+            model.selectionModeProperty().addListener(weakSelectionModeListener);
         }
     }
 
@@ -1115,9 +1123,9 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     private void detachSelectionModel() {
         if (observedSelectionModel != null) {
-            observedSelectionModel.getSelectedIndices().removeListener(selectionListener);
-            observedSelectionModel.selectedIndexProperty().removeListener(selectedIndexListener);
-            observedSelectionModel.selectionModeProperty().removeListener(selectionModeListener);
+            observedSelectionModel.getSelectedIndices().removeListener(weakSelectionListener);
+            observedSelectionModel.selectedIndexProperty().removeListener(weakSelectedIndexListener);
+            observedSelectionModel.selectionModeProperty().removeListener(weakSelectionModeListener);
             observedSelectionModel = null;
         }
     }
