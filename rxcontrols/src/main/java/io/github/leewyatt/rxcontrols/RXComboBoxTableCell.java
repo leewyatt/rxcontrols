@@ -6,10 +6,12 @@ import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.util.Callback;
 import javafx.util.StringConverter;
@@ -26,7 +28,7 @@ import java.util.Objects;
  * status.setCellFactory(RXComboBoxTableCell.forTableColumn(Status.values()));
  * }</pre>
  *
- * <p>The list opens when the edit starts. Choosing an item, by the mouse or with
+ * <p>The list opens when the edit starts. Choosing an item, by a click or with
  * {@code Enter} or {@code Space}, commits it, and {@code Escape} cancels. A list that
  * closes without a choice, as it does when the window loses the focus, leaves the combo
  * box in the cell and the edit going on: {@code Enter} commits the item it shows, and so
@@ -45,7 +47,8 @@ public class RXComboBoxTableCell<S, T> extends RXTableCell<S, T> {
 
     // Created with the first edit.
     private ComboBox<T> comboBox;
-    private StringConverter<T> defaultConverter;
+    // The column's converter the combo box was created with.
+    private StringConverter<T> comboBoxConverter;
     // The list of the popup, which carries the filters.
     private Node popupContent;
 
@@ -127,11 +130,13 @@ public class RXComboBoxTableCell<S, T> extends RXTableCell<S, T> {
         if (!isEditing()) {
             return;
         }
-        if (comboBox == null) {
-            comboBox = createComboBox();
-        }
         StringConverter<T> converter = converter();
-        comboBox.setConverter(converter != null ? converter : defaultConverter);
+        if (comboBox == null || converter != comboBoxConverter) {
+            // The list of a combo box keeps the texts it has shown: another converter
+            // takes a new combo box.
+            comboBox = createComboBox(converter);
+            comboBoxConverter = converter;
+        }
         comboBox.setValue(getItem());
         setText(null);
         setGraphic(comboBox);
@@ -163,10 +168,15 @@ public class RXComboBoxTableCell<S, T> extends RXTableCell<S, T> {
         }
     }
 
-    private ComboBox<T> createComboBox() {
+    private ComboBox<T> createComboBox(StringConverter<T> converter) {
         ComboBox<T> box = new ComboBox<>(items);
-        defaultConverter = box.getConverter();
+        if (converter != null) {
+            box.setConverter(converter);
+        }
+        // As wide as the cell, whose end is where the arrow belongs.
+        box.setMaxWidth(Double.MAX_VALUE);
         box.addEventFilter(KeyEvent.KEY_PRESSED, event -> onEditorKeyPressed(event, false));
+        box.addEventHandler(MouseEvent.MOUSE_CLICKED, this::onComboBoxClicked);
         box.showingProperty().addListener(observable -> {
             if (box.isShowing()) {
                 watchList();
@@ -193,21 +203,39 @@ public class RXComboBoxTableCell<S, T> extends RXTableCell<S, T> {
         }
     }
 
-    // A release on the list's scroll bar scrolls, and chooses nothing.
+    // A release on the list's scroll bar scrolls, and chooses nothing. A tap selects its
+    // item only when the list's cell handles the release, after this filter, so the
+    // choice is the cell of the release; a finger that has moved chooses nothing.
     private void onListMouseReleased(MouseEvent event) {
         Node node = event.getTarget() instanceof Node target ? target : null;
+        ListCell<?> choice = null;
         while (node != null && node != popupContent) {
             if (node instanceof ScrollBar) {
                 return;
             }
+            if (node instanceof ListCell<?> cell && !cell.isEmpty()) {
+                choice = cell;
+            }
             node = node.getParent();
+        }
+        if (choice != null && event.isStillSincePress()) {
+            comboBox.getSelectionModel().select(choice.getIndex());
         }
         commitValue();
     }
 
+    // The second press of a double-click is on the combo box that the first has put in
+    // the cell, and a press on a combo box closes its open list.
+    private void onComboBoxClicked(MouseEvent event) {
+        if (isEditing() && event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2
+                && !comboBox.isShowing()) {
+            comboBox.show();
+        }
+    }
+
     // Consumed, so the key that ends the edit does not go on to the table, where Enter
-    // would start the next one. Space chooses in the list and opens the list of the
-    // closed combo box.
+    // would start the next one. Space chooses in the list; the closed combo box has no
+    // use for it.
     private void onEditorKeyPressed(KeyEvent event, boolean inList) {
         if (!isEditing() || event.isShiftDown() || event.isControlDown() || event.isAltDown() || event.isMetaDown()) {
             return;

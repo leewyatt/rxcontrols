@@ -1337,8 +1337,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
 
     // A handler that stores the value by putting a new row item in the place of the old
     // one, as rows of records do, keeps the row selected and under the cursor: the
-    // selection and the cursor let a replaced item go. A neighbour at the index means
-    // the new item went elsewhere, as in a sorted list, and is left alone.
+    // selection and the cursor let a replaced item go. Other neighbours mean that the
+    // new item went elsewhere, as in a sorted list, or that the rows were loaded again:
+    // the selection is then the handler's.
     private void restoreReplacedRow(EndedEdit<S> ended) {
         RXTableView<S> control = getSkinnable();
         ObservableList<S> items = control.getItems();
@@ -1347,7 +1348,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             return;
         }
         S item = items.get(index);
-        if (item == ended.item() || item == ended.previous() || item == ended.next()) {
+        if (item == ended.item()
+                || (index > 0 && items.get(index - 1) != ended.previous())
+                || (index + 1 < items.size() && items.get(index + 1) != ended.next())) {
             return;
         }
         MultipleSelectionModel<S> sm = control.getSelectionModel();

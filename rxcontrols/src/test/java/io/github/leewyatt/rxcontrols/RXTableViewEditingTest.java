@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import com.sun.javafx.scene.SceneHelper;
 import io.github.leewyatt.rxcontrols.event.RXTableCellEditEvent;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -15,14 +16,19 @@ import javafx.collections.ObservableList;
 import javafx.collections.ObservableListBase;
 import javafx.collections.transformation.SortedList;
 import javafx.event.Event;
+import javafx.event.EventType;
+import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TextField;
@@ -35,6 +41,7 @@ import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 import javafx.util.converter.IntegerStringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -42,6 +49,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -1136,6 +1144,57 @@ public class RXTableViewEditingTest {
         });
     }
 
+    @Test
+    public void aHandlerThatLoadsTheRowsAgainKeepsItsOwnSelection() throws Exception {
+        onFx(() -> {
+            ObservableList<Entry> items = FXCollections.observableArrayList();
+            for (String title : List.of("B", "C", "D", "E", "F", "G")) {
+                items.add(new Entry(title, 0));
+            }
+            RXTableView<Entry> table = new RXTableView<>(items);
+            table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            RXTableColumn<Entry, String> title = new RXTableColumn<>("Title");
+            title.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue().title()));
+            title.setCellFactory(RXTextFieldTableCell.forTableColumn());
+            table.getColumns().add(title);
+            table.setEditable(true);
+            VBox root = host(table);
+            pump(root);
+            AtomicBoolean selects = new AtomicBoolean(true);
+            title.setOnEditCommit(event -> {
+                List<Entry> loaded = new ArrayList<>();
+                for (Entry entry : items) {
+                    loaded.add(new Entry(entry == event.getRowValue() ? event.getNewValue() : entry.title(), 0));
+                }
+                loaded.sort(Comparator.comparing(Entry::title));
+                items.setAll(loaded);
+                if (selects.get()) {
+                    table.getSelectionModel().select(0);
+                }
+            });
+
+            table.getSelectionModel().select(4);
+            table.edit(4, title);
+            TextField editor = (TextField) root.getScene().getFocusOwner();
+            editor.setText("A");
+            key(editor, KeyCode.ENTER);
+            pump(root);
+            assertEquals("A", items.get(0).title());
+            assertEquals(List.of(0), new ArrayList<>(table.getSelectionModel().getSelectedIndices()),
+                    "the row that came to the old index is not selected with it");
+
+            selects.set(false);
+            table.getSelectionModel().clearAndSelect(4);
+            table.edit(4, title);
+            editor = (TextField) root.getScene().getFocusOwner();
+            editor.setText("0");
+            key(editor, KeyCode.ENTER);
+            pump(root);
+            assertEquals("0", items.get(0).title());
+            assertFalse(table.getSelectionModel().isSelected(4), "nor selected in the place of the edited row");
+        });
+    }
+
     // ==================== Combo box cell ====================
 
     @Test
@@ -1241,6 +1300,104 @@ public class RXTableViewEditingTest {
                 }
             });
         }
+    }
+
+    @Test
+    public void aChoiceByTheMouseOrByATapCommits() throws Exception {
+        inWindow(f -> {
+            f.age.setCellFactory(RXComboBoxTableCell.forTableColumn(31, 40, 50));
+            pump(f.root);
+
+            f.table.edit(1, f.age);
+            Node choice = choiceIn(f.comboBox(), 40);
+            sceneMouse(choice, MouseEvent.MOUSE_PRESSED, false);
+            sceneMouse(choice, MouseEvent.MOUSE_RELEASED, false);
+            assertEquals(40, f.items.get(1).age.get(), "a click on a choice commits it");
+            assertNull(f.table.getEditingCell());
+
+            f.table.edit(1, f.age);
+            choice = choiceIn(f.comboBox(), 50);
+            sceneMouse(choice, MouseEvent.MOUSE_PRESSED, true);
+            sceneMouse(choice, MouseEvent.MOUSE_RELEASED, true);
+            assertEquals(50, f.items.get(1).age.get(), "and so does a tap, which the list selects on its release");
+            assertNull(f.table.getEditingCell());
+
+            f.table.edit(1, f.age);
+            sceneMouse(choiceIn(f.comboBox(), 31), MouseEvent.MOUSE_PRESSED, true);
+            sceneMouse(choiceIn(f.comboBox(), 40), MouseEvent.MOUSE_DRAGGED, true);
+            sceneMouse(choiceIn(f.comboBox(), 40), MouseEvent.MOUSE_RELEASED, true);
+            assertEquals(50, f.items.get(1).age.get(), "a finger that moved over the list has chosen nothing");
+        });
+    }
+
+    @Test
+    public void theComboBoxFillsItsCell() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.name.setCellFactory(RXComboBoxTableCell.forTableColumn("Ada", "Grace", "Person 1"));
+            f.name.setPrefWidth(240);
+            pump(f.root);
+            f.table.edit(1, f.name);
+            pump(f.root);
+            ComboBox<String> box = f.comboBox();
+            Region cell = (Region) box.getParent();
+            assertEquals(cell.getWidth() - cell.snappedLeftInset() - cell.snappedRightInset(), box.getWidth(), 0.5,
+                    "the arrow is at the end of the cell, however short the choices");
+        });
+    }
+
+    @Test
+    public void aDoubleClickLeavesTheListOpen() throws Exception {
+        inWindow(f -> {
+            f.age.setCellFactory(RXComboBoxTableCell.forTableColumn(31, 40, 50));
+            pump(f.root);
+
+            doubleClickInScene(f, f.cell(3, f.age));
+            assertEquals(3, f.table.getEditingCell().index());
+            assertTrue(f.comboBox().isShowing(), "on a row that the first click selects");
+            f.table.edit(-1, null);
+
+            f.table.getSelectionModel().clearAndSelect(6);
+            pump(f.root);
+            doubleClickInScene(f, f.cell(6, f.age));
+            assertEquals(6, f.table.getEditingCell().index());
+            assertTrue(f.comboBox().isShowing(),
+                    "and on a selected row, where the first click starts the edit and the second is on the combo box");
+            clickInScene(f, f.cell(6, f.age));
+            assertFalse(f.comboBox().isShowing(), "a third click closes the list, as a click on any combo box");
+            clickInScene(f, f.cell(6, f.age));
+            assertTrue(f.comboBox().isShowing(), "and a fourth opens it");
+            f.table.edit(-1, null);
+        });
+    }
+
+    @Test
+    public void theChoicesFollowAChangedConverter() throws Exception {
+        inWindow(f -> {
+            f.age.setCellFactory(RXComboBoxTableCell.forTableColumn(31, 40, 50));
+            pump(f.root);
+            f.table.edit(1, f.age);
+            assertEquals(List.of("31", "40", "50"), choiceTexts(f.comboBox()));
+            f.table.edit(-1, null);
+
+            f.age.setConverter(new StringConverter<>() {
+                @Override
+                public String toString(Integer value) {
+                    return value + " years";
+                }
+
+                @Override
+                public Integer fromString(String text) {
+                    return Integer.valueOf(text.replace(" years", ""));
+                }
+            });
+            pump(f.root);
+            assertEquals("31 years", f.cell(1, f.age).getText());
+            f.table.edit(1, f.age);
+            assertEquals(List.of("31 years", "40 years", "50 years"), choiceTexts(f.comboBox()),
+                    "a cell that was edited before shows the new texts too");
+            f.table.edit(-1, null);
+        });
     }
 
     // ==================== Fixture ====================
@@ -1409,6 +1566,84 @@ public class RXTableViewEditingTest {
         throw new AssertionError("no horizontal scroll bar");
     }
 
+    // A mouse event at the centre of the node, through the scene's own dispatch:
+    // the scene picks the target and counts the clicks, and the popups of the window
+    // see the event first.
+    private static void sceneMouse(Node node, EventType<MouseEvent> type, boolean synthesized) {
+        Bounds bounds = node.getBoundsInLocal();
+        Point2D inScene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
+        Point2D onScreen = node.localToScreen(bounds.getCenterX(), bounds.getCenterY());
+        SceneHelper.processMouseEvent(node.getScene(), new MouseEvent(type, inScene.getX(), inScene.getY(),
+                onScreen.getX(), onScreen.getY(), MouseButton.PRIMARY, 1, false, false, false, false,
+                type != MouseEvent.MOUSE_RELEASED, false, false, synthesized, false, true, null));
+    }
+
+    private static void clickInScene(Fixture f, Node node) {
+        sceneMouse(node, MouseEvent.MOUSE_PRESSED, false);
+        pump(f.root);
+        sceneMouse(node, MouseEvent.MOUSE_RELEASED, false);
+        pump(f.root);
+    }
+
+    private static void doubleClickInScene(Fixture f, Node node) {
+        clickInScene(f, node);
+        clickInScene(f, node);
+    }
+
+    private static List<ListCell<?>> choicesOf(ComboBox<?> box) {
+        Node list = ((ComboBoxListViewSkin<?>) box.getSkin()).getPopupContent();
+        Parent root = list.getScene().getRoot();
+        root.applyCss();
+        root.layout();
+        List<ListCell<?>> cells = new ArrayList<>();
+        for (Node node : list.lookupAll(".list-cell")) {
+            if (node instanceof ListCell<?> cell && !cell.isEmpty()) {
+                cells.add(cell);
+            }
+        }
+        cells.sort(Comparator.comparingInt(ListCell::getIndex));
+        return cells;
+    }
+
+    private static Node choiceIn(ComboBox<?> box, Object item) {
+        for (ListCell<?> cell : choicesOf(box)) {
+            if (Objects.equals(cell.getItem(), item)) {
+                return cell;
+            }
+        }
+        throw new AssertionError("no choice " + item + " in the open list");
+    }
+
+    private static List<String> choiceTexts(ComboBox<?> box) {
+        List<String> texts = new ArrayList<>();
+        for (ListCell<?> cell : choicesOf(box)) {
+            texts.add(cell.getText());
+        }
+        return texts;
+    }
+
+    // Runs the action on a fixture whose scene is in a shown window, where popups open.
+    private static void inWindow(FixtureAction action) throws Exception {
+        AtomicReference<Stage> shown = new AtomicReference<>();
+        try {
+            onFx(() -> {
+                Fixture f = new Fixture(20);
+                Stage stage = new Stage();
+                shown.set(stage);
+                stage.setScene(f.root.getScene());
+                stage.show();
+                pump(f.root);
+                action.run(f);
+            });
+        } finally {
+            Platform.runLater(() -> {
+                if (shown.get() != null) {
+                    shown.get().hide();
+                }
+            });
+        }
+    }
+
     private static KeyEvent keyEvent(KeyCode code) {
         return new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false);
     }
@@ -1444,5 +1679,10 @@ public class RXTableViewEditingTest {
     @FunctionalInterface
     private interface FxAction {
         void run() throws Exception;
+    }
+
+    @FunctionalInterface
+    private interface FixtureAction {
+        void run(Fixture f) throws Exception;
     }
 }
