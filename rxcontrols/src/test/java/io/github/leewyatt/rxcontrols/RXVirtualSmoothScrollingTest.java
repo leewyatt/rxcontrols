@@ -72,11 +72,13 @@ public class RXVirtualSmoothScrollingTest {
             assertTrue(new RXMasonryView<>().isSmoothScrolling());
             assertTrue(new RXKanbanView<>().isSmoothScrolling());
             assertTrue(new RXSpatialView<>().isSmoothScrolling());
+            assertTrue(new RXTableView<>().isSmoothScrolling());
             assertEquals(RXSmoothScrollMode.MOMENTUM, new RXListView<>().getSmoothScrollMode());
             assertEquals(RXSmoothScrollMode.MOMENTUM, new RXTileView<>().getSmoothScrollMode());
             assertEquals(RXSmoothScrollMode.MOMENTUM, new RXMasonryView<>().getSmoothScrollMode());
             assertEquals(RXSmoothScrollMode.MOMENTUM, new RXKanbanView<>().getSmoothScrollMode());
             assertEquals(RXSmoothScrollMode.MOMENTUM, new RXSpatialView<>().getSmoothScrollMode());
+            assertEquals(RXSmoothScrollMode.MOMENTUM, new RXTableView<>().getSmoothScrollMode());
         });
     }
 
@@ -485,7 +487,7 @@ public class RXVirtualSmoothScrollingTest {
     // ==================== Stylesheet control ====================
 
     private static final String VIEW_SELECTOR =
-            ".rx-list-view, .rx-tile-view, .rx-masonry-view, .rx-kanban-view, .rx-spatial-view";
+            ".rx-list-view, .rx-tile-view, .rx-masonry-view, .rx-kanban-view, .rx-spatial-view, .rx-table-view";
 
     private static final List<String> SCROLL_PROPERTIES =
             List.of("-rx-smooth-scrolling", "-rx-smooth-scroll-mode", "-rx-wheel-multiplier");
@@ -611,6 +613,7 @@ public class RXVirtualSmoothScrollingTest {
         RXMasonryView<String> masonry = new RXMasonryView<>();
         RXKanbanView<String> kanban = new RXKanbanView<>();
         RXSpatialView<String> spatial = new RXSpatialView<>();
+        RXTableView<String> table = new RXTableView<>();
         return List.of(
                 new ScrollProperties("RXListView", list.smoothScrollingProperty(), list.smoothScrollModeProperty(),
                         list.wheelMultiplierProperty(), list),
@@ -621,7 +624,9 @@ public class RXVirtualSmoothScrollingTest {
                 new ScrollProperties("RXKanbanView", kanban.smoothScrollingProperty(),
                         kanban.smoothScrollModeProperty(), kanban.wheelMultiplierProperty(), kanban),
                 new ScrollProperties("RXSpatialView", spatial.smoothScrollingProperty(),
-                        spatial.smoothScrollModeProperty(), spatial.wheelMultiplierProperty(), spatial));
+                        spatial.smoothScrollModeProperty(), spatial.wheelMultiplierProperty(), spatial),
+                new ScrollProperties("RXTableView", table.smoothScrollingProperty(),
+                        table.smoothScrollModeProperty(), table.wheelMultiplierProperty(), table));
     }
 
     private static StackPane hostAll(List<ScrollProperties> views) {
