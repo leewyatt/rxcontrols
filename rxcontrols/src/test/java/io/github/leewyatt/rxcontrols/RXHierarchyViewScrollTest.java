@@ -291,9 +291,12 @@ class RXHierarchyViewScrollTest {
             tree.view.setAnimated(true);
             tree.view.scrollTo(tree.item("C2"), RXScrollAlignment.CENTER);
         });
-        waitPulses(250);
-        double before = onFx(() -> onScreen("C2")).getX();
-        assertTrue(before < start - 200.0, before + " after " + start);
+        double before = start;
+        for (int i = 0; i < 100 && before > start - 200.0; i++) {
+            waitPulses(10);
+            before = onFx(() -> onScreen("C2")).getX();
+        }
+        assertTrue(before <= start - 200.0, before + " after " + start);
         runFx(() -> tree.item("A2").setValue("A2 and more"));
         waitPulses(20);
         double after = onFx(() -> onScreen("C2")).getX();

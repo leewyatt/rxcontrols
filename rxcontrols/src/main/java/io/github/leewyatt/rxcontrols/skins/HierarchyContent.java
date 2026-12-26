@@ -20,7 +20,6 @@ import javafx.beans.value.ObservableBooleanValue;
 import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
-import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.MultipleSelectionModel;
@@ -478,10 +477,8 @@ final class HierarchyContent<T> extends Region {
         for (HierarchyCard<T> card : shownCards) {
             RXHierarchyCell<T> cell = card.cell();
             double width = snapSizeX(boundedSize(cell.minWidth(-1), cell.prefWidth(-1), cell.maxWidth(-1)));
-            // Without a bias the cell remembers its height, which is not worked out again then.
-            double given = cell.getContentBias() == Orientation.HORIZONTAL ? width : -1.0;
-            double height = snapSizeY(boundedSize(cell.minHeight(given), cell.prefHeight(given),
-                    cell.maxHeight(given)));
+            double height = snapSizeY(boundedSize(cell.minHeight(width), cell.prefHeight(width),
+                    cell.maxHeight(width)));
             card.setSize(width, height);
         }
     }

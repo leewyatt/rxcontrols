@@ -293,6 +293,7 @@ class RXHierarchyViewTest {
             Bounds after = cellOf(view, "A").getBoundsInParent();
             assertEquals(before.getWidth(), after.getWidth(), 0.01);
             assertTrue(after.getHeight() > before.getHeight() + 20.0);
+            assertEquals(cellOf(view, "A").prefHeight(after.getWidth()), after.getHeight(), 1.0);
             assertEquals(below + after.getHeight() - before.getHeight(),
                     cellOf(view, "A1").getBoundsInParent().getMinY(), 0.01);
 
