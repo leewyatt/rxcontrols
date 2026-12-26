@@ -18,6 +18,7 @@ import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.css.PseudoClass;
+import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
@@ -30,13 +31,13 @@ import javafx.util.Duration;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * The cards of a hierarchy view and the lines between them, as large as they need to be.
@@ -93,6 +94,7 @@ final class HierarchyContent<T> extends Region {
     private boolean moving;
     // Asks for the next frame of an animation, which leaves the geometry alone.
     private boolean frameRequested;
+    private boolean placing;
 
     // ==================== Animation ====================
 
@@ -113,6 +115,7 @@ final class HierarchyContent<T> extends Region {
     private Anchor anchor;
     private TreeItem<T> revealItem;
     private RXScrollAlignment revealAlignment;
+    private Runnable traversalUndo;
 
     /**
      * Creates the content without any card.
@@ -147,7 +150,7 @@ final class HierarchyContent<T> extends Region {
         shownCards.clear();
         leavingCards.clear();
         spareCards.clear();
-        anchor = null;
+        forgetViewport();
     }
 
     // ==================== Changes ====================
@@ -157,8 +160,11 @@ final class HierarchyContent<T> extends Region {
      */
     @Override
     public void requestLayout() {
-        geometryDirty |= !frameRequested;
-        super.requestLayout();
+        // Moving a child asks for a layout of its parent, which is what moves it here.
+        if (!placing) {
+            geometryDirty |= !frameRequested;
+            super.requestLayout();
+        }
     }
 
     private void requestFrame() {
@@ -278,9 +284,7 @@ final class HierarchyContent<T> extends Region {
             releaseFocus();
             updateCards();
         } else if (valuesDirty) {
-            for (HierarchyCard<T> card : shownCards) {
-                HierarchyViewAccess.show(card.cell(), card.item());
-            }
+            shownCards.forEach(HierarchyCard::showItem);
         }
         // Cells that have just come have no styles yet, and without them no size.
         applyCss();
@@ -338,7 +342,12 @@ final class HierarchyContent<T> extends Region {
         MultipleSelectionModel<TreeItem<T>> model = view.getSelectionModel();
         for (int index = 0; index < rows.size(); index++) {
             TreeItem<T> item = rows.itemAt(index);
-            HierarchyCard<T> card = cards.computeIfAbsent(item, this::createCard);
+            HierarchyCard<T> card = cards.get(item);
+            boolean added = card == null;
+            if (added) {
+                card = createCard();
+                cards.put(item, card);
+            }
             card.setShown(true);
             card.setIndex(index);
             card.setParent(rows.get(index).depth() == 0 ? null : cards.get(item.getParent()));
@@ -346,8 +355,10 @@ final class HierarchyContent<T> extends Region {
             boolean branch = rows.isBranch(item);
             HierarchyViewAccess.place(card.cell(), index, branch && view.isCollapsible(),
                     branch && rows.isOpen(item));
-            if (valuesDirty) {
-                HierarchyViewAccess.show(card.cell(), item);
+            if (added) {
+                card.setItem(item);
+            } else if (valuesDirty || card.isOutdated()) {
+                card.showItem();
             }
             refreshState(card, model);
             after.add(card);
@@ -373,7 +384,7 @@ final class HierarchyContent<T> extends Region {
         }
     }
 
-    private HierarchyCard<T> createCard(TreeItem<T> item) {
+    private HierarchyCard<T> createCard() {
         HierarchyCard<T> card = spareCards.poll();
         if (card == null) {
             Callback<RXHierarchyView<T>, RXHierarchyCell<T>> factory = view.getCellFactory();
@@ -381,7 +392,6 @@ final class HierarchyContent<T> extends Region {
             HierarchyViewAccess.attach(card.cell(), view);
             card.connector().strokeWidthProperty().addListener(observable -> requestFrame());
         }
-        card.setItem(item);
         return card;
     }
 
@@ -539,7 +549,7 @@ final class HierarchyContent<T> extends Region {
     private void startTimeline() {
         stopTimeline();
         Growth growth = growthOf(view);
-        Point2D shift = originOf(endFrame).subtract(originOf(frame));
+        Point2D shift = originAtEnd().subtract(originOf(frame));
         for (HierarchyCard<T> card : shownCards) {
             card.enter(growth, shift);
         }
@@ -644,11 +654,16 @@ final class HierarchyContent<T> extends Region {
         Point2D origin = originOf(frame);
         double x = settled ? snapPositionX(origin.getX()) : origin.getX();
         double y = settled ? snapPositionY(origin.getY()) : origin.getY();
-        for (HierarchyCard<T> card : shownCards) {
-            placeCell(card, x, y, settled);
-        }
-        for (HierarchyCard<T> card : leavingCards) {
-            placeCell(card, x, y, settled);
+        placing = true;
+        try {
+            for (HierarchyCard<T> card : shownCards) {
+                placeCell(card, x, y, settled);
+            }
+            for (HierarchyCard<T> card : leavingCards) {
+                placeCell(card, x, y, settled);
+            }
+        } finally {
+            placing = false;
         }
         for (HierarchyCard<T> card : shownCards) {
             drawConnector(card, x, y, settled);
@@ -660,8 +675,21 @@ final class HierarchyContent<T> extends Region {
     }
 
     private Point2D originOf(Frame place) {
-        return new Point2D(place.alignX() * (getWidth() - snapSizeX(place.width())),
-                place.alignY() * (getHeight() - snapSizeY(place.height())));
+        return originOf(place, getWidth(), getHeight());
+    }
+
+    // As far as it is known now: a view with more room than it needs keeps that, any other one
+    // becomes as large as the hierarchy.
+    private Point2D originAtEnd() {
+        double width = snapSizeX(endFrame.width());
+        double height = snapSizeY(endFrame.height());
+        return originOf(endFrame, getWidth() > snapSizeX(frame.width()) ? Math.max(getWidth(), width) : width,
+                getHeight() > snapSizeY(frame.height()) ? Math.max(getHeight(), height) : height);
+    }
+
+    private Point2D originOf(Frame place, double width, double height) {
+        return new Point2D(place.alignX() * (width - snapSizeX(place.width())),
+                place.alignY() * (height - snapSizeY(place.height())));
     }
 
     private void placeCell(HierarchyCard<T> card, double x, double y, boolean settled) {
@@ -797,10 +825,23 @@ final class HierarchyContent<T> extends Region {
         requestFrame();
     }
 
+    /** Stays where it is when the focus is traversed to the view, which is about to happen. */
+    void stayDuringTraversal() {
+        SurroundingViewport viewport = SurroundingViewport.around(this);
+        traversalUndo = viewport == null ? null : viewport.undoingTraversalTo(view);
+        requestFrame();
+    }
+
+    /** Lets go of what the view was in. */
+    void forgetViewport() {
+        anchor = null;
+        traversalUndo = null;
+    }
+
     // Has to be called before anything changes.
     private void keepInPlace(TreeItem<T> changed) {
         SurroundingViewport viewport = SurroundingViewport.around(this);
-        HierarchyCard<T> card = viewport == null ? null : cardToKeep(changed);
+        HierarchyCard<T> card = viewport == null ? null : cardToKeep(changed, viewport.visibleIn(this));
         if (card == null || card.pose() == null) {
             anchor = null;
             return;
@@ -809,14 +850,12 @@ final class HierarchyContent<T> extends Region {
         anchor = new Anchor(card.item(), viewport, place, place, 0.0);
     }
 
-    private HierarchyCard<T> cardToKeep(TreeItem<T> changed) {
-        for (TreeItem<T> item : Arrays.asList(changed, view.getFocusedItem(), rows.itemAt(0))) {
-            HierarchyCard<T> card = shownCard(item);
-            if (card != null && rows.indexOf(item) >= 0) {
-                return card;
-            }
-        }
-        return null;
+    // The card of the item that changed, or if the user looks at others, one of those.
+    private HierarchyCard<T> cardToKeep(TreeItem<T> changed, Bounds visible) {
+        return Stream.concat(Stream.of(shownCard(changed), shownCard(view.getFocusedItem())), shownCards.stream())
+                .filter(card -> card != null && rows.indexOf(card.item()) >= 0
+                        && card.cell().getBoundsInParent().intersects(visible))
+                .findFirst().orElse(null);
     }
 
     private HierarchyCard<T> shownCard(TreeItem<T> item) {
@@ -832,6 +871,10 @@ final class HierarchyContent<T> extends Region {
     private void scroll() {
         setTranslateX(0.0);
         setTranslateY(0.0);
+        if (traversalUndo != null) {
+            traversalUndo.run();
+            traversalUndo = null;
+        }
         HierarchyCard<T> kept = anchor == null ? null : shownCard(anchor.item);
         if (kept == null) {
             anchor = null;

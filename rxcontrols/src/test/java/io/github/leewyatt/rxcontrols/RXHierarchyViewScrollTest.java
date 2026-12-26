@@ -4,9 +4,13 @@ import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TreeItem;
 import javafx.scene.input.KeyCode;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterAll;
@@ -153,6 +157,53 @@ class RXHierarchyViewScrollTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void aBranchOutOfSightGrowsWithoutMovingTheOthers(boolean selected) throws Exception {
+        ScrollPane pane = showInScrollPane(NodeOrientation.LEFT_TO_RIGHT);
+        runFx(() -> {
+            if (selected) {
+                tree.selection().select(tree.item("D"));
+                tree.view.requestFocus();
+            }
+            pane.setHvalue(0.7);
+            pane.setVvalue(0.5);
+        });
+        waitPulses(60);
+        Point2D before = onFx(() -> onScreen("D"));
+        runFx(() -> {
+            assertInViewport(pane, "D", "before");
+            tree.item("A").getChildren().addAll(List.of(item("A5"), item("A6"), item("A7")));
+        });
+        for (int i = 0; i < 12; i++) {
+            waitPulses(50);
+            Point2D now = onFx(() -> onScreen("D"));
+            assertEquals(before.getX(), now.getX(), 0.6, "step " + i);
+            assertEquals(before.getY(), now.getY(), 0.6, "step " + i);
+        }
+    }
+
+    @Test
+    void anotherRootAppearsWhereItBelongs() throws Exception {
+        ScrollPane pane = showInScrollPane(NodeOrientation.LEFT_TO_RIGHT);
+        runFx(() -> {
+            pane.setFitToWidth(false);
+            tree.view.setAnimated(false);
+            tree.view.setRoot(open("small", item("one")));
+        });
+        waitPulses(60);
+        double old = onFx(() -> onScreen("small").getX());
+        runFx(() -> {
+            tree.view.setAnimated(true);
+            tree.view.setRoot(wide());
+        });
+        waitPulses(200);
+        double other = onFx(() -> onScreen("R").getX());
+        assertEquals(old, onFx(() -> onScreen("small").getX()), 1.0);
+        waitPulses(500);
+        assertEquals(other, onFx(() -> onScreen("R").getX()), 1.0);
+    }
+
     @Test
     void theUserCanScrollAwayMeanwhile() throws Exception {
         ScrollPane pane = showInScrollPane(NodeOrientation.LEFT_TO_RIGHT);
@@ -197,11 +248,87 @@ class RXHierarchyViewScrollTest {
         }
     }
 
+    @Test
+    void scrollToWorksBeforeTheWindowIsShown() throws Exception {
+        ScrollPane pane = onFx(() -> {
+            RXHierarchyView<String> view = new RXHierarchyView<>(wide());
+            ScrollPane scrollPane = new ScrollPane(view);
+            scrollPane.setFitToWidth(true);
+            scrollPane.setFitToHeight(true);
+            view.scrollTo(view.getRoot(), RXScrollAlignment.CENTER);
+            stage = new Stage();
+            stage.setScene(new Scene(scrollPane, 300.0, 200.0));
+            stage.show();
+            return scrollPane;
+        });
+        waitPulses(200);
+        assertTrue(onFx(() -> stage.getScene().getFocusOwner() instanceof RXHierarchyView));
+        assertEquals(0.5, onFx(pane::getHvalue), 0.02);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void theFocusDoesNotScrollAViewLargerThanTheScrollPane(boolean rightToLeft) throws Exception {
+        for (RXHierarchyView.Direction direction : RXHierarchyView.Direction.values()) {
+            ScrollPane pane = showInScrollPane(rightToLeft ? NodeOrientation.RIGHT_TO_LEFT
+                    : NodeOrientation.LEFT_TO_RIGHT);
+            runFx(() -> {
+                pane.setMaxSize(300.0, 80.0);
+                tree.view.setDirection(direction);
+                addButtonBefore(pane);
+            });
+            waitPulses(600);
+            runFx(() -> {
+                pane.setHvalue(0.4);
+                pane.setVvalue(0.6);
+            });
+            waitPulses(60);
+            runFx(this::pressTab);
+            waitPulses(60);
+            assertTrue(onFx(() -> tree.scene.getFocusOwner() == tree.view), "" + direction);
+            assertEquals(0.4, onFx(pane::getHvalue), 0.001, "" + direction);
+            assertEquals(0.6, onFx(pane::getVvalue), 0.001, "" + direction);
+            runFx(stage::close);
+        }
+    }
+
+    @Test
+    void theFocusScrollsToAViewFurtherDown() throws Exception {
+        ScrollPane pane = showInScrollPane(NodeOrientation.LEFT_TO_RIGHT);
+        runFx(() -> {
+            Region text = new Region();
+            text.setMinHeight(600.0);
+            pane.setContent(null);
+            pane.setContent(new VBox(text, tree.view));
+            addButtonBefore(pane);
+        });
+        waitPulses(100);
+        assertEquals(0.0, onFx(pane::getVvalue));
+        runFx(this::pressTab);
+        waitPulses(60);
+        runFx(() -> assertTrue(onScreen("R").getY() < onViewport(pane).getMaxY() - 20.0,
+                () -> onScreen("R") + " in " + onViewport(pane)));
+    }
+
+    private void addButtonBefore(ScrollPane pane) {
+        Button button = new Button("Before");
+        tree.root.getChildren().setAll(new VBox(button, pane));
+        button.requestFocus();
+    }
+
+    private void pressTab() {
+        tree.scene.getFocusOwner().fireEvent(TreeViewTestSupport.keyEvent(KeyCode.TAB, ""));
+    }
+
+    private static Bounds onViewport(ScrollPane pane) {
+        Node viewport = pane.lookup(".viewport");
+        return viewport.localToScene(viewport.getLayoutBounds());
+    }
+
     private void assertInViewport(ScrollPane pane, String text, String message) {
         Node cell = tree.cell(text);
         Bounds card = cell.localToScene(cell.getLayoutBounds());
-        Node viewport = pane.lookup(".viewport");
-        Bounds visible = viewport.localToScene(viewport.getLayoutBounds());
+        Bounds visible = onViewport(pane);
         assertTrue(visible.contains(card), message + ": " + card + " in " + visible);
     }
 

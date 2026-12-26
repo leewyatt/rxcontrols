@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXHierarchyCell;
 import io.github.leewyatt.rxcontrols.internal.HierarchyViewAccess;
 import io.github.leewyatt.rxcontrols.internal.hierarchy.Growth;
 import javafx.geometry.Point2D;
+import javafx.scene.Node;
 import javafx.scene.control.TreeItem;
 
 import java.util.ArrayList;
@@ -29,11 +30,10 @@ final class HierarchyCard<T> {
      */
     record Pose(double x, double y, double opacity) {
 
-        Pose towards(Pose end, double progress) {
-            // Close to the card they come out of, the cards lie on top of each other. They can
-            // only be seen well while they are apart.
-            double faded = end.opacity < opacity ? Math.min(1.0, progress / FADE)
-                    : Math.max(0.0, (progress - 1.0 + FADE) / FADE);
+        // Close to the card they come out of, the cards lie on top of each other, so the ones that
+        // go fade early and the ones that come do so late.
+        Pose towards(Pose end, double progress, boolean late) {
+            double faded = late ? Math.max(0.0, (progress - 1.0 + FADE) / FADE) : Math.min(1.0, progress / FADE);
             return new Pose(x + (end.x - x) * progress, y + (end.y - y) * progress,
                     opacity + (end.opacity - opacity) * faded);
         }
@@ -43,6 +43,8 @@ final class HierarchyCard<T> {
     private final HierarchyConnector connector = new HierarchyConnector();
     private final List<HierarchyCard<T>> children = new ArrayList<>();
     private TreeItem<T> item;
+    private T shownValue;
+    private Node shownGraphic;
     private HierarchyCard<T> parent;
     private int index;
     private boolean shown;
@@ -75,9 +77,21 @@ final class HierarchyCard<T> {
         return item;
     }
 
-    void setItem(TreeItem<T> value) {
-        item = value;
-        HierarchyViewAccess.show(cell, value);
+    void setItem(TreeItem<T> newItem) {
+        item = newItem;
+        showItem();
+    }
+
+    /** Lets the cell show what the item is now. */
+    void showItem() {
+        shownValue = item == null ? null : item.getValue();
+        shownGraphic = item == null ? null : item.getGraphic();
+        HierarchyViewAccess.show(cell, item);
+    }
+
+    /** Whether the item has changed since the cell showed it, which nobody tells while it is out of the tree. */
+    boolean isOutdated() {
+        return shownValue != item.getValue() || shownGraphic != item.getGraphic();
     }
 
     /** Whether the item is one of the shown ones. If not, the card is on its way out. */
@@ -190,7 +204,9 @@ final class HierarchyCard<T> {
     }
 
     void moveTo(double progress) {
-        pose = progress >= 1.0 ? end : start.towards(end, progress);
+        // A card that was interrupted on its way in is out already. It would never be seen if it
+        // waited again each time something changes.
+        pose = progress >= 1.0 ? end : start.towards(end, progress, shown && entering);
     }
 
     /** The middle of the edge the line to the children starts at, for a card that is at a place. */

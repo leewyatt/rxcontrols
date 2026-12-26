@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXZoomPane;
 import io.github.leewyatt.rxcontrols.RXZoomPane.View;
 import io.github.leewyatt.rxcontrols.internal.smooth.ScrollPaneSmoothScrollable;
+import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
@@ -51,6 +52,14 @@ abstract class SurroundingViewport {
     /** Moves the content, as far as there is something to scroll to. */
     abstract void moveBy(double x, double y);
 
+    /**
+     * Returns what takes back the jump to the end of a node, or {@code null} if this never jumps.
+     * Has to be called before the focus is traversed to the node.
+     */
+    Runnable undoingTraversalTo(Node node) {
+        return null;
+    }
+
     /** Moves the content along with the mouse, from one point of the scene to another. */
     final void drag(Point2D from, Point2D to) {
         if (isPannable()) {
@@ -70,6 +79,12 @@ abstract class SurroundingViewport {
         return to.subtract(from).multiply(zoom());
     }
 
+    /** Returns the visible area in the coordinates of a node inside of the viewport. */
+    final Bounds visibleIn(Node node) {
+        Node area = areaAround(content());
+        return node.sceneToLocal(area.localToScene(area.getLayoutBounds()));
+    }
+
     final double width() {
         return areaAround(content()).getLayoutBounds().getWidth();
     }
@@ -79,6 +94,9 @@ abstract class SurroundingViewport {
     }
 
     private static final class Scrolling extends SurroundingViewport {
+
+        // After a jump, this part of the visible area is still missing at the end.
+        private static final double JUMP_REST = 0.02;
 
         private final ScrollPane pane;
         private final ScrollPaneSmoothScrollable offsets;
@@ -116,6 +134,30 @@ abstract class SurroundingViewport {
             if (offsets.isVerticalWritable()) {
                 offsets.setOffsetY(offsets.getOffsetY() - y, false);
             }
+        }
+
+        // A scroll pane brings the node the focus is traversed to into view as a whole. Of one that
+        // is larger than the visible area, and fills it already, it shows the end instead.
+        @Override
+        Runnable undoingTraversalTo(Node node) {
+            Bounds before = boundsOf(node);
+            boolean fillsWidth = before.getMinX() < 0.0 && before.getMaxX() > width();
+            boolean fillsHeight = before.getMinY() < 0.0 && before.getMaxY() > height();
+            double hvalue = pane.getHvalue();
+            double vvalue = pane.getVvalue();
+            return () -> {
+                Bounds after = boundsOf(node);
+                if (fillsWidth && after.getMaxX() <= width() * (1.0 + JUMP_REST)) {
+                    pane.setHvalue(hvalue);
+                }
+                if (fillsHeight && after.getMaxY() <= height() * (1.0 + JUMP_REST)) {
+                    pane.setVvalue(vvalue);
+                }
+            };
+        }
+
+        private Bounds boundsOf(Node node) {
+            return areaAround(content()).sceneToLocal(node.localToScene(node.getLayoutBounds()));
         }
     }
 

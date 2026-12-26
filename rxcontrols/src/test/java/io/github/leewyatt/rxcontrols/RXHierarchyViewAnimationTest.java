@@ -160,6 +160,17 @@ class RXHierarchyViewAnimationTest {
     }
 
     @Test
+    void cardsCanBeSeenWhileOthersKeepComing() throws Exception {
+        show(twoLevels(), Duration.millis(300.0));
+        for (int i = 0; i < 12; i++) {
+            int number = i;
+            change(() -> tree.item("A").getChildren().add(item("new" + number)));
+            waitPulses(100);
+        }
+        runFx(() -> assertTrue(tree.cell("new0").getOpacity() > 0.9, () -> "" + tree.cell("new0").getOpacity()));
+    }
+
+    @Test
     void reversingStartsFromWhatIsSeen() throws Exception {
         show(twoLevels(), Duration.seconds(2.0));
         change(() -> tree.item("A").setExpanded(false));

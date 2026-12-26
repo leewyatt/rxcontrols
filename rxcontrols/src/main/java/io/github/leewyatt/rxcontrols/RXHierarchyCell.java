@@ -58,7 +58,9 @@ import java.util.List;
  * and needs no wiring. It is {@code .arrow-button > .arrow}; the cell is {@code :branch} while
  * its item can be collapsed, and {@code :expanded} while its children are shown.
  *
- * <p>A click on a control inside a card, such as a button, does not select the card. The view
+ * <p>A click on a control inside a card, such as a button, does not select the card. This is also
+ * true for most controls that only show something, such as an {@link RXAvatar} or a progress bar;
+ * make those {@linkplain javafx.scene.Node#mouseTransparentProperty() mouse transparent}. The view
  * owns the position, the size, the opacity and the order of its cells: do not bind those
  * properties, and do not change the state of the view from listeners on them.
  *
@@ -69,6 +71,7 @@ public class RXHierarchyCell<T> extends IndexedCell<T> {
     private static final PseudoClass BRANCH_PSEUDO_CLASS = PseudoClass.getPseudoClass("branch");
     private static final PseudoClass EXPANDED_PSEUDO_CLASS = PseudoClass.getPseudoClass("expanded");
 
+    private boolean branch;
     private boolean expanded;
 
     /**
@@ -251,11 +254,16 @@ public class RXHierarchyCell<T> extends IndexedCell<T> {
         updateItem(shown == null ? null : shown.getValue(), shown == null);
     }
 
-    void place(int index, boolean branch, boolean newExpanded) {
+    void place(int index, boolean newBranch, boolean newExpanded) {
         if (getIndex() != index) {
             updateIndex(index);
         }
-        pseudoClassStateChanged(BRANCH_PSEUDO_CLASS, branch);
+        if (branch != newBranch) {
+            branch = newBranch;
+            pseudoClassStateChanged(BRANCH_PSEUDO_CLASS, newBranch);
+            // The skin shows or hides the button.
+            requestLayout();
+        }
         if (expanded != newExpanded) {
             expanded = newExpanded;
             pseudoClassStateChanged(EXPANDED_PSEUDO_CLASS, newExpanded);

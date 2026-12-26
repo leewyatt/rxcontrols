@@ -22,6 +22,7 @@ import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TreeItem;
@@ -55,6 +56,9 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
     private final ChangeListener<TreeItem<T>> selectedItemListener =
             (observable, oldItem, newItem) -> onSelectedItemChanged(newItem);
     private final InvalidationListener selectionModeListener = observable -> updateMultiple();
+
+    private Scene observedScene;
+    private final InvalidationListener focusOwnerListener = observable -> onFocusOwnerChanged();
 
     // True while a gesture changes the selection without moving the cursor.
     private boolean cursorKept;
@@ -100,6 +104,8 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
         disposer.registerDisposeTask(() -> rows.removeListener(rowsListener));
         disposer.registerListener(view.cellFactoryProperty(), content::recreateCells);
         disposer.registerListener(view.converterProperty(), content::refreshValues);
+        // Nobody tells what happens to the items while their root is not the one of the view.
+        disposer.registerListener(view.rootProperty(), content::refreshValues);
         disposer.registerListener(view.directionProperty(), content::onDirectionChanged);
         disposer.registerListener(view.effectiveNodeOrientationProperty(), content::invalidateCells);
         disposer.registerListener(view.siblingGapProperty(), content::requestLayout);
@@ -115,6 +121,8 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
         disposer.registerDisposeTask(scaleWatch::dispose);
         disposer.registerListener(view.focusedItemProperty(), this::onFocusedItemChanged);
         disposer.registerListener(view.focusedProperty(), this::onFocusedChanged);
+        disposer.registerListener(view.sceneProperty(), this::onSceneChanged);
+        disposer.registerDisposeTask(() -> observeFocusIn(null));
         disposer.registerListener(view.selectionModelProperty(), this::observeSelectionModel);
         disposer.registerDisposeTask(this::forgetSelectionModel);
         disposer.registerEventHandler(view, KeyEvent.KEY_PRESSED, this::onKeyPressed);
@@ -129,6 +137,7 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
         disposer.registerEventHandler(view, MouseEvent.MOUSE_CLICKED, this::onMouseClicked);
 
         observeSelectionModel();
+        observeFocusIn(view.getScene());
         updatePlaceholder();
     }
 
@@ -292,6 +301,28 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
     private void onFocusedChanged() {
         if (getSkinnable().isFocused() && getSkinnable().getFocusedItem() == null && !pointerDown) {
             moveCursor(rows.itemAt(0));
+        }
+    }
+
+    private void onSceneChanged() {
+        content.forgetViewport();
+        observeFocusIn(getSkinnable().getScene());
+    }
+
+    private void observeFocusIn(Scene scene) {
+        if (observedScene != null) {
+            observedScene.focusOwnerProperty().removeListener(focusOwnerListener);
+        }
+        observedScene = scene;
+        if (scene != null) {
+            scene.focusOwnerProperty().addListener(focusOwnerListener);
+        }
+    }
+
+    // The view may get the focus of a window in the background, without being focused itself.
+    private void onFocusOwnerChanged() {
+        if (observedScene.getFocusOwner() == getSkinnable()) {
+            content.stayDuringTraversal();
         }
     }
 

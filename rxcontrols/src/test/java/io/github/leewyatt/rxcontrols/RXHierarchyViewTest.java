@@ -14,6 +14,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import javafx.scene.control.TreeItem;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -408,6 +409,74 @@ class RXHierarchyViewTest {
             tree.layout();
             assertEquals("other one", tree.shown());
             assertEquals(1, tree.connectors().size());
+        });
+    }
+
+    @Test
+    void theButtonComesAndGoesWithTheChildren() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+            assertFalse(tree.arrow("A").isVisible());
+            tree.view.setCollapsible(true);
+            tree.layout();
+            assertTrue(tree.arrow("A").isVisible());
+            assertFalse(tree.arrow("A1").isVisible());
+
+            tree.item("A1").getChildren().add(item("x"));
+            tree.item("B").getChildren().clear();
+            tree.layout();
+            assertTrue(tree.arrow("A1").isVisible());
+            assertFalse(tree.arrow("B").isVisible());
+
+            tree.view.setCollapsible(false);
+            tree.layout();
+            assertFalse(tree.arrow("A").isVisible());
+        });
+    }
+
+    @Test
+    void whatChangesWhileAnItemIsOutOfTheTreeIsShown() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+            TreeItem<String> item = tree.item("A1");
+            tree.item("A").getChildren().remove(item);
+            item.setValue("Z");
+            tree.item("A").getChildren().add(item);
+            tree.layout();
+            assertEquals("R A A2 Z B B1 B2", tree.shown());
+
+            TreeItem<String> root = tree.view.getRoot();
+            tree.view.setRoot(null);
+            item.setValue("Y");
+            tree.view.setRoot(root);
+            tree.layout();
+            assertEquals("R A A2 Y B B1 B2", tree.shown());
+        });
+    }
+
+    @Test
+    void whatIsTypedOnACardStaysWhenAnotherCardComes() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+            tree.view.setCellFactory(view -> new RXHierarchyCell<>() {
+
+                private final TextField field = new TextField();
+
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    field.setText(empty ? null : item);
+                    setGraphic(empty ? null : field);
+                }
+            });
+            tree.layout();
+            TextField field = (TextField) tree.cell("A1").getGraphic();
+            field.setText("typed");
+            tree.item("A").getChildren().add(0, item("new"));
+            tree.layout();
+            assertSame(field, tree.cell("A1").getGraphic());
+            assertEquals("typed", field.getText());
+            assertEquals("new", ((TextField) tree.cell("new").getGraphic()).getText());
         });
     }
 
