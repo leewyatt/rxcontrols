@@ -290,6 +290,7 @@ class RXHierarchyViewScrollTest {
         runFx(() -> {
             tree.view.setAnimated(true);
             tree.view.scrollTo(tree.item("C2"), RXScrollAlignment.CENTER);
+            tree.layout();
         });
         double before = start;
         for (int i = 0; i < 100 && before > start - 200.0; i++) {
