@@ -56,6 +56,13 @@ final class HierarchyContent<T> extends Region {
     // The room left between a card that is scrolled to and the edge of the viewport.
     private static final double REVEAL_MARGIN = 12.0;
 
+    // Counts for the bar of a line as long as none of the cards it goes to can be seen.
+    private static final double SMALLEST_WEIGHT = 1.0e-6;
+
+    // Nodes with a higher view order are painted first.
+    private static final double COMING_AND_GOING = 1.0;
+    private static final double CONNECTORS = 2.0;
+
     /**
      * How large everything is together, and which part of the room that is left over goes in front.
      */
@@ -122,6 +129,7 @@ final class HierarchyContent<T> extends Region {
         setPickOnBounds(true);
         connectorLayer.getStyleClass().add("connector-layer");
         connectorLayer.setManaged(false);
+        connectorLayer.setViewOrder(CONNECTORS);
         connectorLayer.setMouseTransparent(true);
         getChildren().add(connectorLayer);
         progress.addListener(observable -> onFrame());
@@ -531,11 +539,12 @@ final class HierarchyContent<T> extends Region {
     private void startTimeline() {
         stopTimeline();
         Growth growth = growthOf(view);
+        Point2D shift = originOf(endFrame).subtract(originOf(frame));
         for (HierarchyCard<T> card : shownCards) {
-            card.enter(growth);
+            card.enter(growth, shift);
         }
         for (HierarchyCard<T> card : leavingCards) {
-            card.leave(growth);
+            card.leave(growth, shift);
         }
         startFrame = frame;
         startConnectorOpacity = connectorOpacity;
@@ -632,12 +641,9 @@ final class HierarchyContent<T> extends Region {
     protected void layoutChildren() {
         update();
         boolean settled = timeline == null;
-        double x = frame.alignX() * (getWidth() - snapSizeX(frame.width()));
-        double y = frame.alignY() * (getHeight() - snapSizeY(frame.height()));
-        if (settled) {
-            x = snapPositionX(x);
-            y = snapPositionY(y);
-        }
+        Point2D origin = originOf(frame);
+        double x = settled ? snapPositionX(origin.getX()) : origin.getX();
+        double y = settled ? snapPositionY(origin.getY()) : origin.getY();
         for (HierarchyCard<T> card : shownCards) {
             placeCell(card, x, y, settled);
         }
@@ -653,6 +659,11 @@ final class HierarchyContent<T> extends Region {
         scroll();
     }
 
+    private Point2D originOf(Frame place) {
+        return new Point2D(place.alignX() * (getWidth() - snapSizeX(place.width())),
+                place.alignY() * (getHeight() - snapSizeY(place.height())));
+    }
+
     private void placeCell(HierarchyCard<T> card, double x, double y, boolean settled) {
         RXHierarchyCell<T> cell = card.cell();
         double left = x + card.pose().x() - card.width() / 2.0;
@@ -661,6 +672,8 @@ final class HierarchyContent<T> extends Region {
         cell.resizeRelocate(settled ? snapPositionX(left) : left, settled ? snapPositionY(top) : top,
                 card.width(), card.height());
         cell.setOpacity(card.pose().opacity());
+        // What comes and goes does so behind the cards that stay.
+        cell.setViewOrder(card.pose().opacity() < 1.0 ? COMING_AND_GOING : 0.0);
     }
 
     // ==================== Connectors ====================
@@ -677,22 +690,26 @@ final class HierarchyContent<T> extends Region {
                 + growth.length(card.width(), card.height()) / 2.0;
         double[] across = new double[children.size()];
         double[] along = new double[children.size()];
-        double nearest = Double.POSITIVE_INFINITY;
+        double edge = 0.0;
+        double weights = 0.0;
         double opacity = 0.0;
-        boolean staying = children.stream().anyMatch(HierarchyCard::isShown);
         for (int i = 0; i < across.length; i++) {
             HierarchyCard<T> child = children.get(i);
             double childX = x + child.pose().x();
             double childY = y + child.pose().y();
             across[i] = alignAcross(growth, growth.across(childX, childY), connector, settled);
             along[i] = growth.along(childX, childY) - growth.length(child.width(), child.height()) / 2.0;
-            // A card on its way out goes below the edge of its parent and must not take the bar along.
-            if (child.isShown() || !staying) {
-                nearest = Math.min(nearest, along[i]);
-            }
+            // A card that comes out of its parent or goes back into it must not take the bar along.
+            double weight = Math.pow(child.pose().opacity(), 3.0) + SMALLEST_WEIGHT;
+            edge += weight * along[i];
+            weights += weight;
             opacity = Math.max(opacity, child.pose().opacity());
         }
-        double bar = nearest - Math.min(levelGap(growth), Math.max(0.0, nearest - start)) / 2.0;
+        edge /= weights;
+        double bar = edge - Math.min(levelGap(growth), Math.max(0.0, edge - start)) / 2.0;
+        for (int i = 0; i < along.length; i++) {
+            along[i] = Math.max(along[i], bar);
+        }
         double trunk = alignAcross(growth, growth.across(x + card.pose().x(), y + card.pose().y()), connector, settled);
         connector.draw(growth, trunk, start, alignAlong(growth, bar, connector, settled), across, along,
                 gapOrNone(view.getConnectorRadius()));

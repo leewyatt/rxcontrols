@@ -145,6 +145,21 @@ class RXHierarchyViewAnimationTest {
     }
 
     @Test
+    void aNewSiblingLeavesTheLineOfTheOthersAlone() throws Exception {
+        show(twoLevels(), SLOW);
+        change(() -> tree.view.getRoot().getChildren().add(1, open("C", item("C1"))));
+        runFx(() -> {
+            assertTrue(tree.cell("C").getOpacity() < 0.05);
+            assertTrue(tree.cell("C").getViewOrder() > tree.cell("A").getViewOrder(), "behind the others");
+            double bottom = tree.card("R").getMaxY();
+            assertTrue(tree.connectors().stream().filter(line -> line.getOpacity() == 1.0)
+                    .allMatch(line -> line.getLayoutBounds().getMinY() >= bottom - 1.0), "the bar is below the card");
+        });
+        change(() -> tree.view.setAnimated(false));
+        runFx(() -> assertSettled(Direction.TOP_TO_BOTTOM));
+    }
+
+    @Test
     void reversingStartsFromWhatIsSeen() throws Exception {
         show(twoLevels(), Duration.seconds(2.0));
         change(() -> tree.item("A").setExpanded(false));

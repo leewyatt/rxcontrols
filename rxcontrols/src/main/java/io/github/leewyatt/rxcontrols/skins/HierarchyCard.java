@@ -17,6 +17,9 @@ import java.util.List;
  */
 final class HierarchyCard<T> {
 
+    // The part of the way on which a card appears or disappears.
+    private static final double FADE = 0.6;
+
     /**
      * Where a card is and how much of it can be seen.
      *
@@ -27,8 +30,12 @@ final class HierarchyCard<T> {
     record Pose(double x, double y, double opacity) {
 
         Pose towards(Pose end, double progress) {
+            // Close to the card they come out of, the cards lie on top of each other. They can
+            // only be seen well while they are apart.
+            double faded = end.opacity < opacity ? Math.min(1.0, progress / FADE)
+                    : Math.max(0.0, (progress - 1.0 + FADE) / FADE);
             return new Pose(x + (end.x - x) * progress, y + (end.y - y) * progress,
-                    opacity + (end.opacity - opacity) * progress);
+                    opacity + (end.opacity - opacity) * faded);
         }
     }
 
@@ -154,12 +161,14 @@ final class HierarchyCard<T> {
      * there before. The parent has to be told first.
      *
      * @param growth the direction of the hierarchy
+     * @param shift  how far the origin moves on the way, which a card that only appears must not
+     *               be seen to follow
      */
-    void enter(Growth growth) {
+    void enter(Growth growth, Point2D shift) {
         entering = pose == null;
         if (entering) {
             entrance = parent == null ? null : parent.entering ? parent.entrance : parent.doorAt(parent.pose, growth);
-            pose = entrance != null ? entrance : new Pose(end.x, end.y, 0.0);
+            pose = entrance != null ? entrance : new Pose(end.x + shift.getX(), end.y + shift.getY(), 0.0);
         }
         start = pose;
     }
@@ -168,14 +177,16 @@ final class HierarchyCard<T> {
      * Starts to go back into the closest card above it that stays, or to fade out without one.
      *
      * @param growth the direction of the hierarchy
+     * @param shift  how far the origin moves on the way
      */
-    void leave(Growth growth) {
+    void leave(Growth growth, Point2D shift) {
         HierarchyCard<T> ancestor = parent;
         while (ancestor != null && !ancestor.shown) {
             ancestor = ancestor.parent;
         }
         start = pose;
-        end = ancestor != null ? ancestor.doorAt(ancestor.end, growth) : new Pose(pose.x, pose.y, 0.0);
+        end = ancestor != null ? ancestor.doorAt(ancestor.end, growth)
+                : new Pose(pose.x - shift.getX(), pose.y - shift.getY(), 0.0);
     }
 
     void moveTo(double progress) {
