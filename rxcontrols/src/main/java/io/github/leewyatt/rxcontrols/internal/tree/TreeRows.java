@@ -59,6 +59,8 @@ public final class TreeRows<T> {
 
     private TreeItem<T> root;
     private boolean showRoot;
+    // Whether every item is shown, whatever its expanded property says.
+    private boolean allOpen;
     // Whether the rows are built anew behind the current changes, so none is followed alone.
     private boolean collecting;
     // Whether an item is on its way to another place. The rows follow it, the listeners are told
@@ -255,13 +257,14 @@ public final class TreeRows<T> {
 
     /**
      * Returns whether the children of an item are shown, provided the item itself is. While a
-     * filter is set this has nothing to do with {@link TreeItem#isExpanded()}.
+     * filter is set or {@linkplain #setAllOpen(boolean) all items are open}, this has nothing to do
+     * with {@link TreeItem#isExpanded()}.
      *
      * @param item the item
      * @return {@code true} if the item is open
      */
     public boolean isOpen(TreeItem<T> item) {
-        return isHiddenRoot(item) || (isFiltered() ? filter.isOpen(item) : item.isExpanded());
+        return allOpen || isHiddenRoot(item) || (isFiltered() ? filter.isOpen(item) : item.isExpanded());
     }
 
     /**
@@ -447,6 +450,17 @@ public final class TreeRows<T> {
     }
 
     /**
+     * Shows the children of every item, or only of those that are expanded. The items do not
+     * change.
+     *
+     * @param allOpen {@code true} to show all of them
+     */
+    public void setAllOpen(boolean allOpen) {
+        this.allOpen = allOpen;
+        rebuild();
+    }
+
+    /**
      * Shows only the items that match a condition and what leads to them. Neither the items nor
      * their {@code expanded} change.
      *
@@ -573,11 +587,53 @@ public final class TreeRows<T> {
     }
 
     /**
+     * Expands the items above a level and collapses the others, in one change of the rows. What is
+     * below an item that was collapsed already stays as it is, as its children may not have been
+     * created yet.
+     *
+     * @param level the deepest level to show, {@code 0} for the root
+     */
+    public void openToLevel(int level) {
+        if (root == null) {
+            return;
+        }
+        collecting = true;
+        try {
+            List<TreeItem<T>> items = List.of(root);
+            for (int depth = 0; !items.isEmpty(); depth++) {
+                items = openLevel(items, depth < level);
+            }
+        } finally {
+            collecting = false;
+        }
+        rebuild();
+    }
+
+    // Returns the items of the next level.
+    private List<TreeItem<T>> openLevel(List<TreeItem<T>> items, boolean open) {
+        List<TreeItem<T>> below = new ArrayList<>();
+        for (TreeItem<T> item : items) {
+            boolean wasOpen = isHiddenRoot(item) || item.isExpanded();
+            if (item.isLeaf() || !open && !wasOpen) {
+                continue;
+            }
+            if (!isHiddenRoot(item)) {
+                item.setExpanded(open);
+            }
+            below.addAll(item.getChildren());
+        }
+        return below;
+    }
+
+    /**
      * Opens every ancestor of an item, unless the filter hides the item even then.
      *
      * @param item an item of the tree
      */
     public void openAncestors(TreeItem<T> item) {
+        if (allOpen) {
+            return;
+        }
         if (!isFiltered()) {
             expandAncestors(item);
         } else if (itemRows.get(item) == null && filter.canShow(item)) {
@@ -658,7 +714,7 @@ public final class TreeRows<T> {
     }
 
     private void branchToggled(TreeItem<T> item) {
-        if (!isFiltered() && itemRows.containsKey(item)) {
+        if (!allOpen && !isFiltered() && itemRows.containsKey(item)) {
             showToggled(item);
         }
     }

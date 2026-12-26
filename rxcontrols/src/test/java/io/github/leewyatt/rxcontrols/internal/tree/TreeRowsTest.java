@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.tree;
 
+import javafx.collections.ObservableList;
 import javafx.scene.control.TreeItem;
 import org.junit.jupiter.api.Test;
 
@@ -140,6 +141,89 @@ public class TreeRowsTest {
         rows.openAncestors(deep);
         assertEquals("root .a ..b ...deep", describe(rows));
         assertEquals(1, changed.size());
+    }
+
+    @Test
+    public void allItemsCanBeShownWithoutExpandingThem() {
+        TreeItem<String> root = closed("root", closed("a", item("a1")), item("b"));
+        rows.setAllOpen(true);
+        rows.setRoot(root, true);
+        assertEquals("root .a ..a1 .b", describe(rows));
+        assertFalse(root.isExpanded());
+
+        List<TreeItem<String>> changes = new ArrayList<>();
+        rows.addListener(new TreeRowsListener<>() {
+            @Override
+            public void rowsChanged(TreeItem<String> changedBranch) {
+                changes.add(changedBranch);
+            }
+        });
+        find(root, "a").setExpanded(true);
+        find(root, "a").setExpanded(false);
+        rows.openAncestors(find(root, "a1"));
+        assertEquals("root .a ..a1 .b", describe(rows));
+        assertTrue(changes.isEmpty(), "nothing has changed for the rows");
+        assertFalse(root.isExpanded());
+
+        find(root, "a").getChildren().add(closed("a2", item("x")));
+        assertEquals("root .a ..a1 ..a2 ...x .b", describe(rows));
+
+        root.setExpanded(true);
+        rows.setAllOpen(false);
+        assertEquals("root .a .b", describe(rows), "the items say what is shown again");
+    }
+
+    @Test
+    public void openingToALevelChangesTheRowsOnce() {
+        TreeItem<String> root = closed("root", closed("a", closed("a1", item("x"))), open("b", open("b1", item("y"))));
+        rows.setRoot(root, true);
+        List<String> changes = new ArrayList<>();
+        rows.addListener(new TreeRowsListener<>() {
+            @Override
+            public void rowsChanged(TreeItem<String> changedBranch) {
+                changes.add(describe(rows));
+            }
+        });
+
+        rows.openToLevel(2);
+        assertEquals(List.of("root .a ..a1 .b ..b1"), changes);
+        assertFalse(find(root, "b1").isExpanded(), "below the level");
+        assertFalse(find(root, "x").isExpanded(), "an item without children stays as it is");
+
+        rows.openToLevel(Integer.MAX_VALUE);
+        assertEquals("root .a ..a1 ...x .b ..b1 ...y", describe(rows));
+        rows.openToLevel(0);
+        assertEquals("root", describe(rows));
+
+        rows.setRoot(root, false);
+        rows.openToLevel(0);
+        assertEquals("a b", describe(rows), "a hidden root stays open");
+        assertTrue(root.isExpanded());
+    }
+
+    @Test
+    public void openingToALevelDoesNotCreateChildrenBelowIt() {
+        int[] asked = new int[1];
+        TreeItem<String> lazy = new TreeItem<>("lazy") {
+            @Override
+            public boolean isLeaf() {
+                return false;
+            }
+
+            @Override
+            public ObservableList<TreeItem<String>> getChildren() {
+                asked[0]++;
+                return super.getChildren();
+            }
+        };
+        rows.setRoot(open("root", lazy), true);
+        asked[0] = 0;
+
+        rows.openToLevel(1);
+        assertEquals("root .lazy", describe(rows));
+        assertEquals(0, asked[0]);
+        rows.openToLevel(2);
+        assertTrue(asked[0] > 0);
     }
 
     @Test
