@@ -323,6 +323,53 @@ public class RXTableViewThemeTest {
         assertTrue(warnings.isEmpty(), "CSS warnings while editing: " + warnings);
     }
 
+    @Test
+    public void checkBoxesSitInTheMiddleOfTheirCellsUnderModenaAndEveryAtlantaFxTheme() throws Exception {
+        List<Theme> themes = new ArrayList<>(List.of(new PrimerLight(), new PrimerDark(), new NordLight(),
+                new NordDark(), new CupertinoLight(), new CupertinoDark(), new Dracula()));
+        themes.add(0, null);
+        List<String> wrong = new ArrayList<>();
+        runOnFx(() -> {
+            for (Theme theme : themes) {
+                String name = theme == null ? "Modena" : theme.getName();
+                Application.setUserAgentStylesheet(theme == null
+                        ? Application.STYLESHEET_MODENA : theme.getUserAgentStylesheet());
+                RXTableView<Boolean> table = new RXTableView<>(FXCollections.observableArrayList(true, false));
+                table.setSelectionColumnVisible(true);
+                RXTableColumn<Boolean, Boolean> flag = new RXTableColumn<>("Flag");
+                flag.setCellValueFactory(features -> new SimpleBooleanProperty(features.getValue()));
+                flag.setCellFactory(RXCheckBoxTableCell.forTableColumn());
+                table.getColumns().add(flag);
+                table.setEditable(true);
+                StackPane host = new StackPane(table);
+                Scene scene = new Scene(host, 300, 200);
+                if (theme != null) {
+                    RXAtlantaFXThemeBridge.install(scene);
+                }
+                for (int i = 0; i < 3; i++) {
+                    host.applyCss();
+                    host.layout();
+                }
+                int boxes = 0;
+                for (Node node : table.lookupAll(".viewport .rx-table-cell > .check-box")) {
+                    Node box = node.lookup(".box");
+                    Node cell = node.getParent();
+                    double offset = box.localToScene(box.getBoundsInLocal()).getCenterX()
+                            - cell.localToScene(cell.getBoundsInLocal()).getCenterX();
+                    // Half a pixel is the snapping of an odd width.
+                    if (Math.abs(offset) > 1.0) {
+                        wrong.add(name + " " + cell.getStyleClass() + ": " + offset);
+                    }
+                    boxes++;
+                }
+                if (boxes != 4) {
+                    wrong.add(name + ": " + boxes + " check boxes in two rows of two");
+                }
+            }
+        });
+        assertTrue(wrong.isEmpty(), "Check boxes off the middle of their cells: " + wrong);
+    }
+
     private static boolean isRing(List<BackgroundFill> fills) {
         return fills.size() == 3 && !fills.get(1).getFill().equals(fills.get(0).getFill());
     }

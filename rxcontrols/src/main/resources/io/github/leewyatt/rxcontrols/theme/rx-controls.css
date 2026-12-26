@@ -5209,6 +5209,15 @@
     -fx-alignment: center;
 }
 
+/* AtlantaFX pads the end of a check box in a cell, for the text beside it. These have no
+   text and stay in the middle of their cells. */
+.rx-theme-atlantafx .rx-table-view .rx-table-cell.selection-column > .check-box,
+.rx-theme-atlantafx.rx-table-view .rx-table-cell.selection-column > .check-box,
+.rx-theme-atlantafx .rx-table-view .rx-check-box-table-cell > .check-box,
+.rx-theme-atlantafx.rx-table-view .rx-check-box-table-cell > .check-box {
+    -fx-padding: 0;
+}
+
 /*******************************************************************************
  *                                                                             *
  * RXMenuList                                                                  *
