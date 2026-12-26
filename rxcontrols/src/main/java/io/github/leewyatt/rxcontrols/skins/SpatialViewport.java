@@ -818,6 +818,8 @@ final class SpatialViewport<T> extends Region {
         }
         cell.setVisible(false);
         SpatialViewAccess.clearCell(cell);
+        // The skin remembers the entry of the last press.
+        entry.item = null;
         idle.push(cell);
     }
 

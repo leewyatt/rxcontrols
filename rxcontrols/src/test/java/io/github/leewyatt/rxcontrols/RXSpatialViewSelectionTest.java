@@ -263,6 +263,43 @@ public class RXSpatialViewSelectionTest {
         });
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void aSelectionListenerCanChangeTheOrderWhenACardIsTakenOut(boolean byIndex) throws Exception {
+        runFx(() -> {
+            RXSpatialView<Bay> view = multiple(floor(3, 3), new Log());
+            MultipleSelectionModel<Bay> model = view.getSelectionModel();
+            List<Bay> original = List.copyOf(view.getItems());
+            Runnable reorder = () -> {
+                List<Bay> order = new ArrayList<>(original);
+                if (model.getSelectedIndex() >= 0) {
+                    Bay front = view.getItems().get(model.getSelectedIndex());
+                    order.remove(front);
+                    order.add(front);
+                }
+                if (!order.equals(view.getItems())) {
+                    view.getItems().setAll(order);
+                }
+            };
+            if (byIndex) {
+                model.selectedIndexProperty().addListener((observable, old, value) -> reorder.run());
+            } else {
+                model.selectedItemProperty().addListener((observable, old, value) -> reorder.run());
+            }
+            clickCard(view, 0, false, false);
+            clickCard(view, 1, true, false);
+            assertSelected(view, 0, 1);
+            clickCard(view, 1, true, false);
+            assertSelected(view, 0);
+            assertEquals(8, model.getSelectedIndex());
+            assertEquals(0, model.getSelectedItem().id);
+            clickCard(view, 0, true, false);
+            assertSelected(view);
+            assertNull(model.getSelectedItem());
+            assertEquals(original, view.getItems());
+        });
+    }
+
     @Test
     void theSecondaryButtonSelectsForAContextMenu() throws Exception {
         runFx(() -> {
@@ -466,6 +503,21 @@ public class RXSpatialViewSelectionTest {
         });
         RXTreeViewTest.assertReleased(reference);
         assertEquals(List.of(2), model.getSelectedIndices());
+    }
+
+    @Test
+    void aClickedItemIsNotKeptAfterItIsRemoved() throws Exception {
+        RXSpatialView<Bay> view = onFx(() -> multiple(floor(3, 3), new Log()));
+        WeakReference<Bay> reference = onFx(() -> {
+            clickCard(view, 1, false, false);
+            assertSelected(view, 1);
+            WeakReference<Bay> clicked = new WeakReference<>(view.getItems().get(1));
+            view.getItems().remove(1);
+            layout(view);
+            return clicked;
+        });
+        RXTreeViewTest.assertReleased(reference);
+        assertEquals(8, view.getItems().size());
     }
 
     // ==================== Changes of the items ====================
