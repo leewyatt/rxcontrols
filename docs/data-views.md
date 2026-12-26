@@ -87,6 +87,8 @@ A cell that leaves the visible area is used for another item, so what the user t
 
 To draw connections or a grid, put a `Canvas` above the view and draw again whenever `visibleBounds` changes, as the [showcase](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXSpatialViewShowcase.java) does. `worldBounds` limits how far the view can be moved and can leave a margin around the items. The view does not zoom; for that, use `RXZoomPane`.
 
+The [role-playing world](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/spatial/RpgWorldDemo.java) is a larger example, in which items of different kinds move in every frame: it calls `refresh(item)` for each one that has moved, follows one of them with `centerOn`, and has a small map in the corner.
+
 ## Transfer view
 
 In the [CSV export example](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXTransferViewDemo.java), each field name serves as its own key. Pass the full catalog and the saved column order to `load`. Here the source order stays fixed while users can reorder the export columns.

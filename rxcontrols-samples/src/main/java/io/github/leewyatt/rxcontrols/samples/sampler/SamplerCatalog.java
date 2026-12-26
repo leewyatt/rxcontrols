@@ -263,6 +263,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.carousel.LifecycleEventDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.SegmentedProgressNavigatorDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.SimpleAppDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.SimpleDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.spatial.RpgWorldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.AutoCompleteDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.AutoRefreshDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.AutoSaveDemo;
@@ -736,7 +737,9 @@ final class SamplerCatalog {
                 .withSamples(RXTileViewSamples::create));
         list.add(single(c, RXMasonryView.class, RXMasonryViewShowcase::new, RXMasonryViewDemo.class)
                 .withSamples(RXMasonryViewSamples::create));
-        list.add(single(c, RXSpatialView.class, RXSpatialViewShowcase::new, RXSpatialViewDemo.class)
+        list.add(single(c, RXSpatialView.class, RXSpatialViewShowcase::new,
+                demo(Messages.in(locale, "demo.warehouse"), RXSpatialViewDemo.class),
+                demo(Messages.in(locale, "demo.rpgWorld"), RpgWorldDemo.class))
                 .withSamples(RXSpatialViewSamples::create));
         list.add(single(c, RXKanbanView.class, RXKanbanViewShowcase::new, RXKanbanViewDemo.class)
                 .withSamples(RXKanbanViewSamples::create));

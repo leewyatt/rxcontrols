@@ -87,6 +87,8 @@ Cell 离开可见范围后会给别的条目使用，所以用户输入的内容
 
 要画连线或网格，在控件上面叠一个 `Canvas`，每次 `visibleBounds` 变化时重画，写法见[交互示例](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXSpatialViewShowcase.java)。`worldBounds` 限定画面能移动的范围，也可以用来在条目四周留出边距。这个控件不支持缩放，需要缩放时用 `RXZoomPane`。
 
+[RPG 小世界](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/spatial/RpgWorldDemo.java)是一个更完整的例子，里面有多种条目，每一帧都在移动：条目移动后调用 `refresh(item)`，用 `centerOn` 让画面跟着主角走，角落里还有一张小地图。
+
 ## 穿梭框
 
 [CSV 导出示例](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXTransferViewDemo.java)直接用字段名作为键。调用 `load` 时传入完整字段列表和已保存的导出列顺序。下面的配置固定了来源栏顺序，用户仍可调整导出列的顺序。
