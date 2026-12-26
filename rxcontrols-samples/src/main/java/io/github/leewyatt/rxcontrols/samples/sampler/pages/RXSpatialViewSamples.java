@@ -91,9 +91,11 @@ public final class RXSpatialViewSamples {
         return label;
     }
 
-    // The world starts at zero and ends with this item. Without bounds, it would stop at the edge of the items.
-    private static Rectangle2D withMargin(Rectangle2D last) {
-        return new Rectangle2D(-24.0, -24.0, last.getMaxX() + 48.0, last.getMaxY() + 48.0);
+    // Without bounds, the world would stop at the edge of the items. The first of them is at zero.
+    private static <T> Rectangle2D withMargin(List<T> items, Function<T, Rectangle2D> toBounds) {
+        double right = items.stream().mapToDouble(item -> toBounds.apply(item).getMaxX()).max().orElse(0.0);
+        double bottom = items.stream().mapToDouble(item -> toBounds.apply(item).getMaxY()).max().orElse(0.0);
+        return new Rectangle2D(-24.0, -24.0, right + 48.0, bottom + 48.0);
     }
 
     private static Node page(RXSpatialView<?> view, Node... bar) {
@@ -122,7 +124,7 @@ public final class RXSpatialViewSamples {
         ObservableList<Shelf> items = FXCollections.observableArrayList(shelves.values());
         RXSpatialView<Shelf> plan = new RXSpatialView<>(items);
         plan.setItemBoundsFactory(Shelf::bounds);
-        plan.setWorldBounds(withMargin(shelves.get("Z-400").bounds()));
+        plan.setWorldBounds(withMargin(items, Shelf::bounds));
         plan.setCellFactory(view -> new ShelfCell());
 
         RXSearchField<String> search = new RXSearchField<>();
@@ -179,7 +181,7 @@ public final class RXSpatialViewSamples {
         ObservableList<Machine> machines = FXCollections.observableArrayList(factory.report());
         RXSpatialView<Machine> floor = new RXSpatialView<>(machines);
         floor.setItemBoundsFactory(Machine::bounds);
-        floor.setWorldBounds(withMargin(machines.get(machines.size() - 1).bounds()));
+        floor.setWorldBounds(withMargin(machines, Machine::bounds));
         // The reports are new objects. The number tells the cells and the selection what stays the same.
         floor.setItemKeyFactory(Machine::id);
         floor.setCellFactory(view -> new MachineCell((id, note) -> {
@@ -245,8 +247,9 @@ public final class RXSpatialViewSamples {
         }
 
         private Machine reportOf(int id) {
-            Rectangle2D bounds = new Rectangle2D(id % COLUMNS * 236.0 + id * 37 % 30, id / COLUMNS * 158.0 + id * 53 % 30,
-                    200.0, 120.0);
+            // Laid like bricks: every other row is shifted by half a step.
+            int row = id / COLUMNS;
+            Rectangle2D bounds = new Rectangle2D(id % COLUMNS * 236.0 + row % 2 * 118.0, row * 156.0, 200.0, 120.0);
             return new Machine(id, kinds.get(id % kinds.size()) + " " + (id + 1), loads[id], notes[id], bounds);
         }
     }
