@@ -6,7 +6,6 @@ import io.github.leewyatt.rxcontrols.RXTableCell;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableRow;
 import io.github.leewyatt.rxcontrols.RXTableView;
-import io.github.leewyatt.rxcontrols.event.RXTableCellEditEvent;
 import io.github.leewyatt.rxcontrols.event.RXTableViewActionEvent;
 import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
@@ -163,12 +162,19 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     private boolean relocatingEdit;
     // The requested cell has no node yet: the next layout pass scrolls to it.
     private boolean editScrollPending;
-    // Set by an edit start event, for a gesture that needs to know whether an edit began.
+    // Set when a cell starts editing, for a gesture that needs to know whether one did.
     private boolean editStarted;
+    // Where the editing cell's row is now; the cell itself learns it in its next layout.
+    private int editingIndex = -1;
+    // Counts the changes of the items, to tell whether a commit made any.
+    private int itemsRevision;
+    // The commit made by the press in progress changed the items.
+    private boolean pressChangedItems;
     // The first press of a click sequence began an edit, so its double-click does not
     // begin another: a cell that commits at once would toggle twice.
     private boolean editedOnPress;
-    // The row of the edit that has just ended, until its commit or cancel event arrives.
+    // The row of the edit that ended last, for its commit; a handler of that commit may
+    // have started the next edit by then.
     private EndedEdit<S> endedEdit;
 
     private final InvalidationListener skinListener = observable -> activate();
@@ -294,9 +300,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         // Cells may show whether they can be edited.
         disposer.registerListener(control.editableProperty(), this::onColumnValueChanged);
         disposer.registerListener(control.sceneProperty(), this::onSceneChanged);
-        disposer.registerEventHandler(control, RXTableCellEditEvent.EDIT_START, event -> editStarted = true);
-        disposer.registerEventHandler(control, RXTableCellEditEvent.EDIT_COMMIT, event -> onEditCommitted());
-        disposer.registerEventHandler(control, RXTableCellEditEvent.EDIT_CANCEL, event -> endedEdit = null);
+        // Not from the edit events: an application handler may consume them, or run after
+        // this skin's.
+        disposer.registerListener(TableViewAccess.handledCommitsProperty(control), this::onEditCommitted);
         // In the capturing phase: the header and the controls in cells consume their presses.
         disposer.registerEventFilter(control, MouseEvent.MOUSE_PRESSED, this::commitEditOnPress);
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::revealEditingCell);
@@ -339,6 +345,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     }
 
     private void onItemsContentChanged() {
+        itemsRevision++;
         relocateEdit();
         resetAnchor();
         updatePlaceholder();
@@ -1232,17 +1239,22 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         }
         RXTableCell<S, ?> ended = editingNode;
         if (ended != null) {
-            endedEdit = endedEditOf(ended);
+            endedEdit = endedEditOf();
             releaseEdit();
             if (ended.isEditing()) {
                 ended.cancelEdit();
             }
         }
-        RXTableCell<S, ?> cell = position == null ? null : cellOf(position);
+        if (position == null) {
+            return;
+        }
+        editStarted = true;
+        RXTableCell<S, ?> cell = cellOf(position);
         if (cell == null || !cell.isEditing()) {
             return;
         }
         editingNode = cell;
+        editingIndex = position.index();
         editingItem = cell.getTableRow().getItem();
         viewport.setEditingRow(cell.getTableRow());
         editingScene = getSkinnable().getScene();
@@ -1253,6 +1265,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
 
     private void releaseEdit() {
         editingNode = null;
+        editingIndex = -1;
         editingItem = null;
         if (editingScene != null) {
             editingScene.focusOwnerProperty().removeListener(focusOwnerListener);
@@ -1281,9 +1294,11 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     // A press anywhere in the table but in the editing cell ends the edit first. The
     // table's scroll bars scroll and leave the edit alone.
     private void commitEditOnPress(MouseEvent event) {
+        int revision = itemsRevision;
         if (editingNode != null && !isInside(editingNode, event.getTarget()) && !isOnScrollBar(event.getTarget())) {
             commitEdit();
         }
+        pressChangedItems = itemsRevision != revision;
     }
 
     // A scroll bar inside a row belongs to a cell, not to the table.
@@ -1298,9 +1313,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         return false;
     }
 
-    private EndedEdit<S> endedEditOf(RXTableCell<S, ?> cell) {
+    private EndedEdit<S> endedEditOf() {
         RXTableView<S> control = getSkinnable();
-        int index = cell.getIndex();
+        int index = editingIndex;
         ObservableList<S> items = control.getItems();
         int count = items == null ? 0 : items.size();
         MultipleSelectionModel<S> sm = control.getSelectionModel();
@@ -1332,14 +1347,18 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             return;
         }
         S item = items.get(index);
-        if (item == ended.item() || item == ended.previous() || item == ended.next()
-                || indexOfItem(ended.item(), index) >= 0) {
+        if (item == ended.item() || item == ended.previous() || item == ended.next()) {
             return;
         }
         MultipleSelectionModel<S> sm = control.getSelectionModel();
         if (ended.selected() && sm != null && !sm.isSelected(index)
                 && (sm.getSelectionMode() == SelectionMode.MULTIPLE || sm.isEmpty())) {
-            sm.select(index);
+            if (control.getFocusedIndex() >= 0) {
+                // The handler has put the cursor elsewhere, on the next cell it edits.
+                keepingFocus(() -> sm.select(index));
+            } else {
+                sm.select(index);
+            }
         }
         if (ended.focused() && control.getFocusedIndex() < 0) {
             focusModel.focus(index);
@@ -1376,6 +1395,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             } finally {
                 relocatingEdit = false;
             }
+            editingIndex = index;
             viewport.moveEditingRow(index);
         }
     }
@@ -1408,7 +1428,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         }
         viewport.scrollToIndex(position.index(), RXScrollAlignment.NEAREST);
         ColumnPlan.HeaderSpan span = current.structure.spanOf(position.column());
-        if (span != null) {
+        // A column wider than the area stays where the user scrolled it while it fills
+        // the area: going back to its start at every key would hide what is being typed.
+        if (span != null && !viewport.fillsCenter(span.firstLeaf())) {
             viewport.scrollToLeaves(span.firstLeaf(), span.lastLeaf());
         }
     }
@@ -1633,9 +1655,18 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             return;
         }
         RXTableRow<S> row = viewport.cellAt(event.getTarget());
-        // The commit this press made may have moved the row's item, and the rows are bound
-        // again only at the next layout pass.
-        int index = row == null || row.getIndex() < 0 ? -1 : indexOfItem(row.getItem(), row.getIndex());
+        int index = row == null ? -1 : row.getIndex();
+        if (index >= 0 && pressChangedItems) {
+            // The commit this press made changed the items, and the rows are bound again
+            // only at the next layout pass: the row is where its item is now, or where
+            // it was when the commit put another item in its place.
+            int moved = indexOfItem(row.getItem(), index);
+            if (moved >= 0) {
+                index = moved;
+            } else if (index >= itemCount()) {
+                index = -1;
+            }
+        }
         if (control.isFocusTraversable()) {
             control.requestFocus();
         }

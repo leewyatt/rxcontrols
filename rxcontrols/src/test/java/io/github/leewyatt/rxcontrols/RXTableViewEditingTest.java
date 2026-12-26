@@ -12,7 +12,10 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.collections.ObservableListBase;
 import javafx.collections.transformation.SortedList;
+import javafx.event.Event;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -21,6 +24,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.control.TextField;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.KeyCode;
@@ -579,6 +583,9 @@ public class RXTableViewEditingTest {
             pump(f.root);
             assertEquals(new RXTableView.EditingCell<>(1, f.name), f.table.getEditingCell());
             assertSame(editor, f.root.getScene().getFocusOwner(), "the editor keeps the focus");
+            RXTableRow<?> kept = rowAt(f.table, 1);
+            assertNotNull(kept, "the row of the edit is kept");
+            assertTrue(kept.getBoundsInParent().getMaxY() <= 0.0, "in its place above the rows in view");
             assertEquals("typed", editor.getText());
             assertTrue(f.log.equals(List.of("START 1 null")), "neither committed nor cancelled: " + f.log);
 
@@ -618,6 +625,8 @@ public class RXTableViewEditingTest {
             pump(f.root);
             assertNull(cellIn(f.table, 2, f.name), "the column is out of view: other rows gave its cells back");
             assertEquals(new RXTableView.EditingCell<>(1, f.name), f.table.getEditingCell());
+            assertTrue(f.cell(1, f.name).getBoundsInParent().getMaxX() <= 0.0,
+                    "the editing cell scrolls out with its column");
             assertSame(editor, f.root.getScene().getFocusOwner());
             assertEquals("typed", editor.getText());
 
@@ -864,6 +873,266 @@ public class RXTableViewEditingTest {
             f.cell(1, f.age).setAlignment(Pos.CENTER_RIGHT);
             f.table.edit(1, f.age);
             assertEquals(Pos.CENTER_RIGHT, f.editor().getAlignment());
+        });
+    }
+
+    // ==================== Rows found by index ====================
+
+    @Test
+    public void aPressSelectsTheRowOfAListThatBuildsItsItems() throws Exception {
+        onFx(() -> {
+            ObservableList<String> items = new ObservableListBase<>() {
+                @Override
+                public String get(int index) {
+                    return new String("Row " + index);
+                }
+
+                @Override
+                public int size() {
+                    return 20;
+                }
+            };
+            RXTableView<String> table = new RXTableView<>(items);
+            RXTableColumn<String, String> text = new RXTableColumn<>("Text");
+            text.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue()));
+            table.getColumns().add(text);
+            VBox root = host(table);
+            pump(root);
+
+            press(cellIn(table, 3, text), 1, false);
+            assertEquals(List.of(3), table.getSelectionModel().getSelectedIndices());
+            assertEquals(3, table.getFocusedIndex());
+        });
+    }
+
+    @Test
+    public void aPressSelectsARowReplacedSinceTheLastLayout() throws Exception {
+        onFx(() -> {
+            ObservableList<Entry> items = FXCollections.observableArrayList();
+            for (int i = 0; i < 10; i++) {
+                items.add(new Entry("Entry " + i, i));
+            }
+            RXTableView<Entry> table = new RXTableView<>(items);
+            RXTableColumn<Entry, String> title = new RXTableColumn<>("Title");
+            title.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue().title()));
+            table.getColumns().add(title);
+            VBox root = host(table);
+            pump(root);
+
+            items.set(3, new Entry("Fresh", 3));
+            press(cellIn(table, 3, title), 1, false);
+            assertEquals(List.of(3), table.getSelectionModel().getSelectedIndices());
+        });
+    }
+
+    @Test
+    public void aPressOnAnotherCellOfARowItsCommitReplacedGoesToThatCell() throws Exception {
+        onFx(() -> {
+            ObservableList<Entry> items = FXCollections.observableArrayList();
+            for (int i = 0; i < 10; i++) {
+                items.add(new Entry("Entry " + i, i));
+            }
+            RXTableView<Entry> table = new RXTableView<>(items);
+            RXTableColumn<Entry, String> title = new RXTableColumn<>("Title");
+            title.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue().title()));
+            title.setCellFactory(RXTextFieldTableCell.forTableColumn());
+            title.setOnEditCommit(event -> items.set(event.getIndex(),
+                    new Entry(event.getNewValue(), event.getRowValue().amount())));
+            RXTableColumn<Entry, Integer> amount = new RXTableColumn<>("Amount");
+            amount.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue().amount()));
+            amount.setConverter(new IntegerStringConverter());
+            amount.setCellFactory(RXTextFieldTableCell.forTableColumn());
+            amount.setOnEditCommit(event -> items.set(event.getIndex(),
+                    new Entry(event.getRowValue().title(), event.getNewValue())));
+            table.getColumns().add(title);
+            table.getColumns().add(amount);
+            table.setEditable(true);
+            VBox root = host(table);
+            pump(root);
+
+            press(cellIn(table, 2, title), 1, false);
+            table.edit(2, title);
+            ((TextField) root.getScene().getFocusOwner()).setText("Changed");
+            press(cellIn(table, 2, amount), 1, false);
+            assertEquals(new Entry("Changed", 2), items.get(2));
+            assertSame(amount, table.getFocusedColumn(), "the cursor goes to the pressed cell");
+            assertEquals(2, table.getFocusedIndex());
+            pump(root);
+            assertEquals(new RXTableView.EditingCell<>(2, amount), table.getEditingCell(),
+                    "and, the row being selected, the cell is edited");
+        });
+    }
+
+    @Test
+    public void theEventsCarryTheIndexTheRowMovedTo() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.edit(5, f.name);
+            f.editor().setText("typed");
+            Person edited = f.items.get(5);
+            f.items.add(0, new Person("New", 1, false));
+            f.table.commitEdit();
+            assertEquals(List.of("START 5 null", "COMMIT 6 typed"), f.log, "before the rows are laid out again");
+            assertEquals("typed", edited.name.get());
+
+            pump(f.root);
+            f.table.edit(6, f.name);
+            f.items.remove(0);
+            f.table.edit(-1, null);
+            assertEquals("CANCEL 5 null", f.log.get(f.log.size() - 1));
+        });
+    }
+
+    @Test
+    public void typingInAColumnWiderThanTheViewLeavesTheScrollPosition() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.name.setPrefWidth(900);
+            pump(f.root);
+            f.table.edit(1, f.name);
+            TextField editor = f.editor();
+            ScrollBar bar = horizontalBar(f.table);
+            bar.setValue(300);
+            pump(f.root);
+
+            key(editor, KeyCode.A);
+            pump(f.root);
+            assertEquals(300.0, bar.getValue(), "the column fills the view already");
+
+            // Out of the column altogether, a key brings it back.
+            bar.setValue(bar.getMax());
+            pump(f.root);
+            key(editor, KeyCode.A);
+            pump(f.root);
+            assertEquals(0.0, bar.getValue());
+        });
+    }
+
+    // ==================== Commit handlers ====================
+
+    @Test
+    public void aConsumedCommitStillShowsWhatWasStored() throws Exception {
+        onFx(() -> {
+            ObservableList<int[]> items = FXCollections.observableArrayList();
+            for (int i = 0; i < 5; i++) {
+                items.add(new int[] {i});
+            }
+            RXTableView<int[]> table = new RXTableView<>(items);
+            RXTableColumn<int[], Integer> value = new RXTableColumn<>("Value");
+            value.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue()[0]));
+            value.setConverter(new IntegerStringConverter());
+            value.setCellFactory(RXTextFieldTableCell.forTableColumn());
+            value.setOnEditStart(Event::consume);
+            value.setOnEditCommit(event -> {
+                event.getRowValue()[0] = event.getNewValue();
+                event.consume();
+            });
+            RXTableColumn<int[], Integer> twice = new RXTableColumn<>("Twice");
+            twice.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue()[0] * 2));
+            table.getColumns().add(value);
+            table.getColumns().add(twice);
+            table.setEditable(true);
+            List<String> actions = new ArrayList<>();
+            table.setOnAction(event -> actions.add("action"));
+            VBox root = host(table);
+            pump(root);
+
+            doubleClick(cellIn(table, 0, value));
+            assertTrue(actions.isEmpty(), "a double-click that edits does not activate the row");
+            assertSame(value, table.getFocusedColumn(), "the cursor is on the edited cell");
+            TextField editor = (TextField) root.getScene().getFocusOwner();
+            editor.setText("40");
+            key(editor, KeyCode.ENTER);
+            pump(root);
+            assertEquals("80", cellIn(table, 0, twice).getText());
+        });
+    }
+
+    @Test
+    public void aCommitHandlerOnTheTableMayReplaceTheRow() throws Exception {
+        onFx(() -> {
+            ObservableList<Entry> items = FXCollections.observableArrayList();
+            for (int i = 0; i < 10; i++) {
+                items.add(new Entry("Entry " + i, i));
+            }
+            RXTableView<Entry> table = new RXTableView<>(items);
+            RXTableColumn<Entry, String> title = new RXTableColumn<>("Title");
+            title.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue().title()));
+            title.setCellFactory(RXTextFieldTableCell.forTableColumn());
+            table.getColumns().add(title);
+            table.setEditable(true);
+            VBox root = host(table);
+            pump(root);
+            table.addEventHandler(RXTableCellEditEvent.EDIT_COMMIT, event -> {
+                Entry old = (Entry) event.getRowValue();
+                items.set(event.getIndex(), new Entry((String) event.getNewValue(), old.amount()));
+            });
+
+            press(cellIn(table, 2, title), 1, false);
+            table.edit(2, title);
+            TextField editor = (TextField) root.getScene().getFocusOwner();
+            editor.setText("Changed");
+            key(editor, KeyCode.ENTER);
+            assertEquals(new Entry("Changed", 2), items.get(2));
+            assertEquals(List.of(2), table.getSelectionModel().getSelectedIndices(), "the row stays selected");
+            assertEquals(2, table.getFocusedIndex());
+        });
+    }
+
+    @Test
+    public void aHandlerThatReplacesTheRowAndEditsTheNextLeavesTheCursorThere() throws Exception {
+        onFx(() -> {
+            ObservableList<Entry> items = FXCollections.observableArrayList();
+            for (int i = 0; i < 10; i++) {
+                items.add(new Entry("Entry " + i, i));
+            }
+            RXTableView<Entry> table = new RXTableView<>(items);
+            RXTableColumn<Entry, String> title = new RXTableColumn<>("Title");
+            title.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue().title()));
+            title.setCellFactory(RXTextFieldTableCell.forTableColumn());
+            title.setOnEditCommit(event -> {
+                items.set(event.getIndex(), new Entry(event.getNewValue(), event.getRowValue().amount()));
+                table.edit(event.getIndex() + 1, title);
+            });
+            table.getColumns().add(title);
+            table.setEditable(true);
+            VBox root = host(table);
+            pump(root);
+
+            press(cellIn(table, 2, title), 1, false);
+            table.edit(2, title);
+            TextField editor = (TextField) root.getScene().getFocusOwner();
+            editor.setText("Changed");
+            key(editor, KeyCode.ENTER);
+            pump(root);
+            assertEquals(new RXTableView.EditingCell<>(3, title), table.getEditingCell());
+            assertEquals(3, table.getFocusedIndex(), "the cursor is on the cell being edited");
+            assertEquals(List.of(2), table.getSelectionModel().getSelectedIndices(), "and the row stays selected");
+        });
+    }
+
+    @Test
+    public void escapeDropsAnEditThatWaitsForItsCell() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(200);
+            f.table.edit(150, f.name);
+            KeyEvent escape = keyEvent(KeyCode.ESCAPE);
+            f.table.fireEvent(escape);
+            pump(f.root);
+            assertNull(f.table.getEditingCell());
+            assertTrue(f.log.isEmpty(), "nothing started: " + f.log);
+        });
+    }
+
+    @Test
+    public void aNewRowFactoryCommitsTheEdit() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.edit(1, f.name);
+            f.editor().setText("typed");
+            f.table.setRowFactory(table -> new RXTableRow<>());
+            assertEquals(List.of("START 1 null", "COMMIT 1 typed"), f.log);
+            assertEquals("typed", f.items.get(1).name.get());
         });
     }
 
@@ -1128,6 +1397,16 @@ public class RXTableViewEditingTest {
         target.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 5, 5, 5, 5, MouseButton.PRIMARY, 2,
                 false, false, false, false, false, false, false, false, false, true,
                 new PickResult(target, 5, 5)));
+    }
+
+    private static ScrollBar horizontalBar(RXTableView<?> table) {
+        for (Node node : table.lookupAll(".scroll-bar")) {
+            if (node instanceof ScrollBar bar && bar.getOrientation() == Orientation.HORIZONTAL
+                    && !(bar.getParent() instanceof RXTableCell<?, ?>)) {
+                return bar;
+            }
+        }
+        throw new AssertionError("no horizontal scroll bar");
     }
 
     private static KeyEvent keyEvent(KeyCode code) {

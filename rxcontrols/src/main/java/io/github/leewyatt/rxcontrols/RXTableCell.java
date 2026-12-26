@@ -352,7 +352,7 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
         editingItem = row.getItem();
         pseudoClassStateChanged(EDITING_PSEUDO_CLASS, true);
         table.setEditingCell(new RXTableView.EditingCell<>(getIndex(), column), this);
-        fireEditEvent(RXTableCellEditEvent.EDIT_START, getItem(), null);
+        fireEditEvent(RXTableCellEditEvent.EDIT_START, getIndex(), getItem(), null);
     }
 
     /**
@@ -407,11 +407,18 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
         pseudoClassStateChanged(EDITING_PSEUDO_CLASS, false);
         RXTableView<S> table = getTableView();
         Node editorFocus = focusOwnerInside();
+        // The table moves the position along with the row item at once; this cell gets
+        // its new index in the next layout pass.
+        RXTableView.EditingCell<S> position = table == null ? null : table.getEditingCell();
+        int index = position == null ? getIndex() : position.index();
         if (table != null) {
             table.setEditingCell(null, null);
         }
         try {
-            fireEditEvent(type, oldValue, newValue);
+            fireEditEvent(type, index, oldValue, newValue);
+            if (table != null && type == RXTableCellEditEvent.EDIT_COMMIT) {
+                table.commitHandled();
+            }
         } finally {
             editingItem = null;
             readValue();
@@ -424,14 +431,14 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
         }
     }
 
-    private void fireEditEvent(EventType<RXTableCellEditEvent<?, ?>> type, T oldValue, T newValue) {
+    private void fireEditEvent(EventType<RXTableCellEditEvent<?, ?>> type, int index, T oldValue, T newValue) {
         RXTableView<S> table = getTableView();
         RXTableColumn<S, T> column = getTableColumn();
         if (table == null || column == null) {
             return;
         }
         RXTableCellEditEvent<S, T> event =
-                new RXTableCellEditEvent<>(table, column, type, getIndex(), editingItem, oldValue, newValue);
+                new RXTableCellEditEvent<>(table, column, type, index, editingItem, oldValue, newValue);
         EventHandler<RXTableCellEditEvent<S, T>> handler;
         if (type == RXTableCellEditEvent.EDIT_START) {
             handler = column.getOnEditStart();

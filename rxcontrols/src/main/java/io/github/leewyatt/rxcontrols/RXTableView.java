@@ -192,6 +192,11 @@ public class RXTableView<S> extends Control {
             public <S> void setEditingCell(RXTableView<S> view, EditingCell<S> cell) {
                 view.setEditingCell(cell);
             }
+
+            @Override
+            public <S> ReadOnlyIntegerProperty handledCommitsProperty(RXTableView<S> view) {
+                return view.handledCommits;
+            }
         });
     }
 
@@ -1181,7 +1186,7 @@ public class RXTableView<S> extends Control {
     public void edit(int index, RXTableColumn<S, ?> column) {
         if (index < 0 || column == null) {
             editRequest.set(null);
-            editingCell.set(null);
+            cancelEditing();
             return;
         }
         ObservableList<S> rows = getItems();
@@ -1193,8 +1198,23 @@ public class RXTableView<S> extends Control {
         if (position.equals(editingCell.get()) || position.equals(editRequest.get())) {
             return;
         }
-        editingCell.set(null);
+        cancelEditing();
         editRequest.set(position);
+    }
+
+    // Through the cell, which reports the position it ends at and clears it.
+    private void cancelEditing() {
+        if (editingNode != null && editingNode.isEditing()) {
+            editingNode.cancelEdit();
+        }
+        editingCell.set(null);
+    }
+
+    // Counts the commits whose handlers have run, for the skin to show what they stored.
+    private final ReadOnlyIntegerWrapper handledCommits = new ReadOnlyIntegerWrapper(this, "handledCommits");
+
+    void commitHandled() {
+        handledCommits.set(handledCommits.get() + 1);
     }
 
     /**

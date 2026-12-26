@@ -160,6 +160,23 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
     }
 
     /**
+     * Returns whether a center leaf covers the whole center area, so that no scrolling
+     * would show more of it.
+     *
+     * @param leaf the plan leaf
+     * @return {@code true} if the leaf fills the center area
+     */
+    boolean fillsCenter(int leaf) {
+        ColumnPlan current = plan;
+        if (getWidth() <= 0.0 || current == null || !current.isCenterLeaf(leaf)) {
+            return false;
+        }
+        double start = current.offsets[leaf];
+        return start <= scrollX && start + current.widths[leaf]
+                >= scrollX + centerViewportWidth(current, widthBesideScrollBar());
+    }
+
+    /**
      * Scrolls horizontally to the start of the next center column ({@code direction > 0})
      * or of the current or previous one ({@code direction < 0}).
      *

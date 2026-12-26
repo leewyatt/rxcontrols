@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableRow;
 import io.github.leewyatt.rxcontrols.RXTableView;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyIntegerProperty;
 import java.util.List;
 
 /**
@@ -140,6 +141,15 @@ public final class TableViewAccess {
          * @param <S>  the row item type
          */
         <S> void setEditingCell(RXTableView<S> view, RXTableView.EditingCell<S> cell);
+
+        /**
+         * Returns the count of the commits whose handlers have run.
+         *
+         * @param view the table
+         * @param <S>  the row item type
+         * @return the property
+         */
+        <S> ReadOnlyIntegerProperty handledCommitsProperty(RXTableView<S> view);
     }
 
     private static Bridge bridge;
@@ -310,5 +320,17 @@ public final class TableViewAccess {
      */
     public static <S> void setEditingCell(RXTableView<S> view, RXTableView.EditingCell<S> cell) {
         bridge.setEditingCell(view, cell);
+    }
+
+    /**
+     * Returns the count of the commits whose handlers have run: the column's handler and
+     * those of the event on the table. It changes once per commit, after them.
+     *
+     * @param view the table
+     * @param <S>  the row item type
+     * @return the property
+     */
+    public static <S> ReadOnlyIntegerProperty handledCommitsProperty(RXTableView<S> view) {
+        return bridge.handledCommitsProperty(view);
     }
 }
