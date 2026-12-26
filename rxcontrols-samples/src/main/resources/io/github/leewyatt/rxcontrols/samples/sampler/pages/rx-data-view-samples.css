@@ -308,6 +308,34 @@
 
 /*******************************************************************************
  *                                                                             *
+ * RXHierarchyView                                                             *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .task-cell .small {
+    -fx-background-color: transparent;
+    -fx-padding: 0.25em; /* 3 */
+}
+
+.example-card .task-cell .small:hover {
+    -fx-background-color: -fx-hover-base;
+}
+
+.example-card .delete-icon {
+    -fx-pref-width: 12px;
+    -fx-pref-height: 12px;
+    -fx-shape: "M18.5 7L17 5.5 12 10.5 7 5.5 5.5 7 10.5 12 5.5 17 7 18.5 12 13.5 17 18.5 18.5 17 13.5 12ZM0 0L0 0M24 24L24 24";
+}
+
+.example-card .player-row {
+    -fx-spacing: 8px;
+}
+
+.example-card .player-row:winner > .label {
+    -fx-font-weight: bold;
+}
+
+/*******************************************************************************
+ *                                                                             *
  * RXTextView / RXHighlightTextView                                            *
  *                                                                             *
  ******************************************************************************/
