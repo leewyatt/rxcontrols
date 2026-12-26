@@ -9,6 +9,8 @@ import atlantafx.base.theme.PrimerDark;
 import atlantafx.base.theme.PrimerLight;
 import atlantafx.base.theme.Theme;
 import io.github.leewyatt.rxcontrols.RXFillButton;
+import io.github.leewyatt.rxcontrols.RXHierarchyCell;
+import io.github.leewyatt.rxcontrols.RXHierarchyView;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
 import io.github.leewyatt.rxcontrols.RXSpatialCell;
@@ -326,6 +328,34 @@ public class RXAtlantaFXCompatTest {
             view.setItemBoundsFactory(item -> new Rectangle2D(0.0, 0.0, 100.0, 60.0));
             view.setCellFactory(spatialView -> {
                 RXSpatialCell<String> cell = new RXSpatialCell<>();
+                cell.setGraphic(onCard);
+                return cell;
+            });
+            VBox root = new VBox(outside, view);
+            RXAtlantaFXThemeBridge.install(new Scene(root, 300.0, 300.0));
+            root.applyCss();
+            root.layout();
+            root.applyCss();
+            assertNotNull(onCard.getScene());
+            assertEquals(outside.getBackground(), onCard.getBackground());
+            assertEquals(outside.getPadding(), onCard.getPadding());
+        });
+    }
+
+    /**
+     * Neither does it change a text field on a card of a hierarchy view.
+     *
+     * @throws Exception if the FX action fails
+     */
+    @Test
+    public void aTextFieldOnAHierarchyCardKeepsItsFrame() throws Exception {
+        runOnFx(() -> {
+            Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
+            TextField onCard = new TextField();
+            TextField outside = new TextField();
+            RXHierarchyView<String> view = new RXHierarchyView<>(new TreeItem<>("a"));
+            view.setCellFactory(hierarchyView -> {
+                RXHierarchyCell<String> cell = new RXHierarchyCell<>();
                 cell.setGraphic(onCard);
                 return cell;
             });
