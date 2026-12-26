@@ -10,6 +10,7 @@ import javafx.collections.transformation.FilteredList;
 import javafx.css.PseudoClass;
 import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.SelectionMode;
@@ -35,6 +36,7 @@ import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.drag;
 import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.floor;
 import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.laidOut;
 import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.layout;
+import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.menuPress;
 import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.mouse;
 import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.pan;
 import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.view;
@@ -220,6 +222,45 @@ public class RXSpatialViewSelectionTest {
             assertSelected(view, 7);
             mouse(cell(view, 7), MouseEvent.MOUSE_RELEASED, MouseButton.SECONDARY, SURFACE_X, SURFACE_Y);
             assertSelected(view, 7);
+        });
+    }
+
+    @Test
+    void aControlClickOnAMacSelectsForAContextMenu() throws Exception {
+        runFx(() -> {
+            RXSpatialView<Bay> view = multiple(floor(5, 5), new Log());
+            view.getSelectionModel().selectIndices(1, 2);
+            menuPress(cell(view, 2), SURFACE_X, SURFACE_Y);
+            mouse(cell(view, 2), MouseEvent.MOUSE_RELEASED, SURFACE_X, SURFACE_Y);
+            assertSelected(view, 1, 2);
+            menuPress(cell(view, 7), SURFACE_X, SURFACE_Y);
+            assertSelected(view, 7);
+            Rectangle2D before = view.getVisibleBounds();
+            mouse(cell(view, 7), MouseEvent.MOUSE_DRAGGED, SURFACE_X - 60, SURFACE_Y - 60);
+            mouse(cell(view, 7), MouseEvent.MOUSE_RELEASED, SURFACE_X, SURFACE_Y);
+            assertSelected(view, 7);
+            assertEquals(before, view.getVisibleBounds());
+        });
+    }
+
+    @Test
+    void theSquareBetweenTheScrollBarsIsNotAPlaceBesideTheCards() throws Exception {
+        runFx(() -> {
+            RXSpatialView<Bay> view = multiple(floor(50, 50), new Log());
+            view.getScene().getStylesheets().clear();
+            view.getSelectionModel().selectIndices(0, 1);
+            layout(view);
+            Node corner = view.lookup(".corner");
+            assertTrue(corner.getLayoutBounds().getWidth() > 5);
+            Rectangle2D before = view.getVisibleBounds();
+            mouse(corner, MouseEvent.MOUSE_PRESSED, 5, 5);
+            mouse(corner, MouseEvent.MOUSE_RELEASED, 5, 5);
+            assertSelected(view, 0, 1);
+            mouse(corner, MouseEvent.MOUSE_PRESSED, 5, 5);
+            mouse(corner, MouseEvent.MOUSE_DRAGGED, -100, -100);
+            mouse(corner, MouseEvent.MOUSE_RELEASED, -100, -100);
+            assertSelected(view, 0, 1);
+            assertEquals(before, view.getVisibleBounds());
         });
     }
 

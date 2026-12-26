@@ -25,6 +25,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.ScrollBar;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
@@ -181,6 +182,8 @@ final class SpatialViewport<T> extends Region {
         }
         corner.getStyleClass().add("corner");
         corner.setManaged(false);
+        // Like the bars beside it: missing one of their buttons is not a press beside the cards.
+        corner.addEventHandler(MouseEvent.MOUSE_PRESSED, MouseEvent::consume);
         getChildren().addAll(contentWrapper, horizontalBar, verticalBar, corner);
 
         observeScene();

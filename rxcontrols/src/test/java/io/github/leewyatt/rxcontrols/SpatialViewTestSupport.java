@@ -256,6 +256,14 @@ final class SpatialViewTestSupport {
                 false, false, true, null));
     }
 
+    /** Presses the primary button with the Control key on a point of a node, which opens the context menu on a Mac. */
+    static void menuPress(Node node, double x, double y) {
+        Point2D at = node.localToScene(x, y);
+        SceneHelper.processMouseEvent(node.getScene(), new MouseEvent(MouseEvent.MOUSE_PRESSED,
+                at.getX(), at.getY(), at.getX(), at.getY(), MouseButton.PRIMARY, 1, false, true, false, false,
+                true, false, false, false, true, true, null));
+    }
+
     /** Clicks on a point of a node; JavaFX makes the click out of the press and the release. */
     static void click(Node node, double x, double y) {
         click(node, x, y, false, false);

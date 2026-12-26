@@ -164,6 +164,7 @@ public class RXSpatialViewShowcase extends RXShowcaseApplication {
         // The canvas is not managed: it takes the size of the view and never asks for more.
         lines.setManaged(false);
         lines.setMouseTransparent(true);
+        lines.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         lines.widthProperty().bind(view.widthProperty());
         lines.heightProperty().bind(view.heightProperty());
         view.visibleBoundsProperty().addListener((obs, old, bounds) -> {
@@ -190,7 +191,7 @@ public class RXSpatialViewShowcase extends RXShowcaseApplication {
         // From right to left, the vertical scroll bar is on the left of the visible area.
         boolean rightToLeft = view.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
         double left = rightToLeft
-                ? view.getWidth() - view.getInsets().getRight() - area.getWidth() : view.getInsets().getLeft();
+                ? view.getWidth() - view.getInsets().getLeft() - area.getWidth() : view.getInsets().getLeft();
         double top = view.getInsets().getTop();
         graphics.save();
         graphics.beginPath();

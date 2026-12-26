@@ -205,10 +205,12 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
         }
         pressed = true;
         focusOnPress((Node) event.getTarget());
-        if (event.getButton() == MouseButton.PRIMARY && !event.isSynthesized()) {
-            startDrag(event);
-        } else if (event.getButton() == MouseButton.SECONDARY && !event.isPrimaryButtonDown()) {
+        if (event.getButton() == MouseButton.SECONDARY ? !event.isPrimaryButtonDown() : event.isPopupTrigger()) {
+            // On a Mac also the primary button with the Control key, whose click must not select then.
+            pressed = false;
             selectForMenu(pressedCell);
+        } else if (event.getButton() == MouseButton.PRIMARY && !event.isSynthesized()) {
+            startDrag(event);
         }
     }
 

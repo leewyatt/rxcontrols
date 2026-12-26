@@ -61,7 +61,9 @@ import java.util.function.Function;
  * than the view is centered.
  *
  * <p>The order of the list is the stacking order: later items are drawn above earlier ones and
- * receive the mouse first where they overlap. It is also the order of the Tab key.
+ * receive the mouse first where they overlap. It is also the order of the Tab key. To bring an item
+ * to the front, set the list in the new order with one {@code setAll}; when the item is taken out
+ * and added again in two steps, it is no longer selected.
  *
  * <p><strong>Moving around.</strong> The view is moved by dragging with the primary mouse button
  * where no control inside a cell uses the press, by dragging with the middle button anywhere, with
@@ -492,8 +494,9 @@ public class RXSpatialView<T> extends Control {
      * {@code p} lies at {@code p.getX() - visibleBounds.getMinX() + insets.getLeft()} in the view,
      * and accordingly on the other axis. In a right-to-left view the world is not mirrored, but the
      * vertical scroll bar is on the left: use
-     * {@code view.getWidth() - insets.getRight() - visibleBounds.getWidth()} instead of the left
-     * inset there.
+     * {@code view.getWidth() - insets.getLeft() - visibleBounds.getWidth()} instead of the left
+     * inset there, and give the node that is drawn on a left-to-right
+     * {@linkplain Node#setNodeOrientation orientation}.
      *
      * @return the read-only visible-bounds property
      */
@@ -653,7 +656,8 @@ public class RXSpatialView<T> extends Control {
 
     /**
      * Moves the view by a distance, as far as the edges of the world allow, in the next layout
-     * pass. Several calls before it add up.
+     * pass. Several calls before it add up. Without a world there is nothing to move over, and the
+     * distance is ignored.
      *
      * @param deltaX the distance to the right in pixels, negative to the left
      * @param deltaY the distance down in pixels, negative up

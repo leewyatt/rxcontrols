@@ -59,6 +59,10 @@ import javafx.scene.control.skin.CellSkinBase;
  * To drag a cell itself, for example with drag and drop, consume its {@code MOUSE_DRAGGED}
  * events, so that they do not move the view.
  *
+ * <p>The themes keep one pixel around the content of a cell for the ring of a selected one. Items
+ * that touch, such as the tiles of a map, therefore show a seam; {@code -fx-border-width: 0} for
+ * {@code .rx-spatial-cell} removes it.
+ *
  * <p>The view owns the position, size, order and visibility of its cells. Do not bind those
  * properties, and do not change the state of the view from listeners on them.
  *

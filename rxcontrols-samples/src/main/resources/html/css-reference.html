@@ -9822,8 +9822,8 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 }
 
 .rx-spatial-view &gt; .viewport &gt; .corner {
-    -fx-background-color: derive(-fx-base, -1%);
-    -fx-background-insets: 0 1 1 0;
+    -fx-background-color: derive(-fx-base, -1%), derive(-fx-base, -1%);
+    -fx-background-insets: -1 1 1 0, 0 1 1 -1;
 }
 
 .rx-spatial-view &gt; .placeholder {

@@ -4502,8 +4502,9 @@
 }
 
 .rx-spatial-view > .viewport > .corner {
-    -fx-background-color: derive(-fx-base, -1%);
-    -fx-background-insets: 0 1 1 0;
+    /* Up to the tracks, which end one pixel before their bars do. */
+    -fx-background-color: derive(-fx-base, -1%), derive(-fx-base, -1%);
+    -fx-background-insets: -1 1 1 0, 0 1 1 -1;
 }
 
 .rx-spatial-view > .placeholder {
