@@ -74,8 +74,10 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
             new WeakListChangeListener<>(itemsContentListener);
     private final InvalidationListener itemsSwapListener;
     private ObservableList<T> observedItems;
-    // The rows about to be selected, while only the lead is set. Null at all other times.
+    // The rows about to be selected and their lead, while only the lead is set. The rows are null
+    // at all other times.
     private List<Integer> upcomingIndices;
+    private int upcomingLead;
 
     /**
      * Creates a selection model bound to the given items property. The property is
@@ -292,6 +294,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
     // coalesced replace of the index list.
     private void replaceSelection(List<Integer> indices, int lead) {
         upcomingIndices = indices;
+        upcomingLead = lead;
         // Null again when a listener of the lead has changed the items: the rows are selected then.
         boolean finish = updateLead(lead) && upcomingIndices == indices;
         upcomingIndices = null;
@@ -379,11 +382,9 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
                     // Clearing the lead while other selections survive: promote the
                     // highest survivor, mirroring the items-mutation path.
                     int survivor = selectedIndicesBacking.get(selectedIndicesBacking.size() - 1);
-                    setSelectedIndex(survivor);
-                    setSelectedItem(getModelItem(survivor));
+                    updateLead(survivor);
                 } else {
-                    setSelectedIndex(-1);
-                    setSelectedItem(null);
+                    replaceSelection(List.of(), -1);
                 }
             }
         }
@@ -549,9 +550,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
      * lead elsewhere made a selection of its own.
      */
     private boolean isReplacingSelection() {
-        int lead = getSelectedIndex();
-        return upcomingIndices != null
-                && (upcomingIndices.isEmpty() ? lead < 0 : upcomingIndices.contains(lead));
+        return upcomingIndices != null && getSelectedIndex() == upcomingLead;
     }
 
     private Object keyOf(T item) {

@@ -965,4 +965,47 @@ public class RXIndexedSelectionModelTest {
         f.assertSelected(9, 9);
         assertEquals(new Device(5, 0), f.model.getSelectedItem());
     }
+
+    @ParameterizedTest
+    @EnumSource(Reorder.class)
+    public void aRangeRefusedByOneListenerIsNotFollowedForAnother(Reorder reorder) {
+        Fixture f = new Fixture(Device::id, 5);
+        f.model.selectedItemProperty().addListener((observable, old, item) -> {
+            if (item.id() == 2) {
+                f.model.select(5);
+            }
+        });
+        f.model.selectedItemProperty().addListener((observable, old, item) ->
+                reorder.toEnd(f.property, f.model.getSelectedItem()));
+        // The row that stays selected belongs to the refused range as well.
+        f.model.clearAndSelectRange(5, 1);
+        f.assertSelected(9, 9);
+        assertEquals(new Device(5, 0), f.model.getSelectedItem());
+    }
+
+    @ParameterizedTest
+    @EnumSource(Reorder.class)
+    public void aListenerCanMoveItemsWhileTheLeadIsDeselected(Reorder reorder) {
+        for (boolean byIndex : new boolean[] {false, true}) {
+            Fixture f = new Fixture(Device::id, 3, 5);
+            Runnable move = () -> {
+                int lead = f.model.getSelectedIndex();
+                if (lead < 0) {
+                    reorder.apply(f.property, reversed(f.property.get()));
+                } else {
+                    reorder.toEnd(f.property, f.property.get().get(lead));
+                }
+            };
+            if (byIndex) {
+                f.model.selectedIndexProperty().addListener((observable, old, value) -> move.run());
+            } else {
+                f.model.selectedItemProperty().addListener((observable, old, value) -> move.run());
+            }
+            f.model.clearSelection(5);
+            f.assertSelected(9, 9);
+            assertEquals(new Device(3, 0), f.model.getSelectedItem());
+            f.model.clearSelection(9);
+            f.assertSelected(-1);
+        }
+    }
 }
