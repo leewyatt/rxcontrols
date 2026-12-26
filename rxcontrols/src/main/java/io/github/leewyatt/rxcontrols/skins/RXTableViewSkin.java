@@ -10,6 +10,7 @@ import io.github.leewyatt.rxcontrols.event.RXTableViewActionEvent;
 import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.internal.TableViewAccess;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
@@ -183,7 +184,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             sample.setVisible(false);
         }
         selectAll.setFocusTraversable(false);
-        selectAll.setAccessibleText("Select all rows");
+        selectAll.setAccessibleText(Translations.text("RXTableView.selectAll"));
         // Weak: setSkin drops a second skin of the installed class without disposing it,
         // and nothing may keep such a skin reachable from the table.
         WeakInvalidationListener weakSkinListener = new WeakInvalidationListener(skinListener);

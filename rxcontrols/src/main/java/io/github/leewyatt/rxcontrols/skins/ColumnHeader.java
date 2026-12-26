@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableView;
 import io.github.leewyatt.rxcontrols.event.RXTableFilterActionEvent;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.InvalidationListener;
 import javafx.collections.ListChangeListener;
@@ -169,7 +170,7 @@ final class ColumnHeader extends Region {
             // Pressing it must not move the keyboard focus out of the table; a screen
             // reader can still press it.
             filterButton.setFocusTraversable(false);
-            filterButton.setAccessibleText("Filter");
+            filterButton.setAccessibleText(Translations.text("RXTableView.filterButton"));
             filterButton.addEventHandler(ActionEvent.ACTION, event -> fireFilterAction(column, filterButton));
             getChildren().add(filterButton);
         }
