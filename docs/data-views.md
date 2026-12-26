@@ -91,6 +91,8 @@ pane.setInitialZoom(1);
 chart.scrollTo(chart.getRoot(), RXScrollAlignment.CENTER);
 ```
 
+Changes of the tree are shown by themselves, and so is another value of a `TreeItem`. After a change inside of a value, call `chart.refresh()`.
+
 Every shown item has a live card, so the view is meant for some hundred cards at a time. An item has one parent; a network, in which a card is below several others, cannot be shown. The [sampler page](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXHierarchyViewSamples.java) has cards with controls that add and delete tasks, and the [showcase](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXHierarchyViewShowcase.java) has a switch for each property.
 
 ## Spatial view

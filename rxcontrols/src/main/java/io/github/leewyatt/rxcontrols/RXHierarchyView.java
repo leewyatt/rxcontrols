@@ -985,6 +985,14 @@ public class RXHierarchyView<T> extends Control {
         onActionProperty().set(value);
     }
 
+    /**
+     * Shows the value of every item again. Another value or graphic of a {@link TreeItem} is shown
+     * by itself; call this after something inside of the values has changed.
+     */
+    public final void refresh() {
+        rows.refresh();
+    }
+
     // ==================== Scrolling ====================
 
     // The item the next layout pass scrolls to.

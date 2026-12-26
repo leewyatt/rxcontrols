@@ -20,6 +20,7 @@ import javafx.beans.value.ObservableBooleanValue;
 import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
+import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.control.MultipleSelectionModel;
@@ -476,12 +477,12 @@ final class HierarchyContent<T> extends Region {
     private void measure() {
         for (HierarchyCard<T> card : shownCards) {
             RXHierarchyCell<T> cell = card.cell();
-            if (card.end() == null || cell.isNeedsLayout()) {
-                double width = snapSizeX(boundedSize(cell.minWidth(-1), cell.prefWidth(-1), cell.maxWidth(-1)));
-                double height = snapSizeY(boundedSize(cell.minHeight(width), cell.prefHeight(width),
-                        cell.maxHeight(width)));
-                card.setSize(width, height);
-            }
+            double width = snapSizeX(boundedSize(cell.minWidth(-1), cell.prefWidth(-1), cell.maxWidth(-1)));
+            // Without a bias the cell remembers its height, which is not worked out again then.
+            double given = cell.getContentBias() == Orientation.HORIZONTAL ? width : -1.0;
+            double height = snapSizeY(boundedSize(cell.minHeight(given), cell.prefHeight(given),
+                    cell.maxHeight(given)));
+            card.setSize(width, height);
         }
     }
 
@@ -548,6 +549,10 @@ final class HierarchyContent<T> extends Region {
 
     private void startTimeline() {
         stopTimeline();
+        HierarchyCard<T> arriving = anchor == null || !anchor.arriving ? null : shownCard(anchor.item);
+        if (arriving != null) {
+            anchor = new Anchor(anchor.item, anchor.viewport, placeOf(arriving, anchor.viewport), anchor.to, 0.0, true);
+        }
         Growth growth = growthOf(view);
         Point2D shift = originAtEnd().subtract(originOf(frame));
         for (HierarchyCard<T> card : shownCards) {
@@ -594,6 +599,7 @@ final class HierarchyContent<T> extends Region {
             // A stopped timeline can write once more in the same frame.
             return;
         }
+        undoTraversal();
         if (anchor != null && anchor.isScrolledByOthers()) {
             anchor = null;
         }
@@ -776,14 +782,18 @@ final class HierarchyContent<T> extends Region {
         private final Point2D from;
         private final Point2D to;
         private final double startProgress;
+        // Whether the card was asked for and is on its way into view.
+        private final boolean arriving;
         private Object position;
 
-        private Anchor(TreeItem<T> item, SurroundingViewport viewport, Point2D from, Point2D to, double startProgress) {
+        private Anchor(TreeItem<T> item, SurroundingViewport viewport, Point2D from, Point2D to, double startProgress,
+                       boolean arriving) {
             this.item = item;
             this.viewport = viewport;
             this.from = from;
             this.to = to;
             this.startProgress = startProgress;
+            this.arriving = arriving;
             position = viewport.position();
         }
 
@@ -832,6 +842,13 @@ final class HierarchyContent<T> extends Region {
         requestFrame();
     }
 
+    private void undoTraversal() {
+        if (traversalUndo != null) {
+            traversalUndo.run();
+            traversalUndo = null;
+        }
+    }
+
     /** Lets go of what the view was in. */
     void forgetViewport() {
         anchor = null;
@@ -840,6 +857,9 @@ final class HierarchyContent<T> extends Region {
 
     // Has to be called before anything changes.
     private void keepInPlace(TreeItem<T> changed) {
+        if (anchor != null && anchor.arriving && rows.indexOf(anchor.item) >= 0) {
+            return;
+        }
         SurroundingViewport viewport = SurroundingViewport.around(this);
         HierarchyCard<T> card = viewport == null ? null : cardToKeep(changed, viewport.visibleIn(this));
         if (card == null || card.pose() == null) {
@@ -847,7 +867,7 @@ final class HierarchyContent<T> extends Region {
             return;
         }
         Point2D place = placeOf(card, viewport);
-        anchor = new Anchor(card.item(), viewport, place, place, 0.0);
+        anchor = new Anchor(card.item(), viewport, place, place, 0.0, false);
     }
 
     // The card of the item that changed, or if the user looks at others, one of those.
@@ -871,10 +891,7 @@ final class HierarchyContent<T> extends Region {
     private void scroll() {
         setTranslateX(0.0);
         setTranslateY(0.0);
-        if (traversalUndo != null) {
-            traversalUndo.run();
-            traversalUndo = null;
-        }
+        undoTraversal();
         HierarchyCard<T> kept = anchor == null ? null : shownCard(anchor.item);
         if (kept == null) {
             anchor = null;
@@ -905,7 +922,7 @@ final class HierarchyContent<T> extends Region {
         Point2D to = new Point2D(
                 align(rest.getX(), card.width() * viewport.zoom(), viewport.width(), revealAlignment),
                 align(rest.getY(), card.height() * viewport.zoom(), viewport.height(), revealAlignment));
-        anchor = new Anchor(card.item(), viewport, from, to, progress());
+        anchor = new Anchor(card.item(), viewport, from, to, progress(), true);
     }
 
     private static double align(double place, double size, double room, RXScrollAlignment alignment) {

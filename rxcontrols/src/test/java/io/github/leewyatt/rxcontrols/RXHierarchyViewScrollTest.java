@@ -238,6 +238,70 @@ class RXHierarchyViewScrollTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void scrollToArrivesWhenTheTreeChangesMeanwhile(boolean zoomed) throws Exception {
+        ScrollPane pane = showInScrollPane(NodeOrientation.LEFT_TO_RIGHT);
+        for (long after : new long[]{60, 200}) {
+            runFx(() -> {
+                tree.view.setAnimated(false);
+                tree.view.setRoot(wide());
+                tree.item("E").setExpanded(false);
+                if (zoomed) {
+                    RXZoomPane zoomPane = new RXZoomPane(tree.view);
+                    zoomPane.setInitialZoom(1.0);
+                    zoomPane.setMaxSize(500.0, 200.0);
+                    tree.root.getChildren().setAll(zoomPane);
+                }
+            });
+            waitPulses(100);
+            runFx(() -> {
+                tree.view.setAnimated(true);
+                tree.view.scrollTo(tree.item("E4"), RXScrollAlignment.CENTER);
+            });
+            waitPulses(after);
+            runFx(() -> tree.item("E4").getChildren().setAll(List.of(item("E41"), item("E42"))));
+            waitPulses(700);
+            runFx(() -> {
+                Bounds card = tree.cell("E4").localToScene(tree.cell("E4").getLayoutBounds());
+                Bounds visible = zoomed ? tree.root.getChildren().get(0).getBoundsInParent() : onViewport(pane);
+                assertTrue(visible.contains(card), () -> after + " ms: " + card + " in " + visible);
+            });
+        }
+    }
+
+    @Test
+    void scrollToGoesOnWhenACardGrowsMeanwhile() throws Exception {
+        ScrollPane pane = showInScrollPane(NodeOrientation.LEFT_TO_RIGHT);
+        runFx(() -> {
+            tree.view.setCellFactory(view -> new RXHierarchyCell<>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty ? null : item);
+                    setPrefSize(empty ? 0.0 : 100.0 + item.length(), 40.0);
+                }
+            });
+            tree.view.setAnimated(false);
+            tree.item("C").setExpanded(false);
+        });
+        waitPulses(100);
+        double start = onFx(() -> onScreen("C")).getX();
+        runFx(() -> {
+            tree.view.setAnimated(true);
+            tree.view.scrollTo(tree.item("C2"), RXScrollAlignment.CENTER);
+        });
+        waitPulses(250);
+        double before = onFx(() -> onScreen("C2")).getX();
+        assertTrue(before < start - 200.0, before + " after " + start);
+        runFx(() -> tree.item("A2").setValue("A2 and more"));
+        waitPulses(20);
+        double after = onFx(() -> onScreen("C2")).getX();
+        assertTrue(after < before + 10.0, after + " after " + before);
+        waitPulses(700);
+        runFx(() -> assertInViewport(pane, "C2", "at the end"));
+    }
+
     @Test
     void theCursorStaysInView() throws Exception {
         ScrollPane pane = showInScrollPane(NodeOrientation.LEFT_TO_RIGHT);
@@ -290,6 +354,51 @@ class RXHierarchyViewScrollTest {
             assertEquals(0.6, onFx(pane::getVvalue), 0.001, "" + direction);
             runFx(stage::close);
         }
+    }
+
+    // How much a scroll pane leaves at the end depends on its size and is rounded to whole pixels.
+    @Test
+    void theFocusDoesNotScrollAVeryWideView() throws Exception {
+        TreeItem<String> root = open("R");
+        for (int i = 0; i < 250; i++) {
+            root.getChildren().add(item("" + i));
+        }
+        show(root, FAST);
+        ScrollPane pane = onFx(() -> {
+            ScrollPane scrollPane = new ScrollPane(tree.view);
+            addButtonBefore(scrollPane);
+            return scrollPane;
+        });
+        for (double width = 500.0; width < 524.0; width++) {
+            double size = width;
+            runFx(() -> {
+                tree.root.getChildren().get(0).lookup(".button").requestFocus();
+                pane.setMaxSize(size, 200.0);
+                tree.layout();
+                pane.setHvalue(0.4);
+                tree.layout();
+                pressTab();
+                tree.layout();
+                assertTrue(tree.view.isFocused() || tree.scene.getFocusOwner() == tree.view);
+                assertEquals(0.4, pane.getHvalue(), 0.001, "width " + size);
+            });
+        }
+    }
+
+    @Test
+    void theCollapsedCardStaysWhenTheFocusComesMeanwhile() throws Exception {
+        ScrollPane pane = showInScrollPane(NodeOrientation.LEFT_TO_RIGHT);
+        runFx(() -> addButtonBefore(pane));
+        waitPulses(100);
+        runFx(() -> pane.setHvalue(0.5));
+        waitPulses(60);
+        Point2D before = onFx(() -> onScreen("C"));
+        runFx(() -> tree.item("C").setExpanded(false));
+        waitPulses(100);
+        runFx(this::pressTab);
+        waitPulses(700);
+        assertTrue(onFx(() -> tree.scene.getFocusOwner() == tree.view));
+        assertEquals(before.getX(), onFx(() -> onScreen("C")).getX(), 0.6);
     }
 
     @Test

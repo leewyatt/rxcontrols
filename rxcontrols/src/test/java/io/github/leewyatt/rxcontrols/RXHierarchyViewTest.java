@@ -10,6 +10,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
@@ -451,6 +452,44 @@ class RXHierarchyViewTest {
             tree.view.setRoot(root);
             tree.layout();
             assertEquals("R A A2 Y B B1 B2", tree.shown());
+        });
+    }
+
+    @Test
+    void refreshShowsWhatChangedInsideOfAValue() throws Exception {
+        runFx(() -> {
+            StringBuilder name = new StringBuilder("before");
+            RXHierarchyView<StringBuilder> view = new RXHierarchyView<>(new TreeItem<>(name));
+            StackPane root = new StackPane(view);
+            root.setPrefSize(400.0, 300.0);
+            new Scene(root);
+            root.applyCss();
+            root.layout();
+            RXHierarchyCell<?> cell = (RXHierarchyCell<?>) view.lookup(".rx-hierarchy-cell");
+            assertEquals("before", cell.getText());
+            double width = cell.getWidth();
+            name.replace(0, name.length(), "after it was renamed");
+            view.refresh();
+            root.layout();
+            assertEquals("after it was renamed", cell.getText());
+            assertTrue(cell.getWidth() > width);
+        });
+    }
+
+    @Test
+    void aCardThatSetsAnotherSizeGetsIt() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+            double gap = tree.card("A2").getMinX() - tree.card("A1").getMaxX();
+            tree.cell("A1").setPrefSize(180.0, 70.0);
+            tree.layout();
+            assertEquals(180.0, tree.card("A1").getWidth());
+            assertEquals(70.0, tree.card("A1").getHeight());
+            assertEquals(gap, tree.card("A2").getMinX() - tree.card("A1").getMaxX(), 0.5);
+
+            tree.cell("B1").setMinWidth(150.0);
+            tree.layout();
+            assertEquals(150.0, tree.card("B1").getWidth());
         });
     }
 

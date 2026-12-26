@@ -95,8 +95,10 @@ abstract class SurroundingViewport {
 
     private static final class Scrolling extends SurroundingViewport {
 
-        // After a jump, this part of the visible area is still missing at the end.
+        // After a jump, up to this part of the visible area is still missing at the end, and what
+        // rounding to whole pixels adds.
         private static final double JUMP_REST = 0.02;
+        private static final double ROUNDING = 1.0;
 
         private final ScrollPane pane;
         private final ScrollPaneSmoothScrollable offsets;
@@ -147,10 +149,10 @@ abstract class SurroundingViewport {
             double vvalue = pane.getVvalue();
             return () -> {
                 Bounds after = boundsOf(node);
-                if (fillsWidth && after.getMaxX() <= width() * (1.0 + JUMP_REST)) {
+                if (fillsWidth && after.getMaxX() <= width() * (1.0 + JUMP_REST) + ROUNDING) {
                     pane.setHvalue(hvalue);
                 }
-                if (fillsHeight && after.getMaxY() <= height() * (1.0 + JUMP_REST)) {
+                if (fillsHeight && after.getMaxY() <= height() * (1.0 + JUMP_REST) + ROUNDING) {
                     pane.setVvalue(vvalue);
                 }
             };

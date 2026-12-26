@@ -49,9 +49,10 @@ import java.util.List;
  * }</pre>
  *
  * <p>A cell keeps its item as long as the item is shown, and is used again for another one after
- * that. {@code updateItem} also runs when the value of the item changes and, as in every JavaFX
- * cell, when the item is selected or no longer selected. Remove listeners from the old item when
- * the cell becomes empty or shows another one.
+ * that. {@code updateItem} also runs when the value of the item changes, after
+ * {@link RXHierarchyView#refresh()} and, as in every JavaFX cell, when the item is selected or no
+ * longer selected. Remove listeners from the old item when the cell becomes empty or shows another
+ * one.
  *
  * <p>A bare {@code RXHierarchyCell} renders nothing; the default cells of the view show the text
  * and the graphic of the item. The button that expands and collapses the item belongs to the skin

@@ -91,6 +91,8 @@ pane.setInitialZoom(1);
 chart.scrollTo(chart.getRoot(), RXScrollAlignment.CENTER);
 ```
 
+树的增删、移动，以及给 `TreeItem` 换一个值，画面都会自动更新。只改了值对象内部的数据时，调用 `chart.refresh()`。
+
 每个显示出来的条目都有一张真实的卡片，所以适合同时显示几百张卡片。一个条目只有一个父条目，不能表示一张卡片同时属于多个上级的网状关系。[示例页](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXHierarchyViewSamples.java)演示了在卡片上添加和删除任务，[交互示例](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXHierarchyViewShowcase.java)可以逐项调整各个属性。
 
 ## 二维画布

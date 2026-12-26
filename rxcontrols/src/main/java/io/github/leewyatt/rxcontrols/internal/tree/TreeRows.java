@@ -88,6 +88,11 @@ public final class TreeRows<T> {
         listeners.remove(listener);
     }
 
+    /** Tells the listeners that something inside of the values has changed. */
+    public void refresh() {
+        tell(TreeRowsListener::itemChanged);
+    }
+
     private void tell(Consumer<TreeRowsListener<T>> message) {
         for (TreeRowsListener<T> listener : List.copyOf(listeners)) {
             if (listeners.contains(listener)) {
