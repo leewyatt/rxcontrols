@@ -305,6 +305,18 @@ public class RXTableViewThemeTest {
                 if (!Insets.EMPTY.equals(box.getPadding())) {
                     wrong.add(name + ": combo box padding " + box.getPadding());
                 }
+                table.setEditable(false);
+                host.applyCss();
+                host.layout();
+                for (Node node : table.lookupAll(".rx-check-box-table-cell")) {
+                    Node check = node.lookup(".check-box");
+                    Node mark = check == null ? null : check.lookup(".box");
+                    if (check == null || mark == null || !check.isDisabled()) {
+                        wrong.add(name + ": no disabled check box in a table that is not editable");
+                    } else if (check.getOpacity() != 1.0 || mark.getOpacity() != 1.0) {
+                        wrong.add(name + ": a dimmed check box " + check.getOpacity() + " / " + mark.getOpacity());
+                    }
+                }
             }
         });
         assertTrue(wrong.isEmpty(), "Editing cells drawn wrong: " + wrong);

@@ -5084,8 +5084,10 @@
     -fx-alignment: center;
 }
 
-/* As in a Modena CheckBoxTableCell: a box that cannot be edited is not dimmed. */
-.rx-check-box-table-cell > .check-box:disabled {
+/* As in a Modena CheckBoxTableCell: a box that cannot be edited is not dimmed. AtlantaFX
+   dims the box as well as the check box. */
+.rx-check-box-table-cell > .check-box:disabled,
+.rx-check-box-table-cell > .check-box:disabled > .box {
     -fx-opacity: 1;
 }
 
