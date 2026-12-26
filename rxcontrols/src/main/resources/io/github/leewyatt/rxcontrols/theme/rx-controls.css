@@ -5079,8 +5079,34 @@
 }
 
 .rx-table-cell.selection-column,
+.rx-check-box-table-cell,
 .rx-table-view > .header > * > .column-header.selection-column > .title {
     -fx-alignment: center;
+}
+
+/* As in a Modena CheckBoxTableCell: a box that cannot be edited is not dimmed. */
+.rx-check-box-table-cell > .check-box:disabled {
+    -fx-opacity: 1;
+}
+
+/* The editing cell draws the ring and keeps its padding, and the editor in it has no
+   chrome of its own, so the text stays where the value was. The same rules serve
+   AtlantaFX, whose own ring for an editing cell needs :focus-within. */
+.rx-table-view > .viewport > .content > .rx-table-row > * > .rx-table-cell:editing {
+    -fx-background-color: -fx-background, -rx-primary, -fx-control-inner-background;
+    -fx-background-insets: 0, 1, 2;
+}
+
+.rx-table-view > .viewport > .content > .rx-table-row > * > .rx-table-cell:editing:invalid {
+    -fx-background-color: -fx-background, -rx-danger, -fx-control-inner-background;
+}
+
+.rx-text-field-table-cell > .text-field,
+.rx-text-field-table-cell > .text-field:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-padding: 0;
 }
 
 .rx-table-view > .pinned-rows,

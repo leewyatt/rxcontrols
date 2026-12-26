@@ -8,24 +8,32 @@ import atlantafx.base.theme.NordLight;
 import atlantafx.base.theme.PrimerDark;
 import atlantafx.base.theme.PrimerLight;
 import atlantafx.base.theme.Theme;
+import io.github.leewyatt.rxcontrols.RXCheckBoxTableCell;
 import io.github.leewyatt.rxcontrols.RXTableCell;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableView;
+import io.github.leewyatt.rxcontrols.RXTextFieldTableCell;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
+import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.Node;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.Background;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
+import javafx.util.StringConverter;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -197,6 +205,85 @@ public class RXTableViewThemeTest {
             }
         });
         assertTrue(missing.isEmpty(), "Cursor cells without a ring, or with one while unfocused: " + missing);
+    }
+
+    @Test
+    public void theEditingCellDrawsTheRingAndItsEditorNoneUnderModenaAndEveryAtlantaFxTheme() throws Exception {
+        List<Theme> themes = new ArrayList<>(List.of(new PrimerLight(), new PrimerDark(), new NordLight(),
+                new NordDark(), new CupertinoLight(), new CupertinoDark(), new Dracula()));
+        themes.add(0, null);
+        List<String> wrong = new ArrayList<>();
+        List<String> warnings = captureCssWarnings(() -> {
+            for (Theme theme : themes) {
+                String name = theme == null ? "Modena" : theme.getName();
+                Application.setUserAgentStylesheet(theme == null
+                        ? Application.STYLESHEET_MODENA : theme.getUserAgentStylesheet());
+                ObservableList<String> items = FXCollections.observableArrayList("a", "b", "c");
+                RXTableView<String> table = new RXTableView<>(items);
+                RXTableColumn<String, String> text = new RXTableColumn<>("Text");
+                text.setCellValueFactory(features -> new SimpleStringProperty(features.getValue()));
+                text.setCellFactory(RXTextFieldTableCell.forTableColumn());
+                text.setConverter(new StringConverter<>() {
+                    @Override
+                    public String toString(String value) {
+                        return value;
+                    }
+
+                    @Override
+                    public String fromString(String string) {
+                        throw new IllegalArgumentException(string);
+                    }
+                });
+                RXTableColumn<String, Boolean> flag = new RXTableColumn<>("Flag");
+                flag.setCellValueFactory(features -> new SimpleBooleanProperty(true));
+                flag.setCellFactory(RXCheckBoxTableCell.forTableColumn());
+                table.getColumns().add(text);
+                table.getColumns().add(flag);
+                table.setEditable(true);
+                StackPane host = new StackPane(table);
+                Scene scene = new Scene(host, 300, 200);
+                if (theme != null) {
+                    RXAtlantaFXThemeBridge.install(scene);
+                }
+                host.applyCss();
+                host.layout();
+                for (Node node : table.lookupAll(".rx-text-field-table-cell")) {
+                    Background before = ((Region) node).getBackground();
+                    if (before != null && isRing(before.getFills())) {
+                        wrong.add(name + ": a ring without an edit");
+                    }
+                }
+                table.edit(1, text);
+                host.applyCss();
+                host.layout();
+                if (!(scene.getFocusOwner() instanceof TextField editor)) {
+                    wrong.add(name + ": no editor");
+                    continue;
+                }
+                Region cell = (Region) editor.getParent();
+                List<BackgroundFill> fills = cell.getBackground() == null ? List.of() : cell.getBackground().getFills();
+                if (!isRing(fills)) {
+                    wrong.add(name + ": no ring " + fills);
+                }
+                Background chrome = editor.getBackground();
+                if (chrome != null && chrome.getFills().stream().anyMatch(fill -> !Color.TRANSPARENT.equals(fill.getFill()))) {
+                    wrong.add(name + ": the editor draws " + chrome.getFills());
+                }
+                if (!Insets.EMPTY.equals(editor.getPadding())) {
+                    wrong.add(name + ": editor padding " + editor.getPadding());
+                }
+                Paint ring = isRing(fills) ? fills.get(1).getFill() : null;
+                editor.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER, false, false, false, false));
+                host.applyCss();
+                List<BackgroundFill> invalid = cell.getBackground() == null
+                        ? List.of() : cell.getBackground().getFills();
+                if (!isRing(invalid) || invalid.get(1).getFill().equals(ring)) {
+                    wrong.add(name + ": a rejected text keeps the ring " + invalid);
+                }
+            }
+        });
+        assertTrue(wrong.isEmpty(), "Editing cells drawn wrong: " + wrong);
+        assertTrue(warnings.isEmpty(), "CSS warnings while editing: " + warnings);
     }
 
     private static boolean isRing(List<BackgroundFill> fills) {
