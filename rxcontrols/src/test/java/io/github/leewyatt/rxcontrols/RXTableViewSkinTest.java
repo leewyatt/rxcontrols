@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.skins.RXTableRowSkin;
 import io.github.leewyatt.rxcontrols.skins.RXTableViewSkin;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -846,6 +847,32 @@ public class RXTableViewSkinTest {
         }
         assertNull(dropped.get(0).get());
         assertEquals(50, shared.size());
+    }
+
+    @Test
+    public void selectionModelDoesNotKeepTheTable() throws Exception {
+        ObservableList<Integer> shared = numbers(50);
+        List<RXIndexedSelectionModel<Integer>> models = new ArrayList<>();
+        List<WeakReference<Object>> dropped = new ArrayList<>();
+        onFx(() -> {
+            RXIndexedSelectionModel<Integer> model = new RXIndexedSelectionModel<>(new SimpleObjectProperty<>(shared));
+            models.add(model);
+            RXTableView<Integer> table = table(0, 3, 80);
+            table.setItems(shared);
+            table.setSelectionModel(model);
+            StackPane root = host(table, 300, 200);
+            pump(root);
+            model.select(2);
+            pump(root);
+            assertTrue(rowAt(table, 2).isSelected(), "the table follows the application's model");
+            dropped.add(new WeakReference<>(table));
+        });
+        for (int i = 0; i < 50 && dropped.get(0).get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(dropped.get(0).get());
+        assertEquals(List.of(2), models.get(0).getSelectedIndices());
     }
 
     // ==================== Helpers ====================
