@@ -206,6 +206,10 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
             return;
         }
         cells[leaf] = null;
+        if (cell.isEditing()) {
+            // While its editor is still in the scene, to give the focus back to the table.
+            cell.cancelEdit();
+        }
         ((Pane) cell.getParent()).getChildren().remove(cell);
         pool.release(cell);
     }

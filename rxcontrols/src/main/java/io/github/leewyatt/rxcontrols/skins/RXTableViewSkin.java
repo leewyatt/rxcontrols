@@ -168,8 +168,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     private int editingIndex = -1;
     // Counts the changes of the items, to tell whether a commit made any.
     private int itemsRevision;
-    // The commit made by the press in progress changed the items.
-    private boolean pressChangedItems;
+    // The row of the press in progress, where the items have it after the commit that
+    // press made.
+    private int pressedIndex = -1;
     // The first press of a click sequence began an edit, so its double-click does not
     // begin another: a cell that commits at once would toggle twice.
     private boolean editedOnPress;
@@ -1294,11 +1295,37 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     // A press anywhere in the table but in the editing cell ends the edit first. The
     // table's scroll bars scroll and leave the edit alone.
     private void commitEditOnPress(MouseEvent event) {
-        int revision = itemsRevision;
+        RXTableRow<S> row = viewport.cellAt(event.getTarget());
+        int index = row == null ? -1 : row.getIndex();
         if (editingNode != null && !isInside(editingNode, event.getTarget()) && !isOnScrollBar(event.getTarget())) {
+            int revision = itemsRevision;
+            S previous = index > 0 && index <= itemCount() ? getSkinnable().getItems().get(index - 1) : null;
+            S next = index >= 0 && index + 1 < itemCount() ? getSkinnable().getItems().get(index + 1) : null;
             commitEdit();
+            if (index >= 0 && itemsRevision != revision) {
+                index = indexAfterCommit(row.getItem(), index, previous, next);
+            }
         }
-        pressChangedItems = itemsRevision != revision;
+        pressedIndex = index;
+        TableViewAccess.setPressedIndex(getSkinnable(), index);
+    }
+
+    // Where a pressed row is once the commit that press made has changed the items; the
+    // rows are bound again only at the next layout pass. The row is where its item is
+    // now, or where it was when the commit put a new item in its place. A neighbour in
+    // that place means that the item left or that its replacement went elsewhere, as in
+    // a sorted list: the press is then on no row.
+    private int indexAfterCommit(S item, int index, S previous, S next) {
+        int moved = indexOfItem(item, index);
+        if (moved >= 0) {
+            return moved;
+        }
+        if (index >= itemCount()) {
+            return -1;
+        }
+        S replacement = getSkinnable().getItems().get(index);
+        boolean neighbour = (previous != null && replacement == previous) || (next != null && replacement == next);
+        return neighbour ? -1 : index;
     }
 
     // A scroll bar inside a row belongs to a cell, not to the table.
@@ -1460,8 +1487,13 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             event.consume();
             return;
         }
-        // The other keys an editor lets through are not the table's.
+        // The other keys an editor lets through are not the table's. The arrow keys among
+        // them stop here: the scene would move the focus to another control with them,
+        // which ends the edit.
         if (editingNode != null && isInside(editingNode, event.getTarget())) {
+            if (code.isArrowKey()) {
+                event.consume();
+            }
             return;
         }
         if (code == KeyCode.LEFT || code == KeyCode.KP_LEFT || code == KeyCode.RIGHT || code == KeyCode.KP_RIGHT) {
@@ -1658,18 +1690,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             return;
         }
         RXTableRow<S> row = viewport.cellAt(event.getTarget());
-        int index = row == null ? -1 : row.getIndex();
-        if (index >= 0 && pressChangedItems) {
-            // The commit this press made changed the items, and the rows are bound again
-            // only at the next layout pass: the row is where its item is now, or where
-            // it was when the commit put another item in its place.
-            int moved = indexOfItem(row.getItem(), index);
-            if (moved >= 0) {
-                index = moved;
-            } else if (index >= itemCount()) {
-                index = -1;
-            }
-        }
+        int index = pressedIndex;
         if (control.isFocusTraversable()) {
             control.requestFocus();
         }

@@ -150,6 +150,14 @@ public final class TableViewAccess {
          * @return the property
          */
         <S> ReadOnlyIntegerProperty handledCommitsProperty(RXTableView<S> view);
+
+        /**
+         * Sets the index of the row the mouse was last pressed on.
+         *
+         * @param view  the table
+         * @param index the row index, or {@code -1} for a press on no row
+         */
+        void setPressedIndex(RXTableView<?> view, int index);
     }
 
     private static Bridge bridge;
@@ -332,5 +340,17 @@ public final class TableViewAccess {
      */
     public static <S> ReadOnlyIntegerProperty handledCommitsProperty(RXTableView<S> view) {
         return bridge.handledCommitsProperty(view);
+    }
+
+    /**
+     * Sets the index of the row the mouse was last pressed on, as the items are once
+     * that press has ended the edit of another cell. A cell whose control acts on the
+     * release reads it: its own index is the one of its last layout pass.
+     *
+     * @param view  the table
+     * @param index the row index, or {@code -1} for a press on no row
+     */
+    public static void setPressedIndex(RXTableView<?> view, int index) {
+        bridge.setPressedIndex(view, index);
     }
 }

@@ -4,6 +4,7 @@ import com.sun.javafx.scene.SceneHelper;
 import io.github.leewyatt.rxcontrols.event.RXTableCellEditEvent;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.Observable;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -38,6 +39,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
@@ -691,6 +693,24 @@ public class RXTableViewEditingTest {
         });
     }
 
+    @Test
+    public void anEditCancelledWithItsCellGivesTheFocusBack() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.name.setFrozenSide(RXTableColumn.FrozenSide.START);
+            pump(f.root);
+            f.table.edit(1, f.age);
+            f.editor();
+
+            // Narrower than its frozen column, the table scrolls every column, in other cells.
+            f.table.setPrefWidth(80);
+            pump(f.root);
+            assertNull(f.table.getEditingCell());
+            assertEquals(List.of("START 1 null", "CANCEL 1 null"), f.log);
+            assertSame(f.table, f.root.getScene().getFocusOwner(), "the focus is back on the table");
+        });
+    }
+
     // ==================== The model changing during an edit ====================
 
     @Test
@@ -881,6 +901,102 @@ public class RXTableViewEditingTest {
             f.cell(1, f.age).setAlignment(Pos.CENTER_RIGHT);
             f.table.edit(1, f.age);
             assertEquals(Pos.CENTER_RIGHT, f.editor().getAlignment());
+        });
+    }
+
+    @Test
+    public void aCheckBoxClickThatEndsAnEditTogglesTheRowItWasPressedIn() throws Exception {
+        inWindow(f -> {
+            ObservableList<Person> source = FXCollections.observableArrayList(person -> new Observable[] {person.name});
+            source.addAll(f.items);
+            f.table.setItems(new SortedList<>(source, Comparator.comparing(person -> person.name.get())));
+            pump(f.root);
+
+            for (boolean laidOut : new boolean[] {false, true}) {
+                Person pressed = f.table.getItems().get(3);
+                Person below = f.table.getItems().get(4);
+                boolean was = pressed.active.get();
+                boolean belowWas = below.active.get();
+                f.table.edit(0, f.name);
+                f.editor().setText("Zulu " + laidOut);
+                Node box = f.cell(3, f.active).getGraphic();
+                sceneMouse(box, MouseEvent.MOUSE_PRESSED, false);
+                if (laidOut) {
+                    pump(f.root);
+                }
+                sceneMouse(box, MouseEvent.MOUSE_RELEASED, false);
+                pump(f.root);
+                String rows = laidOut ? "rows bound again before the release" : "rows still waiting to be bound";
+                assertEquals(2, f.table.getItems().indexOf(pressed), "the commit sorted the first row to the end");
+                assertEquals(!was, pressed.active.get(), "the pressed row toggles, " + rows);
+                assertEquals(belowWas, below.active.get(), "the row that came to its place does not, " + rows);
+            }
+        });
+    }
+
+    @Test
+    public void aCheckBoxClickTogglesTheItemACommitPutInItsRow() throws Exception {
+        inWindow(f -> {
+            f.name.setOnEditCommit(event -> f.items.set(event.getIndex(), new Person(event.getNewValue(),
+                    event.getRowValue().age.get(), event.getRowValue().active.get())));
+            f.active.setOnEditCommit(event -> f.items.set(event.getIndex(), new Person(
+                    event.getRowValue().name.get(), event.getRowValue().age.get(), event.getNewValue())));
+
+            for (boolean laidOut : new boolean[] {false, true}) {
+                Person above = f.items.get(1);
+                Person below = f.items.get(3);
+                boolean was = f.items.get(2).active.get();
+                f.table.edit(2, f.name);
+                f.editor().setText("Renamed " + laidOut);
+                Node box = f.cell(2, f.active).getGraphic();
+                sceneMouse(box, MouseEvent.MOUSE_PRESSED, false);
+                if (laidOut) {
+                    pump(f.root);
+                }
+                sceneMouse(box, MouseEvent.MOUSE_RELEASED, false);
+                pump(f.root);
+                assertEquals("Renamed " + laidOut, f.items.get(2).name.get());
+                assertEquals(!was, f.items.get(2).active.get(), "the row that was edited toggles");
+                assertSame(above, f.items.get(1));
+                assertSame(below, f.items.get(3));
+            }
+        });
+    }
+
+    @Test
+    public void aCheckBoxClickTogglesNoRowWhenACommitMovedItsRowAway() throws Exception {
+        inWindow(f -> {
+            ObservableList<Person> source = FXCollections.observableArrayList(f.items);
+            f.table.setItems(new SortedList<>(source, Comparator.comparing(person -> person.name.get())));
+            f.name.setOnEditCommit(event -> source.set(source.indexOf(event.getRowValue()), new Person(
+                    event.getNewValue(), event.getRowValue().age.get(), event.getRowValue().active.get())));
+            f.active.setOnEditCommit(event -> source.set(source.indexOf(event.getRowValue()), new Person(
+                    event.getRowValue().name.get(), event.getRowValue().age.get(), event.getNewValue())));
+            pump(f.root);
+
+            for (boolean laidOut : new boolean[] {false, true}) {
+                for (String name : List.of("Zulu " + laidOut, "A " + laidOut)) {
+                    List<Boolean> before = new ArrayList<>();
+                    for (Person person : source) {
+                        before.add(person.active.get());
+                    }
+                    f.table.edit(3, f.name);
+                    f.editor().setText(name);
+                    Node box = f.cell(3, f.active).getGraphic();
+                    sceneMouse(box, MouseEvent.MOUSE_PRESSED, false);
+                    if (laidOut) {
+                        pump(f.root);
+                    }
+                    sceneMouse(box, MouseEvent.MOUSE_RELEASED, false);
+                    pump(f.root);
+                    List<Boolean> after = new ArrayList<>();
+                    for (Person person : source) {
+                        after.add(person.active.get());
+                    }
+                    assertTrue(source.stream().anyMatch(person -> person.name.get().equals(name)));
+                    assertEquals(before, after, "the row sorted away as " + name + ": its neighbour is not toggled");
+                }
+            }
         });
     }
 
@@ -1397,6 +1513,29 @@ public class RXTableViewEditingTest {
             assertEquals(List.of("31 years", "40 years", "50 years"), choiceTexts(f.comboBox()),
                     "a cell that was edited before shows the new texts too");
             f.table.edit(-1, null);
+        });
+    }
+
+    @Test
+    public void theArrowKeysOfAnEditorLeaveTheFocusInIt() throws Exception {
+        inWindow(f -> {
+            f.root.getChildren().remove(f.table);
+            f.root.getChildren().add(0, new HBox(new Button("Before"), f.table, new Button("After")));
+            f.age.setCellFactory(RXComboBoxTableCell.forTableColumn(31, 40, 50));
+            pump(f.root);
+
+            f.table.edit(1, f.age);
+            ComboBox<Integer> box = f.comboBox();
+            for (boolean open : new boolean[] {true, false}) {
+                if (!open) {
+                    box.hide();
+                }
+                for (KeyCode code : List.of(KeyCode.RIGHT, KeyCode.LEFT)) {
+                    key(box, code);
+                    assertSame(box, f.root.getScene().getFocusOwner(), code + " leaves the focus in the editor");
+                    assertNotNull(f.table.getEditingCell(), code + " does not end the edit");
+                }
+            }
         });
     }
 

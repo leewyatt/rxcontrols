@@ -200,6 +200,11 @@ public class RXTableView<S> extends Control {
             public <S> ReadOnlyIntegerProperty handledCommitsProperty(RXTableView<S> view) {
                 return view.handledCommits;
             }
+
+            @Override
+            public void setPressedIndex(RXTableView<?> view, int index) {
+                view.pressedIndex = index;
+            }
         });
     }
 
@@ -851,7 +856,8 @@ public class RXTableView<S> extends Control {
      * and scroll sideways with it. A pinned row and its cells have the index {@code -1}:
      * read the item with {@code getItem()} or {@code getTableRow().getItem()}, and a
      * cell value with {@link RXTableColumn#getCellData(Object)}. To pin the first rows
-     * of a list, move those items here.
+     * of a list, move those items here. Every pinned row has its nodes, whether or not
+     * the table is tall enough to show it: pin a few rows, not thousands.
      *
      * @return the pinned top items
      */
@@ -1267,6 +1273,14 @@ public class RXTableView<S> extends Control {
 
     void commitHandled() {
         handledCommits.set(handledCommits.get() + 1);
+    }
+
+    // The row the mouse was last pressed on, where the items have it once that press
+    // has ended the edit of another cell.
+    private int pressedIndex = -1;
+
+    int pressedIndex() {
+        return pressedIndex;
     }
 
     /**
