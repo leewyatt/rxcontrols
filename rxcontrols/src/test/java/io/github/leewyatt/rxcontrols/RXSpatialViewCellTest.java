@@ -4,6 +4,8 @@ import io.github.leewyatt.rxcontrols.SpatialViewTestSupport.Bay;
 import io.github.leewyatt.rxcontrols.SpatialViewTestSupport.BayCell;
 import io.github.leewyatt.rxcontrols.SpatialViewTestSupport.Log;
 import io.github.leewyatt.rxcontrols.skins.RXSpatialViewSkin;
+import javafx.beans.property.ListProperty;
+import javafx.beans.property.SimpleListProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -204,6 +206,43 @@ class RXSpatialViewCellTest {
             List<RXSpatialCell<Bay>> cells = cells(trial.view);
             assertEquals(ID, cells.get(cells.size() - 1).getItem().id, "drawn above all others");
             assertEquals("typing half in #101", type(NO_KEY, toFront));
+        });
+    }
+
+    @Test
+    void aBoundListPropertyMovesTheCellsOnce() throws Exception {
+        runFx(() -> {
+            for (Function<Bay, Object> key : Arrays.asList(NO_KEY, BY_ID)) {
+                Log log = new Log();
+                ListProperty<Bay> rows = new SimpleListProperty<>(floor(20, 20));
+                RXSpatialView<Bay> view = view(FXCollections.observableArrayList(), log);
+                view.setItemKeyFactory(key);
+                view.itemsProperty().bind(rows);
+                laidOut(view);
+                BayCell cell = cell(view, ID);
+                log.reset();
+
+                rows.add(0, new Bay(77777, null, ""));
+                assertEquals(ID + 1, cell.getIndex());
+                layout(view);
+                assertArrayEquals(expectedIds(view, 200), ids(view));
+                rows.remove(0, 3);
+                assertEquals(ID - 2, cell.getIndex());
+                layout(view);
+                assertArrayEquals(expectedIds(view, 200), ids(view));
+                assertSame(cell, cell(view, ID));
+                assertEquals(0, log.bound);
+
+                rows.set(floor(3, 3));
+                layout(view);
+                assertArrayEquals(expectedIds(view, 200), ids(view));
+                rows.remove(0);
+                layout(view);
+                assertArrayEquals(new int[] {1, 2, 3, 4, 5, 6, 7, 8}, ids(view));
+                rows.clear();
+                layout(view);
+                assertArrayEquals(new int[0], ids(view));
+            }
         });
     }
 

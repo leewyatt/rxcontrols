@@ -3,6 +3,8 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.SpatialViewTestSupport.Bay;
 import io.github.leewyatt.rxcontrols.SpatialViewTestSupport.BayCell;
 import io.github.leewyatt.rxcontrols.SpatialViewTestSupport.Log;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -23,10 +25,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.PulseTestSupport.onFx;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
 import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.cell;
 import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.cells;
@@ -43,6 +47,7 @@ import static io.github.leewyatt.rxcontrols.SpatialViewTestSupport.view;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Tests of selecting items of an {@link RXSpatialView} and of what happens to the selection. */
@@ -202,6 +207,59 @@ public class RXSpatialViewSelectionTest {
             layout(view);
             mouse(view, MouseEvent.MOUSE_RELEASED, 240 + SURFACE_X, SURFACE_Y);
             assertSelected(view, 3);
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"set", "setAll", "setItems"})
+    void aCardReplacedByAnotherOneDuringAClickIsNotSelected(String change) throws Exception {
+        runFx(() -> {
+            for (int id : new int[] {1, 99}) {
+                RXSpatialView<Bay> view = multiple(floor(5, 5), new Log());
+                view.setItemKeyFactory(bay -> bay.id);
+                view.getSelectionModel().select(3);
+                BayCell cell = cell(view, 1);
+                mouse(cell, MouseEvent.MOUSE_PRESSED, SURFACE_X, SURFACE_Y);
+                List<Bay> next = copies(view.getItems(), "busy");
+                next.set(1, new Bay(id, next.get(1).bounds, "busy"));
+                switch (change) {
+                    case "set" -> view.getItems().set(1, next.get(1));
+                    case "setAll" -> view.getItems().setAll(next);
+                    default -> view.setItems(FXCollections.observableArrayList(next));
+                }
+                layout(view);
+                assertSame(cell, cell(view, id));
+                mouse(cell, MouseEvent.MOUSE_RELEASED, SURFACE_X, SURFACE_Y);
+                assertSelected(view, id == 1 ? 1 : 3);
+                clickCard(view, id, false, false);
+                assertSelected(view, id);
+            }
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void aSelectionListenerCanBringTheCardToTheFront(boolean keyed) throws Exception {
+        runFx(() -> {
+            RXSpatialView<Bay> view = multiple(floor(3, 3), new Log());
+            view.setItemKeyFactory(keyed ? bay -> bay.id : null);
+            view.getSelectionModel().selectedItemProperty().addListener((observable, old, bay) -> {
+                List<Bay> items = view.getItems();
+                if (bay != null && items.indexOf(bay) < items.size() - 1) {
+                    List<Bay> order = new ArrayList<>(items);
+                    order.remove(bay);
+                    order.add(bay);
+                    view.getItems().setAll(order);
+                }
+            });
+            for (int id : new int[] {0, 4, 1}) {
+                clickCard(view, id, false, false);
+                assertSelected(view, id);
+                assertEquals(8, view.getSelectionModel().getSelectedIndex());
+                assertEquals(id, view.getItems().get(8).id);
+            }
+            click(view, GAP_X, GAP_Y, false, false);
+            assertSelected(view);
         });
     }
 
@@ -391,6 +449,23 @@ public class RXSpatialViewSelectionTest {
             layout(view);
             assertSelected(view, 1, 2);
         });
+    }
+
+    @Test
+    void aModelThatLivesOnDoesNotKeepTheView() throws Exception {
+        ObjectProperty<ObservableList<Bay>> bays = new SimpleObjectProperty<>(floor(5, 5));
+        RXIndexedSelectionModel<Bay> model = onFx(() -> new RXIndexedSelectionModel<>(bays));
+        WeakReference<RXSpatialView<Bay>> reference = onFx(() -> {
+            RXSpatialView<Bay> view = view(bays.get(), new Log());
+            view.setSelectionModel(model);
+            laidOut(view);
+            // The listener is still there while the view is.
+            model.select(2);
+            assertSelected(view, 2);
+            return new WeakReference<>(view);
+        });
+        RXTreeViewTest.assertReleased(reference);
+        assertEquals(List.of(2), model.getSelectedIndices());
     }
 
     // ==================== Changes of the items ====================

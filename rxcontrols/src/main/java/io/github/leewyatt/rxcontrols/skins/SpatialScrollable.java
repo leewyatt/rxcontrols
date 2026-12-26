@@ -6,7 +6,8 @@ import javafx.geometry.Orientation;
 /** Lets the smooth-scrolling engine move a {@link SpatialViewport} on both axes. */
 final class SpatialScrollable implements SmoothScrollable {
 
-    private static final double UNIT_INCREMENT = 40;
+    /** One step of the wheel, of the arrow keys and of the scroll-bar buttons. */
+    static final double UNIT_INCREMENT = 40;
 
     private final SpatialViewport<?> viewport;
 

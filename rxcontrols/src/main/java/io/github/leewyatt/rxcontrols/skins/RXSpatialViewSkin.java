@@ -1,11 +1,11 @@
 package io.github.leewyatt.rxcontrols.skins;
 
-import io.github.leewyatt.rxcontrols.RXSpatialCell;
 import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.collections.ListChangeListener;
+import javafx.collections.WeakListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
@@ -28,7 +28,6 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
     private static final PseudoClass EMPTY_PSEUDO_CLASS = PseudoClass.getPseudoClass("empty");
     private static final double PREF_CONTENT_WIDTH = 400;
     private static final double PREF_CONTENT_HEIGHT = 300;
-    private static final double KEY_STEP = 40;
 
     private final InvalidationListener skinListener = observable -> activate();
     private final StackPane placeholderRegion = new StackPane();
@@ -40,8 +39,8 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
     private Point2D dragPoint;
     // Stays set after the release until the next press, for the click that follows.
     private boolean dragged;
-    // The cell of the last press, null beside the cells.
-    private RXSpatialCell<T> pressedCell;
+    // The card of the last press, null beside the cards. Its cell can show another item by now.
+    private SpatialViewport.Entry<T> pressedCard;
     // No control inside the cell has used that press.
     private boolean pressed;
 
@@ -49,6 +48,9 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
     // The next pass marks the cells. Until then the model and the cells can follow a change of
     // the list one after the other.
     private final ListChangeListener<Integer> selectionListener = change -> viewport.requestLayout();
+    // Weak, because the model can belong to the application and outlive the view.
+    private final WeakListChangeListener<Integer> weakSelectionListener =
+            new WeakListChangeListener<>(selectionListener);
 
     /**
      * Creates the skin. It does nothing to the control until it is installed.
@@ -188,7 +190,7 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
 
     private void filterPress(MouseEvent event) {
         stopMoving();
-        pressedCell = viewport.cellAt((Node) event.getTarget());
+        pressedCard = viewport.entryAt((Node) event.getTarget());
         pressed = false;
         viewport.setPointerDown(true);
         // Unlike the primary button, the middle one drags the view from anywhere.
@@ -208,7 +210,7 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
         if (event.getButton() == MouseButton.SECONDARY ? !event.isPrimaryButtonDown() : event.isPopupTrigger()) {
             // On a Mac also the primary button with the Control key, whose click must not select then.
             pressed = false;
-            selectForMenu(pressedCell);
+            selectForMenu(pressedCard);
         } else if (event.getButton() == MouseButton.PRIMARY && !event.isSynthesized()) {
             startDrag(event);
         }
@@ -252,14 +254,14 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
         detachSelectionModel();
         selectionModel = getSkinnable().getSelectionModel();
         if (selectionModel != null) {
-            selectionModel.getSelectedIndices().addListener(selectionListener);
+            selectionModel.getSelectedIndices().addListener(weakSelectionListener);
         }
         viewport.requestLayout();
     }
 
     private void detachSelectionModel() {
         if (selectionModel != null) {
-            selectionModel.getSelectedIndices().removeListener(selectionListener);
+            selectionModel.getSelectedIndices().removeListener(weakSelectionListener);
             selectionModel = null;
         }
     }
@@ -273,31 +275,31 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
                 || !event.isStillSincePress()) {
             return;
         }
-        RXSpatialCell<T> cell = viewport.cellAt((Node) event.getTarget());
-        if (cell != pressedCell) {
+        SpatialViewport.Entry<T> card = viewport.entryAt((Node) event.getTarget());
+        if (card != pressedCard) {
             // The items have moved under the pointer.
             return;
         }
         boolean toggle = (event.isShiftDown() || event.isShortcutDown())
                 && selectionModel.getSelectionMode() == SelectionMode.MULTIPLE;
-        if (cell == null) {
+        if (card == null) {
             // Missing a card while collecting several does not throw them all away.
             if (!toggle) {
                 selectionModel.clearSelection();
             }
         } else if (!toggle) {
-            selectionModel.clearAndSelect(cell.getIndex());
-        } else if (selectionModel.isSelected(cell.getIndex())) {
-            selectionModel.clearSelection(cell.getIndex());
+            selectionModel.clearAndSelect(card.getIndex());
+        } else if (selectionModel.isSelected(card.getIndex())) {
+            selectionModel.clearSelection(card.getIndex());
         } else {
-            selectionModel.select(cell.getIndex());
+            selectionModel.select(card.getIndex());
         }
     }
 
     /** Selects the card a context menu is asked for, unless the menu is for a selected one. */
-    private void selectForMenu(RXSpatialCell<T> cell) {
-        if (selectionModel != null && cell != null && !selectionModel.isSelected(cell.getIndex())) {
-            selectionModel.clearAndSelect(cell.getIndex());
+    private void selectForMenu(SpatialViewport.Entry<T> card) {
+        if (selectionModel != null && card != null && !selectionModel.isSelected(card.getIndex())) {
+            selectionModel.clearAndSelect(card.getIndex());
         }
     }
 
@@ -308,10 +310,10 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
             return;
         }
         boolean used = switch (event.getCode()) {
-            case LEFT, KP_LEFT -> viewport.glide(Orientation.HORIZONTAL, -KEY_STEP, true);
-            case RIGHT, KP_RIGHT -> viewport.glide(Orientation.HORIZONTAL, KEY_STEP, true);
-            case UP, KP_UP -> viewport.glide(Orientation.VERTICAL, -KEY_STEP, true);
-            case DOWN, KP_DOWN -> viewport.glide(Orientation.VERTICAL, KEY_STEP, true);
+            case LEFT, KP_LEFT -> viewport.glide(Orientation.HORIZONTAL, -SpatialScrollable.UNIT_INCREMENT, true);
+            case RIGHT, KP_RIGHT -> viewport.glide(Orientation.HORIZONTAL, SpatialScrollable.UNIT_INCREMENT, true);
+            case UP, KP_UP -> viewport.glide(Orientation.VERTICAL, -SpatialScrollable.UNIT_INCREMENT, true);
+            case DOWN, KP_DOWN -> viewport.glide(Orientation.VERTICAL, SpatialScrollable.UNIT_INCREMENT, true);
             case PAGE_UP -> viewport.glide(Orientation.VERTICAL, -viewport.getViewHeight(), true);
             case PAGE_DOWN -> viewport.glide(Orientation.VERTICAL, viewport.getViewHeight(), true);
             case HOME -> glideTo(0, 0);

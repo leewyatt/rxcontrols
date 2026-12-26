@@ -67,11 +67,9 @@ final class SpatialViewport<T> extends Region {
     private static final int MIN_IDLE_CELLS = 32;
     // Node.localToScene goes through float, which is coarse for large layout coordinates.
     private static final double MAX_ORIGIN_DISTANCE = 1_000_000;
-    // The step of the scroll-bar buttons.
-    private static final double UNIT_INCREMENT = 40;
 
     /** An item and the cell that stands for it. */
-    private static final class Entry<T> {
+    static final class Entry<T> {
         private final RXSpatialCell<T> cell;
         private T item;
         // -1 once the item is gone and the cell waits to be released.
@@ -83,6 +81,10 @@ final class SpatialViewport<T> extends Region {
             this.cell = cell;
             this.item = item;
             this.index = index;
+        }
+
+        int getIndex() {
+            return index;
         }
     }
 
@@ -177,7 +179,7 @@ final class SpatialViewport<T> extends Region {
         verticalBar.setOrientation(Orientation.VERTICAL);
         for (ScrollBar bar : List.of(horizontalBar, verticalBar)) {
             bar.setManaged(false);
-            bar.setUnitIncrement(UNIT_INCREMENT);
+            bar.setUnitIncrement(SpatialScrollable.UNIT_INCREMENT);
             bar.valueProperty().addListener((observable, old, value) -> barMoved(bar));
         }
         corner.getStyleClass().add("corner");
@@ -254,6 +256,10 @@ final class SpatialViewport<T> extends Region {
 
     /** Follows another list, as if its items had replaced those of the old one. */
     void attachItems() {
+        if (items != null && items == control.getItems()) {
+            // A bound ListProperty also reports the changes inside of its list.
+            return;
+        }
         version++;
         if (items != null) {
             items.removeListener(weakItemsListener);
@@ -884,16 +890,18 @@ final class SpatialViewport<T> extends Region {
         return model != null && model.isSelected(entry.index);
     }
 
-    /** Returns the cell a node belongs to, or {@code null}. */
-    @SuppressWarnings("unchecked")
-    RXSpatialCell<T> cellAt(Node node) {
-        return (RXSpatialCell<T>) cellAround(node);
+    /** Returns the item and the cell a node belongs to, or {@code null}. */
+    Entry<T> entryAt(Node node) {
+        return entryOf(cellAround(node));
     }
 
     // ==================== Focus ====================
 
     private Entry<T> focusedEntry() {
-        Node cell = focusedCell();
+        return entryOf(focusedCell());
+    }
+
+    private Entry<T> entryOf(Node cell) {
         for (Entry<T> entry : active) {
             if (entry.cell == cell) {
                 return entry;
