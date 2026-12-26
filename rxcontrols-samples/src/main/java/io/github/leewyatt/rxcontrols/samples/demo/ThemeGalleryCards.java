@@ -50,6 +50,7 @@ import io.github.leewyatt.rxcontrols.RXFillButton;
 import io.github.leewyatt.rxcontrols.RXFillLabel;
 import io.github.leewyatt.rxcontrols.RXFilterField;
 import io.github.leewyatt.rxcontrols.RXFloatingActionButton;
+import io.github.leewyatt.rxcontrols.RXHierarchyView;
 import io.github.leewyatt.rxcontrols.RXHighlightTextView;
 import io.github.leewyatt.rxcontrols.RXHoldButton;
 import io.github.leewyatt.rxcontrols.RXImagePane;
@@ -272,6 +273,7 @@ final class ThemeGalleryCards {
         list.add(card("RXFillLabel", "Label with a hover fill sweep.", buildRXFillLabel()));
         list.add(card("RXFilterField", "Filter box that lists earlier filters only on request.", buildRXFilterField()));
         list.add(card("RXFloatingActionButton", "Circular button for the primary action.", buildRXFloatingActionButton()));
+        list.add(card("RXHierarchyView", "Cards and lines that show a hierarchy.", buildRXHierarchyView()));
         list.add(card("RXHighlightTextView", "Selectable text with highlighted keywords.", buildRXHighlightTextView()));
         list.add(card("RXHoldButton", "Fires only after being held down.", buildRXHoldButton()));
         list.add(card("RXImagePane", "Image background behind overlaid content.", buildRXImagePane()));
@@ -936,6 +938,24 @@ final class ThemeGalleryCards {
         field.setAlignment(Pos.CENTER_RIGHT);
         field.setMaxWidth(Double.MAX_VALUE);
         return field;
+    }
+
+    private static Node buildRXHierarchyView() {
+        TreeItem<String> root = new TreeItem<>("Company");
+        for (String department : List.of("Design", "Sales", "Support")) {
+            root.getChildren().add(new TreeItem<>(department));
+        }
+        root.getChildren().get(0).getChildren().add(new TreeItem<>("Ada"));
+        root.getChildren().get(1).getChildren().addAll(List.of(new TreeItem<>("Ben"), new TreeItem<>("Cleo")));
+        RXHierarchyView<String> chart = new RXHierarchyView<>(root);
+        chart.setCollapsible(true);
+        chart.setSiblingGap(10.0);
+        chart.setBranchGap(16.0);
+        chart.setLevelGap(32.0);
+        root.setExpanded(true);
+        root.getChildren().get(1).setExpanded(true);
+        chart.getSelectionModel().select(root.getChildren().get(1));
+        return chart;
     }
 
     private static Node buildRXHighlightTextView() {
