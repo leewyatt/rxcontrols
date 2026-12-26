@@ -109,6 +109,8 @@ import io.github.leewyatt.rxcontrols.RXSkeleton;
 import io.github.leewyatt.rxcontrols.RXSkeletonPane;
 import io.github.leewyatt.rxcontrols.RXSlider;
 import io.github.leewyatt.rxcontrols.RXSnackbars;
+import io.github.leewyatt.rxcontrols.RXSpatialCell;
+import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.RXSpeedDial;
 import io.github.leewyatt.rxcontrols.RXSpeedDialAction;
 import io.github.leewyatt.rxcontrols.RXStatePane;
@@ -178,6 +180,7 @@ import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -319,6 +322,7 @@ final class ThemeGalleryCards {
         list.add(card("RXSkeletonPane", "Swaps a skeleton for the content once loaded.", buildRXSkeletonPane()));
         list.add(card("RXSlider", "Material slider with a value bubble.", buildRXSlider()));
         list.add(card("RXSnackbarHost", "Short, auto-hiding notices.", buildRXSnackbarHost()));
+        list.add(card("RXSpatialView", "Cards at positions of their own on a large plane.", buildRXSpatialView()));
         list.add(card("RXSpeedDial", "Floating button that fans out related actions.", buildRXSpeedDial()));
         list.add(card("RXStatePane", "Loading overlay over content.", buildRXStatePane()));
         list.add(card("RXSwitchButton", "On / off switch.", buildRXSwitchButton()));
@@ -1286,6 +1290,21 @@ final class ThemeGalleryCards {
         return sidebar;
     }
 
+    private static Node buildRXSpatialView() {
+        RXSpatialView<Integer> plan = new RXSpatialView<>();
+        for (int i = 1; i <= 200; i++) {
+            plan.getItems().add(i);
+        }
+        // Each row starts a little further to the right than the one above it.
+        plan.setItemBoundsFactory(place -> new Rectangle2D(
+                (place - 1) % 20 * 92.0 + (place - 1) / 20 * 18.0, (place - 1) / 20 * 56.0, 80.0, 44.0));
+        plan.setCellFactory(view -> new GallerySpatialCell());
+        plan.getSelectionModel().select(1);
+        plan.setPrefSize(260.0, 200.0);
+        plan.setMaxSize(Double.MAX_VALUE, 200.0);
+        return plan;
+    }
+
     private static Node buildRXSpeedDial() {
         RXSpeedDialAction archive = speedDialAction("Archive", "M4 5 H16 V8 H4 Z M6 8 H14 V16 H6 Z M8 11 H12");
         RXSpeedDialAction pin = speedDialAction("Pin", "M7 3 H13 L11 8 L14 12 L10 11 L7 17 L8 11 L4 12 L7 8 Z");
@@ -1978,6 +1997,21 @@ final class ThemeGalleryCards {
         protected void updateItem(String item, boolean empty) {
             super.updateItem(item, empty);
             setText(empty ? null : item);
+        }
+    }
+
+    private static final class GallerySpatialCell extends RXSpatialCell<Integer> {
+
+        private GallerySpatialCell() {
+            setAlignment(Pos.CENTER);
+            setStyle("-fx-background-color: -fx-box-border, -fx-control-inner-background;"
+                    + " -fx-background-insets: 1, 2; -fx-background-radius: 5, 4;");
+        }
+
+        @Override
+        protected void updateItem(Integer place, boolean empty) {
+            super.updateItem(place, empty);
+            setText(empty ? null : "Place " + place);
         }
     }
 

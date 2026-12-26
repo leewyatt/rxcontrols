@@ -1,0 +1,19 @@
+.spatial-view-preview {
+    -fx-padding: 24px;
+}
+
+.hint {
+    -fx-font-size: 11px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.machine-cell {
+    -fx-background-color: -fx-box-border, -fx-control-inner-background;
+    -fx-background-insets: 1, 2;
+    -fx-background-radius: 5, 4;
+    -fx-padding: 8;
+}
+
+.machine-cell .name {
+    -fx-font-weight: bold;
+}

@@ -28,7 +28,7 @@
 .rx-radio-button, .rx-radio-toggle-button, .rx-rating,
 .rx-reaction-button, .rx-ribbon-badge, .rx-ripple-pane, .rx-row, .rx-search-field, .rx-seek-bar, .rx-segmented-control,
 .rx-segmented-progress-bar, .rx-segmented-step-indicator, .rx-select-box, .rx-sidebar, .rx-snackbar-host, .rx-speed-dial, .rx-stepper,
-.rx-slider, .rx-range-slider,
+.rx-slider, .rx-range-slider, .rx-spatial-view,
 .rx-skeleton, .rx-skeleton-pane, .rx-state-pane, .rx-switch-button, .rx-task-button, .rx-text-field, .rx-text-view,
 .rx-kanban-view, .rx-list-view, .rx-menu-button, .rx-menu-list,
 .rx-tab-pane, .rx-tile-pane, .rx-tile-view, .rx-titled-pane, .rx-time-picker, .rx-time-range-picker, .rx-time-view, .rx-timeline-view, .rx-toggle-button, .rx-tour, .rx-transfer-view, .rx-transition-button,
@@ -294,6 +294,8 @@
 .rx-theme-atlantafx.rx-slider,
 .rx-theme-atlantafx .rx-range-slider,
 .rx-theme-atlantafx.rx-range-slider,
+.rx-theme-atlantafx .rx-spatial-view,
+.rx-theme-atlantafx.rx-spatial-view,
 .rx-theme-atlantafx .rx-skeleton,
 .rx-theme-atlantafx.rx-skeleton,
 .rx-theme-atlantafx .rx-skeleton-pane,
@@ -4461,6 +4463,72 @@
 
 /*******************************************************************************
  *                                                                             *
+ * RXSpatialView                                                               *
+ *                                                                             *
+ ******************************************************************************/
+.rx-spatial-view {
+    -rx-focus-fill: -rx-surface;
+    -fx-background-color: -fx-box-border, -rx-surface;
+    -fx-background-insets: 0, 1;
+    -fx-padding: 1;
+}
+
+/* AtlantaFX's own data views keep their plain frame when focused. */
+.rx-theme-atlantafx .rx-spatial-view:focused,
+.rx-theme-atlantafx.rx-spatial-view:focused {
+    -fx-background-color: -fx-box-border, -rx-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 0;
+}
+
+.rx-spatial-view > .viewport > .scroll-bar:horizontal {
+    -fx-background-insets: 0 1 1 1, 1;
+    -fx-padding: 0 1 0 1;
+}
+
+.rx-spatial-view > .viewport > .scroll-bar:horizontal > .increment-button,
+.rx-spatial-view > .viewport > .scroll-bar:horizontal > .decrement-button {
+    -fx-padding: 0.166667em 0.25em 0.25em 0.25em; /* 2 3 3 3 */
+}
+
+.rx-spatial-view > .viewport > .scroll-bar:vertical {
+    -fx-background-insets: 1 1 1 0, 1;
+    -fx-padding: 1 0 1 0;
+}
+
+.rx-spatial-view > .viewport > .scroll-bar:vertical > .increment-button,
+.rx-spatial-view > .viewport > .scroll-bar:vertical > .decrement-button {
+    -fx-padding: 0.25em 0.25em 0.25em 0.166667em; /* 3 3 3 2 */
+}
+
+.rx-spatial-view > .viewport > .corner {
+    /* Up to the tracks, which end one pixel before their bars do. */
+    -fx-background-color: derive(-fx-base, -1%), derive(-fx-base, -1%);
+    -fx-background-insets: -1 1 1 0, 0 1 1 -1;
+}
+
+.rx-spatial-view > .placeholder {
+    -fx-alignment: center;
+}
+
+.rx-spatial-cell {
+    -fx-text-fill: ladder(-rx-surface, -rx-on-surface 45%, black 46%);
+    /* A transparent ring, so selecting a cell only recolors it and nothing moves. */
+    -fx-border-color: transparent;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+
+/* The accent ring stays without the focus: a card covers the tint, and it is often
+   selected from a search field outside the view. */
+.rx-spatial-cell:selected {
+    -fx-background-color: -rx-primary-bg;
+    -fx-border-color: -rx-primary;
+}
+
+/*******************************************************************************
+ *                                                                             *
  * RXListView / RXTreeView                                                     *
  *                                                                             *
  ******************************************************************************/
@@ -8153,6 +8221,7 @@
 .rx-list-view:focused,
 .rx-tree-view:focused,
 .rx-tile-view:focused,
+.rx-spatial-view:focused,
 .rx-masonry-view:focused,
 .rx-cascader-view:focused,
 .rx-calendar-view:focused,
@@ -8174,6 +8243,7 @@
 .rx-list-view:focused,
 .rx-tree-view:focused,
 .rx-tile-view:focused,
+.rx-spatial-view:focused,
 .rx-masonry-view:focused,
 .rx-cascader-view:focused {
     -fx-background-radius: 2, 0, 0;

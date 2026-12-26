@@ -41,6 +41,7 @@ import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
 import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.RXSlider;
+import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.RXSpeedDial;
 import io.github.leewyatt.rxcontrols.RXSpeedDialAction;
 import io.github.leewyatt.rxcontrols.RXTextField;
@@ -57,6 +58,7 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
+import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -178,6 +180,7 @@ public class RXControlColorsTest {
         DEFAULT_MODENA.put("list-view.background", "#c9c9c9ff #f4f4f4ff");
         DEFAULT_MODENA.put("tile-view.background", "#c9c9c9ff #f4f4f4ff");
         DEFAULT_MODENA.put("masonry-view.background", "#c9c9c9ff #f4f4f4ff");
+        DEFAULT_MODENA.put("spatial-view.background", "#c9c9c9ff #f4f4f4ff");
     }
 
     static {
@@ -241,6 +244,7 @@ public class RXControlColorsTest {
         // The views read -rx-surface; AtlantaFX does not define -fx-background.
         PRIMER_LIGHT.put("tile-view.background", "#d0d7deff #ffffffff");
         PRIMER_LIGHT.put("masonry-view.background", "#d0d7deff #ffffffff");
+        PRIMER_LIGHT.put("spatial-view.background", "#d0d7deff #ffffffff");
     }
 
     static {
@@ -305,6 +309,7 @@ public class RXControlColorsTest {
         // The views read -rx-surface; AtlantaFX does not define -fx-background.
         PRIMER_DARK.put("tile-view.background", "#30363dff #0d1117ff");
         PRIMER_DARK.put("masonry-view.background", "#30363dff #0d1117ff");
+        PRIMER_DARK.put("spatial-view.background", "#30363dff #0d1117ff");
     }
 
     private static final double WCAG_AA_CONTRAST = 4.5;
@@ -420,7 +425,7 @@ public class RXControlColorsTest {
         assertEquals(roles.get("primary"), samples.get("timeline.dot"), "default timeline dot");
         assertEquals(roles.get("primary"), samples.get("timeline.primary-dot"), "primary timeline dot");
         assertEquals(roles.get("primary"), samples.get("timeline.hollow-dot.border"), "hollow timeline dot outline");
-        for (String view : List.of("tile-view", "list-view", "masonry-view")) {
+        for (String view : List.of("tile-view", "list-view", "masonry-view", "spatial-view")) {
             assertTrue(samples.get(view + ".background").endsWith(roles.get("surface")),
                     view + " background ends on -rx-surface: " + samples.get(view + ".background"));
         }
@@ -1349,6 +1354,7 @@ public class RXControlColorsTest {
                 new FocusMember("list view", RXListView::new, null, "container"),
                 new FocusMember("tile view", RXTileView::new, null, "container"),
                 new FocusMember("masonry view", RXMasonryView::new, null, "container"),
+                new FocusMember("spatial view", RXSpatialView::new, null, "container"),
                 new FocusMember("cascader view", RXCascaderView::new, null, "container"),
                 new FocusMember("calendar view", RXCalendarView::new, null, "container"),
                 new FocusMember("time view", RXTimeView::new, null, "container"),
@@ -1657,10 +1663,10 @@ public class RXControlColorsTest {
         }
     }
 
-    // ==================== Tile / masonry cells ====================
+    // ==================== Tile / masonry / spatial cells ====================
 
     /**
-     * Under default Modena a selected tile or masonry cell takes the light accent tint
+     * Under default Modena a selected tile, masonry or spatial cell takes the light accent tint
      * with the default text, and an unselected cell keeps the default text.
      *
      * @throws Exception if the FX action fails
@@ -1670,7 +1676,8 @@ public class RXControlColorsTest {
         List<String> samples = cellSamples(Application.STYLESHEET_MODENA, scene -> { });
         assertEquals(List.of(
                 "RXTileView unselected text #000000ff", "RXTileView selected #d7f0f8ff text #000000ff",
-                "RXMasonryView unselected text #000000ff", "RXMasonryView selected #d7f0f8ff text #000000ff"),
+                "RXMasonryView unselected text #000000ff", "RXMasonryView selected #d7f0f8ff text #000000ff",
+                "RXSpatialView unselected text #000000ff", "RXSpatialView selected #d7f0f8ff text #000000ff"),
                 samples);
     }
 
@@ -1966,17 +1973,21 @@ public class RXControlColorsTest {
             tile.getItems().addAll("alpha", "beta");
             RXMasonryView<String> masonry = new RXMasonryView<>();
             masonry.getItems().addAll("alpha", "beta");
-            StackPane root = new StackPane(tile, masonry);
+            RXSpatialView<String> spatial = new RXSpatialView<>(FXCollections.observableArrayList("alpha", "beta"));
+            spatial.setItemBoundsFactory(item -> new Rectangle2D("alpha".equals(item) ? 0 : 100, 0, 80, 40));
+            StackPane root = new StackPane(tile, masonry, spatial);
             Scene scene = new Scene(root, 600, 400);
             themer.accept(scene);
             root.applyCss();
             root.layout();
             tile.getSelectionModel().select(0);
             masonry.getSelectionModel().select(0);
+            spatial.getSelectionModel().select(0);
             root.applyCss();
             root.layout();
             found.add(cellColors("RXTileView", tile, ".rx-tile-cell"));
             found.add(cellColors("RXMasonryView", masonry, ".rx-masonry-cell"));
+            found.add(cellColors("RXSpatialView", spatial, ".rx-spatial-cell"));
         });
         return found;
     }

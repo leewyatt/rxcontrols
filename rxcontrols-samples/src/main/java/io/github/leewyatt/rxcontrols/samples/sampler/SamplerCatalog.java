@@ -94,6 +94,7 @@ import io.github.leewyatt.rxcontrols.RXSkeleton;
 import io.github.leewyatt.rxcontrols.RXSlider;
 import io.github.leewyatt.rxcontrols.RXSmoothScroller;
 import io.github.leewyatt.rxcontrols.RXSnackbarHost;
+import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.RXSpeedDial;
 import io.github.leewyatt.rxcontrols.RXStatePane;
 import io.github.leewyatt.rxcontrols.RXSwitchButton;
@@ -223,6 +224,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXSkeletonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSliderDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSmoothScrollerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSnackbarHostDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXSpatialViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSpeedDialDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXStatePaneDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSwitchButtonDemo;
@@ -261,6 +263,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.carousel.LifecycleEventDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.SegmentedProgressNavigatorDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.SimpleAppDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.SimpleDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.spatial.RpgWorldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.AutoCompleteDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.AutoRefreshDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.AutoSaveDemo;
@@ -364,6 +367,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSkeletonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSliderSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSmoothScrollerSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSnackbarHostSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSpatialViewSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSpeedDialSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXStatePaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXStreamsSamples;
@@ -493,6 +497,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXSkeletonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSliderShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSmoothScrollerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSnackbarHostShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXSpatialViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSpeedDialShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXStatePaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSwitchButtonShowcase;
@@ -732,6 +737,10 @@ final class SamplerCatalog {
                 .withSamples(RXTileViewSamples::create));
         list.add(single(c, RXMasonryView.class, RXMasonryViewShowcase::new, RXMasonryViewDemo.class)
                 .withSamples(RXMasonryViewSamples::create));
+        list.add(single(c, RXSpatialView.class, RXSpatialViewShowcase::new,
+                demo(Messages.in(locale, "demo.warehouse"), RXSpatialViewDemo.class),
+                demo(Messages.in(locale, "demo.rpgWorld"), RpgWorldDemo.class))
+                .withSamples(RXSpatialViewSamples::create));
         list.add(single(c, RXKanbanView.class, RXKanbanViewShowcase::new, RXKanbanViewDemo.class)
                 .withSamples(RXKanbanViewSamples::create));
         list.add(single(c, RXTimelineView.class, RXTimelineViewShowcase::new, RXTimelineViewDemo.class)
