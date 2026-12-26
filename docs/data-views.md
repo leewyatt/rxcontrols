@@ -83,6 +83,14 @@ pane.setPannable(true);
 chart.scrollTo(chart.getRoot(), RXScrollAlignment.CENTER);
 ```
 
+An `RXZoomPane` starts with the whole chart in view. If the cards of a large chart are too small to read then, start at their natural size and at the root:
+
+```java
+RXZoomPane pane = new RXZoomPane(chart);
+pane.setInitialZoom(1);
+chart.scrollTo(chart.getRoot(), RXScrollAlignment.CENTER);
+```
+
 Every shown item has a live card, so the view is meant for some hundred cards at a time. An item has one parent; a network, in which a card is below several others, cannot be shown. The [sampler page](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXHierarchyViewSamples.java) has cards with controls that add and delete tasks, and the [showcase](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXHierarchyViewShowcase.java) has a switch for each property.
 
 ## Spatial view

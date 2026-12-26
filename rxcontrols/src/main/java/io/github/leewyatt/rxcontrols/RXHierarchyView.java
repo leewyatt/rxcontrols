@@ -90,7 +90,8 @@ import java.util.List;
  * the card the user goes to with the keyboard is scrolled into view. A zoom pane that shows the
  * whole hierarchy fits it into view again instead. Dragging the mouse on the view moves a pannable
  * scroll pane and a zoom pane. Call {@code scrollTo} as above to start a large hierarchy at its
- * root instead of at its top left corner.
+ * root instead of at its top left corner. A zoom pane starts with the whole hierarchy; also set its
+ * {@link RXZoomPane#initialZoomProperty() initialZoom} to {@code 1} if that would be too small to read.
  *
  * <p>Selection is held by a {@link #selectionModelProperty() selectionModel}, for a single
  * item by default. A click selects a card; in multiple selection mode a click with {@code Shift} or
@@ -489,9 +490,9 @@ public class RXHierarchyView<T> extends Control {
     };
 
     /**
-     * The distance between two neighbors on the same level that have the same parent. The initial
-     * value is {@code 24}. A negative or non-finite value is treated as {@code 0}. Styleable via
-     * {@code -rx-sibling-gap}.
+     * The smallest distance between two neighbors on the same level that have the same parent. They
+     * are further apart if what is below them needs more room. The initial value is {@code 24}. A
+     * negative or non-finite value is treated as {@code 0}. Styleable via {@code -rx-sibling-gap}.
      *
      * @return the sibling-gap property
      */
@@ -537,10 +538,10 @@ public class RXHierarchyView<T> extends Control {
     };
 
     /**
-     * The distance between two neighbors on the same level that have different parents. Larger than
-     * the {@link #siblingGapProperty() siblingGap}, it shows which cards belong together. The
-     * initial value is {@code 40}. A negative or non-finite value is treated as {@code 0}.
-     * Styleable via {@code -rx-branch-gap}.
+     * The smallest distance between two neighbors on the same level that have different parents.
+     * Larger than the {@link #siblingGapProperty() siblingGap}, it shows which cards belong
+     * together. The initial value is {@code 40}. A negative or non-finite value is treated as
+     * {@code 0}. Styleable via {@code -rx-branch-gap}.
      *
      * @return the branch-gap property
      */
@@ -713,16 +714,18 @@ public class RXHierarchyView<T> extends Control {
     }
 
     /**
-     * Collapses every item, so that only the root is left, or the first level if the root is not
-     * {@linkplain #showRootProperty() shown}.
+     * Collapses every shown item, so that only the root is left, or the first level if the root is
+     * not {@linkplain #showRootProperty() shown}. What is inside a branch that is collapsed already
+     * stays as it is.
      */
     public final void collapseAll() {
         expandToLevel(0);
     }
 
     /**
-     * Expands the items above a level and collapses the others. The hierarchy changes in one step.
-     * This sets {@link TreeItem#expandedProperty()} and can only be seen while the view is
+     * Expands the items above a level and collapses the others. What is inside a branch that is
+     * collapsed already, and stays so, is not changed. The hierarchy changes in one step. This sets
+     * {@link TreeItem#expandedProperty()} and can only be seen while the view is
      * {@link #collapsibleProperty() collapsible}.
      *
      * @param level the deepest level to show. The root is on level {@code 0} whether or not it is

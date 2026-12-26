@@ -83,6 +83,14 @@ pane.setPannable(true);
 chart.scrollTo(chart.getRoot(), RXScrollAlignment.CENTER);
 ```
 
+`RXZoomPane` 打开时显示整张图。图很大、卡片小到看不清时，可以从原始大小和根卡片开始：
+
+```java
+RXZoomPane pane = new RXZoomPane(chart);
+pane.setInitialZoom(1);
+chart.scrollTo(chart.getRoot(), RXScrollAlignment.CENTER);
+```
+
 每个显示出来的条目都有一张真实的卡片，所以适合同时显示几百张卡片。一个条目只有一个父条目，不能表示一张卡片同时属于多个上级的网状关系。[示例页](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXHierarchyViewSamples.java)演示了在卡片上添加和删除任务，[交互示例](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXHierarchyViewShowcase.java)可以逐项调整各个属性。
 
 ## 二维画布

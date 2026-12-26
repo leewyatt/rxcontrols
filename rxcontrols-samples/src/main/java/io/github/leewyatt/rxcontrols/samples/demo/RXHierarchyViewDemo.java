@@ -105,6 +105,8 @@ public class RXHierarchyViewDemo extends Application {
             setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
             card.setAlignment(Pos.CENTER_LEFT);
             avatar.setPrefSize(36.0, 36.0);
+            // Otherwise a click on it would not select the card.
+            avatar.setMouseTransparent(true);
             name.setStyle("-fx-font-weight: bold;");
             position.setStyle("-fx-font-size: 0.916667em;");
         }

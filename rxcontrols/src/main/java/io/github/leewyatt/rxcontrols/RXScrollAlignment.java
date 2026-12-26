@@ -2,8 +2,8 @@ package io.github.leewyatt.rxcontrols;
 
 /**
  * Where an item, section or node should land in the viewport when using
- * {@link RXListView}, {@link RXTileView}, {@link RXMasonryView}, {@link RXSpatialView} or
- * {@link RXSmoothScroller}.
+ * {@link RXListView}, {@link RXTileView}, {@link RXMasonryView}, {@link RXSpatialView},
+ * {@link RXHierarchyView} or {@link RXSmoothScroller}.
  */
 public enum RXScrollAlignment {
 
