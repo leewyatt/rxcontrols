@@ -428,12 +428,13 @@ public class RXSpatialView<T> extends Control {
 
     /**
      * The visible area in world coordinates. It is updated at the end of a layout pass, after the
-     * cells, and is {@link Rectangle2D#EMPTY} before the first one. It includes the margin around
-     * a world that is smaller than the view.
+     * cells, and is {@link Rectangle2D#EMPTY} before the first one. The scroll bars are outside of
+     * it. It includes the margin around a world that is smaller than the view.
      *
      * <p>To draw connections or a grid above the view, listen to this property. A world point
      * {@code p} lies at {@code p.getX() - visibleBounds.getMinX() + insets.getLeft()} in the view,
-     * and accordingly on the other axis.
+     * and accordingly on the other axis. In a right-to-left view the world is not mirrored, but the
+     * vertical scroll bar is on the left; add its width there.
      *
      * @return the read-only visible-bounds property
      */

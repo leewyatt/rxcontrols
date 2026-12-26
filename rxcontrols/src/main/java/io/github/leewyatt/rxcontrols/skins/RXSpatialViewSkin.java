@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXSpatialView;
+import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.css.PseudoClass;
@@ -64,6 +65,7 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
         disposer.registerListener(control.cellFactoryProperty(), viewport::invalidateCells);
         disposer.registerListener(control.worldBoundsProperty(), viewport::requestLayout);
         disposer.registerListener(control.placeholderProperty(), control::requestLayout);
+        disposer.registerListener(control.effectiveNodeOrientationProperty(), viewport::requestLayout);
         disposer.registerListener(control.smoothScrollingProperty(), viewport::stopScrolling);
         disposer.registerListener(control.disabledProperty(), this::stopMoving);
         disposer.registerListener(control.sceneProperty(), () -> {
@@ -84,6 +86,8 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
         });
         disposer.registerEventHandler(viewport, ScrollEvent.SCROLL, viewport::scroll);
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::keyPressed);
+        RenderScaleWatch scaleWatch = new RenderScaleWatch(control, viewport::renderScaleChanged);
+        disposer.registerDisposeTask(scaleWatch::dispose);
         viewport.attachItems();
     }
 
@@ -151,7 +155,7 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
 
     private void startDrag(MouseEvent event) {
         dragButton = event.getButton();
-        dragPoint = viewport.sceneToLocal(event.getSceneX(), event.getSceneY());
+        dragPoint = viewport.toView(event.getSceneX(), event.getSceneY());
     }
 
     private void endDrag() {
@@ -195,7 +199,7 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
         }
         event.consume();
         dragged = true;
-        Point2D point = viewport.sceneToLocal(event.getSceneX(), event.getSceneY());
+        Point2D point = viewport.toView(event.getSceneX(), event.getSceneY());
         viewport.moveBy(dragPoint.getX() - point.getX(), dragPoint.getY() - point.getY());
         dragPoint = point;
     }
@@ -218,8 +222,8 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
             case RIGHT, KP_RIGHT -> viewport.glide(Orientation.HORIZONTAL, KEY_STEP, true);
             case UP, KP_UP -> viewport.glide(Orientation.VERTICAL, -KEY_STEP, true);
             case DOWN, KP_DOWN -> viewport.glide(Orientation.VERTICAL, KEY_STEP, true);
-            case PAGE_UP -> viewport.glide(Orientation.VERTICAL, -viewport.getHeight(), true);
-            case PAGE_DOWN -> viewport.glide(Orientation.VERTICAL, viewport.getHeight(), true);
+            case PAGE_UP -> viewport.glide(Orientation.VERTICAL, -viewport.getViewHeight(), true);
+            case PAGE_DOWN -> viewport.glide(Orientation.VERTICAL, viewport.getViewHeight(), true);
             case HOME -> glideTo(0, 0);
             case END -> glideTo(viewport.maxOffset(Orientation.HORIZONTAL), viewport.maxOffset(Orientation.VERTICAL));
             default -> false;

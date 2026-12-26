@@ -46,7 +46,7 @@ final class SpatialScrollable implements SmoothScrollable {
 
     @Override
     public double getViewportHeight() {
-        return viewport.getHeight();
+        return viewport.getViewHeight();
     }
 
     @Override

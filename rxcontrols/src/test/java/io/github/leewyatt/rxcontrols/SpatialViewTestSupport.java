@@ -34,6 +34,8 @@ final class SpatialViewTestSupport {
 
     static final double WIDTH = 1200;
     static final double HEIGHT = 800;
+    private static final String NO_BARS =
+            "data:text/css,.rx-spatial-view .scroll-bar { -fx-pref-width: 0; -fx-pref-height: 0; }";
 
     private static final List<Throwable> ERRORS = new ArrayList<>();
     private static Thread.UncaughtExceptionHandler previousHandler;
@@ -169,11 +171,15 @@ final class SpatialViewTestSupport {
         return view;
     }
 
-    /** Puts a view of 1200 x 800 into a scene without a window and lays it out. */
+    /**
+     * Puts a view of 1200 x 800 into a scene without a window and lays it out. Its scroll bars take
+     * no room, so the visible area has this size with and without them.
+     */
     static <T> RXSpatialView<T> laidOut(RXSpatialView<T> view) {
         view.setManaged(false);
         view.setStyle("-fx-padding: 0;");
-        new Scene(new Group(view), WIDTH, HEIGHT);
+        Scene scene = new Scene(new Group(view), WIDTH, HEIGHT);
+        scene.getStylesheets().add(NO_BARS);
         view.resize(WIDTH, HEIGHT);
         layout(view);
         return view;

@@ -15,11 +15,15 @@ import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.WeakListChangeListener;
+import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ScrollBar;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
@@ -61,6 +65,8 @@ final class SpatialViewport<T> extends Region {
     private static final int MIN_IDLE_CELLS = 32;
     // Node.localToScene goes through float, which is coarse for large layout coordinates.
     private static final double MAX_ORIGIN_DISTANCE = 1_000_000;
+    // The step of the scroll-bar buttons.
+    private static final double UNIT_INCREMENT = 40;
 
     /** An item and the cell that stands for it. */
     private static final class Entry<T> {
@@ -95,6 +101,13 @@ final class SpatialViewport<T> extends Region {
     private final Pane contentWrapper = new Pane();
     private final Pane content = new Pane();
     private final Rectangle clip = new Rectangle();
+    private final ScrollBar horizontalBar = new ScrollBar();
+    private final ScrollBar verticalBar = new ScrollBar();
+    private final Region corner = new Region();
+    private boolean adjustingBars;
+    // The size of the visible area, without the scroll bars.
+    private double viewWidth;
+    private double viewHeight;
 
     private final SpatialGeometry geometry = new SpatialGeometry();
     private boolean geometryStale = true;
@@ -156,7 +169,18 @@ final class SpatialViewport<T> extends Region {
         content.setManaged(false);
         content.setPickOnBounds(false);
         contentWrapper.getChildren().add(content);
-        getChildren().add(contentWrapper);
+        // The world is not mirrored in a right-to-left scene, only the cells are.
+        contentWrapper.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        horizontalBar.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        verticalBar.setOrientation(Orientation.VERTICAL);
+        for (ScrollBar bar : List.of(horizontalBar, verticalBar)) {
+            bar.setManaged(false);
+            bar.setUnitIncrement(UNIT_INCREMENT);
+            bar.valueProperty().addListener((observable, old, value) -> barMoved(bar));
+        }
+        corner.getStyleClass().add("corner");
+        corner.setManaged(false);
+        getChildren().addAll(contentWrapper, horizontalBar, verticalBar, corner);
 
         observeScene();
     }
@@ -207,6 +231,13 @@ final class SpatialViewport<T> extends Region {
     /** Replaces all cells in the next pass. */
     void invalidateCells() {
         cellsStale = true;
+        requestLayout();
+    }
+
+    /** Snaps everything again after the render scale of the window has changed. */
+    void renderScaleChanged() {
+        VirtualViewportBase.requestLayoutBranch(horizontalBar);
+        VirtualViewportBase.requestLayoutBranch(verticalBar);
         requestLayout();
     }
 
@@ -378,16 +409,19 @@ final class SpatialViewport<T> extends Region {
         if (isInterrupted(started)) {
             return;
         }
-        double width = getWidth();
-        double height = getHeight();
-        contentWrapper.resizeRelocate(0, 0, width, height);
-        clip.setWidth(width);
-        clip.setHeight(height);
+        updateWorld();
+        layoutBars();
+        contentWrapper.resizeRelocate(0, 0, viewWidth, viewHeight);
+        clip.setWidth(viewWidth);
+        clip.setHeight(viewHeight);
         Rectangle2D visible = Rectangle2D.EMPTY;
-        if (width > 0 && height > 0) {
-            moveView(width, height);
-            visible = new Rectangle2D(SpatialViewAccess.viewX(control), SpatialViewAccess.viewY(control), width, height);
+        if (viewWidth > 0 && viewHeight > 0) {
+            moveView();
+            visible = new Rectangle2D(SpatialViewAccess.viewX(control), SpatialViewAccess.viewY(control),
+                    viewWidth, viewHeight);
             moveContent(visible);
+            updateBar(horizontalBar);
+            updateBar(verticalBar);
         }
         if (fill(visible, started)) {
             // Last, because the listeners may change the list or move the view again.
@@ -442,7 +476,63 @@ final class SpatialViewport<T> extends Region {
         geometry.set(index, item == null ? null : factory.call(item));
     }
 
+    // ==================== Scroll bars ====================
+
+    /**
+     * Shows the scroll bars that are needed. They take their room from the visible area, so one
+     * of them can make the other one necessary.
+     */
+    private void layoutBars() {
+        double width = getWidth();
+        double height = getHeight();
+        double barWidth = snapSizeX(verticalBar.prefWidth(-1));
+        double barHeight = snapSizeY(horizontalBar.prefHeight(-1));
+        boolean horizontal = world != null && world.getWidth() > width;
+        boolean vertical = world != null && world.getHeight() > (horizontal ? height - barHeight : height);
+        horizontal |= vertical && world.getWidth() > width - barWidth;
+        viewWidth = Math.max(0, vertical ? width - barWidth : width);
+        viewHeight = Math.max(0, horizontal ? height - barHeight : height);
+        horizontalBar.setVisible(horizontal);
+        verticalBar.setVisible(vertical);
+        corner.setVisible(horizontal && vertical);
+        horizontalBar.resizeRelocate(0, viewHeight, viewWidth, barHeight);
+        verticalBar.resizeRelocate(viewWidth, 0, barWidth, viewHeight);
+        corner.resizeRelocate(viewWidth, viewHeight, barWidth, barHeight);
+    }
+
+    private void updateBar(ScrollBar bar) {
+        double max = maxOffset(bar.getOrientation());
+        if (max == 0) {
+            return;
+        }
+        double span = bar.getOrientation() == Orientation.HORIZONTAL ? viewWidth : viewHeight;
+        adjustingBars = true;
+        bar.setMax(max);
+        // The visible share of the world, on the scale of the offsets.
+        bar.setVisibleAmount(max * span / (span + max));
+        bar.setBlockIncrement(span);
+        bar.setValue(offset(bar.getOrientation()));
+        adjustingBars = false;
+    }
+
+    private void barMoved(ScrollBar bar) {
+        if (!adjustingBars) {
+            scrollEngine.stop();
+            setOffset(bar.getOrientation(), bar.getValue());
+        }
+    }
+
     // ==================== Position ====================
+
+    /** Returns the height of the visible area. */
+    double getViewHeight() {
+        return viewHeight;
+    }
+
+    /** Converts a point of the scene into one of the visible area, from its top left corner. */
+    Point2D toView(double sceneX, double sceneY) {
+        return contentWrapper.sceneToLocal(sceneX, sceneY);
+    }
 
     /** Returns the distance of the view from the left or the top edge of the world. */
     double offset(Orientation axis) {
@@ -458,8 +548,8 @@ final class SpatialViewport<T> extends Region {
         if (world == null) {
             return 0;
         }
-        return Math.max(0, axis == Orientation.HORIZONTAL ? world.getWidth() - getWidth()
-                : world.getHeight() - getHeight());
+        return Math.max(0, axis == Orientation.HORIZONTAL ? world.getWidth() - viewWidth
+                : world.getHeight() - viewHeight);
     }
 
     /** Moves the view on one axis, as far as the edges of the world allow. */
@@ -538,10 +628,11 @@ final class SpatialViewport<T> extends Region {
     }
 
     /** Carries out the scroll request, if there is one, and keeps the view inside the world. */
-    private void moveView(double width, double height) {
+    private void moveView() {
+        double width = viewWidth;
+        double height = viewHeight;
         double x = SpatialViewAccess.viewX(control);
         double y = SpatialViewAccess.viewY(control);
-        updateWorld();
         SpatialScroll scroll = SpatialViewAccess.takeScroll(control);
         Entry<T> focused = revealFocus ? focusedEntry() : null;
         revealFocus = false;
@@ -722,12 +813,15 @@ final class SpatialViewport<T> extends Region {
 
     private void placeCells(Rectangle2D visible) {
         Entry<T> focused = focusedEntry();
+        NodeOrientation orientation = control.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT
+                ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.INHERIT;
         keptForFocus = false;
         for (Entry<T> entry : active) {
             int i = entry.index;
             // Both edges are snapped, so items that touch have no gap between them.
             double x = snapPositionX(geometry.minX(i) - originX);
             double y = snapPositionY(geometry.minY(i) - originY);
+            entry.cell.setNodeOrientation(orientation);
             entry.cell.resizeRelocate(x, y, snapPositionX(geometry.maxX(i) - originX) - x,
                     snapPositionY(geometry.maxY(i) - originY) - y);
             boolean inView = geometry.intersects(i, visible.getMinX(), visible.getMinY(),
@@ -774,15 +868,16 @@ final class SpatialViewport<T> extends Region {
         return null;
     }
 
-    /** Returns the bounds of the focus owner in the cell around it. */
+    /** Returns the bounds of the focus owner, measured from the top left corner of its cell. */
     private Bounds focusOwnerBounds() {
         Node node = scene.getFocusOwner();
-        Bounds bounds = node.getBoundsInLocal();
+        Bounds bounds = node.getBoundsInParent();
         while (node.getParent() != content) {
-            bounds = node.localToParent(bounds);
             node = node.getParent();
+            bounds = node.localToParent(bounds);
         }
-        return bounds;
+        return new BoundingBox(bounds.getMinX() - node.getLayoutX(), bounds.getMinY() - node.getLayoutY(),
+                bounds.getWidth(), bounds.getHeight());
     }
 
     /** Returns the cell with the focus owner inside, or {@code null}. */
