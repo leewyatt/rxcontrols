@@ -81,7 +81,7 @@ table.setItems(sorted);
 
 表格自己不做筛选。列的 `filterButtonVisible` 为 `true` 时，表头上显示一个筛选按钮；点击它触发 `onFilterAction`，由应用显示自己的筛选界面，例如在事件给出的锚点上弹出一个 `RXPopover`。筛选生效期间对这一列调用 `setFiltered(true)`，按钮会显示为已筛选。
 
-`rowNumberColumnVisible` 和 `selectionColumnVisible` 显示内置的行号列和勾选列。`getPinnedTopItems()` 和 `getPinnedBottomItems()` 里的行停在滚动区的上方和下方。`summaryRowVisible` 在底部显示合计行，每一列的文字由该列的 `summaryFactory` 根据全部行算出。在行上按 `Enter` 或双击触发 `onAction`，`Ctrl+C`（macOS 上是 `Cmd+C`）把选中的行复制为制表符分隔的文本。
+`rowNumberColumnVisible` 和 `selectionColumnVisible` 显示内置的行号列和勾选列。`getPinnedTopItems()` 和 `getPinnedBottomItems()` 里的行停在滚动区的上方和下方；固定的行每一行都有自己的节点，只适合固定少量的行。`summaryRowVisible` 在底部显示合计行，每一列的文字由该列的 `summaryFactory` 根据全部行算出。在行上按 `Enter` 或双击触发 `onAction`，`Ctrl+C`（macOS 上是 `Cmd+C`）把选中的行复制为制表符分隔的文本。
 
 表格 `setEditable(true)` 之后，单元格工厂返回可编辑单元格的列就可以编辑：`RXTextFieldTableCell`、`RXComboBoxTableCell` 和 `RXCheckBoxTableCell`。
 
@@ -94,13 +94,13 @@ status.setCellFactory(RXComboBoxTableCell.forTableColumn(Status.values()));
 paid.setCellFactory(RXCheckBoxTableCell.forTableColumn());
 ```
 
-双击单元格、在光标所在的单元格上按 `F2` 或 `Enter`、或者点击已选中行里的单元格，开始编辑。`Enter` 提交，`Escape` 取消。焦点移到别的控件，或者在表格别处按下鼠标，也会提交。正在编辑的行滚出可见区域时编辑不会结束，滚回来输入的内容还在。转换器不接受输入的文字时，编辑框保持打开，单元格标记为无效。
+双击单元格、在光标所在的单元格上按 `F2` 或 `Enter`、或者点击已选中行里的单元格，开始编辑；单元格可以编辑时，`Enter` 和双击开始编辑，不触发 `onAction`。`Enter` 提交，`Escape` 取消。焦点移到别的控件，或者在表格别处按下鼠标，也会提交。正在编辑的行滚出可见区域时编辑不会结束，滚回来输入的内容还在。按 `Enter` 时转换器不接受输入的文字，编辑框保持打开，单元格标记为无效；焦点离开时不接受，这次编辑取消。
 
-单元格取值工厂返回的是行对象的属性时，提交的值直接写回这个属性。行是记录类型或者没有属性时，需要自己的处理器来保存。处理器可以用新对象替换原来的行，这一行保持选中：
+单元格取值工厂返回的是行对象的属性时，提交的值直接写回这个属性。行是记录类型或者没有属性时，需要自己的处理器来保存。处理器可以用新对象替换原来的行，这一行保持选中。事件里的行号是表格里的行号；表格显示的是排序或过滤后的列表时，这一行在存放数据的列表里是另一个位置：
 
 ```java
-quantity.setOnEditCommit(event ->
-        orders.set(event.getIndex(), event.getRowValue().withQuantity(event.getNewValue())));
+quantity.setOnEditCommit(event -> orders.set(orders.indexOf(event.getRowValue()),
+        event.getRowValue().withQuantity(event.getNewValue())));
 ```
 
 菜单项或快捷键执行保存时不会让编辑框失去焦点，先调用 `table.commitEdit()`，才能读到刚输入的内容。[交互示例](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXTableViewShowcase.java)用一万条订单演示了上面这些功能，[示例页](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXTableViewSamples.java)里有一个可以编辑的阅读清单。

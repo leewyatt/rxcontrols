@@ -58,6 +58,7 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
 
     private static final int ORDER_COUNT = 10_000;
     private static final int LARGE_ORDER_COUNT = 100_000;
+    private static final int MAX_PINNED = 20;
 
     private static final String[] CUSTOMERS = {"Northwind", "Contoso", "Fabrikam", "Tailspin", "Wingtip",
         "Adventure Works", "Litware", "Proseware", "Woodgrove", "Alpine Ski House", "Coho Winery", "Lucerne"};
@@ -139,7 +140,7 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
 
     @Override
     protected String subtitle() {
-        return ORDER_COUNT + " orders × 16 columns — virtualized rows and columns, frozen edges, pinned rows "
+        return ORDER_COUNT + " orders × 15 columns — virtualized rows and columns, frozen edges, pinned rows "
                 + "and a summary row";
     }
 
@@ -274,6 +275,13 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
         return order == null ? "" : String.format("#%05d", order.number());
     }
 
+    // The pinned orders are among the generated ones again.
+    private void load(int count) {
+        table.getPinnedTopItems().clear();
+        table.getPinnedBottomItems().clear();
+        orders.setAll(generate(count));
+    }
+
     private static List<Order> generate(int count) {
         Random random = new Random(7);
         LocalDate start = LocalDate.of(2026, 1, 1);
@@ -341,9 +349,9 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
         Button clear = new Button("Clear items");
         clear.setOnAction(e -> orders.clear());
         Button restore = new Button("Restore items");
-        restore.setOnAction(e -> orders.setAll(generate(ORDER_COUNT)));
+        restore.setOnAction(e -> load(ORDER_COUNT));
         Button large = new Button("100,000 items");
-        large.setOnAction(e -> orders.setAll(generate(LARGE_ORDER_COUNT)));
+        large.setOnAction(e -> load(LARGE_ORDER_COUNT));
         HBox box = new HBox(8.0, clear, restore, large);
         box.setAlignment(Pos.CENTER_LEFT);
         Label count = new Label();
@@ -388,9 +396,18 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
         filters.selectedProperty().addListener((obs, was, on) -> {
             regionColumn.setFilterButtonVisible(on);
             statusColumn.setFilterButtonVisible(on);
+            if (!on) {
+                // Without the buttons nothing could bring the hidden rows back.
+                hidden.clear();
+                regionColumn.setFiltered(false);
+                statusColumn.setFiltered(false);
+                applyFilter();
+            }
         });
         Button fit = new Button("Auto fit Customer");
         fit.setOnAction(e -> table.autoFitColumn(customerColumn));
+        // A bound width is not the table's to set.
+        fit.disableProperty().bind(boundWidth.selectedProperty());
         Button toStatus = new Button("Scroll to Status");
         toStatus.setOnAction(e -> table.scrollToColumn(statusColumn));
         HBox buttons = new HBox(8.0, fit, toStatus);
@@ -451,8 +468,8 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
                 row(rowNumbers),
                 row(checkBoxes),
                 row(hint("Both are frozen at the start, before the application's columns. With the check-box "
-                        + "column a plain click checks or unchecks a row, as Space does; the header box selects "
-                        + "all under multiple selection.")));
+                        + "column and multiple selection, a plain click checks or unchecks a row, as Space does, "
+                        + "and the header box selects all.")));
     }
 
     private Node selectionGrid() {
@@ -515,11 +532,15 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
                 row(summary),
                 row(hint("Pinning moves the items out of the list into pinnedTopItems / pinnedBottomItems: "
                         + "they stay put while the body sorts, filters and scrolls, and are never selected. "
-                        + "The summary counts the rows shown, without the pinned ones.")));
+                        + "The summary counts the rows shown, without the pinned ones. Every pinned row has "
+                        + "its nodes, so the buttons pin the first " + MAX_PINNED + " of a larger selection.")));
     }
 
     private void pin(ObservableList<Order> target) {
         List<Order> picked = new ArrayList<>(table.getSelectionModel().getSelectedItems());
+        if (picked.size() > MAX_PINNED) {
+            picked = new ArrayList<>(picked.subList(0, MAX_PINNED));
+        }
         table.getSelectionModel().clearSelection();
         orders.removeAll(picked);
         target.addAll(picked);

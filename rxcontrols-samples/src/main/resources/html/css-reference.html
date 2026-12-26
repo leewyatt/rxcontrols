@@ -9225,9 +9225,9 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-table-view &gt; .header &gt; .column-overlay</code></td><td>Tint over the column being dragged</td></tr>
 <tr><td><code>.rx-table-view &gt; .header &gt; .column-reorder-line</code></td><td>Where the dragged column would go</td></tr>
 <tr><td><code>.rx-table-view &gt; .viewport &gt; .content &gt; .rx-table-row</code></td><td>Scrolling row</td></tr>
-<tr><td><code>.rx-table-view &gt; .viewport &gt; .content &gt; .rx-table-row &gt; * &gt; .rx-table-cell</code></td><td>Cell. It carries the style classes of its column</td></tr>
-<tr><td><code>.rx-table-view &gt; .viewport &gt; .content &gt; .rx-table-row &gt; * &gt; .rx-table-cell.row-number-column</code></td><td>Cell of the built-in row number column</td></tr>
-<tr><td><code>.rx-table-view &gt; .viewport &gt; .content &gt; .rx-table-row &gt; * &gt; .rx-table-cell.selection-column</code></td><td>Cell of the built-in column of check boxes</td></tr>
+<tr><td><code>.rx-table-cell</code></td><td>Cell, in the scrolling rows, in the pinned rows and where the table measures a column for its width. It carries the style classes of its column</td></tr>
+<tr><td><code>.rx-table-cell.row-number-column</code></td><td>Cell of the built-in row number column</td></tr>
+<tr><td><code>.rx-table-cell.selection-column</code></td><td>Cell of the built-in column of check boxes</td></tr>
 <tr><td><code>.rx-table-view &gt; .pinned-rows.top</code></td><td>Rows that stay above the scrolling rows</td></tr>
 <tr><td><code>.rx-table-view &gt; .pinned-rows.bottom</code></td><td>Rows that stay below the scrolling rows</td></tr>
 <tr><td><code>.rx-table-view &gt; .summary-row &gt; * &gt; .summary-cell</code></td><td>Cell of the summary row</td></tr>
@@ -9262,7 +9262,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-table-view &gt; .frozen-shadow</code></td><td>Region</td></tr>
 <tr><td><code>.rx-table-view &gt; .placeholder</code></td><td>StackPane</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>50</small></summary>
+<details><summary>Theme rules <small>51</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-table-view {
     -rx-focus-fill: -fx-control-inner-background;
@@ -9528,6 +9528,13 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 .rx-theme-atlantafx .rx-table-view &gt; .header &gt; * &gt; .column-header.selection-column &gt; .title,
 .rx-theme-atlantafx.rx-table-view &gt; .header &gt; * &gt; .column-header.selection-column &gt; .title {
     -fx-alignment: center;
+}
+
+.rx-theme-atlantafx .rx-table-view .rx-table-cell.selection-column &gt; .check-box,
+.rx-theme-atlantafx.rx-table-view .rx-table-cell.selection-column &gt; .check-box,
+.rx-theme-atlantafx .rx-table-view .rx-check-box-table-cell &gt; .check-box,
+.rx-theme-atlantafx.rx-table-view .rx-check-box-table-cell &gt; .check-box {
+    -fx-padding: 0;
 }
 
 .rx-table-view:focused {
@@ -15365,7 +15372,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <h2>Pseudo-classes</h2>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
 <tbody>
-<tr><td><code>.rx-check-box-table-cell</code></td><td><code class="pill">:focused</code> <code class="pill">:editing</code> <code class="pill">:empty</code> <code class="pill">:filled</code></td></tr>
+<tr><td><code>.rx-check-box-table-cell</code></td><td><code class="pill">:focused</code> <code class="pill">:empty</code> <code class="pill">:filled</code></td></tr>
 </tbody></table></div>
 <h2>Additional targets</h2>
 <div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Role</th></tr></thead>

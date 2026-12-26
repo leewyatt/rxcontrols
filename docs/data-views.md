@@ -81,7 +81,7 @@ table.setItems(sorted);
 
 The table has no filter of its own. A column with `filterButtonVisible` shows a button in its header, and `onFilterAction` asks the application to show its filter, for example in an `RXPopover` at the anchor of the event. Call `setFiltered(true)` on the column while its filter applies, and the button shows it.
 
-`rowNumberColumnVisible` and `selectionColumnVisible` add the built-in columns of row numbers and of check boxes. Items in `getPinnedTopItems()` and `getPinnedBottomItems()` stay above and below the scrolling rows. `summaryRowVisible` adds a row at the bottom, with the text each column's `summaryFactory` computes from the items. `Enter` or a double-click on a row fires `onAction`, and `Ctrl+C` (`Cmd+C` on macOS) copies the selected rows as tab-separated text.
+`rowNumberColumnVisible` and `selectionColumnVisible` add the built-in columns of row numbers and of check boxes. Items in `getPinnedTopItems()` and `getPinnedBottomItems()` stay above and below the scrolling rows; every pinned row has its nodes, so pin a few. `summaryRowVisible` adds a row at the bottom, with the text each column's `summaryFactory` computes from the items. `Enter` or a double-click on a row fires `onAction`, and `Ctrl+C` (`Cmd+C` on macOS) copies the selected rows as tab-separated text.
 
 Cells are edited in a table with `setEditable(true)`, in the columns whose cell factory makes cells that edit: `RXTextFieldTableCell`, `RXComboBoxTableCell` and `RXCheckBoxTableCell`.
 
@@ -94,13 +94,13 @@ status.setCellFactory(RXComboBoxTableCell.forTableColumn(Status.values()));
 paid.setCellFactory(RXCheckBoxTableCell.forTableColumn());
 ```
 
-A double-click, `F2` or `Enter` on the cursor cell, or a click on a cell of a selected row starts the edit. `Enter` commits and `Escape` cancels. The edit is also committed when the focus moves to another control or the mouse is pressed elsewhere in the table. It stays open, with what was typed, while its row is scrolled out of view. A text the converter rejects keeps the editor open and marks the cell as invalid.
+A double-click, `F2` or `Enter` on the cursor cell, or a click on a cell of a selected row starts the edit; on a cell that can be edited, `Enter` and the double-click do that instead of firing `onAction`. `Enter` commits and `Escape` cancels. The edit is also committed when the focus moves to another control or the mouse is pressed elsewhere in the table. It stays open, with what was typed, while its row is scrolled out of view. On `Enter`, a text the converter rejects keeps the editor open and marks the cell as invalid; when the focus leaves instead, the edit is cancelled.
 
-When the cell value factory returns a property of the item, the committed value is written to it. Rows that are records, or have no properties, need a handler that stores the value. It may put a new item in the place of the old one, and the row stays selected:
+When the cell value factory returns a property of the item, the committed value is written to it. Rows that are records, or have no properties, need a handler that stores the value. It may put a new item in the place of the old one, and the row stays selected. The index of the event counts the rows of the table; under a sorted or filtered list, the item has another index in the list that stores it:
 
 ```java
-quantity.setOnEditCommit(event ->
-        orders.set(event.getIndex(), event.getRowValue().withQuantity(event.getNewValue())));
+quantity.setOnEditCommit(event -> orders.set(orders.indexOf(event.getRowValue()),
+        event.getRowValue().withQuantity(event.getNewValue())));
 ```
 
 A menu item or a shortcut that saves does not take the focus from the editor; call `table.commitEdit()` first, so that it reads what was typed. The [showcase](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXTableViewShowcase.java) has ten thousand orders with all of the above, and the [sampler page](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXTableViewSamples.java) an editable reading list.
