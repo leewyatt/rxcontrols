@@ -13,10 +13,14 @@ import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.SelectionMode;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeSet;
+import java.util.function.Function;
 
 /**
  * Reusable index-based {@link MultipleSelectionModel} for virtualized,
@@ -53,6 +57,8 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
 
     private final ObservableValue<? extends ObservableList<T>> itemsProperty;
     private final boolean selectPreviousOnRemoval;
+    // Null for a model that follows rows only.
+    private final Function<T, Object> itemKey;
 
     private final ObservableList<Integer> selectedIndicesBacking = FXCollections.observableArrayList();
     private final ObservableList<Integer> selectedIndicesView =
@@ -84,8 +90,20 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
 
     RXIndexedSelectionModel(ObservableValue<? extends ObservableList<T>> itemsProperty,
                             boolean selectPreviousOnRemoval) {
+        this(itemsProperty, selectPreviousOnRemoval, null);
+    }
+
+    /**
+     * Creates a model that also recognizes items. A selected item that is replaced, or moved by
+     * replacing it, stays selected at the row where an item with an equal key is added in the
+     * same change; so do all selected items that are in a new list. An item with a {@code null}
+     * key is never recognized. Without {@code itemKey} a replaced row drops out.
+     */
+    RXIndexedSelectionModel(ObservableValue<? extends ObservableList<T>> itemsProperty,
+                            boolean selectPreviousOnRemoval, Function<T, Object> itemKey) {
         this.itemsProperty = itemsProperty;
         this.selectPreviousOnRemoval = selectPreviousOnRemoval;
+        this.itemKey = itemKey;
         selectedIndicesBacking.addListener((ListChangeListener<Integer>) change -> syncSelectedItems());
 
         itemsSwapListener = obs -> attachItems(getItems());
@@ -392,7 +410,23 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         if (items != null) {
             items.addListener(weakItemsContentListener);
         }
-        resolveSelectionForNewList();
+        if (itemKey == null || selectedIndicesBacking.isEmpty()) {
+            resolveSelectionForNewList();
+        } else {
+            findSelectionInNewList();
+        }
+    }
+
+    private void findSelectionInNewList() {
+        Map<Object, Boolean> lost = new HashMap<>();
+        for (int i = 0; i < selectedIndicesBacking.size(); i++) {
+            putLost(lost, selectedItemsBacking.get(i), selectedIndicesBacking.get(i) == getSelectedIndex());
+        }
+        BitSet added = new BitSet();
+        added.set(0, getItemCount());
+        List<Integer> indices = new ArrayList<>();
+        int lead = findLost(lost, added, indices);
+        publish(indices, lead < 0 && !indices.isEmpty() ? indices.get(indices.size() - 1) : lead);
     }
 
     // A list swap invalidates the old indices; re-resolve the lead item against the
@@ -430,6 +464,8 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
             List<Integer> indices = new ArrayList<>(selectedIndicesBacking);
             int lead = getSelectedIndex();
             int revertFrom = -1;
+            Map<Object, Boolean> lost = new HashMap<>();
+            BitSet added = new BitSet();
             while (change.next()) {
                 int from = change.getFrom();
                 if (change.wasPermutated()) {
@@ -442,6 +478,14 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
                 } else if (!change.wasUpdated()) {
                     int end = from + change.getRemovedSize();
                     int delta = change.getAddedSize() - change.getRemovedSize();
+                    if (itemKey != null) {
+                        for (int i : indices) {
+                            if (i >= from && i < end) {
+                                putLost(lost, change.getRemoved().get(i - from), i == lead);
+                            }
+                        }
+                        added.set(from, change.getTo());
+                    }
                     indices.removeIf(i -> i >= from && i < end);
                     if (delta != 0) {
                         indices.replaceAll(i -> i >= end ? i + delta : i);
@@ -457,25 +501,68 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
                 }
             }
 
+            int found = findLost(lost, added, indices);
+            if (found >= 0) {
+                lead = found;
+            }
             if (lead < 0) {
                 lead = resolveMissingLead(indices, revertFrom);
                 if (lead >= 0 && indices.isEmpty()) {
                     indices.add(lead);
                 }
             }
-            if (selectedIndicesBacking.equals(indices)) {
-                // A replacement or update can change the items at unchanged indices.
-                syncSelectedItems();
-            } else {
-                selectedIndicesBacking.setAll(indices);
-            }
-            // A listener on the remapped rows may have chosen another selection.
-            if (selectedIndicesBacking.equals(indices)) {
-                updateLead(lead);
-            }
+            publish(indices, lead);
         } finally {
             IndexedSelectionMutationGuard.exit(this);
         }
+    }
+
+    private void publish(List<Integer> indices, int lead) {
+        if (selectedIndicesBacking.equals(indices)) {
+            // A replacement or update can change the items at unchanged indices.
+            syncSelectedItems();
+        } else {
+            selectedIndicesBacking.setAll(indices);
+        }
+        // A listener on the remapped rows may have chosen another selection.
+        if (selectedIndicesBacking.equals(indices)) {
+            updateLead(lead);
+        }
+    }
+
+    private Object keyOf(T item) {
+        return item == null ? null : itemKey.apply(item);
+    }
+
+    private void putLost(Map<Object, Boolean> lost, T item, boolean isLead) {
+        Object key = keyOf(item);
+        if (key != null) {
+            lost.putIfAbsent(key, isLead);
+        }
+    }
+
+    /**
+     * Looks among the added rows for the selected items that were taken out.
+     *
+     * @param lost    the keys of these items, each with whether it was the lead; emptied as they are found
+     * @param added   the added rows
+     * @param indices the sorted selected rows, to which the found ones are added
+     * @return the new row of the lead, or {@code -1}
+     */
+    private int findLost(Map<Object, Boolean> lost, BitSet added, List<Integer> indices) {
+        if (lost.isEmpty()) {
+            return -1;
+        }
+        int lead = -1;
+        for (int i = added.nextSetBit(0); i >= 0 && !lost.isEmpty(); i = added.nextSetBit(i + 1)) {
+            Boolean wasLead = lost.remove(keyOf(getModelItem(i)));
+            if (wasLead != null) {
+                indices.add(i);
+                lead = wasLead ? i : lead;
+            }
+        }
+        Collections.sort(indices);
+        return lead;
     }
 
     private int resolveMissingLead(List<Integer> indices, int revertFrom) {
@@ -484,6 +571,10 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         }
         if (revertFrom >= 0) {
             return selectPreviousOnRemoval ? RXMath.clamp(revertFrom - 1, 0, getItemCount() - 1) : -1;
+        }
+        if (itemKey != null && getSelectedIndex() >= 0) {
+            // It was looked for by its key already.
+            return -1;
         }
         // Re-resolve a replaced or previously absent item, including an indexed null.
         T item = getSelectedItem();
