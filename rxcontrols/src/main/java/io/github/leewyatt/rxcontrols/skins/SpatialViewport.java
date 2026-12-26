@@ -23,6 +23,7 @@ import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
@@ -717,9 +718,12 @@ final class SpatialViewport<T> extends Region {
         for (Entry<T> entry : active) {
             if (entry.stale) {
                 show(entry);
-                if (isInterrupted(started)) {
-                    return false;
-                }
+            } else if (entry.cell.isSelected() != isSelected(entry)) {
+                entry.cell.updateSelected(isSelected(entry));
+                entry.cell.applyCss();
+            }
+            if (isInterrupted(started)) {
+                return false;
             }
         }
         for (int index : missing) {
@@ -799,6 +803,7 @@ final class SpatialViewport<T> extends Region {
         entry.stale = false;
         entry.cell.updateIndex(entry.index);
         SpatialViewAccess.showItem(entry.cell, entry.item);
+        entry.cell.updateSelected(isSelected(entry));
         // The styles of this frame were resolved before the layout pass.
         entry.cell.applyCss();
     }
@@ -856,6 +861,19 @@ final class SpatialViewport<T> extends Region {
         }
     }
 
+    // ==================== Selection ====================
+
+    private boolean isSelected(Entry<T> entry) {
+        MultipleSelectionModel<T> model = control.getSelectionModel();
+        return model != null && model.isSelected(entry.index);
+    }
+
+    /** Returns the cell a node belongs to, or {@code null}. */
+    @SuppressWarnings("unchecked")
+    RXSpatialCell<T> cellAt(Node node) {
+        return (RXSpatialCell<T>) cellAround(node);
+    }
+
     // ==================== Focus ====================
 
     private Entry<T> focusedEntry() {
@@ -882,10 +900,14 @@ final class SpatialViewport<T> extends Region {
 
     /** Returns the cell with the focus owner inside, or {@code null}. */
     private Node focusedCell() {
-        Node node = scene == null ? null : scene.getFocusOwner();
-        while (node != null && node.getParent() != content) {
-            node = node.getParent();
+        return scene == null ? null : cellAround(scene.getFocusOwner());
+    }
+
+    private Node cellAround(Node node) {
+        Node cell = node;
+        while (cell != null && cell.getParent() != content) {
+            cell = cell.getParent();
         }
-        return node;
+        return cell;
     }
 }

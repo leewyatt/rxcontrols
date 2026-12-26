@@ -11,6 +11,7 @@ import atlantafx.base.theme.Theme;
 import io.github.leewyatt.rxcontrols.RXFillButton;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
+import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.RXTileView;
 import io.github.leewyatt.rxcontrols.RXTransferView;
 import io.github.leewyatt.rxcontrols.RXTreeView;
@@ -269,8 +270,9 @@ public class RXAtlantaFXCompatTest {
 
     /**
      * The bridge marks the scene root, so a scoped rule reaches a view that is itself the
-     * root only through its compound form: a focused list, tree, tile or masonry view,
-     * and a selected cell of a focused list or tree, look the same as root and as a nested view.
+     * root only through its compound form: a focused list, tree, tile, masonry or
+     * spatial view, and a selected cell of a focused list or tree, look the same as root and
+     * as a nested view.
      *
      * @throws Exception if the FX action fails
      */
@@ -284,6 +286,7 @@ public class RXAtlantaFXCompatTest {
             views.put("RXTreeView", RXAtlantaFXCompatTest::treeView);
             views.put("RXTileView", () -> new RXTileView<>(FXCollections.observableArrayList("a", "b")));
             views.put("RXMasonryView", () -> new RXMasonryView<>(FXCollections.observableArrayList("a", "b")));
+            views.put("RXSpatialView", RXSpatialView::new);
             views.forEach((name, factory) -> {
                 Region nested = focusedView(factory, true);
                 Region root = focusedView(factory, false);

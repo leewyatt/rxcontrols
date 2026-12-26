@@ -1,13 +1,17 @@
 package io.github.leewyatt.rxcontrols.skins;
 
+import io.github.leewyatt.rxcontrols.RXSpatialCell;
 import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.scene.Node;
+import javafx.scene.control.MultipleSelectionModel;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -36,6 +40,15 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
     private Point2D dragPoint;
     // Stays set after the release until the next press, for the click that follows.
     private boolean dragged;
+    // The cell of the last press, null beside the cells.
+    private RXSpatialCell<T> pressedCell;
+    // No control inside the cell has used that press.
+    private boolean pressed;
+
+    private MultipleSelectionModel<T> selectionModel;
+    // The next pass marks the cells. Until then the model and the cells can follow a change of
+    // the list one after the other.
+    private final ListChangeListener<Integer> selectionListener = change -> viewport.requestLayout();
 
     /**
      * Creates the skin. It does nothing to the control until it is installed.
@@ -84,10 +97,17 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
                 event.consume();
             }
         });
+        disposer.registerEventHandler(viewport, MouseEvent.MOUSE_CLICKED, this::click);
         disposer.registerEventHandler(viewport, ScrollEvent.SCROLL, viewport::scroll);
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::keyPressed);
-        RenderScaleWatch scaleWatch = new RenderScaleWatch(control, viewport::renderScaleChanged);
+        RenderScaleWatch scaleWatch = new RenderScaleWatch(control, () -> {
+            // The insets are snapped, too.
+            control.requestLayout();
+            viewport.renderScaleChanged();
+        });
         disposer.registerDisposeTask(scaleWatch::dispose);
+        disposer.registerListener(control.selectionModelProperty(), this::attachSelectionModel);
+        attachSelectionModel();
         viewport.attachItems();
     }
 
@@ -95,6 +115,7 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
     @Override
     protected void disposeSkin() {
         if (viewport != null) {
+            detachSelectionModel();
             viewport.dispose();
             placeholderRegion.getChildren().clear();
             getChildren().removeAll(viewport, placeholderRegion);
@@ -166,6 +187,8 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
 
     private void filterPress(MouseEvent event) {
         stopMoving();
+        pressedCell = viewport.cellAt((Node) event.getTarget());
+        pressed = false;
         viewport.setPointerDown(true);
         // Unlike the primary button, the middle one drags the view from anywhere.
         if (event.getButton() == MouseButton.MIDDLE && !event.isSynthesized()) {
@@ -175,16 +198,19 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
     }
 
     private void handlePress(MouseEvent event) {
+        pressed = true;
         focusOnPress((Node) event.getTarget());
         if (event.getButton() == MouseButton.PRIMARY && !event.isSynthesized()) {
             startDrag(event);
+        } else if (event.getButton() == MouseButton.SECONDARY && !event.isPrimaryButtonDown()) {
+            selectForMenu(pressedCell);
         }
     }
 
     /** Takes the focus, unless the pressed node or one around it has just taken it. */
-    private void focusOnPress(Node pressed) {
-        Node owner = pressed.getScene().getFocusOwner();
-        Node node = pressed;
+    private void focusOnPress(Node target) {
+        Node owner = target.getScene().getFocusOwner();
+        Node node = target;
         while (node != viewport && node != owner) {
             node = node.getParent();
         }
@@ -209,6 +235,61 @@ public class RXSpatialViewSkin<T> extends RXSkinBase<RXSpatialView<T>> {
             event.consume();
         }
         endDrag();
+    }
+
+    // ==================== Selection ====================
+
+    private void attachSelectionModel() {
+        detachSelectionModel();
+        selectionModel = getSkinnable().getSelectionModel();
+        if (selectionModel != null) {
+            selectionModel.getSelectedIndices().addListener(selectionListener);
+        }
+        viewport.requestLayout();
+    }
+
+    private void detachSelectionModel() {
+        if (selectionModel != null) {
+            selectionModel.getSelectedIndices().removeListener(selectionListener);
+            selectionModel = null;
+        }
+    }
+
+    /**
+     * Changes the selection, not before the button is released, because a press can also start
+     * dragging the view.
+     */
+    private void click(MouseEvent event) {
+        if (selectionModel == null || !pressed || event.getButton() != MouseButton.PRIMARY
+                || !event.isStillSincePress()) {
+            return;
+        }
+        RXSpatialCell<T> cell = viewport.cellAt((Node) event.getTarget());
+        if (cell != pressedCell) {
+            // The items have moved under the pointer.
+            return;
+        }
+        boolean toggle = (event.isShiftDown() || event.isShortcutDown())
+                && selectionModel.getSelectionMode() == SelectionMode.MULTIPLE;
+        if (cell == null) {
+            // Missing a card while collecting several does not throw them all away.
+            if (!toggle) {
+                selectionModel.clearSelection();
+            }
+        } else if (!toggle) {
+            selectionModel.clearAndSelect(cell.getIndex());
+        } else if (selectionModel.isSelected(cell.getIndex())) {
+            selectionModel.clearSelection(cell.getIndex());
+        } else {
+            selectionModel.select(cell.getIndex());
+        }
+    }
+
+    /** Selects the card a context menu is asked for, unless the menu is for a selected one. */
+    private void selectForMenu(RXSpatialCell<T> cell) {
+        if (selectionModel != null && cell != null && !selectionModel.isSelected(cell.getIndex())) {
+            selectionModel.clearAndSelect(cell.getIndex());
+        }
     }
 
     // ==================== Keyboard ====================

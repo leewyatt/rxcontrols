@@ -27,6 +27,7 @@ import javafx.geometry.Rectangle2D;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
+import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.Skin;
 import javafx.util.Callback;
 
@@ -75,6 +76,11 @@ import java.util.function.Function;
  * them in one step with {@code getItems().setAll(...)} or {@link #setItems(ObservableList)}, and
  * give the items a {@link #itemKeyFactoryProperty() key}, so that the cells keep what the user
  * is typing or pressing.
+ *
+ * <p><strong>Selection.</strong> A click on a card selects it and a click beside the cards clears
+ * the {@linkplain #selectionModelProperty() selection}; dragging does neither. A control inside a
+ * card keeps its clicks to itself. In multiple-selection mode a click with Shift or the shortcut
+ * key adds a card or takes it out again. The selection cannot be changed with the keyboard.
  *
  * <p><strong>How many cells.</strong> There is a cell for every item in the visible area and in a
  * margin of 200 pixels around it, however many these are. The number of items in the list hardly
@@ -290,6 +296,10 @@ public class RXSpatialView<T> extends Control {
      * <strong>Set a factory</strong> when cards have buttons or text fields and the items are
      * replaced by new objects, as with immutable items or regular snapshots.
      *
+     * <p>The default {@linkplain #selectionModelProperty() selection model} also goes by the key:
+     * a selected item that is replaced by one with the same key stays selected. Without a factory
+     * it stays selected only if the new item is equal.
+     *
      * @return the item-key-factory property
      */
     public final ObjectProperty<Function<T, Object>> itemKeyFactoryProperty() {
@@ -346,6 +356,50 @@ public class RXSpatialView<T> extends Control {
      */
     public final void setCellFactory(Callback<RXSpatialView<T>, RXSpatialCell<T>> value) {
         cellFactory.set(value);
+    }
+
+    // ==================== Selection Model ====================
+
+    private final ObjectProperty<MultipleSelectionModel<T>> selectionModel =
+            new SimpleObjectProperty<>(this, "selectionModel",
+                    new RXIndexedSelectionModel<>(items, false, this::keyOf));
+
+    /**
+     * The selection of the view. The default model is in single-selection mode and follows the
+     * items: a selected item stays selected when it moves in the list, and also when it is
+     * replaced, as described at {@link #itemKeyFactoryProperty() itemKeyFactory}. When the last
+     * selected item is removed, nothing is selected.
+     *
+     * <p>With {@code null} nothing can be selected. Another model has to follow the items by
+     * itself.
+     *
+     * @return the selection-model property
+     */
+    public final ObjectProperty<MultipleSelectionModel<T>> selectionModelProperty() {
+        return selectionModel;
+    }
+
+    /**
+     * Returns the selection model.
+     *
+     * @return the selection model, or {@code null}
+     */
+    public final MultipleSelectionModel<T> getSelectionModel() {
+        return selectionModel.get();
+    }
+
+    /**
+     * Sets the selection model.
+     *
+     * @param value the selection model, or {@code null} to allow no selection
+     */
+    public final void setSelectionModel(MultipleSelectionModel<T> value) {
+        selectionModel.set(value);
+    }
+
+    private Object keyOf(T item) {
+        Function<T, Object> factory = getItemKeyFactory();
+        return factory == null ? item : factory.apply(item);
     }
 
     // ==================== World Bounds ====================

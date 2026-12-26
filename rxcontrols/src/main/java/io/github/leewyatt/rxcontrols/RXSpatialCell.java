@@ -42,7 +42,8 @@ import javafx.scene.control.skin.CellSkinBase;
  * <p>A few rules follow from the reuse:
  * <ul>
  * <li>{@code updateItem} runs again whenever the cell gets another item, its item is replaced
- * or {@linkplain RXSpatialView#refresh(Object) refreshed}. It does not run when only the
+ * or {@linkplain RXSpatialView#refresh(Object) refreshed}, and, as in every JavaFX cell, when
+ * the item is selected or no longer selected. It does not run when only the
  * {@link #indexProperty() index} changes, so do not show anything derived from the index.</li>
  * <li>Remove listeners from the old item when the cell becomes empty or shows another one.</li>
  * <li>When an image or another result arrives later, check that the cell still shows the item

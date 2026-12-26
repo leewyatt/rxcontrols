@@ -296,8 +296,9 @@ class RXSpatialViewTest {
             ObservableList<Bay> bays = FXCollections.observableArrayList(low, high);
             Log log = new Log();
             RXSpatialView<Bay> view = laidOut(view(bays, log));
-            log.reset();
             assertEquals(high, picked(view));
+            layout(view);
+            log.reset();
             bays.sort(Comparator.comparingInt(bay -> -bay.id));
             layout(view);
             assertEquals(low, picked(view));

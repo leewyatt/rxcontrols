@@ -242,12 +242,28 @@ final class SpatialViewTestSupport {
 
     /** Sends a mouse event to whatever lies at a point of a node. */
     static void mouse(Node node, EventType<MouseEvent> type, MouseButton button, double x, double y) {
+        mouse(node, type, button, x, y, false, false);
+    }
+
+    private static void mouse(Node node, EventType<MouseEvent> type, MouseButton button, double x, double y,
+                              boolean shift, boolean shortcut) {
         Point2D at = node.localToScene(x, y);
         boolean down = type != MouseEvent.MOUSE_RELEASED && type != MouseEvent.MOUSE_MOVED;
+        boolean mac = System.getProperty("os.name").startsWith("Mac");
         SceneHelper.processMouseEvent(node.getScene(), new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(),
-                button, 1, false, false, false, false, down && button == MouseButton.PRIMARY,
+                button, 1, shift, shortcut && !mac, false, shortcut && mac, down && button == MouseButton.PRIMARY,
                 down && button == MouseButton.MIDDLE, down && button == MouseButton.SECONDARY,
                 false, false, true, null));
+    }
+
+    /** Clicks on a point of a node; JavaFX makes the click out of the press and the release. */
+    static void click(Node node, double x, double y) {
+        click(node, x, y, false, false);
+    }
+
+    static void click(Node node, double x, double y, boolean shift, boolean shortcut) {
+        mouse(node, MouseEvent.MOUSE_PRESSED, MouseButton.PRIMARY, x, y, shift, shortcut);
+        mouse(node, MouseEvent.MOUSE_RELEASED, MouseButton.PRIMARY, x, y, shift, shortcut);
     }
 
     /** Presses a button of the mouse on a point of the view, moves in ten steps and lays out after each. */
@@ -260,6 +276,28 @@ final class SpatialViewTestSupport {
         }
         mouse(view, MouseEvent.MOUSE_RELEASED, button, toX, toY);
         layout(view);
+    }
+
+    /**
+     * Moves the view with a finger from a point of a node: JavaFX makes mouse events out of the
+     * touch, and the system sends scroll events with them.
+     */
+    static void pan(RXSpatialView<?> view, Node node, double x, double y, double deltaX, double deltaY) {
+        Point2D from = node.localToScene(x, y);
+        touch(view, MouseEvent.MOUSE_PRESSED, from);
+        for (int i = 1; i <= 10; i++) {
+            touch(view, MouseEvent.MOUSE_DRAGGED, from.add(deltaX * i / 10, deltaY * i / 10));
+            wheel(view.lookup(".viewport"), deltaX / 10, deltaY / 10, false, false, true);
+            layout(view);
+        }
+        touch(view, MouseEvent.MOUSE_RELEASED, from.add(deltaX, deltaY));
+        layout(view);
+    }
+
+    private static void touch(RXSpatialView<?> view, EventType<MouseEvent> type, Point2D at) {
+        SceneHelper.processMouseEvent(view.getScene(), new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(),
+                MouseButton.PRIMARY, 1, false, false, false, false, type != MouseEvent.MOUSE_RELEASED, false, false,
+                true, false, true, null));
     }
 
     /** Turns the wheel over a node and returns whether something in the scene used the event. */

@@ -191,6 +191,7 @@ public class RXSpatialViewInputTest {
             mouse(card.title, MouseEvent.MOUSE_PRESSED, 2, 2);
             mouse(card.title, MouseEvent.MOUSE_RELEASED, 2, 2);
             assertSame(view, view.getScene().getFocusOwner());
+            layout(view);
 
             Region handle = new Region();
             handle.setMinSize(20, 20);
