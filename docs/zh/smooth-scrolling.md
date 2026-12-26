@@ -17,12 +17,12 @@ top.setOnAction(e -> scroller.scrollToTop());
 
 ## 虚拟化视图
 
-`RXListView`、`RXTreeView`、`RXTileView`、`RXMasonryView` 和 `RXKanbanView` 自带平滑滚动，无需安装。`smoothScrollMode` 决定滚动方式：默认的 `MOMENTUM` 把每次滚轮输入变成逐渐衰减的速度；`TARGET` 用 200 毫秒滑动到新位置。`wheelMultiplier` 调整每次滚轮或触控板滚动的距离，平滑滚动开关与否都生效。调用 `setSmoothScrolling(false)` 后，滚轮输入立即生效，但触控板快速滑动后仍会按系统的惯性继续滚动。
+`RXListView`、`RXTreeView`、`RXTileView`、`RXMasonryView`、`RXSpatialView` 和 `RXKanbanView` 自带平滑滚动，无需安装。`smoothScrollMode` 决定滚动方式：默认的 `MOMENTUM` 把每次滚轮输入变成逐渐衰减的速度；`TARGET` 用 200 毫秒滑动到新位置。`wheelMultiplier` 调整每次滚轮或触控板滚动的距离，平滑滚动开关与否都生效。调用 `setSmoothScrolling(false)` 后，滚轮输入立即生效，但触控板快速滑动后仍会按系统的惯性继续滚动。
 
 这三个属性也可以用 CSS 设置，规则也会作用于其他控件内部的列表，例如 `RXTransferView` 的两个列表。比如在整个应用中减少动效：
 
 ```css
-.rx-list-view, .rx-tree-view, .rx-tile-view, .rx-masonry-view, .rx-kanban-view {
+.rx-list-view, .rx-tree-view, .rx-tile-view, .rx-masonry-view, .rx-spatial-view, .rx-kanban-view {
     -rx-smooth-scrolling: false;
 }
 ```

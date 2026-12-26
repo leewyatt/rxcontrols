@@ -51,6 +51,42 @@ directory.setOnItemMoved(event -> {
 
 All rows have the same height, and a text that is too long ends in an ellipsis. Editing in place is not supported.
 
+## Spatial view
+
+`RXSpatialView<T>` is a virtualized canvas. Each item of a list has a place of its own on a large plane, and only the items in or near the visible area have a cell. Use it for floor plans, walls of devices, node diagrams and other surfaces with thousands of cards that contain real controls.
+
+```java
+RXSpatialView<Shelf> plan = new RXSpatialView<>(shelves);
+plan.setItemBoundsFactory(Shelf::getBounds);
+plan.setCellFactory(view -> new ShelfCell());
+```
+
+The user moves the view by dragging, with the wheel or with the keyboard. To go to an item, for example to the result of a search, select it and bring it to the center:
+
+```java
+plan.getSelectionModel().select(shelf);
+plan.scrollTo(shelf, RXScrollAlignment.CENTER);
+```
+
+The view follows the changes of the list. After a change inside an item, call `refresh`. It reads the position again and updates the cell:
+
+```java
+shelf.setBounds(newBounds);
+plan.refresh(shelf);
+```
+
+When a server sends new objects for the same things again and again, set `itemKeyFactory`. An item with the same key keeps its cell, with the text the user is typing, the focus and a button that is held down, and it stays selected. Replace the content of the list with one call:
+
+```java
+floor.setItemKeyFactory(Machine::getId);
+// For each report, on the JavaFX thread:
+floor.getItems().setAll(report);
+```
+
+A cell that leaves the visible area is used for another item, so what the user types has to be stored in the item. The cell that has the focus is not reused; save when a field loses the focus. The [sampler page](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXSpatialViewSamples.java) does this for the notes on its machines.
+
+To draw connections or a grid, put a `Canvas` above the view and draw again whenever `visibleBounds` changes, as the [showcase](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXSpatialViewShowcase.java) does. `worldBounds` limits how far the view can be moved and can leave a margin around the items. The view does not zoom; for that, use `RXZoomPane`.
+
 ## Transfer view
 
 In the [CSV export example](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXTransferViewDemo.java), each field name serves as its own key. Pass the full catalog and the saved column order to `load`. Here the source order stays fixed while users can reorder the export columns.
@@ -68,7 +104,7 @@ Single arrows move marked rows. Double arrows move all eligible matches, includi
 
 The views and the search field also expose these cell types for custom rendering.
 
-`RXListCell<T>`, `RXListSectionHeaderCell`, `RXTreeCell<T>`, `RXTileCell<T>`, `RXTileSectionHeaderCell`, `RXMasonryCell<T>`, `RXKanbanCardCell<T>`, `RXCascaderCell<T>`, and `RXSearchFieldCell<T>`.
+`RXListCell<T>`, `RXListSectionHeaderCell`, `RXTreeCell<T>`, `RXTileCell<T>`, `RXTileSectionHeaderCell`, `RXMasonryCell<T>`, `RXSpatialCell<T>`, `RXKanbanCardCell<T>`, `RXCascaderCell<T>`, and `RXSearchFieldCell<T>`.
 
 ## Pagination and paged loading
 

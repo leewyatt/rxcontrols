@@ -51,6 +51,42 @@ directory.setOnItemMoved(event -> {
 
 所有行高度相同，过长的文字以省略号结尾。不支持在行内编辑。
 
+## 二维画布
+
+`RXSpatialView<T>` 是虚拟化的画布：列表里的每个条目在一个大平面上有自己的位置，只有可见范围内和附近的条目才有 Cell。适合平面图、设备墙、节点图等界面，可以摆放成千上万张带真实控件的卡片。
+
+```java
+RXSpatialView<Shelf> plan = new RXSpatialView<>(shelves);
+plan.setItemBoundsFactory(Shelf::getBounds);
+plan.setCellFactory(view -> new ShelfCell());
+```
+
+用户可以拖动画面，也可以用滚轮或键盘移动。要跳到某个条目，例如搜索结果，先选中它，再把它移到中间：
+
+```java
+plan.getSelectionModel().select(shelf);
+plan.scrollTo(shelf, RXScrollAlignment.CENTER);
+```
+
+列表增删条目后，画面自动更新。条目内部的数据变了就调用 `refresh`，它会重新读取位置并更新 Cell：
+
+```java
+shelf.setBounds(newBounds);
+plan.refresh(shelf);
+```
+
+如果服务端定时发来同一批东西的新对象，请设置 `itemKeyFactory`。编号相同的条目沿用原来的 Cell：正在输入的文字、焦点和按住的按钮都不受影响，选中也会保留。列表内容要用一次调用换完：
+
+```java
+floor.setItemKeyFactory(Machine::getId);
+// 每次收到数据时，在 JavaFX 线程上执行：
+floor.getItems().setAll(report);
+```
+
+Cell 离开可见范围后会给别的条目使用，所以用户输入的内容要存进条目。有焦点的 Cell 不会被挪用，在输入框失去焦点时保存即可。[示例页](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXSpatialViewSamples.java)里的设备备注就是这样写的。
+
+要画连线或网格，在控件上面叠一个 `Canvas`，每次 `visibleBounds` 变化时重画，写法见[交互示例](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXSpatialViewShowcase.java)。`worldBounds` 限定画面能移动的范围，也可以用来在条目四周留出边距。这个控件不支持缩放，需要缩放时用 `RXZoomPane`。
+
 ## 穿梭框
 
 [CSV 导出示例](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXTransferViewDemo.java)直接用字段名作为键。调用 `load` 时传入完整字段列表和已保存的导出列顺序。下面的配置固定了来源栏顺序，用户仍可调整导出列的顺序。
@@ -68,7 +104,7 @@ columns.load(List.of("name", "email", "city"), List.of("email", "name"));
 
 视图和搜索框还提供以下 Cell 类型，便于自定义渲染。
 
-`RXListCell<T>`、`RXListSectionHeaderCell`、`RXTreeCell<T>`、`RXTileCell<T>`、`RXTileSectionHeaderCell`、`RXMasonryCell<T>`、`RXKanbanCardCell<T>`、`RXCascaderCell<T>` 和 `RXSearchFieldCell<T>`。
+`RXListCell<T>`、`RXListSectionHeaderCell`、`RXTreeCell<T>`、`RXTileCell<T>`、`RXTileSectionHeaderCell`、`RXMasonryCell<T>`、`RXSpatialCell<T>`、`RXKanbanCardCell<T>`、`RXCascaderCell<T>` 和 `RXSearchFieldCell<T>`。
 
 ## 分页与分页加载
 

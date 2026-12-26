@@ -285,7 +285,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 </details>
 
 <details>
-<summary><b>数据视图</b> · 10 · 虚拟化列表、树、瓦片和瀑布流，看板、时间线、级联选择和可选择文本</summary>
+<summary><b>数据视图</b> · 11 · 虚拟化列表、树、瓦片、瀑布流和二维画布，看板、时间线、级联选择和可选择文本</summary>
 
 | 组件 | 用途 |
 |---|---|
@@ -293,6 +293,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 | `RXTreeView<T>` | 直接使用 `TreeItem` 的虚拟化树，支持筛选、按分支分页加载，以及用鼠标或键盘移动条目。 |
 | `RXTileView<T>` | 支持 section、marquee 多选和列数变化动画的按行虚拟化瓦片网格。 |
 | `RXMasonryView<T>` | 面向不等高 Cell 的虚拟化瀑布流。 |
+| `RXSpatialView<T>` | 虚拟化的二维画布，可在任意位置摆放成千上万张卡片，如平面图、设备墙。 |
 | `RXKanbanView<T>` | 支持卡片操作与移动事件的列式 Kanban 视图。 |
 | `RXTimelineView` | 由 `RXTimelineItem` 驱动的等距事件/顺序/历史时间线。 |
 | `RXCascaderView<T>` | 支持选择、勾选、禁用继承和懒加载的内嵌多列层级浏览器。 |
@@ -427,7 +428,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 - [主题与 CSS](docs/zh/themes-and-css.md)：style class、`-rx-*` 属性、CSS 参考页和 AtlantaFX 主题桥。
 - [布局](docs/zh/layouts.md)：可保存和恢复的仪表盘布局，以及带动画的添加和移除。
 - [选择与文本输入](docs/zh/selection-and-input.md)：回填已保存的选择，以及在 `RXFilterField` 和 `RXSearchField` 之间怎么选。
-- [数据视图与分页](docs/zh/data-views.md)：树、穿梭框、自定义渲染用的 Cell、分页和分页加载。
+- [数据视图与分页](docs/zh/data-views.md)：树、二维画布、穿梭框、自定义渲染用的 Cell、分页和分页加载。
 - [对话框与覆盖层](docs/zh/overlays.md)：对话框、弹出框、命令面板，以及覆盖层显示在哪里。
 - [表单验证](docs/zh/form-validation.md)：检查、询问服务器的规则、提示卡和带校验的向导步骤。
 - [值流](docs/zh/value-streams.md)：输入防抖、过期结果和组件之间共享的事件。
