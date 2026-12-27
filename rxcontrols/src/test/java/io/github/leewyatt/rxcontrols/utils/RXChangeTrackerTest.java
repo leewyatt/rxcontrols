@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.utils.RXChangeTracker.TrackedValue;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.Property;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -12,11 +13,15 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.scene.control.TextField;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiPredicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -205,6 +210,50 @@ public class RXChangeTrackerTest {
     }
 
     @Test
+    public void aResetBringsBackAChainOfDependentValues() {
+        StringProperty country = new SimpleStringProperty("US");
+        StringProperty state = new SimpleStringProperty("Ohio");
+        StringProperty city = new SimpleStringProperty("Dayton");
+        country.addListener(observable -> state.set(null));
+        state.addListener(observable -> city.set(null));
+        // The order on the screen, and the worst one: each value comes before the one that clears it.
+        changes.track(city);
+        changes.track(state);
+        changes.track(country);
+        country.set("CA");
+        state.set("Quebec");
+        city.set("Laval");
+
+        changes.reset();
+        assertEquals("US", country.get());
+        assertEquals("Ohio", state.get());
+        assertEquals("Dayton", city.get());
+        assertFalse(changes.isDirty());
+    }
+
+    @Test
+    public void aValueThatNeverComesBackEndsTheReset() {
+        TrackedValue<String> tracked = changes.track(name);
+        name.addListener((observable, oldValue, newValue) -> name.set(newValue.toUpperCase(Locale.ROOT)));
+        name.set("Lin");
+        changes.reset();
+        assertEquals("LEE", name.get());
+        assertTrue(tracked.isDirty());
+    }
+
+    @Test
+    public void amountsAreComparedByTheirNumber() {
+        ObjectProperty<BigDecimal> amount = new SimpleObjectProperty<>(new BigDecimal("12.5000"));
+        changes.track(amount);
+        amount.set(new BigDecimal("13"));
+        assertTrue(changes.isDirty());
+        amount.set(new BigDecimal("12.50"));
+        assertFalse(changes.isDirty());
+        amount.set(null);
+        assertTrue(changes.isDirty());
+    }
+
+    @Test
     public void aResetReportsOnceWhenAllValuesAreBack() {
         StringProperty country = new SimpleStringProperty("France");
         StringProperty city = new SimpleStringProperty("Paris");
@@ -284,6 +333,17 @@ public class RXChangeTrackerTest {
         assertEquals("Linda", name.get(), "the edit is kept");
         assertEquals("LINA", tracked.getBaseline());
         assertTrue(changes.isDirty());
+    }
+
+    @Test
+    public void anAdoptedListIsCopied() {
+        TrackedValue<List<String>> tracked = changes.trackList(tags);
+        List<String> stored = new ArrayList<>(List.of("X"));
+        tracked.adopt(stored);
+        assertEquals(List.of("X"), tags);
+        stored.add("Y");
+        assertEquals(List.of("X"), tracked.getBaseline());
+        assertFalse(changes.isDirty());
     }
 
     @Test
@@ -403,8 +463,10 @@ public class RXChangeTrackerTest {
 
     @Test
     public void nullArguments() {
-        assertThrows(NullPointerException.class, () -> changes.track(null));
-        assertThrows(NullPointerException.class, () -> changes.track(name, null));
+        assertThrows(NullPointerException.class, () -> changes.track((Property<String>) null));
+        assertThrows(NullPointerException.class,
+                () -> changes.track(name, (BiPredicate<String, String>) null));
+        assertThrows(NullPointerException.class, () -> changes.track(name, (TextField) null));
         assertThrows(NullPointerException.class, () -> changes.trackList(null));
         assertThrows(NullPointerException.class, () -> changes.track(null, value -> { }, name));
         assertThrows(NullPointerException.class, () -> changes.track(name::get, null, name));

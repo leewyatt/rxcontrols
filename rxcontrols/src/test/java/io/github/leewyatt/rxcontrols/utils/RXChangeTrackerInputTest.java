@@ -1,13 +1,22 @@
 package io.github.leewyatt.rxcontrols.utils;
 
 import io.github.leewyatt.rxcontrols.RXIntegerField;
+import io.github.leewyatt.rxcontrols.utils.RXChangeTracker.Snapshot;
+import io.github.leewyatt.rxcontrols.utils.RXChangeTracker.TrackedValue;
 import javafx.application.Platform;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
+import javafx.collections.FXCollections;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Spinner;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
 import javafx.scene.layout.VBox;
+import javafx.util.converter.IntegerStringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -18,11 +27,13 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests {@link RXChangeTracker} on inputs that commit what is typed later: with their value
- * and their text tracked, typing counts at once and a reset brings both back.
+ * Tests {@link RXChangeTracker} on inputs that commit what is typed later: typing counts at
+ * once, and a reset brings the value and the text back, no matter whether the input was
+ * tracked before or after it was shown.
  */
 public class RXChangeTrackerInputTest {
 
@@ -45,14 +56,17 @@ public class RXChangeTrackerInputTest {
         runOnFx(() -> {
             Spinner<Integer> spinner = new Spinner<>(0, 99, 28);
             spinner.setEditable(true);
-            show(spinner);
             RXChangeTracker changes = new RXChangeTracker();
-            changes.track(spinner.getValueFactory().valueProperty());
-            changes.track(spinner.getEditor().textProperty());
+            changes.track(spinner);
+            show(spinner);
+            assertFalse(changes.isDirty(), "shown");
 
             spinner.getEditor().setText("30");
             assertEquals(28, spinner.getValue());
             assertTrue(changes.isDirty(), "typed");
+            spinner.getEditor().setText("28");
+            assertFalse(changes.isDirty(), "typed back");
+            spinner.getEditor().setText("30");
             changes.reset();
             assertEquals("28", spinner.getEditor().getText());
             assertFalse(changes.isDirty());
@@ -69,18 +83,40 @@ public class RXChangeTrackerInputTest {
     }
 
     @Test
+    public void aSpinnerWithABoundValueKeepsIt() throws Exception {
+        runOnFx(() -> {
+            Spinner<Integer> spinner = new Spinner<>(0, 99, 28);
+            RXChangeTracker changes = new RXChangeTracker();
+            changes.track(spinner);
+            spinner.getValueFactory().valueProperty().bind(new SimpleObjectProperty<>(30));
+            assertTrue(changes.isDirty());
+            changes.reset();
+            assertEquals(30, spinner.getValue());
+        });
+    }
+
+    @Test
     public void typingInADatePicker() throws Exception {
         runOnFx(() -> {
             DatePicker picker = new DatePicker(LocalDate.of(2026, 1, 1));
+            RXChangeTracker changes = new RXChangeTracker();
+            TrackedValue<LocalDate> tracked = changes.track(picker);
+            assertFalse(changes.isDirty(), "tracked");
+            // The skin writes the text of the date only now.
             show(picker);
+            assertFalse(changes.isDirty(), "shown");
             StringProperty text = picker.getEditor().textProperty();
             String before = text.get();
-            RXChangeTracker changes = new RXChangeTracker();
-            changes.track(picker.valueProperty());
-            changes.track(text);
+            assertFalse(before.isEmpty());
 
             text.set("2");
             assertTrue(changes.isDirty());
+            assertTrue(tracked.isDirty());
+            changes.reset();
+            assertEquals(before, text.get());
+
+            text.set("");
+            assertTrue(changes.isDirty(), "cleared, but the date is still there");
             changes.reset();
             assertEquals(before, text.get());
 
@@ -94,23 +130,191 @@ public class RXChangeTrackerInputTest {
     }
 
     @Test
+    public void typingInAComboBox() throws Exception {
+        runOnFx(() -> {
+            ComboBox<String> comboBox = new ComboBox<>(FXCollections.observableArrayList("A", "B"));
+            comboBox.setEditable(true);
+            comboBox.setValue("A");
+            RXChangeTracker changes = new RXChangeTracker();
+            changes.track(comboBox);
+            assertFalse(changes.isDirty(), "tracked");
+            show(comboBox);
+            assertFalse(changes.isDirty(), "shown");
+
+            comboBox.getEditor().setText("C");
+            assertTrue(changes.isDirty(), "typed");
+            changes.reset();
+            assertEquals("A", comboBox.getEditor().getText());
+            assertEquals("A", comboBox.getValue());
+            assertFalse(changes.isDirty());
+
+            comboBox.getEditor().setText("C");
+            comboBox.commitValue();
+            assertEquals("C", comboBox.getValue());
+            changes.reset();
+            assertEquals("A", comboBox.getEditor().getText());
+            assertEquals("A", comboBox.getValue());
+            assertFalse(changes.isDirty());
+        });
+    }
+
+    @Test
+    public void aComboBoxThatIsNotEditableHasNoText() throws Exception {
+        runOnFx(() -> {
+            ComboBox<String> comboBox = new ComboBox<>(FXCollections.observableArrayList("A", "B"));
+            RXChangeTracker changes = new RXChangeTracker();
+            comboBox.setValue("A");
+            changes.track(comboBox);
+            show(comboBox);
+            assertFalse(changes.isDirty());
+            comboBox.setValue("B");
+            assertTrue(changes.isDirty());
+            comboBox.setValue("A");
+            assertFalse(changes.isDirty());
+        });
+    }
+
+    @Test
+    public void typingDuringASaveStaysAnEdit() throws Exception {
+        runOnFx(() -> {
+            Spinner<Integer> spinner = new Spinner<>(0, 99, 28);
+            spinner.setEditable(true);
+            show(spinner);
+            RXChangeTracker changes = new RXChangeTracker();
+            TrackedValue<Integer> tracked = changes.track(spinner);
+            spinner.getValueFactory().setValue(30);
+            Snapshot sent = changes.snapshot();
+            spinner.getEditor().setText("31");
+
+            assertTrue(changes.accept(sent));
+            assertTrue(changes.isDirty(), "typed since");
+            tracked.adopt(29);
+            assertEquals("31", spinner.getEditor().getText());
+            changes.reset();
+            assertEquals(29, spinner.getValue());
+            assertEquals("29", spinner.getEditor().getText());
+            assertFalse(changes.isDirty());
+        });
+    }
+
+    @Test
     public void typingInANumberField() throws Exception {
         runOnFx(() -> {
-            RXIntegerField field = new RXIntegerField();
-            field.setValue(28);
-            show(field);
+            RXIntegerField field = new RXIntegerField(28);
             RXChangeTracker changes = new RXChangeTracker();
-            changes.track(field.valueProperty());
-            changes.track(field.textProperty());
+            TrackedValue<Integer> tracked = changes.track(field.valueProperty(), field);
+            show(field);
+            assertFalse(changes.isDirty(), "shown");
 
-            field.selectAll();
-            field.replaceSelection("30");
-            assertTrue(changes.isDirty());
+            type(field, "30");
+            assertEquals(28, field.getValue());
+            assertTrue(changes.isDirty(), "typed");
+            changes.reset();
+            assertEquals("28", field.getText());
+            assertFalse(changes.isDirty());
+
+            type(field, "30");
+            field.commitValue();
+            assertEquals(30, field.getValue());
+            assertTrue(changes.isDirty(), "committed");
             changes.reset();
             assertEquals("28", field.getText());
             assertEquals(28, field.getValue());
             assertFalse(changes.isDirty());
+
+            type(field, "");
+            assertTrue(changes.isDirty(), "emptied");
+            field.commitValue();
+            changes.accept();
+            assertNull(tracked.getBaseline());
+            assertFalse(changes.isDirty());
         });
+    }
+
+    @Test
+    public void whatTheServerStoredReplacesTheNumberAndItsText() throws Exception {
+        runOnFx(() -> {
+            RXIntegerField field = new RXIntegerField(28);
+            show(field);
+            RXChangeTracker changes = new RXChangeTracker();
+            TrackedValue<Integer> tracked = changes.track(field.valueProperty(), field);
+            type(field, "33");
+            field.commitValue();
+            Snapshot sent = changes.snapshot();
+            assertTrue(changes.accept(sent));
+            tracked.adopt(30);
+            assertEquals("30", field.getText());
+            assertEquals(30, field.getValue());
+            assertFalse(changes.isDirty());
+
+            type(field, "17");
+            tracked.adopt(15);
+            assertEquals("17", field.getText(), "still being typed");
+            changes.reset();
+            assertEquals("15", field.getText());
+            assertEquals(15, field.getValue());
+            assertFalse(changes.isDirty());
+        });
+    }
+
+    @Test
+    public void typingInAFieldWithAFormatter() throws Exception {
+        runOnFx(() -> {
+            TextFormatter<Integer> formatter = new TextFormatter<>(new IntegerStringConverter(), 7);
+            TextField field = new TextField();
+            field.setTextFormatter(formatter);
+            show(field);
+            RXChangeTracker changes = new RXChangeTracker();
+            changes.track(formatter.valueProperty(), field);
+
+            type(field, "8");
+            assertEquals(7, formatter.getValue());
+            assertTrue(changes.isDirty());
+            changes.reset();
+            assertEquals("7", field.getText());
+            type(field, "8");
+            field.commitValue();
+            assertEquals(8, formatter.getValue());
+            changes.reset();
+            assertEquals("7", field.getText());
+            assertEquals(7, formatter.getValue());
+            assertFalse(changes.isDirty());
+        });
+    }
+
+    @Test
+    public void aFieldWithABoundValueKeepsIt() throws Exception {
+        runOnFx(() -> {
+            RXIntegerField field = new RXIntegerField(28);
+            RXChangeTracker changes = new RXChangeTracker();
+            changes.track(field.valueProperty(), field);
+            field.valueProperty().bind(new SimpleObjectProperty<>(30));
+            assertTrue(changes.isDirty());
+            changes.reset();
+            assertEquals(30, field.getValue());
+            assertEquals("30", field.getText());
+        });
+    }
+
+    @Test
+    public void aFieldWithoutAFormatterCountsByItsValue() throws Exception {
+        runOnFx(() -> {
+            ObjectProperty<Integer> value = new SimpleObjectProperty<>(7);
+            TextField field = new TextField("seven");
+            RXChangeTracker changes = new RXChangeTracker();
+            changes.track(value, field);
+            assertFalse(changes.isDirty());
+            field.setText("eight");
+            assertFalse(changes.isDirty());
+            value.set(8);
+            assertTrue(changes.isDirty());
+        });
+    }
+
+    // As the user does: setText would commit at once.
+    private static void type(TextField field, String text) {
+        field.selectAll();
+        field.replaceSelection(text);
     }
 
     private static void show(Node input) {

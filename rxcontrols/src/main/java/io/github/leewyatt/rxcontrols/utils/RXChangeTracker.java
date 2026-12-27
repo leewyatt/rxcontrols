@@ -7,7 +7,16 @@ import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanPropertyBase;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.ObservableList;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
+import javafx.util.StringConverter;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -17,6 +26,7 @@ import java.util.Objects;
 import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
@@ -28,7 +38,7 @@ import java.util.function.UnaryOperator;
  * <pre>{@code
  * RXChangeTracker changes = new RXChangeTracker();
  * changes.track(name.textProperty());
- * changes.track(country.valueProperty());
+ * changes.track(country);
  * changes.trackList(tags);
  *
  * save.disableProperty().bind(changes.dirtyProperty().not());
@@ -49,23 +59,27 @@ import java.util.function.UnaryOperator;
  *
  * <pre>{@code
  * RXChangeTracker.Snapshot sent = changes.snapshot();
- * service.save(record).thenRunAsync(() -> changes.accept(sent), Platform::runLater);
+ * service.save(record).thenAcceptAsync(stored -> {
+ *     if (changes.accept(sent)) {
+ *         trackedName.adopt(stored.name());
+ *     }
+ * }, Platform::runLater);
  * }</pre>
  *
  * <p>If another record has been loaded in the meantime, or a later save has
- * been accepted, the snapshot is out of date and accepting it does
- * nothing.</p>
+ * been accepted, the snapshot is out of date and accepting it does nothing.
+ * The rest of the answer belongs to the values before, too, so leave it
+ * out.</p>
  *
  * <p><b>Inputs that commit.</b> A spinner, a date picker or an editable combo
  * box takes over what is typed only on Enter or when it loses the focus. Its
- * value alone does not tell about the typing before that, and a save button
- * that waits for an edit stays disabled. Its text alone does not bring the
- * value back on a reset. Track both:</p>
- *
- * <pre>{@code
- * changes.track(amount.getValueFactory().valueProperty());
- * changes.track(amount.getEditor().textProperty());
- * }</pre>
+ * value property does not tell about the typing before that, and a save button
+ * that waits for an edit would stay disabled. Track the control itself, and a
+ * number field of this library with its value and the field: the text counts as
+ * an edit while it is typed, and a reset takes it back. A text the input
+ * cannot take over stays an edit, also when it has been accepted. So does one
+ * in a date picker of JavaFX 17, which takes a typed date over on Enter
+ * only.</p>
  *
  * <p>A save that starts from the keyboard finds the focus still in the field
  * and the old value in it. Move the focus to the button before reading the
@@ -89,6 +103,8 @@ public final class RXChangeTracker {
         private final Consumer<? super T> writer;
         private final UnaryOperator<T> copier;
         private final BiPredicate<? super T, ? super T> same;
+        // Whether a text is typed into the input that is not its value yet.
+        private final BooleanSupplier typing;
         private final Observable[] dependencies;
         private final InvalidationListener listener = this::changed;
         private final Flag dirty = new Flag(this, this::differs);
@@ -96,12 +112,13 @@ public final class RXChangeTracker {
 
         private TrackedValue(RXChangeTracker tracker, Supplier<? extends T> reader, Consumer<? super T> writer,
                              UnaryOperator<T> copier, BiPredicate<? super T, ? super T> same,
-                             Observable... dependencies) {
+                             BooleanSupplier typing, Observable... dependencies) {
             this.tracker = tracker;
             this.reader = reader;
             this.writer = writer;
             this.copier = copier;
             this.same = same;
+            this.typing = typing;
             this.dependencies = dependencies;
             this.baseline = copy();
             for (Observable dependency : dependencies) {
@@ -110,7 +127,9 @@ public final class RXChangeTracker {
         }
 
         /**
-         * Whether the value differs from its baseline.
+         * Whether the value differs from its baseline, or a text is being
+         * typed that the tracked spinner, combo box or date picker has not
+         * taken over yet.
          *
          * @return the read-only dirty property
          */
@@ -119,7 +138,7 @@ public final class RXChangeTracker {
         }
 
         /**
-         * Returns whether the value differs from its baseline.
+         * Returns whether the value differs from its baseline or is being typed.
          *
          * @return {@code true} if it does
          */
@@ -149,13 +168,15 @@ public final class RXChangeTracker {
          * stored in capitals. It becomes the baseline in any case. A value
          * that has no edits follows it; one that the user has edited since
          * keeps the edit. For the answer to a save, accept its snapshot
-         * first: what was sent is then no longer an edit.
+         * first: what was sent is then no longer an edit. When that returns
+         * {@code false}, the answer is late and must not be adopted: it
+         * belongs to another record or an earlier save.
          *
          * @param value the new baseline
          */
         public void adopt(T value) {
             boolean edited = differs();
-            baseline = value;
+            baseline = copier.apply(value);
             if (edited) {
                 tracker.update();
             } else {
@@ -164,7 +185,7 @@ public final class RXChangeTracker {
         }
 
         private boolean differs() {
-            return !same.test(reader.get(), baseline);
+            return !same.test(reader.get(), baseline) || typing.getAsBoolean();
         }
 
         private T copy() {
@@ -234,9 +255,15 @@ public final class RXChangeTracker {
     /**
      * Tracks a property. Its value now is the baseline. {@code null} and an
      * empty string count as the same, because a text field that is emptied
-     * has an empty string where a record may have had {@code null}; other
-     * values are compared with {@code equals}. A reset skips the property
+     * has an empty string where a record may have had {@code null}; a
+     * {@link BigDecimal} is compared by its number, without regard to trailing
+     * zeros, and other values with {@code equals}. A reset skips the property
      * while it is bound.
+     *
+     * <p>Only another object counts as an edit, not one with other contents:
+     * track a list with {@link #trackList(ObservableList) trackList}, also when
+     * it is in a list property. A spinner, a combo box and a date picker are
+     * better tracked themselves.</p>
      *
      * @param property the property
      * @param <T>      the type of the value
@@ -265,7 +292,117 @@ public final class RXChangeTracker {
             if (!property.isBound()) {
                 property.setValue(value);
             }
-        }, UnaryOperator.identity(), same, property));
+        }, UnaryOperator.identity(), same, () -> false, property));
+    }
+
+    /**
+     * Tracks the value of a spinner, and the text that is typed into it before
+     * the spinner takes it over. The value now is the baseline.
+     *
+     * @param spinner the spinner
+     * @param <T>     the type of the value
+     * @return the tracked value
+     * @throws NullPointerException if {@code spinner} is {@code null}
+     */
+    public <T> TrackedValue<T> track(Spinner<T> spinner) {
+        return trackInput(spinner.valueProperty(), value -> {
+            SpinnerValueFactory<T> factory = spinner.getValueFactory();
+            if (factory != null && !factory.valueProperty().isBound()) {
+                factory.setValue(value);
+            }
+        }, spinner.getEditor(), spinner::isEditable, value -> {
+            SpinnerValueFactory<T> factory = spinner.getValueFactory();
+            return textOf(value, factory == null ? null : factory.getConverter());
+        });
+    }
+
+    /**
+     * Tracks the value of a combo box, and the text that is typed into an
+     * editable one before the combo box takes it over. The value now is the
+     * baseline.
+     *
+     * @param comboBox the combo box
+     * @param <T>      the type of the value
+     * @return the tracked value
+     * @throws NullPointerException if {@code comboBox} is {@code null}
+     */
+    public <T> TrackedValue<T> track(ComboBox<T> comboBox) {
+        return trackInput(comboBox.valueProperty(), value -> {
+            if (!comboBox.valueProperty().isBound()) {
+                comboBox.setValue(value);
+            }
+        }, comboBox.getEditor(), () -> comboBox.isEditable() && comboBox.getSkin() != null,
+                value -> textOf(value, comboBox.getConverter()));
+    }
+
+    /**
+     * Tracks the value of a date picker, and the text that is typed into it
+     * before the date picker takes it over. The value now is the baseline.
+     *
+     * @param datePicker the date picker
+     * @return the tracked value
+     * @throws NullPointerException if {@code datePicker} is {@code null}
+     */
+    public TrackedValue<LocalDate> track(DatePicker datePicker) {
+        return trackInput(datePicker.valueProperty(), value -> {
+            if (!datePicker.valueProperty().isBound()) {
+                datePicker.setValue(value);
+            }
+        }, datePicker.getEditor(), () -> datePicker.isEditable() && datePicker.getSkin() != null,
+                value -> textOf(value, datePicker.getConverter()));
+    }
+
+    /**
+     * Tracks a value that a field takes from its text with a text formatter, and
+     * the text that is typed before the field takes it over. The number fields
+     * of this library are such fields:
+     *
+     * <pre>{@code
+     * changes.track(age.valueProperty(), age);
+     * }</pre>
+     *
+     * <p>For a field with a formatter of its own, pass the value property of the
+     * formatter. The value now is the baseline.</p>
+     *
+     * @param value the value property
+     * @param field the field that shows the value
+     * @param <T>   the type of the value
+     * @return the tracked value
+     * @throws NullPointerException if an argument is {@code null}
+     */
+    public <T> TrackedValue<T> track(Property<T> value, TextField field) {
+        Objects.requireNonNull(field, "field cannot be null");
+        return trackInput(value, baseline -> {
+            if (!value.isBound()) {
+                value.setValue(baseline);
+            }
+        }, field, () -> field.getTextFormatter() != null, current -> formattedText(field, current));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> String formattedText(TextField field, T value) {
+        return textOf(value, ((TextFormatter<T>) field.getTextFormatter()).getValueConverter());
+    }
+
+    // The skins of a combo box and a date picker write the text of the value into the
+    // editor, so before there is a skin the text says nothing.
+    private <T> TrackedValue<T> trackInput(ObservableValue<T> value, Consumer<T> writer, TextField editor,
+                                           BooleanSupplier hasText, Function<T, String> text) {
+        BooleanSupplier typing = () -> hasText.getAsBoolean()
+                && !Objects.requireNonNullElse(editor.getText(), "").equals(text.apply(value.getValue()));
+        return add(new TrackedValue<>(this, value::getValue, baseline -> {
+            writer.accept(baseline);
+            if (typing.getAsBoolean()) {
+                editor.setText(text.apply(value.getValue()));
+            }
+        }, UnaryOperator.identity(), RXChangeTracker::sameValue, typing, value, editor.textProperty()));
+    }
+
+    private static <T> String textOf(T value, StringConverter<T> converter) {
+        if (value == null) {
+            return "";
+        }
+        return Objects.requireNonNullElse(converter == null ? value.toString() : converter.toString(value), "");
     }
 
     /**
@@ -281,7 +418,7 @@ public final class RXChangeTracker {
     public <E> TrackedValue<List<E>> trackList(ObservableList<E> list) {
         Objects.requireNonNull(list, "list");
         return add(new TrackedValue<>(this, () -> list, list::setAll,
-                items -> Collections.unmodifiableList(new ArrayList<>(items)), List::equals, list));
+                items -> Collections.unmodifiableList(new ArrayList<>(items)), List::equals, () -> false, list));
     }
 
     /**
@@ -307,13 +444,16 @@ public final class RXChangeTracker {
             Objects.requireNonNull(dependency, "dependency");
         }
         return add(new TrackedValue<>(this, reader, writer, UnaryOperator.identity(),
-                RXChangeTracker::sameValue, observed));
+                RXChangeTracker::sameValue, () -> false, observed));
     }
 
     /**
      * Stops tracking a value, such as one of a field that leaves the form.
      * The value itself stays as it is, and no longer counts as an edit.
      * Nothing happens if the tracker does not have it.
+     *
+     * <p>Tracking it again starts with a new baseline, so an edit made before
+     * is no edit any more. Keep tracking a field that may come back.</p>
      *
      * @param value the tracked value
      */
@@ -330,6 +470,9 @@ public final class RXChangeTracker {
     }
 
     private static boolean sameValue(Object first, Object second) {
+        if (first instanceof BigDecimal number && second instanceof BigDecimal other) {
+            return number.compareTo(other) == 0;
+        }
         return Objects.equals(first, second) || isEmptyText(first) && isEmptyText(second);
     }
 
@@ -436,7 +579,7 @@ public final class RXChangeTracker {
      *
      * <p>The values are written in the order they were tracked. When writing
      * one of them makes a listener change another, as a new country may clear
-     * the city, the changed ones are written a second time.</p>
+     * the city, the changed ones are written again.</p>
      */
     public void reset() {
         reset(List.copyOf(tracked));
@@ -445,9 +588,14 @@ public final class RXChangeTracker {
     private void reset(List<TrackedValue<?>> values) {
         writing++;
         try {
-            for (int pass = 0; pass < 2; pass++) {
+            // Each pass settles at least the value the others depend on. A value that
+            // never becomes its baseline, such as one a listener corrects, ends the
+            // loop with the last pass.
+            boolean written = true;
+            for (int pass = 0; written && pass <= values.size(); pass++) {
+                written = false;
                 for (TrackedValue<?> value : values) {
-                    write(value);
+                    written |= write(value);
                 }
             }
         } finally {
@@ -458,10 +606,12 @@ public final class RXChangeTracker {
 
     // Written when it is not the very baseline, which an empty string is not when the
     // baseline is null.
-    private static <T> void write(TrackedValue<T> value) {
-        if (!Objects.equals(value.reader.get(), value.baseline)) {
-            value.writer.accept(value.baseline);
+    private static <T> boolean write(TrackedValue<T> value) {
+        if (Objects.equals(value.reader.get(), value.baseline) && !value.typing.getAsBoolean()) {
+            return false;
         }
+        value.writer.accept(value.baseline);
+        return true;
     }
 
     // ==================== Disposal ====================
