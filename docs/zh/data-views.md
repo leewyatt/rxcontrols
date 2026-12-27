@@ -51,6 +51,56 @@ directory.setOnItemMoved(event -> {
 
 所有行高度相同，过长的文字以省略号结尾。不支持在行内编辑。
 
+## 层级图
+
+`RXHierarchyView<T>` 把一棵 `TreeItem` 树画成用连线连接的卡片，适合组织架构、工作计划、比赛对阵等需要一眼看清全貌的层级。同一个根条目也可以交给 `RXTreeView` 显示。
+
+```java
+RXHierarchyView<Employee> chart = new RXHierarchyView<>(director);
+chart.setCellFactory(view -> new EmployeeCell());
+```
+
+卡片的大小由内容决定，同一张图里的卡片可以大小不一。`direction` 决定层级朝哪一侧展开，可以随时切换，卡片会平滑移动到新位置：
+
+```java
+chart.setDirection(RXHierarchyView.Direction.LEFT_TO_RIGHT);
+```
+
+同一层的卡片默认在靠根的一侧对齐，从上到下展开时就是顶部对齐。同一层的卡片高矮不一时，可以用 `levelAlignment` 改为居中，或者对齐到远离根的一侧。向左右展开时，它决定宽窄不一的卡片怎么对齐：
+
+```java
+chart.setLevelAlignment(RXHierarchyView.LevelAlignment.CENTER);
+```
+
+默认全部显示。开启 `collapsible` 后，用户可以点卡片边缘的按钮折叠分支。这时哪些分支展开由 `TreeItem.expanded` 决定，所以要自己先展开前几层：
+
+```java
+chart.setCollapsible(true);
+chart.expandToLevel(2);
+```
+
+控件和整张图一样大，自己不滚动。把它放进 `ScrollPane`；需要缩放时放进 `RXZoomPane`。在这两种容器里，用户折叠或展开的那张卡片在屏幕上的位置不变。`scrollTo` 把某张卡片移到可见范围，并展开它上面的分支：
+
+```java
+ScrollPane pane = new ScrollPane(chart);
+pane.setFitToWidth(true);
+pane.setFitToHeight(true);
+pane.setPannable(true);
+chart.scrollTo(chart.getRoot(), RXScrollAlignment.CENTER);
+```
+
+`RXZoomPane` 打开时显示整张图。图很大、卡片小到看不清时，可以从原始大小和根卡片开始：
+
+```java
+RXZoomPane pane = new RXZoomPane(chart);
+pane.setInitialZoom(1);
+chart.scrollTo(chart.getRoot(), RXScrollAlignment.CENTER);
+```
+
+树的增删、移动，以及给 `TreeItem` 换一个值，画面都会自动更新。只改了值对象内部的数据时，调用 `chart.refresh()`。
+
+每个显示出来的条目都有一张真实的卡片，所以适合同时显示几百张卡片。一个条目只有一个父条目，不能表示一张卡片同时属于多个上级的网状关系。[示例页](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXHierarchyViewSamples.java)演示了在卡片上添加和删除任务，[交互示例](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXHierarchyViewShowcase.java)可以逐项调整各个属性。
+
 ## 二维画布
 
 `RXSpatialView<T>` 是虚拟化的画布：列表里的每个条目在一个大平面上有自己的位置，只有可见范围内和附近的条目才有 Cell。适合平面图、设备墙、节点图等界面，可以摆放成千上万张带真实控件的卡片。
@@ -106,7 +156,7 @@ columns.load(List.of("name", "email", "city"), List.of("email", "name"));
 
 视图和搜索框还提供以下 Cell 类型，便于自定义渲染。
 
-`RXListCell<T>`、`RXListSectionHeaderCell`、`RXTreeCell<T>`、`RXTileCell<T>`、`RXTileSectionHeaderCell`、`RXMasonryCell<T>`、`RXSpatialCell<T>`、`RXKanbanCardCell<T>`、`RXCascaderCell<T>` 和 `RXSearchFieldCell<T>`。
+`RXListCell<T>`、`RXListSectionHeaderCell`、`RXTreeCell<T>`、`RXHierarchyCell<T>`、`RXTileCell<T>`、`RXTileSectionHeaderCell`、`RXMasonryCell<T>`、`RXSpatialCell<T>`、`RXKanbanCardCell<T>`、`RXCascaderCell<T>` 和 `RXSearchFieldCell<T>`。
 
 ## 分页与分页加载
 

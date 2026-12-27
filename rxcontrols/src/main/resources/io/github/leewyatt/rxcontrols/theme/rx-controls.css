@@ -18,7 +18,7 @@
 .rx-calendar-view, .rx-carousel, .rx-cascader, .rx-cascader-view, .rx-check-box, .rx-chip, .rx-chip-set, .rx-chip-input, .rx-circular-progress-indicator,
 .rx-clip-path-image-view, .rx-col, .rx-color-picker, .rx-color-view, .rx-command-palette, .rx-content-pane, .rx-copy-button, .rx-dashboard-card, .rx-dashboard-pane, .rx-dialog, .rx-dialog-content, .rx-digit, .rx-dot-pulse, .rx-drawer-pane,
 .rx-date-picker, .rx-date-range-picker, .rx-date-range-view, .rx-date-time-picker, .rx-date-time-range-picker, .rx-date-time-view, .rx-dual-pane, .rx-file-upload-view, .rx-fill-button, .rx-fill-label, .rx-filter-field, .rx-flow-pane,
-.rx-decimal-field, .rx-double-field, .rx-floating-action-button, .rx-highlight-text-view, .rx-hold-button,
+.rx-decimal-field, .rx-double-field, .rx-floating-action-button, .rx-hierarchy-view, .rx-highlight-text-view, .rx-hold-button,
 .rx-image-pane, .rx-image-view, .rx-integer-field,
 .rx-line-button, .rx-line-label, .rx-long-field, .rx-lrc-line-view, .rx-lrc-view,
 .rx-masonry-pane, .rx-masonry-view, .rx-month-picker, .rx-month-range-picker, .rx-month-range-view, .rx-month-view,
@@ -194,6 +194,8 @@
 .rx-theme-atlantafx.rx-highlight-text-view,
 .rx-theme-atlantafx .rx-hold-button,
 .rx-theme-atlantafx.rx-hold-button,
+.rx-theme-atlantafx .rx-hierarchy-view,
+.rx-theme-atlantafx.rx-hierarchy-view,
 .rx-theme-atlantafx .rx-image-pane,
 .rx-theme-atlantafx.rx-image-pane,
 .rx-theme-atlantafx .rx-image-view,
@@ -4856,6 +4858,117 @@
 .rx-theme-atlantafx.rx-list-view:focused > .viewport > .rx-list-section-header-cell.sticky:focused {
     -fx-background-color: ladder(-rx-surface-variant, derive(-rx-surface-variant, 24%) 49%, derive(-rx-surface-variant, -12%) 50%);
     -fx-background-insets: 0;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXHierarchyView                                                             *
+ *                                                                             *
+ ******************************************************************************/
+.rx-hierarchy-view {
+    -fx-padding: 1em; /* 12 */
+}
+
+.rx-hierarchy-view:disabled {
+    -fx-opacity: 0.4;
+}
+
+.rx-hierarchy-view > .placeholder {
+    -fx-alignment: center;
+}
+
+.rx-hierarchy-view > .content > .connector-layer > .connector {
+    -fx-stroke: ladder(-rx-surface, derive(-rx-outline-variant, 20%) 45%, derive(-rx-outline-variant, -8%) 46%);
+    -fx-stroke-width: 1px;
+    -fx-stroke-line-cap: butt;
+}
+
+.rx-hierarchy-cell {
+    -fx-alignment: center;
+    -fx-background-color: ladder(-rx-surface, derive(-rx-surface-variant, 8%) 45%, -fx-control-inner-background 46%);
+    -fx-background-radius: 6;
+    -fx-border-color: -rx-outline-variant;
+    -fx-border-radius: 6;
+    -fx-padding: 0.75em 1.166667em; /* 9 14 */
+    -fx-text-alignment: center;
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-hierarchy-cell:hover {
+    -fx-border-color: -rx-on-surface-disabled;
+}
+
+/* As on a kanban card, the tint sits on the card's own surface: some themes give it a
+   translucent tint, which alone would show the lines under it. */
+.rx-hierarchy-cell:selected {
+    -fx-background-color: ladder(-rx-surface, derive(-rx-surface-variant, 8%) 45%, -fx-control-inner-background 46%),
+        -rx-primary-bg;
+    -fx-background-insets: 0, 0;
+    -fx-background-radius: 6, 6;
+    -fx-border-color: -rx-primary;
+}
+
+/* The view has no frame of its own, so the ring of the card is all that shows the focus. */
+.rx-hierarchy-view:focused > .content > .rx-hierarchy-cell:focused {
+    -fx-border-color: -rx-focus;
+    -fx-background-color: -rx-focus,
+        ladder(-rx-surface, derive(-rx-surface-variant, 8%) 45%, -fx-control-inner-background 46%);
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 6, 4;
+}
+
+.rx-hierarchy-view:focused > .content > .rx-hierarchy-cell:selected:focused {
+    -fx-background-color: -rx-focus,
+        ladder(-rx-surface, derive(-rx-surface-variant, 8%) 45%, -fx-control-inner-background 46%),
+        -rx-primary-bg;
+    -fx-background-insets: 0, 2, 2;
+    -fx-background-radius: 6, 4, 4;
+}
+
+.rx-hierarchy-cell > .arrow-button {
+    -fx-pref-width: 1.5em; /* 18 */
+    -fx-pref-height: 1.5em; /* 18 */
+    -fx-background-color: ladder(-rx-surface, derive(-rx-surface-variant, 8%) 45%, -fx-control-inner-background 46%);
+    -fx-background-radius: 50%;
+    -fx-border-color: ladder(-rx-surface, derive(-rx-outline-variant, 20%) 45%, derive(-rx-outline-variant, -8%) 46%);
+    -fx-border-radius: 50%;
+}
+
+.rx-hierarchy-cell > .arrow-button:hover {
+    -fx-background-color: -rx-surface-step;
+    -fx-border-color: -rx-on-surface-secondary;
+}
+
+.rx-hierarchy-cell > .arrow-button > .arrow {
+    -fx-pref-width: 0.666667em; /* 8 */
+    -fx-pref-height: 0.416667em; /* 5 */
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-shape: "M 0.9 0 L 4 3.1 L 7.1 0 L 8 0.9 L 4 5 L 0 0.9 Z";
+}
+
+.rx-hierarchy-cell > .arrow-button:hover > .arrow {
+    -fx-background-color: -rx-on-surface;
+}
+
+/* The arrow of a collapsed card points to where its children will be, the one of an
+   expanded card back to it. */
+.rx-hierarchy-view:top-to-bottom > .content > .rx-hierarchy-cell:expanded > .arrow-button > .arrow,
+.rx-hierarchy-view:bottom-to-top > .content > .rx-hierarchy-cell > .arrow-button > .arrow {
+    -fx-rotate: 180;
+}
+
+.rx-hierarchy-view:bottom-to-top > .content > .rx-hierarchy-cell:expanded > .arrow-button > .arrow {
+    -fx-rotate: 0;
+}
+
+.rx-hierarchy-view:left-to-right > .content > .rx-hierarchy-cell > .arrow-button > .arrow,
+.rx-hierarchy-view:right-to-left > .content > .rx-hierarchy-cell:expanded > .arrow-button > .arrow {
+    -fx-rotate: -90;
+}
+
+.rx-hierarchy-view:left-to-right > .content > .rx-hierarchy-cell:expanded > .arrow-button > .arrow,
+.rx-hierarchy-view:right-to-left > .content > .rx-hierarchy-cell > .arrow-button > .arrow {
+    -fx-rotate: 90;
 }
 
 /*******************************************************************************

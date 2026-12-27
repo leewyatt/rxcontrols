@@ -25,6 +25,7 @@ import io.github.leewyatt.rxcontrols.RXDateRangePicker;
 import io.github.leewyatt.rxcontrols.RXDialog;
 import io.github.leewyatt.rxcontrols.RXDrawerPane;
 import io.github.leewyatt.rxcontrols.RXFillButton;
+import io.github.leewyatt.rxcontrols.RXHierarchyView;
 import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
 import io.github.leewyatt.rxcontrols.RXLineButton;
@@ -70,6 +71,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TreeItem;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.BorderStroke;
@@ -1663,11 +1665,11 @@ public class RXControlColorsTest {
         }
     }
 
-    // ==================== Tile / masonry / spatial cells ====================
+    // ==================== Tile / masonry / spatial / hierarchy cells ====================
 
     /**
-     * Under default Modena a selected tile, masonry or spatial cell takes the light accent tint
-     * with the default text, and an unselected cell keeps the default text.
+     * Under default Modena a selected tile, masonry, spatial or hierarchy cell takes the light
+     * accent tint and keeps the text color of an unselected one.
      *
      * @throws Exception if the FX action fails
      */
@@ -1677,7 +1679,8 @@ public class RXControlColorsTest {
         assertEquals(List.of(
                 "RXTileView unselected text #000000ff", "RXTileView selected #d7f0f8ff text #000000ff",
                 "RXMasonryView unselected text #000000ff", "RXMasonryView selected #d7f0f8ff text #000000ff",
-                "RXSpatialView unselected text #000000ff", "RXSpatialView selected #d7f0f8ff text #000000ff"),
+                "RXSpatialView unselected text #000000ff", "RXSpatialView selected #d7f0f8ff text #000000ff",
+                "RXHierarchyView unselected text #333333ff", "RXHierarchyView selected #d7f0f8ff text #333333ff"),
                 samples);
     }
 
@@ -1988,8 +1991,35 @@ public class RXControlColorsTest {
             found.add(cellColors("RXTileView", tile, ".rx-tile-cell"));
             found.add(cellColors("RXMasonryView", masonry, ".rx-masonry-cell"));
             found.add(cellColors("RXSpatialView", spatial, ".rx-spatial-cell"));
+            found.add(hierarchyColors(themer));
         });
         return found;
+    }
+
+    // The view has no surface: each card brings its own, and the tint of a selected one is above it.
+    private static CellColors hierarchyColors(Consumer<Scene> themer) {
+        TreeItem<String> root = new TreeItem<>("alpha");
+        root.getChildren().add(new TreeItem<>("beta"));
+        RXHierarchyView<String> view = new RXHierarchyView<>(root);
+        view.getSelectionModel().select(0);
+        StackPane pane = new StackPane(view);
+        themer.accept(new Scene(pane, 600, 400));
+        pane.applyCss();
+        pane.layout();
+        pane.applyCss();
+        Labeled selected = null;
+        Labeled unselected = null;
+        for (Node node : view.lookupAll(".rx-hierarchy-cell")) {
+            if (node.getPseudoClassStates().contains(SELECTED)) {
+                selected = (Labeled) node;
+            } else {
+                unselected = (Labeled) node;
+            }
+        }
+        assertTrue(selected != null && unselected != null, "a selected and an unselected card");
+        List<BackgroundFill> layers = selected.getBackground().getFills();
+        return new CellColors("RXHierarchyView", (Color) fill(unselected), (Color) unselected.getTextFill(),
+                (Color) layers.get(layers.size() - 1).getFill(), (Color) selected.getTextFill());
     }
 
     private static CellColors cellColors(String name, Region view, String cellSelector) {

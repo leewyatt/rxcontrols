@@ -533,8 +533,9 @@ public class RXTreeView<T> extends Control {
     };
 
     /**
-     * Whether the root has a row. A hidden root is expanded, so its first page is loaded at
-     * once, and its children are the first level of the tree. The default is {@code true}.
+     * Whether the root has a row. A hidden root is expanded, unless its {@code expanded} is bound.
+     * In either case its first page is loaded at once, and its children are the first level of the
+     * tree. The default is {@code true}.
      *
      * @return the show-root property
      */

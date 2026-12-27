@@ -59,6 +59,8 @@ public final class TreeRows<T> {
 
     private TreeItem<T> root;
     private boolean showRoot;
+    // Whether every item is shown, whatever its expanded property says.
+    private boolean allOpen;
     // Whether the rows are built anew behind the current changes, so none is followed alone.
     private boolean collecting;
     // Whether an item is on its way to another place. The rows follow it, the listeners are told
@@ -84,6 +86,11 @@ public final class TreeRows<T> {
      */
     public void removeListener(TreeRowsListener<T> listener) {
         listeners.remove(listener);
+    }
+
+    /** Tells the listeners that something inside of the values has changed. */
+    public void refresh() {
+        tell(listener -> listener.itemChanged(null));
     }
 
     private void tell(Consumer<TreeRowsListener<T>> message) {
@@ -255,13 +262,14 @@ public final class TreeRows<T> {
 
     /**
      * Returns whether the children of an item are shown, provided the item itself is. While a
-     * filter is set this has nothing to do with {@link TreeItem#isExpanded()}.
+     * filter is set or {@linkplain #setAllOpen(boolean) all items are open}, this has nothing to do
+     * with {@link TreeItem#isExpanded()}.
      *
      * @param item the item
      * @return {@code true} if the item is open
      */
     public boolean isOpen(TreeItem<T> item) {
-        return isHiddenRoot(item) || (isFiltered() ? filter.isOpen(item) : item.isExpanded());
+        return allOpen || isHiddenRoot(item) || (isFiltered() ? filter.isOpen(item) : item.isExpanded());
     }
 
     /**
@@ -423,10 +431,12 @@ public final class TreeRows<T> {
      * Shows another tree, or the same one with or without its root.
      *
      * @param root     the root, or {@code null} for no rows
-     * @param showRoot whether the root has a row; a hidden root is expanded
+     * @param showRoot whether the root has a row; a hidden root is expanded, unless that is bound
+     *                 or {@linkplain #setAllOpen(boolean) all items are open} anyway
      */
     public void setRoot(TreeItem<T> root, boolean showRoot) {
-        if (root != null && !showRoot) {
+        // The children of a hidden root are shown even if it stays collapsed.
+        if (root != null && !showRoot && !allOpen && !root.expandedProperty().isBound()) {
             root.setExpanded(true);
         }
         List<BranchLoads.Branch> stopped = List.of();
@@ -444,6 +454,17 @@ public final class TreeRows<T> {
         filter.setRoot(root, showRoot);
         rebuild();
         stopped.forEach(branch -> loads.settleStopped(branch, LoadState.NOT_LOADED));
+    }
+
+    /**
+     * Shows the children of every item, or only of those that are expanded. The items do not
+     * change.
+     *
+     * @param allOpen {@code true} to show all of them
+     */
+    public void setAllOpen(boolean allOpen) {
+        this.allOpen = allOpen;
+        rebuild();
     }
 
     /**
@@ -568,8 +589,49 @@ public final class TreeRows<T> {
             }
         } finally {
             collecting = false;
+            // Also when an item cannot be expanded because that is bound: others have changed before.
+            rebuild();
         }
-        rebuild();
+    }
+
+    /**
+     * Expands the items above a level and collapses the others, in one change of the rows. What is
+     * below an item that was collapsed already stays as it is, as its children may not have been
+     * created yet.
+     *
+     * @param level the deepest level to show, {@code 0} for the root
+     */
+    public void openToLevel(int level) {
+        if (root == null) {
+            return;
+        }
+        collecting = true;
+        try {
+            List<TreeItem<T>> items = List.of(root);
+            for (int depth = 0; !items.isEmpty(); depth++) {
+                items = openLevel(items, depth < level);
+            }
+        } finally {
+            collecting = false;
+            rebuild();
+        }
+    }
+
+    // Returns the items of the next level.
+    private List<TreeItem<T>> openLevel(List<TreeItem<T>> items, boolean open) {
+        List<TreeItem<T>> below = new ArrayList<>();
+        for (TreeItem<T> item : items) {
+            boolean wasOpen = isHiddenRoot(item) || item.isExpanded();
+            if (item.isLeaf() || !open && !wasOpen) {
+                continue;
+            }
+            // Setting a bound property fails, even to the value it has.
+            if (wasOpen != open && !isHiddenRoot(item)) {
+                item.setExpanded(open);
+            }
+            below.addAll(item.getChildren());
+        }
+        return below;
     }
 
     /**
@@ -578,6 +640,9 @@ public final class TreeRows<T> {
      * @param item an item of the tree
      */
     public void openAncestors(TreeItem<T> item) {
+        if (allOpen) {
+            return;
+        }
         if (!isFiltered()) {
             expandAncestors(item);
         } else if (itemRows.get(item) == null && filter.canShow(item)) {
@@ -598,7 +663,10 @@ public final class TreeRows<T> {
     public void expandAncestors(TreeItem<T> item) {
         // From the inside out: only the outermost one that was collapsed changes the rows.
         for (TreeItem<T> up = item; up != root; up = up.getParent()) {
-            up.getParent().setExpanded(true);
+            TreeItem<T> parent = up.getParent();
+            if (!parent.isExpanded() && !isHiddenRoot(parent)) {
+                parent.setExpanded(true);
+            }
         }
     }
 
@@ -624,7 +692,7 @@ public final class TreeRows<T> {
         } else if (itemRows.containsKey(item)) {
             // Another value may be one that can have children.
             watch(item);
-            tell(TreeRowsListener::itemChanged);
+            tell(listener -> listener.itemChanged(item));
         }
     }
 
@@ -658,7 +726,7 @@ public final class TreeRows<T> {
     }
 
     private void branchToggled(TreeItem<T> item) {
-        if (!isFiltered() && itemRows.containsKey(item)) {
+        if (!allOpen && !isFiltered() && itemRows.containsKey(item)) {
             showToggled(item);
         }
     }
@@ -793,7 +861,7 @@ public final class TreeRows<T> {
         if (updateStatusRow(branch)) {
             tellRowsChanged(branch);
         } else {
-            tell(TreeRowsListener::itemChanged);
+            tell(listener -> listener.itemChanged(branch));
         }
     }
 
