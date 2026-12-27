@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.tree;
 
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.ObservableList;
 import javafx.scene.control.TreeItem;
 import org.junit.jupiter.api.Test;
@@ -174,6 +175,37 @@ public class TreeRowsTest {
     }
 
     @Test
+    public void hidingTheRootDoesNotExpandItWhileAllItemsAreShown() {
+        TreeItem<String> root = closed("root", closed("a", item("a1")), item("b"));
+        rows.setAllOpen(true);
+        rows.setRoot(root, true);
+        rows.setRoot(root, false);
+        assertEquals("a .a1 b", describe(rows));
+        assertFalse(root.isExpanded());
+
+        rows.setAllOpen(false);
+        assertEquals("a b", describe(rows), "a hidden root is open even so");
+        rows.setRoot(root, true);
+        assertEquals("root", describe(rows));
+        rows.setRoot(root, false);
+        assertTrue(root.isExpanded());
+    }
+
+    // The application keeps one branch open.
+    @Test
+    public void anItemThatIsOpenAlreadyIsNotExpandedAgain() {
+        TreeItem<String> root = closed("root", closed("a", item("a1")), item("b"));
+        rows.setRoot(root, true);
+        find(root, "a").expandedProperty().bind(new SimpleBooleanProperty(true));
+        rows.openToLevel(Integer.MAX_VALUE);
+        assertEquals("root .a ..a1 .b", describe(rows));
+        rows.openAncestors(find(root, "a1"));
+        root.setExpanded(false);
+        rows.openAncestors(find(root, "a1"));
+        assertEquals("root .a ..a1 .b", describe(rows));
+    }
+
+    @Test
     public void openingToALevelChangesTheRowsOnce() {
         TreeItem<String> root = closed("root", closed("a", closed("a1", item("x"))), open("b", open("b1", item("y"))));
         rows.setRoot(root, true);
@@ -238,14 +270,16 @@ public class TreeRowsTest {
             }
 
             @Override
-            public void itemChanged() {
-                told.add("item");
+            public void itemChanged(TreeItem<String> item) {
+                told.add(item == null ? "all" : item.getValue());
             }
         });
         a.setValue("renamed");
-        assertEquals(List.of("item"), told);
+        assertEquals(List.of("renamed"), told);
         a.getChildren().get(0).setValue("hidden");
-        assertEquals(List.of("item"), told);
+        assertEquals(List.of("renamed"), told);
+        rows.refresh();
+        assertEquals(List.of("renamed", "all"), told);
     }
 
     // A handler on an item runs before the one on the root, so a change it makes arrives first.

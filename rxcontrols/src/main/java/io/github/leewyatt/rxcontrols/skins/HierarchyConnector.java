@@ -57,7 +57,7 @@ final class HierarchyConnector extends Path {
         double largest = Math.max(0.0, Math.min(radius, (high - low) / 2.0));
         line(elements, growth, trunk, start, trunk, bar);
         if (across[first] < trunk) {
-            double corner = Math.min(largest, Math.max(0.0, along[first] - bar));
+            double corner = Math.min(roomBeside(first, trunk, across, largest), Math.max(0.0, along[first] - bar));
             move(elements, growth, low, along[first]);
             lineTo(elements, growth, low, bar + corner);
             curveTo(elements, growth, low, bar + corner * (1.0 - CIRCLE), low + corner * (1.0 - CIRCLE), bar,
@@ -66,7 +66,7 @@ final class HierarchyConnector extends Path {
             move(elements, growth, low, bar);
         }
         if (across[last] > trunk) {
-            double corner = Math.min(largest, Math.max(0.0, along[last] - bar));
+            double corner = Math.min(roomBeside(last, trunk, across, largest), Math.max(0.0, along[last] - bar));
             lineTo(elements, growth, high - corner, bar);
             curveTo(elements, growth, high - corner * (1.0 - CIRCLE), bar, high, bar + corner * (1.0 - CIRCLE),
                     high, bar + corner);
@@ -81,6 +81,17 @@ final class HierarchyConnector extends Path {
             }
         }
         getElements().setAll(elements);
+    }
+
+    // A corner that is larger than that would leave the bar before the next line has met it.
+    private static double roomBeside(int child, double trunk, double[] across, double largest) {
+        double room = Math.min(largest, Math.abs(trunk - across[child]));
+        for (int i = 0; i < across.length; i++) {
+            if (i != child) {
+                room = Math.min(room, Math.abs(across[i] - across[child]));
+            }
+        }
+        return room;
     }
 
     private static void line(List<PathElement> elements, Growth growth, double fromAcross, double fromAlong,

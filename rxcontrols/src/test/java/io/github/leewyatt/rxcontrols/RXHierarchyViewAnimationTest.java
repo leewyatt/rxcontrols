@@ -4,7 +4,9 @@ import io.github.leewyatt.rxcontrols.RXHierarchyView.Direction;
 import io.github.leewyatt.rxcontrols.RXHierarchyView.LevelAlignment;
 import javafx.geometry.Bounds;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.TreeItem;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,17 +94,19 @@ class RXHierarchyViewAnimationTest {
     /** Where all cards are, also those on their way out. */
     private Map<String, Bounds> places() {
         Map<String, Bounds> places = new HashMap<>();
-        tree.cells().forEach(cell -> places.put(cell.getItem(), cell.getBoundsInParent()));
+        tree.cells().forEach(cell -> places.put(cell.getItem(), tree.card(cell.getItem())));
         return places;
     }
 
+    // Without a window, that is with a render scale of its own: the buttons, which stick out of the
+    // cards, may have another size there.
     private Map<String, Bounds> placesWithoutAnimation(TreeItem<String> root, Direction direction) {
         HierarchyViewTestSupport other = new HierarchyViewTestSupport(root);
         other.view.setCollapsible(true);
         other.view.setDirection(direction);
         other.layout();
         Map<String, Bounds> places = new HashMap<>();
-        other.cells().forEach(cell -> places.put(cell.getItem(), cell.getBoundsInParent()));
+        other.cells().forEach(cell -> places.put(cell.getItem(), other.card(cell.getItem())));
         return places;
     }
 
@@ -264,6 +269,46 @@ class RXHierarchyViewAnimationTest {
         });
         change(() -> tree.view.setAnimated(false));
         runFx(() -> assertEquals(level, tree.card("A1").getMinY(), 0.01));
+    }
+
+    @Test
+    void theFocusDoesNotGoToACardThatLeaves() throws Exception {
+        List<String> pressed = new ArrayList<>();
+        show(twoLevels(), SLOW);
+        change(() -> {
+            tree.view.setCellFactory(view -> new RXHierarchyCell<>() {
+
+                private final Button button = new Button("Contact");
+
+                {
+                    button.setOnAction(event -> pressed.add(getItem()));
+                }
+
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setGraphic(empty || !item.startsWith("A") ? null : button);
+                }
+            });
+            tree.view.requestFocus();
+        });
+        change(() -> tree.view.getRoot().getChildren().remove(tree.item("A")));
+        waitPulses(ON_THE_WAY);
+        runFx(() -> {
+            assertTrue(tree.cell("A").getOpacity() < 1.0);
+            tree.scene.getFocusOwner().fireEvent(TreeViewTestSupport.keyEvent(KeyCode.TAB, ""));
+            assertSame(tree.view, tree.scene.getFocusOwner());
+        });
+        change(() -> {
+            tree.view.getRoot().getChildren().add(0, open("A", item("A1")));
+            tree.view.setAnimated(false);
+        });
+        runFx(() -> {
+            tree.scene.getFocusOwner().fireEvent(TreeViewTestSupport.keyEvent(KeyCode.TAB, ""));
+            assertSame(tree.cell("A").getGraphic(), tree.scene.getFocusOwner());
+            ((Button) tree.scene.getFocusOwner()).fire();
+            assertEquals(List.of("A"), pressed);
+        });
     }
 
     @Test

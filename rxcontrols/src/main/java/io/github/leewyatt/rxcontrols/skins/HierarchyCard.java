@@ -46,6 +46,7 @@ final class HierarchyCard<T> {
     private TreeItem<T> item;
     private T shownValue;
     private Node shownGraphic;
+    private boolean outdated;
     private HierarchyCard<T> parent;
     private int index;
     private boolean shown;
@@ -87,12 +88,18 @@ final class HierarchyCard<T> {
     void showItem() {
         shownValue = item == null ? null : item.getValue();
         shownGraphic = item == null ? null : item.getGraphic();
+        outdated = false;
         HierarchyViewAccess.show(cell, item);
     }
 
     /** Whether the item has changed since the cell showed it, which nobody tells while it is out of the tree. */
     boolean isOutdated() {
-        return shownValue != item.getValue() || shownGraphic != item.getGraphic();
+        return outdated || shownValue != item.getValue() || shownGraphic != item.getGraphic();
+    }
+
+    /** Remembers that the item has changed, perhaps only inside of its value. */
+    void setOutdated() {
+        outdated = true;
     }
 
     /** Whether the item is one of the shown ones. If not, the card is on its way out. */

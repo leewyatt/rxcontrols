@@ -235,7 +235,7 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         }
 
         @Override
-        public void itemChanged() {
+        public void itemChanged(TreeItem<T> item) {
             viewport.requestLayout();
         }
     }

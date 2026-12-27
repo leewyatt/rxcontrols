@@ -177,8 +177,12 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
         }
 
         @Override
-        public void itemChanged() {
-            content.refreshValues();
+        public void itemChanged(TreeItem<T> item) {
+            if (item == null) {
+                content.refreshValues();
+            } else {
+                content.refreshValue(item);
+            }
         }
     }
 
@@ -324,6 +328,8 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
     private void onFocusOwnerChanged() {
         if (observedScene.getFocusOwner() == getSkinnable()) {
             content.stayDuringTraversal();
+        } else {
+            content.releaseFocus();
         }
     }
 
@@ -332,10 +338,10 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
         getSkinnable().notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
     }
 
+    // Whoever follows the selection may have asked for another place on the way.
     private void scrollCursorIntoView() {
         TreeItem<T> item = getSkinnable().getFocusedItem();
-        if (item != null) {
-            HierarchyViewAccess.clearPendingScroll(getSkinnable());
+        if (item != null && HierarchyViewAccess.pendingScrollItemOf(getSkinnable()) == null) {
             content.reveal(item, RXScrollAlignment.NEAREST);
         }
     }
@@ -426,6 +432,7 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
 
     private void goTo(TreeItem<T> item, boolean add, boolean onlyMove) {
         MultipleSelectionModel<TreeItem<T>> model = getSkinnable().getSelectionModel();
+        HierarchyViewAccess.clearPendingScroll(getSkinnable());
         int index = moveCursor(item);
         if (index < 0) {
             return;
@@ -548,11 +555,14 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
 
     // Selects a card, not before the button is released, because a press can also start a drag.
     private void onMouseClicked(MouseEvent event) {
+        TreeItem<T> itemOfPress = pressedItem;
+        // It would keep the whole tree, also after another one has taken its place.
+        pressedItem = null;
         if (!pressed || event.getButton() != MouseButton.PRIMARY || !event.isStillSincePress()) {
             return;
         }
         TreeItem<T> item = content.itemAround((Node) event.getTarget());
-        if (item != pressedItem) {
+        if (item != itemOfPress) {
             // The cards have moved under the pointer.
             return;
         }

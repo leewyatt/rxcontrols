@@ -36,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** What the keyboard, the pointer and assistive technologies do to an {@link RXHierarchyView}. */
 class RXHierarchyViewInputTest {
@@ -220,16 +221,22 @@ class RXHierarchyViewInputTest {
             shown.show();
             return shown;
         });
-        PulseTestSupport.waitPulses(100);
-        runFx(() -> {
-            assertNull(tree.focused());
-            tree.view.requestFocus();
-            assertTrue(tree.view.isFocused());
-            assertEquals("R", tree.focused());
-            assertTrue(is(tree.cell("R"), "focused"));
-            assertEquals("", tree.selected());
-            stage.close();
-        });
+        try {
+            PulseTestSupport.waitPulses(100);
+            runFx(() -> {
+                assertNull(tree.focused());
+                tree.view.requestFocus();
+                assertSame(tree.view, tree.scene.getFocusOwner());
+            });
+            assumeTrue(PulseTestSupport.onFx(tree.view::isFocused), "the test window did not receive focus");
+            runFx(() -> {
+                assertEquals("R", tree.focused());
+                assertTrue(is(tree.cell("R"), "focused"));
+                assertEquals("", tree.selected());
+            });
+        } finally {
+            runFx(stage::close);
+        }
     }
 
     // ==================== Pointer ====================

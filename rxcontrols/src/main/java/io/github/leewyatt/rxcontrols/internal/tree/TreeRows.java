@@ -90,7 +90,7 @@ public final class TreeRows<T> {
 
     /** Tells the listeners that something inside of the values has changed. */
     public void refresh() {
-        tell(TreeRowsListener::itemChanged);
+        tell(listener -> listener.itemChanged(null));
     }
 
     private void tell(Consumer<TreeRowsListener<T>> message) {
@@ -431,10 +431,11 @@ public final class TreeRows<T> {
      * Shows another tree, or the same one with or without its root.
      *
      * @param root     the root, or {@code null} for no rows
-     * @param showRoot whether the root has a row; a hidden root is expanded
+     * @param showRoot whether the root has a row; a hidden root is expanded, unless
+     *                 {@linkplain #setAllOpen(boolean) all items are open} anyway
      */
     public void setRoot(TreeItem<T> root, boolean showRoot) {
-        if (root != null && !showRoot) {
+        if (root != null && !showRoot && !allOpen) {
             root.setExpanded(true);
         }
         List<BranchLoads.Branch> stopped = List.of();
@@ -622,7 +623,8 @@ public final class TreeRows<T> {
             if (item.isLeaf() || !open && !wasOpen) {
                 continue;
             }
-            if (!isHiddenRoot(item)) {
+            // Setting a bound property fails, even to the value it has.
+            if (wasOpen != open && !isHiddenRoot(item)) {
                 item.setExpanded(open);
             }
             below.addAll(item.getChildren());
@@ -659,7 +661,9 @@ public final class TreeRows<T> {
     public void expandAncestors(TreeItem<T> item) {
         // From the inside out: only the outermost one that was collapsed changes the rows.
         for (TreeItem<T> up = item; up != root; up = up.getParent()) {
-            up.getParent().setExpanded(true);
+            if (!up.getParent().isExpanded()) {
+                up.getParent().setExpanded(true);
+            }
         }
     }
 
@@ -685,7 +689,7 @@ public final class TreeRows<T> {
         } else if (itemRows.containsKey(item)) {
             // Another value may be one that can have children.
             watch(item);
-            tell(TreeRowsListener::itemChanged);
+            tell(listener -> listener.itemChanged(item));
         }
     }
 
@@ -854,7 +858,7 @@ public final class TreeRows<T> {
         if (updateStatusRow(branch)) {
             tellRowsChanged(branch);
         } else {
-            tell(TreeRowsListener::itemChanged);
+            tell(listener -> listener.itemChanged(branch));
         }
     }
 

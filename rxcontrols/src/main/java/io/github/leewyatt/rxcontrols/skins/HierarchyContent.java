@@ -37,6 +37,7 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -195,6 +196,15 @@ final class HierarchyContent<T> extends Region {
         requestLayout();
     }
 
+    /** Shows the value of one item again. What the user types on another card is left alone. */
+    void refreshValue(TreeItem<T> item) {
+        HierarchyCard<T> card = shownCard(item);
+        if (card != null) {
+            card.setOutdated();
+            requestLayout();
+        }
+    }
+
     /** Lets the hierarchy grow in another direction. */
     void onDirectionChanged() {
         keepInPlace(null);
@@ -225,6 +235,16 @@ final class HierarchyContent<T> extends Region {
         spareCards.clear();
         itemsDirty = true;
         requestLayout();
+    }
+
+    /** Returns whether a node belongs to a card that is on its way out. */
+    boolean isLeaving(Node node) {
+        for (Node child = node; child != null; child = child.getParent()) {
+            if (child.getParent() == this) {
+                return child instanceof RXHierarchyCell<?> cell && rows.indexOf(itemOf(cell)) < 0;
+            }
+        }
+        return false;
     }
 
     /** Marks the cards that are selected and the one with the keyboard cursor. */
@@ -291,8 +311,12 @@ final class HierarchyContent<T> extends Region {
         if (itemsDirty) {
             releaseFocus();
             updateCards();
-        } else if (valuesDirty) {
-            shownCards.forEach(HierarchyCard::showItem);
+        } else {
+            for (HierarchyCard<T> card : shownCards) {
+                if (valuesDirty || card.isOutdated()) {
+                    card.showItem();
+                }
+            }
         }
         // Cells that have just come have no styles yet, and without them no size.
         applyCss();
@@ -318,17 +342,10 @@ final class HierarchyContent<T> extends Region {
                 && !duration.isIndefinite() && duration.greaterThan(Duration.ZERO);
     }
 
-    // The focus would get lost with the card it is in.
-    private void releaseFocus() {
-        Node owner = getScene() == null ? null : getScene().getFocusOwner();
-        for (Node node = owner; node != null; node = node.getParent()) {
-            if (node.getParent() == this) {
-                if (node instanceof RXHierarchyCell<?> cell && rows.indexOf(itemOf(cell)) < 0
-                        && view.isFocusTraversable()) {
-                    view.requestFocus();
-                }
-                return;
-            }
+    /** Takes the focus from a card that is on its way out, as it would get lost with it. */
+    void releaseFocus() {
+        if (getScene() != null && view.isFocusTraversable() && isLeaving(getScene().getFocusOwner())) {
+            view.requestFocus();
         }
     }
 
@@ -756,13 +773,14 @@ final class HierarchyContent<T> extends Region {
             opacity = Math.max(opacity, child.pose().opacity());
         }
         edge /= weights;
-        double bar = edge - Math.min(levelGap(growth), Math.max(0.0, edge - start)) / 2.0;
+        double room = Math.min(levelGap(growth), Math.max(0.0, edge - start)) / 2.0;
+        double bar = edge - room;
         for (int i = 0; i < along.length; i++) {
             along[i] = Math.max(along[i], bar);
         }
         double trunk = alignAcross(growth, growth.across(x + card.pose().x(), y + card.pose().y()), connector, settled);
         connector.draw(growth, trunk, start, alignAlong(growth, bar, connector, settled), across, along,
-                gapOrNone(view.getConnectorRadius()));
+                Math.min(gapOrNone(view.getConnectorRadius()), room));
         connector.setOpacity(opacity * card.pose().opacity() * connectorOpacity);
     }
 
@@ -814,14 +832,13 @@ final class HierarchyContent<T> extends Region {
         }
 
         private boolean isScrolledByOthers() {
-            return !viewport.position().equals(position);
+            return !Objects.equals(viewport.position(), position);
         }
 
         private void hold(HierarchyCard<T> card) {
             double done = progress() >= 1.0 ? 1.0 : (progress() - startProgress) / (1.0 - startProgress);
             Point2D wanted = from.interpolate(to, RXMath.clamp(done, 0.0, 1.0));
-            Point2D now = placeOf(card, viewport);
-            viewport.moveBy(wanted.getX() - now.getX(), wanted.getY() - now.getY());
+            viewport.move(HierarchyContent.this, placeOf(card, viewport), wanted);
             position = viewport.position();
             if (timeline != null) {
                 holdPrecisely(wanted.subtract(placeOf(card, viewport)));

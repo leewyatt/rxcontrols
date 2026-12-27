@@ -11,7 +11,7 @@ import javafx.scene.control.ScrollPane;
 /**
  * The {@link ScrollPane} or {@link RXZoomPane} closest around a node, for a node that is as large
  * as its content and is scrolled by whatever it is put into. All places are seen from the corner
- * of the visible area.
+ * of the visible area; those of a node, from the side on which that node begins.
  */
 abstract class SurroundingViewport {
 
@@ -40,7 +40,10 @@ abstract class SurroundingViewport {
 
     abstract Node content();
 
-    /** Describes what is visible, to find out whether someone else has scrolled. */
+    /**
+     * Describes what is visible, to find out whether someone else has scrolled. {@code null} while
+     * that is nothing.
+     */
     abstract Object position();
 
     /** The size on the screen of what is one pixel large in the content. */
@@ -71,7 +74,19 @@ abstract class SurroundingViewport {
 
     /** Returns where a point of a node inside of the viewport is. */
     final Point2D locate(Node node, double x, double y) {
-        return areaAround(content()).sceneToLocal(node.localToScene(x, y));
+        Point2D place = areaAround(content()).sceneToLocal(node.localToScene(x, y));
+        return isMirrored(node) ? new Point2D(width() - place.getX(), place.getY()) : place;
+    }
+
+    /** Moves the content as far as a point of a node inside of it has to go from one place to another. */
+    final void move(Node node, Point2D from, Point2D to) {
+        Point2D way = to.subtract(from);
+        moveBy(isMirrored(node) ? -way.getX() : way.getX(), way.getY());
+    }
+
+    // A view can run from right to left inside of a pane that does not, or the other way round.
+    private boolean isMirrored(Node node) {
+        return node.getEffectiveNodeOrientation() != areaAround(content()).getEffectiveNodeOrientation();
     }
 
     /** Returns how far apart two points of the content are on the screen. */
@@ -149,10 +164,12 @@ abstract class SurroundingViewport {
             double vvalue = pane.getVvalue();
             return () -> {
                 Bounds after = boundsOf(node);
-                if (fillsWidth && after.getMaxX() <= width() * (1.0 + JUMP_REST) + ROUNDING) {
+                if (fillsWidth && offsets.isHorizontalWritable()
+                        && after.getMaxX() <= width() * (1.0 + JUMP_REST) + ROUNDING) {
                     pane.setHvalue(hvalue);
                 }
-                if (fillsHeight && after.getMaxY() <= height() * (1.0 + JUMP_REST) + ROUNDING) {
+                if (fillsHeight && offsets.isVerticalWritable()
+                        && after.getMaxY() <= height() * (1.0 + JUMP_REST) + ROUNDING) {
                     pane.setVvalue(vvalue);
                 }
             };
