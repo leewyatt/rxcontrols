@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXCascader;
 import io.github.leewyatt.rxcontrols.RXColorPicker;
 import io.github.leewyatt.rxcontrols.RXPickerBase;
 import io.github.leewyatt.rxcontrols.RXSelectBox;
+import io.github.leewyatt.rxcontrols.internal.FormItemAccess;
 import io.github.leewyatt.rxcontrols.internal.PixelGrid;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.ValidationMessages;
@@ -34,8 +35,11 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.text.TextAlignment;
 
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * One entry of a form: a label, an input, and what is said about the input
@@ -71,6 +75,10 @@ import java.util.List;
  */
 @DefaultProperty("content")
 public class RXFormItem extends Region {
+
+    static {
+        FormItemAccess.install(RXFormItem::showValidation);
+    }
 
     /**
      * Where an item puts its parts, as its form pane decides it for the row.
@@ -330,6 +338,9 @@ public class RXFormItem extends Region {
 
     // ==================== Messages ====================
 
+    // What the inputs of the content have to say, in the order they were shown here.
+    private final Map<Object, List<ValidationMessages.Line>> validationLines = new LinkedHashMap<>();
+
     private final ObservableList<RXValidationMessage> messages = FXCollections.observableArrayList();
 
     /**
@@ -345,13 +356,23 @@ public class RXFormItem extends Region {
         return messages;
     }
 
-    private void updateMessages() {
-        List<ValidationMessages.Line> lines = new ArrayList<>();
-        for (RXValidationMessage message : messages) {
-            lines.add(new ValidationMessages.Line(message.text(), message.isError()
-                    ? ValidationMessages.Kind.ERROR : ValidationMessages.Kind.WARNING));
+    private void showValidation(Object source, List<ValidationMessages.Line> lines) {
+        if (lines == null) {
+            validationLines.remove(source);
+        } else {
+            validationLines.put(source, lines);
         }
-        validationMessages.show(lines);
+        updateMessages();
+    }
+
+    // A check of two inputs, such as the order of two dates, reports the same on both.
+    private void updateMessages() {
+        Set<ValidationMessages.Line> lines = new LinkedHashSet<>();
+        validationLines.values().forEach(lines::addAll);
+        for (RXValidationMessage message : messages) {
+            lines.add(ValidationMessages.Line.of(message));
+        }
+        validationMessages.show(List.copyOf(lines));
         show(validationMessages, !lines.isEmpty());
     }
 
