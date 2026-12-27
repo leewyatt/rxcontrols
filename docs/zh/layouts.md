@@ -22,6 +22,7 @@ form.setMaxColumns(2);
 - 标签列与最长的标签同宽，上限是 `maxLabelWidth`。切换语言、表单项增减时会自动调整。
 - 表单只看自己的宽度。输入框将窄于 `minContentWidth` 时，先减少列数，再把标签移到输入框上方。
 - 不带标签的表单项与输入框对齐。直接加进表单的其他节点（如标题、分隔线）占一整行。
+- `RXFormPane.setColumnSpan(item, 2)` 让一项占两列；FXML 里在该项上写 `RXFormPane.columnSpan="2"`。
 - 下拉框、Spinner 和各种选择器与文本框一样宽。想让某一个窄一些，设置它的 `maxWidth`。
 
 要隐藏一项并收起它的位置，两个属性都要绑定：

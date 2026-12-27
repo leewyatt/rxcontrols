@@ -75,7 +75,8 @@ RXSmoothScroller scroller = RXSmoothScrollSupport.install(scrollPane);
 
 if (feedback.focusFirstBlocking(validator)) {
     Scene scene = scrollPane.getScene();
-    // 新出现的消息刚刚推动了下面的字段。
+    // 新出现的消息刚刚推动了下面的字段。应用样式之前，新消息没有高度。
+    scene.getRoot().applyCss();
     scene.getRoot().layout();
     scroller.scrollTo(scene.getFocusOwner());
 }
@@ -88,7 +89,7 @@ if (feedback.focusFirstBlocking(validator)) {
 ```java
 RXChangeTracker changes = new RXChangeTracker();
 changes.track(name.textProperty());
-changes.track(country.valueProperty());
+changes.track(country);
 changes.trackList(tags);
 
 save.disableProperty().bind(changes.dirtyProperty().not());
@@ -108,16 +109,23 @@ service.save(customer).whenCompleteAsync((stored, failure) -> {
 }, Platform::runLater);
 ```
 
+收到答复之前，表单仍算已修改，保存按钮也一直可点。保存进行中要禁用按钮，或者使用 `RXTaskButton`，它在运行时忽略点击。
+
 期间的新修改仍然算未保存。如果表单这时已经换成另一条记录，`accept(sent)` 返回 `false`，什么也不改。`adopt` 用来接收服务器改写过的值，用户又改过的字段保留用户的输入；`trackedName` 是 `track` 的返回值。
 
-**需要提交的输入控件。** `Spinner`、`DatePicker`、可编辑的 `ComboBox` 和数字输入框，在按回车或失去焦点时才接受输入的文字。值和文字都要跟踪，这样一开始输入保存按钮就可用，重置时两者也都能恢复：
+**需要提交的输入控件。** `Spinner`、`DatePicker`、可编辑的 `ComboBox` 和数字输入框，在按回车或失去焦点时才接受输入的文字。跟踪时传控件本身，不要传它的值属性；数字输入框传值属性和输入框。这样一开始输入保存按钮就可用，重置也会撤销输入的文字：
 
 ```java
-changes.track(amount.getValueFactory().valueProperty());
-changes.track(amount.getEditor().textProperty());
+changes.track(amount);                      // Spinner、ComboBox 或 DatePicker
+changes.track(age.valueProperty(), age);    // RXIntegerField 等数字输入框
 ```
 
-用户按回车触发默认按钮时，焦点还在输入框里。在保存处理里先调用 `save.requestFocus()`，再校验和读取值。
+用户按回车触发默认按钮时，焦点还在输入框里。在保存处理里先调用 `save.requestFocus()`，再校验和读取值。JavaFX 自带的两个控件还要多做一步：
+
+- JavaFX 17 的 `DatePicker` 失去焦点时不接受输入的日期。要在保存处理里自己转换：`date.setValue(date.getConverter().fromString(date.getEditor().getText()))`；文字不是日期时会抛出 `DateTimeParseException`。`RXDatePicker` 会自己接受文字。
+- `Spinner` 里的文字不是数字时，值保持不变，文字留在输入框里。给它的编辑框加一个只收数字的 `TextFormatter`，或者改用数字输入框。
+
+这两种情况下，保存后表单仍算已修改，不会把用户看到的内容误当成已保存。在 `RXDatePicker` 等本库的选择器里输入文字时，选择器接受后才算修改。
 
 完整示例：保存见 [`RXFormPaneDemo`](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXFormPaneDemo.java)，增删行和条件字段见 [`RXFormPaneContactsDemo`](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXFormPaneContactsDemo.java)。
 

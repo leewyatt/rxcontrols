@@ -75,7 +75,9 @@ RXSmoothScroller scroller = RXSmoothScrollSupport.install(scrollPane);
 
 if (feedback.focusFirstBlocking(validator)) {
     Scene scene = scrollPane.getScene();
-    // The messages have just moved the fields below them.
+    // The messages have just moved the fields below them. New messages have no height
+    // before their styles are applied.
+    scene.getRoot().applyCss();
     scene.getRoot().layout();
     scroller.scrollTo(scene.getFocusOwner());
 }
@@ -88,7 +90,7 @@ if (feedback.focusFirstBlocking(validator)) {
 ```java
 RXChangeTracker changes = new RXChangeTracker();
 changes.track(name.textProperty());
-changes.track(country.valueProperty());
+changes.track(country);
 changes.trackList(tags);
 
 save.disableProperty().bind(changes.dirtyProperty().not());
@@ -108,16 +110,23 @@ service.save(customer).whenCompleteAsync((stored, failure) -> {
 }, Platform::runLater);
 ```
 
+Until the answer is there, the form still counts as edited, so the save button stays enabled. Disable it while the save runs, or use an `RXTaskButton`, which ignores clicks while it runs.
+
 An edit made in the meantime stays an edit. `accept(sent)` returns `false` and changes nothing when the form shows another record by then. `adopt` takes over a value the server has changed, unless the user has edited it again; `trackedName` is what `track` returned.
 
-**Inputs that commit.** A `Spinner`, a `DatePicker`, an editable `ComboBox` and the number fields take over what is typed only on Enter or when they lose the focus. Track the text as well as the value, so that typing enables the save button and a reset brings both back:
+**Inputs that commit.** A `Spinner`, a `DatePicker`, an editable `ComboBox` and the number fields take over what is typed only on Enter or when they lose the focus. Track the control instead of its value property, and a number field with its value and the field. Typing then enables the save button at once, and a reset takes the typed text back:
 
 ```java
-changes.track(amount.getValueFactory().valueProperty());
-changes.track(amount.getEditor().textProperty());
+changes.track(amount);                      // Spinner, ComboBox or DatePicker
+changes.track(age.valueProperty(), age);    // RXIntegerField and the other number fields
 ```
 
-When the user presses Enter, the default button runs while the focus is still in the field. Call `save.requestFocus()` first in the save handler, then validate and read the values.
+When the user presses Enter, the default button runs while the focus is still in the field. Call `save.requestFocus()` first in the save handler, then validate and read the values. Two controls of JavaFX need more than that:
+
+- In JavaFX 17, a `DatePicker` does not take a typed date over when it loses the focus. Convert the text in the save handler: `date.setValue(date.getConverter().fromString(date.getEditor().getText()))`. It throws a `DateTimeParseException` for a text that is not a date. An `RXDatePicker` takes the text over by itself.
+- A `Spinner` keeps its old value when the text is not a number, and the text stays in the field. Let its editor accept digits only, with a `TextFormatter`, or use a number field.
+
+In both cases the form still counts as edited after the save, so nothing the user sees is taken for saved. A text typed into an `RXDatePicker`, or another picker of this library, counts as an edit once the picker has taken it over.
 
 See the demos [`RXFormPaneDemo`](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXFormPaneDemo.java) for saving and [`RXFormPaneContactsDemo`](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXFormPaneContactsDemo.java) for rows and conditions.
 

@@ -22,6 +22,7 @@ form.setMaxColumns(2);
 - The label column is as wide as the longest label, up to `maxLabelWidth`. It follows a change of language and items that come and go.
 - The form looks at its own width. Where the inputs would get less than `minContentWidth`, it uses fewer columns, and then moves the labels above the inputs.
 - An item without a label lines up with the inputs. Any other node added to the form, such as a heading or a separator, takes a whole row.
+- `RXFormPane.setColumnSpan(item, 2)` lets an item take two columns. In FXML, write `RXFormPane.columnSpan="2"` on the item.
 - A combo box, spinner or picker is as wide as a text field. To keep one narrow, set its `maxWidth`.
 
 To hide an item and close the gap, bind both properties:
