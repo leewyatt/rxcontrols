@@ -739,7 +739,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // never through the control's public scrollTo (which expands a collapsed section
     // to reveal its target). Setting it drops any earlier control request, so a
     // control request still pending at layout time was issued later and wins —
-    // the same latest-wins rule as the control's single request slot.
+    // the same latest-wins rule as the control's single request slot. Called before
+    // the cursor moves, so that a listener's request in answer to the move is later too.
     private void scrollCursorIntoView() {
         ListViewAccess.clearPendingScroll(getSkinnable());
         cursorScrollPending = true;
@@ -1343,9 +1344,9 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         if (focus >= 0 && !(getSkinnable().getProperties().get(ANCHOR_KEY) instanceof Integer)) {
             setAnchor(focus);
         }
+        scrollCursorIntoView();
         focusHeader(sectionIndex);
         focusModel.syncSelectionLeadState();
-        scrollCursorIntoView();
     }
 
     // Tree-style left / right (mirrored in RTL, like TreeView): on a header the
@@ -1424,12 +1425,12 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // never wipes the accumulated selection — Space toggles there instead.
     private void moveTo(int target, boolean shift, boolean shortcut) {
         MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();
+        scrollCursorIntoView();
         // Without a selection model navigation still moves the keyboard focus and
         // scrolls; only the selection updates are skipped.
         if (sm == null) {
             focusModel.focus(target);
             setAnchor(target);
-            scrollCursorIntoView();
             return;
         }
         // Capture the range anchor from the CURRENT focus before moving it.
@@ -1457,7 +1458,6 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
             sm.clearAndSelect(target);
         }
         focusModel.syncSelectionLeadState();
-        scrollCursorIntoView();
     }
 
     private void toggleFocused(int focus) {

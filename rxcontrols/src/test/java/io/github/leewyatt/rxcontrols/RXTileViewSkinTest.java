@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.skins.RXTileViewSkin;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -38,6 +39,8 @@ import javafx.util.Duration;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -2100,6 +2103,67 @@ public class RXTileViewSkinTest {
             assertEquals(5, sm.getSelectedIndex(),
                     "DOWN lands on a section-1 item, never a header (navigation is by item index)");
             assertTrue(isSelected(cellByIndex(view, 5)));
+        });
+    }
+
+    // An application that keeps the current row at the top.
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    public void scrollRequestedWhileAKeyMovesTheCursorWins(boolean selecting) throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = tiles(400);
+            view.setMaxColumns(2);
+            if (!selecting) {
+                view.setSelectionModel(null);
+            }
+            StackPane root = host(view, 400, 300);
+            pump(root);
+            view.scrollTo(100, RXScrollAlignment.START);
+            pump(root);
+            fireMousePressed(cellByIndex(view, 100), false, false);
+            ReadOnlyIntegerProperty current = selecting
+                    ? view.getSelectionModel().selectedIndexProperty() : view.focusedIndexProperty();
+            current.addListener((observable, old, index) ->
+                    view.scrollTo(index.intValue(), RXScrollAlignment.START));
+            fireKey(view, KeyCode.DOWN, false, false);
+            pump(root);
+            assertEquals(102, current.get());
+            assertEquals(0.0, cellByIndex(view, 102).getLayoutY(), 0.5, "at the top, as requested");
+        });
+    }
+
+    @Test
+    public void sectionScrolledToWhenAKeyEntersItLands() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = manySections(10, 4);
+            view.setMaxColumns(2);
+            StackPane root = host(view, 400, 300);
+            pump(root);
+            view.scrollToSection("s5");
+            pump(root);
+            fireMousePressed(cellByIndex(view, 22), false, false);
+            view.getSelectionModel().selectedIndexProperty().addListener((observable, old, index) ->
+                    view.scrollToSectionIndex(index.intValue() / 4));
+            fireKey(view, KeyCode.DOWN, false, false);
+            pump(root);
+            assertEquals(24, view.getSelectionModel().getSelectedIndex());
+            assertEquals("s6", view.getVisibleSection().key(), "at the top, as requested");
+        });
+    }
+
+    @Test
+    public void keyReplacesAnEarlierScrollRequest() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = tiles(400);
+            view.setMaxColumns(2);
+            StackPane root = host(view, 400, 300);
+            pump(root);
+            fireMousePressed(cellByIndex(view, 0), false, false);
+            view.scrollTo(300, RXScrollAlignment.START);
+            fireKey(view, KeyCode.DOWN, false, false);
+            pump(root);
+            assertEquals(2, view.getSelectionModel().getSelectedIndex());
+            assertEquals(0, view.getVisibleRange().firstIndex(), "the row was visible already");
         });
     }
 
