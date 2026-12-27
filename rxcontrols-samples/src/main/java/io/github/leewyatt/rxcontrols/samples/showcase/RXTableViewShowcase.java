@@ -44,7 +44,7 @@ import java.util.function.Function;
 
 /**
  * Showcase for {@link RXTableView}. Renders {@value #ORDER_COUNT} generated orders in
- * sixteen columns under a two-level header, with the order number frozen at the start and
+ * fifteen columns under a two-level header, with the order number frozen at the start and
  * the amount frozen at the end, and exposes the column settings (frozen sides, a column
  * group, a bound width, filter buttons that open a popover over a filtered list, auto fit,
  * reordering by dragging headers, right-to-left), a larger data set, the built-in row
@@ -58,7 +58,7 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
 
     private static final int ORDER_COUNT = 10_000;
     private static final int LARGE_ORDER_COUNT = 100_000;
-    private static final int MAX_PINNED = 20;
+    private static final int MAX_PINNED = 5;
 
     private static final String[] CUSTOMERS = {"Northwind", "Contoso", "Fabrikam", "Tailspin", "Wingtip",
         "Adventure Works", "Litware", "Proseware", "Woodgrove", "Alpine Ski House", "Coho Winery", "Lucerne"};

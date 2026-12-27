@@ -1445,9 +1445,10 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         }
         // The other keys an editor lets through are not the table's. The arrow keys among
         // them stop here: the scene would move the focus to another control with them,
-        // which ends the edit.
+        // which ends the edit. It does so without Control, Alt and Meta only; with one of
+        // them the key is left to the application's shortcuts.
         if (editingNode != null && isInside(editingNode, event.getTarget())) {
-            if (code.isArrowKey()) {
+            if (code.isArrowKey() && !event.isControlDown() && !event.isAltDown() && !event.isMetaDown()) {
                 event.consume();
             }
             return;

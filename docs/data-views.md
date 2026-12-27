@@ -94,12 +94,12 @@ status.setCellFactory(RXComboBoxTableCell.forTableColumn(Status.values()));
 paid.setCellFactory(RXCheckBoxTableCell.forTableColumn());
 ```
 
-A double-click, `F2` or `Enter` on the cursor cell, or a click on a cell of a selected row starts the edit; on a cell that can be edited, `Enter` and the double-click do that instead of firing `onAction`. `Enter` commits and `Escape` cancels. The edit is also committed when the focus moves to another control or the mouse is pressed elsewhere in the table. It stays open, with what was typed, while its row is scrolled out of view. On `Enter`, a text the converter rejects keeps the editor open and marks the cell as invalid; when the focus leaves instead, the edit is cancelled.
+A double-click, `F2` or `Enter` on the cursor cell, or a click on a cell of a selected row starts the edit; on a cell that can be edited, `Enter` and the double-click do that instead of firing `onAction`. Under multiple selection with the check-box column, a click checks or unchecks the row and does not start an edit. `Enter` commits and `Escape` cancels. The edit is also committed when the focus moves to another control or the mouse is pressed elsewhere in the table. It stays open, with what was typed, while its row is scrolled out of view. On `Enter`, a text the converter rejects keeps the editor open and marks the cell as invalid; when the focus leaves instead, the edit is cancelled.
 
-When the cell value factory returns a property of the item, the committed value is written to it. Rows that are records, or have no properties, need a handler that stores the value. It may put a new item in the place of the old one, and the row stays selected. The index of the event counts the rows of the table; under a sorted or filtered list, the item has another index in the list that stores it:
+When the cell value factory returns a property of the item, the committed value is written to it. Rows that are records, or have no properties, need a handler that stores the value. It may put a new item in the place of the old one; when that is the only change it makes to the list, the row stays selected. The index of the event counts the rows of the table; under a sorted or filtered list, the item has another index in the list that stores it:
 
 ```java
-quantity.setOnEditCommit(event -> orders.set(orders.indexOf(event.getRowValue()),
+quantity.setOnEditCommit(event -> orders.set(sorted.getSourceIndexFor(orders, event.getIndex()),
         event.getRowValue().withQuantity(event.getNewValue())));
 ```
 

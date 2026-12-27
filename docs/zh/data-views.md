@@ -94,12 +94,12 @@ status.setCellFactory(RXComboBoxTableCell.forTableColumn(Status.values()));
 paid.setCellFactory(RXCheckBoxTableCell.forTableColumn());
 ```
 
-双击单元格、在光标所在的单元格上按 `F2` 或 `Enter`、或者点击已选中行里的单元格，开始编辑；单元格可以编辑时，`Enter` 和双击开始编辑，不触发 `onAction`。`Enter` 提交，`Escape` 取消。焦点移到别的控件，或者在表格别处按下鼠标，也会提交。正在编辑的行滚出可见区域时编辑不会结束，滚回来输入的内容还在。按 `Enter` 时转换器不接受输入的文字，编辑框保持打开，单元格标记为无效；焦点离开时不接受，这次编辑取消。
+双击单元格、在光标所在的单元格上按 `F2` 或 `Enter`、或者点击已选中行里的单元格，开始编辑；单元格可以编辑时，`Enter` 和双击开始编辑，不触发 `onAction`。多选并且显示勾选列时，单击是勾选或取消勾选这一行，不开始编辑。`Enter` 提交，`Escape` 取消。焦点移到别的控件，或者在表格别处按下鼠标，也会提交。正在编辑的行滚出可见区域时编辑不会结束，滚回来输入的内容还在。按 `Enter` 时转换器不接受输入的文字，编辑框保持打开，单元格标记为无效；焦点离开时不接受，这次编辑取消。
 
-单元格取值工厂返回的是行对象的属性时，提交的值直接写回这个属性。行是记录类型或者没有属性时，需要自己的处理器来保存。处理器可以用新对象替换原来的行，这一行保持选中。事件里的行号是表格里的行号；表格显示的是排序或过滤后的列表时，这一行在存放数据的列表里是另一个位置：
+单元格取值工厂返回的是行对象的属性时，提交的值直接写回这个属性。行是记录类型或者没有属性时，需要自己的处理器来保存。处理器可以用新对象替换原来的行；处理器对列表只做这一处改动时，这一行保持选中。事件里的行号是表格里的行号；表格显示的是排序或过滤后的列表时，这一行在存放数据的列表里是另一个位置：
 
 ```java
-quantity.setOnEditCommit(event -> orders.set(orders.indexOf(event.getRowValue()),
+quantity.setOnEditCommit(event -> orders.set(sorted.getSourceIndexFor(orders, event.getIndex()),
         event.getRowValue().withQuantity(event.getNewValue())));
 ```
 

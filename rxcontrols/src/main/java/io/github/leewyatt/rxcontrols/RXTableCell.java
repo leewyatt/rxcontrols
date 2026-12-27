@@ -44,7 +44,9 @@ import java.util.List;
  * and follows later changes of that value. Its {@link #getIndex() index} is the row's
  * index, and {@code -1} in the table's pinned rows, whose items are not in the table's
  * items. To reach the row item, use {@code getTableRow().getItem()}, not an index lookup
- * in the items.
+ * in the items. A control in the cell that acts on its row, such as a button, reads the
+ * item when it acts: when rows were added, removed or sorted between the press and the
+ * release, the row shows another item by then.
  *
  * <p>The style classes of the column are added to the cell, so a column's style class
  * styles its cells. The column's inline style becomes the cell's style unless the cell

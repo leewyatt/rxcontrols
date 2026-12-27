@@ -1465,6 +1465,26 @@ public class RXTableViewEditingTest {
     }
 
     @Test
+    public void arrowKeysWithAModifierPassThroughTheEditor() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            List<String> passed = new ArrayList<>();
+            f.root.addEventHandler(KeyEvent.KEY_PRESSED, event -> passed.add(
+                    (event.isShiftDown() ? "Shift+" : "") + (event.isControlDown() ? "Ctrl+" : "")
+                            + (event.isAltDown() ? "Alt+" : "") + event.getCode()));
+            f.table.edit(1, f.name);
+            TextField editor = f.editor();
+            editor.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.UP, false, false, false, false));
+            editor.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.UP, true, false, false, false));
+            editor.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.UP, false, true, false, false));
+            editor.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.UP, false, false, true, false));
+            assertEquals(List.of("Ctrl+UP", "Alt+UP"), passed,
+                    "the scene moves the focus with the plain and the Shift arrows only");
+            assertEquals(new RXTableView.EditingCell<>(1, f.name), f.table.getEditingCell());
+        });
+    }
+
+    @Test
     public void typingInAColumnWiderThanTheViewLeavesTheScrollPosition() throws Exception {
         onFx(() -> {
             Fixture f = new Fixture(20);
