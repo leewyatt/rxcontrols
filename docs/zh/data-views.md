@@ -66,6 +66,12 @@ chart.setCellFactory(view -> new EmployeeCell());
 chart.setDirection(RXHierarchyView.Direction.LEFT_TO_RIGHT);
 ```
 
+同一层的卡片默认在靠根的一侧对齐，从上到下展开时就是顶部对齐。同一层的卡片高矮不一时，可以用 `levelAlignment` 改为居中，或者对齐到远离根的一侧。向左右展开时，它决定宽窄不一的卡片怎么对齐：
+
+```java
+chart.setLevelAlignment(RXHierarchyView.LevelAlignment.CENTER);
+```
+
 默认全部显示。开启 `collapsible` 后，用户可以点卡片边缘的按钮折叠分支。这时哪些分支展开由 `TreeItem.expanded` 决定，所以要自己先展开前几层：
 
 ```java

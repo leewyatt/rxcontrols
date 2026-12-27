@@ -66,6 +66,12 @@ A card is as large as its content, and the cards of one chart can have different
 chart.setDirection(RXHierarchyView.Direction.LEFT_TO_RIGHT);
 ```
 
+The cards of one level line up at the edge that faces the root, which is the top edge if the chart grows from top to bottom. `levelAlignment` puts cards that are shorter than others on their level in the middle or at the opposite edge. If the chart grows to a side, the same goes for narrower cards:
+
+```java
+chart.setLevelAlignment(RXHierarchyView.LevelAlignment.CENTER);
+```
+
 Everything is shown at first. With `collapsible` the user can collapse branches with a button on the edge of a card. Which branches are open is then up to `TreeItem.expanded`, so open the first levels yourself:
 
 ```java
