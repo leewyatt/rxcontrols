@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 import io.github.leewyatt.rxcontrols.RXHierarchyCell;
 import io.github.leewyatt.rxcontrols.RXHierarchyView;
 import io.github.leewyatt.rxcontrols.RXHierarchyView.Direction;
+import io.github.leewyatt.rxcontrols.RXHierarchyView.LevelAlignment;
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXZoomPane;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
@@ -37,8 +38,8 @@ import java.util.List;
 /**
  * Showcase for {@link RXHierarchyView}: the departments of a company, with plain cards or with
  * cards that hold a description and a button, in a scroll pane or a zoom pane. The panel covers
- * the direction, the gaps, the corners of the lines, collapsing, the selection, the animation and
- * right-to-left, and adds, renames, moves and removes departments while the view is shown.
+ * the direction, the gaps, the alignment of the levels, the corners of the lines, collapsing, the
+ * selection, the animation and right-to-left, and adds, renames, moves and removes departments while the view is shown.
  */
 public class RXHierarchyViewShowcase extends RXShowcaseApplication {
 
@@ -259,6 +260,9 @@ public class RXHierarchyViewShowcase extends RXShowcaseApplication {
         view.branchGapProperty().bind(branchGap.valueProperty());
         Slider levelGap = createSlider(0.0, 120.0, view.getLevelGap());
         view.levelGapProperty().bind(levelGap.valueProperty());
+        ChoiceBox<LevelAlignment> alignment = new ChoiceBox<>();
+        alignment.getItems().setAll(LevelAlignment.values());
+        alignment.valueProperty().bindBidirectional(view.levelAlignmentProperty());
         Slider radius = createSlider(0.0, 40.0, view.getConnectorRadius());
         view.connectorRadiusProperty().bind(radius.valueProperty());
         return createGrid(
@@ -266,7 +270,10 @@ public class RXHierarchyViewShowcase extends RXShowcaseApplication {
                 row("Sibling gap", siblingGap, createValueLabel(siblingGap, "%.0f px")),
                 row("Branch gap", branchGap, createValueLabel(branchGap, "%.0f px")),
                 row("Level gap", levelGap, createValueLabel(levelGap, "%.0f px")),
-                row("Line corners", radius, createValueLabel(radius, "%.0f px")));
+                row("Level alignment", alignment),
+                row("Line corners", radius, createValueLabel(radius, "%.0f px")),
+                row(hint("The alignment shows where the cards of a level differ in height, or in width if the chart "
+                        + "grows to a side. Cards with a description do.")));
     }
 
     private Node collapsingGrid() {
