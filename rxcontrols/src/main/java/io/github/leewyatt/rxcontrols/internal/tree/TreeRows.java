@@ -435,7 +435,7 @@ public final class TreeRows<T> {
      *                 {@linkplain #setAllOpen(boolean) all items are open} anyway
      */
     public void setRoot(TreeItem<T> root, boolean showRoot) {
-        if (root != null && !showRoot && !allOpen) {
+        if (root != null && !showRoot && !allOpen && !root.isExpanded()) {
             root.setExpanded(true);
         }
         List<BranchLoads.Branch> stopped = List.of();
@@ -588,8 +588,9 @@ public final class TreeRows<T> {
             }
         } finally {
             collecting = false;
+            // Also when an item cannot be expanded because that is bound: others have changed before.
+            rebuild();
         }
-        rebuild();
     }
 
     /**
@@ -611,8 +612,8 @@ public final class TreeRows<T> {
             }
         } finally {
             collecting = false;
+            rebuild();
         }
-        rebuild();
     }
 
     // Returns the items of the next level.
@@ -661,8 +662,9 @@ public final class TreeRows<T> {
     public void expandAncestors(TreeItem<T> item) {
         // From the inside out: only the outermost one that was collapsed changes the rows.
         for (TreeItem<T> up = item; up != root; up = up.getParent()) {
-            if (!up.getParent().isExpanded()) {
-                up.getParent().setExpanded(true);
+            TreeItem<T> parent = up.getParent();
+            if (!parent.isExpanded() && !isHiddenRoot(parent)) {
+                parent.setExpanded(true);
             }
         }
     }

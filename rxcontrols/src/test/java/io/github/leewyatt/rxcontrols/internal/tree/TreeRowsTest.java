@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The rows of a tree follow every change of its items. */
@@ -203,6 +204,46 @@ public class TreeRowsTest {
         root.setExpanded(false);
         rows.openAncestors(find(root, "a1"));
         assertEquals("root .a ..a1 .b", describe(rows));
+    }
+
+    // It is the application that decides about such an item. What has changed until then is shown.
+    @Test
+    public void theRowsFollowTheItemsWhenOneOfManyCannotBeExpanded() {
+        TreeItem<String> root = closed("root", closed("a", item("a1")), closed("b", item("b1")));
+        rows.setRoot(root, true);
+        find(root, "b").expandedProperty().bind(new SimpleBooleanProperty(false));
+        assertThrows(RuntimeException.class, () -> rows.openToLevel(Integer.MAX_VALUE));
+        assertEquals("root .a ..a1 .b", describe(rows));
+
+        find(root, "a").setExpanded(false);
+        assertThrows(RuntimeException.class, () -> rows.openWithSiblings(find(root, "a")));
+        assertEquals("root .a ..a1 .b", describe(rows));
+
+        find(root, "b").expandedProperty().unbind();
+        find(root, "b").expandedProperty().bind(new SimpleBooleanProperty(true));
+        assertEquals("root .a ..a1 .b ..b1", describe(rows));
+        assertThrows(RuntimeException.class, () -> rows.openToLevel(0));
+        assertEquals("root", describe(rows));
+        root.setExpanded(true);
+        assertEquals("root .a .b ..b1", describe(rows), "changes are followed again");
+    }
+
+    @Test
+    public void aHiddenRootIsNotExpandedAgain() {
+        TreeItem<String> root = open("root", closed("a", item("a1")));
+        root.expandedProperty().bind(new SimpleBooleanProperty(true));
+        rows.setRoot(open("old", item("o")), false);
+        rows.setRoot(root, false);
+        assertEquals("a", describe(rows));
+        rows.setRoot(root, true);
+        rows.setRoot(root, false);
+        assertEquals("a", describe(rows));
+
+        root.expandedProperty().unbind();
+        root.setExpanded(false);
+        rows.openAncestors(find(root, "a1"));
+        assertEquals("a .a1", describe(rows));
+        assertFalse(root.isExpanded(), "its children are shown even so");
     }
 
     @Test
