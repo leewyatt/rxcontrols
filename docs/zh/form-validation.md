@@ -96,7 +96,7 @@ save.disableProperty().bind(changes.dirtyProperty().not());
 reset.setOnAction(event -> changes.reset());
 ```
 
-把另一条记录填进表单后，调用 `accept()`，之后就和这条记录的值比较。
+填入另一条记录之前先调用 `reset()`，撤销还没提交的文字；填完后调用 `accept()`，之后就和这条记录的值比较。
 
 **保存期间**用户可能继续编辑。用 `snapshot()` 记下提交的内容，保存成功后再接受它：
 
@@ -109,7 +109,7 @@ service.save(customer).whenCompleteAsync((stored, failure) -> {
 }, Platform::runLater);
 ```
 
-收到答复之前，表单仍算已修改，保存按钮也一直可点。保存进行中要禁用按钮，或者使用 `RXTaskButton`，它在运行时忽略点击。
+收到答复之前，表单仍算已修改，保存按钮也一直可点。保存进行中要禁用按钮：加一个 `BooleanProperty saving`，保存时设为 `true`，绑定改为 `changes.dirtyProperty().not().or(saving)`。也可以使用 `RXTaskButton`，它在运行时忽略点击。
 
 期间的新修改仍然算未保存。如果表单这时已经换成另一条记录，`accept(sent)` 返回 `false`，什么也不改。`adopt` 用来接收服务器改写过的值，用户又改过的字段保留用户的输入；`trackedName` 是 `track` 的返回值。
 
@@ -123,7 +123,7 @@ changes.track(age.valueProperty(), age);    // RXIntegerField 等数字输入框
 用户按回车触发默认按钮时，焦点还在输入框里。在保存处理里先调用 `save.requestFocus()`，再校验和读取值。JavaFX 自带的两个控件还要多做一步：
 
 - JavaFX 17 的 `DatePicker` 失去焦点时不接受输入的日期。要在保存处理里自己转换：`date.setValue(date.getConverter().fromString(date.getEditor().getText()))`；文字不是日期时会抛出 `DateTimeParseException`。`RXDatePicker` 会自己接受文字。
-- `Spinner` 里的文字不是数字时，值保持不变，文字留在输入框里。给它的编辑框加一个只收数字的 `TextFormatter`，或者改用数字输入框。
+- `Spinner` 里的文字不是数字时，值保持不变，在 JavaFX 17 里文字还会留在输入框中。给它的编辑框加一个只收数字的 `TextFormatter`，或者改用数字输入框。
 
 这两种情况下，保存后表单仍算已修改，不会把用户看到的内容误当成已保存。在 `RXDatePicker` 等本库的选择器里输入文字时，选择器接受后才算修改。
 
