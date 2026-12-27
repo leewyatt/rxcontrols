@@ -84,9 +84,8 @@ public class RXFormPaneDemo extends Application {
 
         TrackedValue<String> trackedName = changes.track(name.textProperty());
         changes.track(email.textProperty());
-        // The number is taken over when the field loses the focus, the text while typing.
-        changes.track(age.valueProperty());
-        changes.track(age.textProperty());
+        // With the field, a number that is still being typed counts too.
+        changes.track(age.valueProperty(), age);
         changes.trackList(tags.getChips());
 
         RXTaskButton save = new RXTaskButton("Save");

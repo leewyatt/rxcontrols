@@ -100,9 +100,9 @@ public class RXFormPaneContactsDemo extends Application {
 
         // The company fields count for a company only: they come before the kind, so that a
         // reset writes them while they still count.
-        changes.track(() -> forCompany.get() ? company.getText() : null, company::setText,
+        changes.track(() -> forCompany.get() ? company.getText() : "", company::setText,
                 company.textProperty(), forCompany);
-        changes.track(() -> forCompany.get() ? taxNumber.getText() : null, taxNumber::setText,
+        changes.track(() -> forCompany.get() ? taxNumber.getText() : "", taxNumber::setText,
                 taxNumber.textProperty(), forCompany);
         changes.track(kind.valueProperty());
         changes.track(name.textProperty());
@@ -165,7 +165,9 @@ public class RXFormPaneContactsDemo extends Application {
                 }
             }
         }
-        // The messages have just moved the fields below them.
+        // The messages have just moved the fields below them. New messages have no height
+        // before their styles are applied.
+        form.getScene().getRoot().applyCss();
         form.getScene().getRoot().layout();
         scroller.scrollTo(form.getScene().getFocusOwner());
     }

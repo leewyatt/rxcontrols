@@ -951,7 +951,7 @@ final class ThemeGalleryCards {
         RXFormItem email = new RXFormItem("Email", new RXTextField("ann@"));
         email.setRequired(true);
         email.getMessages().add(RXValidationMessage.error("Enter a complete address"));
-        RXFormItem phone = new RXFormItem("Phone", new RXTextField("030 1234"));
+        RXFormItem phone = new RXFormItem("Phone", new RXTextField("555 0123"));
         phone.getMessages().add(RXValidationMessage.warning("The area code is missing"));
         RXFormPane form = new RXFormPane(name, email, phone);
         form.setPrefWidth(280.0);

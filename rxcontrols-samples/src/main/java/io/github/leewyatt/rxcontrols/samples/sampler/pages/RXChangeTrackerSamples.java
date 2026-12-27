@@ -95,8 +95,9 @@ public final class RXChangeTrackerSamples {
             RXTaskButton.Run run = save.start();
             request.setOnFinished(finished -> {
                 run.succeed();
-                changes.accept(sent);
-                trackedName.adopt(sentName.strip().toUpperCase(Locale.ROOT));
+                if (changes.accept(sent)) {
+                    trackedName.adopt(sentName.strip().toUpperCase(Locale.ROOT));
+                }
             });
             request.playFromStart();
         });

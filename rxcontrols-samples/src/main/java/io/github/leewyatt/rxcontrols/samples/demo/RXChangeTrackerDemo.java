@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
 import io.github.leewyatt.rxcontrols.utils.RXChangeTracker;
+import io.github.leewyatt.rxcontrols.utils.RXChangeTracker.TrackedValue;
 import javafx.application.Application;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
@@ -15,6 +16,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
@@ -35,14 +37,14 @@ public class RXChangeTrackerDemo extends Application {
         unit.setValue("Meters");
         Spinner<Integer> interval = new Spinner<>(1, 60, 10);
         interval.setEditable(true);
+        interval.getEditor().setTextFormatter(new TextFormatter<>(
+                change -> change.getControlNewText().matches("\\d{0,2}") ? change : null));
         CheckBox backup = new CheckBox("Keep a backup copy");
 
         changes.track(project.textProperty());
-        changes.track(unit.valueProperty());
-        // A spinner takes a typed number over on Enter or when it loses the focus. With its text
-        // tracked too, typing counts at once, and a reset brings both back.
-        changes.track(interval.getValueFactory().valueProperty());
-        changes.track(interval.getEditor().textProperty());
+        changes.track(unit);
+        // The spinner itself, not its value property: a number that is still being typed counts too.
+        TrackedValue<Integer> trackedInterval = changes.track(interval);
         changes.track(backup.selectedProperty());
 
         Button apply = new Button("Apply");
@@ -51,6 +53,10 @@ public class RXChangeTrackerDemo extends Application {
         apply.setOnAction(event -> {
             // Enter leaves the focus where it is: moving it takes a typed number over.
             apply.requestFocus();
+            if (interval.getValue() == null) {
+                // The field was emptied.
+                trackedInterval.reset();
+            }
             changes.accept();
         });
         Button reset = new Button("Reset");
