@@ -7,6 +7,7 @@ import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.internal.DialogLayer;
 import io.github.leewyatt.rxcontrols.internal.ValidationHintLayer;
 import io.github.leewyatt.rxcontrols.internal.popup.MorphCard;
+import io.github.leewyatt.rxcontrols.layout.RXFormItem;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback.HintCardTrigger;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -848,6 +849,8 @@ class RXValidationHintCardTest {
         TextField username = new TextField();
         TextField password = new TextField();
         TextField age = new TextField();
+        TextField confirm = new TextField();
+        RXFormItem confirmItem = new RXFormItem("Again", confirm);
         Label usernameMessage = new Label();
         AtomicReference<RXOverlayPane> root = new AtomicReference<>();
         AtomicReference<RXValidator> validator = new AtomicReference<>();
@@ -857,8 +860,10 @@ class RXValidationHintCardTest {
             feedback = new RXValidationFeedback()
                     .show(form.usernameCheck, username, usernameMessage)
                     .show(form.passwordCheck, password, messages -> { })
+                    .show(form.confirmCheck, confirm, confirmItem)
                     .show(form.ageCheck, age);
-            root.set(new RXOverlayPane(new VBox(12.0, username, usernameMessage, password, age)));
+            form.confirm.set("else");
+            root.set(new RXOverlayPane(new VBox(12.0, username, usernameMessage, password, confirmItem, age)));
             show(root.get(), 360.0, 240.0);
             validator.get().validate();
             username.requestFocus();
@@ -871,6 +876,11 @@ class RXValidationHintCardTest {
         waitFor("the password field has the focus", () -> ownsFocus(password));
         pulses();
         fx(() -> assertNull(card(root.get()), "a renderer"));
+
+        fx(confirm::requestFocus);
+        waitFor("the second password field has the focus", () -> ownsFocus(confirm));
+        pulses();
+        fx(() -> assertNull(card(root.get()), "a form item"));
 
         fx(age::requestFocus);
         waitFor("the card shows the age", () -> List.of(SignUpForm.AGE_REQUIRED).equals(lines(root.get())));

@@ -77,7 +77,8 @@ class RXValidationFormItemTest {
                     .show(endCheck, to, item)
                     .show(order, from, item)
                     .show(order, to, item)
-                    .show(late, from);
+                    // The same item again keeps the place of the start before the end.
+                    .show(late, from, item);
             assertEquals(List.of("From the application"), texts(item), "nothing is revealed yet");
 
             validator.validate();
