@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXTableCell;
 import io.github.leewyatt.rxcontrols.RXTableRow;
 import io.github.leewyatt.rxcontrols.RXTableView;
+import io.github.leewyatt.rxcontrols.internal.TableViewAccess;
 import javafx.beans.InvalidationListener;
 import javafx.event.ActionEvent;
 import javafx.scene.control.CheckBox;
@@ -60,7 +61,9 @@ final class SelectionCell<S> extends RXTableCell<S, Object> {
     private void pressed() {
         RXTableView<S> table = getTableView();
         if (table != null && table.getSkin() instanceof RXTableViewSkin<?> skin && !isEmpty() && getIndex() >= 0) {
-            skin.pressRowCheckBox(getIndex());
+            // The row as it shows: the items may have changed since it was bound.
+            TableViewAccess.setPressedRow(table, getTableRow());
+            skin.pressRowCheckBox(TableViewAccess.pressedIndexOf(table));
         }
         showRowState();
     }

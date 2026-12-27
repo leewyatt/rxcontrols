@@ -441,6 +441,30 @@ public class RXTableViewRowFeaturesTest {
         });
     }
 
+    @Test
+    public void aScreenReaderPressOnARowCheckBoxSelectsTheItemItsRowShows() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(10, 3, 80);
+            table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            table.setSelectionColumnVisible(true);
+            StackPane root = host(table, 400, 300);
+            pump(root);
+            // Until the next layout pass binds the rows again, the check box is in the
+            // row that shows the item 3.
+            CheckBox box = (CheckBox) builtInCell(table, "selection-column", 3).getGraphic();
+            table.getItems().add(0, 100);
+            box.executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(List.of(4), sortedSelection(table), "the item is one index down");
+
+            pump(root);
+            table.getSelectionModel().clearSelection();
+            box = (CheckBox) builtInCell(table, "selection-column", 3).getGraphic();
+            table.getItems().remove(3);
+            box.executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(List.of(), sortedSelection(table), "the item that came to its index is not selected");
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static RXTableView<Integer> table(int rows, int columns, double width) {
