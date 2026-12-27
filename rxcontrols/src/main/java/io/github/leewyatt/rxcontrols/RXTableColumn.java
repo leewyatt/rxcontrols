@@ -957,11 +957,11 @@ public class RXTableColumn<S, T> implements Styleable {
      * only change the handler makes to the items. The index of the event counts the rows
      * of the table: where the table shows a sorted or filtered list, the item has another
      * index in the list that stores it. A new item that a sorted list puts at another
-     * index, the rows of a list that the handler loads again, and the rows of a handler
-     * that changes other rows as well, are new rows to the selection; the handler selects
-     * the row when the selection is to follow. A handler may also start
-     * the next edit with {@link RXTableView#edit(int, RXTableColumn)}, for an
-     * {@code Enter} that moves down.
+     * index, the rows of a list that the handler loads again, and a row replaced by a
+     * handler that adds, removes or replaces other rows as well, are new rows to the
+     * selection; the handler selects the row when the selection is to follow. A handler
+     * may also start the next edit with {@link RXTableView#edit(int, RXTableColumn)}, for
+     * an {@code Enter} that moves down.
      *
      * @return the on-edit-commit property
      */
