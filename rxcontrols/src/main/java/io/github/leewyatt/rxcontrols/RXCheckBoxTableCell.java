@@ -89,8 +89,8 @@ public class RXCheckBoxTableCell<S> extends RXTableCell<S, Boolean> {
             if (table.isFocusTraversable()) {
                 table.requestFocus();
             }
-            // A click toggles the row it was pressed on. The press may have ended the
-            // edit of another cell, and that commit may have moved the rows: this cell
+            // A click toggles the row it was pressed on, where that row is now. Ending the
+            // edit of another cell or taking the focus may have moved the rows: this cell
             // then has the index of its last layout pass, or of a layout pass that has
             // bound it to another row since the press.
             int index = checkBox.isArmed() ? table.pressedIndex() : getIndex();

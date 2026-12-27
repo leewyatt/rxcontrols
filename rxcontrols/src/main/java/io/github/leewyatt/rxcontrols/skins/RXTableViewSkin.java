@@ -166,11 +166,6 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     private boolean editStarted;
     // Where the editing cell's row is now; the cell itself learns it in its next layout.
     private int editingIndex = -1;
-    // Counts the changes of the items, to tell whether a commit made any.
-    private int itemsRevision;
-    // The row of the press in progress, where the items have it after the commit that
-    // press made.
-    private int pressedIndex = -1;
     // The first press of a click sequence began an edit, so its double-click does not
     // begin another: a cell that commits at once would toggle twice.
     private boolean editedOnPress;
@@ -346,7 +341,6 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     }
 
     private void onItemsContentChanged() {
-        itemsRevision++;
         relocateEdit();
         resetAnchor();
         updatePlaceholder();
@@ -1295,37 +1289,12 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     // A press anywhere in the table but in the editing cell ends the edit first. The
     // table's scroll bars scroll and leave the edit alone.
     private void commitEditOnPress(MouseEvent event) {
-        RXTableRow<S> row = viewport.cellAt(event.getTarget());
-        int index = row == null ? -1 : row.getIndex();
+        // The table remembers the pressed row first: the commit runs application code,
+        // which may move the rows, and they are bound again only at the next layout pass.
+        TableViewAccess.setPressedRow(getSkinnable(), viewport.cellAt(event.getTarget()));
         if (editingNode != null && !isInside(editingNode, event.getTarget()) && !isOnScrollBar(event.getTarget())) {
-            int revision = itemsRevision;
-            S previous = index > 0 && index <= itemCount() ? getSkinnable().getItems().get(index - 1) : null;
-            S next = index >= 0 && index + 1 < itemCount() ? getSkinnable().getItems().get(index + 1) : null;
             commitEdit();
-            if (index >= 0 && itemsRevision != revision) {
-                index = indexAfterCommit(row.getItem(), index, previous, next);
-            }
         }
-        pressedIndex = index;
-        TableViewAccess.setPressedIndex(getSkinnable(), index);
-    }
-
-    // Where a pressed row is once the commit that press made has changed the items; the
-    // rows are bound again only at the next layout pass. The row is where its item is
-    // now, or where it was when the commit put a new item in its place. A neighbour in
-    // that place means that the item left or that its replacement went elsewhere, as in
-    // a sorted list: the press is then on no row.
-    private int indexAfterCommit(S item, int index, S previous, S next) {
-        int moved = indexOfItem(item, index);
-        if (moved >= 0) {
-            return moved;
-        }
-        if (index >= itemCount()) {
-            return -1;
-        }
-        S replacement = getSkinnable().getItems().get(index);
-        boolean neighbour = (previous != null && replacement == previous) || (next != null && replacement == next);
-        return neighbour ? -1 : index;
     }
 
     // A scroll bar inside a row belongs to a cell, not to the table.
@@ -1342,13 +1311,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
 
     private EndedEdit<S> endedEditOf() {
         RXTableView<S> control = getSkinnable();
-        int index = editingIndex;
-        ObservableList<S> items = control.getItems();
-        int count = items == null ? 0 : items.size();
         MultipleSelectionModel<S> sm = control.getSelectionModel();
-        return new EndedEdit<>(index, editingItem, index > 0 && index <= count ? items.get(index - 1) : null,
-                index >= 0 && index + 1 < count ? items.get(index + 1) : null, count,
-                sm != null && sm.isSelected(index), control.getFocusedIndex() == index);
+        return new EndedEdit<>(editingItem, sm != null && sm.isSelected(editingIndex),
+                control.getFocusedIndex() == editingIndex);
     }
 
     // The column's handler has stored the value: the rows and the summary read the model
@@ -1364,20 +1329,12 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
 
     // A handler that stores the value by putting a new row item in the place of the old
     // one, as rows of records do, keeps the row selected and under the cursor: the
-    // selection and the cursor let a replaced item go. Other neighbours mean that the
-    // new item went elsewhere, as in a sorted list, or that the rows were loaded again:
-    // the selection is then the handler's.
+    // selection and the cursor let a replaced item go. After any other change of the
+    // items the selection is the handler's.
     private void restoreReplacedRow(EndedEdit<S> ended) {
         RXTableView<S> control = getSkinnable();
-        ObservableList<S> items = control.getItems();
-        int index = ended.index();
-        if (items == null || items.size() != ended.count() || index < 0 || index >= items.size()) {
-            return;
-        }
-        S item = items.get(index);
-        if (item == ended.item()
-                || (index > 0 && items.get(index - 1) != ended.previous())
-                || (index + 1 < items.size() && items.get(index + 1) != ended.next())) {
+        int index = TableViewAccess.replacementIndexOf(control, ended.item());
+        if (index < 0) {
             return;
         }
         MultipleSelectionModel<S> sm = control.getSelectionModel();
@@ -1473,8 +1430,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         return node != null;
     }
 
-    private record EndedEdit<S>(int index, S item, S previous, S next, int count, boolean selected,
-                                boolean focused) {
+    private record EndedEdit<S>(S item, boolean selected, boolean focused) {
     }
 
     // ==================== Keyboard ====================
@@ -1690,10 +1646,11 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             return;
         }
         RXTableRow<S> row = viewport.cellAt(event.getTarget());
-        int index = pressedIndex;
         if (control.isFocusTraversable()) {
             control.requestFocus();
         }
+        // Read after the focus request: a control that loses the focus may change the items.
+        int index = TableViewAccess.pressedIndexOf(control);
         if (index < 0) {
             return;
         }
@@ -1757,8 +1714,10 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             return;
         }
         RXTableRow<S> row = viewport.cellAt(event.getTarget());
-        if (row != null && !requestEdit(row.getIndex(), dataColumnAt(event.getTarget(), row))) {
-            activate(row.getIndex());
+        // The row of the second press, where it is now.
+        int index = TableViewAccess.pressedIndexOf(getSkinnable());
+        if (row != null && index >= 0 && !requestEdit(index, dataColumnAt(event.getTarget(), row))) {
+            activate(index);
         }
     }
 

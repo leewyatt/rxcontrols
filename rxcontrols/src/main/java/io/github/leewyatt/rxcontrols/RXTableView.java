@@ -20,6 +20,7 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.collections.WeakListChangeListener;
 import javafx.collections.transformation.SortedList;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
@@ -202,8 +203,18 @@ public class RXTableView<S> extends Control {
             }
 
             @Override
-            public void setPressedIndex(RXTableView<?> view, int index) {
-                view.pressedIndex = index;
+            public <S> void setPressedRow(RXTableView<S> view, RXTableRow<S> row) {
+                view.setPressedRow(row);
+            }
+
+            @Override
+            public int pressedIndexOf(RXTableView<?> view) {
+                return view.pressedIndex();
+            }
+
+            @Override
+            public <S> int replacementIndexOf(RXTableView<S> view, S item) {
+                return view.replacementIndexOf(item);
             }
         });
     }
@@ -220,6 +231,7 @@ public class RXTableView<S> extends Control {
         setFocusTraversable(true);
         columns.addListener(this::onRootColumnsChanged);
         sortOrder.addListener((ListChangeListener<RXTableColumn<S, ?>>) change -> doSort());
+        getItems().addListener(weakItemsListener);
     }
 
     /**
@@ -275,7 +287,14 @@ public class RXTableView<S> extends Control {
                 protected void invalidated() {
                     ObservableList<S> value = get();
                     if (value != current) {
+                        if (current != null) {
+                            current.removeListener(weakItemsListener);
+                        }
                         current = value;
+                        if (value != null) {
+                            value.addListener(weakItemsListener);
+                        }
+                        onItemsChanged(null);
                         if (!(value instanceof SortedList)) {
                             sortOrder.clear();
                         }
@@ -1275,14 +1294,6 @@ public class RXTableView<S> extends Control {
         handledCommits.set(handledCommits.get() + 1);
     }
 
-    // The row the mouse was last pressed on, where the items have it once that press
-    // has ended the edit of another cell.
-    private int pressedIndex = -1;
-
-    int pressedIndex() {
-        return pressedIndex;
-    }
-
     /**
      * Ends the edit in progress with the value its editor holds, as the focus leaving
      * the editor does; does nothing when no cell is editing. For a handler that reads the
@@ -1293,6 +1304,117 @@ public class RXTableView<S> extends Control {
         if (editingNode != null && editingNode.isEditing()) {
             editingNode.commitValue();
         }
+    }
+
+    // ==================== Row Tracking ====================
+
+    // The items list may outlive the table; a strong listener would keep the table
+    // reachable from it.
+    private final ListChangeListener<S> itemsListener = this::onItemsChanged;
+    private final WeakListChangeListener<S> weakItemsListener = new WeakListChangeListener<>(itemsListener);
+    // Counts the changes of the items. A row remembered at one count is at its index
+    // while the count stands, and where its item is after that.
+    private int itemsVersion;
+    // The commit whose handlers are running: the row of its edit, and how many changes
+    // of the items they have made.
+    private int committingIndex = -1;
+    private S committingItem;
+    private int commitChanges;
+    // Set when the last commit made one change to the items, which put a new item in
+    // the place of the edited row's: a handler that stores the value by replacing the
+    // row item, as rows of records do. After more changes than that one, the rows may
+    // have been loaded again and the item in that place may be another record.
+    private Replacement<S> replacement;
+    // The row of the press in progress.
+    private TrackedRow<S> pressedRow;
+
+    // A change of the items, or another list for null.
+    private void onItemsChanged(ListChangeListener.Change<? extends S> change) {
+        itemsVersion++;
+        if (committingIndex >= 0) {
+            replacement = ++commitChanges == 1 && change != null ? replacementIn(change) : null;
+        }
+    }
+
+    private Replacement<S> replacementIn(ListChangeListener.Change<? extends S> change) {
+        if (!change.next() || !change.wasReplaced() || change.getFrom() != committingIndex
+                || change.getRemovedSize() != 1 || change.getAddedSize() != 1
+                || change.getRemoved().get(0) != committingItem) {
+            return null;
+        }
+        S added = change.getAddedSubList().get(0);
+        return change.next() ? null : new Replacement<>(committingItem, added, committingIndex);
+    }
+
+    // For the cell, around the handlers of its commit.
+    void commitStarted(int index, S item) {
+        committingIndex = index;
+        committingItem = item;
+        commitChanges = 0;
+        replacement = null;
+    }
+
+    void commitEnded() {
+        committingIndex = -1;
+        committingItem = null;
+    }
+
+    // Remembers the pressed row, or null for a press on no row. Called before anything
+    // that runs application code and may so change the items: ending the edit of
+    // another cell, taking the focus.
+    void setPressedRow(RXTableRow<S> row) {
+        pressedRow = row == null || row.getIndex() < 0 ? null
+                : new TrackedRow<>(row.getItem(), row.getIndex(), itemsVersion);
+    }
+
+    // Where the pressed row is now, or -1 for no row.
+    int pressedIndex() {
+        return indexOf(pressedRow);
+    }
+
+    // Where a remembered row is now: its item, or the item a commit has put in its
+    // place; -1 when it has left the items.
+    private int indexOf(TrackedRow<S> row) {
+        ObservableList<S> rows = getItems();
+        if (row == null || rows == null) {
+            return -1;
+        }
+        if (row.version() == itemsVersion) {
+            return row.index() < rows.size() ? row.index() : -1;
+        }
+        int index = indexOfItem(rows, row.item(), row.index());
+        return index >= 0 ? index : replacementIndexOf(row.item());
+    }
+
+    // Where the item is that the last commit put in the place of the given one, or -1
+    // when that commit did not replace it.
+    int replacementIndexOf(S item) {
+        ObservableList<S> rows = getItems();
+        if (rows == null || replacement == null || replacement.removed() != item) {
+            return -1;
+        }
+        return indexOfItem(rows, replacement.added(), replacement.index());
+    }
+
+    // The index of this very item, looked for at the given index first.
+    private static <S> int indexOfItem(List<S> rows, S item, int index) {
+        if (index >= 0 && index < rows.size() && rows.get(index) == item) {
+            return index;
+        }
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i) == item) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    // A row as a press found it: its item, its index, and the count of the changes the
+    // items had seen by then.
+    private record TrackedRow<S>(S item, int index, int version) {
+    }
+
+    private record Replacement<S>(S removed, S added, int index) {
     }
 
     // ==================== On Action ====================

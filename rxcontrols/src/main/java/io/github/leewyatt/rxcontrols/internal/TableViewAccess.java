@@ -152,12 +152,31 @@ public final class TableViewAccess {
         <S> ReadOnlyIntegerProperty handledCommitsProperty(RXTableView<S> view);
 
         /**
-         * Sets the index of the row the mouse was last pressed on.
+         * Remembers the row of the press in progress.
          *
-         * @param view  the table
-         * @param index the row index, or {@code -1} for a press on no row
+         * @param view the table
+         * @param row  the pressed row, or {@code null} for a press on no row
+         * @param <S>  the row item type
          */
-        void setPressedIndex(RXTableView<?> view, int index);
+        <S> void setPressedRow(RXTableView<S> view, RXTableRow<S> row);
+
+        /**
+         * Returns where the row of the press in progress is now.
+         *
+         * @param view the table
+         * @return the row index, or {@code -1} for no row
+         */
+        int pressedIndexOf(RXTableView<?> view);
+
+        /**
+         * Returns where the item is that the last commit put in the place of the given one.
+         *
+         * @param view the table
+         * @param item the row item of the committed edit
+         * @param <S>  the row item type
+         * @return the row index, or {@code -1} when the commit did not replace the item
+         */
+        <S> int replacementIndexOf(RXTableView<S> view, S item);
     }
 
     private static Bridge bridge;
@@ -343,14 +362,40 @@ public final class TableViewAccess {
     }
 
     /**
-     * Sets the index of the row the mouse was last pressed on, as the items are once
-     * that press has ended the edit of another cell. A cell whose control acts on the
-     * release reads it: its own index is the one of its last layout pass.
+     * Remembers the row of the press in progress, by its row item. Called before the
+     * press does anything that runs application code, which may change the items.
      *
-     * @param view  the table
-     * @param index the row index, or {@code -1} for a press on no row
+     * @param view the table
+     * @param row  the pressed row, or {@code null} for a press on no row
+     * @param <S>  the row item type
      */
-    public static void setPressedIndex(RXTableView<?> view, int index) {
-        bridge.setPressedIndex(view, index);
+    public static <S> void setPressedRow(RXTableView<S> view, RXTableRow<S> row) {
+        bridge.setPressedRow(view, row);
+    }
+
+    /**
+     * Returns where the row of the press in progress is now: where its row item is, or
+     * the item that a commit made by the press has put in its place.
+     *
+     * @param view the table
+     * @return the row index, or {@code -1} when the press is on no row or its item has
+     *         left the items
+     */
+    public static int pressedIndexOf(RXTableView<?> view) {
+        return bridge.pressedIndexOf(view);
+    }
+
+    /**
+     * Returns where the item is that the last commit put in the place of the given one.
+     * A commit replaces the row item when its handlers make one change to the items,
+     * which sets a new item at the index of the edited row.
+     *
+     * @param view the table
+     * @param item the row item of the committed edit
+     * @param <S>  the row item type
+     * @return the row index, or {@code -1} when the commit did not replace the item
+     */
+    public static <S> int replacementIndexOf(RXTableView<S> view, S item) {
+        return bridge.replacementIndexOf(view, item);
     }
 }

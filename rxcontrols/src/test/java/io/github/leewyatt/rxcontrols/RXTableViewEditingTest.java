@@ -15,6 +15,7 @@ import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.ObservableListBase;
+import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
 import javafx.event.Event;
 import javafx.event.EventType;
@@ -49,6 +50,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -1131,6 +1133,147 @@ public class RXTableViewEditingTest {
     }
 
     @Test
+    public void aPressSelectsItsRowWhenTakingTheFocusMovesTheRows() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.other.requestFocus();
+            // As a search field that filters the rows when it loses the focus.
+            f.root.getScene().focusOwnerProperty().addListener((observable, oldOwner, newOwner) -> {
+                if (oldOwner == f.other) {
+                    f.items.remove(1);
+                }
+            });
+            Person pressed = f.items.get(3);
+            press(f.cell(3, f.note), 1, false);
+            assertSame(pressed, f.table.getSelectionModel().getSelectedItem());
+            assertEquals(2, f.table.getFocusedIndex());
+        });
+    }
+
+    @Test
+    public void aPressIsOnNoRowWhenTakingTheFocusRemovesItsRow() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.other.requestFocus();
+            f.root.getScene().focusOwnerProperty().addListener((observable, oldOwner, newOwner) -> {
+                if (oldOwner == f.other) {
+                    f.items.remove(3);
+                }
+            });
+            press(f.cell(3, f.note), 1, false);
+            assertTrue(f.table.getSelectionModel().isEmpty(), "the row that came to its place is not selected");
+            assertEquals(-1, f.table.getFocusedIndex());
+        });
+    }
+
+    @Test
+    public void aCheckBoxClickTogglesItsRowWhenTakingTheFocusMovesTheRows() throws Exception {
+        inWindow(f -> {
+            f.other.requestFocus();
+            f.root.getScene().focusOwnerProperty().addListener((observable, oldOwner, newOwner) -> {
+                if (oldOwner == f.other) {
+                    f.items.remove(1);
+                }
+            });
+            Person pressed = f.items.get(4);
+            Person below = f.items.get(5);
+            boolean was = pressed.active.get();
+            boolean belowWas = below.active.get();
+            Node box = f.cell(4, f.active).getGraphic();
+            sceneMouse(box, MouseEvent.MOUSE_PRESSED, false);
+            sceneMouse(box, MouseEvent.MOUSE_RELEASED, false);
+            pump(f.root);
+            assertEquals(!was, pressed.active.get(), "the pressed row toggles");
+            assertEquals(belowWas, below.active.get(), "the row that came to its place does not");
+        });
+    }
+
+    @Test
+    public void aPressFollowsItsRowWhenItsCommitSwapsRows() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.name.setOnEditCommit(event -> {
+                event.getRowValue().name.set(event.getNewValue());
+                Collections.swap(f.items, 1, 5);
+            });
+            Person edited = f.items.get(1);
+            f.table.edit(1, f.name);
+            f.editor().setText("Ada");
+            press(f.cell(1, f.note), 1, false);
+            assertEquals(5, f.items.indexOf(edited));
+            assertSame(edited, f.table.getSelectionModel().getSelectedItem());
+            assertEquals(5, f.table.getFocusedIndex());
+        });
+    }
+
+    @Test
+    public void aPressIsOnNoRowWhenItsCommitLoadsTheRowsAgainOneByOne() throws Exception {
+        onFx(() -> {
+            EntryTable t = new EntryTable();
+            t.title.setOnEditCommit(event -> {
+                List<Entry> page = new ArrayList<>();
+                for (int i = t.items.size() - 1; i >= 0; i--) {
+                    page.add(new Entry("Loaded " + i, i));
+                }
+                Collections.copy(t.items, page);
+            });
+            press(cellIn(t.table, 2, t.title), 1, false);
+            t.table.edit(2, t.title);
+            ((TextField) t.root.getScene().getFocusOwner()).setText("Changed");
+            press(cellIn(t.table, 2, t.amount), 1, false);
+            assertEquals(new Entry("Loaded 7", 7), t.items.get(2));
+            assertTrue(t.table.getSelectionModel().isEmpty(), "another record is in the row now");
+            pump(t.root);
+            assertNull(t.table.getEditingCell());
+        });
+    }
+
+    @Test
+    public void aCheckBoxClickTogglesNoRowWhenItsCommitFiltersItsRowAway() throws Exception {
+        inWindow(f -> {
+            FilteredList<Person> view = new FilteredList<>(f.items, person -> person != f.items.get(2));
+            f.table.setItems(view);
+            // The edited row leaves the view and the hidden one takes its place, between
+            // the same neighbours.
+            f.name.setOnEditCommit(event -> {
+                event.getRowValue().name.set(event.getNewValue());
+                view.setPredicate(person -> person != event.getRowValue());
+            });
+            pump(f.root);
+            Person hidden = f.items.get(2);
+            boolean was = hidden.active.get();
+            f.table.getSelectionModel().select(1);
+            f.table.edit(1, f.name);
+            f.editor().setText("Ada");
+            Node box = f.cell(1, f.active).getGraphic();
+            sceneMouse(box, MouseEvent.MOUSE_PRESSED, false);
+            sceneMouse(box, MouseEvent.MOUSE_RELEASED, false);
+            pump(f.root);
+            assertSame(hidden, view.get(1));
+            assertEquals(was, hidden.active.get(), "the record that came into the row is not toggled");
+            assertTrue(f.table.getSelectionModel().isEmpty(), "and does not take over the selection");
+        });
+    }
+
+    @Test
+    public void aPressIsOnNoRowWhenItsCommitChangedMoreThanItsRow() throws Exception {
+        onFx(() -> {
+            EntryTable t = new EntryTable();
+            t.title.setOnEditCommit(event -> {
+                t.items.set(event.getIndex(), new Entry(event.getNewValue(), event.getRowValue().amount()));
+                t.items.set(9, new Entry("Total", 99));
+            });
+            press(cellIn(t.table, 2, t.title), 1, false);
+            t.table.edit(2, t.title);
+            ((TextField) t.root.getScene().getFocusOwner()).setText("Changed");
+            press(cellIn(t.table, 2, t.amount), 1, false);
+            assertEquals(new Entry("Changed", 2), t.items.get(2));
+            assertTrue(t.table.getSelectionModel().isEmpty(), "what the handler did to the rows is not known");
+            assertEquals(-1, t.table.getFocusedIndex());
+        });
+    }
+
+    @Test
     public void theEventsCarryTheIndexTheRowMovedTo() throws Exception {
         onFx(() -> {
             Fixture f = new Fixture(20);
@@ -1597,6 +1740,36 @@ public class RXTableViewEditingTest {
             this.name.set(name);
             this.age.set(age);
             this.active.set(active);
+        }
+    }
+
+    // An editable table of records in a scene: each commit puts a new record in the row.
+    private static final class EntryTable {
+
+        private final ObservableList<Entry> items = FXCollections.observableArrayList();
+        private final RXTableView<Entry> table = new RXTableView<>(items);
+        private final RXTableColumn<Entry, String> title = new RXTableColumn<>("Title");
+        private final RXTableColumn<Entry, Integer> amount = new RXTableColumn<>("Amount");
+        private final VBox root;
+
+        private EntryTable() {
+            for (int i = 0; i < 10; i++) {
+                items.add(new Entry("Entry " + i, i));
+            }
+            title.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue().title()));
+            title.setCellFactory(RXTextFieldTableCell.forTableColumn());
+            title.setOnEditCommit(event -> items.set(event.getIndex(),
+                    new Entry(event.getNewValue(), event.getRowValue().amount())));
+            amount.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue().amount()));
+            amount.setConverter(new IntegerStringConverter());
+            amount.setCellFactory(RXTextFieldTableCell.forTableColumn());
+            amount.setOnEditCommit(event -> items.set(event.getIndex(),
+                    new Entry(event.getRowValue().title(), event.getNewValue())));
+            table.getColumns().add(title);
+            table.getColumns().add(amount);
+            table.setEditable(true);
+            root = host(table);
+            pump(root);
         }
     }
 

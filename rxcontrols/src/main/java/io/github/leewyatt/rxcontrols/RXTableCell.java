@@ -411,15 +411,22 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
         // its new index in the next layout pass.
         RXTableView.EditingCell<S> position = table == null ? null : table.getEditingCell();
         int index = position == null ? getIndex() : position.index();
+        boolean commit = table != null && type == RXTableCellEditEvent.EDIT_COMMIT;
         if (table != null) {
             table.setEditingCell(null, null);
         }
         try {
+            if (commit) {
+                table.commitStarted(index, editingItem);
+            }
             fireEditEvent(type, index, oldValue, newValue);
-            if (table != null && type == RXTableCellEditEvent.EDIT_COMMIT) {
+            if (commit) {
                 table.commitHandled();
             }
         } finally {
+            if (commit) {
+                table.commitEnded();
+            }
             editingItem = null;
             readValue();
             // Unless the handler moved the focus: to the editor of the next cell it

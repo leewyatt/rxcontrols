@@ -1067,7 +1067,12 @@ public class RXTableViewSkinTest {
                 new PickResult(target, 5, 5)));
     }
 
+    // Both presses and the click that reports the double-click, as the platform sends them.
     private static void doubleClick(Node target) {
+        press(target, false, false);
+        target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 5, 5, 5, 5, MouseButton.PRIMARY, 2,
+                false, false, false, false, true, false, false, false, false, true,
+                new PickResult(target, 5, 5)));
         target.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 5, 5, 5, 5, MouseButton.PRIMARY, 2,
                 false, false, false, false, false, false, false, false, false, true,
                 new PickResult(target, 5, 5)));
