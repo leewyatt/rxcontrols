@@ -8,6 +8,7 @@ import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
 import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
@@ -18,6 +19,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TreeItem;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -39,7 +41,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.te
 /**
  * The RXHierarchyView page: an organization chart whose departments collapse and whose top can be
  * on any side, a plan of tasks to tick off, add and delete on the cards themselves, and the
- * bracket of a tournament, which ends in the final on the right.
+ * bracket of a tournament, which ends in the final on the right, with a trophy for its winner.
  */
 public final class RXHierarchyViewSamples {
 
@@ -211,18 +213,22 @@ public final class RXHierarchyViewSamples {
         private final Label count = text("", "hint");
         private final RXButton add = plain("");
         private final RXButton delete = plain("");
-        private final HBox card = new HBox(8.0, done, name, count, add, delete);
+        private final HBox actions = new HBox(8.0, count, add, delete);
+        private final HBox card = new HBox(8.0, done, name, actions);
 
         private TaskCell() {
             getStyleClass().add("task-cell");
             setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
             card.setAlignment(Pos.CENTER_LEFT);
+            actions.setAlignment(Pos.CENTER_RIGHT);
+            HBox.setHgrow(actions, Priority.ALWAYS);
             done.setOnAction(event -> {
                 TreeItem<Task> item = getTreeItem();
                 item.setValue(new Task(item.getValue().name(), done.isSelected()));
                 recount(item.getParent());
             });
             add.getStyleClass().add("small");
+            RXSizing.lockToPrefSize(add);
             add.setGraphic(icon("plus-icon"));
             add.setAccessibleText(ui("RXHierarchyView.addTask"));
             add.setOnAction(event -> {
@@ -233,6 +239,7 @@ public final class RXHierarchyViewSamples {
                 getHierarchyView().scrollTo(task);
             });
             delete.getStyleClass().add("small");
+            RXSizing.lockToPrefSize(delete);
             delete.setGraphic(icon("delete-icon"));
             delete.setAccessibleText(ui("common.delete"));
             delete.setOnAction(event -> {
@@ -255,6 +262,8 @@ public final class RXHierarchyViewSamples {
             show(name, !step);
             show(count, !step);
             show(delete, item.getParent() != null);
+            // With one width for all cards below the root, their buttons are in line.
+            card.setPrefWidth(item.getParent() == null ? Region.USE_COMPUTED_SIZE : 220.0);
             done.setSelected(task.done());
             done.setText(task.name());
             name.setText(task.name());
@@ -309,8 +318,9 @@ public final class RXHierarchyViewSamples {
                 setGraphic(null);
                 return;
             }
-            first.show(match.first(), match.firstScore(), match.firstScore() > match.secondScore());
-            second.show(match.second(), match.secondScore(), match.secondScore() > match.firstScore());
+            boolean isFinal = getTreeItem().getParent() == null;
+            first.show(match.first(), match.firstScore(), match.firstScore() > match.secondScore(), isFinal);
+            second.show(match.second(), match.secondScore(), match.secondScore() > match.firstScore(), isFinal);
             setGraphic(card);
         }
     }
@@ -320,16 +330,18 @@ public final class RXHierarchyViewSamples {
         private static final PseudoClass WINNER = PseudoClass.getPseudoClass("winner");
 
         private final Label name = text("", "body");
+        private final Region trophy = icon("trophy-icon");
         private final Label score = text("", "value");
 
         private PlayerRow() {
             getStyleClass().add("player-row");
             setAlignment(Pos.CENTER_LEFT);
-            getChildren().addAll(name, spacer(), score);
+            getChildren().addAll(name, trophy, spacer(), score);
         }
 
-        private void show(String player, int points, boolean winner) {
+        private void show(String player, int points, boolean winner, boolean isFinal) {
             name.setText(player);
+            trophy.setVisible(winner && isFinal);
             score.setText(String.valueOf(points));
             pseudoClassStateChanged(WINNER, winner);
         }

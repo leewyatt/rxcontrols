@@ -312,12 +312,9 @@
  *                                                                             *
  ******************************************************************************/
 .example-card .task-cell .small {
-    -fx-background-color: transparent;
+    -fx-pref-width: 1.666667em; /* 20 */
+    -fx-pref-height: 1.666667em; /* 20 */
     -fx-padding: 0.25em; /* 3 */
-}
-
-.example-card .task-cell .small:hover {
-    -fx-background-color: -fx-hover-base;
 }
 
 .example-card .delete-icon {
@@ -332,6 +329,13 @@
 
 .example-card .player-row:winner > .label {
     -fx-font-weight: bold;
+}
+
+.example-card .trophy-icon {
+    -fx-pref-width: 16px;
+    -fx-pref-height: 16px;
+    -fx-background-color: #f59e0b;
+    -fx-shape: "M7 3h10v7a5 5 0 0 1-10 0ZM2.5 4H8V6H4.5V7A2.8 2.8 0 0 0 7.2 9.9L8 10V12H7.5A5 5 0 0 1 2.5 7ZM21.5 4V7A5 5 0 0 1 16.5 12H16V10L16.8 9.9A2.8 2.8 0 0 0 19.5 7V6H16V4ZM11 14h2v5h-2ZM8 18h8a1 1 0 0 1 1 1v2H7v-2a1 1 0 0 1 1-1ZM0 0L0 0M24 24L24 24";
 }
 
 /*******************************************************************************
