@@ -1686,6 +1686,11 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             setCursorColumn(pressedColumn);
         }
         focusModel.focus(index);
+        // A listener of the cursor may change the items.
+        index = TableViewAccess.pressedIndexOf(control);
+        if (index < 0) {
+            return;
+        }
         if (sm == null) {
             setAnchor(index);
             return;

@@ -684,6 +684,25 @@ public class RXTableViewSkinTest {
         });
     }
 
+    @Test
+    public void aPressSelectsItsRowWhenAListenerOfTheCursorRemovesARow() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(20, 2, 80);
+            StackPane root = host(table, 300, 300);
+            pump(root);
+            table.getSelectionModel().select(0);
+            // As a blank draft row that is removed when the cursor leaves it.
+            table.focusedIndexProperty().addListener((observable, old, now) -> {
+                if (old.intValue() == 0 && table.getItems().get(0) == 0) {
+                    table.getItems().remove(0);
+                }
+            });
+            press(cellAt(table, 3, 1), false, false);
+            assertEquals(3, table.getSelectionModel().getSelectedItem(), "the pressed row, one index up now");
+            assertEquals(2, table.getFocusedIndex());
+        });
+    }
+
     // ==================== Changes ====================
 
     @Test
