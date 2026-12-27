@@ -208,6 +208,11 @@ public class RXTableView<S> extends Control {
             }
 
             @Override
+            public void rowsBound(RXTableView<?> view) {
+                view.rowsBound();
+            }
+
+            @Override
             public int pressedIndexOf(RXTableView<?> view) {
                 return view.pressedIndex();
             }
@@ -1315,6 +1320,9 @@ public class RXTableView<S> extends Control {
     // Counts the changes of the items. A row remembered at one count is at its index
     // while the count stands, and where its item is after that.
     private int itemsVersion;
+    // The count at which the rows in view were bound: they show the items as they were
+    // then, until the layout pass after a change binds them again.
+    private int rowsVersion;
     // The commit whose handlers are running: the row of its edit, and how many changes
     // of the items they have made.
     private int committingIndex = -1;
@@ -1364,7 +1372,12 @@ public class RXTableView<S> extends Control {
     // another cell, taking the focus.
     void setPressedRow(RXTableRow<S> row) {
         pressedRow = row == null || row.getIndex() < 0 ? null
-                : new TrackedRow<>(row.getItem(), row.getIndex(), itemsVersion);
+                : new TrackedRow<>(row.getItem(), row.getIndex(), rowsVersion);
+    }
+
+    // For the skin, when a layout pass has bound the rows in view to the items.
+    void rowsBound() {
+        rowsVersion = itemsVersion;
     }
 
     // Where the pressed row is now, or -1 for no row.
@@ -1380,7 +1393,7 @@ public class RXTableView<S> extends Control {
             return -1;
         }
         if (row.version() == itemsVersion) {
-            return row.index() < rows.size() ? row.index() : -1;
+            return row.index();
         }
         int index = indexOfItem(rows, row.item(), row.index());
         return index >= 0 ? index : replacementIndexOf(row.item());
@@ -1409,8 +1422,8 @@ public class RXTableView<S> extends Control {
         return -1;
     }
 
-    // A row as a press found it: its item, its index, and the count of the changes the
-    // items had seen by then.
+    // A row as a press found it: its item, its index, and the count of the changes of
+    // the items at which it had them.
     private record TrackedRow<S>(S item, int index, int version) {
     }
 

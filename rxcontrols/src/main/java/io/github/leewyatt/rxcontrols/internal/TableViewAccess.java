@@ -161,6 +161,13 @@ public final class TableViewAccess {
         <S> void setPressedRow(RXTableView<S> view, RXTableRow<S> row);
 
         /**
+         * Tells the table that the rows in view are bound to its items.
+         *
+         * @param view the table
+         */
+        void rowsBound(RXTableView<?> view);
+
+        /**
          * Returns where the row of the press in progress is now.
          *
          * @param view the table
@@ -371,6 +378,17 @@ public final class TableViewAccess {
      */
     public static <S> void setPressedRow(RXTableView<S> view, RXTableRow<S> row) {
         bridge.setPressedRow(view, row);
+    }
+
+    /**
+     * Tells the table that a layout pass has bound the rows in view to its items as they
+     * are now. Between a change of the items and that pass, a row still shows the item
+     * and the index it had, and a press on it is a press on that item.
+     *
+     * @param view the table
+     */
+    public static void rowsBound(RXTableView<?> view) {
+        bridge.rowsBound(view);
     }
 
     /**

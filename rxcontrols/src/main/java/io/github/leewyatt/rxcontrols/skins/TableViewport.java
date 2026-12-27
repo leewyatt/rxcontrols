@@ -380,6 +380,9 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
         spareCells.setCapacity(span * Math.max(1, centerLast - centerFirst + 1));
         visibleFirstIndex = first;
         visibleLastIndex = last;
+        // Every change of the items binds every row again, so each row in view now shows
+        // the item at its index.
+        TableViewAccess.rowsBound(control);
     }
 
     // Places a row at its index. A rebound row takes the index first, and its cells bind

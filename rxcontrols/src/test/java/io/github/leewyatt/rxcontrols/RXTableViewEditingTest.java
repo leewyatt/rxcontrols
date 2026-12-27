@@ -1075,22 +1075,92 @@ public class RXTableViewEditingTest {
     }
 
     @Test
-    public void aPressSelectsARowReplacedSinceTheLastLayout() throws Exception {
+    public void aPressOnARowReplacedSinceTheLastLayoutIsOnNoRow() throws Exception {
         onFx(() -> {
-            ObservableList<Entry> items = FXCollections.observableArrayList();
-            for (int i = 0; i < 10; i++) {
-                items.add(new Entry("Entry " + i, i));
-            }
-            RXTableView<Entry> table = new RXTableView<>(items);
-            RXTableColumn<Entry, String> title = new RXTableColumn<>("Title");
-            title.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue().title()));
-            table.getColumns().add(title);
-            VBox root = host(table);
-            pump(root);
+            EntryTable t = new EntryTable();
+            t.items.set(3, new Entry("Fresh", 3));
+            press(cellIn(t.table, 3, t.title), 1, false);
+            assertTrue(t.table.getSelectionModel().isEmpty(), "the row still shows the item that left");
+            pump(t.root);
+            press(cellIn(t.table, 3, t.title), 1, false);
+            assertEquals(List.of(3), t.table.getSelectionModel().getSelectedIndices());
+        });
+    }
 
-            items.set(3, new Entry("Fresh", 3));
-            press(cellIn(table, 3, title), 1, false);
-            assertEquals(List.of(3), table.getSelectionModel().getSelectedIndices());
+    @Test
+    public void aPressSelectsTheItemItsRowShowsBeforeTheRowsAreBoundAgain() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            Person shown = f.items.get(3);
+            f.items.add(0, new Person("New", 1, false));
+            press(f.cell(3, f.note), 1, false);
+            assertSame(shown, f.table.getSelectionModel().getSelectedItem());
+            assertEquals(4, f.table.getFocusedIndex());
+        });
+    }
+
+    @Test
+    public void aCheckBoxClickTogglesTheItemItsRowShowsBeforeTheRowsAreBoundAgain() throws Exception {
+        inWindow(f -> {
+            Person shown = f.items.get(3);
+            Person above = f.items.get(2);
+            boolean was = shown.active.get();
+            boolean aboveWas = above.active.get();
+            f.items.add(0, new Person("New", 1, false));
+            Node box = f.cell(3, f.active).getGraphic();
+            sceneMouse(box, MouseEvent.MOUSE_PRESSED, false);
+            sceneMouse(box, MouseEvent.MOUSE_RELEASED, false);
+            pump(f.root);
+            assertEquals(!was, shown.active.get(), "the row that was pressed toggles");
+            assertEquals(aboveWas, above.active.get(), "the item now at its index does not");
+        });
+    }
+
+    @Test
+    public void aDoubleClickActsOnTheRowItsFirstPressMovedByACommit() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.name.setOnEditCommit(event -> {
+                event.getRowValue().name.set(event.getNewValue());
+                f.items.add(0, new Person("New", 1, false));
+            });
+            f.note.setEditable(false);
+            List<Person> activated = new ArrayList<>();
+            f.table.setOnAction(event -> activated.add(event.getItem()));
+            Person clicked = f.items.get(4);
+            f.table.edit(1, f.name);
+            f.editor().setText("Ada");
+            doubleClick(f.cell(4, f.note));
+            assertEquals(List.of(clicked), activated);
+        });
+    }
+
+    @Test
+    public void aDoubleClickActsOnItsRowWhenRowsAreAddedBeforeTheRelease() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.note.setEditable(false);
+            List<Person> activated = new ArrayList<>();
+            f.table.setOnAction(event -> activated.add(event.getItem()));
+            for (RXTableColumn<Person, ?> column : List.of(f.note, f.name)) {
+                Person clicked = f.items.get(4);
+                Node cell = f.cell(4, column);
+                press(cell, 1, false);
+                press(cell, 2, false);
+                f.items.add(0, new Person("New", 1, false));
+                cell.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 5, 5, 5, 5, MouseButton.PRIMARY, 2,
+                        false, false, false, false, false, false, false, false, false, true,
+                        new PickResult(cell, 5, 5)));
+                pump(f.root);
+                if (column == f.note) {
+                    assertEquals(List.of(clicked), activated, "a cell that does not edit fires the action");
+                } else {
+                    assertEquals(new RXTableView.EditingCell<>(5, f.name), f.table.getEditingCell());
+                    assertSame(clicked, f.items.get(5));
+                }
+                f.table.edit(-1, null);
+                f.table.getSelectionModel().clearSelection();
+            }
         });
     }
 
