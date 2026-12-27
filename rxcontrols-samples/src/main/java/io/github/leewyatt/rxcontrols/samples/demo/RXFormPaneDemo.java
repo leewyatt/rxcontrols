@@ -155,6 +155,8 @@ public class RXFormPaneDemo extends Application {
     private void load(int id, Label title) {
         Customer customer = customers.get(id);
         shown = id;
+        // Takes back a text that is still being typed.
+        changes.reset();
         title.setText("Customer " + id);
         name.setText(customer.name());
         email.setText(customer.email());
