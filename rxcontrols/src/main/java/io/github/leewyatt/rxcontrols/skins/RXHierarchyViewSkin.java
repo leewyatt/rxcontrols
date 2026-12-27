@@ -172,8 +172,8 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
             } else if (focused != null && rows.isCovered(focused)) {
                 setCursor(rows.nearestShown(focused));
             }
-            if (pressedItem != null && !rows.isInTree(pressedItem)) {
-                // It would keep a tree that was replaced.
+            if (pressedItem != null && rows.rowOf(pressedItem) == null) {
+                // It would keep an item that is removed, now or later, with all that is below it.
                 pressed = false;
                 pressedItem = null;
             }

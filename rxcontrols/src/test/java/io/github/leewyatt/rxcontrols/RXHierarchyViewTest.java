@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXHierarchyView.Direction;
 import io.github.leewyatt.rxcontrols.RXHierarchyView.LevelAlignment;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems;
 import io.github.leewyatt.rxcontrols.skins.RXHierarchyViewSkin;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.event.Event;
@@ -34,6 +35,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -882,6 +884,51 @@ class RXHierarchyViewTest {
             assertTrue(tree.cell("R").isSelected());
             assertEquals(1, tree.view.lookupAll(".connector-layer").size());
         });
+    }
+
+    @Test
+    void anotherHiddenRootThatIsBoundTakesThePlaceOfTheOldOne() throws Exception {
+        runFx(() -> {
+            HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
+            tree.view.setCollapsible(true);
+            tree.view.setShowRoot(false);
+            tree.layout();
+            tree.click("B");
+            TreeItem<String> old = tree.view.getRoot();
+            TreeItem<String> root = closed("X", open("Y", item("Y1")), item("Z"));
+            root.expandedProperty().bind(new SimpleBooleanProperty(false));
+            tree.view.setRoot(root);
+            old.getChildren().add(item("late"));
+            tree.layout();
+            assertEquals("Y Y1 Z", tree.shown());
+            assertEquals("", tree.selected());
+            assertFalse(root.isExpanded());
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void aPressedItemThatWasRemovedIsNotKept(boolean collapsed) throws Exception {
+        HierarchyViewTestSupport tree = onFx(() -> new HierarchyViewTestSupport(twoLevels()));
+        WeakReference<TreeItem<String>> removed = onFx(() -> {
+            tree.view.setCollapsible(true);
+            tree.layout();
+            tree.click("B1");
+            if (collapsed) {
+                tree.view.collapseAll();
+                tree.layout();
+            }
+            TreeItem<String> item = tree.item("B1");
+            item.getParent().getChildren().remove(item);
+            tree.layout();
+            return new WeakReference<>(item);
+        });
+        for (int i = 0; i < 50 && removed.get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(removed.get());
+        assertEquals(collapsed ? "R" : "R A A1 A2 B B2", onFx(tree::shown));
     }
 
     /** How a press on a card can end. */
