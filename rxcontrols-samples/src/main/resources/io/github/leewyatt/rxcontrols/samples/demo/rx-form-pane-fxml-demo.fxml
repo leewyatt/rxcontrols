@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.github.leewyatt.rxcontrols.layout.RXFormItem?>
+<?import io.github.leewyatt.rxcontrols.layout.RXFormPane?>
+<?import javafx.collections.FXCollections?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ChoiceBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import java.lang.String?>
+
+<SplitPane dividerPositions="0.85"
+           fx:controller="io.github.leewyatt.rxcontrols.samples.demo.RXFormPaneFXMLDemo$Controller"
+           xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+    <VBox spacing="24.0">
+        <padding>
+            <Insets topRightBottomLeft="24.0"/>
+        </padding>
+        <RXFormPane maxColumns="2">
+            <RXFormItem fx:id="keyword" label="Keyword">
+                <TextField promptText="Name, number or note"/>
+            </RXFormItem>
+            <RXFormItem fx:id="status" label="Status">
+                <ComboBox value="Open">
+                    <items>
+                        <FXCollections fx:factory="observableArrayList">
+                            <String fx:value="Open"/>
+                            <String fx:value="Paid"/>
+                            <String fx:value="Cancelled"/>
+                        </FXCollections>
+                    </items>
+                </ComboBox>
+            </RXFormItem>
+            <RXFormItem fx:id="created" label="Created between" RXFormPane.columnSpan="2">
+                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                    <DatePicker prefWidth="130.0"/>
+                    <Label minWidth="-Infinity" text="–"/>
+                    <DatePicker prefWidth="130.0"/>
+                </HBox>
+            </RXFormItem>
+            <RXFormItem fx:id="department" label="Responsible department">
+                <TextField/>
+            </RXFormItem>
+            <RXFormItem RXFormPane.columnSpan="2">
+                <HBox spacing="8.0">
+                    <Button defaultButton="true" text="Search"/>
+                    <Button text="Clear"/>
+                </HBox>
+            </RXFormItem>
+        </RXFormPane>
+        <HBox alignment="CENTER_LEFT" spacing="16.0">
+            <ChoiceBox fx:id="language"/>
+            <CheckBox fx:id="departmentShown" selected="true" text="Department field"/>
+        </HBox>
+    </VBox>
+    <StackPane>
+        <Label text="Drag the divider" wrapText="true"/>
+    </StackPane>
+</SplitPane>
