@@ -45,12 +45,10 @@
             <RXFormItem fx:id="department" label="Responsible department">
                 <TextField/>
             </RXFormItem>
-            <RXFormItem RXFormPane.columnSpan="2">
-                <HBox spacing="8.0">
-                    <Button defaultButton="true" text="Search"/>
-                    <Button text="Clear"/>
-                </HBox>
-            </RXFormItem>
+            <HBox alignment="CENTER" spacing="8.0">
+                <Button defaultButton="true" text="Search"/>
+                <Button text="Clear"/>
+            </HBox>
         </RXFormPane>
         <HBox alignment="CENTER_LEFT" spacing="16.0">
             <ChoiceBox fx:id="language"/>

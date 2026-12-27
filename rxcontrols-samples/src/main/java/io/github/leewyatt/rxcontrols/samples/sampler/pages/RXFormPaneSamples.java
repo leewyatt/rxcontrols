@@ -86,10 +86,9 @@ public final class RXFormPaneSamples {
         // Holds two whole dates: the form gives up a column before they are cut off.
         issued.setMinWidth(220.0);
         RXTextField department = new RXTextField();
-        RXFormItem buttons = new RXFormItem(null,
-                new HBox(8.0, solid(ui("common.search")), plain(ui("RXFormPane.clear"))));
-        // A row of their own.
-        RXFormPane.setColumnSpan(buttons, 2);
+        // Not in an RXFormItem: takes a whole row, labels included.
+        HBox buttons = new HBox(8.0, solid(ui("common.search")), plain(ui("RXFormPane.clear")));
+        buttons.setAlignment(Pos.CENTER);
 
         RXFormPane form = new RXFormPane(
                 new RXFormItem(ui("RXFormPane.customer"), customer),
