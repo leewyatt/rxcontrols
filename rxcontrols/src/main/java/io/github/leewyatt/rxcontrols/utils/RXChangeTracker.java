@@ -332,7 +332,7 @@ public final class RXChangeTracker {
                 comboBox.setValue(value);
             }
         }, comboBox.getEditor(), () -> comboBox.isEditable() && comboBox.getSkin() != null,
-                value -> textOf(value, comboBox.getConverter()));
+                value -> value == null ? "" : textOf(value, comboBox.getConverter()));
     }
 
     /**
@@ -349,7 +349,7 @@ public final class RXChangeTracker {
                 datePicker.setValue(value);
             }
         }, datePicker.getEditor(), () -> datePicker.isEditable() && datePicker.getSkin() != null,
-                value -> textOf(value, datePicker.getConverter()));
+                value -> value == null ? "" : textOf(value, datePicker.getConverter()));
     }
 
     /**
@@ -371,17 +371,19 @@ public final class RXChangeTracker {
      * @throws NullPointerException if an argument is {@code null}
      */
     public <T> TrackedValue<T> track(Property<T> value, TextField field) {
-        Objects.requireNonNull(field, "field cannot be null");
+        Objects.requireNonNull(value, "value");
+        Objects.requireNonNull(field, "field");
         return trackInput(value, baseline -> {
             if (!value.isBound()) {
                 value.setValue(baseline);
             }
-        }, field, () -> field.getTextFormatter() != null, current -> formattedText(field, current));
+        }, field, () -> converterOf(field) != null, current -> textOf(current, converterOf(field)));
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> String formattedText(TextField field, T value) {
-        return textOf(value, ((TextFormatter<T>) field.getTextFormatter()).getValueConverter());
+    private static <T> StringConverter<T> converterOf(TextField field) {
+        TextFormatter<T> formatter = (TextFormatter<T>) field.getTextFormatter();
+        return formatter == null ? null : formatter.getValueConverter();
     }
 
     // The skins of a combo box and a date picker write the text of the value into the
@@ -399,10 +401,8 @@ public final class RXChangeTracker {
     }
 
     private static <T> String textOf(T value, StringConverter<T> converter) {
-        if (value == null) {
-            return "";
-        }
-        return Objects.requireNonNullElse(converter == null ? value.toString() : converter.toString(value), "");
+        return Objects.requireNonNullElse(
+                converter == null ? Objects.toString(value, "") : converter.toString(value), "");
     }
 
     /**

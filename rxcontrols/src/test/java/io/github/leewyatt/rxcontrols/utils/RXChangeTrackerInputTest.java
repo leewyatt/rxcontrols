@@ -16,6 +16,7 @@ import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.layout.VBox;
+import javafx.util.StringConverter;
 import javafx.util.converter.IntegerStringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -306,8 +307,41 @@ public class RXChangeTrackerInputTest {
             assertFalse(changes.isDirty());
             field.setText("eight");
             assertFalse(changes.isDirty());
+            field.setTextFormatter(new TextFormatter<>(change -> change));
+            field.setText("nine");
+            assertFalse(changes.isDirty(), "a filter only");
             value.set(8);
             assertTrue(changes.isDirty());
+        });
+    }
+
+    @Test
+    public void aNullValueWithATextOfItsOwn() throws Exception {
+        runOnFx(() -> {
+            StringConverter<Integer> converter = new StringConverter<>() {
+                @Override
+                public String toString(Integer number) {
+                    return number == null ? "none" : number.toString();
+                }
+
+                @Override
+                public Integer fromString(String text) {
+                    return "none".equals(text) ? null : Integer.valueOf(text);
+                }
+            };
+            TextFormatter<Integer> formatter = new TextFormatter<>(converter, null);
+            TextField field = new TextField();
+            field.setTextFormatter(formatter);
+            assertEquals("none", field.getText());
+            RXChangeTracker changes = new RXChangeTracker();
+            changes.track(formatter.valueProperty(), field);
+            assertFalse(changes.isDirty());
+            type(field, "5");
+            field.commitValue();
+            assertTrue(changes.isDirty());
+            changes.reset();
+            assertEquals("none", field.getText());
+            assertFalse(changes.isDirty());
         });
     }
 
