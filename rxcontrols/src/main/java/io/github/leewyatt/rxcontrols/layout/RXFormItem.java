@@ -32,6 +32,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.text.TextAlignment;
 
@@ -66,7 +67,8 @@ import java.util.Set;
  * a text field does. A combo box, a choice box, a spinner or a picker, whose
  * maximum width is otherwise its preferred one, fills it too unless the
  * application gives it a maximum width. A check box, a button or a rating
- * keeps its width.</p>
+ * keeps its width. Set sizes on the input: a form pane does not look at the
+ * minimum, preferred and maximum size of the item itself.</p>
  *
  * <p>Validation writes its messages here with
  * {@link io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback#show(
@@ -441,7 +443,7 @@ public class RXFormItem extends Region {
     }
 
     private void updateLabelTarget() {
-        Node node = formLabel.isManaged() ? currentContent : null;
+        Node node = formLabel.isManaged() ? managedContent() : null;
         formLabel.setLabelFor(node instanceof Control ? node : firstInput(node));
     }
 
@@ -612,9 +614,39 @@ public class RXFormItem extends Region {
         double reach = ONE_LINE_HEIGHT * size;
         double baseline = node.getBaselineOffset();
         if (baseline > 0.0 && baseline < height && baseline <= reach) {
-            return baseline;
+            Node above = rowAboveBaseline(node);
+            return above == null ? baseline : top(above) + lineInMiddle(above.getLayoutBounds().getHeight());
         }
-        return (height <= reach ? height / 2.0 : size) + TEXT_MIDDLE * size;
+        return lineInMiddle(height);
+    }
+
+    private double lineInMiddle(double height) {
+        double size = fontSize();
+        return (height <= ONE_LINE_HEIGHT * size ? height / 2.0 : size) + TEXT_MIDDLE * size;
+    }
+
+    // A layout takes its baseline from the first child that has one. Returns the child
+    // before it that stands in a row of its own, or null. Before the first layout all
+    // children are in one place, and none is above another.
+    private static Node rowAboveBaseline(Node node) {
+        if (!(node instanceof Pane pane)) {
+            return null;
+        }
+        Node first = null;
+        for (Node child : pane.getChildren()) {
+            if (child.isManaged()) {
+                first = first == null ? child : first;
+                if (child.getBaselineOffset() != BASELINE_OFFSET_SAME_AS_HEIGHT) {
+                    double bottom = first.getLayoutY() + first.getLayoutBounds().getMaxY();
+                    return top(first) < top(child) && bottom <= top(child) ? first : null;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static double top(Node child) {
+        return child.getLayoutY() + child.getLayoutBounds().getMinY();
     }
 
     private double fontSize() {

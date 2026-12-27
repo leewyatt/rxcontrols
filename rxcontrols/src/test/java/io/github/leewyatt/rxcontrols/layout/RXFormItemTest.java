@@ -145,6 +145,18 @@ public class RXFormItemTest {
     // ==================== Label Target ====================
 
     @Test
+    public void aLabelLetsGoOfAnInputThatWasMovedAway() throws Exception {
+        runOnFx(() -> {
+            TextField field = new TextField();
+            RXFormItem former = new RXFormItem("Phone", field);
+            RXFormItem next = new RXFormItem("Mobile", field);
+            layout(new RXFormPane(former, next), 400.0);
+            assertNull(label(former).getLabelFor());
+            assertSame(field, label(next).getLabelFor());
+        });
+    }
+
+    @Test
     public void theLabelBelongsToTheFirstInput() {
         TextField field = new TextField();
         assertSame(field, label(new RXFormItem("Name", field)).getLabelFor());

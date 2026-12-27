@@ -13,6 +13,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
+import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.CheckBox;
@@ -20,14 +21,18 @@ import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -221,6 +226,32 @@ public class RXFormPaneTest {
     }
 
     @Test
+    public void aGivenLabelWidthLinesUpAFormWithoutLabels() throws Exception {
+        runOnFx(() -> {
+            RXFormItem name = item("Name");
+            RXFormPane first = new RXFormPane(name);
+            RXFormItem buttons = item(null);
+            RXFormPane second = new RXFormPane(buttons);
+            first.setPrefLabelWidth(100.0);
+            second.setPrefLabelWidth(100.0);
+            layout(first, 600.0);
+            layout(second, 600.0);
+            assertEquals(112.0, left(name.getContent()), EPSILON);
+            assertEquals(112.0, left(buttons.getContent()), EPSILON);
+
+            layout(first, 200.0);
+            layout(second, 200.0);
+            assertEquals(0.0, left(name.getContent()), EPSILON);
+            assertEquals(0.0, left(buttons.getContent()), EPSILON);
+
+            RXFormPane heading = new RXFormPane(new Region());
+            heading.setPrefLabelWidth(100.0);
+            layout(heading, 600.0);
+            assertEquals(160.0, heading.prefWidth(-1.0), EPSILON, "no item, no label column");
+        });
+    }
+
+    @Test
     public void labelsAlignedAwayFromTheInputs() throws Exception {
         runOnFx(() -> {
             RXFormItem name = item("Name");
@@ -334,6 +365,52 @@ public class RXFormPaneTest {
             assertEquals(72.0, left(b.getContent()), EPSILON);
             layout(form, 231.0);
             assertEquals(0.0, left(b.getContent()), EPSILON);
+        });
+    }
+
+    @Test
+    public void aContentThatCannotGetNarrowerCountsWithItsMinimumWidth() throws Exception {
+        runOnFx(() -> {
+            RXFormItem name = item("Name");
+            RXFormItem code = item("Code");
+            ((TextField) name.getContent()).setMinWidth(260.0);
+            RXFormPane form = new RXFormPane(name, code);
+            form.setPrefLabelWidth(50.0);
+            form.setMaxColumns(2);
+
+            // Two columns take 2 * (50 + 12 + 260) + 24.
+            layout(form, 668.0);
+            assertEquals(top(name), top(code), EPSILON);
+            assertTrue(right(name.getContent()) <= left(code));
+            layout(form, 667.0);
+            assertTrue(top(code) > top(name), "one column");
+            assertEquals(62.0, left(name.getContent()), EPSILON);
+            layout(form, 321.0);
+            assertEquals(0.0, left(name.getContent()), EPSILON, "the label is above");
+            assertTrue(right(name.getContent()) <= 321.0);
+        });
+    }
+
+    @Test
+    public void aContentOverSeveralColumnsCountsWithOneColumnOnly() throws Exception {
+        runOnFx(() -> {
+            RXFormItem address = item("Address");
+            ((TextField) address.getContent()).setMinWidth(400.0);
+            RXFormPane.setColumnSpan(address, 2);
+            RXFormItem name = item("Name");
+            RXFormItem code = item("Code");
+            RXFormPane form = new RXFormPane(address, name, code);
+            form.setPrefLabelWidth(50.0);
+            form.setMaxColumns(2);
+
+            // Two columns take 2 * (50 + 12 + 160) + 24.
+            layout(form, 468.0);
+            assertEquals(top(name), top(code), EPSILON);
+            layout(form, 467.0);
+            assertTrue(top(code) > top(name), "one column");
+            assertEquals(62.0, left(name.getContent()), EPSILON);
+            layout(form, 461.0);
+            assertEquals(0.0, left(name.getContent()), EPSILON, "the labels are above");
         });
     }
 
@@ -490,6 +567,46 @@ public class RXFormPaneTest {
             assertEquals(top(tall) + 12.0, textMiddle(picture), 1.5);
             // The text in the middle of the drop zone is not its first line.
             assertEquals(top(files.getContent()) + 12.0, textMiddle(files), 1.5);
+        });
+    }
+
+    @Test
+    public void aLabelStandsOnTheFirstRowOfItsContent() throws Exception {
+        runOnFx(() -> {
+            Slider slider = new Slider();
+            VBox rows = new VBox(4.0, slider, new Label("Quiet at night"));
+            rows.setPadding(new Insets(6.0));
+            RXFormItem volume = new RXFormItem("Volume", rows);
+            HBox days = new HBox(8.0, new CheckBox("Mon"), new CheckBox("Tue"));
+            RXFormItem repeat = new RXFormItem("Repeat", new VBox(4.0, days, new Label("Every week")));
+            // In one row: the text beside the small mark is on the first row.
+            Region mark = new Region();
+            mark.setPrefSize(8.0, 8.0);
+            GridPane.setValignment(mark, VPos.TOP);
+            mark.setMaxHeight(8.0);
+            TextField amount = new TextField("12");
+            GridPane row = new GridPane();
+            row.addRow(0, mark, amount);
+            RXFormItem price = new RXFormItem("Price", row);
+            layout(new RXFormPane(volume, repeat, price), 500.0);
+
+            assertEquals(middle(slider), textMiddle(volume), 1.5);
+            assertEquals(middle(days), textMiddle(repeat), 1.5);
+            assertEquals(textBaseline(amount), textBaseline(label(price)), PIXEL);
+        });
+    }
+
+    @Test
+    public void theHeightBeforeTheFirstLayoutIsRight() throws Exception {
+        runOnFx(() -> {
+            RXFormItem names = new RXFormItem("Names", new VBox(4.0, new TextField(), new TextField()));
+            RXFormItem tags = new RXFormItem("Tags", new FlowPane(new CheckBox("New"), new CheckBox("Known")));
+            RXFormPane form = new RXFormPane(names, tags);
+            // Resizes the form to the height it asks for before its contents have a place.
+            layout(form, 500.0);
+            double height = form.getHeight();
+            layout(form, 500.0);
+            assertEquals(form.getHeight(), height, EPSILON);
         });
     }
 

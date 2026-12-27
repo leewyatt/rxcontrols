@@ -374,7 +374,8 @@ public class RXFormPane extends Pane {
      * The width of the label column. {@link #USE_COMPUTED_SIZE} by default: as
      * wide as the longest label, up to
      * {@link #maxLabelWidthProperty() maxLabelWidth}. A width given here is
-     * used as it is, which lines up the inputs of several forms.
+     * used as it is, also by a form whose items have no labels, which lines up
+     * the inputs of several forms.
      *
      * @return the preferred label width property
      */
@@ -479,11 +480,12 @@ public class RXFormPane extends Pane {
     };
 
     /**
-     * The width the form keeps for the inputs of a column. Where they would
-     * get less, it gives up a column, and with one column left it moves the
-     * labels above the inputs if {@link #labelPlacementProperty() labelPlacement}
-     * lets it. Below that the inputs get narrower with the form. The theme sets
-     * 13.333em, which is 160 at a font size of 12.
+     * The width the form keeps for the inputs of a column, or the minimum
+     * width of the widest of them where that is more. Where they would get
+     * less, it gives up a column, and with one column left it moves the labels
+     * above the inputs if {@link #labelPlacementProperty() labelPlacement} lets
+     * it. Below that the inputs get narrower with the form, down to their own
+     * minimum width. The theme sets 13.333em, which is 160 at a font size of 12.
      *
      * @return the minimum content width property
      */
@@ -746,31 +748,33 @@ public class RXFormPane extends Pane {
 
     // ==================== Arranging ====================
 
-    // The width of the label column, taken from the labels there are now.
+    // The width of the label column: the one that was given, also when no item has a label,
+    // or the one the labels take that there are now.
     private double labelColumn(List<Node> children) {
         double widest = 0.0;
+        boolean items = false;
         for (Node child : children) {
-            if (child instanceof RXFormItem item && item.hasLabel()) {
-                widest = Math.max(widest, item.labelPrefWidth());
+            if (child instanceof RXFormItem item) {
+                items = true;
+                if (item.hasLabel()) {
+                    widest = Math.max(widest, item.labelPrefWidth());
+                }
             }
         }
         double pref = getPrefLabelWidth();
-        if (widest == 0.0) {
-            return 0.0;
-        }
         if (Double.isFinite(pref) && pref >= 0.0) {
-            return snapSizeX(pref);
+            return items ? snapSizeX(pref) : 0.0;
         }
         return Math.min(widest, snapSizeX(sizeOrDefault(getMaxLabelWidth(), DEFAULT_MAX_LABEL_WIDTH)));
     }
 
-    // Depends on the width and the labels alone, never on the columns or the placement
+    // Depends on the width and the items alone, never on the columns or the placement
     // there are now: the form cannot swing between two states at one width.
     private Columns columnsAt(double width, List<Node> children) {
         LabelPlacement placement = labelPlacementOrDefault();
         double labelColumn = placement == LabelPlacement.TOP ? 0.0 : labelColumn(children);
         double gap = labelColumn > 0.0 ? snapSpaceX(sizeOrDefault(getLabelGap(), DEFAULT_LABEL_GAP)) : 0.0;
-        double least = labelColumn + gap + snappedMinContentWidth();
+        double least = labelColumn + gap + leastContentWidth(children, 1);
         double hgap = snappedHgap();
         int most = maxColumnsOrDefault();
         int count = (int) Math.max(1.0, Math.min(most, Math.floor((width + hgap) / (least + hgap))));
@@ -779,8 +783,20 @@ public class RXFormPane extends Pane {
             count++;
         }
         boolean onTop = placement == LabelPlacement.TOP
-                || placement == LabelPlacement.AUTO && count == 1 && PixelGrid.exceedsX(this, least, width);
+                || placement == LabelPlacement.AUTO && count == 1 && PixelGrid.exceedsX(this,
+                        labelColumn + gap + leastContentWidth(children, Integer.MAX_VALUE), width);
         return onTop ? new Columns(count, true, 0.0, 0.0) : new Columns(count, false, labelColumn, gap);
+    }
+
+    // The width to keep for the contents of the items that take up to a number of columns.
+    private double leastContentWidth(List<Node> children, int columns) {
+        double least = snappedMinContentWidth();
+        for (Node child : children) {
+            if (child instanceof RXFormItem item && span(child, Integer.MAX_VALUE) <= columns) {
+                least = Math.max(least, item.contentMinWidth());
+            }
+        }
+        return least;
     }
 
     private Arrangement arrange(double width) {
