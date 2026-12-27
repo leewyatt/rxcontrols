@@ -309,8 +309,8 @@ public class RXHierarchyViewShowcase extends RXShowcaseApplication {
         selected.textProperty().bind(Bindings.createStringBinding(
                 () -> String.valueOf(selection.getSelectedItems().size()), selection.getSelectedItems()));
         Label cursor = new Label();
-        cursor.textProperty().bind(Bindings.createStringBinding(() -> view.getFocusedItem() == null
-                ? "–" : view.getFocusedItem().getValue().name(), view.focusedItemProperty()));
+        showName(cursor, view.getFocusedItem());
+        view.focusedItemProperty().addListener((obs, old, item) -> showName(cursor, item));
         ChoiceBox<RXScrollAlignment> alignment = new ChoiceBox<>();
         alignment.getItems().setAll(RXScrollAlignment.values());
         alignment.setValue(RXScrollAlignment.CENTER);
@@ -324,6 +324,16 @@ public class RXHierarchyViewShowcase extends RXShowcaseApplication {
                 row("Alignment", alignment),
                 row(controls(go)),
                 row(hint("With several, hold Shift or the shortcut key to add a card or to take it out.")));
+    }
+
+    // Also the new one after the item was renamed.
+    private static void showName(Label label, TreeItem<Department> item) {
+        label.textProperty().unbind();
+        if (item == null) {
+            label.setText("–");
+        } else {
+            label.textProperty().bind(Bindings.createStringBinding(() -> item.getValue().name(), item.valueProperty()));
+        }
     }
 
     private Node changesGrid() {
