@@ -246,6 +246,27 @@ public class TreeRowsTest {
         assertFalse(root.isExpanded(), "its children are shown even so");
     }
 
+    // Another view may keep the same item collapsed.
+    @Test
+    public void aHiddenRootThatCannotBeExpandedShowsItsChildren() {
+        TreeItem<String> old = open("old", item("o"));
+        rows.setRoot(old, false);
+        TreeItem<String> root = closed("root", closed("a", item("a1")), item("b"));
+        root.expandedProperty().bind(new SimpleBooleanProperty(false));
+        rows.setRoot(root, false);
+        assertEquals("a b", describe(rows));
+        old.getChildren().add(item("o2"));
+        assertEquals("a b", describe(rows));
+        root.getChildren().add(item("c"));
+        assertEquals("a b c", describe(rows));
+
+        rows.setRoot(root, true);
+        assertEquals("root", describe(rows));
+        rows.setRoot(root, false);
+        assertEquals("a b c", describe(rows));
+        assertFalse(root.isExpanded());
+    }
+
     @Test
     public void openingToALevelChangesTheRowsOnce() {
         TreeItem<String> root = closed("root", closed("a", closed("a1", item("x"))), open("b", open("b1", item("y"))));

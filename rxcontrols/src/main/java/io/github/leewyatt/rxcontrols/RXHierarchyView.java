@@ -340,7 +340,9 @@ public class RXHierarchyView<T> extends Control {
 
     /**
      * Whether the root has a card. Without one, its children are the first level: several
-     * hierarchies next to each other, which no line connects. The default is {@code true}.
+     * hierarchies next to each other, which no line connects. If branches are
+     * {@linkplain #collapsibleProperty() collapsible}, a hidden root is expanded, unless its
+     * {@code expanded} is bound. The default is {@code true}.
      *
      * @return the show-root property
      */

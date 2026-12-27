@@ -431,11 +431,12 @@ public final class TreeRows<T> {
      * Shows another tree, or the same one with or without its root.
      *
      * @param root     the root, or {@code null} for no rows
-     * @param showRoot whether the root has a row; a hidden root is expanded, unless
-     *                 {@linkplain #setAllOpen(boolean) all items are open} anyway
+     * @param showRoot whether the root has a row; a hidden root is expanded, unless that is bound
+     *                 or {@linkplain #setAllOpen(boolean) all items are open} anyway
      */
     public void setRoot(TreeItem<T> root, boolean showRoot) {
-        if (root != null && !showRoot && !allOpen && !root.isExpanded()) {
+        // The children of a hidden root are shown even if it stays collapsed.
+        if (root != null && !showRoot && !allOpen && !root.expandedProperty().isBound()) {
             root.setExpanded(true);
         }
         List<BranchLoads.Branch> stopped = List.of();
