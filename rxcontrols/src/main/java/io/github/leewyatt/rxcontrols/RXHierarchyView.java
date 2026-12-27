@@ -340,9 +340,11 @@ public class RXHierarchyView<T> extends Control {
 
     /**
      * Whether the root has a card. Without one, its children are the first level: several
-     * hierarchies next to each other, which no line connects. If branches are
-     * {@linkplain #collapsibleProperty() collapsible}, a hidden root is expanded, unless its
-     * {@code expanded} is bound. The default is {@code true}.
+     * hierarchies next to each other, which no line connects. The default is {@code true}.
+     *
+     * <p>The children of a hidden root are shown whether it is expanded or not. While branches are
+     * {@linkplain #collapsibleProperty() collapsible}, hiding the root or setting another one also
+     * expands it, unless its {@code expanded} is bound. Making them collapsible later does not.
      *
      * @return the show-root property
      */
