@@ -50,7 +50,9 @@ import java.util.function.UnaryOperator;
  * and does not validate anything.</p>
  *
  * <p><b>Records.</b> {@link #accept()} makes the values of the moment the new
- * baseline. Call it after the form has been filled with another record.</p>
+ * baseline. Call it after the form has been filled with another record, and
+ * {@link #reset()} before: a text that is still being typed would stay in its
+ * input if the values are the same.</p>
  *
  * <p><b>Saving.</b> While a save runs, the user may go on editing. Take a
  * {@link #snapshot()} of what is sent, and {@linkplain #accept(Snapshot)
@@ -128,8 +130,7 @@ public final class RXChangeTracker {
 
         /**
          * Whether the value differs from its baseline, or a text is being
-         * typed that the tracked spinner, combo box or date picker has not
-         * taken over yet.
+         * typed that the tracked input has not taken over yet.
          *
          * @return the read-only dirty property
          */
@@ -255,10 +256,11 @@ public final class RXChangeTracker {
     /**
      * Tracks a property. Its value now is the baseline. {@code null} and an
      * empty string count as the same, because a text field that is emptied
-     * has an empty string where a record may have had {@code null}; a
+     * has an empty string where a record may have had {@code null}. A
      * {@link BigDecimal} is compared by its number, without regard to trailing
-     * zeros, and other values with {@code equals}. A reset skips the property
-     * while it is bound.
+     * zeros, and so are two numbers of different classes; other values are
+     * compared with {@code equals}. A reset skips the property while it is
+     * bound.
      *
      * <p>Only another object counts as an edit, not one with other contents:
      * track a list with {@link #trackList(ObservableList) trackList}, also when
@@ -348,7 +350,7 @@ public final class RXChangeTracker {
             if (!datePicker.valueProperty().isBound()) {
                 datePicker.setValue(value);
             }
-        }, datePicker.getEditor(), () -> datePicker.isEditable() && datePicker.getSkin() != null,
+        }, datePicker.getEditor(), () -> datePicker.getSkin() != null,
                 value -> value == null ? "" : textOf(value, datePicker.getConverter()));
     }
 
@@ -473,6 +475,11 @@ public final class RXChangeTracker {
         if (first instanceof BigDecimal number && second instanceof BigDecimal other) {
             return number.compareTo(other) == 0;
         }
+        // A converter may read 12.0 as a Double and "12" as a Long.
+        if (first instanceof Number number && second instanceof Number other
+                && number.getClass() != other.getClass()) {
+            return number.doubleValue() == other.doubleValue();
+        }
         return Objects.equals(first, second) || isEmptyText(first) && isEmptyText(second);
     }
 
@@ -483,8 +490,8 @@ public final class RXChangeTracker {
     // ==================== Dirty ====================
 
     /**
-     * Whether any tracked value differs from its baseline. After a reset it
-     * changes once, when all values are back.
+     * Whether any tracked value {@linkplain TrackedValue#dirtyProperty() is
+     * edited}. After a reset it changes once, when all values are back.
      *
      * @return the read-only dirty property
      */
@@ -493,7 +500,7 @@ public final class RXChangeTracker {
     }
 
     /**
-     * Returns whether any tracked value differs from its baseline.
+     * Returns whether any tracked value is edited.
      *
      * @return {@code true} if one does
      */

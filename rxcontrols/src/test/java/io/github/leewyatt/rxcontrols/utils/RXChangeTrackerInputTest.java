@@ -17,11 +17,13 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
+import javafx.util.converter.CurrencyStringConverter;
 import javafx.util.converter.IntegerStringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -126,6 +128,23 @@ public class RXChangeTrackerInputTest {
             changes.reset();
             assertEquals(LocalDate.of(2026, 1, 1), picker.getValue());
             assertEquals(before, text.get());
+            assertFalse(changes.isDirty());
+        });
+    }
+
+    @Test
+    public void aDatePickerThatIsLockedBeforeTheResetGetsItsTextBack() throws Exception {
+        runOnFx(() -> {
+            DatePicker picker = new DatePicker(LocalDate.of(2026, 1, 1));
+            show(picker);
+            RXChangeTracker changes = new RXChangeTracker();
+            changes.track(picker);
+            String before = picker.getEditor().getText();
+            picker.getEditor().setText("2");
+            picker.setEditable(false);
+            assertTrue(changes.isDirty());
+            changes.reset();
+            assertEquals(before, picker.getEditor().getText());
             assertFalse(changes.isDirty());
         });
     }
@@ -279,6 +298,28 @@ public class RXChangeTrackerInputTest {
             changes.reset();
             assertEquals("7", field.getText());
             assertEquals(7, formatter.getValue());
+            assertFalse(changes.isDirty());
+        });
+    }
+
+    @Test
+    public void aPriceThatIsReadAgainFromItsTextIsNotEdited() throws Exception {
+        runOnFx(() -> {
+            TextFormatter<Number> price = new TextFormatter<>(new CurrencyStringConverter(Locale.US), 12.0);
+            TextField field = new TextField();
+            field.setTextFormatter(price);
+            RXChangeTracker changes = new RXChangeTracker();
+            changes.track(price.valueProperty(), field);
+            // Leaving the field does this, too. The converter reads a whole number as a Long.
+            field.commitValue();
+            assertEquals(12L, price.getValue());
+            assertFalse(changes.isDirty());
+
+            type(field, "$12.50");
+            field.commitValue();
+            assertTrue(changes.isDirty());
+            type(field, "$12.00");
+            field.commitValue();
             assertFalse(changes.isDirty());
         });
     }
