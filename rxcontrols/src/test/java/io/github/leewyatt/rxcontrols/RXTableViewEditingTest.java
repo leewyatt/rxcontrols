@@ -1000,6 +1000,49 @@ public class RXTableViewEditingTest {
         });
     }
 
+    @Test
+    public void aCheckBoxClickThatEndsAnEditTogglesInAScrolledTable() throws Exception {
+        inWindow(f -> {
+            f.table.scrollBy(3 * RXTableView.DEFAULT_FIXED_CELL_SIZE);
+            pump(f.root);
+            Person pressed = f.items.get(6);
+            boolean was = pressed.active.get();
+            f.table.edit(4, f.name);
+            f.editor().setText("Ada");
+            // The pointer stays where it was pressed.
+            Node box = f.cell(6, f.active).getGraphic();
+            Bounds bounds = box.getBoundsInLocal();
+            Point2D inScene = box.localToScene(bounds.getCenterX(), bounds.getCenterY());
+            Point2D onScreen = box.localToScreen(bounds.getCenterX(), bounds.getCenterY());
+            sceneMouseAt(box.getScene(), inScene, onScreen, MouseEvent.MOUSE_PRESSED, false);
+            pump(f.root);
+            sceneMouseAt(box.getScene(), inScene, onScreen, MouseEvent.MOUSE_RELEASED, false);
+            pump(f.root);
+            assertEquals("Ada", f.items.get(4).name.get());
+            assertEquals(!was, pressed.active.get(), "the row under the pointer toggles");
+        });
+    }
+
+    @Test
+    public void rowsInViewKeepTheirNodesWhenTheValuesAreReadAgain() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.scrollBy(3 * RXTableView.DEFAULT_FIXED_CELL_SIZE);
+            pump(f.root);
+            List<RXTableRow<?>> rows = new ArrayList<>();
+            for (int index = 3; index < 9; index++) {
+                rows.add(rowAt(f.table, index));
+            }
+            f.items.get(5).name.set("Renamed");
+            f.table.setEditable(false);
+            pump(f.root);
+            for (int index = 3; index < 9; index++) {
+                assertSame(rows.get(index - 3), rowAt(f.table, index), "the node of row " + index);
+            }
+            assertEquals("Renamed", ((Labeled) f.cell(5, f.name)).getText());
+        });
+    }
+
     // ==================== Rows found by index ====================
 
     @Test
@@ -1712,7 +1755,12 @@ public class RXTableViewEditingTest {
         Bounds bounds = node.getBoundsInLocal();
         Point2D inScene = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
         Point2D onScreen = node.localToScreen(bounds.getCenterX(), bounds.getCenterY());
-        SceneHelper.processMouseEvent(node.getScene(), new MouseEvent(type, inScene.getX(), inScene.getY(),
+        sceneMouseAt(node.getScene(), inScene, onScreen, type, synthesized);
+    }
+
+    private static void sceneMouseAt(Scene scene, Point2D inScene, Point2D onScreen, EventType<MouseEvent> type,
+                                     boolean synthesized) {
+        SceneHelper.processMouseEvent(scene, new MouseEvent(type, inScene.getX(), inScene.getY(),
                 onScreen.getX(), onScreen.getY(), MouseButton.PRIMARY, 1, false, false, false, false,
                 type != MouseEvent.MOUSE_RELEASED, false, false, synthesized, false, true, null));
     }

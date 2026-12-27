@@ -350,8 +350,9 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
                 continue;
             }
             int index = row.getIndex();
-            if (!rebindEvery && row.isVisible() && index >= first && index <= last
-                    && rowsInView[index - first] == null) {
+            // Also when every row is bound again: a control pressed in a row stays under
+            // the pointer until the release.
+            if (row.isVisible() && index >= first && index <= last && rowsInView[index - first] == null) {
                 rowsInView[index - first] = row;
             } else {
                 freeRows.add(row);
@@ -361,7 +362,7 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
         for (int i = 0; i < span; i++) {
             int index = first + i;
             RXTableRow<S> row = rowsInView[i];
-            boolean rebound = row == null || row == kept && (rebindEvery || row.getIndex() != index);
+            boolean rebound = row == null || rebindEvery || row.getIndex() != index;
             if (row == null) {
                 row = freeCursor < freeRows.size() ? freeRows.get(freeCursor++) : acquireCell(cellPool.size());
             }
