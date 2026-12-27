@@ -41,15 +41,15 @@
             </RXFormItem>
             <RXFormItem fx:id="created" label="Created between" RXFormPane.columnSpan="2">
                 <HBox alignment="CENTER_LEFT" spacing="8.0">
-                    <DatePicker prefWidth="130.0"/>
+                    <DatePicker maxWidth="Infinity" prefWidth="130.0" HBox.hgrow="ALWAYS"/>
                     <Label minWidth="-Infinity" text="–"/>
-                    <DatePicker prefWidth="130.0"/>
+                    <DatePicker maxWidth="Infinity" prefWidth="130.0" HBox.hgrow="ALWAYS"/>
                 </HBox>
             </RXFormItem>
             <RXFormItem fx:id="department" label="Responsible department">
                 <TextField/>
             </RXFormItem>
-            <RXFormItem RXFormPane.columnSpan="2">
+            <RXFormItem>
                 <HBox spacing="8.0">
                     <Button defaultButton="true" text="Search"/>
                     <Button text="Clear"/>

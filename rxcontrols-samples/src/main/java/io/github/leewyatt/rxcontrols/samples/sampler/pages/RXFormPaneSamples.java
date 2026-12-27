@@ -19,6 +19,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
@@ -86,7 +87,6 @@ public final class RXFormPaneSamples {
         RXFormItem buttons = new RXFormItem(null,
                 new HBox(8.0, solid(ui("common.search")), plain(ui("RXFormPane.clear"))));
         RXFormPane.setColumnSpan(issued, 2);
-        RXFormPane.setColumnSpan(buttons, 2);
 
         RXFormPane form = new RXFormPane(
                 new RXFormItem(ui("RXFormPane.customer"), customer),
@@ -107,6 +107,8 @@ public final class RXFormPaneSamples {
         for (RXDatePicker picker : List.of(from, to)) {
             picker.setPrefWidth(140.0);
             picker.setMinWidth(60.0);
+            picker.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(picker, Priority.ALWAYS);
         }
         return dates;
     }
