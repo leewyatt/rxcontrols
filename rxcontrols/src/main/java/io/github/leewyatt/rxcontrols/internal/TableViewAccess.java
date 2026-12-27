@@ -168,6 +168,14 @@ public final class TableViewAccess {
         void rowsBound(RXTableView<?> view);
 
         /**
+         * Tells whether the rows in view are bound to the items as they are now.
+         *
+         * @param view the table
+         * @return {@code false} from a change of the items until the next layout pass
+         */
+        boolean areRowsBound(RXTableView<?> view);
+
+        /**
          * Returns where the row of the press in progress is now.
          *
          * @param view the table
@@ -389,6 +397,18 @@ public final class TableViewAccess {
      */
     public static void rowsBound(RXTableView<?> view) {
         bridge.rowsBound(view);
+    }
+
+    /**
+     * Tells whether the rows in view are bound to the items as they are now: whether a
+     * layout pass has run since the last change of the items. An edit starts in rows
+     * that are, so never while the items tell their listeners of a change.
+     *
+     * @param view the table
+     * @return {@code false} from a change of the items until the next layout pass
+     */
+    public static boolean areRowsBound(RXTableView<?> view) {
+        return bridge.areRowsBound(view);
     }
 
     /**

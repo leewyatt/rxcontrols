@@ -213,6 +213,11 @@ public class RXTableView<S> extends Control {
             }
 
             @Override
+            public boolean areRowsBound(RXTableView<?> view) {
+                return view.areRowsBound();
+            }
+
+            @Override
             public int pressedIndexOf(RXTableView<?> view) {
                 return view.pressedIndex();
             }
@@ -1258,10 +1263,11 @@ public class RXTableView<S> extends Control {
      * moves to the cell that starts editing. Nothing starts when the table or the column
      * is not editable, the index is not a row of the items, the column is not among the
      * {@link #getVisibleLeafColumns() visible leaf columns}, or the cell itself declines.
-     * A cell out of view, or of a row added in the same pulse, is scrolled into view and
-     * starts editing in the next layout pass, so {@link #getEditingCell()} still answers
-     * {@code null} right after this call. Until then the request stays with the row item
-     * that was at {@code index}: it follows the item when rows are added, removed or
+     * A cell out of view is scrolled into view and starts editing in the next layout
+     * pass; so does any cell while the table has not laid out a change of the items, such
+     * as a row added in the same pulse. {@link #getEditingCell()} then still answers
+     * {@code null} right after this call. Until that pass the request stays with the row
+     * item that was at {@code index}: it follows the item when rows are added, removed or
      * sorted, and is dropped when the item leaves the items.
      *
      * @param index  the row index, or a negative value to cancel
@@ -1399,6 +1405,11 @@ public class RXTableView<S> extends Control {
     // For the skin, when a layout pass has bound the rows in view to the items.
     void rowsBound() {
         rowsVersion = itemsVersion;
+    }
+
+    // Whether the items have not changed since that pass.
+    boolean areRowsBound() {
+        return rowsVersion == itemsVersion;
     }
 
     // Where the pressed row is now, or -1 for no row.

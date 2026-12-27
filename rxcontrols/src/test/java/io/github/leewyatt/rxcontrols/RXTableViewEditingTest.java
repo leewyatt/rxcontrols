@@ -13,6 +13,7 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.ObservableListBase;
 import javafx.collections.transformation.FilteredList;
@@ -1441,6 +1442,108 @@ public class RXTableViewEditingTest {
             pump(f.root);
             assertEquals(new RXTableView.EditingCell<>(2, f.age), f.table.getEditingCell());
             assertSame(requested, f.items.get(2));
+        });
+    }
+
+    @Test
+    public void anEditRequestedAfterAChangeOfTheItemsStartsInTheNextLayoutPass() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.items.add(new Person("New", 1, false));
+            f.table.edit(1, f.name);
+            assertNull(f.table.getEditingCell(), "the rows in view are bound to the items as they were");
+            pump(f.root);
+            assertEquals(new RXTableView.EditingCell<>(1, f.name), f.table.getEditingCell());
+        });
+    }
+
+    @Test
+    public void anEditWaitingForItsCellStartsAfterTheChangeOfTheItemsThatMovedIt() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            // Rows of records behind a second view of the same list: a handler that puts a
+            // record in the list while the list tells its listeners of another change
+            // leaves that view with a row the list does not have.
+            FilteredList<Person> view = new FilteredList<>(f.items);
+            f.active.setOnEditCommit(event -> f.items.set(event.getIndex(), new Person(
+                    event.getRowValue().name.get(), event.getRowValue().age.get(), event.getNewValue())));
+            Person requested = f.items.get(3);
+            f.items.remove(0);
+            f.table.edit(2, f.active);
+            // The request moves back to the index at which a row of the last layout pass
+            // still shows its item.
+            f.items.add(0, new Person("New", 1, false));
+            assertEquals(List.of(), f.log, "nothing starts while the items tell of the change");
+            pump(f.root);
+            assertEquals(List.of("START 3 null", "COMMIT 3 true"), f.log);
+            assertEquals(requested.name.get(), f.items.get(3).name.get());
+            assertEquals(new ArrayList<>(f.items), new ArrayList<>(view));
+        });
+    }
+
+    @Test
+    public void aCheckBoxClickWaitingForItsRowTogglesAfterRowsAreAdded() throws Exception {
+        inWindow(f -> {
+            Comparator<Person> byName = Comparator.comparing(person -> person.name.get());
+            SortedList<Person> sorted = new SortedList<>(f.items, byName);
+            f.table.setItems(sorted);
+            f.name.setOnEditCommit(event -> f.items.set(sorted.getSourceIndexFor(f.items, event.getIndex()),
+                    new Person(event.getNewValue(), event.getRowValue().age.get(), event.getRowValue().active.get())));
+            List<String> toggled = new ArrayList<>();
+            f.active.setOnEditCommit(event -> {
+                toggled.add(event.getRowValue().name.get());
+                f.items.set(sorted.getSourceIndexFor(f.items, event.getIndex()), new Person(
+                        event.getRowValue().name.get(), event.getRowValue().age.get(), event.getNewValue()));
+            });
+            pump(f.root);
+            String clicked = sorted.get(3).name.get();
+            f.table.edit(0, f.name);
+            f.editor().setText("Zulu");
+            Node box = f.cell(3, f.active).getGraphic();
+            // The press ends the edit, which sorts the first row to the end; the click
+            // then waits for the layout pass that binds the rows again.
+            sceneMouse(box, MouseEvent.MOUSE_PRESSED, false);
+            sceneMouse(box, MouseEvent.MOUSE_RELEASED, false);
+            // Sorted to the top: the clicked row is back at the index it was pressed at.
+            f.items.add(new Person("A", 1, false));
+            assertEquals(List.of(), toggled, "nothing is stored while the items tell of the change");
+            pump(f.root);
+            assertEquals(List.of(clicked), toggled);
+            List<Person> expected = new ArrayList<>(f.items);
+            expected.sort(byName);
+            assertEquals(expected, new ArrayList<>(sorted));
+        });
+    }
+
+    @Test
+    public void anEditRequestedByAListenerOfTheItemsStartsOnItsRow() throws Exception {
+        onFx(() -> {
+            ObservableList<Person> items = FXCollections.observableArrayList();
+            for (int i = 0; i < 20; i++) {
+                items.add(new Person("Person " + i, 30 + i, false));
+            }
+            AtomicReference<RXTableView<Person>> shown = new AtomicReference<>();
+            RXTableColumn<Person, String> name = new RXTableColumn<>("Name");
+            // Added before the table adds its own listener, so it runs first.
+            items.addListener((ListChangeListener<Person>) change -> {
+                while (change.next()) {
+                    if (change.wasAdded()) {
+                        shown.get().edit(change.getFrom(), name);
+                    }
+                }
+            });
+            RXTableView<Person> table = new RXTableView<>(items);
+            shown.set(table);
+            name.setCellValueFactory(features -> features.getValue().name);
+            name.setCellFactory(RXTextFieldTableCell.forTableColumn());
+            table.getColumns().add(name);
+            table.setEditable(true);
+            VBox root = host(table);
+            pump(root);
+            items.add(1, new Person("New", 1, false));
+            pump(root);
+            assertEquals(new RXTableView.EditingCell<>(1, name), table.getEditingCell());
+            assertEquals("New", ((TextField) root.getScene().getFocusOwner()).getText());
         });
     }
 

@@ -1165,16 +1165,21 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         return editStarted || editRequest.get() != null || control.getEditingCell() != null;
     }
 
-    // Starts the cell the table asked for. A row waiting to be bound again shows another
-    // item, and a cell out of view has no node: the request then stays, and the layout
-    // pass scrolls to the cell and comes back here, with laidOut set.
+    // Starts the cell the table asked for. After a change of the items the rows wait to be
+    // bound again, and a cell out of view has no node: the request then stays, and the
+    // layout pass scrolls to the cell and comes back here, with laidOut set. So a request
+    // that follows its row does not start while the items tell their listeners of the
+    // change, where a handler of the edit would change them again.
     private void startRequestedEdit(boolean laidOut) {
         RXTableView.EditingCell<S> request = editRequest.get();
         if (request == null) {
             return;
         }
         RXTableCell<S, ?> cell = cellOf(request);
-        if (cell != null && (laidOut || showsItemAt(cell.getTableRow(), request.index()))) {
+        // The item is compared as well: a listener that the items tell of a change before
+        // the table may ask for an edit.
+        if (cell != null && (laidOut || TableViewAccess.areRowsBound(getSkinnable())
+                && showsItemAt(cell.getTableRow(), request.index()))) {
             editRequest.set(null);
             editStarted = false;
             cell.startEdit();
