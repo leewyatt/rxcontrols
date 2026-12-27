@@ -6,6 +6,7 @@ import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.EventType;
@@ -285,6 +286,49 @@ public class RXMasonryViewSkinTest {
             assertEquals(6, sm.getSelectedIndex());
             fireKey(view, KeyCode.UP, false, false);   // -> item 3
             assertEquals(3, sm.getSelectedIndex());
+        });
+    }
+
+    // An application that keeps the current card in the middle.
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    public void scrollRequestedWhileAKeyMovesTheCursorWins(boolean selecting) throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = gallery(300);
+            view.setColumnCount(3);
+            if (!selecting) {
+                view.setSelectionModel(null);
+            }
+            StackPane root = host(view, 340, 300);
+            pump(root);
+            view.scrollTo(150, RXScrollAlignment.CENTER);
+            pump(root);
+            fireCellPress(cellByIndex(view, 150), false, false);
+            ReadOnlyIntegerProperty current = selecting
+                    ? view.getSelectionModel().selectedIndexProperty() : view.focusedIndexProperty();
+            current.addListener((observable, old, index) ->
+                    view.scrollTo(index.intValue(), RXScrollAlignment.CENTER));
+            fireKey(view, KeyCode.DOWN, false, false);
+            pump(root);
+            assertTrue(current.get() > 150);
+            RXMasonryCell<?> cell = cellByIndex(view, current.get());
+            assertEquals(149.0, cell.getLayoutY() + cell.getHeight() / 2.0, 1.0, "in the middle, as requested");
+        });
+    }
+
+    @Test
+    public void keyReplacesAnEarlierScrollRequest() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(300);
+            view.setColumnCount(3);
+            StackPane root = host(view, 340, 300);
+            pump(root);
+            fireCellPress(cellByIndex(view, 0), false, false);
+            view.scrollTo(200, RXScrollAlignment.START);
+            fireKey(view, KeyCode.DOWN, false, false);
+            pump(root);
+            assertEquals(3, view.getSelectionModel().getSelectedIndex());
+            assertEquals(0, view.getFirstVisibleIndex(), "the card was visible already");
         });
     }
 

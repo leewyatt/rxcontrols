@@ -991,12 +991,14 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     // section-header rows (a header occupies a visual row but no item index).
     private void moveTo(int target, boolean shift, boolean shortcut) {
         MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();
+        // Before the cursor moves: the latest request wins, and a listener may scroll in
+        // answer to the move.
+        getSkinnable().scrollTo(target, RXScrollAlignment.NEAREST);
         // Without a selection model navigation still moves the keyboard focus and
         // scrolls; only the selection updates are skipped.
         if (sm == null) {
             focusModel.focus(target);
             setAnchor(target);
-            getSkinnable().scrollTo(target, RXScrollAlignment.NEAREST);
             return;
         }
         // Capture the range anchor from the CURRENT focus before moving it.
@@ -1019,7 +1021,6 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
             sm.clearAndSelect(target);
         }
         focusModel.syncSelectionLeadState();
-        getSkinnable().scrollTo(target, RXScrollAlignment.NEAREST);
     }
 
     private void toggleFocused(int focus) {
