@@ -417,19 +417,19 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
     private void followFrom(TreeItem<T> branch, TreeItem<T> successor) {
         TreeItem<T> arrived = rows.firstArrivedIn(branch);
         if (arrived != null) {
-            boolean inView = viewport.realizedStatusRow(branch) != null;
-            setCursor(arrived);
-            if (inView) {
+            if (viewport.realizedStatusRow(branch) != null) {
                 scrollCursorIntoView();
             }
+            setCursor(arrived);
         } else if (rows.statusIndexOf(branch) < 0) {
             TreeItem<T> next = rows.isInTree(branch) ? rows.lastShownChild(branch) : successor;
             setCursor(rows.nearestShown(next));
         }
     }
 
+    // Scrolls to wherever the cursor is at the next layout pass. Called before the cursor moves:
+    // that drops what the application asked for earlier, but not what it asks for in answer.
     private void scrollCursorIntoView() {
-        // The latest request wins over one the application made earlier.
         TreeViewAccess.clearPendingScroll(getSkinnable());
         cursorScrollPending = true;
         getSkinnable().requestLayout();
@@ -441,9 +441,9 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
     private void moveTo(int target, boolean extend, boolean keepOthers) {
         MultipleSelectionModel<TreeItem<T>> model = getSkinnable().getSelectionModel();
         TreeItem<T> item = rows.itemAt(target);
+        scrollCursorIntoView();
         if (item == null) {
             setCursorToStatusRow(rows.get(target).item());
-            scrollCursorIntoView();
             return;
         }
         // Read before the cursor moves, as it may be the start.
@@ -465,7 +465,6 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
                 model.clearAndSelect(row);
             }
         }
-        scrollCursorIntoView();
     }
 
     // ==================== Keyboard ====================
@@ -679,13 +678,12 @@ public class RXTreeViewSkin<T> extends RXSkinBase<RXTreeView<T>> {
         if (move == null || !isGranted(move)) {
             return;
         }
+        scrollCursorIntoView();
         if (position == DropPosition.INSIDE) {
             // A closed parent would take the cursor, but the next key is meant for the same item.
             rows.setOpen(target, true);
         }
-        if (move.apply()) {
-            scrollCursorIntoView();
-        }
+        move.apply();
     }
 
     private boolean isGranted(ItemMove<T> move) {

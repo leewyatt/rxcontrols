@@ -36,6 +36,7 @@ import static io.github.leewyatt.rxcontrols.PulseTestSupport.onFx;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
 import static io.github.leewyatt.rxcontrols.TreeViewTestSupport.ROW;
 import static io.github.leewyatt.rxcontrols.TreeViewTestSupport.is;
+import static io.github.leewyatt.rxcontrols.TreeViewTestSupport.numbered;
 import static io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems.item;
 import static io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems.open;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -636,6 +637,31 @@ class RXTreeViewPagingTest {
             assertEquals("a0", tree.shown.selected());
             assertFalse(is(tree.shown.statusRow(), "focused"));
             assertEquals(List.of(), actions);
+        });
+    }
+
+    @Test
+    void aScrollMadeWhenTheCursorGoesToANewItemCounts() throws Exception {
+        runFx(() -> {
+            TreeViewTestSupport shown = new TreeViewTestSupport(numbered("root", "n", 40));
+            TreeItem<String> branch = item("a");
+            shown.view.getRoot().getChildren().add(20, branch);
+            TreeTestLoader loader = new TreeTestLoader();
+            shown.view.setAutoLoadMore(false);
+            shown.view.setChildrenLoader(loader);
+            branch.setExpanded(true);
+            loader.answer("a", 1, "a0");
+            shown.view.scrollTo(branch, RXScrollAlignment.CENTER);
+            shown.layout();
+            shown.click("a0");
+            shown.key(KeyCode.DOWN);
+            shown.key(KeyCode.ENTER);
+            shown.view.focusedItemProperty().addListener((observable, old, item) ->
+                    shown.view.scrollTo(item, RXScrollAlignment.START));
+            loader.answer("a@1", null, "a1");
+            shown.layout();
+            assertEquals("a1", shown.focused());
+            assertEquals(0.0, shown.top("a1"));
         });
     }
 
