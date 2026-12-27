@@ -392,7 +392,7 @@ public class RXFormPaneTest {
     }
 
     @Test
-    public void aContentOverSeveralColumnsCountsWithOneColumnOnly() throws Exception {
+    public void aContentOverAllColumnsDoesNotCountForOneOfThem() throws Exception {
         runOnFx(() -> {
             RXFormItem address = item("Address");
             ((TextField) address.getContent()).setMinWidth(400.0);
@@ -411,6 +411,56 @@ public class RXFormPaneTest {
             assertEquals(62.0, left(name.getContent()), EPSILON);
             layout(form, 461.0);
             assertEquals(0.0, left(name.getContent()), EPSILON, "the labels are above");
+        });
+    }
+
+    @Test
+    public void aContentOverSeveralColumnsStaysInsideTheForm() throws Exception {
+        runOnFx(() -> {
+            RXFormItem days = item("Days");
+            ((TextField) days.getContent()).setMinWidth(500.0);
+            RXFormPane.setColumnSpan(days, 2);
+            RXFormItem name = item("Name");
+            RXFormItem code = item("Code");
+            RXFormPane form = new RXFormPane(days, name, code);
+            form.setPrefLabelWidth(50.0);
+
+            form.setMaxColumns(2);
+            layout(form, 562.0);
+            assertEquals(top(name), top(code), EPSILON);
+            assertEquals(562.0, right(days.getContent()), EPSILON);
+            layout(form, 561.0);
+            assertEquals(0.0, left(days.getContent()), EPSILON, "the labels are above");
+            assertEquals(561.0, right(days.getContent()), EPSILON);
+
+            // Two of three columns: 3 * (562 - 24) / 2 + 2 * 24.
+            form.setMaxColumns(3);
+            layout(form, 855.0);
+            assertEquals(top(days), top(name), EPSILON);
+            assertEquals(500.0, days.getContent().getLayoutBounds().getWidth(), EPSILON);
+            layout(form, 854.0);
+            assertTrue(top(name) > top(days), "two columns");
+            assertEquals(top(name), top(code), EPSILON);
+            assertEquals(854.0, right(days.getContent()), EPSILON);
+        });
+    }
+
+    @Test
+    public void thePreferredWidthHoldsAContentWithAGreaterMinimumWidth() throws Exception {
+        runOnFx(() -> {
+            RXFormItem number = item("Number");
+            ((TextField) number.getContent()).setMinWidth(260.0);
+            RXFormItem name = item("Name");
+            RXFormPane form = new RXFormPane(number, name);
+            form.setPrefLabelWidth(50.0);
+            assertEquals(322.0, form.prefWidth(-1.0), EPSILON);
+            layout(form, form.prefWidth(-1.0));
+            assertEquals(62.0, left(number.getContent()), EPSILON, "the label is beside");
+
+            form.setMaxColumns(2);
+            assertEquals(668.0, form.prefWidth(-1.0), EPSILON);
+            layout(form, form.prefWidth(-1.0));
+            assertEquals(top(number), top(name), EPSILON);
         });
     }
 
@@ -593,6 +643,22 @@ public class RXFormPaneTest {
             assertEquals(middle(slider), textMiddle(volume), 1.5);
             assertEquals(middle(days), textMiddle(repeat), 1.5);
             assertEquals(textBaseline(amount), textBaseline(label(price)), PIXEL);
+        });
+    }
+
+    @Test
+    public void anEmptyRowOfAContentDoesNotCountAsItsFirst() throws Exception {
+        runOnFx(() -> {
+            FlowPane tags = new FlowPane();
+            TextField field = new TextField("Garden");
+            RXFormItem item = new RXFormItem("Tags", new VBox(8.0, tags, field));
+            RXFormPane form = new RXFormPane(item);
+            layout(form, 500.0);
+            assertEquals(textBaseline(field), textBaseline(label(item)), PIXEL);
+
+            tags.getChildren().add(new CheckBox("New"));
+            layout(form, 500.0);
+            assertEquals(textBaseline(tags.getChildren().get(0)), textBaseline(label(item)), PIXEL);
         });
     }
 

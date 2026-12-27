@@ -492,8 +492,8 @@ public class RXFormItem extends Region {
      */
     double contentPrefWidth() {
         Node node = managedContent();
-        return snappedLeftInset() + (node == null ? 0.0 : PixelGrid.ceilSizeX(this, node.prefWidth(-1.0)))
-                + snappedRightInset();
+        return snappedLeftInset() + (node == null ? 0.0
+                : PixelGrid.ceilSizeX(this, Math.max(node.minWidth(-1.0), node.prefWidth(-1.0)))) + snappedRightInset();
     }
 
     /**
@@ -625,21 +625,23 @@ public class RXFormItem extends Region {
         return (height <= ONE_LINE_HEIGHT * size ? height / 2.0 : size) + TEXT_MIDDLE * size;
     }
 
-    // A layout takes its baseline from the first child that has one. Returns the child
-    // before it that stands in a row of its own, or null. Before the first layout all
-    // children are in one place, and none is above another.
+    // A layout takes its baseline from the first child that has one. Returns the first
+    // child with a height if it stands in a row of its own above that one, or null. Before
+    // the first layout all children are in one place, and none is above another.
     private static Node rowAboveBaseline(Node node) {
         if (!(node instanceof Pane pane)) {
             return null;
         }
         Node first = null;
         for (Node child : pane.getChildren()) {
-            if (child.isManaged()) {
-                first = first == null ? child : first;
-                if (child.getBaselineOffset() != BASELINE_OFFSET_SAME_AS_HEIGHT) {
-                    double bottom = first.getLayoutY() + first.getLayoutBounds().getMaxY();
-                    return top(first) < top(child) && bottom <= top(child) ? first : null;
-                }
+            if (!child.isManaged()) {
+                continue;
+            }
+            if (child.getBaselineOffset() != BASELINE_OFFSET_SAME_AS_HEIGHT) {
+                return first != null && top(first) + first.getLayoutBounds().getHeight() <= top(child) ? first : null;
+            }
+            if (first == null && child.getLayoutBounds().getHeight() > 0.0) {
+                first = child;
             }
         }
         return null;

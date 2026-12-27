@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Lays out a form: the {@linkplain RXFormItem items} one below the other or in
@@ -774,29 +775,34 @@ public class RXFormPane extends Pane {
         LabelPlacement placement = labelPlacementOrDefault();
         double labelColumn = placement == LabelPlacement.TOP ? 0.0 : labelColumn(children);
         double gap = labelColumn > 0.0 ? snapSpaceX(sizeOrDefault(getLabelGap(), DEFAULT_LABEL_GAP)) : 0.0;
-        double least = labelColumn + gap + leastContentWidth(children, 1);
-        double hgap = snappedHgap();
+        double beside = labelColumn + gap;
         int most = maxColumnsOrDefault();
-        int count = (int) Math.max(1.0, Math.min(most, Math.floor((width + hgap) / (least + hgap))));
-        // The division can land a hair below a whole number of columns.
-        if (count < most && !PixelGrid.exceedsX(this, (count + 1) * least + count * hgap, width)) {
+        int count = 0;
+        while (count < most && !PixelGrid.exceedsX(this, widthOf(children, count + 1, beside,
+                child -> child instanceof RXFormItem item ? beside + item.contentMinWidth() : 0.0), width)) {
             count++;
         }
-        boolean onTop = placement == LabelPlacement.TOP
-                || placement == LabelPlacement.AUTO && count == 1 && PixelGrid.exceedsX(this,
-                        labelColumn + gap + leastContentWidth(children, Integer.MAX_VALUE), width);
-        return onTop ? new Columns(count, true, 0.0, 0.0) : new Columns(count, false, labelColumn, gap);
+        boolean onTop = placement == LabelPlacement.TOP || placement == LabelPlacement.AUTO && count == 0;
+        return onTop ? new Columns(Math.max(1, count), true, 0.0, 0.0)
+                : new Columns(Math.max(1, count), false, labelColumn, gap);
     }
 
-    // The width to keep for the contents of the items that take up to a number of columns.
-    private double leastContentWidth(List<Node> children, int columns) {
-        double least = snappedMinContentWidth();
+    // The width in which a number of columns gives every child the width asked for it. It
+    // never gets less with more columns.
+    private double widthOf(List<Node> children, int columns, double beside, ToDoubleFunction<Node> childWidth) {
+        double hgap = snappedHgap();
+        double column = beside + snappedMinContentWidth();
+        double row = 0.0;
         for (Node child : children) {
-            if (child instanceof RXFormItem item && span(child, Integer.MAX_VALUE) <= columns) {
-                least = Math.max(least, item.contentMinWidth());
+            int span = span(child, columns);
+            double asked = childWidth.applyAsDouble(child);
+            if (span == columns) {
+                row = Math.max(row, asked);
+            } else {
+                column = Math.max(column, snapSizeX((asked - (span - 1) * hgap) / span));
             }
         }
-        return least;
+        return Math.max(row, columns * column + (columns - 1) * hgap);
     }
 
     private Arrangement arrange(double width) {
@@ -958,23 +964,11 @@ public class RXFormPane extends Pane {
         // they are to be above them, whatever the form has made of its current width.
         List<Node> children = getManagedChildren();
         int columns = Math.min(maxColumnsOrDefault(), itemColumns(children));
-        double hgap = snappedHgap();
-        boolean onTop = labelPlacementOrDefault() == LabelPlacement.TOP;
-        double beside = onTop ? 0.0 : besideWidth(children);
-        double column = beside + snappedMinContentWidth();
-        double row = 0.0;
-        for (Node child : children) {
-            int span = span(child, columns);
-            double wanted = child instanceof RXFormItem item
-                    ? beside + item.contentPrefWidth() : PixelGrid.ceilSizeX(this, child.prefWidth(-1.0));
-            if (span == columns) {
-                row = Math.max(row, wanted);
-            } else {
-                column = Math.max(column, snapSizeX((wanted - (span - 1) * hgap) / span));
-            }
-        }
+        double beside = labelPlacementOrDefault() == LabelPlacement.TOP ? 0.0 : besideWidth(children);
         return PixelGrid.ceilX(this, snappedLeftInset()
-                + Math.max(row, columns * column + (columns - 1) * hgap) + snappedRightInset());
+                + widthOf(children, columns, beside, child -> child instanceof RXFormItem item
+                        ? beside + item.contentPrefWidth() : PixelGrid.ceilSizeX(this, child.prefWidth(-1.0)))
+                + snappedRightInset());
     }
 
     private static int itemColumns(List<Node> children) {
