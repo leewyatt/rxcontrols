@@ -385,13 +385,15 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 </details>
 
 <details>
-<summary><b>布局</b> · 9 · 盒布局、响应式栅格、流式、瓦片和瀑布流布局，以及可编辑仪表盘</summary>
+<summary><b>布局</b> · 11 · 盒布局、响应式栅格、表单、流式、瓦片和瀑布流布局，以及可编辑仪表盘</summary>
 
 | 组件 | 用途 |
 |---|---|
 | `RXBox` | 可切换横向/纵向的一维布局，支持 grow、margin、单项 alignment 和 baseline。 |
 | `RXRow` | 根据断点解析列规格的响应式栅格行。 |
 | `RXCol` | 与 `RXRow` 配套使用的栅格列和内容宿主。 |
+| `RXFormPane` | 表单布局：标签列与最长的标签同宽，输入框排成一列或多列，空间不够时标签移到输入框上方。 |
+| `RXFormItem` | `RXFormPane` 里的一项：标签、任意输入控件、必填标记、说明文字和校验消息。 |
 | `RXFlowPane` | 可换行流式布局，分别控制整体、run 和 item 的对齐。 |
 | `RXTilePane` | 面向现有节点的非虚拟化响应式瓦片网格，支持分布与重排动画。 |
 | `RXMasonryPane` | 面向现有节点的非虚拟化瀑布流，支持跨列和响应式列数。 |
@@ -414,24 +416,25 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 </details>
 
 <details>
-<summary><b>工具</b> · 3 · 值流、显示状态属性和表单验证</summary>
+<summary><b>工具</b> · 4 · 值流、显示状态属性、表单验证和修改跟踪</summary>
 
 | 组件 | 用途 |
 |---|---|
 | `RXStreams` | 运行在 JavaFX 应用线程上的值流：组合属性值、对输入防抖或节流、跟踪忙碌状态，并丢弃过期结果。 |
 | `RXTreeShowingProperty` | 观察节点通过祖先、Scene 和 Window 链是否实际显示。 |
 | `RXValidator` | 用同步和异步规则检查表单输入；`RXValidationFeedback` 把结果显示在字段上。 |
+| `RXChangeTracker` | 判断数据有没有改过，可以重置，并保留保存期间的新修改。不限布局。 |
 
 </details>
 
 ## 指南
 
 - [主题与 CSS](docs/zh/themes-and-css.md)：style class、`-rx-*` 属性、CSS 参考页和 AtlantaFX 主题桥。
-- [布局](docs/zh/layouts.md)：可保存和恢复的仪表盘布局，以及带动画的添加和移除。
+- [布局](docs/zh/layouts.md)：表单、可保存和恢复的仪表盘布局，以及带动画的添加和移除。
 - [选择与文本输入](docs/zh/selection-and-input.md)：回填已保存的选择，以及在 `RXFilterField` 和 `RXSearchField` 之间怎么选。
 - [数据视图与分页](docs/zh/data-views.md)：树、层级图、二维画布、穿梭框、自定义渲染用的 Cell、分页和分页加载。
 - [对话框与覆盖层](docs/zh/overlays.md)：对话框、弹出框、命令面板，以及覆盖层显示在哪里。
-- [表单验证](docs/zh/form-validation.md)：检查、询问服务器的规则、提示卡和带校验的向导步骤。
+- [表单验证](docs/zh/form-validation.md)：检查、询问服务器的规则、输入框下方的消息、提示卡、带校验的向导步骤，以及只在有修改时保存。
 - [值流](docs/zh/value-streams.md)：输入防抖、过期结果和组件之间共享的事件。
 - [页面转场](docs/zh/page-transitions.md)：用动画切换内容，以及编写自己的转场。
 - [缩放与导航](docs/zh/zoom-pane.md)：缩放照片和图表，并在其中定位节点。
