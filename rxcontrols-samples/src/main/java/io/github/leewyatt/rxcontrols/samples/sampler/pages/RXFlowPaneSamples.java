@@ -325,7 +325,7 @@ public final class RXFlowPaneSamples {
     // Widths and heights step with the number, so rows of mixed blocks show how runs and
     // the items in them align.
     private static Label block(int index) {
-        Label block = text("#" + (index + 1), "cell", COLORS[index % COLORS.length]);
+        Label block = text("#" + (index + 1), "color-cell", COLORS[index % COLORS.length]);
         double width = 56.0 + (index % 5) * 20.0;
         double height = 40.0 + (index % 3) * 20.0;
         block.setPrefSize(width, height);

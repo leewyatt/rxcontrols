@@ -211,7 +211,7 @@ public final class RXBoxSamples {
     }
 
     private static Label block(String value, String color, double width, double height) {
-        Label block = text(value, "cell", "box-cell", color);
+        Label block = text(value, "color-cell", "box-cell", color);
         block.setPrefSize(width, height);
         block.setMinSize(width, height);
         block.setMaxSize(width, height);
@@ -219,7 +219,7 @@ public final class RXBoxSamples {
     }
 
     private static Label baselineBlock(String value, String color, String size) {
-        Label block = text(value, "cell", "box-cell", "baseline-cell", color, size);
+        Label block = text(value, "color-cell", "box-cell", "baseline-cell", color, size);
         block.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         block.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         return block;
