@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXHierarchyCell;
 import io.github.leewyatt.rxcontrols.RXHierarchyView;
 import io.github.leewyatt.rxcontrols.RXHierarchyView.Direction;
+import io.github.leewyatt.rxcontrols.RXHierarchyView.LevelAlignment;
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.internal.HierarchyViewAccess;
 import io.github.leewyatt.rxcontrols.internal.hierarchy.Growth;
@@ -199,6 +200,13 @@ final class HierarchyContent<T> extends Region {
         keepInPlace(null);
         moving = true;
         invalidateCells();
+    }
+
+    /** Moves the cards to another place on their level. */
+    void onLevelAlignmentChanged() {
+        keepInPlace(null);
+        moving = true;
+        requestLayout();
     }
 
     /** Lays out all cards again, which have measured themselves for something else. */
@@ -501,7 +509,7 @@ final class HierarchyContent<T> extends Region {
             lengths[i] = growth.length(card.width(), card.height());
         }
         HierarchyLayout layout = HierarchyLayout.of(parents, breadths, lengths, acrossGap(view.getSiblingGap()),
-                acrossGap(view.getBranchGap()), levelGap(growth));
+                acrossGap(view.getBranchGap()), levelGap(growth), levelAlignment());
         double length = layout.length();
         for (int i = 0; i < count; i++) {
             length = Math.max(length, layout.startAlong(i) + lengths[i] + overhangOf(shownCards.get(i)));
@@ -513,7 +521,8 @@ final class HierarchyContent<T> extends Region {
             HierarchyCard<T> card = shownCards.get(i);
             double along = layout.startAlong(i) + lengths[i] / 2.0;
             Pose end = new Pose(farX + growth.x(layout.centerAcross(i), along),
-                    farY + growth.y(layout.centerAcross(i), along), 1.0);
+                    farY + growth.y(layout.centerAcross(i), along), 1.0,
+                    layout.startAlong(i) - layout.levelStartAlong(i));
             changed |= !end.equals(card.end());
             card.setEnd(end);
         }
@@ -532,6 +541,15 @@ final class HierarchyContent<T> extends Region {
     private double levelGap(Growth growth) {
         double gap = gapOrNone(view.getLevelGap());
         return growth.isVertical() ? snapSpaceY(gap) : snapSpaceX(gap);
+    }
+
+    private double levelAlignment() {
+        LevelAlignment alignment = view.getLevelAlignment();
+        return switch (alignment == null ? RXHierarchyView.DEFAULT_LEVEL_ALIGNMENT : alignment) {
+            case ROOT_SIDE -> 0.0;
+            case CENTER -> 0.5;
+            case LEAF_SIDE -> 1.0;
+        };
     }
 
     private static double gapOrNone(double gap) {
@@ -732,7 +750,8 @@ final class HierarchyContent<T> extends Region {
             along[i] = growth.along(childX, childY) - growth.length(child.width(), child.height()) / 2.0;
             // A card that comes out of its parent or goes back into it must not take the bar along.
             double weight = Math.pow(child.pose().opacity(), 3.0) + SMALLEST_WEIGHT;
-            edge += weight * along[i];
+            // Seen from the edge of the level, the lines of all parents turn at the same place.
+            edge += weight * (along[i] - child.pose().inset());
             weights += weight;
             opacity = Math.max(opacity, child.pose().opacity());
         }

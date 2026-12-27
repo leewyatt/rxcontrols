@@ -111,6 +111,7 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
         disposer.registerListener(view.siblingGapProperty(), content::requestLayout);
         disposer.registerListener(view.branchGapProperty(), content::requestLayout);
         disposer.registerListener(view.levelGapProperty(), content::requestLayout);
+        disposer.registerListener(view.levelAlignmentProperty(), content::onLevelAlignmentChanged);
         disposer.registerListener(view.connectorRadiusProperty(), content::requestLayout);
         disposer.registerListener(view.animatedProperty(), content::endAnimation);
         disposer.registerListener(view.placeholderProperty(), this::updatePlaceholder);

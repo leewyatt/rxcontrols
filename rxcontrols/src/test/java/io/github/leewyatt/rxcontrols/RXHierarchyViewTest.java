@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.RXHierarchyView.Direction;
+import io.github.leewyatt.rxcontrols.RXHierarchyView.LevelAlignment;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems;
 import io.github.leewyatt.rxcontrols.skins.RXHierarchyViewSkin;
 import javafx.css.CssMetaData;
@@ -89,6 +90,7 @@ class RXHierarchyViewTest {
             assertEquals(24.0, view.getSiblingGap());
             assertEquals(40.0, view.getBranchGap());
             assertEquals(48.0, view.getLevelGap());
+            assertEquals(LevelAlignment.ROOT_SIDE, view.getLevelAlignment());
             assertEquals(6.0, view.getConnectorRadius());
             assertTrue(view.isAnimated());
             assertEquals(Duration.millis(300.0), view.getAnimationDuration());
@@ -104,13 +106,14 @@ class RXHierarchyViewTest {
             tree.view.setAnimated(true);
             RXHierarchyView<String> styled = new RXHierarchyView<>(twoLevels());
             styled.setStyle("-rx-direction: left-to-right; -rx-sibling-gap: 1; -rx-branch-gap: 2; -rx-level-gap: 3;"
-                    + "-rx-connector-radius: 4; -fx-animated: false; -rx-animation-duration: 50ms;");
+                    + "-rx-level-alignment: leaf-side; -rx-connector-radius: 4; -fx-animated: false; -rx-animation-duration: 50ms;");
             tree.root.getChildren().setAll(styled);
             tree.layout();
             assertEquals(Direction.LEFT_TO_RIGHT, styled.getDirection());
             assertEquals(1.0, styled.getSiblingGap());
             assertEquals(2.0, styled.getBranchGap());
             assertEquals(3.0, styled.getLevelGap());
+            assertEquals(LevelAlignment.LEAF_SIDE, styled.getLevelAlignment());
             assertEquals(4.0, styled.getConnectorRadius());
             assertFalse(styled.isAnimated());
             assertEquals(Duration.millis(50.0), styled.getAnimationDuration());
@@ -122,7 +125,7 @@ class RXHierarchyViewTest {
                 names.add(data.getProperty());
             }
             assertTrue(names.containsAll(List.of("-rx-direction", "-rx-sibling-gap", "-rx-branch-gap", "-rx-level-gap",
-                    "-rx-connector-radius", "-fx-animated", "-rx-animation-duration")));
+                    "-rx-level-alignment", "-rx-connector-radius", "-fx-animated", "-rx-animation-duration")));
         });
     }
 
@@ -132,6 +135,7 @@ class RXHierarchyViewTest {
             HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels());
             double height = tree.content().prefHeight(-1);
             tree.view.setDirection(null);
+            tree.view.setLevelAlignment(null);
             tree.view.setLevelGap(Double.NaN);
             tree.view.setSiblingGap(-20.0);
             tree.view.setBranchGap(Double.POSITIVE_INFINITY);
@@ -168,6 +172,91 @@ class RXHierarchyViewTest {
                 assertLinesPassNoCard(tree);
             }
         });
+    }
+
+    @ParameterizedTest
+    @EnumSource(Direction.class)
+    void theCardsOfALevelLineUpWhereTheyAreAligned(Direction direction) throws Exception {
+        runFx(() -> {
+            for (NodeOrientation orientation : List.of(NodeOrientation.LEFT_TO_RIGHT, NodeOrientation.RIGHT_TO_LEFT)) {
+                HierarchyViewTestSupport tree = new HierarchyViewTestSupport(twoLevels(), SIZES);
+                tree.root.setNodeOrientation(orientation);
+                tree.view.setDirection(direction);
+                tree.layout();
+                double width = tree.view.prefWidth(-1);
+                double height = tree.view.prefHeight(-1);
+                for (LevelAlignment alignment : LevelAlignment.values()) {
+                    tree.view.setLevelAlignment(alignment);
+                    tree.layout();
+                    String message = alignment + " in " + orientation;
+
+                    Map<String, Bounds> places = placesOnScreen(tree);
+                    assertLineUp(direction, alignment, places, List.of("A", "B"), message);
+                    assertLineUp(direction, alignment, places, List.of("A1", "A2", "B1", "B2"), message);
+                    assertApart(places);
+                    assertInside(tree);
+                    assertLinesPassNoCard(tree);
+                    assertLinesTurnBetweenTheLevels(tree, direction, places, message);
+                    assertEquals(width, tree.view.prefWidth(-1), 0.01, message);
+                    assertEquals(height, tree.view.prefHeight(-1), 0.01, message);
+                }
+            }
+        });
+    }
+
+    // From the root to the leaves, whatever side of the screen the root is on.
+    private static double startAlong(Direction direction, Bounds card) {
+        return switch (direction) {
+            case TOP_TO_BOTTOM -> card.getMinY();
+            case BOTTOM_TO_TOP -> -card.getMaxY();
+            case LEFT_TO_RIGHT -> card.getMinX();
+            case RIGHT_TO_LEFT -> -card.getMaxX();
+        };
+    }
+
+    private static double endAlong(Direction direction, Bounds card) {
+        return switch (direction) {
+            case TOP_TO_BOTTOM -> card.getMaxY();
+            case BOTTOM_TO_TOP -> -card.getMinY();
+            case LEFT_TO_RIGHT -> card.getMaxX();
+            case RIGHT_TO_LEFT -> -card.getMinX();
+        };
+    }
+
+    private static void assertLineUp(Direction direction, LevelAlignment alignment, Map<String, Bounds> places,
+                                     List<String> level, String message) {
+        double start = level.stream().mapToDouble(text -> startAlong(direction, places.get(text))).min().orElseThrow();
+        double end = level.stream().mapToDouble(text -> endAlong(direction, places.get(text))).max().orElseThrow();
+        for (String text : level) {
+            double before = startAlong(direction, places.get(text)) - start;
+            double behind = end - endAlong(direction, places.get(text));
+            switch (alignment) {
+                case ROOT_SIDE -> assertEquals(0.0, before, 0.01, text + " " + message);
+                // Whole pixels
+                case CENTER -> assertEquals(before, behind, 1.01, text + " " + message);
+                case LEAF_SIDE -> assertEquals(0.0, behind, 0.01, text + " " + message);
+            }
+        }
+    }
+
+    // Also the line of a parent whose children are all shorter than others on their level.
+    private static void assertLinesTurnBetweenTheLevels(HierarchyViewTestSupport tree, Direction direction,
+                                                        Map<String, Bounds> places, String message) {
+        double turn = List.of("A1", "A2", "B1", "B2").stream()
+                .mapToDouble(text -> startAlong(direction, places.get(text))).min().orElseThrow() - 24.0;
+        for (String[] siblings : new String[][]{{"A1", "A2"}, {"B1", "B2"}}) {
+            Bounds one = places.get(siblings[0]);
+            Bounds other = places.get(siblings[1]);
+            Point2D between = switch (direction) {
+                case TOP_TO_BOTTOM -> new Point2D((one.getCenterX() * 3.0 + other.getCenterX()) / 4.0, turn);
+                case BOTTOM_TO_TOP -> new Point2D((one.getCenterX() * 3.0 + other.getCenterX()) / 4.0, -turn);
+                case LEFT_TO_RIGHT -> new Point2D(turn, (one.getCenterY() * 3.0 + other.getCenterY()) / 4.0);
+                case RIGHT_TO_LEFT -> new Point2D(-turn, (one.getCenterY() * 3.0 + other.getCenterY()) / 4.0);
+            };
+            Point2D inContent = tree.content().sceneToLocal(between);
+            assertTrue(tree.isLineAt(inContent.getX(), inContent.getY()),
+                    "the line to " + siblings[0] + " " + message);
+        }
     }
 
     @Test

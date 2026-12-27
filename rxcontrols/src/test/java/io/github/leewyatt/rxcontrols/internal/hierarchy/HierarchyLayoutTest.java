@@ -21,7 +21,11 @@ class HierarchyLayoutTest {
     private static final int[] TWO_LEVELS = {-1, 0, 1, 1, 0, 4, 4};
 
     private static HierarchyLayout layout(int[] parents, double[] breadths, double[] lengths) {
-        return HierarchyLayout.of(parents, breadths, lengths, SIBLING_GAP, BRANCH_GAP, LEVEL_GAP);
+        return layout(parents, breadths, lengths, 0.0);
+    }
+
+    private static HierarchyLayout layout(int[] parents, double[] breadths, double[] lengths, double alignment) {
+        return HierarchyLayout.of(parents, breadths, lengths, SIBLING_GAP, BRANCH_GAP, LEVEL_GAP, alignment);
     }
 
     private static double[] filled(int count, double value) {
@@ -65,6 +69,24 @@ class HierarchyLayoutTest {
         assertEquals(664.0, down.breadth(), EPSILON);
         assertEquals(56 + 56 + 86 + 56 + 110, down.length(), EPSILON);
         assertEquals(132 + 56 + 230 + 56 + 202, right.length(), EPSILON);
+    }
+
+    @Test
+    void aShorterCardLiesWhereItIsAlignedOnItsLevel() {
+        double[] heights = {56, 44, 62, 40, 86, 110, 48};
+        // The levels: 56, then 86 from 112 on, then 110 from 254 on.
+        double[] levels = {0, 112, 254, 254, 112, 254, 254};
+        double[] room = {0, 42, 48, 70, 0, 0, 62};
+        for (double alignment : new double[]{0.0, 0.5, 1.0}) {
+            HierarchyLayout layout = layout(TWO_LEVELS, filled(7, 100.0), heights, alignment);
+
+            assertEquals(364.0, layout.length(), EPSILON);
+            for (int card = 0; card < 7; card++) {
+                assertEquals(levels[card], layout.levelStartAlong(card), EPSILON, "level of " + card);
+                assertEquals(levels[card] + alignment * room[card], layout.startAlong(card), EPSILON,
+                        "card " + card + " aligned at " + alignment);
+            }
+        }
     }
 
     @Test
@@ -142,7 +164,8 @@ class HierarchyLayoutTest {
             double[] breadths = random.doubles(count, 1.0, 300.0).map(Math::rint).toArray();
             double[] lengths = random.doubles(count, 1.0, 120.0).map(Math::rint).toArray();
 
-            assertValid(parents, breadths, lengths, layout(parents, breadths, lengths));
+            double alignment = run % 3 / 2.0;
+            assertValid(parents, breadths, lengths, layout(parents, breadths, lengths, alignment), alignment);
         }
     }
 
@@ -172,6 +195,11 @@ class HierarchyLayoutTest {
     }
 
     private static void assertValid(int[] parents, double[] breadths, double[] lengths, HierarchyLayout layout) {
+        assertValid(parents, breadths, lengths, layout, 0.0);
+    }
+
+    private static void assertValid(int[] parents, double[] breadths, double[] lengths, HierarchyLayout layout,
+                                    double alignment) {
         int count = parents.length;
         int[] depths = new int[count];
         int[] lastOnLevel = new int[count];
@@ -190,7 +218,8 @@ class HierarchyLayoutTest {
                 double smallest = parents[before] == parent ? SIBLING_GAP : BRANCH_GAP;
                 assertTrue(gap >= smallest - EPSILON, "gap " + gap + " between " + before + " and " + i
                         + " of " + Arrays.toString(parents));
-                assertEquals(layout.startAlong(before), layout.startAlong(i), EPSILON);
+                assertEquals(layout.startAlong(before) + alignment * lengths[before],
+                        layout.startAlong(i) + alignment * lengths[i], EPSILON);
             }
             lastOnLevel[depths[i]] = i;
             if (parent >= 0) {

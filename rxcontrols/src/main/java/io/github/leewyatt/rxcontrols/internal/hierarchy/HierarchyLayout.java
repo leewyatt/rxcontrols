@@ -5,11 +5,11 @@ import java.util.Arrays;
 /**
  * Where the cards of a hierarchy go, as numbers only: neither the nodes nor a scene are needed.
  *
- * <p>The cards of one level start at the same distance from the root, and the next level starts
- * behind the longest of them. Across, every branch is packed against the one before it as closely
- * as the gaps allow, level by level, so a card can go above or below the free space of a deeper
- * neighbor. A parent is centered between the centers of its first and its last child, or stands
- * right above a child that is almost there anyway.
+ * <p>A level is as long as the longest card on it, and the next one starts behind it. A shorter card
+ * lies at the start of its level, at its end or in between. Across, every branch is packed against
+ * the one before it as closely as the gaps allow, level by level, so a card can go above or below
+ * the free space of a deeper neighbor. A parent is centered between the centers of its first and its
+ * last child, or stands right above a child that is almost there anyway.
  *
  * <p>All coordinates are independent of the direction the hierarchy grows in: <em>along</em> is
  * the direction from the root to the leaves, <em>across</em> the one of the siblings. See
@@ -34,6 +34,7 @@ public final class HierarchyLayout {
     // First the distance to the center of the parent, in the end the center itself.
     private final double[] across;
     private final double[] along;
+    private final double[] levelStarts;
     private final Contour[] contours;
     private double breadth;
     private double length;
@@ -58,6 +59,7 @@ public final class HierarchyLayout {
         nextSibling = new int[size];
         across = new double[size];
         along = new double[size];
+        levelStarts = new double[size];
         contours = new Contour[size];
         siblings = new int[size];
         positions = new double[size];
@@ -77,13 +79,15 @@ public final class HierarchyLayout {
      * @param siblingGap the smallest distance between two neighbors with the same parent
      * @param branchGap  the smallest distance between two neighbors with different parents
      * @param levelGap   the distance between two levels
+     * @param alignment  where a card lies on its level: {@code 0} at the start, {@code 1} at the end,
+     *                   {@code 0.5} in the middle
      * @return the arrangement
      */
     public static HierarchyLayout of(int[] parents, double[] breadths, double[] lengths,
-                                     double siblingGap, double branchGap, double levelGap) {
+                                     double siblingGap, double branchGap, double levelGap, double alignment) {
         HierarchyLayout layout = new HierarchyLayout(parents, breadths, siblingGap, branchGap);
         layout.arrangeAcross();
-        layout.arrangeAlong(lengths, levelGap);
+        layout.arrangeAlong(lengths, levelGap, alignment);
         return layout;
     }
 
@@ -101,10 +105,20 @@ public final class HierarchyLayout {
      * Returns the edge of a card that faces its parent.
      *
      * @param card the index of the card
-     * @return the distance from the edge of the root
+     * @return the distance from the edge of the first level
      */
     public double startAlong(int card) {
         return along[card];
+    }
+
+    /**
+     * Returns the edge of the level of a card that faces the level before.
+     *
+     * @param card the index of the card
+     * @return the distance from the edge of the first level
+     */
+    public double levelStartAlong(int card) {
+        return levelStarts[card];
     }
 
     /**
@@ -127,7 +141,7 @@ public final class HierarchyLayout {
 
     // ==================== Along ====================
 
-    private void arrangeAlong(double[] lengths, double levelGap) {
+    private void arrangeAlong(double[] lengths, double levelGap, double alignment) {
         int[] depths = new int[size];
         double[] longest = new double[size];
         int depthCount = 0;
@@ -141,7 +155,8 @@ public final class HierarchyLayout {
             starts[depth] = starts[depth - 1] + longest[depth - 1] + levelGap;
         }
         for (int card = 0; card < size; card++) {
-            along[card] = starts[depths[card]];
+            levelStarts[card] = starts[depths[card]];
+            along[card] = levelStarts[card] + alignment * (longest[depths[card]] - lengths[card]);
         }
         length = depthCount == 0 ? 0.0 : starts[depthCount - 1] + longest[depthCount - 1];
     }

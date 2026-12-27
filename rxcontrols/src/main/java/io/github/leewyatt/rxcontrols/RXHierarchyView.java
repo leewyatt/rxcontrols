@@ -62,8 +62,9 @@ import java.util.List;
  * have one; create the icons in a cell factory then.
  *
  * <p>The hierarchy grows in one of four {@linkplain #directionProperty() directions}, which can
- * be changed at any time. The cards of one level line up, and siblings stay in the order of
- * {@link TreeItem#getChildren()}.
+ * be changed at any time. The cards of one level line up, with the
+ * {@link #levelAlignmentProperty() levelAlignment} at the edge that faces the root, in the middle or
+ * at the opposite edge. Siblings stay in the order of {@link TreeItem#getChildren()}.
  *
  * <p>Everything is shown by default. Set {@link #collapsibleProperty() collapsible} to let the user
  * collapse branches; which of them are open is then kept by {@link TreeItem#expandedProperty()}.
@@ -131,6 +132,11 @@ public class RXHierarchyView<T> extends Control {
      * Default direction the hierarchy grows in.
      */
     public static final Direction DEFAULT_DIRECTION = Direction.TOP_TO_BOTTOM;
+
+    /**
+     * Default place of the cards on their level.
+     */
+    public static final LevelAlignment DEFAULT_LEVEL_ALIGNMENT = LevelAlignment.ROOT_SIDE;
 
     private static final boolean DEFAULT_SHOW_ROOT = true;
     private static final double DEFAULT_SIBLING_GAP = 24.0;
@@ -206,6 +212,28 @@ public class RXHierarchyView<T> extends Control {
 
         /** The root is on the right. */
         RIGHT_TO_LEFT
+    }
+
+    /**
+     * Where the cards lie on their level, which is as long as the longest card on it. The sides are
+     * seen from the level, so they turn with the {@link Direction}.
+     */
+    public enum LevelAlignment {
+
+        /**
+         * At the edge that faces the root. In a hierarchy that grows from top to bottom, the top
+         * edges of the cards line up.
+         */
+        ROOT_SIDE,
+
+        /** In the middle of the level. */
+        CENTER,
+
+        /**
+         * At the edge that faces the leaves. In a hierarchy that grows from top to bottom, the
+         * bottom edges of the cards line up.
+         */
+        LEAF_SIDE
     }
 
     // ==================== Constructors ====================
@@ -615,6 +643,55 @@ public class RXHierarchyView<T> extends Control {
         levelGap.set(value);
     }
 
+    // ==================== Level Alignment ====================
+
+    private final ObjectProperty<LevelAlignment> levelAlignment =
+            new StyleableObjectProperty<>(DEFAULT_LEVEL_ALIGNMENT) {
+                @Override
+                public CssMetaData<RXHierarchyView<?>, LevelAlignment> getCssMetaData() {
+                    return StyleableProperties.LEVEL_ALIGNMENT;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXHierarchyView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "levelAlignment";
+                }
+            };
+
+    /**
+     * Where the cards lie on their level if they differ in height, or in width if the hierarchy
+     * grows to a side. {@code null} is treated as {@link #DEFAULT_LEVEL_ALIGNMENT}. Styleable via
+     * {@code -rx-level-alignment}.
+     *
+     * @return the level-alignment property
+     */
+    public final ObjectProperty<LevelAlignment> levelAlignmentProperty() {
+        return levelAlignment;
+    }
+
+    /**
+     * Returns where the cards lie on their level.
+     *
+     * @return the alignment, or {@code null} for the default
+     */
+    public final LevelAlignment getLevelAlignment() {
+        return levelAlignment.get();
+    }
+
+    /**
+     * Sets where the cards lie on their level.
+     *
+     * @param value the alignment, or {@code null} for the default
+     */
+    public final void setLevelAlignment(LevelAlignment value) {
+        levelAlignment.set(value);
+    }
+
     // ==================== Connector Radius ====================
 
     private final DoubleProperty connectorRadius = new StyleableDoubleProperty(DEFAULT_CONNECTOR_RADIUS) {
@@ -827,9 +904,10 @@ public class RXHierarchyView<T> extends Control {
 
     /**
      * Whether the cards move to their new places when a branch is expanded or collapsed, when items
-     * are added, removed or reordered, and when the {@link #directionProperty() direction} changes.
-     * Cards that come and go fade in and out. When off, all of this is immediate; a change during
-     * an animation ends it. The initial value is {@code true}. Styleable via {@code -fx-animated}.
+     * are added, removed or reordered, and when the {@link #directionProperty() direction} or the
+     * {@link #levelAlignmentProperty() levelAlignment} changes. Cards that come and go fade in and
+     * out. When off, all of this is immediate; a change during an animation ends it. The initial
+     * value is {@code true}. Styleable via {@code -fx-animated}.
      *
      * @return the animated property
      */
@@ -1106,6 +1184,21 @@ public class RXHierarchyView<T> extends Control {
                     }
                 };
 
+        private static final CssMetaData<RXHierarchyView<?>, LevelAlignment> LEVEL_ALIGNMENT =
+                new CssMetaData<>("-rx-level-alignment", new EnumConverter<>(LevelAlignment.class),
+                        DEFAULT_LEVEL_ALIGNMENT) {
+                    @Override
+                    public boolean isSettable(RXHierarchyView<?> node) {
+                        return !node.levelAlignment.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<LevelAlignment> getStyleableProperty(RXHierarchyView<?> node) {
+                        return (StyleableProperty<LevelAlignment>) node.levelAlignmentProperty();
+                    }
+                };
+
         private static final CssMetaData<RXHierarchyView<?>, Number> CONNECTOR_RADIUS =
                 new CssMetaData<>("-rx-connector-radius", SizeConverter.getInstance(), DEFAULT_CONNECTOR_RADIUS) {
                     @Override
@@ -1154,8 +1247,8 @@ public class RXHierarchyView<T> extends Control {
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Control.getClassCssMetaData());
-            Collections.addAll(styleables, DIRECTION, SIBLING_GAP, BRANCH_GAP, LEVEL_GAP, CONNECTOR_RADIUS,
-                    ANIMATED, ANIMATION_DURATION);
+            Collections.addAll(styleables, DIRECTION, SIBLING_GAP, BRANCH_GAP, LEVEL_GAP, LEVEL_ALIGNMENT,
+                    CONNECTOR_RADIUS, ANIMATED, ANIMATION_DURATION);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }

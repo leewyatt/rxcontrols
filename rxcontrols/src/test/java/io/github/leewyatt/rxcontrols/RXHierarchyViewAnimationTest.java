@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.RXHierarchyView.Direction;
+import io.github.leewyatt.rxcontrols.RXHierarchyView.LevelAlignment;
 import javafx.geometry.Bounds;
 import javafx.scene.Scene;
 import javafx.scene.control.TreeItem;
@@ -62,8 +63,13 @@ class RXHierarchyViewAnimationTest {
     }
 
     private void show(TreeItem<String> root, Duration duration) throws InterruptedException {
+        show(root, Map.of(), duration);
+    }
+
+    private void show(TreeItem<String> root, Map<String, double[]> sizes, Duration duration)
+            throws InterruptedException {
         runFx(() -> {
-            tree = new HierarchyViewTestSupport(root);
+            tree = new HierarchyViewTestSupport(root, sizes);
             tree.view.setCollapsible(true);
             tree.view.setAnimationDuration(duration);
             stage = new Stage();
@@ -216,6 +222,48 @@ class RXHierarchyViewAnimationTest {
             assertSettled(Direction.BOTTOM_TO_TOP);
             assertEquals(8, tree.view.lookupAll(".connector").size());
         });
+    }
+
+    @Test
+    void theCardsGlideToAnotherPlaceOnTheirLevel() throws Exception {
+        show(twoLevels(), Map.of("B1", new double[]{100.0, 120.0}), Duration.seconds(2.0));
+        Map<String, Bounds> before = onFx(this::places);
+        change(() -> tree.view.setLevelAlignment(LevelAlignment.LEAF_SIDE));
+        runFx(() -> assertEquals(before, places(), "nothing jumps"));
+        waitPulses(1000);
+        runFx(() -> {
+            double moved = tree.card("A1").getMinY() - before.get("A1").getMinY();
+            assertTrue(moved > 1.0 && moved < 79.0, "" + moved);
+            assertEquals(before.get("B1"), tree.card("B1"));
+        });
+        change(() -> tree.view.setAnimated(false));
+        runFx(() -> {
+            assertEquals(before.get("A1").getMinY() + 80.0, tree.card("A1").getMinY(), 0.01);
+            assertEquals(tree.card("B1").getMaxY(), tree.card("A1").getMaxY(), 0.01);
+        });
+    }
+
+    @Test
+    void theLinesStayWhenTheLongestCardOfALevelGoes() throws Exception {
+        show(twoLevels(), Map.of("B1", new double[]{100.0, 120.0}), Duration.seconds(2.0));
+        change(() -> {
+            tree.view.setAnimated(false);
+            tree.view.setLevelAlignment(LevelAlignment.CENTER);
+        });
+        double level = onFx(() -> tree.card("B1").getMinY());
+        change(() -> {
+            tree.view.setAnimated(true);
+            tree.item("B").setExpanded(false);
+        });
+        waitPulses(1000);
+        runFx(() -> {
+            double inset = tree.card("A1").getMinY() - level;
+            assertTrue(inset > 1.0 && inset < 39.0, "" + inset);
+            double x = (tree.card("A1").getCenterX() * 3.0 + tree.card("A2").getCenterX()) / 4.0;
+            assertTrue(tree.isLineAt(x, level - 24.0), "the bar has moved");
+        });
+        change(() -> tree.view.setAnimated(false));
+        runFx(() -> assertEquals(level, tree.card("A1").getMinY(), 0.01));
     }
 
     @Test

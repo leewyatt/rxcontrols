@@ -27,15 +27,16 @@ final class HierarchyCard<T> {
      * @param x       the horizontal center
      * @param y       the vertical center
      * @param opacity the opacity
+     * @param inset   how far the edge that faces the parent is from the edge of the level
      */
-    record Pose(double x, double y, double opacity) {
+    record Pose(double x, double y, double opacity, double inset) {
 
         // Close to the card they come out of, the cards lie on top of each other, so the ones that
         // go fade early and the ones that come do so late.
         Pose towards(Pose end, double progress, boolean late) {
             double faded = late ? Math.max(0.0, (progress - 1.0 + FADE) / FADE) : Math.min(1.0, progress / FADE);
             return new Pose(x + (end.x - x) * progress, y + (end.y - y) * progress,
-                    opacity + (end.opacity - opacity) * faded);
+                    opacity + (end.opacity - opacity) * faded, inset + (end.inset - inset) * progress);
         }
     }
 
@@ -182,7 +183,7 @@ final class HierarchyCard<T> {
         entering = pose == null;
         if (entering) {
             entrance = parent == null ? null : parent.entering ? parent.entrance : parent.doorAt(parent.pose, growth);
-            pose = entrance != null ? entrance : new Pose(end.x + shift.getX(), end.y + shift.getY(), 0.0);
+            pose = entrance != null ? entrance : new Pose(end.x + shift.getX(), end.y + shift.getY(), 0.0, end.inset);
         }
         start = pose;
     }
@@ -200,7 +201,7 @@ final class HierarchyCard<T> {
         }
         start = pose;
         end = ancestor != null ? ancestor.doorAt(ancestor.end, growth)
-                : new Pose(pose.x - shift.getX(), pose.y - shift.getY(), 0.0);
+                : new Pose(pose.x - shift.getX(), pose.y - shift.getY(), 0.0, pose.inset);
     }
 
     void moveTo(double progress) {
@@ -212,7 +213,7 @@ final class HierarchyCard<T> {
     /** The middle of the edge the line to the children starts at, for a card that is at a place. */
     private Pose doorAt(Pose place, Growth growth) {
         double half = growth.length(width, height) / 2.0;
-        return new Pose(place.x + growth.x(0.0, half), place.y + growth.y(0.0, half), 0.0);
+        return new Pose(place.x + growth.x(0.0, half), place.y + growth.y(0.0, half), 0.0, 0.0);
     }
 
     /** The corner of the card at a place. */

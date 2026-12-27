@@ -140,6 +140,19 @@ final class HierarchyViewTestSupport {
         return content().lookupAll(".connector").stream().filter(Node::isVisible).map(node -> (Path) node).toList();
     }
 
+    /** Whether a line passes a place in the content, up to a pixel beside it. */
+    boolean isLineAt(double x, double y) {
+        for (Path connector : connectors()) {
+            for (double shift = -1.0; shift <= 1.0; shift += 0.5) {
+                // Not intersects, which only looks at the bounds.
+                if (connector.contains(x + shift, y) || connector.contains(x, y + shift)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     static boolean is(Node node, String pseudoClass) {
         return node.getPseudoClassStates().contains(PseudoClass.getPseudoClass(pseudoClass));
     }
