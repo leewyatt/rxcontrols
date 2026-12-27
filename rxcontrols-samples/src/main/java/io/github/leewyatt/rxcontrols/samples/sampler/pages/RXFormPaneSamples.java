@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXDatePicker;
+import io.github.leewyatt.rxcontrols.RXDateRangePicker;
 import io.github.leewyatt.rxcontrols.RXIntegerField;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
@@ -81,21 +82,23 @@ public final class RXFormPaneSamples {
         RXSelectBox<String> status = new RXSelectBox<>();
         status.getItems().setAll(ui("common.all"), ui("common.open"), ui("common.paid"));
         status.getSelectionModel().select(0);
+        RXDateRangePicker issued = new RXDateRangePicker();
+        // Holds two whole dates: the form gives up a column before they are cut off.
+        issued.setMinWidth(220.0);
         RXTextField department = new RXTextField();
-        RXFormItem issued = new RXFormItem(ui("RXFormPane.issuedBetween"),
-                dates(new RXDatePicker(), new RXDatePicker()));
         RXFormItem buttons = new RXFormItem(null,
                 new HBox(8.0, solid(ui("common.search")), plain(ui("RXFormPane.clear"))));
-        RXFormPane.setColumnSpan(issued, 2);
+        // A row of their own.
+        RXFormPane.setColumnSpan(buttons, 2);
 
         RXFormPane form = new RXFormPane(
                 new RXFormItem(ui("RXFormPane.customer"), customer),
                 new RXFormItem(ui("RXFormPane.status"), status),
-                issued,
+                new RXFormItem(ui("RXFormPane.issuedBetween"), issued),
                 new RXFormItem(ui("RXFormPane.responsibleDepartment"), department),
                 buttons);
         form.setMaxColumns(2);
-        return widthFrame(form, 240.0);
+        return widthFrame(form, 270.0);
     }
 
     /** Two date fields that share a label. */

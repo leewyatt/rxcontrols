@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import io.github.leewyatt.rxcontrols.RXDateRangePicker?>
 <?import io.github.leewyatt.rxcontrols.layout.RXFormItem?>
 <?import io.github.leewyatt.rxcontrols.layout.RXFormPane?>
 <?import javafx.collections.FXCollections?>
@@ -8,7 +9,6 @@
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ChoiceBox?>
 <?import javafx.scene.control.ComboBox?>
-<?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.TextField?>
@@ -39,17 +39,13 @@
                     </items>
                 </ComboBox>
             </RXFormItem>
-            <RXFormItem fx:id="created" label="Created between" RXFormPane.columnSpan="2">
-                <HBox alignment="CENTER_LEFT" spacing="8.0">
-                    <DatePicker maxWidth="Infinity" prefWidth="130.0" HBox.hgrow="ALWAYS"/>
-                    <Label minWidth="-Infinity" text="–"/>
-                    <DatePicker maxWidth="Infinity" prefWidth="130.0" HBox.hgrow="ALWAYS"/>
-                </HBox>
+            <RXFormItem fx:id="created" label="Created between">
+                <RXDateRangePicker minWidth="220.0"/>
             </RXFormItem>
             <RXFormItem fx:id="department" label="Responsible department">
                 <TextField/>
             </RXFormItem>
-            <RXFormItem>
+            <RXFormItem RXFormPane.columnSpan="2">
                 <HBox spacing="8.0">
                     <Button defaultButton="true" text="Search"/>
                     <Button text="Clear"/>
