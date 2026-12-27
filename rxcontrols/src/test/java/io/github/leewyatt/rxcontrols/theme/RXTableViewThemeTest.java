@@ -21,6 +21,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.Node;
@@ -286,6 +287,7 @@ public class RXTableViewThemeTest {
                 if (!isRing(invalid) || invalid.get(1).getFill().equals(ring)) {
                     wrong.add(name + ": a rejected text keeps the ring " + invalid);
                 }
+                Insets cellPadding = ((Region) table.lookup(".rx-combo-box-table-cell")).getPadding();
                 table.edit(1, choice);
                 host.applyCss();
                 host.layout();
@@ -302,8 +304,20 @@ public class RXTableViewThemeTest {
                         && boxChrome.getFills().stream().anyMatch(fill -> !Color.TRANSPARENT.equals(fill.getFill()))) {
                     wrong.add(name + ": the combo box draws " + boxChrome.getFills());
                 }
-                if (!Insets.EMPTY.equals(box.getPadding())) {
-                    wrong.add(name + ": combo box padding " + box.getPadding());
+                // The list opens along the edges of the combo box, so the combo box fills
+                // the cell inside its border; its padding keeps the text where the value was.
+                Insets border = choiceCell.getInsets();
+                Bounds filled = box.getBoundsInParent();
+                if (!Insets.EMPTY.equals(choiceCell.getPadding())
+                        || Math.abs(filled.getMinX() - border.getLeft()) > 0.5
+                        || Math.abs(filled.getMinY() - border.getTop()) > 0.5
+                        || Math.abs(choiceCell.getWidth() - border.getRight() - filled.getMaxX()) > 0.5
+                        || Math.abs(choiceCell.getHeight() - border.getBottom() - filled.getMaxY()) > 0.5) {
+                    wrong.add(name + ": the combo box does not fill its cell: " + filled + " in "
+                            + choiceCell.getLayoutBounds() + ", cell padding " + choiceCell.getPadding());
+                }
+                if (!cellPadding.equals(box.getPadding())) {
+                    wrong.add(name + ": combo box padding " + box.getPadding() + ", its cell's " + cellPadding);
                 }
                 table.setEditable(false);
                 host.applyCss();

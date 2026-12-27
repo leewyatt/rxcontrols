@@ -173,8 +173,9 @@ public class RXComboBoxTableCell<S, T> extends RXTableCell<S, T> {
         if (converter != null) {
             box.setConverter(converter);
         }
-        // As wide as the cell, whose end is where the arrow belongs.
-        box.setMaxWidth(Double.MAX_VALUE);
+        // As large as the cell: its end is where the arrow belongs, and the list opens
+        // along the edges of the combo box.
+        box.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         box.addEventFilter(KeyEvent.KEY_PRESSED, event -> onEditorKeyPressed(event, false));
         box.addEventHandler(MouseEvent.MOUSE_CLICKED, this::onComboBoxClicked);
         box.showingProperty().addListener(observable -> {

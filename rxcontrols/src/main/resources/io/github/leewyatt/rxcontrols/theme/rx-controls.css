@@ -5091,9 +5091,9 @@
     -fx-opacity: 1;
 }
 
-/* The editing cell draws the ring and keeps its padding, and the editor in it has no
-   chrome of its own, so the text stays where the value was. The same rules serve
-   AtlantaFX, whose own ring for an editing cell needs :focus-within. */
+/* The editing cell draws the ring, and the editor in it has no chrome of its own. A text
+   field stands inside the cell's padding, so the text stays where the value was. The same
+   rules serve AtlantaFX, whose own ring for an editing cell needs :focus-within. */
 .rx-table-view > .viewport > .content > .rx-table-row > * > .rx-table-cell:editing {
     -fx-background-color: -fx-background, -rx-primary, -fx-control-inner-background;
     -fx-background-insets: 0, 1, 2;
@@ -5111,7 +5111,23 @@
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-background-radius: 0;
+}
+
+.rx-text-field-table-cell > .text-field,
+.rx-text-field-table-cell > .text-field:focused {
     -fx-padding: 0;
+}
+
+/* A combo box fills the cell and takes over the cell's padding instead: its list opens
+   along its own edges, which are then those of the ring. */
+.rx-combo-box-table-cell:editing {
+    -fx-padding: 0;
+}
+
+.rx-combo-box-table-cell > .combo-box,
+.rx-combo-box-table-cell > .combo-box:focused,
+.rx-combo-box-table-cell > .combo-box:showing {
+    -fx-padding: 0.166667em 0.333333em 0.166667em 0.333333em; /* 2 4 2 4 */
 }
 
 .rx-combo-box-table-cell > .combo-box > .list-cell {
@@ -5192,6 +5208,20 @@
 .rx-theme-atlantafx.rx-table-view > .summary-row > * > .summary-cell {
     -fx-padding: 0.166667em 0.5em 0.166667em 0.5em; /* 2 6 2 6 */
     -fx-border-color: transparent;
+}
+
+.rx-theme-atlantafx .rx-table-view .rx-combo-box-table-cell:editing,
+.rx-theme-atlantafx.rx-table-view .rx-combo-box-table-cell:editing {
+    -fx-padding: 0;
+}
+
+.rx-theme-atlantafx .rx-table-view .rx-combo-box-table-cell > .combo-box,
+.rx-theme-atlantafx.rx-table-view .rx-combo-box-table-cell > .combo-box,
+.rx-theme-atlantafx .rx-table-view .rx-combo-box-table-cell > .combo-box:focused,
+.rx-theme-atlantafx.rx-table-view .rx-combo-box-table-cell > .combo-box:focused,
+.rx-theme-atlantafx .rx-table-view .rx-combo-box-table-cell > .combo-box:showing,
+.rx-theme-atlantafx.rx-table-view .rx-combo-box-table-cell > .combo-box:showing {
+    -fx-padding: 0.166667em 0.5em 0.166667em 0.5em; /* 2 6 2 6 */
 }
 
 .rx-theme-atlantafx .rx-table-view > .header > * > .column-header,
