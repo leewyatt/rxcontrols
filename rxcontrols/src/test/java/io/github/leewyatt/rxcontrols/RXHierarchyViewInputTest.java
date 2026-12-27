@@ -463,6 +463,21 @@ class RXHierarchyViewInputTest {
     }
 
     @Test
+    void aPressOnACardThatIsRemovedMeanwhileIsNoClickBesideTheCards() throws Exception {
+        test(tree -> {
+            tree.click("A");
+            RXHierarchyCell<String> cell = tree.cell("B2");
+            Point2D at = cell.localToScene(cell.getWidth() / 2.0, cell.getHeight() / 2.0);
+            tree.mouse(MouseEvent.MOUSE_PRESSED, at, MouseButton.PRIMARY, 1);
+            tree.view.getRoot().getChildren().remove(tree.item("B"));
+            tree.layout();
+            tree.mouse(MouseEvent.MOUSE_RELEASED, at, MouseButton.PRIMARY, 1);
+            assertEquals("R A A1 A2", tree.shown());
+            assertEquals("A", tree.selected());
+        });
+    }
+
+    @Test
     void aPressOnACardCanRemoveTheView() throws Exception {
         test(tree -> {
             Node cell = tree.cell("A");

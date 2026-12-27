@@ -19,6 +19,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TreeItem;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -883,12 +884,33 @@ class RXHierarchyViewTest {
         });
     }
 
-    @Test
-    void aTreeThatWasReplacedIsNotKept() throws Exception {
+    /** How a press on a card can end. */
+    private enum Release {
+
+        ON_THE_CARD,
+        ON_A_CARD_THAT_CONSUMES_THE_CLICK,
+        OUTSIDE_OF_THE_VIEW
+    }
+
+    @ParameterizedTest
+    @EnumSource(Release.class)
+    void aTreeThatWasReplacedIsNotKept(Release release) throws Exception {
         HierarchyViewTestSupport tree = onFx(() -> new HierarchyViewTestSupport(twoLevels()));
         WeakReference<TreeItem<String>> root = onFx(() -> {
-            tree.click("B1");
-            assertEquals("B1", tree.selected());
+            tree.view.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            tree.layout();
+            switch (release) {
+                case ON_THE_CARD -> tree.click("B1");
+                case ON_A_CARD_THAT_CONSUMES_THE_CLICK -> {
+                    tree.cell("B1").addEventHandler(MouseEvent.MOUSE_CLICKED, MouseEvent::consume);
+                    tree.click("B1");
+                }
+                case OUTSIDE_OF_THE_VIEW -> {
+                    Point2D card = tree.cell("B1").localToScene(20.0, 20.0);
+                    tree.dragFrom(card, 2.0 - card.getX(), 2.0 - card.getY());
+                }
+            }
+            assertEquals(release == Release.ON_THE_CARD ? "B1" : "", tree.selected());
             return new WeakReference<>(tree.view.getRoot());
         });
         runFx(() -> {

@@ -14,6 +14,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -122,8 +124,11 @@ class RXHierarchyViewAnimationTest {
     void aCollapsedBranchGoesBackIntoItsCard() throws Exception {
         show(twoLevels(), SLOW);
         Map<String, Bounds> before = onFx(this::places);
-        change(() -> tree.item("A").setExpanded(false));
-        runFx(() -> assertEquals(before, places(), "nothing jumps"));
+        runFx(() -> {
+            tree.item("A").setExpanded(false);
+            tree.layout();
+            assertEquals(before, places(), "nothing jumps");
+        });
         waitPulses(ON_THE_WAY);
         runFx(() -> {
             RXHierarchyCell<String> leaving = tree.cell("A1");
@@ -233,8 +238,11 @@ class RXHierarchyViewAnimationTest {
     void theCardsGlideToAnotherPlaceOnTheirLevel() throws Exception {
         show(twoLevels(), Map.of("B1", new double[]{100.0, 120.0}), Duration.seconds(2.0));
         Map<String, Bounds> before = onFx(this::places);
-        change(() -> tree.view.setLevelAlignment(LevelAlignment.LEAF_SIDE));
-        runFx(() -> assertEquals(before, places(), "nothing jumps"));
+        runFx(() -> {
+            tree.view.setLevelAlignment(LevelAlignment.LEAF_SIDE);
+            tree.layout();
+            assertEquals(before, places(), "nothing jumps");
+        });
         waitPulses(1000);
         runFx(() -> {
             double moved = tree.card("A1").getMinY() - before.get("A1").getMinY();
@@ -271,27 +279,52 @@ class RXHierarchyViewAnimationTest {
         runFx(() -> assertEquals(level, tree.card("A1").getMinY(), 0.01));
     }
 
-    @Test
-    void theFocusDoesNotGoToACardThatLeaves() throws Exception {
+    // Buttons on A and what is below it, which tell what they were pressed for.
+    private List<String> showButtons() throws InterruptedException {
         List<String> pressed = new ArrayList<>();
         show(twoLevels(), SLOW);
+        change(() -> tree.view.setCellFactory(view -> new RXHierarchyCell<>() {
+
+            private final Button button = new Button("Contact");
+
+            {
+                button.setOnAction(event -> pressed.add(getItem()));
+            }
+
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(empty || !item.startsWith("A") ? null : button);
+            }
+        }));
+        return pressed;
+    }
+
+    // Also of a view that is no tab stop, because its cards are.
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void aCardThatLeavesLosesTheFocus(boolean tabStop) throws Exception {
+        showButtons();
         change(() -> {
-            tree.view.setCellFactory(view -> new RXHierarchyCell<>() {
-
-                private final Button button = new Button("Contact");
-
-                {
-                    button.setOnAction(event -> pressed.add(getItem()));
-                }
-
-                @Override
-                protected void updateItem(String item, boolean empty) {
-                    super.updateItem(item, empty);
-                    setGraphic(empty || !item.startsWith("A") ? null : button);
-                }
-            });
-            tree.view.requestFocus();
+            tree.view.setFocusTraversable(tabStop);
+            tree.cell("A").getGraphic().requestFocus();
         });
+        change(() -> tree.view.getRoot().getChildren().remove(tree.item("A")));
+        runFx(() -> {
+            assertTrue(tree.cell("A") != null, "on its way out");
+            assertSame(tree.view, tree.scene.getFocusOwner());
+            tree.view.getRoot().getChildren().add(0, open("A", item("A1")));
+            tree.view.setAnimated(false);
+            tree.layout();
+            tree.scene.getFocusOwner().fireEvent(TreeViewTestSupport.keyEvent(KeyCode.TAB, ""));
+            assertSame(tree.cell("A").getGraphic(), tree.scene.getFocusOwner());
+        });
+    }
+
+    @Test
+    void theFocusDoesNotGoToACardThatLeaves() throws Exception {
+        List<String> pressed = showButtons();
+        change(() -> tree.view.requestFocus());
         change(() -> tree.view.getRoot().getChildren().remove(tree.item("A")));
         waitPulses(ON_THE_WAY);
         runFx(() -> {

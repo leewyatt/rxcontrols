@@ -344,7 +344,7 @@ final class HierarchyContent<T> extends Region {
 
     /** Takes the focus from a card that is on its way out, as it would get lost with it. */
     void releaseFocus() {
-        if (getScene() != null && view.isFocusTraversable() && isLeaving(getScene().getFocusOwner())) {
+        if (getScene() != null && isLeaving(getScene().getFocusOwner())) {
             view.requestFocus();
         }
     }

@@ -172,6 +172,11 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
             } else if (focused != null && rows.isCovered(focused)) {
                 setCursor(rows.nearestShown(focused));
             }
+            if (pressedItem != null && !rows.isInTree(pressedItem)) {
+                // It would keep a tree that was replaced.
+                pressed = false;
+                pressedItem = null;
+            }
             content.onRowsChanged(changedBranch);
             updatePlaceholder();
         }
@@ -555,14 +560,11 @@ public class RXHierarchyViewSkin<T> extends RXSkinBase<RXHierarchyView<T>> {
 
     // Selects a card, not before the button is released, because a press can also start a drag.
     private void onMouseClicked(MouseEvent event) {
-        TreeItem<T> itemOfPress = pressedItem;
-        // It would keep the whole tree, also after another one has taken its place.
-        pressedItem = null;
         if (!pressed || event.getButton() != MouseButton.PRIMARY || !event.isStillSincePress()) {
             return;
         }
         TreeItem<T> item = content.itemAround((Node) event.getTarget());
-        if (item != itemOfPress) {
+        if (item != pressedItem) {
             // The cards have moved under the pointer.
             return;
         }
