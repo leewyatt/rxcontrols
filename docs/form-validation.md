@@ -124,7 +124,7 @@ changes.track(age.valueProperty(), age);    // RXIntegerField and the other numb
 When the user presses Enter, the default button runs while the focus is still in the field. Call `save.requestFocus()` first in the save handler, then validate and read the values. Two controls of JavaFX need more than that:
 
 - In JavaFX 17, a `DatePicker` does not take a typed date over when it loses the focus. Convert the text in the save handler: `date.setValue(date.getConverter().fromString(date.getEditor().getText()))`. It throws a `DateTimeParseException` for a text that is not a date. An `RXDatePicker` takes the text over by itself.
-- A `Spinner` keeps its old value when the text is not a number, and in JavaFX 17 the text stays in the field. Let its editor accept digits only, with a `TextFormatter`, or use a number field.
+- A `Spinner` keeps its old value when the text is not a number, and before JavaFX 23 the text stays in the field. Let its editor accept digits only, with a `TextFormatter`, or use a number field.
 
 In both cases the form still counts as edited after the save, so nothing the user sees is taken for saved. A text typed into an `RXDatePicker`, or another picker of this library, counts as an edit once the picker has taken it over.
 

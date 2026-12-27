@@ -123,7 +123,7 @@ changes.track(age.valueProperty(), age);    // RXIntegerField 等数字输入框
 用户按回车触发默认按钮时，焦点还在输入框里。在保存处理里先调用 `save.requestFocus()`，再校验和读取值。JavaFX 自带的两个控件还要多做一步：
 
 - JavaFX 17 的 `DatePicker` 失去焦点时不接受输入的日期。要在保存处理里自己转换：`date.setValue(date.getConverter().fromString(date.getEditor().getText()))`；文字不是日期时会抛出 `DateTimeParseException`。`RXDatePicker` 会自己接受文字。
-- `Spinner` 里的文字不是数字时，值保持不变，在 JavaFX 17 里文字还会留在输入框中。给它的编辑框加一个只收数字的 `TextFormatter`，或者改用数字输入框。
+- `Spinner` 里的文字不是数字时，值保持不变，在 JavaFX 23 之前文字还会留在输入框中。给它的编辑框加一个只收数字的 `TextFormatter`，或者改用数字输入框。
 
 这两种情况下，保存后表单仍算已修改，不会把用户看到的内容误当成已保存。在 `RXDatePicker` 等本库的选择器里输入文字时，选择器接受后才算修改。
 
