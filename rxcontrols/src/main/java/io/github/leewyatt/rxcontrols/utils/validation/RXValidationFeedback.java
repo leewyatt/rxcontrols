@@ -195,8 +195,8 @@ public final class RXValidationFeedback {
 
     /**
      * Sets whether the hint card shows the messages of the nodes that were
-     * shown without a label or a renderer. Field marks and icons keep their
-     * own settings. The card is enabled by default.
+     * shown without a label, a form item or a renderer. Field marks and icons
+     * keep their own settings. The card is enabled by default.
      *
      * @param value whether the card is shown
      * @return this feedback
@@ -246,7 +246,8 @@ public final class RXValidationFeedback {
     /**
      * Sets the text shown while a revealed check waits for its asynchronous
      * rule, such as "Checking…", in the hint card, in the tooltip of the
-     * node's icon and in message labels. The library has no text of its own;
+     * node's icon, in message labels and in form items. The library has no
+     * text of its own;
      * without one nothing is written while waiting, and only the turning icon
      * and the {@code :rx-validating} mark tell.
      *
@@ -286,9 +287,9 @@ public final class RXValidationFeedback {
     }
 
     /**
-     * Sets whether the nodes that were shown without a label or a renderer
-     * carry an icon while they report an error or a warning, or wait for an
-     * answer, with their messages in the icon's tooltip. Icons are shown by
+     * Sets whether the nodes that were shown without a label, a form item or a
+     * renderer carry an icon while they report an error or a warning, or wait
+     * for an answer, with their messages in the icon's tooltip. Icons are shown by
      * default; like the card, they need an {@code RXOverlayPane} above the
      * node.
      *
@@ -336,8 +337,8 @@ public final class RXValidationFeedback {
 
     /**
      * Sets whether the icon of a node also shows while all its revealed
-     * checks pass: a check mark, on a node shown without a label or a
-     * renderer, while icons are shown. It is off for every node by default.
+     * checks pass: a check mark, on a node shown without a label, a form item
+     * or a renderer, while icons are shown. It is off for every node by default.
      * A check mark helps where the user cannot be sure of the answer, such as
      * a user name that must be free or a new password that has rules to
      * meet; on a plain field, such as a name, it leaves the user wondering
