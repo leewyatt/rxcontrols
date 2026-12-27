@@ -1344,6 +1344,107 @@ public class RXTableViewEditingTest {
     }
 
     @Test
+    public void aFiredCheckBoxTogglesItsRowWhenEndingAnotherEditMovesTheRows() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.name.setOnEditCommit(event -> {
+                event.getRowValue().name.set(event.getNewValue());
+                f.items.add(0, new Person("New", 1, false));
+            });
+            Person fired = f.items.get(4);
+            Person above = f.items.get(3);
+            boolean was = fired.active.get();
+            boolean aboveWas = above.active.get();
+            f.table.edit(1, f.name);
+            f.editor().setText("Ada");
+            ((CheckBox) f.cell(4, f.active).getGraphic()).fire();
+            pump(f.root);
+            assertEquals("Ada", f.items.get(2).name.get());
+            assertEquals(!was, fired.active.get(), "the row of the check box toggles");
+            assertEquals(aboveWas, above.active.get(), "the item that came to its index does not");
+        });
+    }
+
+    @Test
+    public void aFiredCheckBoxTogglesTheItemItsRowShowsBeforeTheRowsAreBoundAgain() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            Person shown = f.items.get(3);
+            Person above = f.items.get(2);
+            boolean was = shown.active.get();
+            boolean aboveWas = above.active.get();
+            f.items.add(0, new Person("New", 1, false));
+            ((CheckBox) f.cell(3, f.active).getGraphic()).fire();
+            pump(f.root);
+            assertEquals(!was, shown.active.get(), "the row of the check box toggles");
+            assertEquals(aboveWas, above.active.get(), "the item now at its index does not");
+        });
+    }
+
+    @Test
+    public void anEditWaitingForItsCellFollowsItsRow() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(200);
+            Person requested = f.items.get(150);
+            f.table.edit(150, f.name);
+            f.items.add(0, new Person("New", 1, false));
+            pump(f.root);
+            assertEquals(new RXTableView.EditingCell<>(151, f.name), f.table.getEditingCell());
+            assertSame(requested, f.items.get(151));
+            assertEquals(requested.name.get(), f.editor().getText());
+        });
+    }
+
+    @Test
+    public void anEditWaitingForItsCellIsDroppedWhenItsRowLeaves() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(200);
+            f.table.edit(150, f.name);
+            f.items.remove(150);
+            pump(f.root);
+            assertNull(f.table.getEditingCell(), "the row that came to its index is not edited");
+            assertEquals(List.of(), f.log);
+        });
+    }
+
+    @Test
+    public void anEditRequestedBeforeTheSkinFollowsItsRow() throws Exception {
+        onFx(() -> {
+            ObservableList<Person> items = FXCollections.observableArrayList();
+            for (int i = 0; i < 20; i++) {
+                items.add(new Person("Person " + i, 30 + i, false));
+            }
+            RXTableView<Person> table = new RXTableView<>(items);
+            RXTableColumn<Person, String> name = new RXTableColumn<>("Name");
+            name.setCellValueFactory(features -> features.getValue().name);
+            name.setCellFactory(RXTextFieldTableCell.forTableColumn());
+            table.getColumns().add(name);
+            table.setEditable(true);
+            Person requested = items.get(3);
+            table.edit(3, name);
+            items.add(0, new Person("New", 1, false));
+            pump(host(table));
+            assertEquals(new RXTableView.EditingCell<>(4, name), table.getEditingCell());
+            assertSame(requested, items.get(4));
+        });
+    }
+
+    @Test
+    public void anEditFollowsItsRowWhenCancellingTheEditInProgressRemovesARow() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            // As a draft row that is discarded when its edit is cancelled.
+            f.name.setOnEditCancel(event -> f.items.remove(event.getRowValue()));
+            Person requested = f.items.get(3);
+            f.table.edit(0, f.name);
+            f.table.edit(3, f.age);
+            pump(f.root);
+            assertEquals(new RXTableView.EditingCell<>(2, f.age), f.table.getEditingCell());
+            assertSame(requested, f.items.get(2));
+        });
+    }
+
+    @Test
     public void theEventsCarryTheIndexTheRowMovedTo() throws Exception {
         onFx(() -> {
             Fixture f = new Fixture(20);

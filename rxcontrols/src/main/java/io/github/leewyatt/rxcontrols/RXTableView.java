@@ -1260,7 +1260,9 @@ public class RXTableView<S> extends Control {
      * {@link #getVisibleLeafColumns() visible leaf columns}, or the cell itself declines.
      * A cell out of view, or of a row added in the same pulse, is scrolled into view and
      * starts editing in the next layout pass, so {@link #getEditingCell()} still answers
-     * {@code null} right after this call.
+     * {@code null} right after this call. Until then the request stays with the row item
+     * that was at {@code index}: it follows the item when rows are added, removed or
+     * sorted, and is dropped when the item leaves the items.
      *
      * @param index  the row index, or a negative value to cancel
      * @param column the column, or {@code null} to cancel
@@ -1280,8 +1282,21 @@ public class RXTableView<S> extends Control {
         if (position.equals(editingCell.get()) || position.equals(editRequest.get())) {
             return;
         }
+        // Remembered before the edit in progress is cancelled: its handler may change
+        // the items.
+        TrackedRow<S> row = new TrackedRow<>(rows.get(index), index, itemsVersion);
         cancelEditing();
-        editRequest.set(position);
+        requestEdit(row, column);
+    }
+
+    // Asks for the cell where its row is now, or for none when the row has left.
+    private void requestEdit(TrackedRow<S> row, RXTableColumn<S, ?> column) {
+        int index = indexOf(row);
+        requestedRow = index < 0 ? null : new TrackedRow<>(getItems().get(index), index, itemsVersion);
+        EditingCell<S> request = index < 0 ? null : new EditingCell<>(index, column);
+        if (!Objects.equals(request, editRequest.get())) {
+            editRequest.set(request);
+        }
     }
 
     // Through the cell, which reports the position it ends at and clears it.
@@ -1333,14 +1348,20 @@ public class RXTableView<S> extends Control {
     // row item, as rows of records do. After more changes than that one, the rows may
     // have been loaded again and the item in that place may be another record.
     private Replacement<S> replacement;
-    // The row of the press in progress.
+    // The row of the press in progress, or of a control in a cell fired without one.
     private TrackedRow<S> pressedRow;
+    // The row of the edit request, which follows its item.
+    private TrackedRow<S> requestedRow;
 
     // A change of the items, or another list for null.
     private void onItemsChanged(ListChangeListener.Change<? extends S> change) {
         itemsVersion++;
         if (committingIndex >= 0) {
             replacement = ++commitChanges == 1 && change != null ? replacementIn(change) : null;
+        }
+        EditingCell<S> request = editRequest.get();
+        if (request != null) {
+            requestEdit(requestedRow, request.column());
         }
     }
 
@@ -1367,9 +1388,9 @@ public class RXTableView<S> extends Control {
         committingItem = null;
     }
 
-    // Remembers the pressed row, or null for a press on no row. Called before anything
-    // that runs application code and may so change the items: ending the edit of
-    // another cell, taking the focus.
+    // Remembers the row a press or a fired control acts on, or null for no row. Called
+    // before anything that runs application code and may so change the items: ending
+    // the edit of another cell, taking the focus.
     void setPressedRow(RXTableRow<S> row) {
         pressedRow = row == null || row.getIndex() < 0 ? null
                 : new TrackedRow<>(row.getItem(), row.getIndex(), rowsVersion);
@@ -1422,8 +1443,8 @@ public class RXTableView<S> extends Control {
         return -1;
     }
 
-    // A row as a press found it: its item, its index, and the count of the changes of
-    // the items at which it had them.
+    // A row as a press or a request found it: its item, its index, and the count of the
+    // changes of the items at which it had them.
     private record TrackedRow<S>(S item, int index, int version) {
     }
 

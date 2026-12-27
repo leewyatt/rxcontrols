@@ -84,16 +84,21 @@ public class RXCheckBoxTableCell<S> extends RXTableCell<S, Boolean> {
         RXTableView<S> table = getTableView();
         RXTableColumn<S, Boolean> column = getTableColumn();
         if (table != null && column != null) {
+            if (!checkBox.isArmed()) {
+                // Fired without a press, by a key or an assistive technology: the action
+                // is on the row of this cell, as a press on it would be. A click has the
+                // row it was pressed on, which a layout pass since may have taken from
+                // this cell.
+                table.setPressedRow(getTableRow());
+            }
             // As a press on any other cell does: the table takes the focus, which commits
             // an edit of another cell, and then edits this one.
             if (table.isFocusTraversable()) {
                 table.requestFocus();
             }
-            // A click toggles the row it was pressed on, where that row is now. Ending the
-            // edit of another cell or taking the focus may have moved the rows: this cell
-            // then has the index of its last layout pass, or of a layout pass that has
-            // bound it to another row since the press.
-            int index = checkBox.isArmed() ? table.pressedIndex() : getIndex();
+            // Where that row is now: ending the edit of another cell or taking the focus
+            // may have moved the rows.
+            int index = table.pressedIndex();
             if (index >= 0) {
                 table.edit(index, column);
             }
