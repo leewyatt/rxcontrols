@@ -74,6 +74,7 @@ public class RXBBCodeViewDemo extends Application {
 
         RXBBCodeView preview = createView("");
         preview.setPlaceholder(new Label("Your reply will look like this"));
+        preview.setPadding(new Insets(8.0));
         TextArea editor = new TextArea();
         editor.setPromptText("Reply with [b]BBCode[/b], Ctrl or Cmd + Enter to send");
         editor.setWrapText(true);

@@ -1494,7 +1494,7 @@ final class ThemeGalleryCards {
                 Yes, see the [url=https://example.com/notes]release notes[/url].
                 [list]
                 [*]Lists can be [color=#f97316]colored[/color]
-                [*]Tables have [i]sticky[/i] headers
+                [*]Quotes can be [i]nested[/i]
                 [/list]""");
         view.setPrefWidth(280.0);
         view.setMaxWidth(Double.MAX_VALUE);

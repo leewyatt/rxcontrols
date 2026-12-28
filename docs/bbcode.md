@@ -17,15 +17,18 @@ The view never opens a link on its own. It is as high as its content and has no 
 |---|---|
 | Format | `[b]` `[i]` `[u]` `[s]` `[sub]` `[sup]` |
 | Color, marker, size and font | `[color=red]` `[mark]` or `[mark=#ffe08a]` `[size=5]` or `[size=18px]` `[font=Georgia]` |
-| Links and images | `[url]…[/url]` `[url=…]text[/url]` `[email]` `[img]…[/img]` `[img=320x200]…[/img]` |
+| Links and images | `[url]…[/url]` `[url=…]text[/url]` `[email]` `[img]…[/img]` `[img=320x200]…[/img]` `[img src=…][/img]` |
 | Headings | `[h1]` to `[h6]`, `[heading=2]` |
 | Lists | `[list]` `[list=1]` `[list=a]` with `[*]` for each item, or `[ul]` and `[ol]` with `[li]` |
 | Tables | `[table]` `[tr]` `[th]` `[td]`, with `colspan=2` and `align=right` on a cell |
 | Quotes | `[quote]` `[quote=Ada]` |
 | Code | `[code]` `[code=java]`, and `[icode]` within a line |
 | Hidden until clicked | `[spoiler=Title]` for a block that opens, `[ispoiler]` for words within a line |
+| Paragraphs | `[p]`, or just an empty line |
 | Alignment and distance | `[left]` `[center]` `[right]` `[justify]` `[indent]` `[hr]` |
 | No tags | `[noparse]` shows what is between as it is written |
+
+A size from 1 to 7 is one of the seven sizes of forums, 3 being the normal one. Larger numbers are pixels up to 49 and percent from 50.
 
 Common other spellings, like `[strong]` or `[highlight]`, work too; the Javadoc of `BBCodeParser` lists them. A line feed starts a new line and an empty line a new paragraph. Addresses in the text that begin with `http://`, `https://` or `www.` become links without a tag.
 
@@ -33,7 +36,7 @@ No text can make the view fail. What is not valid BBCode is shown as it was writ
 
 ## Text that changes
 
-Set `content` as often as you like. Only the paragraphs and blocks that differ are created again, and a selection in the others stays. That is enough for a live preview:
+Set `content` as often as you like. Only the paragraphs and blocks that differ are created again, and what is selected in front of the change stays selected. That is enough for a live preview:
 
 ```java
 preview.contentProperty().bind(editor.textProperty());
@@ -62,22 +65,27 @@ For everything else, add the tag to the parser and create its node in the `tagFa
 
 ```java
 view.setParser(BBCodeParser.builder()
-        .inlineTag("emoji", BBCodeParser.Content.NONE)
+        .inlineTag("emoji", BBCodeParser.Content.TEXT)
         .blockTag("note", BBCodeParser.Content.MARKUP)
         .build());
 view.setTagFactory(context -> switch (context.getTag().name()) {
-    case "emoji" -> new ImageView(emojis.get(context.getTag().value()));
+    case "emoji" -> {
+        Image image = emojis.get(context.getTag().text());
+        yield image == null ? null : new ImageView(image);
+    }
     case "note" -> new NoteCard(context.getContent());
     default -> null;
 });
-view.setContent("Nice! [emoji=tada]\n[note]Saved in [b]Drafts[/b].[/note]");
+view.setContent("Nice! [emoji]tada[/emoji]\n[note]Saved in [b]Drafts[/b].[/note]");
 ```
+
+The factory gets the text of strangers, so be ready for names that do not exist. If it returns `null`, the view shows what is between the tags, here the name of the emoji. That text is also what users copy; a tag without content, like `[progress=70]` with `Content.NONE`, leaves nothing in copied text.
 
 `context.getContent()` is a node with what is between the tags. Users can select its text together with the rest. `alias` adds another name for a tag, and `disable` removes tags. A parser never changes, so one can serve all views of an application.
 
 ## Text from strangers
 
-Links only lead to `http`, `https` and `mailto` addresses, and images only come from `http` and `https`; `linkSchemes` and `imageSchemes` change that. Values of tags are never used as CSS, and sizes stay within limits.
+Links only lead to `http`, `https` and `mailto` addresses, and images only come from `http` and `https`; `linkSchemes` and `imageSchemes` change that. Values of tags are never used as CSS, and font sizes stay within limits. An image can be as high as it likes; set `maxImageHeight` to limit that.
 
 The view does load the images of the text, which tells their server the address of the user. To load them from a cache or through your own server, set an `imageFactory`. To show no images at all, build the parser with `disable("img")`.
 
@@ -96,6 +104,6 @@ The colors come from the theme. To give the text another color, redefine the col
 
 The [CSS reference](../rxcontrols-samples/src/main/resources/html/css-reference.html) lists the style classes of quotes, code, tables and all other parts.
 
-Bold and italic text needs a font that has these faces. JavaFX does not draw them with the system font of recent versions of macOS, and many Chinese, Japanese and Korean fonts have no italics. If they matter, set a font that has them, for example `-fx-font-family: "Arial";`.
+Bold and italic text needs a font that has these faces. JavaFX does not draw them with the system font of recent versions of macOS, and many Chinese, Japanese and Korean fonts have no italics. If they matter, set a font that has them, for example `-fx-font-family: "Arial";`. Arial has no Chinese, Japanese or Korean characters; whether those can be bold depends on the fonts of the system, so look at the result on each system that you support.
 
 The [demo](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXBBCodeViewDemo.java) is a forum topic with a preview of the reply, and the [showcase](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXBBCodeViewShowcase.java) has a text to edit and a switch for each property. The view only shows text; to edit it, use a `TextArea` next to a preview. Videos are not supported.
