@@ -88,6 +88,69 @@
     -fx-alignment: center-right;
 }
 
+/* A selected row can be dark in a light theme, so the text follows the row. */
+.example-card .rx-table-cell .name,
+.example-card .rx-table-cell .body,
+.example-card .rx-table-cell .note {
+    -fx-text-fill: -fx-text-background-color;
+}
+
+.example-card .rx-table-cell .note {
+    -fx-opacity: 0.7;
+}
+
+.example-card .avatar.square {
+    -fx-background-radius: 6px;
+}
+
+.example-card .status-tag {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2px 9px;
+    -fx-background-radius: 999px;
+}
+
+/* Opaque, and picked by the theme and not by the row: a tag looks the same on a selected row. */
+.example-card .status-tag:on-track {
+    -fx-background-color: ladder(-fx-control-inner-background, #14532d 49%, #dcfce7 50%);
+    -fx-text-fill: ladder(-fx-control-inner-background, #86efac 49%, #15803d 50%);
+}
+
+.example-card .status-tag:at-risk {
+    -fx-background-color: ladder(-fx-control-inner-background, #451a03 49%, #fef3c7 50%);
+    -fx-text-fill: ladder(-fx-control-inner-background, #fcd34d 49%, #b45309 50%);
+}
+
+.example-card .status-tag:blocked {
+    -fx-background-color: ladder(-fx-control-inner-background, #4c0519 49%, #ffe4e6 50%);
+    -fx-text-fill: ladder(-fx-control-inner-background, #fda4af 49%, #be123c 50%);
+}
+
+.example-card .status-tag:in-review {
+    -fx-background-color: ladder(-fx-control-inner-background, #312e81 49%, #e0e7ff 50%);
+    -fx-text-fill: ladder(-fx-control-inner-background, #c7d2fe 49%, #4338ca 50%);
+}
+
+.example-card .status-tag:planned {
+    -fx-background-color: ladder(-fx-control-inner-background, #334155 49%, #e2e8f0 50%);
+    -fx-text-fill: ladder(-fx-control-inner-background, #e2e8f0 49%, #475569 50%);
+}
+
+.example-card .activity-bar {
+    -fx-pref-width: 6px;
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 1.5px;
+}
+
+/* Modena fills the selected rows of a focused table with the accent color itself. */
+.example-card .rx-table-view:focused .rx-table-row:selected .activity-bar {
+    -fx-background-color: -fx-text-background-color;
+}
+
+.rx-theme-atlantafx .example-card .rx-table-view:focused .rx-table-row:selected .activity-bar {
+    -fx-background-color: -fx-accent;
+}
+
 /*******************************************************************************
  *                                                                             *
  * RXTileView                                                                  *
