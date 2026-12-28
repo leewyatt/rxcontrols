@@ -160,12 +160,92 @@ public class RXChangeTrackerInputTest {
             show(spinner);
             RXChangeTracker changes = new RXChangeTracker();
             changes.track(spinner);
+            BooleanBinding clean = changes.dirtyProperty().not();
             spinner.getEditor().setText("30");
+            assertFalse(clean.get(), "typed");
             spinner.setEditable(false);
-            assertTrue(changes.isDirty());
+            assertTrue(clean.get(), "a locked spinner does not take the text over");
+            spinner.setEditable(true);
+            assertFalse(clean.get(), "unlocked");
+
+            spinner.setEditable(false);
             changes.reset();
             assertEquals("28", spinner.getEditor().getText());
             spinner.setEditable(true);
+            assertTrue(clean.get());
+        });
+    }
+
+    @Test
+    public void aHalfTypedNumberStaysWhenTheSaveIsAnswered() throws Exception {
+        runOnFx(() -> {
+            for (double stored : new double[] {10.0, 12.0}) {
+                FocusedSpinner spinner = new FocusedSpinner(10.0);
+                show(spinner);
+                RXChangeTracker changes = new RXChangeTracker();
+                TrackedValue<Double> tracked = changes.track(spinner);
+                Snapshot sent = changes.snapshot();
+                spinner.focus(true);
+                spinner.getEditor().setText("10.");
+                assertTrue(changes.isDirty(), "it reads as 10, but more may follow");
+
+                assertTrue(changes.accept(sent));
+                tracked.adopt(stored);
+                assertEquals("10.", spinner.getEditor().getText());
+                spinner.getEditor().appendText("5");
+                spinner.focus(false);
+                assertEquals(10.5, spinner.getValue());
+                assertTrue(changes.isDirty());
+            }
+        });
+    }
+
+    @Test
+    public void anAnswerWithTheSameValueLeavesTheTextAlone() throws Exception {
+        runOnFx(() -> {
+            FocusedSpinner spinner = new FocusedSpinner(10.0);
+            show(spinner);
+            RXChangeTracker changes = new RXChangeTracker();
+            TrackedValue<Double> tracked = changes.track(spinner);
+            spinner.getEditor().setText("10.");
+            tracked.adopt(10.0);
+            assertEquals("10.", spinner.getEditor().getText(), "the window was left while typing");
+            tracked.adopt(12.0);
+            assertEquals("12", spinner.getEditor().getText());
+            assertFalse(changes.isDirty());
+        });
+    }
+
+    @Test
+    public void theSameNumberInOtherWordsIsNoEditOnceItIsTakenOver() throws Exception {
+        runOnFx(() -> {
+            FocusedSpinner spinner = new FocusedSpinner(12.5);
+            show(spinner);
+            RXChangeTracker changes = new RXChangeTracker();
+            changes.track(spinner);
+            BooleanBinding clean = changes.dirtyProperty().not();
+            spinner.focus(true);
+            spinner.getEditor().setText("12.50");
+            assertFalse(clean.get(), "typing");
+            spinner.focus(false);
+            assertEquals(12.5, spinner.getValue());
+            assertTrue(clean.get(), "taken over");
+        });
+    }
+
+    @Test
+    public void aSpinnerThatOnlyOffersChoicesIsNotEditedByItsConverter() throws Exception {
+        runOnFx(() -> {
+            Spinner<Number> spinner = new Spinner<>(FXCollections.<Number>observableArrayList(1.5, 2.5));
+            // JavaFX 17 goes on showing 1.5, which reads as 15 in German.
+            spinner.getValueFactory().setConverter(new NumberStringConverter(Locale.GERMANY));
+            show(spinner);
+            RXChangeTracker changes = new RXChangeTracker();
+            changes.track(spinner);
+            assertFalse(changes.isDirty());
+            spinner.increment();
+            assertTrue(changes.isDirty());
+            spinner.decrement();
             assertFalse(changes.isDirty());
         });
     }
@@ -517,7 +597,19 @@ public class RXChangeTrackerInputTest {
         });
     }
 
-    // As the user does: setText would commit at once.
+    // Has the focus without a window that has it.
+    private static class FocusedSpinner extends Spinner<Double> {
+
+        FocusedSpinner(double value) {
+            super(0.0, 100.0, value);
+            setEditable(true);
+        }
+
+        void focus(boolean focused) {
+            setFocused(focused);
+        }
+    }
+
     private static class KilogramConverter extends StringConverter<Integer> {
 
         @Override
@@ -531,6 +623,7 @@ public class RXChangeTrackerInputTest {
         }
     }
 
+    // As the user does: setText would commit at once.
     private static void type(TextField field, String text) {
         field.selectAll();
         field.replaceSelection(text);
