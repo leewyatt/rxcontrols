@@ -14,6 +14,7 @@ import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.VPos;
 import javafx.scene.Cursor;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -309,6 +310,27 @@ public class RXBBCodeViewSkinTest {
             assertEquals("Courier New", runs.get(7).getFont().getFamily());
             assertTrue(runs.get(7).getFont().getSize() < size);
             assertEquals(Color.WHITE, runs.get(8).getFill());
+        });
+    }
+
+    @Test
+    public void theCopyButtonOfCodeHasRoomForItsIcons() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = show("[code]a[/code][code=java]b[/code]");
+            Set<Node> buttons = view.lookupAll(".rx-copy-button");
+            assertEquals(2, buttons.size());
+            for (int size = 10; size <= 24; size++) {
+                view.setStyle("-fx-font-size: " + size + "px;");
+                layout(view);
+                for (Node node : buttons) {
+                    Region button = (Region) node;
+                    double inner = button.getWidth() - button.getInsets().getLeft() - button.getInsets().getRight();
+                    for (String face : List.of(".copy-face", ".copied-face")) {
+                        assertTrue(((Region) button.lookup(face)).prefWidth(-1) <= inner, face + " at " + size);
+                    }
+                    assertEquals("Copy", button.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+                }
+            }
         });
     }
 

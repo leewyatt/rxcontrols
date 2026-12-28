@@ -9,6 +9,7 @@ import io.github.leewyatt.rxcontrols.bbcode.BBCodeBlock.Marker;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeInline;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeStyle;
 import io.github.leewyatt.rxcontrols.internal.bbcode.DocumentText;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.Node;
@@ -212,6 +213,8 @@ final class BBCodeRenderer {
         HBox.setHgrow(scroller, Priority.ALWAYS);
 
         RXCopyButton copyButton = new RXCopyButton();
+        copyButton.setCopiedText(null);
+        copyButton.setAccessibleText(Translations.text("RXTextView.copyMenuItem"));
         copyButton.setContentFactory(() -> RXCopyButton.textContent(code.text()));
         RXSizing.lockToPrefSize(copyButton);
 

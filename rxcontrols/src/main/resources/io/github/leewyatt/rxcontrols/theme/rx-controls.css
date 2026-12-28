@@ -9551,7 +9551,7 @@
     -fx-background-radius: 4px;
     -fx-border-color: transparent;
     -fx-border-radius: 4px;
-    -fx-padding: 0.5em; /* 6 */
+    -fx-padding: 0.333333em; /* 4 */
     -fx-effect: null;
     -fx-cursor: hand;
 }
