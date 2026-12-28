@@ -465,6 +465,27 @@ public class RXTableViewRowFeaturesTest {
         });
     }
 
+    @Test
+    public void aScreenReaderPressOnARowCheckBoxSelectsItsItemWhenAListenerOfTheCursorRemovesARow() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(10, 3, 80);
+            table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            table.setSelectionColumnVisible(true);
+            StackPane root = host(table, 400, 300);
+            pump(root);
+            table.getSelectionModel().select(0);
+            table.focusedIndexProperty().addListener((observable, old, now) -> {
+                if (old.intValue() == 0 && table.getItems().get(0) == 0) {
+                    table.getItems().remove(0);
+                }
+            });
+            CheckBox box = (CheckBox) builtInCell(table, "selection-column", 3).getGraphic();
+            box.executeAccessibleAction(AccessibleAction.FIRE);
+            assertTrue(table.getSelectionModel().getSelectedItems().contains(3));
+            assertFalse(table.getSelectionModel().getSelectedItems().contains(4));
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static RXTableView<Integer> table(int rows, int columns, double width) {

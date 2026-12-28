@@ -703,6 +703,24 @@ public class RXTableViewSkinTest {
         });
     }
 
+    @Test
+    public void anArrowKeySelectsTheNextRowWhenAListenerOfTheCursorRemovesARow() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(20, 2, 80);
+            StackPane root = host(table, 300, 300);
+            pump(root);
+            table.getSelectionModel().select(0);
+            table.focusedIndexProperty().addListener((observable, old, now) -> {
+                if (old.intValue() == 0 && table.getItems().get(0) == 0) {
+                    table.getItems().remove(0);
+                }
+            });
+            key(table, KeyCode.DOWN, false, false);
+            assertEquals(1, table.getSelectionModel().getSelectedItem(), "the next row, one index up now");
+            assertEquals(0, table.getFocusedIndex());
+        });
+    }
+
     // ==================== Changes ====================
 
     @Test

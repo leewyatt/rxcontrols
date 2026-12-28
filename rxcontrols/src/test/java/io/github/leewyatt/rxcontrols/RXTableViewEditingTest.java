@@ -506,6 +506,27 @@ public class RXTableViewEditingTest {
         });
     }
 
+    @Test
+    public void aClickOnASelectedRowEditsItsCellWhenAListenerOfTheSelectionRemovesARow() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            Person draft = f.items.get(0);
+            Person pressed = f.items.get(3);
+            // As a blank draft row that is removed when the selection leaves it.
+            f.table.getSelectionModel().selectedItemProperty().addListener((observable, old, now) -> {
+                if (old == draft) {
+                    f.items.remove(draft);
+                }
+            });
+            f.table.getSelectionModel().selectIndices(3, 0);
+            press(f.cell(3, f.active), 1, false);
+            pump(f.root);
+            assertEquals(List.of("START 2 null", "COMMIT 2 true"), f.log);
+            assertTrue(pressed.active.get());
+        });
+    }
+
     // ==================== Ending by focus and mouse ====================
 
     @Test

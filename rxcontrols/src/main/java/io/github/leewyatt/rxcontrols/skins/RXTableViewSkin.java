@@ -1590,6 +1590,11 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         // Read the anchor before the cursor moves: it falls back to the focused row.
         int anchor = rangeAnchor();
         focusModel.focus(target);
+        // A listener of the cursor may change the items; the cursor follows its row.
+        target = focusModel.getFocusedIndex();
+        if (target < 0) {
+            return;
+        }
         if (shortcut) {
             setAnchor(target);
         } else if (shift && sm.getSelectionMode() == SelectionMode.MULTIPLE) {
@@ -1613,7 +1618,11 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             return;
         }
         focusModel.focus(index);
-        toggleFocused(index);
+        // A listener of the cursor may change the items.
+        index = TableViewAccess.pressedIndexOf(getSkinnable());
+        if (index >= 0) {
+            toggleFocused(index);
+        }
     }
 
     // Space toggles the cursor row in multiple selection; in single selection it selects
@@ -1717,7 +1726,8 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             sm.clearAndSelect(index);
             if (edit) {
                 focusModel.syncSelectionLeadState();
-                editedOnPress = requestEdit(index, pressedColumn);
+                // A listener of the selection may change the items as well.
+                editedOnPress = requestEdit(TableViewAccess.pressedIndexOf(control), pressedColumn);
                 return;
             }
         }
