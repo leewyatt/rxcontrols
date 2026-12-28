@@ -1183,9 +1183,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             editRequest.set(null);
             editStarted = false;
             cell.startEdit();
-            if (editStarted && request.index() < itemCount()) {
-                // The keys continue from the cell that was edited.
-                setCursorColumn(request.column());
+            if (editStarted && focusModel.getFocusedIndex() < 0 && request.index() < itemCount()) {
+                // A check box has committed by now, and a handler that loads the rows again
+                // takes the cursor away.
                 focusModel.focus(request.index());
                 focusModel.syncSelectionLeadState();
             }
@@ -1261,6 +1261,11 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         if (editingScene != null) {
             editingScene.focusOwnerProperty().addListener(focusOwnerListener);
         }
+        // The keys continue from the cell that is edited. The cursor moves before the value
+        // is stored, and then follows the row to where a sorted list puts it.
+        setCursorColumn(position.column());
+        focusModel.focus(position.index());
+        focusModel.syncSelectionLeadState();
     }
 
     private void releaseEdit() {

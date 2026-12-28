@@ -354,7 +354,7 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
         editingItem = row.getItem();
         pseudoClassStateChanged(EDITING_PSEUDO_CLASS, true);
         table.setEditingCell(new RXTableView.EditingCell<>(getIndex(), column), this);
-        fireEditEvent(RXTableCellEditEvent.EDIT_START, getIndex(), getItem(), null);
+        fireEditEvent(RXTableCellEditEvent.EDIT_START, editingIndex(table), getItem(), null);
     }
 
     /**
@@ -409,10 +409,7 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
         pseudoClassStateChanged(EDITING_PSEUDO_CLASS, false);
         RXTableView<S> table = getTableView();
         Node editorFocus = focusOwnerInside();
-        // The table moves the position along with the row item at once; this cell gets
-        // its new index in the next layout pass.
-        RXTableView.EditingCell<S> position = table == null ? null : table.getEditingCell();
-        int index = position == null ? getIndex() : position.index();
+        int index = editingIndex(table);
         boolean commit = table != null && type == RXTableCellEditEvent.EDIT_COMMIT;
         if (table != null) {
             index = table.endEditing(index, editingItem);
@@ -438,6 +435,13 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
                 table.requestFocus();
             }
         }
+    }
+
+    // The table moves the position along with the row item at once; this cell gets its new
+    // index in the next layout pass.
+    private int editingIndex(RXTableView<S> table) {
+        RXTableView.EditingCell<S> position = table == null ? null : table.getEditingCell();
+        return position == null ? getIndex() : position.index();
     }
 
     private void fireEditEvent(EventType<RXTableCellEditEvent<?, ?>> type, int index, T oldValue, T newValue) {

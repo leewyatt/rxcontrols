@@ -62,6 +62,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -850,6 +851,27 @@ public class RXTableViewEditingTest {
         });
     }
 
+    @Test
+    public void anEditStartsWithTheIndexOfItsRowWhenAListenerOfTheCursorRemovesARow() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.table.getSelectionModel().select(0);
+            f.table.focusedIndexProperty().addListener((observable, old, now) -> {
+                if (old.intValue() == 0 && f.items.size() == 20) {
+                    f.items.remove(0);
+                }
+            });
+            Person edited = f.items.get(3);
+            List<Boolean> found = new ArrayList<>();
+            f.name.setOnEditStart(event -> found.add(f.items.get(event.getIndex()) == edited));
+            f.table.edit(3, f.name);
+            pump(f.root);
+            assertEquals(List.of(true), found);
+            assertEquals(new RXTableView.EditingCell<>(2, f.name), f.table.getEditingCell());
+            assertEquals(2, f.table.getFocusedIndex());
+        });
+    }
+
     // ==================== Check box cell ====================
 
     @Test
@@ -1084,6 +1106,61 @@ public class RXTableViewEditingTest {
                 assertSame(rows.get(index - 3), rowAt(f.table, index), "the node of row " + index);
             }
             assertEquals("Renamed", ((Labeled) f.cell(5, f.name)).getText());
+        });
+    }
+
+    @Test
+    public void theCursorFollowsTheRowThatACheckSortsAway() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(6);
+            ObservableList<Person> people =
+                    FXCollections.observableArrayList(person -> new Observable[] {person.active});
+            people.addAll(f.items);
+            SortedList<Person> sorted = new SortedList<>(people, Comparator.comparing(person -> person.active.get()));
+            f.table.setItems(sorted);
+            pump(f.root);
+            f.table.getSelectionModel().select(2);
+            Person checked = sorted.get(0);
+            f.table.edit(0, f.active);
+            pump(f.root);
+            assertTrue(checked.active.get());
+            int moved = sorted.indexOf(checked);
+            assertNotEquals(0, moved, "sorted to the checked rows");
+            assertEquals(moved, f.table.getFocusedIndex());
+            key(f.table, KeyCode.ENTER);
+            pump(f.root);
+            assertFalse(checked.active.get(), "Enter is on the same row");
+            assertEquals(List.of("COMMIT 0 true", "COMMIT " + moved + " false"),
+                    f.log.stream().filter(entry -> entry.startsWith("COMMIT")).toList());
+        });
+    }
+
+    @Test
+    public void aCheckLeavesTheCursorWhereItsHandlerPutsIt() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.active.setOnEditCommit(event -> {
+                event.getRowValue().active.set(event.getNewValue());
+                f.table.getSelectionModel().clearAndSelect(event.getIndex() + 1);
+            });
+            f.table.edit(2, f.active);
+            assertEquals(3, f.table.getFocusedIndex());
+        });
+    }
+
+    @Test
+    public void aCheckKeepsTheCursorWhenItsHandlerLoadsTheRowsAgain() throws Exception {
+        onFx(() -> {
+            Fixture f = new Fixture(20);
+            f.active.setOnEditCommit(event -> {
+                event.getRowValue().active.set(event.getNewValue());
+                f.items.setAll(f.items.stream().map(person ->
+                        new Person(person.name.get(), person.age.get(), person.active.get())).toList());
+            });
+            f.table.edit(2, f.active);
+            pump(f.root);
+            assertEquals(2, f.table.getFocusedIndex());
+            assertEquals(f.active, f.table.getFocusedColumn());
         });
     }
 
