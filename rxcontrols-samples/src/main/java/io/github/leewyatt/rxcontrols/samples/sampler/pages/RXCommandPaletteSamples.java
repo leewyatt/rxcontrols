@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXCommand;
 import io.github.leewyatt.rxcontrols.RXCommandPalette;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXSnackbars;
+import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -24,7 +25,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.te
  * The RXCommandPalette page: the commands of a small mail client, with sections, icons, key
  * hints and a command with choices, and a list of projects in which each one is a command.
  * Both palettes open from a button inside their own screen and leave the keys of the
- * window alone.
+ * window alone; the one of the mail client is also open each time the page is shown.
  */
 public final class RXCommandPaletteSamples {
 
@@ -34,15 +35,16 @@ public final class RXCommandPaletteSamples {
     /**
      * Builds the page content.
      *
+     * @param life the page lifecycle, which opens the palette of the mail client
      * @return the content
      */
-    public static SampleContent create() {
+    public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXCommandPalette.description"),
                 List.of(
                         SampleCard.canvas(example("RXCommandPalette.mailClient.title"),
                                 example("RXCommandPalette.mailClient.hint"),
-                                mailClient()),
+                                mailClient(life)),
                         SampleCard.canvas(example("RXCommandPalette.switchProject.title"),
                                 example("RXCommandPalette.switchProject.hint"),
                                 projects())),
@@ -51,7 +53,7 @@ public final class RXCommandPaletteSamples {
 
     // ==================== Mail client ====================
 
-    private static Node mailClient() {
+    private static Node mailClient(SampleLifecycle life) {
         Label folder = text(ui("common.inbox"), "copy-strong");
         RXButton open = solid(ui("RXCommandPalette.findACommand"));
         StackPane screen = screen(new VBox(6.0, text(ui("RXCommandPalette.quarterlyReport"), "headline"), folder), open);
@@ -85,6 +87,12 @@ public final class RXCommandPaletteSamples {
         RXCommandPalette palette = new RXCommandPalette();
         palette.getCommands().addAll(reply, flag, move, delete, compose, snooze, offline);
         open.setOnAction(event -> palette.show(open));
+        // The page is still entering its window here; the palette needs it to be there.
+        life.whenShown(() -> Platform.runLater(() -> {
+            if (open.getScene() != null) {
+                palette.show(open);
+            }
+        }));
         return screen;
     }
 
