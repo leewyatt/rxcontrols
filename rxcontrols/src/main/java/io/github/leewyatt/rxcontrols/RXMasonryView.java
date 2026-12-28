@@ -1,7 +1,9 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXMasonryViewActionEvent;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.MasonryViewAccess;
+import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpoint;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
 import io.github.leewyatt.rxcontrols.skins.RXMasonryViewSkin;
@@ -15,7 +17,6 @@ import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
-import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -35,10 +36,12 @@ import javafx.css.converter.EnumConverter;
 import javafx.css.converter.SizeConverter;
 import javafx.event.EventHandler;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
 import javafx.scene.control.MultipleSelectionModel;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Skin;
 import javafx.util.Callback;
 import javafx.util.Duration;
@@ -60,7 +63,11 @@ import java.util.List;
  * height from its data (an image gallery returns {@code cellWidth / aspectRatio});
  * the layout is then exact and never jumps. With no provider the view seeds each item
  * at the {@link #estimatedCellHeightProperty() estimatedCellHeight}, then measures each
- * cell as it is realized and re-packs to converge on the real heights.
+ * cell as it is realized and re-packs to converge on the real heights. A cell whose
+ * content grows after it is shown (an image that finishes loading) is measured again
+ * only when the view next fills that area, for example after a scroll; until then it
+ * keeps the height it was measured at. For such content, give the heights with a
+ * {@code cellHeightProvider}, or show a placeholder of the final height while it loads.
  *
  * <p>The column count is derived from {@link #columnWidthProperty() columnWidth} and
  * the available width, or forced by {@link #columnCountProperty() columnCount} or by
@@ -70,17 +77,24 @@ import java.util.List;
  * The view publishes read-only metrics after each layout —
  * {@link #actualColumnCountProperty() actualColumnCount},
  * {@link #activeBreakpointProperty() activeBreakpoint},
+ * {@link #visibleBoundsProperty() visibleBounds} (with the individual
  * {@link #firstVisibleIndexProperty() firstVisibleIndex} and
- * {@link #lastVisibleIndexProperty() lastVisibleIndex} — and can scroll to an item via
+ * {@link #lastVisibleIndexProperty() lastVisibleIndex}) — and can scroll to an item via
  * the {@code scrollTo} methods.
  *
  * <p>Selection is held by a {@link #selectionModelProperty() selectionModel}
  * (single by default). The view is a single Tab stop; once focused it navigates with
  * the arrow keys, {@code Home}/{@code End} and {@code Page Up}/{@code Down}, extends a
  * range with {@code Shift}, moves focus without selecting with {@code Shortcut},
- * toggles with {@code Space}, selects all with {@code Shortcut+A}, and activates the
- * focused item — firing {@link #onActionProperty() onAction} — with {@code Enter} or a
- * double-click.
+ * toggles with {@code Space} (in multiple-selection mode; in single selection
+ * {@code Space} re-selects and never empties), selects all with {@code Shortcut+A}
+ * (in multiple-selection mode), and activates the focused item — firing
+ * {@link #onActionProperty() onAction} — with {@code Enter} or a double-click.
+ * In multiple-selection mode, dragging from blank space draws a marquee that selects
+ * the intersected cells; {@code Escape} ends it, and the cells it already selected
+ * stay selected. There is no property to switch
+ * the keyboard handling off; to disable a key (or all of them), add a consuming
+ * filter, e.g. {@code masonryView.addEventFilter(KeyEvent.KEY_PRESSED, KeyEvent::consume)}.
  *
  * @param <T> the item type
  */
@@ -89,29 +103,116 @@ public class RXMasonryView<T> extends Control {
     // ==================== Constants ====================
 
     /**
-     * RXBreakpoint override sentinel: setting a breakpoint's column count to this value
+     * Breakpoint override sentinel: setting a breakpoint's column count to this value
      * breaks the mobile-first cascade and restores {@link #columnWidthProperty()
      * columnWidth} auto-calculation from that breakpoint up.
      */
     public static final int AUTO_COLUMNS = 0;
 
-    private static final double DEFAULT_COLUMN_WIDTH = 260.0;
-    private static final double DEFAULT_HGAP = 8.0;
-    private static final double DEFAULT_VGAP = 8.0;
+    /**
+     * Default column width, in pixels.
+     */
+    public static final double DEFAULT_COLUMN_WIDTH = 260.0;
+
+    /**
+     * Default horizontal gap between columns, in pixels.
+     */
+    public static final double DEFAULT_HGAP = 8.0;
+
+    /**
+     * Default vertical gap between cells in a column, in pixels.
+     */
+    public static final double DEFAULT_VGAP = 8.0;
+
+    /**
+     * Default alignment of the columns, {@code TOP_LEFT}.
+     */
+    public static final Pos DEFAULT_ALIGNMENT = Pos.TOP_LEFT;
+
+    /**
+     * Default breakpoint profile, {@link RXBreakpointProfile#GRID_24_XXXL}.
+     */
+    public static final RXBreakpointProfile DEFAULT_BREAKPOINT_PROFILE = RXBreakpointProfile.GRID_24_XXXL;
+
+    /**
+     * Default height estimate for an unmeasured cell, in pixels.
+     */
+    public static final double DEFAULT_ESTIMATED_CELL_HEIGHT = 200.0;
+
+    /**
+     * Default interpolator of the layout animation, {@code EASE_BOTH}.
+     */
+    public static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
+
     private static final int DEFAULT_COLUMN_COUNT = 0;
     private static final int DEFAULT_PREF_COLUMNS = 3;
     private static final int DEFAULT_MAX_COLUMNS = 0;
     private static final boolean DEFAULT_FILL_WIDTH = true;
-    private static final Pos DEFAULT_ALIGNMENT = Pos.TOP_LEFT;
-    private static final RXBreakpointProfile DEFAULT_BREAKPOINT_PROFILE = RXBreakpointProfile.ANT_DESIGN;
-    private static final double DEFAULT_ESTIMATED_CELL_HEIGHT = 200.0;
     private static final boolean DEFAULT_SMOOTH_SCROLLING = true;
-    private static final SmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
-    private static final boolean DEFAULT_ANIMATED = false;
+    private static final RXSmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
+    private static final boolean DEFAULT_ANIMATED = true;
     private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(200.0);
-    private static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
 
     private static final String DEFAULT_STYLE_CLASS = "rx-masonry-view";
+
+    static {
+        MasonryViewAccess.install(new MasonryViewAccess.Bridge() {
+            @Override
+            public void setActiveBreakpoint(RXMasonryView<?> view, RXBreakpoint breakpoint) {
+                view.setActiveBreakpoint(breakpoint);
+            }
+
+            @Override
+            public void setActualColumnCount(RXMasonryView<?> view, int count) {
+                view.setActualColumnCount(count);
+            }
+
+            @Override
+            public void setFocusedIndex(RXMasonryView<?> view, int index) {
+                view.setFocusedIndex(index);
+            }
+
+            @Override
+            public void setVisibleBounds(RXMasonryView<?> view, VisibleBounds bounds) {
+                view.setVisibleBounds(bounds);
+            }
+
+            @Override
+            public void setFirstVisibleIndex(RXMasonryView<?> view, int index) {
+                view.setFirstVisibleIndex(index);
+            }
+
+            @Override
+            public void setLastVisibleIndex(RXMasonryView<?> view, int index) {
+                view.setLastVisibleIndex(index);
+            }
+
+            @Override
+            public boolean hasPendingScroll(RXMasonryView<?> view) {
+                return view.pendingScroll;
+            }
+
+            @Override
+            public int pendingScrollIndexOf(RXMasonryView<?> view) {
+                return view.pendingScrollIndex;
+            }
+
+            @Override
+            public double pendingScrollDeltaOf(RXMasonryView<?> view) {
+                return view.pendingScrollDelta;
+            }
+
+            @Override
+            public RXScrollAlignment pendingScrollAlignmentOf(RXMasonryView<?> view) {
+                return view.pendingScrollAlignment;
+            }
+
+            @Override
+            public void clearPendingScroll(RXMasonryView<?> view) {
+                view.clearPendingScroll();
+            }
+        });
+    }
 
     // ==================== Constructors ====================
 
@@ -120,8 +221,8 @@ public class RXMasonryView<T> extends Control {
      */
     public RXMasonryView() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
-        setAccessibleRole(AccessibleRole.PARENT);
-        setAccessibleRoleDescription("masonry view");
+        setAccessibleRole(AccessibleRole.LIST_VIEW);
+        setAccessibleRoleDescription(Translations.text("RXMasonryView.roleDescription"));
         // The control is a single Tab stop; cells are not focus-traversable.
         setFocusTraversable(true);
     }
@@ -136,14 +237,113 @@ public class RXMasonryView<T> extends Control {
         setItems(items);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXMasonryViewSkin<>(this);
     }
 
+    /**
+     * Reports whether this view allows multiple selection to assistive technologies
+     * (mirroring {@code ListView}); other attributes defer to the superclass. The
+     * per-item index and selected state are reported by {@link RXMasonryCell}.
+     *
+     * @param attribute  the requested accessible attribute
+     * @param parameters optional attribute parameters
+     * @return the attribute value
+     */
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        return switch (attribute) {
+            case MULTIPLE_SELECTION -> getSelectionMode() == SelectionMode.MULTIPLE;
+            default -> super.queryAccessibleAttribute(attribute, parameters);
+        };
+    }
+
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    // ==================== Nested Types ====================
+
+    /**
+     * Supplies the exact pixel height of each masonry cell, given its item and the
+     * effective width of its slot. This is the primary, precise height contract of
+     * {@link RXMasonryView}: when set, the view places every item without ever
+     * measuring a live cell, so scrolling, the scroll bar and hit-testing are exact and
+     * the layout never jumps. When {@code null}, the view seeds each item at the
+     * {@link RXMasonryView#estimatedCellHeightProperty() estimatedCellHeight} and then
+     * measures each realized cell, re-packing to converge on the real heights.
+     *
+     * @param <T> the item type
+     */
+    @FunctionalInterface
+    public interface CellHeightProvider<T> {
+
+        /**
+         * Returns the pixel height the cell for the given context should occupy.
+         *
+         * @param context the item, its index and its resolved slot width
+         * @return the cell height in pixels; non-finite or negative values are resolved
+         *         to the estimated cell height at layout time
+         */
+        double computeHeight(CellHeightContext<T> context);
+    }
+
+    /**
+     * Context handed to a {@link CellHeightProvider} so it can return the pixel height a
+     * masonry cell needs for its slot.
+     *
+     * <p>{@link #cellWidth()} is the width the item is laid out at, span-aware: it runs
+     * from the left edge of the item's first column to the right edge of its last, gaps
+     * included. The height is asked after the item's columns are chosen, so this width is
+     * exact. An image gallery typically returns {@code cellWidth() / aspectRatio}.</p>
+     *
+     * @param <T>         the item type
+     * @param item        the item whose height is requested, possibly {@code null}
+     * @param index       the item's index in the items list
+     * @param cellWidth   the width the item is laid out at, spanning its columns
+     * @param columnSpan  the number of columns the item spans, at least one
+     * @param trackWidth  the width of a single column track
+     * @param columnCount the resolved number of columns this layout pass
+     */
+    public record CellHeightContext<T>(T item, int index, double cellWidth, int columnSpan,
+                                       double trackWidth, int columnCount) {
+    }
+
+    /**
+     * Immutable snapshot of the visible index bounds of a {@link RXMasonryView}
+     * viewport, published through {@link RXMasonryView#visibleBoundsProperty()}
+     * when the realized bounds change.
+     *
+     * <p>Indices are inclusive positions in {@link RXMasonryView#getItems()}. The
+     * pair is a <em>bound</em>, not a contiguous range: because tall items in one
+     * column can span the viewport while shorter columns advance further, indices
+     * between {@link #firstIndex()} and {@link #lastIndex()} are not necessarily
+     * visible. {@link #EMPTY} represents "nothing visible" (no items, or not yet
+     * laid out).
+     *
+     * <p>This object is immutable and replaced when the bounds change, so a
+     * listener always sees a consistent pair and never a torn read.
+     *
+     * @param firstIndex index of the first visible item, or {@code -1} when empty
+     * @param lastIndex  index of the last visible item, or {@code -1} when empty
+     */
+    public record VisibleBounds(int firstIndex, int lastIndex) {
+
+        /** The empty bounds: nothing visible. */
+        public static final VisibleBounds EMPTY = new VisibleBounds(-1, -1);
+
+        /**
+         * Whether the bounds contain no items.
+         *
+         * @return {@code true} if nothing is visible
+         */
+        public boolean isEmpty() {
+            return firstIndex < 0;
+        }
     }
 
     // ==================== Items ====================
@@ -222,7 +422,10 @@ public class RXMasonryView<T> extends Control {
      * cell, so scrolling and the scroll bar are exact and the layout never jumps. When
      * {@code null} (the default), the view seeds each item at
      * {@link #estimatedCellHeightProperty() estimatedCellHeight}, then measures each
-     * realized cell and re-packs to converge on the real heights.
+     * realized cell and re-packs to converge on the real heights; content that grows
+     * after its cell is shown, such as an image that loads later, is measured again
+     * only when the view next fills that area. Content that loads asynchronously is
+     * best given its height here.
      *
      * @return the cell-height-provider property
      */
@@ -436,7 +639,9 @@ public class RXMasonryView<T> extends Control {
 
     /**
      * Preferred number of columns, used only to compute the preferred width when the
-     * view has no width constraint.
+     * view has no width constraint. Does not affect the actual column count used
+     * during layout, and is ignored while a positive {@link #columnCountProperty()
+     * columnCount} is forced (the forced count then drives the preferred width too).
      *
      * @return the pref-columns property
      */
@@ -701,7 +906,7 @@ public class RXMasonryView<T> extends Control {
         vgap.set(value);
     }
 
-    // ==================== RXBreakpoint Profile ====================
+    // ==================== Breakpoint Profile ====================
 
     private final ObservableMap<RXBreakpoint, Integer> breakpointColumns = FXCollections.observableHashMap();
     private final ObservableMap<RXBreakpoint, Integer> breakpointColumnsView =
@@ -711,7 +916,7 @@ public class RXMasonryView<T> extends Control {
             new SimpleObjectProperty<>(this, "breakpointProfile", DEFAULT_BREAKPOINT_PROFILE);
 
     /**
-     * RXBreakpoint profile used to resolve the active breakpoint from the view's content
+     * Breakpoint profile used to resolve the active breakpoint from the view's content
      * width. Only the profile's breakpoint set and {@code resolve} are used; its grid
      * column count is ignored. A {@code null} value is not rejected; it resolves to the
      * default at the use site.
@@ -740,7 +945,7 @@ public class RXMasonryView<T> extends Control {
         breakpointProfile.set(value);
     }
 
-    // ==================== RXBreakpoint Columns ====================
+    // ==================== Breakpoint Columns ====================
 
     /**
      * Sets the column count for a named breakpoint, overriding the
@@ -919,7 +1124,7 @@ public class RXMasonryView<T> extends Control {
         return getBreakpointColumns(RXBreakpoint.XXXL);
     }
 
-    // ==================== Active RXBreakpoint (read-only) ====================
+    // ==================== Active Breakpoint (read-only) ====================
 
     private PseudoClass activeBreakpointPseudoClass;
 
@@ -932,7 +1137,7 @@ public class RXMasonryView<T> extends Control {
             };
 
     /**
-     * RXBreakpoint resolved from the view's current content width, or {@code null}
+     * Breakpoint resolved from the view's current content width, or {@code null}
      * before the view is laid out. Updated by the skin each layout pass, and drives
      * the {@code :<name>} pseudo-class.
      *
@@ -951,13 +1156,7 @@ public class RXMasonryView<T> extends Control {
         return activeBreakpoint.get();
     }
 
-    /**
-     * Updates the active breakpoint. Intended for the skin, which resolves it from the
-     * stable pre-scrollbar width each layout pass.
-     *
-     * @param value the active breakpoint, or {@code null} for none
-     */
-    public final void setActiveBreakpoint(RXBreakpoint value) {
+    private void setActiveBreakpoint(RXBreakpoint value) {
         activeBreakpoint.set(value);
     }
 
@@ -977,13 +1176,31 @@ public class RXMasonryView<T> extends Control {
 
     // ==================== Smooth Scrolling ====================
 
-    private final BooleanProperty smoothScrolling =
-            new SimpleBooleanProperty(this, "smoothScrolling", DEFAULT_SMOOTH_SCROLLING);
+    private final BooleanProperty smoothScrolling = new StyleableBooleanProperty(DEFAULT_SMOOTH_SCROLLING) {
+        @Override
+        public CssMetaData<RXMasonryView<?>, Boolean> getCssMetaData() {
+            return StyleableProperties.SMOOTH_SCROLLING;
+        }
+
+        @Override
+        public Object getBean() {
+            return RXMasonryView.this;
+        }
+
+        @Override
+        public String getName() {
+            return "smoothScrolling";
+        }
+    };
 
     /**
-     * Whether indirect wheel input scrolls with a short smooth animation. When
-     * disabled, wheel input is applied immediately while keeping the same boundary
-     * chaining behavior.
+     * Whether indirect wheel input scrolls with a smooth animation. When disabled,
+     * wheel input is applied immediately while keeping the same boundary chaining
+     * behavior; inertia that the platform sends after a trackpad flick still
+     * scrolls. {@link #smoothScrollModeProperty() smoothScrollMode} chooses how the
+     * animation moves and {@link #wheelMultiplierProperty() wheelMultiplier} how far
+     * each scroll goes. Styleable via {@code -rx-smooth-scrolling}, so a stylesheet
+     * can turn it off, for example to reduce motion.
      *
      * @return the smooth-scrolling property
      */
@@ -1011,16 +1228,35 @@ public class RXMasonryView<T> extends Control {
 
     // ==================== Smooth Scroll Mode ====================
 
-    private final ObjectProperty<SmoothScrollMode> smoothScrollMode =
-            new SimpleObjectProperty<>(this, "smoothScrollMode", DEFAULT_SMOOTH_SCROLL_MODE);
+    private final ObjectProperty<RXSmoothScrollMode> smoothScrollMode =
+            new StyleableObjectProperty<>(DEFAULT_SMOOTH_SCROLL_MODE) {
+                @Override
+                public CssMetaData<RXMasonryView<?>, RXSmoothScrollMode> getCssMetaData() {
+                    return StyleableProperties.SMOOTH_SCROLL_MODE;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXMasonryView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "smoothScrollMode";
+                }
+            };
 
     /**
-     * Smooth animation mode used while smooth scrolling is enabled. A
-     * {@code null} value is treated as {@link RXSmoothScrollOptions#DEFAULT_MODE}.
+     * Smooth animation mode used while smooth scrolling is enabled.
+     * {@link RXSmoothScrollMode#MOMENTUM MOMENTUM}, the default, turns wheel input
+     * into velocity that decays; {@link RXSmoothScrollMode#TARGET TARGET} animates to
+     * the target offset over {@code 200ms} with {@code EASE_OUT}. A {@code null} value
+     * is treated as {@link RXSmoothScrollOptions#DEFAULT_MODE}. Styleable via
+     * {@code -rx-smooth-scroll-mode} ({@code momentum} or {@code target}).
      *
      * @return the smooth-scroll mode property
      */
-    public final ObjectProperty<SmoothScrollMode> smoothScrollModeProperty() {
+    public final ObjectProperty<RXSmoothScrollMode> smoothScrollModeProperty() {
         return smoothScrollMode;
     }
 
@@ -1029,7 +1265,7 @@ public class RXMasonryView<T> extends Control {
      *
      * @return the smooth scroll mode, possibly {@code null}
      */
-    public final SmoothScrollMode getSmoothScrollMode() {
+    public final RXSmoothScrollMode getSmoothScrollMode() {
         return smoothScrollMode.get();
     }
 
@@ -1038,8 +1274,61 @@ public class RXMasonryView<T> extends Control {
      *
      * @param value the mode, or {@code null} for the default
      */
-    public final void setSmoothScrollMode(SmoothScrollMode value) {
+    public final void setSmoothScrollMode(RXSmoothScrollMode value) {
         smoothScrollMode.set(value);
+    }
+
+    // ==================== Wheel Multiplier ====================
+
+    private final DoubleProperty wheelMultiplier =
+            new StyleableDoubleProperty(RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER) {
+                @Override
+                public CssMetaData<RXMasonryView<?>, Number> getCssMetaData() {
+                    return StyleableProperties.WHEEL_MULTIPLIER;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXMasonryView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "wheelMultiplier";
+                }
+            };
+
+    /**
+     * Multiplier applied to the distance of each wheel or trackpad scroll:
+     * {@code 2} scrolls twice as far, {@code 0.5} half as far. It applies with smooth
+     * scrolling on or off, from the next scroll on; a scroll already moving keeps its
+     * distance. A touch-screen drag is not scaled, so the content stays under the
+     * finger. A non-finite value is treated as
+     * {@link RXSmoothScrollOptions#DEFAULT_WHEEL_MULTIPLIER}. Styleable via
+     * {@code -rx-wheel-multiplier}; write a plain number such as {@code 1.5}.
+     *
+     * @return the wheel-multiplier property
+     */
+    public final DoubleProperty wheelMultiplierProperty() {
+        return wheelMultiplier;
+    }
+
+    /**
+     * Returns the wheel multiplier.
+     *
+     * @return the wheel multiplier
+     */
+    public final double getWheelMultiplier() {
+        return wheelMultiplier.get();
+    }
+
+    /**
+     * Sets the wheel multiplier.
+     *
+     * @param value the wheel multiplier
+     */
+    public final void setWheelMultiplier(double value) {
+        wheelMultiplier.set(value);
     }
 
     // ==================== Animated ====================
@@ -1062,9 +1351,14 @@ public class RXMasonryView<T> extends Control {
     };
 
     /**
-     * Whether cells glide to their new positions when a change in the column count or
-     * the items reflows the grid. Off by default; turning it off while a reflow is in
-     * flight snaps every cell to its final position.
+     * Whether cells glide to their new positions when a change in the column count
+     * reflows the grid. On by default; turning it off while a reflow is in flight
+     * snaps every cell to its final position. Without a
+     * {@link #cellHeightProviderProperty() cellHeightProvider} the view measures the
+     * cells again at the new column width; when the heights it measures differ from
+     * the ones it placed, the cells move straight to their final slots instead of
+     * gliding. While a glide runs, the skin drives the affected cells'
+     * {@code translateX} / {@code translateY}.
      *
      * @return the animated property
      */
@@ -1261,7 +1555,7 @@ public class RXMasonryView<T> extends Control {
     /**
      * The selection model. Defaults to a non-null {@link RXIndexedSelectionModel} in
      * single-selection mode; switch to multiple selection via
-     * {@code getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE)}.
+     * {@link #setSelectionMode(SelectionMode) setSelectionMode(SelectionMode.MULTIPLE)}.
      *
      * @return the selection-model property
      */
@@ -1282,9 +1576,38 @@ public class RXMasonryView<T> extends Control {
      * Sets the selection model.
      *
      * @param value the selection model, or {@code null} to disable selection
+     *              (keyboard navigation, Enter activation and double-click
+     *              activation stay live; only selection updates stop)
      */
     public final void setSelectionModel(MultipleSelectionModel<T> value) {
         selectionModel.set(value);
+    }
+
+    // ==================== Selection cardinality (delegating, no own property) ====================
+
+    /**
+     * Convenience pass-through to the current selection model's selection mode;
+     * the cardinality axis lives solely on the selection model (no control-level
+     * property), mirroring the native {@code ListView} idiom.
+     *
+     * @return the current selection mode, or {@code null} if there is no model
+     */
+    public final SelectionMode getSelectionMode() {
+        MultipleSelectionModel<T> sm = getSelectionModel();
+        return sm == null ? null : sm.getSelectionMode();
+    }
+
+    /**
+     * Convenience pass-through to the current selection model's selection mode.
+     * Does nothing when there is no selection model.
+     *
+     * @param value the selection mode to set
+     */
+    public final void setSelectionMode(SelectionMode value) {
+        MultipleSelectionModel<T> sm = getSelectionModel();
+        if (sm != null) {
+            sm.setSelectionMode(value);
+        }
     }
 
     // ==================== Actual Column Count (read-only) ====================
@@ -1310,16 +1633,69 @@ public class RXMasonryView<T> extends Control {
         return actualColumnCount.get();
     }
 
-    /**
-     * Updates the resolved column count. Intended for skins / behaviors.
-     *
-     * @param value the resolved column count
-     */
-    public final void setActualColumnCount(int value) {
+    private void setActualColumnCount(int value) {
         actualColumnCount.set(value);
     }
 
+    // ==================== Focused Index (read-only) ====================
+
+    private final ReadOnlyIntegerWrapper focusedIndex = new ReadOnlyIntegerWrapper(this, "focusedIndex", -1);
+
+    /**
+     * The index of the item holding the keyboard focus cursor (the item the arrow
+     * keys move and {@code Enter} activates), or {@code -1} when none. The cursor
+     * is skin-driven and read-only here; it resets when the skin is replaced.
+     *
+     * @return the read-only focused-index property
+     */
+    public final ReadOnlyIntegerProperty focusedIndexProperty() {
+        return focusedIndex.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the index of the item holding the keyboard focus cursor.
+     *
+     * @return the focused index, or {@code -1} when none
+     */
+    public final int getFocusedIndex() {
+        return focusedIndex.get();
+    }
+
+    private void setFocusedIndex(int value) {
+        focusedIndex.set(value);
+    }
+
     // ==================== Visible Index Bounds (read-only) ====================
+
+    private final ReadOnlyObjectWrapper<VisibleBounds> visibleBounds =
+            new ReadOnlyObjectWrapper<>(this, "visibleBounds", VisibleBounds.EMPTY);
+
+    /**
+     * Immutable snapshot of the visible index bounds, replaced as a whole when the
+     * realized bounds change — a listener always sees a consistent pair, unlike
+     * observing {@link #firstVisibleIndexProperty() firstVisibleIndex} and
+     * {@link #lastVisibleIndexProperty() lastVisibleIndex} separately, where one
+     * may briefly lag the other within a layout pass. Never {@code null};
+     * {@link VisibleBounds#EMPTY} when nothing is visible.
+     *
+     * @return the read-only visible-bounds property
+     */
+    public final ReadOnlyObjectProperty<VisibleBounds> visibleBoundsProperty() {
+        return visibleBounds.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the current visible index bounds snapshot.
+     *
+     * @return the visible bounds, never {@code null}
+     */
+    public final VisibleBounds getVisibleBounds() {
+        return visibleBounds.get();
+    }
+
+    private void setVisibleBounds(VisibleBounds value) {
+        visibleBounds.set(value);
+    }
 
     private final ReadOnlyIntegerWrapper firstVisibleIndex =
             new ReadOnlyIntegerWrapper(this, "firstVisibleIndex", -1);
@@ -1329,7 +1705,9 @@ public class RXMasonryView<T> extends Control {
      * nothing is visible. Together with {@link #lastVisibleIndexProperty()
      * lastVisibleIndex} this is a bound, not a contiguous range: because tall items
      * make a column's visible items lag its neighbors, indices between the two are not
-     * guaranteed visible.
+     * guaranteed visible. The two indices update one after the other within a layout
+     * pass; to read the pair atomically, observe {@link #visibleBoundsProperty()
+     * visibleBounds} instead.
      *
      * @return the read-only first-visible-index property
      */
@@ -1346,12 +1724,7 @@ public class RXMasonryView<T> extends Control {
         return firstVisibleIndex.get();
     }
 
-    /**
-     * Updates the first visible index. Intended for skins / behaviors.
-     *
-     * @param value the first visible index, or {@code -1} for none
-     */
-    public final void setFirstVisibleIndex(int value) {
+    private void setFirstVisibleIndex(int value) {
         firstVisibleIndex.set(value);
     }
 
@@ -1361,7 +1734,8 @@ public class RXMasonryView<T> extends Control {
     /**
      * The highest item index currently realized in the viewport, or {@code -1} when
      * nothing is visible. See {@link #firstVisibleIndexProperty() firstVisibleIndex}
-     * for why this pair is a bound, not a contiguous range.
+     * for why this pair is a bound, not a contiguous range, and
+     * {@link #visibleBoundsProperty() visibleBounds} for reading the pair atomically.
      *
      * @return the read-only last-visible-index property
      */
@@ -1378,53 +1752,60 @@ public class RXMasonryView<T> extends Control {
         return lastVisibleIndex.get();
     }
 
-    /**
-     * Updates the last visible index. Intended for skins / behaviors.
-     *
-     * @param value the last visible index, or {@code -1} for none
-     */
-    public final void setLastVisibleIndex(int value) {
+    private void setLastVisibleIndex(int value) {
         lastVisibleIndex.set(value);
     }
 
     // ==================== Scrolling ====================
 
     private boolean pendingScroll;
-    private int pendingScrollIndex;
-    private ScrollAlignment pendingScrollAlignment = ScrollAlignment.START;
+    // >= 0 : scroll the item at this index per pendingScrollAlignment.
+    // -1   : relative scroll by pendingScrollDelta pixels.
+    private int pendingScrollIndex = -1;
+    private double pendingScrollDelta;
+    private RXScrollAlignment pendingScrollAlignment = RXScrollAlignment.NEAREST;
 
     /**
-     * Scrolls so the item at {@code index} is visible at the top of the viewport.
+     * Scrolls the minimum distance needed so the item at {@code index} is visible
+     * ({@link RXScrollAlignment#NEAREST}); does nothing if it is already fully
+     * visible. Pass {@link RXScrollAlignment#START} to pin the item to the top.
      *
      * @param index the item index; out-of-range values are clamped during layout
      */
     public final void scrollTo(int index) {
-        scrollTo(index, ScrollAlignment.START);
+        scrollTo(index, RXScrollAlignment.NEAREST);
     }
 
     /**
      * Scrolls so the item at {@code index} is visible with the given alignment. The
-     * request is applied on the next layout pass.
+     * request is applied on the next layout pass. Without a
+     * {@link #cellHeightProviderProperty() cellHeightProvider}, a target far outside
+     * the current window is positioned from provisional (estimated) heights and may
+     * land approximately until its neighborhood has been measured.
      *
      * @param index     the item index; out-of-range values are clamped during layout
      * @param alignment where the target should land; {@code null} is treated as
-     *                  {@link ScrollAlignment#START}
+     *                  {@link RXScrollAlignment#NEAREST}, matching the
+     *                  single-argument overload
      */
-    public final void scrollTo(int index, ScrollAlignment alignment) {
+    public final void scrollTo(int index, RXScrollAlignment alignment) {
         pendingScroll = true;
-        pendingScrollIndex = index;
-        pendingScrollAlignment = alignment == null ? ScrollAlignment.START : alignment;
+        // Clamp negatives at entry: -1 is the relative-delta sentinel, not a target.
+        pendingScrollIndex = Math.max(0, index);
+        pendingScrollDelta = 0.0;
+        pendingScrollAlignment = alignment == null ? RXScrollAlignment.NEAREST : alignment;
         requestLayout();
     }
 
     /**
-     * Scrolls so the given item is visible at the top of the viewport. Does nothing if
-     * the item is not in the list.
+     * Scrolls the minimum distance needed so the given item is visible
+     * ({@link RXScrollAlignment#NEAREST}). Does nothing if the item is not in the
+     * list or already fully visible.
      *
      * @param item the item to scroll to
      */
     public final void scrollTo(T item) {
-        scrollTo(item, ScrollAlignment.START);
+        scrollTo(item, RXScrollAlignment.NEAREST);
     }
 
     /**
@@ -1433,9 +1814,10 @@ public class RXMasonryView<T> extends Control {
      *
      * @param item      the item to scroll to
      * @param alignment where the target should land; {@code null} is treated as
-     *                  {@link ScrollAlignment#START}
+     *                  {@link RXScrollAlignment#NEAREST}, matching the
+     *                  single-argument overload
      */
-    public final void scrollTo(T item, ScrollAlignment alignment) {
+    public final void scrollTo(T item, RXScrollAlignment alignment) {
         ObservableList<T> list = getItems();
         if (list == null) {
             return;
@@ -1447,39 +1829,28 @@ public class RXMasonryView<T> extends Control {
     }
 
     /**
-     * Whether a scroll request is waiting to be applied. Intended for skins / behaviors.
+     * Scrolls the viewport by a relative pixel delta (positive scrolls down,
+     * negative up), clamped to the scrollable range on the next layout pass.
+     * Multiple calls before a layout pass accumulate.
      *
-     * @return {@code true} if a scroll request is pending
+     * @param deltaY the signed pixel delta
      */
-    public final boolean hasPendingScroll() {
-        return pendingScroll;
+    public final void scrollBy(double deltaY) {
+        if (!Double.isFinite(deltaY)) {
+            // A NaN / infinite delta would poison the accumulated request and, once
+            // applied, the scroll offset itself; drop it (lenient policy).
+            return;
+        }
+        pendingScroll = true;
+        pendingScrollIndex = -1;
+        pendingScrollDelta += deltaY;
+        requestLayout();
     }
 
-    /**
-     * The item index of the pending scroll request. Only meaningful when
-     * {@link #hasPendingScroll()} is {@code true}. Intended for skins / behaviors.
-     *
-     * @return the pending scroll item index
-     */
-    public final int getPendingScrollIndex() {
-        return pendingScrollIndex;
-    }
-
-    /**
-     * The alignment of the pending scroll request. Intended for skins / behaviors.
-     *
-     * @return the pending scroll alignment, never {@code null}
-     */
-    public final ScrollAlignment getPendingScrollAlignment() {
-        return pendingScrollAlignment;
-    }
-
-    /**
-     * Clears the pending scroll request after it has been applied. Intended for skins /
-     * behaviors.
-     */
-    public final void clearPendingScroll() {
+    private void clearPendingScroll() {
         pendingScroll = false;
+        pendingScrollIndex = -1;
+        pendingScrollDelta = 0.0;
     }
 
     // ==================== CSS Metadata ====================
@@ -1501,7 +1872,7 @@ public class RXMasonryView<T> extends Control {
                 };
 
         private static final CssMetaData<RXMasonryView<?>, Number> HGAP =
-                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
                     @Override
                     public boolean isSettable(RXMasonryView<?> node) {
                         return !node.hgap.isBound();
@@ -1515,7 +1886,7 @@ public class RXMasonryView<T> extends Control {
                 };
 
         private static final CssMetaData<RXMasonryView<?>, Number> VGAP =
-                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
                     @Override
                     public boolean isSettable(RXMasonryView<?> node) {
                         return !node.vgap.isBound();
@@ -1543,7 +1914,7 @@ public class RXMasonryView<T> extends Control {
                 };
 
         private static final CssMetaData<RXMasonryView<?>, Number> PREF_COLUMNS =
-                new CssMetaData<>("-rx-pref-columns", SizeConverter.getInstance(), DEFAULT_PREF_COLUMNS) {
+                new CssMetaData<>("-fx-pref-columns", SizeConverter.getInstance(), DEFAULT_PREF_COLUMNS) {
                     @Override
                     public boolean isSettable(RXMasonryView<?> node) {
                         return !node.prefColumns.isBound();
@@ -1599,7 +1970,7 @@ public class RXMasonryView<T> extends Control {
                 };
 
         private static final CssMetaData<RXMasonryView<?>, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXMasonryView<?> node) {
                         return !node.animated.isBound();
@@ -1627,13 +1998,59 @@ public class RXMasonryView<T> extends Control {
                     }
                 };
 
+        private static final CssMetaData<RXMasonryView<?>, Boolean> SMOOTH_SCROLLING =
+                new CssMetaData<>("-rx-smooth-scrolling", BooleanConverter.getInstance(),
+                        DEFAULT_SMOOTH_SCROLLING) {
+                    @Override
+                    public boolean isSettable(RXMasonryView<?> node) {
+                        return !node.smoothScrolling.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Boolean> getStyleableProperty(RXMasonryView<?> node) {
+                        return (StyleableProperty<Boolean>) node.smoothScrollingProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXMasonryView<?>, RXSmoothScrollMode> SMOOTH_SCROLL_MODE =
+                new CssMetaData<>("-rx-smooth-scroll-mode", new EnumConverter<>(RXSmoothScrollMode.class),
+                        DEFAULT_SMOOTH_SCROLL_MODE) {
+                    @Override
+                    public boolean isSettable(RXMasonryView<?> node) {
+                        return !node.smoothScrollMode.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<RXSmoothScrollMode> getStyleableProperty(RXMasonryView<?> node) {
+                        return (StyleableProperty<RXSmoothScrollMode>) node.smoothScrollModeProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXMasonryView<?>, Number> WHEEL_MULTIPLIER =
+                new CssMetaData<>("-rx-wheel-multiplier", SizeConverter.getInstance(),
+                        RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER) {
+                    @Override
+                    public boolean isSettable(RXMasonryView<?> node) {
+                        return !node.wheelMultiplier.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Number> getStyleableProperty(RXMasonryView<?> node) {
+                        return (StyleableProperty<Number>) node.wheelMultiplierProperty();
+                    }
+                };
+
         private static final List<CssMetaData<? extends Styleable, ?>> STYLEABLES;
 
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Control.getClassCssMetaData());
             Collections.addAll(styleables, COLUMN_WIDTH, HGAP, VGAP, COLUMN_COUNT, PREF_COLUMNS, MAX_COLUMNS,
-                    FILL_WIDTH, ALIGNMENT, ANIMATED, ANIMATION_DURATION);
+                    FILL_WIDTH, ALIGNMENT, ANIMATED, ANIMATION_DURATION, SMOOTH_SCROLLING,
+                    SMOOTH_SCROLL_MODE, WHEEL_MULTIPLIER);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }
@@ -1647,6 +2064,7 @@ public class RXMasonryView<T> extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

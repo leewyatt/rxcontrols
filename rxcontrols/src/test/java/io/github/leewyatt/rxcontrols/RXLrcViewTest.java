@@ -72,9 +72,10 @@ public class RXLrcViewTest {
         assertEquals(-1, view.getCurrentLineIndex());
         assertNull(view.getCurrentLine());
         assertTrue(view.isAnimated());
-        assertTrue(view.isManualBrowseEnabled());
-        assertTrue(view.isMouseWheelBrowseEnabled());
+        assertTrue(view.isDragBrowseEnabled());
+        assertTrue(view.isWheelBrowseEnabled());
         assertEquals(RXLrcView.DEFAULT_BROWSE_RECOVER_DELAY, view.getBrowseRecoverDelay());
+        assertFalse(view.isFocusTraversable());
 
         Label placeholder = assertInstanceOf(Label.class, view.getPlaceholder());
         assertTrue(placeholder.getStyleClass().contains("placeholder"));
@@ -92,12 +93,12 @@ public class RXLrcViewTest {
     public void manualBrowseApiIsPassThrough() {
         RXLrcView view = new RXLrcView();
 
-        view.setManualBrowseEnabled(false);
-        view.setMouseWheelBrowseEnabled(false);
+        view.setDragBrowseEnabled(false);
+        view.setWheelBrowseEnabled(false);
         view.setBrowseRecoverDelay(null);
 
-        assertFalse(view.isManualBrowseEnabled());
-        assertFalse(view.isMouseWheelBrowseEnabled());
+        assertFalse(view.isDragBrowseEnabled());
+        assertFalse(view.isWheelBrowseEnabled());
         assertNull(view.getBrowseRecoverDelay());
 
         view.setBrowseRecoverDelay(Duration.seconds(1.25));
@@ -196,7 +197,7 @@ public class RXLrcViewTest {
     @Test
     public void dragDisabledDoesNotBrowseOrConsume() {
         RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(4.0));
-        view.setManualBrowseEnabled(false);
+        view.setDragBrowseEnabled(false);
         Pane content = content(view);
         Node viewport = viewport(view);
         double before = content.getTranslateY();
@@ -226,6 +227,39 @@ public class RXLrcViewTest {
 
         assertFalse(dragBubbled.get());
         assertEquals(browsedTranslate, content.getTranslateY(), EPSILON);
+    }
+
+    @Test
+    public void dragContinuesSmoothlyAfterTheCurrentLineChanges() {
+        RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(4.0));
+        Pane content = content(view);
+        Node viewport = viewport(view);
+
+        viewport.fireEvent(mouseEvent(MouseEvent.MOUSE_PRESSED, 80.0));
+        viewport.fireEvent(mouseEvent(MouseEvent.MOUSE_DRAGGED, 120.0));
+        view.setCurrentTime(Duration.seconds(8.0));
+        double browsedTranslate = content.getTranslateY();
+        viewport.fireEvent(mouseEvent(MouseEvent.MOUSE_DRAGGED, 121.0));
+
+        assertEquals(browsedTranslate + 1.0, content.getTranslateY(), EPSILON);
+    }
+
+    @Test
+    public void pressHeldStillAcrossALineChangeStillDrags() {
+        RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(4.0));
+        view.setAnimated(false);
+        Pane content = content(view);
+        Node viewport = viewport(view);
+        AtomicBoolean dragBubbled = new AtomicBoolean(false);
+        view.addEventHandler(MouseEvent.MOUSE_DRAGGED, event -> dragBubbled.set(true));
+
+        viewport.fireEvent(mouseEvent(MouseEvent.MOUSE_PRESSED, 80.0));
+        view.setCurrentTime(Duration.seconds(8.0));
+        double scrolledTranslate = content.getTranslateY();
+        viewport.fireEvent(mouseEvent(MouseEvent.MOUSE_DRAGGED, 120.0));
+
+        assertFalse(dragBubbled.get());
+        assertEquals(scrolledTranslate + 40.0, content.getTranslateY(), EPSILON);
     }
 
     @Test
@@ -265,7 +299,7 @@ public class RXLrcViewTest {
     @Test
     public void wheelDisabledDoesNotBrowseOrConsume() {
         RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(4.0));
-        view.setMouseWheelBrowseEnabled(false);
+        view.setWheelBrowseEnabled(false);
         Pane content = content(view);
         Node viewport = viewport(view);
         AtomicBoolean scrollBubbled = new AtomicBoolean(false);
@@ -295,6 +329,134 @@ public class RXLrcViewTest {
 
             assertFalse(scrollBubbled.get());
             assertTrue(Math.abs(content.getTranslateY() - before) > EPSILON);
+        } finally {
+            view.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void wheelAtFirstLineLeavesUpwardScrollToParent() {
+        RXLrcView view = createLaidOutView(longDocument(), Duration.ZERO);
+        assertWheelChainsWithoutBrowsing(view, 35.0);
+    }
+
+    @Test
+    public void wheelAtLastLineLeavesDownwardScrollToParent() {
+        RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(14.0));
+        assertWheelChainsWithoutBrowsing(view, -35.0);
+    }
+
+    @Test
+    public void wheelPastFirstLineStopsThereThenLeavesScrollToParent() {
+        RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(2.0));
+        Pane content = content(view);
+        Node viewport = viewport(view);
+        AtomicBoolean scrollBubbled = new AtomicBoolean(false);
+        view.addEventHandler(ScrollEvent.SCROLL, event -> scrollBubbled.set(true));
+        double before = content.getTranslateY();
+
+        try {
+            viewport.fireEvent(scrollEvent(500.0));
+
+            assertFalse(scrollBubbled.get(), "the input that reaches the first line is used");
+            double atFirstLine = content.getTranslateY();
+            assertTrue(atFirstLine > before + EPSILON);
+
+            viewport.fireEvent(scrollEvent(35.0));
+
+            assertTrue(scrollBubbled.get(), "further input at the first line goes to the parent");
+            assertEquals(atFirstLine, content.getTranslateY(), EPSILON);
+
+            scrollBubbled.set(false);
+            viewport.fireEvent(scrollEvent(-35.0));
+
+            assertFalse(scrollBubbled.get(), "input back toward the lyrics is used again");
+            assertTrue(content.getTranslateY() < atFirstLine - EPSILON);
+        } finally {
+            view.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void wheelAtFirstLineStillReachesParentAfterRelayout() {
+        RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(2.0));
+        Pane content = content(view);
+        Node viewport = viewport(view);
+        AtomicBoolean scrollBubbled = new AtomicBoolean(false);
+        view.addEventHandler(ScrollEvent.SCROLL, event -> scrollBubbled.set(true));
+
+        try {
+            viewport.fireEvent(scrollEvent(500.0));
+            // The relayout re-derives the browse offset, which can round a hair inside the bound.
+            resizeRoot(view, 260.0, 300.0);
+            double atFirstLine = content.getTranslateY();
+
+            viewport.fireEvent(scrollEvent(35.0));
+
+            assertTrue(scrollBubbled.get());
+            assertEquals(atFirstLine, content.getTranslateY(), EPSILON);
+        } finally {
+            view.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void wheelStopsAtFirstLineWithoutRubberBand() {
+        RXLrcView instant = createLaidOutView(longDocument(), Duration.seconds(2.0));
+        RXLrcView animated = createLaidOutView(longDocument(), Duration.seconds(2.0));
+        animated.setAnimated(true);
+
+        try {
+            viewport(instant).fireEvent(scrollEvent(500.0));
+            viewport(animated).fireEvent(scrollEvent(500.0));
+
+            // Without animation any overshoot is pulled back at once; with it, an overshoot
+            // would still show here, before the rebound runs.
+            assertEquals(content(instant).getTranslateY(), content(animated).getTranslateY(), EPSILON);
+        } finally {
+            instant.getSkin().dispose();
+            animated.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void wheelBrowsingLetsLineEmphasisFinish() throws InterruptedException {
+        RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(4.0));
+        view.setAnimated(true);
+        view.setAnimationDuration(Duration.millis(200.0));
+        Pane content = content(view);
+        Node viewport = viewport(view);
+
+        try {
+            view.setCurrentTime(Duration.seconds(6.0));
+            viewport.fireEvent(scrollEvent(-35.0));
+            waitForFxMillis(600.0);
+
+            int index = view.getCurrentLineIndex();
+            assertEquals(view.getCurrentLineScale(), content.getChildren().get(index).getScaleX(), EPSILON);
+            assertEquals(1.0, content.getChildren().get(index - 1).getScaleX(), EPSILON);
+        } finally {
+            view.getSkin().dispose();
+        }
+    }
+
+    private static void assertWheelChainsWithoutBrowsing(RXLrcView view, double deltaY) {
+        Pane content = content(view);
+        Node viewport = viewport(view);
+        AtomicBoolean scrollBubbled = new AtomicBoolean(false);
+        view.addEventHandler(ScrollEvent.SCROLL, event -> scrollBubbled.set(true));
+        double before = content.getTranslateY();
+
+        try {
+            viewport.fireEvent(scrollEvent(deltaY));
+
+            assertTrue(scrollBubbled.get());
+            assertEquals(before, content.getTranslateY(), EPSILON);
+
+            // Not browsing: the view still follows playback without waiting for a recovery.
+            view.setCurrentTime(Duration.seconds(6.0));
+            relayout(view);
+            assertCurrentLineCenterAt(view, view.getCurrentLinePosition());
         } finally {
             view.getSkin().dispose();
         }

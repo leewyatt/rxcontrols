@@ -2,10 +2,12 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXRipplePane;
 import io.github.leewyatt.rxcontrols.RXSlider;
+import io.github.leewyatt.rxcontrols.RXSliderIndicatorDisplay;
 import io.github.leewyatt.rxcontrols.RXSliderIndicatorPosition;
+import io.github.leewyatt.rxcontrols.internal.feedback.ClickBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import io.github.leewyatt.rxcontrols.internal.slider.IndicatorAnimator;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderAxis;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderGeometry;
@@ -13,7 +15,7 @@ import io.github.leewyatt.rxcontrols.internal.slider.SliderMetrics;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderSnapper;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderTickLayout;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderValueIndicator;
-import io.github.leewyatt.rxcontrols.utils.RXMath;
+import io.github.leewyatt.rxcontrols.internal.slider.SliderValueText;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
@@ -23,6 +25,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -32,17 +35,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Default skin for {@link RXSlider}. Generalizes the {@code RXSeekBar} skeleton
- * from {@code [0, 1]} to the slider's {@code [min, max]} model, rendering an
- * inactive track, an active fill, a draggable thumb with Material feedback (an
- * unbounded {@link StateLayer} halo plus an optional bounded press ink), and an
- * in-skin value indicator bubble.
+ * Default skin for {@link RXSlider}, rendering an inactive track, an active fill, a
+ * draggable thumb with Material feedback (an unbounded state-layer halo plus an
+ * optional bounded press ink), and an in-skin value indicator bubble.
  *
- * <p>{@code valueChanging} is set {@code true} only while the thumb is dragged
- * with the pointer and {@code false} on release (with a snap), matching
- * {@code SliderBehavior}; track clicks and the keyboard commit discretely and do
- * not flip it. The indicator visibility is driven independently of
- * {@code valueChanging} (by interaction and focus), so the keyboard pops it too.</p>
+ * <p>{@code valueChanging} is set {@code true} only while the thumb is dragged with
+ * the pointer. A drag ends by snapping first and clearing the flag after, so the
+ * falling edge sees the final value. Track presses, drags that start on the track,
+ * and the keyboard change the value without flipping it (as JavaFX {@code Slider}
+ * does): pressing on the track and dragging changes the value at every step while
+ * the flag stays {@code false}. The indicator visibility is driven independently of
+ * {@code valueChanging} (by interaction and keyboard focus), so the keyboard pops it
+ * too.</p>
+ *
+ * <p>Focus shows (the focus halo and the indicator) only once the keyboard is in use:
+ * after a key reaches the focused slider, until a pointer press or the focus leaving
+ * the slider. A pointer click therefore leaves no lingering focus cue.</p>
  */
 public class RXSliderSkin extends RXSkinBase<RXSlider> {
 
@@ -50,7 +58,6 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
 
     private static final double DEFAULT_PREF_WIDTH = SliderMetrics.DEFAULT_PREF_LENGTH;
     private static final double HALF = 0.5;
-    private static final double INDICATOR_GAP = SliderMetrics.INDICATOR_GAP;
     private static final double TICK_LABEL_GAP = SliderMetrics.TICK_LABEL_GAP;
 
     // ==================== Nodes ====================
@@ -58,7 +65,7 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
     private final Region hitArea = new Region();
     private final Region track = new Region();
     private final Region fill = new Region();
-    private final StateLayer halo = new StateLayer();
+    private final StateOverlay stateOverlay = new StateOverlay();
     private final StackPane thumb = new StackPane() {
         @Override
         public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
@@ -68,7 +75,7 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
             return super.queryAccessibleAttribute(attribute, parameters);
         }
     };
-    private final RippleLayer ink = new RippleLayer();
+    private final RippleLayer rippleLayer = new RippleLayer();
     private final SliderValueIndicator indicator = new SliderValueIndicator();
     private final List<Region> tickMarks = new ArrayList<>();
     private final List<Label> tickLabels = new ArrayList<>();
@@ -86,6 +93,7 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
     private double preDragValue;
     private boolean thumbDragging;
     private boolean pointerInThumb;
+    private boolean keyboardFocus;
 
     // ==================== Constructor ====================
 
@@ -96,7 +104,7 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
      */
     public RXSliderSkin(RXSlider control) {
         super(control);
-        inkBehavior = new RippleBehavior(ink, control::getRippleFill,
+        inkBehavior = new RippleBehavior(rippleLayer, control::getRippleFill,
                 () -> RXRipplePane.DEFAULT_RIPPLE_OPACITY);
         indicatorAnimator = new IndicatorAnimator(indicator,
                 control::getIndicatorDisplay, control::isAnimated);
@@ -120,16 +128,18 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
         fill.getStyleClass().add("fill");
         thumb.getStyleClass().add("thumb");
         thumb.setAccessibleRole(AccessibleRole.THUMB);
+        // The hit area under the bars takes every press on the content area.
+        track.setMouseTransparent(true);
         fill.setMouseTransparent(true);
 
         // Unbounded thumb halo: a square overlay shaped round by setFill, painted
         // below the opaque thumb so only the ring shows. Never clipped (CIRCLE).
-        halo.setClipMode(StateLayer.ClipMode.CIRCLE, null);
-        halo.setFill(control.getRippleFill());
+        stateOverlay.setClipMode(StateOverlay.ClipMode.CIRCLE, null);
+        stateOverlay.setFill(control.getRippleFill());
 
         // Optional bounded press ink, living on the thumb face and clipped to the
         // thumb circle by updateClipFor in layoutChildren.
-        thumb.getChildren().add(ink);
+        thumb.getChildren().add(rippleLayer);
         // The indicator starts hidden (set by the IndicatorAnimator); the child
         // list is established by rebuildTicks() in the constructor.
     }
@@ -155,32 +165,36 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
         // never the far track.
         disposer.registerEventHandler(thumb, MouseEvent.MOUSE_ENTERED, event -> {
             pointerInThumb = true;
-            updateHalo();
+            updateFeedback();
         });
         disposer.registerEventHandler(thumb, MouseEvent.MOUSE_EXITED, event -> {
             pointerInThumb = false;
-            updateHalo();
+            updateFeedback();
         });
         disposer.registerListener(thumb.pressedProperty(), this::updateFeedback);
-        disposer.registerListener(control.focusedProperty(), this::updateFeedback);
+        disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::onKeyFiltered);
+        disposer.registerEventFilter(control, KeyEvent.KEY_RELEASED, this::onKeyFiltered);
+        disposer.registerEventFilter(control, MouseEvent.MOUSE_PRESSED, event -> setKeyboardFocus(false));
+        disposer.registerListener(control.focusedProperty(), () -> {
+            // A focus leaving the window keeps the owner, so its cue returns with it.
+            if (!control.isFocused() && control.getScene() != null
+                    && control.getScene().getFocusOwner() != control) {
+                keyboardFocus = false;
+            }
+            updateFeedback();
+        });
         disposer.registerListener(control.valueChangingProperty(), this::updateFeedback);
         disposer.registerListener(control.disabledProperty(), () -> {
-            updateHalo();
+            updateFeedback();
             if (control.isDisabled()) {
-                // A disabled node may never see the thumb release, so end any
-                // in-flight gesture: clear the ink and reset the drag /
-                // valueChanging state rather than strand an unreleased ripple or
-                // a stuck flag (matching the RippleDecoration facade lifecycle).
+                // Disabling ends any in-flight gesture: clear the ripple and settle
+                // the value.
                 inkBehavior.clear();
-                if (thumbDragging) {
-                    thumbDragging = false;
-                    dragStart = null;
-                    control.setValueChanging(false);
-                }
+                endThumbDrag();
             }
         });
         disposer.registerListener(control.stateOverlayEnabledProperty(), this::updateHalo);
-        disposer.registerListener(control.rippleFillProperty(), () -> halo.setFill(control.getRippleFill()));
+        disposer.registerListener(control.rippleFillProperty(), () -> stateOverlay.setFill(control.getRippleFill()));
         disposer.registerListener(control.rippleEnabledProperty(), () -> {
             if (!control.isRippleEnabled()) {
                 inkBehavior.clear();
@@ -192,9 +206,6 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
     private void registerPointerHandlers() {
         disposer.registerEventHandler(hitArea, MouseEvent.MOUSE_PRESSED, this::onTrackPressed);
         disposer.registerEventHandler(hitArea, MouseEvent.MOUSE_DRAGGED, this::onTrackDragged);
-
-        disposer.registerEventHandler(track, MouseEvent.MOUSE_PRESSED, this::onTrackPressed);
-        disposer.registerEventHandler(track, MouseEvent.MOUSE_DRAGGED, this::onTrackDragged);
 
         disposer.registerEventHandler(thumb, MouseEvent.MOUSE_PRESSED, this::onThumbPressed);
         disposer.registerEventHandler(thumb, MouseEvent.MOUSE_DRAGGED, this::onThumbDragged);
@@ -208,7 +219,7 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
     // ==================== Pointer interaction ====================
 
     private void onTrackPressed(MouseEvent event) {
-        if (thumb.isPressed()) {
+        if (event.getButton() != MouseButton.PRIMARY || thumb.isPressed()) {
             return;
         }
         getSkinnable().requestFocus();
@@ -217,7 +228,7 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
     }
 
     private void onTrackDragged(MouseEvent event) {
-        if (thumb.isPressed()) {
+        if (!event.isPrimaryButtonDown() || thumb.isPressed()) {
             return;
         }
         setValueFromPointer(event);
@@ -225,6 +236,9 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
     }
 
     private void onThumbPressed(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
         RXSlider control = getSkinnable();
         control.requestFocus();
         control.setValueChanging(true);
@@ -258,17 +272,28 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
     }
 
     private void onThumbReleased(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
         inkBehavior.release();
+        if (!thumbDragging) {
+            return;
+        }
+        endThumbDrag();
+        event.consume();
+    }
+
+    // Ends a thumb drag: snaps to the nearest tick first (no snap during the drag),
+    // then clears valueChanging, so a commit on its falling edge reads the final value.
+    private void endThumbDrag() {
         if (!thumbDragging) {
             return;
         }
         thumbDragging = false;
         dragStart = null;
         RXSlider control = getSkinnable();
-        control.setValueChanging(false);
-        // Snap to the nearest tick once the drag ends (RT-15207).
         control.adjustValue(control.getValue());
-        event.consume();
+        control.setValueChanging(false);
     }
 
     private void setValueFromPointer(MouseEvent event) {
@@ -294,7 +319,18 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
 
     // ==================== Keyboard interaction ====================
 
+    // A modifier or a shortcut chord (Ctrl+S, Cmd+Tab) does not move the user to the keyboard.
+    private void onKeyFiltered(KeyEvent event) {
+        if (FocusShownTracker.movesToKeyboard(event)) {
+            setKeyboardFocus(true);
+        }
+    }
+
     private void onKeyPressed(KeyEvent event) {
+        // Chords belong to accelerators and to the platform.
+        if (ClickBehavior.hasModifier(event)) {
+            return;
+        }
         RXSlider control = getSkinnable();
         KeyCode code = event.getCode();
         boolean horizontal = control.getOrientation() != Orientation.VERTICAL;
@@ -348,7 +384,13 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
     private void onValueChanged() {
         updateIndicatorText();
         updateIndicator();
+        updateFilledTicks();
         getSkinnable().requestLayout();
+    }
+
+    private void updateFilledTicks() {
+        RXSlider control = getSkinnable();
+        SliderTickLayout.markFilled(tickMarks, tickMarkValues, control.getMin(), control.getValue());
     }
 
     private void updateFeedback() {
@@ -356,16 +398,29 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
         updateIndicator();
     }
 
+    private void setKeyboardFocus(boolean value) {
+        if (keyboardFocus != value) {
+            keyboardFocus = value;
+            updateFeedback();
+        }
+    }
+
+    private boolean focusVisible() {
+        return keyboardFocus && getSkinnable().isFocused();
+    }
+
     private void updateHalo() {
         RXSlider control = getSkinnable();
         boolean enabled = control.isStateOverlayEnabled() && !control.isDisabled();
-        halo.setState(enabled && pointerInThumb, enabled && control.isFocused(),
+        stateOverlay.setState(enabled && pointerInThumb, enabled && focusVisible(),
                 enabled && thumb.isPressed(), enabled && control.isValueChanging());
     }
 
     private void updateIndicator() {
         RXSlider control = getSkinnable();
-        indicatorAnimator.update(control.isValueChanging() || thumb.isPressed() || control.isFocused());
+        boolean hovered = control.getIndicatorDisplay() == RXSliderIndicatorDisplay.HOVER
+                && pointerInThumb && !control.isDisabled();
+        indicatorAnimator.update(control.isValueChanging() || thumb.isPressed() || focusVisible() || hovered);
     }
 
     private void updateIndicatorText() {
@@ -373,8 +428,11 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
     }
 
     private String formatValue(double value) {
-        StringConverter<Double> formatter = getSkinnable().getLabelFormatter();
-        return formatter != null ? formatter.toString(value) : Long.toString(Math.round(value));
+        RXSlider control = getSkinnable();
+        StringConverter<Double> formatter = control.getLabelFormatter();
+        return formatter != null
+                ? formatter.toString(value)
+                : SliderValueText.format(value, control.getMin(), control.getMax(), control.getMajorTickUnit());
     }
 
     private RXSliderIndicatorPosition positionOrDefault() {
@@ -384,10 +442,12 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         double thumbSize = snapSizeX(thumb.prefWidth(-1));
         double thickness = snapSizeY(track.prefHeight(-1));
+        double fillThickness = fillThickness(thickness);
         hitArea.resizeRelocate(x, y, Math.max(0.0, w), Math.max(0.0, h));
 
         boolean vertical = vertical();
@@ -413,7 +473,8 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
         double trackCHi = barCrossCenter + thickness * HALF;
 
         place(axis, track, trackMLo, trackMLo + trackLengthM, trackCLo, trackCHi);
-        place(axis, fill, trackMLo, thumbM, trackCLo, trackCHi);
+        place(axis, fill, trackMLo, thumbM,
+                barCrossCenter - fillThickness * HALF, barCrossCenter + fillThickness * HALF);
         place(axis, thumb, thumbM - thumbSize * HALF, thumbM + thumbSize * HALF,
                 barCrossCenter - thumbSize * HALF, barCrossCenter + thumbSize * HALF);
 
@@ -431,42 +492,28 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
                 snapSizeY(axis.rectH(mHi - mLo, cHi - cLo)));
     }
 
+    // The fill may be thicker than the track; with no size of its own it matches it.
+    private double fillThickness(double trackThickness) {
+        double own = snapSizeY(fill.prefHeight(-1));
+        return own > 0.0 ? own : trackThickness;
+    }
+
     private void layoutHalo(double centerX, double centerY) {
-        double diameter = snapSizeX(halo.prefWidth(-1));
-        halo.resize(diameter, diameter);
-        halo.relocate(snapPositionX(centerX - diameter * HALF), snapPositionY(centerY - diameter * HALF));
+        double diameter = snapSizeX(stateOverlay.prefWidth(-1));
+        stateOverlay.resize(diameter, diameter);
+        stateOverlay.relocate(snapPositionX(centerX - diameter * HALF), snapPositionY(centerY - diameter * HALF));
     }
 
     private void layoutInk(double thumbW, double thumbH) {
         // The ink lives in the thumb's local coordinate space and is clipped to
         // the thumb's painted circle.
-        ink.resizeRelocate(0.0, 0.0, thumbW, thumbH);
-        ink.updateClipFor(thumb, thumbW, thumbH);
+        rippleLayer.resizeRelocate(0.0, 0.0, thumbW, thumbH);
+        rippleLayer.updateClipFor(thumb, thumbW, thumbH);
     }
 
     private void layoutIndicator(SliderAxis axis, double thumbM, double barCrossCenter, double thumbSize) {
-        boolean negativeSide = positionOrDefault() != RXSliderIndicatorPosition.BELOW;
-        boolean vertical = axis.isVertical();
-        // The horizontal bubble points at the thumb with its caret; the vertical
-        // bubble sits beside the thumb without a caret.
-        indicator.setCaretVisible(!vertical);
-        if (!vertical) {
-            indicator.setCaretBelow(negativeSide);
-        }
-        double bubbleW = snapSizeX(indicator.prefWidth(-1));
-        double bubbleH = snapSizeY(indicator.prefHeight(-1));
-        indicator.resize(bubbleW, bubbleH);
-        double bubbleMain = vertical ? bubbleH : bubbleW;
-        double bubbleCross = vertical ? bubbleW : bubbleH;
-        double mainLo = RXMath.clamp(thumbM - bubbleMain * HALF, 0.0, Math.max(0.0, axis.mainLength() - bubbleMain));
-        double thumbCrossLo = barCrossCenter - thumbSize * HALF;
-        double thumbCrossHi = barCrossCenter + thumbSize * HALF;
-        double crossLo = negativeSide
-                ? (thumbCrossLo - INDICATOR_GAP - bubbleCross)
-                : (thumbCrossHi + INDICATOR_GAP);
-        indicator.relocate(
-                snapPositionX(axis.rectX(mainLo, mainLo + bubbleMain, crossLo, crossLo + bubbleCross)),
-                snapPositionY(axis.rectY(mainLo, mainLo + bubbleMain, crossLo, crossLo + bubbleCross)));
+        indicator.layoutBeside(axis, thumbM, barCrossCenter, thumbSize,
+                positionOrDefault() != RXSliderIndicatorPosition.END);
     }
 
     private void resetLayout(SliderAxis axis, double thumbSize, double barCrossCenter) {
@@ -476,7 +523,7 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
         place(axis, thumb, trackMLo - thumbSize * HALF, trackMLo + thumbSize * HALF,
                 barCrossCenter - thumbSize * HALF, barCrossCenter + thumbSize * HALF);
         // Keep the overlays glued to the collapsed thumb rather than stranded at
-        // stale coordinates (AGENTS §1.8).
+        // stale coordinates.
         layoutHalo(axis.pointX(trackMLo, barCrossCenter), axis.pointY(trackMLo, barCrossCenter));
         layoutInk(thumbSize, thumbSize);
         layoutIndicator(axis, trackMLo, barCrossCenter, thumbSize);
@@ -486,6 +533,8 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
     // ==================== Ticks ====================
 
     private void onTickModelChanged() {
+        // The default text's precision follows the range and tick unit.
+        updateIndicatorText();
         rebuildTicks();
         getSkinnable().requestLayout();
     }
@@ -504,25 +553,25 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
         tickMarks.clear();
         tickLabels.clear();
         for (int i = 0; i < tickMarkValues.length; i++) {
-            Region mark = new Region();
-            mark.getStyleClass().add("tick-mark");
-            mark.setManaged(false);
-            mark.setMouseTransparent(true);
-            mark.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-            tickMarks.add(mark);
+            Region tickMark = new Region();
+            tickMark.getStyleClass().add("tick-mark");
+            tickMark.setManaged(false);
+            tickMark.setMouseTransparent(true);
+            tickMark.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            tickMarks.add(tickMark);
         }
         for (double value : tickLabelValues) {
-            Label label = new Label(formatValue(value));
-            label.getStyleClass().add("tick-label");
-            label.setManaged(false);
-            label.setMouseTransparent(true);
-            tickLabels.add(label);
+            Label tickLabel = new Label(formatValue(value));
+            tickLabel.getStyleClass().add("tick-label");
+            tickLabel.setManaged(false);
+            tickLabel.setMouseTransparent(true);
+            tickLabels.add(tickLabel);
         }
-        // Rebuild the whole children list deterministically (never a bare clear:
-        // the base nodes — thumb, halo, indicator — are always re-added, fixing
-        // the ControlsFX runtime-toggle bug that dropped the thumb / range bar).
+        // Rebuild the whole children list (never a bare clear), so the base nodes —
+        // thumb, halo, indicator — survive a runtime tick toggle.
         getChildren().setAll(assembleChildren());
         updateTickVisibility();
+        updateFilledTicks();
     }
 
     private void updateTickVisibility() {
@@ -558,12 +607,13 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
         children.add(fill);
         children.addAll(tickMarks);
         children.addAll(tickLabels);
-        children.add(halo);
+        children.add(stateOverlay);
         children.add(thumb);
         children.add(indicator);
         return children;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -571,6 +621,7 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
         return leftInset + main + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -578,6 +629,7 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
         return topInset + main + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -585,6 +637,7 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
         return leftInset + main + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -592,12 +645,14 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
         return topInset + main + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return vertical() ? getSkinnable().prefWidth(height) : Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -605,14 +660,15 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
     }
 
     private double mainMin() {
-        // The shortest usable track: at least two thumb diameters.
-        return 2.0 * thumb.prefWidth(-1) + thumb.minWidth(-1);
+        // A track two thumb diameters long, plus half a thumb past each end.
+        return 3.0 * thumb.prefWidth(-1);
     }
 
     private double crossThickness() {
         // The cross-axis thickness: the thumb / halo bar plus the tick-label band.
         // The transient indicator is excluded — it may overflow.
-        double bar = Math.max(Math.max(track.prefHeight(-1), thumb.prefHeight(-1)), halo.prefHeight(-1));
+        double bar = Math.max(Math.max(Math.max(track.prefHeight(-1), fill.prefHeight(-1)),
+                thumb.prefHeight(-1)), stateOverlay.prefHeight(-1));
         return bar + labelBandExtent();
     }
 
@@ -625,11 +681,14 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
+        // End a drag in flight so valueChanging does not stay true without its release.
+        endThumbDrag();
         indicatorAnimator.dispose();
         inkBehavior.clear();
-        ink.clearClip();
-        halo.reset();
+        rippleLayer.clearClip();
+        stateOverlay.reset();
     }
 }

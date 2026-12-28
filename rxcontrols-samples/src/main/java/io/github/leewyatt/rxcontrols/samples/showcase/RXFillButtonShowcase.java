@@ -3,8 +3,9 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 import io.github.leewyatt.rxcontrols.RXFillButton;
 import io.github.leewyatt.rxcontrols.animation.fill.FillAnimZigzag;
 import io.github.leewyatt.rxcontrols.animation.fill.FillAnimation;
-import io.github.leewyatt.rxcontrols.AnimationTrigger;
+import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -117,7 +118,7 @@ public class RXFillButtonShowcase extends RXShowcaseApplication {
         modeBox.valueProperty().addListener((obs, oldV, newV) ->
                 button.setFillAnimation(ANIMATIONS.get(newV)));
 
-        ColorPicker fillPicker = new ColorPicker(Color.web("#616dff"));
+        ColorPicker fillPicker = new ColorPicker(Color.web("#0096c9"));
         fillPicker.setMaxWidth(Double.MAX_VALUE);
         fillPicker.setOnAction(event -> updateFillColor(fillPicker.getValue()));
 
@@ -144,8 +145,8 @@ public class RXFillButtonShowcase extends RXShowcaseApplication {
     }
 
     private Node buildAnimationGrid() {
-        ComboBox<AnimationTrigger> triggerBox = new ComboBox<>();
-        triggerBox.getItems().setAll(AnimationTrigger.values());
+        ComboBox<RXAnimationTrigger> triggerBox = new ComboBox<>();
+        triggerBox.getItems().setAll(RXAnimationTrigger.values());
         triggerBox.setValue(button.getAnimationTrigger());
         triggerBox.setMaxWidth(Double.MAX_VALUE);
         button.animationTriggerProperty().bind(triggerBox.valueProperty());
@@ -179,7 +180,7 @@ public class RXFillButtonShowcase extends RXShowcaseApplication {
             if (newV) {
                 Region icon = new Region();
                 icon.getStyleClass().add("rocket-icon");
-                icon.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+                RXSizing.lockToPrefSize(icon);
                 button.setGraphic(icon);
             } else {
                 button.setGraphic(null);
@@ -198,7 +199,7 @@ public class RXFillButtonShowcase extends RXShowcaseApplication {
 
     // ==================== Helpers ====================
 
-    private Color lastFill = Color.web("#616dff");
+    private Color lastFill = Color.web("#0096c9");
     private double lastRadius = 4.0;
 
     private void updateFillColor(Color color) {

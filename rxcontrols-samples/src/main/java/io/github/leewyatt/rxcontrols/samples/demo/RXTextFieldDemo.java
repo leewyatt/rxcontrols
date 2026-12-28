@@ -17,7 +17,7 @@ import javafx.stage.Stage;
 
 /**
  * Sample application demonstrating {@link RXTextField} — a text field with
- * optional left and right slots for user-supplied nodes.
+ * optional leading and trailing slots for user-supplied nodes.
  */
 public class RXTextFieldDemo extends Application {
 
@@ -34,20 +34,20 @@ public class RXTextFieldDemo extends Application {
         search.setPromptText("Search...");
         search.setPrefWidth(360);
         search.getStyleClass().add("search-field");
-        search.setLeft(magnifierIcon());
+        search.setLeading(magnifierIcon());
 
         RXTextField clearable = new RXTextField("clear me");
         clearable.setPrefWidth(360);
         Button clear = new Button("✕");
         clear.setFocusTraversable(false);
         clear.setOnAction(e -> clearable.clear());
-        clearable.setRight(clear);
+        clearable.setTrailing(clear);
 
         RXTextField both = new RXTextField();
         both.setPromptText("Both slots");
         both.setPrefWidth(360);
         both.getStyleClass().add("search-field");
-        both.setLeft(magnifierIcon());
+        both.setLeading(magnifierIcon());
         Button clearBtn = new Button("✕");
         Button submitBtn = new Button("⏎");
         clearBtn.setFocusTraversable(false);
@@ -56,7 +56,7 @@ public class RXTextFieldDemo extends Application {
         submitBtn.setOnAction(e -> System.out.println("Submitted: " + both.getText()));
         HBox actions = new HBox(4, clearBtn, submitBtn);
         actions.setAlignment(Pos.CENTER);
-        both.setRight(actions);
+        both.setTrailing(actions);
 
         TextField reference = new TextField();
         reference.setPromptText("Plain javafx.scene.control.TextField");
@@ -64,9 +64,9 @@ public class RXTextFieldDemo extends Application {
 
         root.getChildren().addAll(
                 new Label("Plain"), plain,
-                new Label("Left slot only"), search,
-                new Label("Right slot only"), clearable,
-                new Label("Left + right slot"), both,
+                new Label("Leading slot only"), search,
+                new Label("Trailing slot only"), clearable,
+                new Label("Leading + trailing slot"), both,
                 new Label("Reference — JavaFX TextField"), reference
         );
 

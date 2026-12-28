@@ -1,7 +1,8 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXSnackbarEvent;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.SnackbarHostAccess;
 import io.github.leewyatt.rxcontrols.skins.RXSnackbarHostSkin;
 
 import javafx.animation.Interpolator;
@@ -26,6 +27,7 @@ import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
 import javafx.css.converter.BooleanConverter;
 import javafx.css.converter.DurationConverter;
+import javafx.css.converter.EnumConverter;
 import javafx.css.converter.InsetsConverter;
 import javafx.css.converter.SizeConverter;
 import javafx.event.EventHandler;
@@ -49,18 +51,18 @@ import java.util.function.BiConsumer;
 /**
  * An in-scene host that displays Material-style snackbars — short, non-modal,
  * auto-hiding notices — one at a time. Applications normally never add this
- * control to the scene graph themselves: the {@code RXSnackbars} facade resolves
- * a per-scene host lazily and injects it through an overlay layer, so showing a
- * message is a single call. A host can also be used directly (for example
- * mounted into a specific pane).
+ * control to the scene graph themselves: the {@code RXSnackbars} facade uses the
+ * host of the nearest {@link RXOverlayPane}, so showing a message is a single
+ * call. A host can also be used directly (for example placed in a specific
+ * pane).
  *
  * <p>Requests are immutable {@link RXSnackbarRequest} values. While a snackbar is
  * displayed, new requests wait in a bounded FIFO queue (see
  * {@link #maxQueueSizeProperty() maxQueueSize}); when the displayed bar leaves,
- * the next request is promoted. Every removal path — timeout, action, close icon,
+ * the next request is promoted. Every removal path — timeout, action, close button,
  * programmatic dismissal, replacement, overflow, duplicate rejection — funnels
  * through one dismiss gate that notifies exactly once per request: first the
- * request's own {@code onDismissed} callback, then a {@code DISMISSED}
+ * request's own {@code dismissHandler} callback, then a {@code DISMISSED}
  * {@link RXSnackbarEvent}, after which the host drops its reference to the
  * request.</p>
  *
@@ -68,8 +70,8 @@ import java.util.function.BiConsumer;
  * {@code true} from the moment a request becomes current until its bar has fully
  * left and no successor followed. The skin observes
  * {@link #currentRequestProperty() currentRequest} and plays transitions; it
- * reports back through {@link #notifyShown()} / {@link #notifyDismissed()} and
- * routes user-driven dismissals through {@link #requestDismiss(DismissReason)}.
+ * reports back when each transition ends and routes user-driven dismissals
+ * through {@link #requestDismiss(DismissReason)}.
  * Without a skin (a host never attached to a scene), transitions are treated as
  * instantaneous and the model settles synchronously.</p>
  */
@@ -79,12 +81,12 @@ public class RXSnackbarHost extends Control {
 
     /**
      * Why a snackbar request left an {@code RXSnackbarHost} — delivered to the
-     * request's {@code onDismissed} callback and carried by the {@code DISMISSED}
+     * request's {@code dismissHandler} callback and carried by the {@code DISMISSED}
      * {@link RXSnackbarEvent}.
      *
      * <p>A request that was displayed maps to {@link #PROGRAMMATIC} unless a more
      * specific interactive reason applies ({@link #TIMEOUT} / {@link #ACTION} /
-     * {@link #CLOSE_ICON} / {@link #REPLACED}); a request that never displayed maps
+     * {@link #CLOSE_BUTTON} / {@link #REPLACED}); a request that never displayed maps
      * to {@link #DISCARDED} unless it was superseded by a same-key update
      * ({@link #REPLACED}) or rejected by duplicate prevention ({@link #DUPLICATE}).</p>
      */
@@ -96,8 +98,8 @@ public class RXSnackbarHost extends Control {
         /** The action button was activated. */
         ACTION,
 
-        /** The close icon was activated (mouse or keyboard). */
-        CLOSE_ICON,
+        /** The close button was activated (mouse or keyboard). */
+        CLOSE_BUTTON,
 
         /**
          * Dismissed through the API ({@code dismiss()} / {@code dismiss(key)} /
@@ -155,7 +157,7 @@ public class RXSnackbarHost extends Control {
     /**
      * Default maximum bar width (the Material snackbar upper bound).
      */
-    public static final double DEFAULT_SNACKBAR_MAX_WIDTH = 568.0;
+    public static final double DEFAULT_MAX_SNACKBAR_WIDTH = 568.0;
 
     /**
      * Default enter / exit transition duration.
@@ -174,6 +176,20 @@ public class RXSnackbarHost extends Control {
 
     private static final PseudoClass SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("showing");
 
+    static {
+        SnackbarHostAccess.install(new SnackbarHostAccess.Bridge() {
+            @Override
+            public void notifyShown(RXSnackbarHost host) {
+                host.notifyShown();
+            }
+
+            @Override
+            public void notifyDismissed(RXSnackbarHost host) {
+                host.notifyDismissed();
+            }
+        });
+    }
+
     // ==================== Dismiss gate state ====================
 
     // Pending requests, FIFO; always bounded at the enqueue use site. A LinkedList
@@ -186,13 +202,13 @@ public class RXSnackbarHost extends Control {
     private DismissReason pendingDismissReason;
 
     // True while the settlement pass of notifyDismissed() runs, so re-entrant
-    // show()/dismiss() calls from onDismissed callbacks queue up instead of
+    // show()/dismiss() calls from dismissHandler callbacks queue up instead of
     // colliding with the in-progress promotion.
     private boolean closeGateActive;
 
-    // True between a request becoming current and its notifyShown(), so a stray
-    // notifyShown() never fires SHOWN out of band and a re-entrant show() from a
-    // SHOWING handler queues up instead of stealing the current slot.
+    // True between a request becoming current and its notifyShown(), so SHOWN fires
+    // at most once per enter and a re-entrant show() from a SHOWING handler queues
+    // up instead of stealing the current slot.
     private boolean openInProgress;
 
     // ==================== Constructors ====================
@@ -235,7 +251,7 @@ public class RXSnackbarHost extends Control {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Showing ====================
@@ -333,18 +349,36 @@ public class RXSnackbarHost extends Control {
 
     // ==================== Position ====================
 
-    private final ObjectProperty<Pos> position = new SimpleObjectProperty<>(this, "position", DEFAULT_POSITION) {
+    private final ObjectProperty<Pos> position = new StyleableObjectProperty<>(DEFAULT_POSITION) {
         @Override
         protected void invalidated() {
             requestLayout();
         }
+
+        @Override
+        public CssMetaData<? extends Styleable, Pos> getCssMetaData() {
+            return StyleableProperties.POSITION;
+        }
+
+        @Override
+        public Object getBean() {
+            return RXSnackbarHost.this;
+        }
+
+        @Override
+        public String getName() {
+            return "position";
+        }
     };
 
     /**
-     * Where the bar sits within the host. All nine {@link Pos} values are
-     * accepted and interpreted as physical positions (no RTL flipping); a single
-     * bar is shown regardless of position — corner positions do not stack.
+     * Where the bar sits within the host. Every {@link Pos} value is accepted; the
+     * baseline positions sit at the bottom. The horizontal part follows the node
+     * orientation, as in JavaFX layouts: in a right-to-left host the {@code LEFT}
+     * positions sit on the right. A single bar is shown regardless of position — corner
+     * positions do not stack.
      * {@code null} falls back to {@link #DEFAULT_POSITION} at the use site.
+     * Styleable via {@code -rx-position}.
      *
      * @return the position property
      */
@@ -398,7 +432,7 @@ public class RXSnackbarHost extends Control {
      * The gap between the bar and the host's edges, resolved at layout time:
      * {@code null} falls back to {@link #DEFAULT_MARGIN}, and a negative,
      * {@code NaN}, or infinite component is treated as {@code 0}. Styleable via
-     * {@code -rx-snackbar-margin}.
+     * {@code -rx-margin}.
      *
      * @return the margin property
      */
@@ -424,9 +458,9 @@ public class RXSnackbarHost extends Control {
         margin.set(value);
     }
 
-    // ==================== Snackbar Max Width ====================
+    // ==================== Max Snackbar Width ====================
 
-    private final DoubleProperty snackbarMaxWidth = new StyleableDoubleProperty(DEFAULT_SNACKBAR_MAX_WIDTH) {
+    private final DoubleProperty maxSnackbarWidth = new StyleableDoubleProperty(DEFAULT_MAX_SNACKBAR_WIDTH) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -434,7 +468,7 @@ public class RXSnackbarHost extends Control {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.SNACKBAR_MAX_WIDTH;
+            return StyleableProperties.MAX_SNACKBAR_WIDTH;
         }
 
         @Override
@@ -444,22 +478,22 @@ public class RXSnackbarHost extends Control {
 
         @Override
         public String getName() {
-            return "snackbarMaxWidth";
+            return "maxSnackbarWidth";
         }
     };
 
     /**
      * The bar's maximum width, clamped by the skin at layout time: a
      * non-positive or {@code NaN} value falls back to
-     * {@link #DEFAULT_SNACKBAR_MAX_WIDTH}, and {@code POSITIVE_INFINITY} removes
+     * {@link #DEFAULT_MAX_SNACKBAR_WIDTH}, and {@code POSITIVE_INFINITY} removes
      * the cap (the bar is still bounded by the available width). Styleable via
-     * {@code -rx-snackbar-max-width}. Named {@code snackbarMaxWidth} because
+     * {@code -rx-max-snackbar-width}. Named {@code maxSnackbarWidth} because
      * {@code maxWidth} is the control's own {@code Region} sizing property.
      *
      * @return the snackbar max-width property
      */
-    public final DoubleProperty snackbarMaxWidthProperty() {
-        return snackbarMaxWidth;
+    public final DoubleProperty maxSnackbarWidthProperty() {
+        return maxSnackbarWidth;
     }
 
     /**
@@ -467,8 +501,8 @@ public class RXSnackbarHost extends Control {
      *
      * @return the bar's maximum width
      */
-    public final double getSnackbarMaxWidth() {
-        return snackbarMaxWidth.get();
+    public final double getMaxSnackbarWidth() {
+        return maxSnackbarWidth.get();
     }
 
     /**
@@ -476,8 +510,8 @@ public class RXSnackbarHost extends Control {
      *
      * @param value the maximum width; non-positive or {@code NaN} falls back to the default
      */
-    public final void setSnackbarMaxWidth(double value) {
-        snackbarMaxWidth.set(value);
+    public final void setMaxSnackbarWidth(double value) {
+        maxSnackbarWidth.set(value);
     }
 
     // ==================== Default Duration ====================
@@ -790,7 +824,7 @@ public class RXSnackbarHost extends Control {
 
     /**
      * Handler called exactly once per removed request, after the request's own
-     * {@code onDismissed} callback.
+     * {@code dismissHandler} callback.
      *
      * @return the onDismissed property
      */
@@ -850,16 +884,19 @@ public class RXSnackbarHost extends Control {
      * {@link #preventDuplicateProperty() preventDuplicate} on, a matching request
      * is rejected with {@link DismissReason#DUPLICATE}; otherwise the effective
      * strategy applies — {@code REPLACE} preempts a displayed bar (unless it has
-     * an action and is not persistent), {@code QUEUE} appends to the bounded FIFO
-     * queue (see {@link #maxQueueSizeProperty() maxQueueSize}; on overflow the
-     * oldest pending request settles with {@link DismissReason#DISCARDED}).</p>
+     * an action and is not persistent); while the displayed bar's exit is still
+     * playing, it replaces the next pending request instead (under the same
+     * protection), as it would without animation; {@code QUEUE} appends to the
+     * bounded FIFO queue (see {@link #maxQueueSizeProperty() maxQueueSize}; on
+     * overflow the oldest pending request settles with
+     * {@link DismissReason#DISCARDED}).</p>
      *
      * @param request the request to show
      * @throws NullPointerException if {@code request} is {@code null}
      */
     public void show(RXSnackbarRequest request) {
         Objects.requireNonNull(request, "request");
-        // A settlement pass is running (an onDismissed / SHOWING callback
+        // A settlement pass is running (a dismissHandler / SHOWING callback
         // re-entered show): queue up unconditionally. No key update or REPLACE
         // preemption may touch the request being settled, or it would be settled
         // twice — the same guard philosophy as requestDismiss.
@@ -886,6 +923,14 @@ public class RXSnackbarHost extends Control {
                 // close promotes it immediately.
                 enqueueFirst(request);
                 initiateClose(current, DismissReason.REPLACED);
+                return;
+            }
+            // An exit is playing: the next pending request would already be displayed
+            // without animation, so it is the one this request replaces.
+            RXSnackbarRequest next = queue.peekFirst();
+            if (current == null && closingRequest != null && next != null && !isProtectedFromReplace(next)) {
+                queue.set(0, request);
+                settle(next, DismissReason.REPLACED);
                 return;
             }
         }
@@ -917,8 +962,8 @@ public class RXSnackbarHost extends Control {
      * settles with {@link DismissReason#DISCARDED}.
      *
      * @param key the request key to match
-     * @return {@code true} if a displayed or pending request matched; matching a
-     *         displayed request that is already leaving does not dismiss it twice
+     * @return {@code true} if the displayed or a pending request matched; a request
+     *         whose exit is already playing no longer matches
      */
     public boolean dismiss(String key) {
         if (key == null) {
@@ -956,7 +1001,7 @@ public class RXSnackbarHost extends Control {
     /**
      * Requests the displayed snackbar to leave for the given reason — the single
      * dismiss gate every exit path funnels into. Used by the skin for
-     * user-driven exits (timeout, action, close icon, ESC); applications normally
+     * user-driven exits (timeout, action, close button, ESC); applications normally
      * call {@link #dismiss()} instead. A no-op when nothing is displayed, an exit
      * is already in flight, or a settlement pass is running — so a same-frame
      * double trigger (say, timeout racing an action click) dismisses exactly once.
@@ -975,12 +1020,9 @@ public class RXSnackbarHost extends Control {
         initiateClose(current, reason == null ? DismissReason.PROGRAMMATIC : reason);
     }
 
-    /**
-     * Invoked by the skin when the enter transition has fully completed: fires
-     * {@code SHOWN}. Not intended to be called by applications — a stray call
-     * while no enter is in flight is a no-op.
-     */
-    public final void notifyShown() {
+    // Called when the enter transition has fully completed: fires SHOWN. A no-op
+    // while no enter is in flight.
+    private void notifyShown() {
         if (!openInProgress) {
             return;
         }
@@ -992,14 +1034,11 @@ public class RXSnackbarHost extends Control {
         fireEvent(new RXSnackbarEvent(RXSnackbarEvent.SHOWN, this, request, null));
     }
 
-    /**
-     * Invoked by the skin when the exit transition has fully completed: settles
-     * the leaving request (its {@code onDismissed} callback, then the
-     * {@code DISMISSED} event), drops its reference, and promotes the next pending
-     * request. Not intended to be called by applications — a stray call while no
-     * exit is in flight is a no-op and never fabricates a notification.
-     */
-    public final void notifyDismissed() {
+    // Called when the exit transition has fully completed: settles the leaving
+    // request (its dismissHandler callback, then the DISMISSED event), drops its
+    // reference, and promotes the next pending request. A no-op while no exit is in
+    // flight.
+    private void notifyDismissed() {
         if (closingRequest == null) {
             return;
         }
@@ -1035,18 +1074,18 @@ public class RXSnackbarHost extends Control {
     }
 
     /**
-     * Resolves whether the bar rendered for the request shows a close icon: the
-     * request's own {@link RXSnackbarRequest#isShowCloseIcon() showCloseIcon}, or
+     * Resolves whether the bar rendered for the request shows a close button: the
+     * request's own {@link RXSnackbarRequest#isCloseButtonVisible() closeButtonVisible}, or
      * forced {@code true} when the request is effectively persistent and carries
      * no action — so every bar keeps a non-programmatic way to leave. A rendering
      * decision only; the request value is never rewritten.
      *
      * @param request the request to resolve
-     * @return whether the rendered bar shows a close icon
+     * @return whether the rendered bar shows a close button
      */
-    public final boolean effectiveShowCloseIcon(RXSnackbarRequest request) {
+    public final boolean effectiveCloseButtonVisible(RXSnackbarRequest request) {
         Objects.requireNonNull(request, "request");
-        if (request.isShowCloseIcon()) {
+        if (request.isCloseButtonVisible()) {
             return true;
         }
         return isPersistent(effectiveDuration(request)) && !request.hasAction();
@@ -1054,7 +1093,7 @@ public class RXSnackbarHost extends Control {
 
     // Kept the exact complement of RXSnackbarHostSkin#isPositiveFinite: a duration
     // this method calls persistent is exactly one the skin starts no timer for, so
-    // the forced close icon and the missing timer can never disagree.
+    // the forced close button and the missing timer can never disagree.
     private static boolean isPersistent(Duration duration) {
         return duration == null || duration.isUnknown() || duration.isIndefinite()
                 || duration.lessThanOrEqualTo(Duration.ZERO);
@@ -1201,7 +1240,7 @@ public class RXSnackbarHost extends Control {
     // consistent) when the callback throws; the exception propagates to the caller.
     private void settle(RXSnackbarRequest request, DismissReason reason) {
         try {
-            BiConsumer<RXSnackbarRequest, DismissReason> callback = request.getOnDismissed();
+            BiConsumer<RXSnackbarRequest, DismissReason> callback = request.getDismissHandler();
             if (callback != null) {
                 callback.accept(request, reason);
             }
@@ -1232,7 +1271,7 @@ public class RXSnackbarHost extends Control {
     private static class StyleableProperties {
 
         private static final CssMetaData<RXSnackbarHost, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXSnackbarHost node) {
                         return !node.animated.isBound();
@@ -1261,7 +1300,7 @@ public class RXSnackbarHost extends Control {
                 };
 
         private static final CssMetaData<RXSnackbarHost, Insets> MARGIN =
-                new CssMetaData<>("-rx-snackbar-margin", InsetsConverter.getInstance(), DEFAULT_MARGIN) {
+                new CssMetaData<>("-rx-margin", InsetsConverter.getInstance(), DEFAULT_MARGIN) {
                     @Override
                     public boolean isSettable(RXSnackbarHost node) {
                         return !node.margin.isBound();
@@ -1274,18 +1313,33 @@ public class RXSnackbarHost extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXSnackbarHost, Number> SNACKBAR_MAX_WIDTH =
-                new CssMetaData<>("-rx-snackbar-max-width",
-                        SizeConverter.getInstance(), DEFAULT_SNACKBAR_MAX_WIDTH) {
+        private static final CssMetaData<RXSnackbarHost, Pos> POSITION =
+                new CssMetaData<>("-rx-position",
+                        new EnumConverter<>(Pos.class), DEFAULT_POSITION) {
                     @Override
                     public boolean isSettable(RXSnackbarHost node) {
-                        return !node.snackbarMaxWidth.isBound();
+                        return !node.position.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Pos> getStyleableProperty(RXSnackbarHost node) {
+                        return (StyleableProperty<Pos>) node.positionProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXSnackbarHost, Number> MAX_SNACKBAR_WIDTH =
+                new CssMetaData<>("-rx-max-snackbar-width",
+                        SizeConverter.getInstance(), DEFAULT_MAX_SNACKBAR_WIDTH) {
+                    @Override
+                    public boolean isSettable(RXSnackbarHost node) {
+                        return !node.maxSnackbarWidth.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXSnackbarHost node) {
-                        return (StyleableProperty<Number>) node.snackbarMaxWidthProperty();
+                        return (StyleableProperty<Number>) node.maxSnackbarWidthProperty();
                     }
                 };
 
@@ -1297,7 +1351,8 @@ public class RXSnackbarHost extends Control {
             styleables.add(ANIMATED);
             styleables.add(ANIMATION_DURATION);
             styleables.add(MARGIN);
-            styleables.add(SNACKBAR_MAX_WIDTH);
+            styleables.add(POSITION);
+            styleables.add(MAX_SNACKBAR_WIDTH);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }

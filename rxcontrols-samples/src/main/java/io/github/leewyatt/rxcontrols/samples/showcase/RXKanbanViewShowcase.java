@@ -1,13 +1,15 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -64,8 +66,7 @@ public class RXKanbanViewShowcase extends RXShowcaseApplication {
         kanban.setColumnSpacing(16.0);
         kanban.setCardSpacing(10.0);
         kanban.setPrefCardHeight(78.0);
-        kanban.setColumnsJustify(ItemsJustify.CENTER);
-        kanban.setSmoothScrolling(true);
+        kanban.setColumnsJustify(RXItemsJustify.CENTER);
         kanban.setColumnHeaderFactory(this::createColumnHeader);
 
         // Each column footer adds a card, so the settle glide and the WIP pill react.
@@ -110,7 +111,7 @@ public class RXKanbanViewShowcase extends RXShowcaseApplication {
 
         Region dot = new Region();
         dot.getStyleClass().addAll("status-dot", statusDotClass(column));
-        dot.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        RXSizing.lockToPrefSize(dot);
 
         Label title = new Label();
         title.getStyleClass().add("title");
@@ -168,7 +169,7 @@ public class RXKanbanViewShowcase extends RXShowcaseApplication {
         columnSpacing.valueProperty().addListener((o, ov, v) -> kanban.setColumnSpacing(v.doubleValue()));
         // Column justify governs the spare width; STRETCH grows columns to fill it (capped
         // by max column width), the SPACE_* modes spread the gaps.
-        ChoiceBox<ItemsJustify> justify = new ChoiceBox<>(FXCollections.observableArrayList(ItemsJustify.values()));
+        ChoiceBox<RXItemsJustify> justify = new ChoiceBox<>(FXCollections.observableArrayList(RXItemsJustify.values()));
         justify.setValue(kanban.getColumnsJustify());
         justify.valueProperty().addListener((o, ov, v) -> kanban.setColumnsJustify(v));
         // Min column width sets the shrink floor for a narrow board: the far-left end is
@@ -183,6 +184,12 @@ public class RXKanbanViewShowcase extends RXShowcaseApplication {
         cardHeight.valueProperty().addListener((o, ov, v) -> kanban.setPrefCardHeight(v.doubleValue()));
         Slider cardSpacing = createSlider(0.0, 24.0, kanban.getCardSpacing());
         cardSpacing.valueProperty().addListener((o, ov, v) -> kanban.setCardSpacing(v.doubleValue()));
+        // Uniform here for brevity; the property (and -rx-column-content-padding) takes four sides.
+        // A null padding renders the 6px default.
+        Insets initialPadding = kanban.getColumnContentPadding();
+        Slider columnContentPadding = createSlider(0.0, 24.0, initialPadding == null ? 6.0 : initialPadding.getTop());
+        columnContentPadding.valueProperty().addListener(
+                (o, ov, v) -> kanban.setColumnContentPadding(new Insets(v.doubleValue())));
         return createGrid(
                 row("Column justify", justify),
                 row("Column width", columnWidth, createValueLabel(columnWidth, "%.0f px")),
@@ -190,7 +197,8 @@ public class RXKanbanViewShowcase extends RXShowcaseApplication {
                 row("Max column width", maxWidth, sizeOrAutoLabel(maxWidth)),
                 row("Column spacing", columnSpacing, createValueLabel(columnSpacing, "%.0f px")),
                 row("Card height", cardHeight, createValueLabel(cardHeight, "%.0f px")),
-                row("Card spacing", cardSpacing, createValueLabel(cardSpacing, "%.0f px")));
+                row("Card spacing", cardSpacing, createValueLabel(cardSpacing, "%.0f px")),
+                row("Column content padding", columnContentPadding, createValueLabel(columnContentPadding, "%.0f px")));
     }
 
     // A value label that renders a negative slider value (USE_COMPUTED_SIZE) as "auto"
@@ -242,14 +250,18 @@ public class RXKanbanViewShowcase extends RXShowcaseApplication {
         enabled.setSelected(kanban.isSmoothScrolling());
         enabled.selectedProperty().addListener((o, ov, on) -> kanban.setSmoothScrolling(on));
 
-        ChoiceBox<SmoothScrollMode> mode = new ChoiceBox<>(
-                FXCollections.observableArrayList(SmoothScrollMode.values()));
+        ChoiceBox<RXSmoothScrollMode> mode = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXSmoothScrollMode.values()));
         mode.setValue(kanban.getSmoothScrollMode());
         mode.valueProperty().addListener((o, ov, value) -> kanban.setSmoothScrollMode(value));
 
+        Slider multiplier = createSlider(0.25, 4.0, kanban.getWheelMultiplier());
+        multiplier.valueProperty().addListener((o, ov, value) -> kanban.setWheelMultiplier(value.doubleValue()));
+
         return createGrid(
                 row(enabled),
-                row("Mode", mode));
+                row("Mode", mode),
+                row("Wheel multiplier", multiplier, createValueLabel(multiplier, "%.2fx")));
     }
 
     private Node activityGrid() {

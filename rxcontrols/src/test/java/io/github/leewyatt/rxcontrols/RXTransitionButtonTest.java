@@ -5,36 +5,47 @@ import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionContext;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
+import io.github.leewyatt.rxcontrols.skins.RXTransitionButtonSkin;
+import io.github.leewyatt.rxcontrols.utils.RXOS;
 import javafx.animation.Animation;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.css.CssMetaData;
+import javafx.css.PseudoClass;
 import javafx.event.Event;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Paint;
+import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -45,8 +56,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 public class RXTransitionButtonTest {
 
-    private static final boolean MAC =
-            System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
+    private static final boolean MAC = RXOS.isMacOS();
 
     /**
      * Starts the JavaFX toolkit before loading Control subclasses.
@@ -64,6 +74,8 @@ public class RXTransitionButtonTest {
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new AssertionError("JavaFX toolkit did not start");
         }
+        // Hiding the last test stage must not shut the toolkit down.
+        Platform.setImplicitExit(false);
     }
 
     // ==================== Control API ====================
@@ -91,7 +103,7 @@ public class RXTransitionButtonTest {
             if ("-rx-animation-duration".equals(metaData.getProperty())) {
                 durationStyleable = true;
             }
-            if ("-rx-ripple-state-overlay-enabled".equals(metaData.getProperty())) {
+            if ("-rx-state-overlay-enabled".equals(metaData.getProperty())) {
                 hoverOverlayStyleable = true;
             }
             assertFalse("-rx-translation-dir".equals(metaData.getProperty()));
@@ -111,7 +123,7 @@ public class RXTransitionButtonTest {
 
         assertFalse(button.isStateOverlayEnabled());
 
-        button.setStyle("-rx-ripple-state-overlay-enabled: true;");
+        button.setStyle("-rx-state-overlay-enabled: true;");
         root.applyCss();
 
         assertTrue(button.isStateOverlayEnabled());
@@ -153,12 +165,64 @@ public class RXTransitionButtonTest {
         }
     }
 
+    @Test
+    public void labelPaddingWidensTheFrontFaceLikeAButton() {
+        RXTransitionButton button = new RXTransitionButton("Label");
+        Button plain = new Button("Label");
+        StackPane root = new StackPane(new HBox(button, plain));
+        new Scene(root, 400.0, 200.0);
+        root.applyCss();
+        double before = button.prefWidth(-1);
+        double plainBefore = plain.prefWidth(-1);
+
+        try {
+            button.setStyle("-fx-label-padding: 0 20 0 20;");
+            plain.setStyle("-fx-label-padding: 0 20 0 20;");
+            root.applyCss();
+
+            assertEquals(40.0, plain.prefWidth(-1) - plainBefore, 0.5);
+            assertEquals(40.0, button.prefWidth(-1) - before, 0.5);
+        } finally {
+            button.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void alternateLabelKeepsThemeTextFillOnFocus() {
+        Label alternate = new Label("Alt");
+        RXTransitionButton button = laidOutButton("Front", alternate);
+
+        try {
+            Paint resting = alternate.getTextFill();
+            button.pseudoClassStateChanged(PseudoClass.getPseudoClass("focused"), true);
+            button.getParent().applyCss();
+
+            assertEquals(resting, alternate.getTextFill());
+        } finally {
+            button.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void disabledFrontFaceIsNotDimmedTwice() {
+        RXTransitionButton button = laidOutButton("Front", null);
+
+        try {
+            button.setDisable(true);
+            button.getParent().applyCss();
+
+            assertEquals(1.0, frontLabel(button).getOpacity());
+        } finally {
+            button.getSkin().dispose();
+        }
+    }
+
     // ==================== Face State Machine (PRESSED trigger) ====================
 
     @Test
     public void pressedTriggerSwapsFacesAndPlaysBackOnDisarm() {
         RXTransitionButton button = laidOutButton("Front", new Label("Back"));
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
         button.setAnimation(recording);
 
@@ -178,9 +242,9 @@ public class RXTransitionButtonTest {
     }
 
     @Test
-    public void nullAlternateContentUsesDirectCut() {
+    public void triggerWithoutAlternateContentKeepsTheFrontFace() {
         RXTransitionButton button = laidOutButton("Front", null);
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
         button.setAnimation(recording);
 
@@ -188,6 +252,7 @@ public class RXTransitionButtonTest {
             button.arm();
             assertEquals(0, recording.contexts.size());
             assertFalse(button.isTransitioning());
+            assertSame(frontLabel(button), visibleFaceContent(button));
 
             button.disarm();
             assertEquals(0, recording.contexts.size());
@@ -197,10 +262,122 @@ public class RXTransitionButtonTest {
     }
 
     @Test
+    public void clearingShownAlternateContentReturnsToTheFrontFace() {
+        Label alternate = new Label("Back");
+        RXTransitionButton button = laidOutButton("Front", alternate);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
+        button.setAnimation(null);
+        button.arm();
+        assertSame(alternate, visibleFaceContent(button));
+
+        try {
+            button.setAlternateContent(null);
+
+            assertSame(frontLabel(button), visibleFaceContent(button));
+        } finally {
+            button.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void alternateContentSetWhileTriggeredIsShown() {
+        RXTransitionButton button = laidOutButton("Front", null);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
+        button.setAnimation(null);
+        button.arm();
+        Label alternate = new Label("Back");
+
+        try {
+            button.setAlternateContent(alternate);
+
+            assertSame(alternate, visibleFaceContent(button));
+        } finally {
+            button.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void clearingAlternateContentDuringATransitionEndsOnTheFrontFace() {
+        RXTransitionButton button = laidOutButton("Front", new Label("Back"));
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
+        RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
+        button.setAnimation(recording);
+        button.arm();
+        assertTrue(button.isTransitioning());
+
+        try {
+            button.setAlternateContent(null);
+
+            assertFalse(button.isTransitioning());
+            assertSame(frontLabel(button), visibleFaceContent(button));
+        } finally {
+            button.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void triggerChangedWhenAnInterruptedTransitionEndsIsTheFaceShown() {
+        Label alternate = new Label("Back");
+        RXTransitionButton button = laidOutButton("Front", alternate);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
+        button.setAnimation(new RecordingAnimation(Duration.seconds(30.0)));
+        button.arm();
+        boolean[] armed = {true};
+        button.transitioningProperty().addListener((observable, was, is) -> {
+            if (armed[0] && !is) {
+                armed[0] = false;
+                button.arm();
+            }
+        });
+
+        try {
+            button.disarm();
+
+            assertTrue(button.isArmed());
+            assertSame(alternate, visibleFaceContent(button));
+        } finally {
+            button.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void skinRemovedWhenAnInterruptedTransitionEndsLeavesNoAnimationRunning()
+            throws InterruptedException {
+        RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
+        List<Throwable> errors = new ArrayList<>();
+        runOnFx(() -> {
+            Thread thread = Thread.currentThread();
+            Thread.UncaughtExceptionHandler saved = thread.getUncaughtExceptionHandler();
+            thread.setUncaughtExceptionHandler((t, e) -> errors.add(e));
+            try {
+                RXTransitionButton button = laidOutButton("Front", new Label("Back"));
+                button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
+                button.setAnimation(recording);
+                button.arm();
+                button.transitioningProperty().addListener((observable, was, is) -> {
+                    if (!is) {
+                        button.setSkin(null);
+                    }
+                });
+
+                button.disarm();
+
+                for (Animation animation : recording.animations) {
+                    assertEquals(Animation.Status.STOPPED, animation.getStatus());
+                }
+            } finally {
+                recording.animations.forEach(Animation::stop);
+                thread.setUncaughtExceptionHandler(saved);
+            }
+        });
+        assertEquals(List.of(), errors);
+    }
+
+    @Test
     public void durationContractMatchesAnimatedButtonBase() {
         // null duration falls back to the default and still animates
         RXTransitionButton button = laidOutButton("Front", new Label("Back"));
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
         button.setAnimation(recording);
         button.setAnimationDuration(null);
@@ -216,7 +393,7 @@ public class RXTransitionButtonTest {
 
         // ZERO disables the animation: direct cut
         button = laidOutButton("Front", new Label("Back"));
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         recording = new RecordingAnimation(Duration.seconds(30.0));
         button.setAnimation(recording);
         button.setAnimationDuration(Duration.ZERO);
@@ -237,7 +414,7 @@ public class RXTransitionButtonTest {
         // blank instead of showing the alternate face.
         Label alternate = new Label("Back");
         RXTransitionButton button = laidOutButton("Front", alternate);
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         button.setAnimationDuration(Duration.ZERO);
 
         try {
@@ -322,7 +499,7 @@ public class RXTransitionButtonTest {
     @Test
     public void playAnimationRoundTripsWithTriggerNone() {
         RXTransitionButton button = laidOutButton("Front", new Label("Back"));
-        button.setAnimationTrigger(AnimationTrigger.NONE);
+        button.setAnimationTrigger(RXAnimationTrigger.NONE);
         RecordingAnimation recording = new RecordingAnimation(Duration.ZERO);
         button.setAnimation(recording);
 
@@ -340,9 +517,32 @@ public class RXTransitionButtonTest {
     }
 
     @Test
+    public void playAnimationReturnLegKeepsAlternateFaceVisible() {
+        RXTransitionButton button = laidOutButton("Front", new Label("Back"));
+        button.setAnimationTrigger(RXAnimationTrigger.NONE);
+        button.setAnimation(new RecordingAnimation(Duration.ZERO));
+        RecordingAnimation slow = new RecordingAnimation(Duration.seconds(30.0));
+        button.transitioningProperty().addListener((observable, was, is) -> {
+            if (!is) {
+                button.setAnimation(slow);
+            }
+        });
+
+        try {
+            button.playAnimation();
+
+            assertEquals(1, slow.contexts.size());
+            assertTrue(button.isTransitioning());
+            assertTrue(slow.contexts.get(0).getCurrentPage().isVisible());
+        } finally {
+            button.getSkin().dispose();
+        }
+    }
+
+    @Test
     public void playAnimationHasNoEffectWhenDisabled() {
         RXTransitionButton button = laidOutButton("Front", new Label("Back"));
-        button.setAnimationTrigger(AnimationTrigger.NONE);
+        button.setAnimationTrigger(RXAnimationTrigger.NONE);
         RecordingAnimation recording = new RecordingAnimation(Duration.ZERO);
         button.setAnimation(recording);
         button.setDisable(true);
@@ -436,41 +636,291 @@ public class RXTransitionButtonTest {
         }
     }
 
+    // The default-button accelerator only fires for a button in a showing
+    // window, so the two accelerator tests below need a real stage.
     @Test
-    public void enterOnFocusedButtonExcludesDefaultButton() {
-        RXTransitionButton focused = new RXTransitionButton("Focused");
-        RXTransitionButton defaultButton = new RXTransitionButton("Default");
-        defaultButton.setDefaultButton(true);
-        StackPane root = new StackPane();
-        root.getChildren().addAll(focused, defaultButton);
-        new Scene(root, 200.0, 100.0);
-        root.applyCss();
-        root.layout();
+    public void enterOnFocusedButtonExcludesDefaultButton() throws InterruptedException {
+        runOnFx(() -> {
+            RXTransitionButton focused = new RXTransitionButton("Focused");
+            RXTransitionButton defaultButton = new RXTransitionButton("Default");
+            defaultButton.setDefaultButton(true);
+            StackPane root = new StackPane();
+            root.getChildren().addAll(focused, defaultButton);
+            Stage stage = new Stage();
+            stage.setScene(new Scene(root, 200.0, 100.0));
+            stage.show();
 
-        AtomicInteger focusedFired = new AtomicInteger();
-        AtomicInteger defaultFired = new AtomicInteger();
-        focused.setOnAction(event -> focusedFired.incrementAndGet());
-        defaultButton.setOnAction(event -> defaultFired.incrementAndGet());
+            AtomicInteger focusedFired = new AtomicInteger();
+            AtomicInteger defaultFired = new AtomicInteger();
+            focused.setOnAction(event -> focusedFired.incrementAndGet());
+            defaultButton.setOnAction(event -> defaultFired.incrementAndGet());
+
+            try {
+                Event.fireEvent(focused, keyEvent(KeyEvent.KEY_PRESSED, KeyCode.ENTER));
+                Event.fireEvent(focused, keyEvent(KeyEvent.KEY_RELEASED, KeyCode.ENTER));
+
+                if (MAC) {
+                    // ENTER is not an activation key on Mac: the event bubbles to
+                    // the scene accelerators and fires the default button once
+                    // (accelerators match KEY_PRESSED only).
+                    assertEquals(0, focusedFired.get());
+                    assertEquals(1, defaultFired.get());
+                } else {
+                    // The focused button consumes ENTER, so only it fires.
+                    assertEquals(1, focusedFired.get());
+                    assertEquals(0, defaultFired.get());
+                }
+            } finally {
+                focused.getSkin().dispose();
+                defaultButton.getSkin().dispose();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void modifiedActivationKeyIsLeftToSceneAccelerators() {
+        RXTransitionButton button = laidOutButton("Front", null);
+        AtomicInteger fired = new AtomicInteger();
+        AtomicInteger acceleratorRuns = new AtomicInteger();
+        button.setOnAction(event -> fired.incrementAndGet());
+        button.getScene().getAccelerators().put(
+                new KeyCodeCombination(KeyCode.SPACE, KeyCombination.CONTROL_DOWN),
+                acceleratorRuns::incrementAndGet);
+        AtomicInteger releasesBubbled = new AtomicInteger();
+        button.getParent().addEventHandler(KeyEvent.KEY_RELEASED, event -> releasesBubbled.incrementAndGet());
 
         try {
-            Event.fireEvent(focused, keyEvent(KeyEvent.KEY_PRESSED, KeyCode.ENTER));
-            Event.fireEvent(focused, keyEvent(KeyEvent.KEY_RELEASED, KeyCode.ENTER));
+            Event.fireEvent(button, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.SPACE,
+                    false, true, false, false));
+            assertFalse(button.isArmed());
+            Event.fireEvent(button, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.SPACE,
+                    false, true, false, false));
 
-            if (MAC) {
-                // ENTER is not an activation key on Mac: the event bubbles to
-                // the scene accelerators and fires the default button (twice,
-                // once per key event phase is prevented by the accelerator
-                // matching KEY_PRESSED only).
-                assertEquals(0, focusedFired.get());
-                assertEquals(1, defaultFired.get());
-            } else {
-                // The focused button consumes ENTER, so only it fires.
-                assertEquals(1, focusedFired.get());
-                assertEquals(0, defaultFired.get());
-            }
+            assertEquals(0, fired.get());
+            assertEquals(1, acceleratorRuns.get());
+            assertEquals(1, releasesBubbled.get(), "the modified release stays unconsumed");
+
+            // A plain press followed by a modified release still activates.
+            Event.fireEvent(button, keyEvent(KeyEvent.KEY_PRESSED, KeyCode.SPACE));
+            Event.fireEvent(button, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.SPACE,
+                    false, true, false, false));
+            assertEquals(1, fired.get());
+            assertEquals(1, releasesBubbled.get(), "the release that ends the press is consumed");
         } finally {
-            focused.getSkin().dispose();
-            defaultButton.getSkin().dispose();
+            button.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void defaultAcceleratorSkipsButtonInsideHiddenAncestor() throws InterruptedException {
+        runOnFx(() -> {
+            RXTransitionButton button = new RXTransitionButton("Front");
+            AtomicInteger fired = new AtomicInteger();
+            button.setOnAction(event -> fired.incrementAndGet());
+            button.setDefaultButton(true);
+            Scene scene = new Scene(new StackPane(button), 200.0, 100.0);
+            Stage stage = new Stage();
+            stage.setScene(scene);
+            stage.show();
+
+            try {
+                scene.getRoot().setVisible(false);
+                scene.getAccelerators().get(new KeyCodeCombination(KeyCode.ENTER)).run();
+                assertEquals(0, fired.get());
+
+                scene.getRoot().setVisible(true);
+                scene.getAccelerators().get(new KeyCodeCombination(KeyCode.ENTER)).run();
+                assertEquals(1, fired.get());
+            } finally {
+                button.getSkin().dispose();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void replacementSkinKeepsItsNodes() {
+        RXTransitionButton button = laidOutButton("Front", null);
+
+        // A skin of the installed class is ignored by setSkin, hence the subclass.
+        button.setSkin(new RXTransitionButtonSkin(button) {
+        });
+
+        try {
+            assertEquals(2, button.getChildrenUnmodifiable().size());
+        } finally {
+            button.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void ignoredSkinOfTheInstalledClassAddsNothing() {
+        Label alternate = new Label("Back");
+        RXTransitionButton button = laidOutButton("Front", alternate);
+        button.setDefaultButton(true);
+        Scene scene = button.getScene();
+        Parent alternatePage = alternate.getParent();
+
+        RXTransitionButtonSkin ignored = new RXTransitionButtonSkin(button);
+        button.setSkin(ignored);
+
+        assertNotSame(ignored, button.getSkin());
+        assertEquals(2, button.getChildrenUnmodifiable().size());
+        assertSame(alternatePage, alternate.getParent());
+        assertEquals(1, button.lookupAll(".front-caption").size());
+
+        button.setSkin(null);
+
+        assertFalse(scene.getAccelerators().containsKey(new KeyCodeCombination(KeyCode.ENTER)));
+    }
+
+    @Test
+    public void ignoredSkinOfTheInstalledClassCanBeCollected() throws InterruptedException {
+        RXTransitionButton button = laidOutButton("Front", new Label("Back"));
+
+        WeakReference<RXTransitionButtonSkin> ignored = installIgnoredSkin(button);
+
+        try {
+            for (int i = 0; i < 50 && ignored.get() != null; i++) {
+                System.gc();
+                Thread.sleep(10L);
+            }
+            assertNull(ignored.get(), "an ignored skin must not stay reachable from the button");
+        } finally {
+            button.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void disposingASkinThatWasNeverInstalledLeavesTheButtonAlone() {
+        RXTransitionButton button = laidOutButton("Front", new Label("Back"));
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
+        RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
+        button.setAnimation(recording);
+        button.setDefaultButton(true);
+        KeyCodeCombination enter = new KeyCodeCombination(KeyCode.ENTER);
+        Runnable accelerator = button.getScene().getAccelerators().get(enter);
+
+        new RXTransitionButtonSkin(button).dispose();
+
+        try {
+            assertEquals(0, recording.disposeCalls);
+            assertSame(accelerator, button.getScene().getAccelerators().get(enter));
+            assertEquals(2, button.getChildrenUnmodifiable().size());
+            button.arm();
+            assertTrue(button.isTransitioning());
+        } finally {
+            button.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void skinInstalledWhileTriggeredShowsTheAlternateFace() {
+        Label alternate = new Label("Back");
+        RXTransitionButton button = new RXTransitionButton("Front");
+        button.setAlternateContent(alternate);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
+        RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
+        button.setAnimation(recording);
+        button.arm();
+
+        layOut(button);
+
+        try {
+            assertSame(alternate, visibleFaceContent(button));
+            assertEquals(0, recording.contexts.size());
+            assertFalse(button.isTransitioning());
+        } finally {
+            button.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void replacementSkinInstalledWhileTriggeredKeepsTheAlternateFace() {
+        Label alternate = new Label("Back");
+        RXTransitionButton button = laidOutButton("Front", alternate);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
+        button.setAnimation(null);
+        button.arm();
+        assertSame(alternate, visibleFaceContent(button));
+
+        // A skin of the installed class is ignored by setSkin, hence the subclass.
+        button.setSkin(new RXTransitionButtonSkin(button) {
+        });
+
+        try {
+            assertSame(alternate, visibleFaceContent(button));
+        } finally {
+            button.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void removingTheSkinReleasesAlternateContentAndGraphic() {
+        Label alternate = new Label("Back");
+        Label icon = new Label("icon");
+        RXTransitionButton button = new RXTransitionButton("Front", icon);
+        button.setAlternateContent(alternate);
+        layOut(button);
+        assertSame(frontLabel(button), icon.getParent());
+
+        button.setSkin(null);
+
+        assertNull(alternate.getParent());
+        assertNull(icon.getParent());
+    }
+
+    @Test
+    public void replacementSkinTakesTheGraphicOver() {
+        Label icon = new Label("icon");
+        RXTransitionButton button = new RXTransitionButton("Front", icon);
+        layOut(button);
+
+        // A skin of the installed class is ignored by setSkin, hence the subclass.
+        button.setSkin(new RXTransitionButtonSkin(button) {
+        });
+        layOut(button);
+
+        try {
+            assertSame(frontLabel(button), icon.getParent());
+            assertTrue(icon.getParent().isVisible());
+            assertSame(icon, frontLabel(button).getGraphic());
+        } finally {
+            button.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void mouseEventsStayWithTheButtonLikeAButton() {
+        RXTransitionButton button = laidOutButton("Front", null);
+        List<MouseEvent> received = new ArrayList<>();
+        button.getParent().addEventHandler(MouseEvent.MOUSE_CLICKED, received::add);
+
+        try {
+            Event.fireEvent(button, new MouseEvent(MouseEvent.MOUSE_CLICKED, 1.0, 1.0, 1.0, 1.0,
+                    MouseButton.PRIMARY, 1, false, false, false, false, false, false, false,
+                    false, false, true, new PickResult(button, 1.0, 1.0)));
+
+            assertEquals(0, received.size());
+        } finally {
+            button.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void playRippleStartsARipple() {
+        RXTransitionButton button = laidOutButton("Front", null);
+
+        try {
+            RippleLayer layer = (RippleLayer) button.getChildrenUnmodifiable().get(0);
+            int before = layer.getChildrenUnmodifiable().size();
+
+            button.playRipple();
+
+            assertTrue(layer.getChildrenUnmodifiable().size() > before);
+        } finally {
+            button.getSkin().dispose();
         }
     }
 
@@ -514,7 +964,7 @@ public class RXTransitionButtonTest {
     @Test
     public void disposeReleasesAnimationAndListeners() {
         RXTransitionButton button = laidOutButton("Front", new Label("Back"));
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
         button.setAnimation(recording);
         button.arm();
@@ -533,12 +983,26 @@ public class RXTransitionButtonTest {
     private static RXTransitionButton laidOutButton(String text, Node alternateContent) {
         RXTransitionButton button = new RXTransitionButton(text);
         button.setAlternateContent(alternateContent);
-        StackPane root = new StackPane(button);
-        new Scene(root, 200.0, 100.0);
+        layOut(button);
+        return button;
+    }
+
+    // Lays the button out in its own scene, or again in the scene it is in.
+    private static void layOut(RXTransitionButton button) {
+        StackPane root = button.getParent() instanceof StackPane parent ? parent : new StackPane(button);
+        if (root.getScene() == null) {
+            new Scene(root, 200.0, 100.0);
+        }
         root.resize(200.0, 100.0);
         root.applyCss();
         root.layout();
-        return button;
+    }
+
+    private static WeakReference<RXTransitionButtonSkin> installIgnoredSkin(RXTransitionButton button) {
+        RXTransitionButtonSkin skin = new RXTransitionButtonSkin(button);
+        button.setSkin(skin);
+        assertNotSame(skin, button.getSkin());
+        return new WeakReference<>(skin);
     }
 
     private static Label frontLabel(RXTransitionButton button) {
@@ -547,7 +1011,7 @@ public class RXTransitionButtonTest {
     }
 
     private static Node visibleFaceContent(RXTransitionButton button) {
-        StackPane content = assertInstanceOf(StackPane.class, button.lookup(".content-pane"));
+        StackPane content = assertInstanceOf(StackPane.class, button.lookup(".pages"));
         for (Node node : content.getChildren()) {
             if (node.isVisible() && node.getStyleClass().contains("page")) {
                 StackPane page = assertInstanceOf(StackPane.class, node);
@@ -555,6 +1019,26 @@ public class RXTransitionButtonTest {
             }
         }
         return null;
+    }
+
+    private static void runOnFx(Runnable body) throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                body.run();
+            } catch (Throwable t) {
+                failure.set(t);
+            } finally {
+                latch.countDown();
+            }
+        });
+        if (!latch.await(10, TimeUnit.SECONDS)) {
+            throw new AssertionError("FX thread did not run the test body");
+        }
+        if (failure.get() != null) {
+            throw new AssertionError(failure.get());
+        }
     }
 
     private static MouseEvent mouseEvent(javafx.event.EventType<MouseEvent> type) {
@@ -583,6 +1067,7 @@ public class RXTransitionButtonTest {
     private static class RecordingAnimation implements PageAnimation {
 
         final List<TransitionContext> contexts = new ArrayList<>();
+        final List<Animation> animations = new ArrayList<>();
         int jumpToEndCalls;
         int disposeCalls;
 
@@ -612,6 +1097,7 @@ public class RXTransitionButtonTest {
             PauseTransition pause = new PauseTransition(playDuration);
             pause.setOnFinished(event -> finish.run());
             running = pause;
+            animations.add(pause);
             return pause;
         }
 

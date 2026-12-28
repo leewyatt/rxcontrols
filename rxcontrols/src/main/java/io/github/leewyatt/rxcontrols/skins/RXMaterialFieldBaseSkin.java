@@ -1,6 +1,8 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXMaterialTextField;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
+
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
@@ -10,6 +12,7 @@ import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
@@ -17,6 +20,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.Skin;
 import javafx.scene.control.TextField;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -32,14 +36,13 @@ import java.util.List;
 /**
  * Shared Material decoration skin for {@code RXMaterialTextField} /
  * {@code RXMaterialPasswordField}. Builds on {@link RXFieldBaseSkin} (slot
- * layout, effective text-padding, hit-test correction, {@link SkinDisposer})
- * and adds the floating label, the bottom activation lines, the supporting
- * (helper / error) row, and a built-in clear affordance composed into the
- * trailing slot.
+ * layout, effective text-padding, hit-test correction, {@link RXSkinDisposer})
+ * and adds the floating label, the bottom activation lines, and a built-in
+ * clear affordance composed into the trailing slot.
  * <p>
- * Layout uses a sub-rect strategy: this skin reserves a top label band, a
- * bottom line band, and a bottom supporting band, then hands the trimmed
- * editor sub-rect to {@link RXFieldBaseSkin#layoutChildren}. The hit-test and
+ * Layout uses a sub-rect strategy: this skin reserves a top label band and a
+ * bottom line band, then hands the trimmed editor sub-rect to
+ * {@link RXFieldBaseSkin#layoutChildren}. The hit-test and
  * baseline are shifted by the label band so clicks and baseline alignment stay
  * correct. Each band is added exactly once into the height computations.
  * <p>
@@ -50,14 +53,13 @@ import java.util.List;
  * consistent. Transitions snap to their end value when {@code animated} is off,
  * when the duration is non-positive, or while the control is not showing (so
  * there is no opening animation and headless tests are deterministic). These
- * are short one-shot tweens, so they are not paused on tree-hide (AGENTS §3.1).
+ * are short one-shot tweens, so they are not paused on tree-hide (an off-screen
+ * run just completes invisibly).
  */
 public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
 
     // ==================== Constants ====================
 
-    /** Gap between the editor text and the activation line. */
-    private static final double LINE_GAP = 3.0;
     /** Collapsed horizontal scale of the accent line when unfocused. */
     private static final double ACCENT_REST_SCALE_X = 0.05;
     /** Fallback accent-line thickness before CSS resolves {@code -fx-pref-height}. */
@@ -71,54 +73,48 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
 
     private static final String ACTIVATION_LINE_CLASS = "activation-line";
     private static final String ACCENT_LINE_CLASS = "accent-line";
-    private static final String SUPPORTING_CLASS = "supporting";
-    private static final String HELPER_CLASS = "helper";
-    private static final String ERROR_CLASS = "error";
-    private static final String CLEAR_BUTTON_CLASS = "clear-button";
-    private static final String GRAPHIC_CLASS = "graphic";
+    private static final String CLEAR_BUTTON_CLASS = "builtin-clear-button";
+    private static final String CLEAR_ICON_CLASS = "clear-icon";
 
     // ==================== Observed control state ====================
 
     private final ObservableValue<Node> userTrailing;
     private final ObservableValue<String> labelText;
-    private final ObservableValue<String> helperText;
-    private final ObservableValue<String> errorText;
-    private final ObservableValue<Boolean> invalid;
+    private final ObservableValue<Node> labelGraphic;
     private final ObservableValue<Boolean> floatingLabel;
     private final ObservableValue<Boolean> animated;
     private final ObservableValue<Duration> animationDuration;
     private final ObservableValue<Number> labelFloatScale;
-    private final ObservableValue<Boolean> showClearButton;
+    private final ObservableValue<Number> labelGap;
+    private final ObservableValue<Boolean> clearable;
 
     /**
-     * Skin-controlled relay handed to the base as its effective-right node: set
+     * Skin-controlled relay handed to the base as its effective-trailing node: set
      * to the internal trailing container when there is trailing content, else
      * {@code null}. Created before {@code super(...)}; populated after.
      */
-    private final ObjectProperty<Node> effectiveRight;
+    private final ObjectProperty<Node> effectiveTrailing;
 
     // ==================== Decoration nodes ====================
 
-    private final Label labelNode = new Label();
+    private final Label label = new Label();
     private final Scale labelScale = new Scale(1.0, 1.0, 0.0, 0.0);
     private final Region activationLine = new Region();
     private final Region accentLine = new Region();
     private final Scale accentScale = new Scale(ACCENT_REST_SCALE_X, 1.0, 0.0, 0.0);
-    private final StackPane supporting = new StackPane();
-    private final Label helperLabel = new Label();
-    private final Label errorLabel = new Label();
 
-    // Internal trailing container = [userTrailing] [clearButton]; fed to the base
-    // as the effective-right node so user and built-in affordances coexist.
     private final HBox builtinTrailing = new HBox();
-    private final Region clearGraphic = new Region();
-    private final StackPane clearButton = new StackPane(clearGraphic);
+    private final Region clearIcon = new Region();
+    private final StackPane clearButton = new StackPane(clearIcon);
     // Reused for the clear-button fade; its duration is set per play (effectiveDuration).
     private final FadeTransition clearFade = new FadeTransition(Duration.ONE, clearButton);
     /** Last applied clear-button opacity target; guards fade restarts to the boundary only. */
     private double clearTarget;
 
     // ==================== Animation state ====================
+
+    /** Pending hook that stamps labelFor and sets the label graphic once this skin actually attaches. */
+    private ChangeListener<Skin<?>> pendingAttachListener;
 
     /** 0 = resting (placeholder), 1 = floated. */
     private final DoubleProperty floatProgress = new SimpleDoubleProperty(this, "floatProgress", 0.0);
@@ -135,38 +131,36 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
      * Creates the shared Material skin.
      *
      * @param control           the text field being skinned
-     * @param userLeading       leading-node observable (effective left)
-     * @param userTrailing      trailing-node observable (effective right)
+     * @param userLeading       leading-node observable (effective leading node)
+     * @param userTrailing      trailing-node observable (effective trailing node)
      * @param userTextPadding   text-padding observable (effective text padding)
      * @param labelText         floating-label text observable
-     * @param helperText        helper-text observable
-     * @param errorText         error-text observable
-     * @param invalid           invalid-state observable
+     * @param labelGraphic      floating-label graphic observable
      * @param floatingLabel     floating-label-enabled observable
      * @param animated          animation-enabled observable
      * @param animationDuration transition-duration observable
      * @param labelFloatScale   floated-label scale observable
-     * @param showClearButton   built-in clear-button-enabled observable
+     * @param labelGap          floated-label-to-editor gap observable
+     * @param clearable         built-in clear-button-enabled observable
      */
-    public RXMaterialFieldBaseSkin(TextField control,
-                                   ObservableValue<Node> userLeading,
-                                   ObservableValue<Node> userTrailing,
-                                   ObservableValue<Insets> userTextPadding,
-                                   ObservableValue<String> labelText,
-                                   ObservableValue<String> helperText,
-                                   ObservableValue<String> errorText,
-                                   ObservableValue<Boolean> invalid,
-                                   ObservableValue<Boolean> floatingLabel,
-                                   ObservableValue<Boolean> animated,
-                                   ObservableValue<Duration> animationDuration,
-                                   ObservableValue<Number> labelFloatScale,
-                                   ObservableValue<Boolean> showClearButton) {
+    protected RXMaterialFieldBaseSkin(TextField control,
+                                      ObservableValue<Node> userLeading,
+                                      ObservableValue<Node> userTrailing,
+                                      ObservableValue<Insets> userTextPadding,
+                                      ObservableValue<String> labelText,
+                                      ObservableValue<Node> labelGraphic,
+                                      ObservableValue<Boolean> floatingLabel,
+                                      ObservableValue<Boolean> animated,
+                                      ObservableValue<Duration> animationDuration,
+                                      ObservableValue<Number> labelFloatScale,
+                                      ObservableValue<Number> labelGap,
+                                      ObservableValue<Boolean> clearable) {
         // The effective-right relay must exist before super(...) and cannot
         // reference this; a private constructor receives it and wires the
         // trailing composition afterward.
-        this(control, userLeading, userTrailing, userTextPadding, labelText, helperText,
-                errorText, invalid, floatingLabel, animated, animationDuration,
-                labelFloatScale, showClearButton, new SimpleObjectProperty<>());
+        this(control, userLeading, userTrailing, userTextPadding, labelText, labelGraphic,
+                floatingLabel, animated, animationDuration, labelFloatScale, labelGap, clearable,
+                new SimpleObjectProperty<>());
     }
 
     private RXMaterialFieldBaseSkin(TextField control,
@@ -174,33 +168,58 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
                                     ObservableValue<Node> userTrailing,
                                     ObservableValue<Insets> userTextPadding,
                                     ObservableValue<String> labelText,
-                                    ObservableValue<String> helperText,
-                                    ObservableValue<String> errorText,
-                                    ObservableValue<Boolean> invalid,
+                                    ObservableValue<Node> labelGraphic,
                                     ObservableValue<Boolean> floatingLabel,
                                     ObservableValue<Boolean> animated,
                                     ObservableValue<Duration> animationDuration,
                                     ObservableValue<Number> labelFloatScale,
-                                    ObservableValue<Boolean> showClearButton,
-                                    ObjectProperty<Node> effectiveRight) {
-        super(control, userLeading, effectiveRight, userTextPadding);
-        this.effectiveRight = effectiveRight;
+                                    ObservableValue<Number> labelGap,
+                                    ObservableValue<Boolean> clearable,
+                                    ObjectProperty<Node> effectiveTrailing) {
+        super(control, userLeading, effectiveTrailing, userTextPadding);
+        this.effectiveTrailing = effectiveTrailing;
         this.userTrailing = userTrailing;
-        this.showClearButton = showClearButton;
+        this.clearable = clearable;
         this.labelText = labelText;
-        this.helperText = helperText;
-        this.errorText = errorText;
-        this.invalid = invalid;
+        this.labelGraphic = labelGraphic;
         this.floatingLabel = floatingLabel;
         this.animated = animated;
         this.animationDuration = animationDuration;
         this.labelFloatScale = labelFloatScale;
+        this.labelGap = labelGap;
 
         // A Label already carries the built-in ".label" style class; the CSS
-        // targets it through the direct-child path (AGENTS §2.4.4).
-        labelNode.setManaged(false);
-        labelNode.setMouseTransparent(true);
-        labelNode.getTransforms().add(labelScale);
+        // targets it through the direct-child path.
+        label.setManaged(false);
+        label.setMouseTransparent(true);
+        label.getTransforms().add(labelScale);
+        // Label the control for assistive technology via the LABELED_BY channel
+        // (labelFor stamps Node.labeledBy on the control). Deferred to the
+        // actual skin attach: on a skin replacement this constructor runs
+        // BEFORE the predecessor's dispose, whose setLabelFor(null) would wipe
+        // a constructor-time stamp (Node.labeledBy is one last-writer-wins
+        // field); change listeners fire after Control's invalidated(), i.e.
+        // after that teardown. A same-class ghost skin (JFX17 setSkin
+        // short-circuit) never attaches and so never stamps. The user-owned
+        // accessibleText property is deliberately left untouched: writing it
+        // would throw if the user bound it and clobber user values. The label
+        // graphic and the trailing composition wait for the attach too, so a
+        // skin that never attaches does not take the user's nodes away from the
+        // live skin.
+        pendingAttachListener = (obs, oldSkin, newSkin) -> {
+            if (newSkin == this) {
+                control.skinProperty().removeListener(pendingAttachListener);
+                pendingAttachListener = null;
+                label.setGraphic(labelGraphic.getValue());
+                updateTrailing();
+                syncLabelFor();
+            } else if (newSkin != null) {
+                // Another skin won; this instance will never attach.
+                control.skinProperty().removeListener(pendingAttachListener);
+                pendingAttachListener = null;
+            }
+        };
+        control.skinProperty().addListener(pendingAttachListener);
 
         activationLine.getStyleClass().add(ACTIVATION_LINE_CLASS);
         activationLine.setManaged(false);
@@ -211,71 +230,85 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         accentLine.setMouseTransparent(true);
         accentLine.getTransforms().add(accentScale);
 
-        supporting.getStyleClass().add(SUPPORTING_CLASS);
-        supporting.setManaged(false);
-        supporting.setMouseTransparent(true);
-        supporting.setAlignment(Pos.CENTER_LEFT);
-        helperLabel.getStyleClass().add(HELPER_CLASS);
-        errorLabel.getStyleClass().add(ERROR_CLASS);
-        supporting.getChildren().addAll(helperLabel, errorLabel);
-
         // Built-in clear affordance: a shape-backed Region inside a transparent
-        // StackPane wrapper (AGENTS §2.9). The wrapper is the click target; the
-        // graphic is mouse-transparent and size-locked to its pref. The trailing
-        // container is laid out by the base (via the effectiveRight relay), not
+        // StackPane wrapper (transparent fill keeps it pickable). The wrapper is
+        // the click target; the graphic is mouse-transparent and size-locked to
+        // its pref. The trailing
+        // container is laid out by the base (via the effectiveTrailing relay), not
         // added to getChildren() here.
-        clearGraphic.getStyleClass().add(GRAPHIC_CLASS);
-        clearGraphic.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        clearGraphic.setMouseTransparent(true);
+        clearIcon.getStyleClass().add(CLEAR_ICON_CLASS);
+        RXSizing.lockToPrefSize(clearIcon);
+        clearIcon.setMouseTransparent(true);
         clearButton.getStyleClass().add(CLEAR_BUTTON_CLASS);
         clearButton.setOpacity(0.0);
         builtinTrailing.setAlignment(Pos.CENTER);
 
-        getChildren().addAll(activationLine, accentLine, labelNode, supporting);
+        getChildren().addAll(activationLine, accentLine, label);
 
         // Map normalized progress onto the decoration transforms. Registered on
-        // the shared disposer for a single cleanup channel (AGENTS §2.8),
-        // matching the RXCircularProgressIndicatorSkin reference baseline.
+        // the shared disposer so every listener is removed at the single cleanup
+        // point.
         disposer.registerListener(floatProgress, this::applyFloatVisual);
         disposer.registerListener(accentProgress, this::applyAccentVisual);
 
-        disposer.registerBinding(labelNode.fontProperty(), control.fontProperty());
+        disposer.registerBinding(label.fontProperty(), control.fontProperty());
 
         disposer.registerListener(labelText, this::onLabelSourceChanged);
+        disposer.registerListener(labelGraphic, this::onLabelGraphicChanged);
         disposer.registerListener(control.promptTextProperty(), this::onLabelSourceChanged);
-        disposer.registerListener(helperText, this::onSupportingChanged);
-        disposer.registerListener(errorText, this::onSupportingChanged);
-        disposer.registerListener(invalid, this::onSupportingChanged);
         disposer.registerListener(floatingLabel, this::retargetFloat);
         disposer.registerListener(control.textProperty(), this::onTextChanged);
         disposer.registerListener(control.focusedProperty(), this::onFocusChanged);
         disposer.registerListener(animated, this::onAnimatedChanged);
         disposer.registerListener(labelFloatScale, this::onLayoutChanged);
+        disposer.registerListener(labelGap, this::onLayoutChanged);
         disposer.registerListener(userTrailing, this::updateTrailing);
-        disposer.registerListener(showClearButton, this::updateTrailing);
+        disposer.registerListener(clearable, this::updateTrailing);
         disposer.registerListener(control.editableProperty(), this::updateTrailing);
         disposer.registerEventHandler(clearButton, MouseEvent.MOUSE_CLICKED, this::onClearClicked);
+        shieldFromEditorMouse(clearButton);
 
         // Timelines are rebuilt over the skin's lifetime; stop the live one at
         // dispose by reading the field, not a captured reference.
         disposer.registerDisposeTask(this::stopFloatTimeline);
+        // The replacement skin is built before this one is disposed, so :floated is
+        // cleared only when the replacement does not set it.
+        disposer.registerDisposeTask(() -> {
+            if (!(getSkinnable().getSkin() instanceof RXMaterialFieldBaseSkin)) {
+                getSkinnable().pseudoClassStateChanged(FLOATED, false);
+            }
+        });
         disposer.registerDisposeTask(this::stopAccentTimeline);
         disposer.registerDisposeTask(clearFade::stop);
         // Decoration nodes are added to the control's (shared) children, and
         // SkinBase.dispose() does not clear them. Remove them (and detach their
-        // transforms) on dispose so they don't linger — mirroring what
-        // RXFieldBaseSkin does for its wrappers. (builtinTrailing rides inside the
-        // base's right-wrapper, which the base releases.)
+        // transforms, the LABELED_BY hook, the user's label graphic and the
+        // trailing box's children — including any user trailing node) on
+        // dispose so nothing lingers,
+        // mirroring what RXFieldBaseSkin does for its wrappers. (builtinTrailing
+        // itself rides inside the base's trailing-wrapper, which the base releases.)
         disposer.registerDisposeTask(() -> {
-            labelNode.getTransforms().remove(labelScale);
+            if (pendingAttachListener != null) {
+                control.skinProperty().removeListener(pendingAttachListener);
+                pendingAttachListener = null;
+            }
+            // Always detach the internal label's labelFor: Label.labelFor keeps
+            // a mnemonic listener on the target (unconditional, even with
+            // mnemonicParsing off — Label.java:129), so skipping this would leak
+            // the dead label into the live control. Clearing an unstamped label
+            // is a no-op, which is what keeps an external Label.setLabelFor on a
+            // field WITHOUT a label source untouched; combining an external
+            // stamp WITH an internal label source is unsupported (Node.labeledBy
+            // is a single slot — the last writer wins, no restore on teardown).
+            label.setLabelFor(null);
+            label.setGraphic(null);
+            label.getTransforms().remove(labelScale);
             accentLine.getTransforms().remove(accentScale);
-            getChildren().removeAll(activationLine, accentLine, labelNode, supporting);
+            builtinTrailing.getChildren().clear();
+            getChildren().removeAll(activationLine, accentLine, label);
         });
 
-        labelNode.setText(effectiveLabelText());
-        updateAccessibleName();
-        updateSupporting();
-        updateTrailing();
+        label.setText(effectiveLabelText());
         // Initial state snaps (no opening animation). Apply the pose explicitly
         // so the decoration is established by code, not by relying on set()
         // firing the listener (a no-op when the target equals the default 0).
@@ -291,14 +324,42 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     // ==================== State reactions ====================
 
     private void onLabelSourceChanged() {
-        labelNode.setText(effectiveLabelText());
-        updateAccessibleName();
+        label.setText(effectiveLabelText());
+        syncLabelFor();
         getSkinnable().requestLayout();
     }
 
-    private void onSupportingChanged() {
-        updateSupporting();
+    private void onLabelGraphicChanged() {
+        if (getSkinnable().getSkin() != this) {
+            return;
+        }
+        label.setGraphic(labelGraphic.getValue());
+        // The label is unmanaged, so its own layout request stops at the label.
         getSkinnable().requestLayout();
+    }
+
+    /**
+     * Keeps the LABELED_BY relation in step with the effective label source:
+     * stamped only while a label source exists, withdrawn when it goes blank.
+     * Stamping is gated on actual attach (stamping earlier races with a
+     * replaced predecessor's teardown). Withdrawal is unconditional: the
+     * internal label owns its labelFor wiring — its mnemonic listener on the
+     * control must never outlive the skin — and clearing an unstamped label is
+     * a no-op. {@code Node.labeledBy} is a single slot, so pairing an external
+     * {@code Label.setLabelFor(field)} with an internal label source is
+     * unsupported: the last writer wins and withdrawal clears the slot without
+     * restoring an overwritten external stamp.
+     */
+    private void syncLabelFor() {
+        TextField control = getSkinnable();
+        if (control == null || control.getSkin() != this) {
+            return;
+        }
+        if (hasLabelSource()) {
+            label.setLabelFor(control);
+        } else {
+            label.setLabelFor(null);
+        }
     }
 
     private void onLayoutChanged() {
@@ -311,24 +372,34 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     }
 
     private void onAnimatedChanged() {
-        // Turning animation off mid-transition snaps to the current targets.
+        // Turning animation off mid-transition snaps to the current targets —
+        // including a clear-button fade in flight.
         retargetFloat();
         retargetAccent();
+        if (shouldSnap()) {
+            clearFade.stop();
+            clearButton.setOpacity(clearTarget);
+        }
     }
 
     private void onTextChanged() {
         retargetFloat();
-        updateClearVisual();
+        if (isClearActive() != clearButton.isManaged()) {
+            // Binding the text switched the clear button on or off; the trailing
+            // slot and :has-trailing follow the managed state, so rebuild it.
+            updateTrailing();
+        } else {
+            updateClearVisual();
+        }
     }
 
     // ==================== Trailing / clear affordance ====================
 
     /**
-     * Built-in trailing affordances placed between the user trailing node and the
-     * clear button (e.g. a password reveal button). The default is none;
-     * subclasses override and manage their own visible / managed state. Must
-     * tolerate being called during {@code super(...)} before subclass fields are
-     * initialized (return an empty list then).
+     * Additional built-in controls placed after the clear button, such as a
+     * password reveal button. The default is an empty list. Subclasses
+     * manage the visibility and layout participation of their controls. Called
+     * only once the skin is installed, after every constructor has finished.
      *
      * @return the affordance nodes, in display order
      */
@@ -342,19 +413,22 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     }
 
     private void updateTrailing() {
+        if (getSkinnable().getSkin() != this) {
+            return;
+        }
         Node user = userTrailing.getValue();
         builtinTrailing.getChildren().clear();
         if (user != null) {
             builtinTrailing.getChildren().add(user);
         }
-        builtinTrailing.getChildren().addAll(builtinTrailingAffordances());
         builtinTrailing.getChildren().add(clearButton);
+        builtinTrailing.getChildren().addAll(builtinTrailingAffordances());
         updateClearVisual(); // sets the clear button's managed state
         // Reserve the right wrapper only when the box holds space-reserving
         // (managed) content; an empty box would otherwise reserve width and flip
-        // :has-right-node needlessly.
+        // :has-trailing needlessly.
         boolean hasContent = builtinTrailing.getChildren().stream().anyMatch(Node::isManaged);
-        effectiveRight.set(hasContent ? builtinTrailing : null);
+        effectiveTrailing.set(hasContent ? builtinTrailing : null);
     }
 
     private void updateClearVisual() {
@@ -364,7 +438,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         clearButton.setVisible(active);
         if (wasManaged != active) {
             // The relay may keep pointing at the same container (a user trailing
-            // node is present), so the base's effectiveRight listener does not
+            // node is present), so the base's effectiveTrailing listener does not
             // fire; invalidate the control size to reclaim / grant the clear
             // button's reserved width.
             getSkinnable().requestLayout();
@@ -397,40 +471,47 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         clearFade.playFromStart();
     }
 
+    /**
+     * Keeps presses and drags on a built-in trailing button away from the editor's
+     * own mouse handling, which would move the caret, drop the selection, or start
+     * a drag selection. A press on a field that does not own focus yet still
+     * reaches the editor, so the field gains focus exactly as a click inside it
+     * does.
+     *
+     * @param button the built-in button
+     */
+    protected final void shieldFromEditorMouse(Node button) {
+        disposer.registerEventHandler(button, MouseEvent.MOUSE_PRESSED, this::onButtonPressed);
+        disposer.registerEventHandler(button, MouseEvent.MOUSE_DRAGGED, MouseEvent::consume);
+    }
+
+    private void onButtonPressed(MouseEvent event) {
+        Scene scene = getSkinnable().getScene();
+        if (scene != null && scene.getFocusOwner() == getSkinnable()) {
+            event.consume();
+        }
+    }
+
     private void onClearClicked(MouseEvent event) {
         getSkinnable().clear();
         event.consume();
     }
 
     private boolean isClearActive() {
-        return getSkinnable().isEditable() && showClearButtonEnabled();
+        // clear() cannot change bound text. Binding usually changes the text, which
+        // re-runs this check; a bind or unbind that keeps the text shows on the next
+        // text change.
+        TextField control = getSkinnable();
+        return control.isEditable() && !control.textProperty().isBound() && isClearable();
     }
 
-    private boolean showClearButtonEnabled() {
-        Boolean v = showClearButton.getValue();
+    private boolean isClearable() {
+        Boolean v = clearable.getValue();
         return v == null || v;
     }
 
     private boolean isTextEmpty() {
         return str(getSkinnable().getText()).isEmpty();
-    }
-
-    private void updateAccessibleName() {
-        String name = effectiveLabelText();
-        getSkinnable().setAccessibleText(name.isEmpty() ? null : name);
-    }
-
-    private void updateSupporting() {
-        String err = str(errorText.getValue());
-        String help = str(helperText.getValue());
-        boolean showError = Boolean.TRUE.equals(invalid.getValue()) && !err.isEmpty();
-        errorLabel.setText(err);
-        helperLabel.setText(help);
-        errorLabel.setVisible(showError);
-        errorLabel.setManaged(showError);
-        boolean showHelper = !showError && !help.isEmpty();
-        helperLabel.setVisible(showHelper);
-        helperLabel.setManaged(showHelper);
     }
 
     // ==================== Animation ====================
@@ -496,7 +577,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
 
     private void applyFloatVisual() {
         double p = floatProgress.get();
-        labelNode.setTranslateY(p * floatedTranslateY);
+        label.setTranslateY(p * floatedTranslateY);
         double s = 1.0 + p * (floatScale() - 1.0);
         labelScale.setX(s);
         labelScale.setY(s);
@@ -513,7 +594,9 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
             return true;
         }
         Duration d = effectiveDuration();
-        return d.isUnknown() || d.lessThanOrEqualTo(Duration.ZERO);
+        // INDEFINITE would build a tween that never completes, leaving the
+        // float / accent / clear-fade stuck mid-animation.
+        return d.isUnknown() || d.isIndefinite() || d.lessThanOrEqualTo(Duration.ZERO);
     }
 
     private Duration effectiveDuration() {
@@ -541,7 +624,10 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         if (lt != null && !lt.isBlank()) {
             return lt;
         }
-        return str(getSkinnable().getPromptText());
+        // Blank prompt text is "no label source" too — otherwise a whitespace
+        // prompt reserves a label band and becomes the accessible name.
+        String pt = getSkinnable().getPromptText();
+        return (pt == null || pt.isBlank()) ? "" : pt;
     }
 
     private boolean hasLabelSource() {
@@ -569,11 +655,26 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     private double floatScale() {
         Number n = labelFloatScale.getValue();
         double s = (n == null) ? RXMaterialTextField.DEFAULT_LABEL_FLOAT_SCALE : n.doubleValue();
+        if (!Double.isFinite(s)) {
+            // NaN/Infinity would flow through the band math into pref height
+            // and the label transform; treat non-finite as "use the default".
+            return RXMaterialTextField.DEFAULT_LABEL_FLOAT_SCALE;
+        }
         return Math.max(0.0, s);
     }
 
-    private boolean hasSupportingContent() {
-        return !str(helperText.getValue()).isEmpty() || !str(errorText.getValue()).isEmpty();
+
+    private double labelGap() {
+        return gapOrDefault(labelGap, RXMaterialTextField.DEFAULT_LABEL_GAP);
+    }
+
+    private static double gapOrDefault(ObservableValue<Number> gap, double fallback) {
+        Number n = gap.getValue();
+        double v = (n == null) ? fallback : n.doubleValue();
+        if (!Double.isFinite(v)) {
+            return fallback;
+        }
+        return Math.max(0.0, v);
     }
 
     // ==================== Bands ====================
@@ -582,17 +683,21 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         if (!hasLabelSource()) {
             return 0.0;
         }
-        return snapSizeY(unscaledLabelHeight() * floatScale());
+        // Floated label height plus a breathing gap above the editor text; the
+        // gap lives inside the band so pref/hit-test/baseline stay consistent.
+        return snapSizeY(unscaledLabelHeight() * floatScale()) + snapSizeY(labelGap());
     }
 
     private double unscaledLabelHeight() {
-        return Math.max(0.0, labelNode.prefHeight(-1));
+        return Math.max(0.0, label.prefHeight(-1));
     }
 
     private double lineBand() {
         // Reserve the thicker of the two lines so a custom-styled activation
-        // line cannot bleed past the band into the supporting row.
-        return snapSizeY(Math.max(accentThickness(), activationThickness())) + snapSizeY(LINE_GAP);
+        // line cannot bleed past the bottom of the control. The gap
+        // between the editor text and the line is the effective text padding's
+        // bottom inset, not part of this band.
+        return snapSizeY(Math.max(accentThickness(), activationThickness()));
     }
 
     private double accentThickness() {
@@ -605,43 +710,39 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         return t <= 0.0 ? FALLBACK_ACTIVATION_THICKNESS : t;
     }
 
-    private double supportingBand() {
-        if (!hasSupportingContent()) {
-            return 0.0;
-        }
-        return snapSizeY(Math.max(helperLabel.prefHeight(-1), errorLabel.prefHeight(-1)));
-    }
-
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         final double labelBand = labelBand();
         final double lineBand = lineBand();
-        final double supportingBand = supportingBand();
-        final double editorH = Math.max(0.0, h - labelBand - lineBand - supportingBand);
+        final double editorH = Math.max(0.0, h - labelBand - lineBand);
 
         // Hand the band-trimmed editor sub-rect to the base skin.
         super.layoutChildren(x, y + labelBand, w, editorH);
 
-        layoutFloatingLabel(x, y, labelBand, editorH);
+        layoutFloatingLabel(x, y, w, labelBand, editorH);
         layoutActivationLines(x, y + labelBand + editorH, w);
-        layoutSupporting(x, y + h - supportingBand, w, supportingBand);
     }
 
-    private void layoutFloatingLabel(double x, double y, double labelBand, double editorH) {
+    private void layoutFloatingLabel(double x, double y, double w, double labelBand, double editorH) {
         if (!hasLabelSource()) {
-            labelNode.setVisible(false);
+            label.setVisible(false);
             return;
         }
-        labelNode.setVisible(true);
-        final double labelWidth = snapSizeX(labelNode.prefWidth(-1));
-        final double labelHeight = snapSizeY(labelNode.prefHeight(-1));
+        label.setVisible(true);
+        // Clamp to the editor's inner width so a long label (or promptText
+        // fallback) ellipsizes like the native prompt instead of painting past
+        // the control onto its neighbours; the unmanaged label has no clip.
+        final double innerWidth = Math.max(0.0, w - editorLeadingOffset() - editorTrailingOffset());
+        final double labelWidth = Math.min(snapSizeX(label.prefWidth(-1)), snapSizeX(innerWidth));
+        final double labelHeight = snapSizeY(label.prefHeight(-1));
         // Align with the editor text: reuse the base skin's exact left offset
         // (past the left wrapper + left text padding) rather than re-deriving it.
-        final double textStartX = x + editorLeftOffset();
+        final double textStartX = x + editorLeadingOffset();
         final double restingY = y + labelBand + Math.max(0.0, (editorH - labelHeight) / 2.0);
-        labelNode.resizeRelocate(textStartX, restingY, labelWidth, labelHeight);
+        label.resizeRelocate(textStartX, restingY, labelWidth, labelHeight);
         // Floated position sits at the top of the content area; progress maps
         // the label between resting (0) and floated (1).
         floatedTranslateY = y - restingY;
@@ -649,7 +750,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     }
 
     private void layoutActivationLines(double x, double lineRegionTop, double w) {
-        final double lineY = lineRegionTop + snapSizeY(LINE_GAP);
+        final double lineY = lineRegionTop;
         activationLine.resizeRelocate(x, lineY, w, snapSizeY(activationThickness()));
         accentLine.resizeRelocate(x, lineY, w, snapSizeY(accentThickness()));
 
@@ -658,37 +759,28 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         applyAccentVisual();
     }
 
-    private void layoutSupporting(double x, double top, double w, double supportingBand) {
-        if (supportingBand <= 0.0) {
-            supporting.setVisible(false);
-            return;
-        }
-        supporting.setVisible(true);
-        supporting.resizeRelocate(x, top, w, supportingBand);
-    }
-
     /** {@inheritDoc} */
     @Override
     public HitInfo getIndex(double x, double y) {
         // Cancel the editor's downward labelBand shift before delegating to the
-        // base (which further removes its own leftAdjust / tpTop).
+        // base (which further removes its own leadingAdjust / tpTop).
         return super.getIndex(x, y - labelBand());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double w, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return super.computePrefHeight(w, topInset, rightInset, bottomInset, leftInset)
-                + labelBand() + lineBand() + supportingBand();
+                + labelBand() + lineBand();
     }
 
-    @Override
-    protected double computeMinHeight(double w, double topInset, double rightInset,
-                                      double bottomInset, double leftInset) {
-        return super.computeMinHeight(w, topInset, rightInset, bottomInset, leftInset)
-                + labelBand() + lineBand() + supportingBand();
-    }
+    // computeMinHeight is deliberately not overridden: TextFieldSkin maps min
+    // height to computePrefHeight via a virtual call that already lands on the
+    // band-inclusive override above — adding the bands here again would
+    // double-count them (min > pref). Same constraint in RXFieldBaseSkin.
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double w, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -701,6 +793,9 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     @Override
     public double computeBaselineOffset(double topInset, double rightInset,
                                         double bottomInset, double leftInset) {
-        return super.computeBaselineOffset(topInset, rightInset, bottomInset, leftInset) + labelBand();
+        final double labelBand = labelBand();
+        final double editorHeight = baselineContentHeight(topInset, bottomInset)
+                - labelBand - lineBand();
+        return topInset + labelBand + editorBaseline(Math.max(0.0, editorHeight));
     }
 }

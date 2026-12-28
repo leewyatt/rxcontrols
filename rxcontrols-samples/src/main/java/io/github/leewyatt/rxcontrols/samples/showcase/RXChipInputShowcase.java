@@ -29,7 +29,7 @@ import java.util.function.Consumer;
  * handling, the editability toggle, the prompt text, comma-as-separator, the
  * suggestion popup ({@code filterSelectedOptions}, {@code hideOnSelect},
  * {@code visibleRowCount}), and the layout caps ({@code maxRows},
- * {@code editorMinWidth}). A live readout mirrors the committed chips and the last
+ * {@code minEditorWidth}). A live readout mirrors the committed chips and the last
  * add/remove event.</p>
  */
 public class RXChipInputShowcase extends RXShowcaseApplication {
@@ -70,8 +70,6 @@ public class RXChipInputShowcase extends RXShowcaseApplication {
         input.setCustomInputPolicy(CustomInputPolicy.FREE);
         input.setOnChipAdded(this::onChipAdded);
         input.setOnChipRemoved(this::onChipRemoved);
-        input.setMaxWidth(460.0);
-        input.setMaxHeight(600);
 
         StackPane host = new StackPane(input);
         host.getStyleClass().add("chip-input-preview");
@@ -131,7 +129,6 @@ public class RXChipInputShowcase extends RXShowcaseApplication {
         return createGrid(
                 row(checkBox("Hide already-chosen options", input.isFilterSelectedOptions(), input::setFilterSelectedOptions)),
                 row(checkBox("Hide popup on select", input.isHideOnSelect(), input::setHideOnSelect)),
-                row(checkBox("Animated popup", input.isAnimated(), input::setAnimated)),
                 row("Visible rows", rows, createValueLabel(rows, "%.0f")));
     }
 
@@ -147,8 +144,8 @@ public class RXChipInputShowcase extends RXShowcaseApplication {
             }
         });
 
-        Slider editorMin = createSlider(40.0, 220.0, input.getEditorMinWidth());
-        editorMin.valueProperty().addListener((obs, old, value) -> input.setEditorMinWidth(value.doubleValue()));
+        Slider editorMin = createSlider(40.0, 220.0, input.getMinEditorWidth());
+        editorMin.valueProperty().addListener((obs, old, value) -> input.setMinEditorWidth(value.doubleValue()));
 
         return createGrid(
                 row(cap),

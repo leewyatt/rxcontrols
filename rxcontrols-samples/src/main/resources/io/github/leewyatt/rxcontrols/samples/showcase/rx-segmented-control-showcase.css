@@ -4,23 +4,23 @@
 
 .live-preview > .value-readout {
     -fx-font-size: 1.1em;
-    -fx-text-fill: #2c3e50;
+    -fx-text-fill: -fx-text-base-color;
 }
 
 .live-preview > .hint-label {
     -fx-font-size: 0.85em;
-    -fx-text-fill: #95a5a6;
+    -fx-text-fill: -showcase-caption-color;
 }
 
 .rx-segmented-control .seg-icon {
     -fx-pref-width: 11;
     -fx-pref-height: 11;
-    -fx-background-color: rgba(0, 0, 0, 0.55);
+    -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M5.5,0 A5.5,5.5 0 1 0 5.5,11 A5.5,5.5 0 1 0 5.5,0 Z";
 }
 
 .rx-segmented-control > .segment:selected .seg-icon {
-    -fx-background-color: rgba(0, 0, 0, 0.85);
+    -fx-background-color: -rx-on-primary;
 }
 
 .rx-segmented-control .seg-dot {

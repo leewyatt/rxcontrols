@@ -19,6 +19,12 @@ public class RXDialogContentBase extends Region implements RXDialogAware {
     private final ReadOnlyObjectWrapper<RXDialog<?>> dialog = new ReadOnlyObjectWrapper<>(this, "dialog");
 
     /**
+     * Creates a content base with no hosting dialog.
+     */
+    public RXDialogContentBase() {
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

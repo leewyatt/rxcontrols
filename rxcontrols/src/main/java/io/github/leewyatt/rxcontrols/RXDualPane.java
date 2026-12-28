@@ -2,10 +2,10 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.DualPaneAccess;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.transition.ContentBias;
 import io.github.leewyatt.rxcontrols.skins.RXDualPaneSkin;
-import javafx.beans.NamedArg;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -70,6 +70,15 @@ public class RXDualPane extends Control {
 
     private static final PseudoClass SHOWING_SECOND = PseudoClass.getPseudoClass("showing-second");
 
+    static {
+        DualPaneAccess.install(new DualPaneAccess.Bridge() {
+            @Override
+            public void setTransitioning(RXDualPane pane, boolean transitioning) {
+                pane.setTransitioning(transitioning);
+            }
+        });
+    }
+
     // ==================== Constructors ====================
 
     /**
@@ -86,8 +95,7 @@ public class RXDualPane extends Control {
      * @param second the second face, may be {@code null}
      */
     @SuppressWarnings("unchecked")
-    public RXDualPane(@NamedArg("firstContent") Node first,
-                      @NamedArg("secondContent") Node second) {
+    public RXDualPane(Node first, Node second) {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         // Display-only container: initialize focusTraversable to false with a
         // null StyleOrigin so CSS can still override it, mirroring Label and
@@ -256,6 +264,8 @@ public class RXDualPane extends Control {
      * The animation used for flips. Any {@link PageAnimation} implementation
      * can be used; a {@code null} animation, multi-page display animations,
      * and animations requiring more than two pages fall back to a direct cut.
+     * A {@code PageAnimation} instance may be reused sequentially, but must
+     * not drive concurrent transitions or be shared by multiple live hosts.
      *
      * @return the animation property
      */
@@ -339,14 +349,7 @@ public class RXDualPane extends Control {
         return transitioning.get();
     }
 
-    /**
-     * Updates the transitioning flag. This method is intended to be used by
-     * experts, primarily by those implementing new Skins. It is not common
-     * for developers to access this method directly.
-     *
-     * @param value true if a flip transition is in progress
-     */
-    public final void setTransitioning(boolean value) {
+    private void setTransitioning(boolean value) {
         transitioning.set(value);
     }
 
@@ -382,7 +385,7 @@ public class RXDualPane extends Control {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     /**

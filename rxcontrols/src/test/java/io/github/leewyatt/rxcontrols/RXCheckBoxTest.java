@@ -1,13 +1,15 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import io.github.leewyatt.rxcontrols.skins.RXCheckBoxSkin;
+import io.github.leewyatt.rxcontrols.utils.RXOS;
 import javafx.animation.Interpolator;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.event.EventType;
 import javafx.geometry.HorizontalDirection;
+import javafx.geometry.Pos;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -28,7 +30,6 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -49,7 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * / {@code indeterminate} / {@code allowIndeterminate}, {@code fire()} cycle,
  * {@code ActionEvent} contract), mouse and keyboard (SPACE / ENTER) activation,
  * {@code CHECK_BOX} accessibility, mark scale animation, the state-layer halo and
- * press ink, box / label layout, and the Should-have features — boxSide, animation
+ * press ink, box / label layout, and the optional features — boxPosition, animation
  * interpolator, transparent hit area.
  */
 public class RXCheckBoxTest {
@@ -97,14 +98,14 @@ public class RXCheckBoxTest {
         assertFalse(control.isAllowIndeterminate());
         assertTrue(control.isFocusTraversable());
         assertSame(AccessibleRole.CHECK_BOX, control.getAccessibleRole());
-        assertSame(HorizontalDirection.LEFT, control.getBoxSide());
+        assertSame(HorizontalDirection.LEFT, control.getBoxPosition());
         assertEquals(RXCheckBox.DEFAULT_ANIMATION_DURATION, control.getAnimationDuration());
 
         Set<String> properties = RXCheckBox.getClassCssMetaData().stream()
                 .map(metadata -> metadata.getProperty())
                 .collect(Collectors.toSet());
-        assertTrue(properties.contains("-rx-box-side"));
-        assertTrue(properties.contains("-rx-mark-animation-duration"));
+        assertTrue(properties.contains("-rx-box-position"));
+        assertTrue(properties.contains("-rx-animation-duration"));
         // An inherited Labeled styleable is still present (the base list was kept).
         assertTrue(properties.contains("-fx-font"));
     }
@@ -429,7 +430,7 @@ public class RXCheckBoxTest {
     @Test
     public void enterTogglesExceptOnMac() throws Exception {
         runOnFx(() -> {
-            boolean mac = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
+            boolean mac = RXOS.isMacOS();
             RXCheckBox control = attach(new RXCheckBox("OK"));
             AtomicInteger fired = new AtomicInteger();
             control.setOnAction(event -> fired.incrementAndGet());
@@ -557,16 +558,16 @@ public class RXCheckBoxTest {
      * to {@code :right} updates it, and {@code null} falls back to LEFT.
      */
     @Test
-    public void boxSideDrivesPseudoClasses() {
+    public void boxPositionDrivesPseudoClasses() {
         RXCheckBox control = new RXCheckBox("OK");
         assertTrue(control.getPseudoClassStates().contains(LEFT));
         assertFalse(control.getPseudoClassStates().contains(RIGHT));
 
-        control.setBoxSide(HorizontalDirection.RIGHT);
+        control.setBoxPosition(HorizontalDirection.RIGHT);
         assertTrue(control.getPseudoClassStates().contains(RIGHT));
         assertFalse(control.getPseudoClassStates().contains(LEFT));
 
-        control.setBoxSide(null);
+        control.setBoxPosition(null);
         assertTrue(control.getPseudoClassStates().contains(LEFT), "null falls back to LEFT");
         assertFalse(control.getPseudoClassStates().contains(RIGHT));
     }
@@ -716,7 +717,7 @@ public class RXCheckBoxTest {
     public void haloPaintsUnmanagedAndRespondsToState() throws Exception {
         runOnFx(() -> {
             RXCheckBox control = attach(new RXCheckBox("OK"));
-            StateLayer halo = (StateLayer) control.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
             assertNotNull(halo);
             assertFalse(halo.isManaged(), "unmanaged, so it never inflates layout bounds");
             assertTrue(halo.isMouseTransparent());
@@ -808,7 +809,7 @@ public class RXCheckBoxTest {
         runOnFx(() -> {
             RXCheckBox control = attach(new RXCheckBox("OK"));
             RippleLayer ripple = (RippleLayer) control.lookup(".ripple-layer");
-            StateLayer halo = (StateLayer) control.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
             Region box = box(control);
             assertNotNull(ripple);
             assertNotNull(halo);
@@ -882,15 +883,33 @@ public class RXCheckBoxTest {
      * @throws Exception if the FX-thread assertion fails
      */
     @Test
-    public void boxSidePlacesBox() throws Exception {
+    public void boxPositionPlacesBox() throws Exception {
         runOnFx(() -> {
             RXCheckBox left = attach(new RXCheckBox("Remember me"));   // default LEFT
             RXCheckBox right = new RXCheckBox("Remember me");
-            right.setBoxSide(HorizontalDirection.RIGHT);
+            right.setBoxPosition(HorizontalDirection.RIGHT);
             attach(right);
 
             assertTrue(box(left).getLayoutX() < box(right).getLayoutX(),
                     "LEFT places the box before the label");
+        });
+    }
+
+    /**
+     * Verifies the label shares the baseline of a label beside it in a baseline-aligned row,
+     * for each vertical alignment of the label in the area the box sets.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void labelSitsOnTheBaselineOfTextBesideIt() throws Exception {
+        runOnFx(() -> {
+            assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(new RXCheckBox("Agy")), 0.5);
+            for (Pos alignment : new Pos[]{Pos.TOP_LEFT, Pos.BOTTOM_LEFT}) {
+                RXCheckBox aligned = new RXCheckBox("Agy");
+                aligned.setAlignment(alignment);
+                assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(aligned), 0.5, alignment.toString());
+            }
         });
     }
 
@@ -917,9 +936,82 @@ public class RXCheckBoxTest {
     // The following are verified on a real machine, not headlessly: the hover /
     // focus / pressed halo feel and fade timing and focus-ring visibility; the mark
     // scale-in / scale-out and check <-> dash shape swap; the press-ink colour and
-    // fade against the box; the dark and AtlantaFX (light/dark) theme palettes; the
-    // right-to-left mirror (box flips to the trailing edge, the mark stays upright);
-    // and FXML / SceneBuilder loading through the @NamedArg constructors.
+    // fade against the box; the dark and AtlantaFX (light/dark) theme palettes; and
+    // the right-to-left mirror (box flips to the trailing edge, the mark stays upright).
+
+        // ==================== Font-relative sizes ====================
+
+    /** Verifies the box, its mark and the halo are sized in em, so they follow the font size. */
+    @Test
+    public void indicatorSizesFollowTheFontSize() throws Exception {
+        runOnFx(() -> {
+            RXCheckBox control = new RXCheckBox("Label");
+            StackPane root = new StackPane(control);
+            root.setStyle("-fx-font-size: 24px;");
+            new Scene(root);
+            root.applyCss();
+            final double font = 24.0;
+            assertEmSize(control.lookup(".box"), 3.333333 * font, 3.333333 * font);
+            assertEmSize(control.lookup(".mark"), 1.0 * font, 1.0 * font);
+            assertEmSize(control.lookup(".state-overlay"), 3.333333 * font, 3.333333 * font);
+        });
+    }
+
+    private static void assertEmSize(Node node, double width, double height) {
+        Region region = (Region) node;
+        assertEquals(width, region.prefWidth(-1), 1.0);
+        assertEquals(height, region.prefHeight(-1), 1.0);
+    }
+
+// ==================== Modifier keys and window focus ====================
+
+    @Test
+    public void modifiedActivationKeyIsLeftToTheApplication() throws Exception {
+        runOnFx(() -> {
+            RXCheckBox control = attach(new RXCheckBox("OK"));
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
+            AtomicInteger reachedParent = new AtomicInteger();
+            control.getParent().addEventHandler(KeyEvent.KEY_PRESSED, event -> reachedParent.incrementAndGet());
+
+            control.fireEvent(chord(KeyEvent.KEY_PRESSED, KeyCode.SPACE));
+            assertFalse(control.isArmed());
+            assertEquals(0.0, halo.getTargetOpacity(), EPSILON, "no pressed feedback for a chord");
+            control.fireEvent(chord(KeyEvent.KEY_RELEASED, KeyCode.SPACE));
+
+            assertFalse(control.isSelected());
+            assertEquals(1, reachedParent.get(), "Ctrl+SPACE is not consumed");
+        });
+    }
+
+    @Test
+    public void windowRoundTripKeepsAClickedHaloHidden() throws Exception {
+        runOnFx(() -> {
+            Focusable control = new Focusable();
+            RXCheckBox other = new RXCheckBox("Other");
+            control.setSkin(new RXCheckBoxSkin(control));
+            StackPane root = new StackPane(control, other);
+            new Scene(root, 240.0, 120.0);
+            root.applyCss();
+            root.layout();
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
+
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 1.0, 1.0, MouseButton.PRIMARY, true, false));
+            control.focus(true);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 1.0, 1.0, MouseButton.PRIMARY, false, false));
+            assertEquals(0.0, halo.getTargetOpacity(), EPSILON, "a click shows no focus halo");
+
+            // A deactivating window keeps the scene's focus owner and only clears focused.
+            control.focus(false);
+            control.focus(true);
+            assertEquals(0.0, halo.getTargetOpacity(), EPSILON, "returning to the window keeps it hidden");
+
+            other.requestFocus();
+            control.focus(false);
+            control.requestFocus();
+            control.focus(true);
+            assertTrue(halo.getTargetOpacity() > 0.0, "focus that did not come from a press shows the halo");
+        });
+    }
 
     // ==================== Helpers ====================
 
@@ -954,6 +1046,21 @@ public class RXCheckBoxTest {
                 primaryDown, false, false,
                 false, false, true,
                 new PickResult(target, x, y));
+    }
+
+    private static KeyEvent chord(EventType<KeyEvent> type, KeyCode code) {
+        return new KeyEvent(type, "", "", code, false, true, false, false);
+    }
+
+    private static final class Focusable extends RXCheckBox {
+
+        Focusable() {
+            super("OK");
+        }
+
+        void focus(boolean value) {
+            setFocused(value);
+        }
     }
 
     private static KeyEvent key(EventType<KeyEvent> type, KeyCode code) {

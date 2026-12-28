@@ -1,113 +1,163 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXSidebar;
-import io.github.leewyatt.rxcontrols.RXSidebarActionItem;
+import io.github.leewyatt.rxcontrols.RXSidebar.Mode;
+import io.github.leewyatt.rxcontrols.RXSidebarCaption;
 import io.github.leewyatt.rxcontrols.RXSidebarItem;
-import io.github.leewyatt.rxcontrols.RXSidebarNavItem;
-import io.github.leewyatt.rxcontrols.RXSidebar.SidebarMode;
+import io.github.leewyatt.rxcontrols.RXSidebarSeparator;
+import io.github.leewyatt.rxcontrols.SidebarTestSupport;
+import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import javafx.application.Platform;
-import javafx.collections.FXCollections;
-import javafx.geometry.Pos;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Separator;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Paint;
+import javafx.scene.shape.Circle;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
 
+import static io.github.leewyatt.rxcontrols.SidebarTestSupport.host;
+import static io.github.leewyatt.rxcontrols.SidebarTestSupport.label;
+import static io.github.leewyatt.rxcontrols.SidebarTestSupport.layout;
+import static io.github.leewyatt.rxcontrols.SidebarTestSupport.row;
+import static io.github.leewyatt.rxcontrols.SidebarTestSupport.runOnFx;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * P3 gate tests for {@code RXSidebarSkin}: the zero-jump icon column (icon scene
- * X / layoutX unchanged between EXPANDED and MINI), the locked rail width
- * (computeMin == computePref == computeMax == railWidth), the icon column
- * tracking miniWidth, and a headless layout smoke over the full container tree.
+ * Tests for {@code RXSidebarSkin}: the container tree and the rows it builds
+ * for the item tree, the locked width, the zero-jump icon column and the
+ * per-level indent, the header / footer slots, what happens to the caller's
+ * graphic nodes on skin replacement and dispose, which rows a filter leaves
+ * on display, the placeholder, the room the pinned bands take, and the press
+ * feedback of a row.
  */
 public class RXSidebarSkinTest {
 
     private static final double EPSILON = 0.01;
-    private static final double COLUMN_TOLERANCE = 2.0; // absorbs pixel snapping
 
     @BeforeAll
     public static void startToolkit() throws InterruptedException {
-        CountDownLatch latch = new CountDownLatch(1);
-        try {
-            Platform.startup(latch::countDown);
-        } catch (IllegalStateException ex) {
-            latch.countDown();
-        }
-        if (!latch.await(5, TimeUnit.SECONDS)) {
-            throw new AssertionError("JavaFX toolkit did not start");
-        }
+        SidebarTestSupport.startToolkit();
+        // One test hides its window; the toolkit must outlive it.
+        Platform.setImplicitExit(false);
     }
 
     /**
-     * Zero-jump: the icon's scene X and its layoutX within the item are identical
-     * in EXPANDED and MINI, and sit at the fixed left column (miniWidth/2 - icon/2).
+     * The three lists land in their sections, in order, and follow list
+     * changes at any depth.
      */
     @Test
-    public void iconDoesNotMoveBetweenModes() throws Exception {
+    public void rowsMirrorTheItemTree() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            sidebar.setAnimated(false); // compare static EXPANDED vs MINI endpoints
-            Region icon = fixedIcon();
-            RXSidebarNavItem nav = new RXSidebarNavItem("Inbox", icon);
-            sidebar.getItems().add(nav);
+            RXSidebarItem top = RXSidebarItem.of("Top");
+            RXSidebarItem a = RXSidebarItem.of("A");
+            RXSidebarItem child = RXSidebarItem.of("Child");
+            RXSidebarItem group = RXSidebarItem.group("Group", null, child);
+            RXSidebarItem bottom = RXSidebarItem.of("Bottom");
+            sidebar.getTopItems().add(top);
+            sidebar.getItems().addAll(a, group);
+            sidebar.getBottomItems().add(bottom);
+            host(sidebar);
 
-            Pane host = new Pane(sidebar);
-            new Scene(host, 400, 600);
-            host.applyCss();
-            host.layout();
+            VBox container = (VBox) sidebar.getChildrenUnmodifiable().get(0);
+            assertEquals(List.of("header-slot", "top", "content", "bottom", "footer-slot"),
+                    container.getChildren().stream().map(node -> node.getStyleClass().get(
+                            node.getStyleClass().size() - 1)).toList());
+            assertEquals(List.of("Top"), texts(container.getChildren().get(1)));
+            assertEquals(List.of("A", "Group", "Child"),
+                    texts(((ScrollPane) container.getChildren().get(2)).getContent()));
+            assertEquals(List.of("Bottom"), texts(container.getChildren().get(3)));
 
-            double expandedSceneX = icon.localToScene(0, 0).getX();
-            double expandedLayoutX = icon.getLayoutX();
-
-            sidebar.setMode(SidebarMode.MINI);
-            host.applyCss();
-            host.layout();
-
-            double miniSceneX = icon.localToScene(0, 0).getX();
-            double miniLayoutX = icon.getLayoutX();
-
-            assertEquals(expandedSceneX, miniSceneX, EPSILON, "icon scene X must not move");
-            assertEquals(expandedLayoutX, miniLayoutX, EPSILON, "icon layoutX must not move");
-
-            // Confirm the icon is genuinely left-anchored at the column inset
-            // (default miniWidth 64, icon 24 => left inset 20), not centered.
-            double expectedLeftInset = (RXSidebar.DEFAULT_MINI_WIDTH - 24.0) / 2.0;
-            assertEquals(expectedLeftInset, expandedLayoutX, COLUMN_TOLERANCE);
+            RXSidebarItem late = RXSidebarItem.of("Late");
+            group.getItems().add(0, late);
+            sidebar.getItems().remove(a);
+            assertEquals(List.of("Group", "Late", "Child"),
+                    texts(((ScrollPane) container.getChildren().get(2)).getContent()));
         });
     }
 
     /**
-     * The rail width is locked: computeMinWidth == computePrefWidth ==
-     * computeMaxWidth == railWidth, in both modes (insets are zero).
+     * A group's child rows take layout space only while the group is expanded.
      */
     @Test
-    public void railWidthIsLockedInBothModes() throws Exception {
+    public void childRowsShowOnlyWhileExpanded() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            sidebar.setAnimated(false); // assert static end-state, not mid-animation width
-            laidOut(sidebar);
+            RXSidebarItem child = RXSidebarItem.of("Child");
+            RXSidebarItem group = RXSidebarItem.group("Group", null, child);
+            sidebar.getItems().add(group);
+            Scene scene = host(sidebar);
+
+            Node pane = sidebar.lookup(".children");
+            assertFalse(pane.isManaged());
+            group.setExpanded(true);
+            layout(scene);
+            assertTrue(pane.isManaged());
+            assertTrue(pane.getLayoutBounds().getHeight() >= row(sidebar, child).getHeight());
+
+            sidebar.setMode(Mode.MINI);
+            assertFalse(pane.isManaged(), "MINI folds a top-level group away");
+            assertTrue(group.isExpanded(), "without touching its expanded state");
+            sidebar.setMode(Mode.EXPANDED);
+            assertTrue(pane.isManaged());
+        });
+    }
+
+    /**
+     * Hiding an item hides its row and its whole subtree.
+     */
+    @Test
+    public void invisibleItemsAreNotShown() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarItem group = RXSidebarItem.group("Group", null, RXSidebarItem.of("Child"));
+            group.setExpanded(true);
+            sidebar.getItems().add(group);
+            host(sidebar);
+
+            group.setVisible(false);
+            assertFalse(row(sidebar, group).isManaged());
+            assertFalse(sidebar.lookup(".children").isManaged());
+        });
+    }
+
+    /**
+     * The width is locked to the mode's width: min == pref == max.
+     */
+    @Test
+    public void widthIsLockedInBothModes() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            host(sidebar);
 
             assertEquals(RXSidebar.DEFAULT_EXPANDED_WIDTH, sidebar.prefWidth(-1), EPSILON);
             assertEquals(sidebar.prefWidth(-1), sidebar.minWidth(-1), EPSILON);
             assertEquals(sidebar.prefWidth(-1), sidebar.maxWidth(-1), EPSILON);
 
-            sidebar.setMode(SidebarMode.MINI);
+            sidebar.setMode(Mode.MINI);
             assertEquals(RXSidebar.DEFAULT_MINI_WIDTH, sidebar.prefWidth(-1), EPSILON);
             assertEquals(sidebar.prefWidth(-1), sidebar.minWidth(-1), EPSILON);
             assertEquals(sidebar.prefWidth(-1), sidebar.maxWidth(-1), EPSILON);
@@ -115,388 +165,722 @@ public class RXSidebarSkinTest {
     }
 
     /**
-     * Illegal width inputs fall back / clamp instead of throwing: negative mini,
-     * NaN expanded, and expanded &lt; mini all resolve to safe locked widths.
+     * Padding increases the preferred height without taking space from the scrolling list.
+     */
+    @Test
+    public void preferredHeightIncludesVerticalPadding() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            sidebar.getItems().addAll(RXSidebarItem.of("Home"), RXSidebarItem.of("Projects"),
+                    RXSidebarItem.of("Inbox"), RXSidebarItem.of("Settings"));
+            Scene scene = host(sidebar);
+            ScrollPane content = (ScrollPane) sidebar.lookup(".scroll-pane");
+            double height = sidebar.prefHeight(-1);
+            double viewportHeight = content.getViewportBounds().getHeight();
+
+            final Insets padding = new Insets(12, 0, 20, 0);
+            sidebar.setPadding(padding);
+            layout(scene);
+
+            final double expectedHeight = height + padding.getTop() + padding.getBottom();
+            assertAll(
+                    () -> assertEquals(expectedHeight, sidebar.prefHeight(-1), EPSILON),
+                    () -> assertEquals(expectedHeight, sidebar.prefHeight(sidebar.getWidth()), EPSILON),
+                    () -> assertEquals(viewportHeight, content.getViewportBounds().getHeight(), EPSILON));
+        });
+    }
+
+    /**
+     * Negative, NaN, infinite and inverted widths fall back to usable ones.
      */
     @Test
     public void illegalWidthsResolveLeniently() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            sidebar.setAnimated(false); // assert resolved widths per mode, not mid-animation
-            laidOut(sidebar);
+            Scene scene = host(sidebar);
 
-            // Negative mini -> default mini (64); checked in MINI mode.
             sidebar.setMiniWidth(-50.0);
-            sidebar.setMode(SidebarMode.MINI);
+            sidebar.setMode(Mode.MINI);
             assertEquals(RXSidebar.DEFAULT_MINI_WIDTH, sidebar.prefWidth(-1), EPSILON);
 
-            // NaN expanded -> max(mini, default expanded); checked in EXPANDED mode.
             sidebar.setMiniWidth(64.0);
             sidebar.setExpandedWidth(Double.NaN);
-            sidebar.setMode(SidebarMode.EXPANDED);
+            sidebar.setMode(Mode.EXPANDED);
             assertEquals(RXSidebar.DEFAULT_EXPANDED_WIDTH, sidebar.prefWidth(-1), EPSILON);
 
-            // expanded < mini -> max(mini, default expanded); checked in EXPANDED mode.
             sidebar.setExpandedWidth(40.0);
-            sidebar.setMode(SidebarMode.EXPANDED);
             assertEquals(RXSidebar.DEFAULT_EXPANDED_WIDTH, sidebar.prefWidth(-1), EPSILON);
+
+            sidebar.setExpandedWidth(RXSidebar.DEFAULT_EXPANDED_WIDTH);
+            sidebar.setMiniWidth(Double.POSITIVE_INFINITY);
+            sidebar.setMode(Mode.MINI);
+            assertEquals(RXSidebar.DEFAULT_MINI_WIDTH, sidebar.prefWidth(-1), EPSILON);
+
+            sidebar.setMiniWidth(RXSidebar.DEFAULT_MINI_WIDTH);
+            sidebar.setExpandedWidth(Double.POSITIVE_INFINITY);
+            assertEquals(RXSidebar.DEFAULT_MINI_WIDTH, sidebar.prefWidth(-1), EPSILON);
+            sidebar.setMode(Mode.EXPANDED);
+            assertEquals(RXSidebar.DEFAULT_EXPANDED_WIDTH, sidebar.prefWidth(-1), EPSILON);
+
+            layout(scene);
+            assertFalse(Double.isNaN(sidebar.getWidth()), "the width must never be NaN");
         });
     }
 
     /**
-     * Changing miniWidth re-centers the icon column.
+     * A top-level graphic sits centred on miniWidth and does not move between
+     * the modes; MINI hides the text.
      */
     @Test
-    public void iconColumnTracksMiniWidth() throws Exception {
+    public void iconColumnDoesNotMoveBetweenModes() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            Region icon = fixedIcon();
-            sidebar.getItems().add(new RXSidebarNavItem("Inbox", icon));
+            Region icon = icon();
+            RXSidebarItem item = RXSidebarItem.of("Item", icon);
+            sidebar.getItems().add(item);
+            Scene scene = host(sidebar);
 
-            Pane host = new Pane(sidebar);
-            new Scene(host, 400, 600);
-            host.applyCss();
-            host.layout();
+            double expandedX = icon.localToScene(0.0, 0.0).getX();
+            assertEquals(RXSidebar.DEFAULT_MINI_WIDTH / 2.0, expandedX + icon.getWidth() / 2.0, 1.0);
+            assertTrue(label(row(sidebar, item)).isVisible());
 
-            sidebar.setMiniWidth(80.0); // left inset becomes (80 - 24) / 2 = 28
-            host.applyCss();
-            host.layout();
+            sidebar.setMode(Mode.MINI);
+            layout(scene);
+            assertEquals(expandedX, icon.localToScene(0.0, 0.0).getX(), EPSILON);
+            assertFalse(label(row(sidebar, item)).isVisible());
 
-            assertEquals(28.0, icon.getLayoutX(), COLUMN_TOLERANCE);
+            sidebar.setMiniWidth(96.0);
+            layout(scene);
+            assertEquals(96.0 / 2.0, icon.localToScene(icon.getWidth() / 2.0, 0.0).getX(), 1.0);
         });
     }
 
     /**
-     * Headless layout smoke over the full five-region tree with header, footer,
-     * nav + action items across all three lists, mode toggles, and item churn —
-     * must not throw.
+     * Each nesting level moves a row's content right by the indent.
      */
     @Test
-    public void fullTreeLayoutSmoke() throws Exception {
+    public void nestingIndentsByTheIndentProperty() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            sidebar.setHeader(new Label("Brand"));
-            sidebar.setFooter(new Label("v1.0"));
-            sidebar.getTopItems().add(new RXSidebarNavItem("Pinned", fixedIcon()));
-            RXSidebarNavItem inbox = new RXSidebarNavItem("Inbox", fixedIcon());
-            sidebar.getItems().addAll(inbox, new RXSidebarNavItem("Files", fixedIcon()));
-            sidebar.getBottomItems().add(new RXSidebarActionItem("Settings", fixedIcon()));
+            RXSidebarItem leaf = RXSidebarItem.of("Leaf");
+            RXSidebarItem inner = RXSidebarItem.group("Inner", null, leaf);
+            RXSidebarItem outer = RXSidebarItem.group("Outer", null, inner);
+            outer.setExpanded(true);
+            inner.setExpanded(true);
+            sidebar.getItems().add(outer);
+            Scene scene = host(sidebar);
 
-            Pane host = new Pane(sidebar);
-            new Scene(host, 400, 600);
-            host.applyCss();
-            host.layout();
+            double outerX = textX(sidebar, outer);
+            assertEquals(outerX + RXSidebar.DEFAULT_INDENT, textX(sidebar, inner), EPSILON);
+            assertEquals(outerX + 2 * RXSidebar.DEFAULT_INDENT, textX(sidebar, leaf), EPSILON);
 
-            sidebar.setSelectedItem(inbox);
-            for (int i = 0; i < 3; i++) {
-                sidebar.setMode(SidebarMode.MINI);
-                host.applyCss();
-                host.layout();
-                sidebar.setMode(SidebarMode.EXPANDED);
-                host.applyCss();
-                host.layout();
+            sidebar.setIndent(10.0);
+            layout(scene);
+            assertEquals(outerX + 20.0, textX(sidebar, leaf), EPSILON);
+
+            sidebar.setIndent(Double.NaN);
+            layout(scene);
+            assertEquals(outerX + 2 * RXSidebar.DEFAULT_INDENT, textX(sidebar, leaf), EPSILON);
+        });
+    }
+
+    /**
+     * A caption shows its text in EXPANDED and a divider line in MINI; a
+     * separator is a line in both.
+     */
+    @Test
+    public void captionsBecomeLinesInMini() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarCaption header = new RXSidebarCaption("Section");
+            sidebar.getItems().addAll(header, new RXSidebarSeparator(), RXSidebarItem.of("Item"));
+            host(sidebar);
+
+            Region caption = SidebarTestSupport.node(sidebar, "caption", header.getText());
+            assertTrue(caption.isManaged());
+            assertEquals(1, sidebar.lookupAll(".separator").stream().filter(Node::isManaged).count());
+
+            sidebar.setMode(Mode.MINI);
+            assertFalse(caption.isManaged());
+            assertEquals(2, sidebar.lookupAll(".separator").stream().filter(Node::isManaged).count());
+        });
+    }
+
+    /**
+     * The sidebar's divider rule reaches its own separators, top-level and nested,
+     * but not a JavaFX Separator the application puts in the header.
+     */
+    @Test
+    public void dividerRuleSkipsAnApplicationSeparator() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            Separator own = new Separator();
+            sidebar.setHeader(new VBox(new Label("Logo"), own));
+            RXSidebarItem group = RXSidebarItem.of("Group");
+            group.getItems().addAll(RXSidebarItem.of("A"), new RXSidebarSeparator(), RXSidebarItem.of("B"));
+            sidebar.getItems().addAll(new RXSidebarSeparator(), group);
+            host(sidebar);
+
+            List<Region> dividers = new ArrayList<>();
+            for (Node node : sidebar.lookupAll(".separator")) {
+                if (node != own && node instanceof Region region && !(node instanceof Separator)) {
+                    dividers.add(region);
+                }
             }
-
-            sidebar.getItems().add(new RXSidebarNavItem("Late", fixedIcon()));
-            sidebar.getItems().remove(inbox);
-            host.applyCss();
-            host.layout();
-
-            assertEquals(2, sidebar.getItems().size());
-            assertTrue(sidebar.getWidth() > 0.0);
-            assertTrue(sidebar.getHeight() > 0.0);
-        });
-    }
-
-    /**
-     * During-transition proxy (no animation needed): with the row in
-     * ContentDisplay.LEFT (its state throughout the width tween), the icon's
-     * layoutX stays at the fixed column at every intermediate width.
-     */
-    @Test
-    public void iconStaysFixedAcrossWidthsInLeftMode() throws Exception {
-        runOnFx(() -> {
-            RXSidebar sidebar = new RXSidebar();
-            Region icon = fixedIcon();
-            RXSidebarNavItem nav = new RXSidebarNavItem("Inbox", icon);
-            sidebar.getItems().add(nav);
-            hostFor(sidebar);
-
-            double expectedLeftInset = (RXSidebar.DEFAULT_MINI_WIDTH - 24.0) / 2.0;
-            nav.setContentDisplay(ContentDisplay.LEFT);
-            for (double width : new double[]{64.0, 100.0, 160.0, 220.0, 260.0}) {
-                nav.resize(width, 40.0);
-                nav.layout();
-                assertEquals(expectedLeftInset, icon.getLayoutX(), COLUMN_TOLERANCE,
-                        "icon must stay at the left column at width " + width);
+            assertEquals(2, dividers.size(), "one top-level and one nested divider");
+            for (Region divider : dividers) {
+                assertTrue(divider.getBackground() != null && !divider.getBackground().getFills().isEmpty(),
+                        "a sidebar divider is drawn");
             }
+            assertNull(own.getBackground(), "the application's separator keeps its own look");
         });
     }
 
     /**
-     * Explicit guard: the {@code .rx-sidebar .item} rule must resolve item
-     * alignment to CENTER_LEFT (its specificity must beat modena's
-     * {@code .toggle-button} CENTER). Zero-jump silently depends on this.
+     * The header and footer slots hold the nodes and collapse when empty.
      */
     @Test
-    public void itemAlignmentResolvesToCenterLeft() throws Exception {
+    public void headerAndFooterSlots() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem nav = new RXSidebarNavItem("Inbox", fixedIcon());
-            RXSidebarActionItem action = new RXSidebarActionItem("Settings", fixedIcon());
-            sidebar.getItems().add(nav);
-            sidebar.getBottomItems().add(action);
-            hostFor(sidebar);
-
-            assertSame(Pos.CENTER_LEFT, nav.getAlignment());
-            assertSame(Pos.CENTER_LEFT, action.getAlignment());
-        });
-    }
-
-    /**
-     * Zero-jump stability holds even when miniWidth &lt; icon size: leftInset
-     * clamps to MIN_LEFT_INSET (0) and the icon left edge is identical in both
-     * modes.
-     */
-    @Test
-    public void iconStableWhenMiniWidthClampsLeftInset() throws Exception {
-        runOnFx(() -> {
-            RXSidebar sidebar = new RXSidebar();
-            sidebar.setAnimated(false); // compare static endpoints
-            Region icon = fixedIcon();
-            sidebar.getItems().add(new RXSidebarNavItem("A", icon));
-            Pane host = hostFor(sidebar);
-
-            sidebar.setMiniWidth(20.0); // (20 - 24) / 2 < 0 -> clamps to 0
-            host.applyCss();
-            host.layout();
-            double expandedX = icon.getLayoutX();
-
-            sidebar.setMode(SidebarMode.MINI);
-            host.applyCss();
-            host.layout();
-            double miniX = icon.getLayoutX();
-
-            assertEquals(expandedX, miniX, EPSILON);
-            assertEquals(0.0, miniX, COLUMN_TOLERANCE);
-        });
-    }
-
-    /**
-     * The band mirrors every list mutation in order: add, replace, multi-index
-     * add, permutation, removeAll, setAll, and clear.
-     */
-    @Test
-    public void bandMirrorsListMutations() throws Exception {
-        runOnFx(() -> {
-            RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("A");
-            RXSidebarNavItem b = new RXSidebarNavItem("B");
-            RXSidebarNavItem c = new RXSidebarNavItem("C");
-            sidebar.getItems().addAll(a, b, c);
-            laidOut(sidebar);
-            VBox mainBox = mainBoxOf(sidebar);
-            assertBandMatches(mainBox, a, b, c);
-
-            RXSidebarNavItem b2 = new RXSidebarNavItem("B2");
-            sidebar.getItems().set(1, b2); // replace -> remove+add at same index
-            assertBandMatches(mainBox, a, b2, c);
-
-            RXSidebarNavItem x = new RXSidebarNavItem("X");
-            RXSidebarNavItem y = new RXSidebarNavItem("Y");
-            sidebar.getItems().addAll(1, List.of(x, y)); // multi-index add
-            assertBandMatches(mainBox, a, x, y, b2, c);
-
-            FXCollections.reverse(sidebar.getItems()); // permutation -> setAll branch
-            assertBandMatches(mainBox, c, b2, y, x, a);
-
-            sidebar.getItems().removeAll(c, a);
-            assertBandMatches(mainBox, b2, y, x);
-
-            sidebar.getItems().setAll(a, b2);
-            assertBandMatches(mainBox, a, b2);
-
-            sidebar.getItems().clear();
-            assertEquals(0, mainBox.getChildren().size());
-        });
-    }
-
-    /**
-     * Header/footer slots: shown + managed with their content node when set,
-     * swapped (not appended) on re-set, hidden + unmanaged + emptied when null.
-     */
-    @Test
-    public void headerFooterSlotToggling() throws Exception {
-        runOnFx(() -> {
-            RXSidebar sidebar = new RXSidebar();
-            laidOut(sidebar);
-            StackPane headerSlot = headerSlotOf(sidebar);
-            StackPane footerSlot = footerSlotOf(sidebar);
-
-            // Empty by default.
-            assertFalse(headerSlot.isVisible());
+            host(sidebar);
+            Parent headerSlot = (Parent) sidebar.lookup(".rx-sidebar > .container > .header-slot");
+            Parent footerSlot = (Parent) sidebar.lookup(".rx-sidebar > .container > .footer-slot");
             assertFalse(headerSlot.isManaged());
 
-            Label a = new Label("A");
-            sidebar.setHeader(a);
-            assertTrue(headerSlot.isVisible());
+            Label header = new Label("H");
+            Label footer = new Label("F");
+            sidebar.setHeader(header);
+            sidebar.setFooter(footer);
+            assertEquals(List.of(header), headerSlot.getChildrenUnmodifiable());
+            assertEquals(List.of(footer), footerSlot.getChildrenUnmodifiable());
             assertTrue(headerSlot.isManaged());
-            assertEquals(1, headerSlot.getChildren().size());
-            assertSame(a, headerSlot.getChildren().get(0));
-
-            Label b = new Label("B");
-            sidebar.setHeader(b);
-            assertEquals(1, headerSlot.getChildren().size()); // swapped, not appended
-            assertSame(b, headerSlot.getChildren().get(0));
 
             sidebar.setHeader(null);
-            assertFalse(headerSlot.isVisible());
+            assertTrue(headerSlot.getChildrenUnmodifiable().isEmpty());
             assertFalse(headerSlot.isManaged());
-            assertEquals(0, headerSlot.getChildren().size());
-
-            Label f = new Label("Footer");
-            sidebar.setFooter(f);
-            assertTrue(footerSlot.isVisible());
-            assertSame(f, footerSlot.getChildren().get(0));
         });
     }
 
     /**
-     * Disposing the skin removes its root node and unregisters its list/property
-     * listeners, so later model mutations never reach the disposed skin.
+     * An item's id and style classes are copied to its row and kept current.
      */
     @Test
-    public void disposeRemovesRootAndListeners() throws Exception {
+    public void idAndStyleClassesReachTheRow() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            sidebar.getItems().add(new RXSidebarNavItem("A", fixedIcon()));
-            hostFor(sidebar);
+            RXSidebarItem item = RXSidebarItem.of("Item");
+            item.setId("home");
+            item.getStyleClass().add("accent");
+            sidebar.getItems().add(item);
+            host(sidebar);
+
+            Region row = row(sidebar, item);
+            assertEquals("home", row.getId());
+            assertTrue(row.getStyleClass().containsAll(List.of("item", "accent")));
+
+            item.getStyleClass().setAll("other");
+            assertEquals(List.of("item", "other"), row.getStyleClass());
+        });
+    }
+
+    /**
+     * A replacing skin takes the graphic and trailing nodes into its own rows,
+     * and disposing the replaced skin leaves them there.
+     */
+    @Test
+    public void aReplacingSkinKeepsTheCallersNodes() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            Region icon = icon();
+            Label count = new Label("3");
+            RXSidebarItem item = RXSidebarItem.of("Item", icon);
+            item.setTrailing(count);
+            sidebar.getItems().add(item);
+            Scene scene = host(sidebar);
+            Region oldRow = row(sidebar, item);
+
+            sidebar.setSkin(new RXSidebarSkin(sidebar));
+            layout(scene);
+
+            Region newRow = row(sidebar, item);
+            assertTrue(newRow != oldRow);
+            assertSame(newRow, icon.getParent());
+            assertSame(newRow, count.getParent().getParent());
             assertEquals(1, sidebar.getChildrenUnmodifiable().size());
-
-            sidebar.setSkin(null); // disposes the skin
-
-            assertEquals(0, sidebar.getChildrenUnmodifiable().size(), "root must be removed");
-            // A leaked list/property listener would call into the disposed skin
-            // (getSkinnable() == null) and throw; cleanly removed listeners do not.
-            assertDoesNotThrow(() -> {
-                sidebar.getItems().add(new RXSidebarNavItem("B", fixedIcon()));
-                sidebar.setMode(SidebarMode.MINI);
-                sidebar.setMiniWidth(80.0);
-            });
         });
     }
 
     /**
-     * A text-only item (no graphic) lays out without throwing in both modes.
+     * Disposing the skin with nothing replacing it releases the caller's
+     * nodes and removes the container; a second dispose is harmless.
      */
     @Test
-    public void textOnlyItemLaysOutInBothModes() throws Exception {
+    public void disposeReleasesTheCallersNodes() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            sidebar.getItems().add(new RXSidebarNavItem("NoIcon"));
-            Pane host = hostFor(sidebar);
-            assertDoesNotThrow(() -> {
-                sidebar.setMode(SidebarMode.MINI);
-                host.applyCss();
-                host.layout();
-                sidebar.setMode(SidebarMode.EXPANDED);
-                host.applyCss();
-                host.layout();
-            });
+            Region icon = icon();
+            Label count = new Label("3");
+            RXSidebarItem item = RXSidebarItem.of("Item", icon);
+            item.setTrailing(count);
+            sidebar.getItems().add(item);
+            host(sidebar);
+            RXSidebarSkin skin = (RXSidebarSkin) sidebar.getSkin();
+            Region released = row(sidebar, item);
+
+            sidebar.setSkin(null);
+            assertNull(icon.getParent());
+            assertNull(count.getParent());
+            assertTrue(sidebar.getChildrenUnmodifiable().isEmpty());
+            assertDoesNotThrow(skin::dispose);
+
+            // The disposed skin no longer follows the model.
+            item.setText("Renamed");
+            assertEquals("Item", label(released).getText());
+            sidebar.getItems().add(RXSidebarItem.of("More"));
+            assertTrue(sidebar.getChildrenUnmodifiable().isEmpty());
         });
     }
 
     /**
-     * A graphic with style class "graphic" and no explicit size picks up the CSS
-     * {@code .item > .graphic} preferred 24x24, pinning the icon-column contract.
+     * An item becomes a group with its first child item and a leaf again
+     * without its last.
      */
     @Test
-    public void graphicWithoutExplicitSizeGetsCssPref() throws Exception {
+    public void leafAndGroupConvertWithTheChildList() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            Region icon = new Region();
-            icon.getStyleClass().add("graphic");
-            sidebar.getItems().add(new RXSidebarNavItem("A", icon));
-            hostFor(sidebar);
+            RXSidebarItem item = RXSidebarItem.of("Item");
+            item.setExpanded(true);
+            sidebar.getItems().add(item);
+            host(sidebar);
+            Node arrow = row(sidebar, item).lookup(".disclosure");
+            assertNull(sidebar.lookup(".children"));
+            assertFalse(arrow.isManaged());
 
-            assertEquals(24.0, icon.prefWidth(-1), EPSILON);
-            assertEquals(24.0, icon.prefHeight(-1), EPSILON);
+            Region icon = icon();
+            RXSidebarItem child = RXSidebarItem.of("Child", icon);
+            item.getItems().add(child);
+            assertTrue(sidebar.lookup(".children").isManaged());
+            assertTrue(arrow.isManaged());
+            assertSame(row(sidebar, child), icon.getParent());
+
+            item.getItems().clear();
+            assertNull(sidebar.lookup(".children"));
+            assertFalse(arrow.isManaged());
+            assertNull(icon.getParent());
+        });
+    }
+
+    /**
+     * Removing an item from the tree releases its graphic and stops following
+     * the item.
+     */
+    @Test
+    public void removingAnItemReleasesItsGraphic() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            Region icon = icon();
+            RXSidebarItem item = RXSidebarItem.of("Item", icon);
+            sidebar.getItems().add(item);
+            host(sidebar);
+
+            sidebar.getItems().remove(item);
+            assertNull(icon.getParent());
+
+            Region later = icon();
+            item.setGraphic(later);
+            assertNull(later.getParent());
+        });
+    }
+
+    // ==================== Filter ====================
+
+    /**
+     * A filter leaves the matches, what is above and below them, and the
+     * captions of sections with a shown item; separators hide.
+     */
+    @Test
+    public void aFilterNarrowsTheRows() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarItem page = RXSidebarItem.of("RXSidebar");
+            page.getKeywords().add("Navigation");
+            RXSidebarItem group = RXSidebarItem.group("Controls", null, page, RXSidebarItem.of("Badge"));
+            RXSidebarCaption first = new RXSidebarCaption("First");
+            RXSidebarCaption second = new RXSidebarCaption("Second");
+            RXSidebarSeparator separator = new RXSidebarSeparator();
+            separator.getStyleClass().add("divider");
+            sidebar.getItems().addAll(first, RXSidebarItem.of("Home"), separator, second, group);
+            sidebar.getBottomItems().add(RXSidebarItem.of("Settings"));
+            host(sidebar);
+
+            sidebar.setFilter(RXSidebar.textFilter("navi"));
+            assertEquals(List.of("Controls", "RXSidebar"), shownTexts(sidebar));
+            assertFalse(SidebarTestSupport.node(sidebar, "caption", first.getText()).isVisible());
+            assertTrue(SidebarTestSupport.node(sidebar, "caption", second.getText()).isVisible());
+            assertFalse(sidebar.lookup(".divider").isVisible());
+
+            sidebar.setFilter(RXSidebar.textFilter("controls"));
+            assertEquals(List.of("Controls", "RXSidebar", "Badge"), shownTexts(sidebar));
+
+            sidebar.setFilter(RXSidebar.textFilter(" "));
+            assertEquals(List.of("Home", "Controls", "Settings"), shownTexts(sidebar));
+            assertTrue(sidebar.lookup(".divider").isVisible());
+        });
+    }
+
+    /**
+     * While filtering, groups are held open without their expanded state being
+     * read or written, and the user cannot fold them.
+     */
+    @Test
+    public void aFilterHoldsGroupsOpen() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarItem child = RXSidebarItem.of("Child");
+            RXSidebarItem group = RXSidebarItem.group("Group", null, child);
+            sidebar.getItems().add(group);
+            Scene scene = host(sidebar);
+
+            sidebar.setFilter(item -> item == child);
+            assertFalse(group.isExpanded());
+            assertTrue(SidebarTestSupport.hasPseudoClass(row(sidebar, group), "expanded"));
+            assertEquals(List.of("Group", "Child"), shownTexts(sidebar));
+
+            SidebarTestSupport.click(row(sidebar, group));
+            row(sidebar, group).requestFocus();
+            SidebarTestSupport.press(scene, KeyCode.LEFT);
+            assertFalse(group.isExpanded());
+            assertEquals(List.of("Group", "Child"), shownTexts(sidebar));
+
+            row(sidebar, child).requestFocus();
+            sidebar.setFilter(null);
+            assertEquals(List.of("Group"), shownTexts(sidebar));
+            assertSame(row(sidebar, group), scene.getFocusOwner());
+        });
+    }
+
+    /**
+     * The filter is asked when it or the tree changes; a filtered-out selection
+     * stays selected.
+     */
+    @Test
+    public void filteringFollowsTheTreeAndKeepsTheSelection() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarItem alpha = RXSidebarItem.of("Alpha");
+            sidebar.getItems().addAll(alpha, RXSidebarItem.of("Beta"));
+            host(sidebar);
+            sidebar.selectItem(alpha);
+
+            sidebar.setFilter(RXSidebar.textFilter("b"));
+            assertEquals(List.of("Beta"), shownTexts(sidebar));
+            assertSame(alpha, sidebar.getSelectedItem());
+
+            sidebar.getItems().addAll(RXSidebarItem.of("Bravo"), RXSidebarItem.of("Charlie"));
+            assertEquals(List.of("Beta", "Bravo"), shownTexts(sidebar));
+        });
+    }
+
+    /**
+     * The placeholder replaces the scrolling list only while a filter leaves
+     * none of it on display.
+     */
+    @Test
+    public void placeholderShowsWhenTheFilterLeavesNothing() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            Label placeholder = new Label("No results");
+            sidebar.setPlaceholder(placeholder);
+            sidebar.getItems().add(RXSidebarItem.of("Alpha"));
+            sidebar.getBottomItems().add(RXSidebarItem.of("Zulu"));
+            host(sidebar);
+            assertNull(placeholder.getScene());
+
+            sidebar.setFilter(RXSidebar.textFilter("z"));
+            layout(sidebar.getScene());
+            assertSame(sidebar.getScene(), placeholder.getScene());
+            assertEquals(List.of("Zulu"), shownTexts(sidebar));
+
+            sidebar.setFilter(RXSidebar.textFilter("a"));
+            assertNull(placeholder.getScene());
+            assertEquals(List.of("Alpha"), shownTexts(sidebar));
+
+            sidebar.setFilter(RXSidebar.textFilter("z"));
+            sidebar.setSkin(null);
+            assertNull(placeholder.getParent());
+        });
+    }
+
+    /**
+     * A visible flag changing under a filter is taken into account, and the
+     * placeholder stays away while the sidebar rests in MINI.
+     */
+    @Test
+    public void filteringFollowsVisibilityAndMode() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            Label placeholder = new Label("No results");
+            sidebar.setPlaceholder(placeholder);
+            RXSidebarCaption caption = new RXSidebarCaption("Caption");
+            RXSidebarItem child = RXSidebarItem.of("Child");
+            RXSidebarItem group = RXSidebarItem.group("Group", null, child);
+            sidebar.getItems().addAll(caption, group);
+            host(sidebar);
+
+            sidebar.setFilter(RXSidebar.textFilter("child"));
+            assertTrue(SidebarTestSupport.node(sidebar, "caption", caption.getText()).isVisible());
+            child.setVisible(false);
+            assertEquals(List.of(), shownTexts(sidebar));
+            assertSame(sidebar.getScene(), placeholder.getScene());
+
+            sidebar.setMode(Mode.MINI);
+            assertNull(placeholder.getScene());
+            child.setVisible(true);
+            assertEquals(List.of("Group"), shownTexts(sidebar));
+        });
+    }
+
+    /**
+     * A list too long for the sidebar scrolls; the header and footer keep their
+     * preferred height.
+     */
+    @Test
+    public void aLongListDoesNotSqueezeTheHeaderAndFooter() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            Region header = new Region();
+            header.setPrefHeight(60.0);
+            Region footer = new Region();
+            footer.setPrefHeight(30.0);
+            sidebar.setHeader(header);
+            sidebar.setFooter(footer);
+            for (int i = 0; i < 40; i++) {
+                sidebar.getItems().add(RXSidebarItem.of("Item " + i));
+            }
+            sidebar.setPrefHeight(300.0);
+            host(sidebar);
+
+            assertEquals(60.0, header.getHeight(), 0.5);
+            assertEquals(30.0, footer.getHeight(), 0.5);
+        });
+    }
+
+    /**
+     * Rows of the scrolling list line up with the rows of the pinned bands.
+     */
+    @Test
+    public void scrollingRowsLineUpWithPinnedRows() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarItem pinned = RXSidebarItem.of("Pinned");
+            RXSidebarItem scrolling = RXSidebarItem.of("Scrolling");
+            sidebar.getTopItems().add(pinned);
+            sidebar.getItems().add(scrolling);
+            host(sidebar);
+
+            Region pinnedRow = row(sidebar, pinned);
+            Region scrollingRow = row(sidebar, scrolling);
+            Bounds pinnedBounds = pinnedRow.localToScene(pinnedRow.getLayoutBounds());
+            Bounds scrollingBounds = scrollingRow.localToScene(scrollingRow.getLayoutBounds());
+            assertEquals(pinnedBounds.getMinX(), scrollingBounds.getMinX(), EPSILON);
+            assertEquals(pinnedBounds.getWidth(), scrollingBounds.getWidth(), EPSILON);
+        });
+    }
+
+    /**
+     * A press plays one ripple from under the content of the row and leaves
+     * the pressed fill off; a caption has no ripple layer.
+     */
+    @Test
+    public void aPressedRowPlaysARipple() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            Region graphic = new Region();
+            RXSidebarItem item = RXSidebarItem.action("Item", graphic, event -> { });
+            sidebar.getItems().addAll(new RXSidebarCaption("Caption"), item);
+            host(sidebar);
+            Region itemRow = row(sidebar, item);
+
+            assertSame(graphic, itemRow.getChildrenUnmodifiable().get(1));
+            assertEquals(0, ripples(itemRow));
+            pressPrimary(itemRow);
+            assertEquals(1, ripples(itemRow));
+            assertFalse(SidebarTestSupport.hasPseudoClass(itemRow, "armed"));
+
+            Region caption = SidebarTestSupport.node(sidebar, "caption", "Caption");
+            assertFalse(caption.getChildrenUnmodifiable().get(0) instanceof RippleLayer);
+        });
+    }
+
+    /**
+     * Activating a row with the keyboard plays one ripple.
+     */
+    @Test
+    public void keyboardActivationPlaysARipple() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarItem item = RXSidebarItem.action("Item", null, event -> { });
+            sidebar.getItems().add(item);
+            Scene scene = host(sidebar);
+            Region itemRow = row(sidebar, item);
+            itemRow.requestFocus();
+
+            SidebarTestSupport.press(scene, KeyCode.ENTER);
+            assertEquals(1, ripples(itemRow));
+        });
+    }
+
+    /**
+     * With the ripple off a press plays none, by pointer or by keyboard.
+     */
+    @Test
+    public void aSidebarWithTheRippleOffPlaysNone() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            sidebar.setRippleEnabled(false);
+            RXSidebarItem item = RXSidebarItem.action("Item", null, event -> { });
+            sidebar.getItems().add(item);
+            Scene scene = host(sidebar);
+            Region itemRow = row(sidebar, item);
+
+            SidebarTestSupport.click(itemRow);
+            SidebarTestSupport.press(scene, KeyCode.ENTER);
+            assertEquals(0, ripples(itemRow));
+        });
+    }
+
+    /**
+     * A pressed row that leaves its scene before the release drops the pressed
+     * state.
+     */
+    @Test
+    public void aPressedRowThatLeavesItsSceneIsNoLongerPressed() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            sidebar.setRippleEnabled(false);
+            RXSidebarItem item = RXSidebarItem.action("Item", null, event -> { });
+            sidebar.getItems().add(item);
+            Scene scene = host(sidebar);
+            Region itemRow = row(sidebar, item);
+
+            pressPrimary(itemRow);
+            assertTrue(SidebarTestSupport.hasPseudoClass(itemRow, "armed"));
+            ((Pane) scene.getRoot()).getChildren().remove(sidebar);
+            assertFalse(SidebarTestSupport.hasPseudoClass(itemRow, "armed"));
+        });
+    }
+
+    /**
+     * With the ripple off, a row under the pressed pointer shows the pressed
+     * fill, not the fill of the focus the press gives it.
+     */
+    @Test
+    public void withTheRippleOffAPressedRowShowsThePressedFill() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            sidebar.setRippleEnabled(false);
+            RXSidebarItem pressed = RXSidebarItem.action("Pressed", null, event -> { });
+            RXSidebarItem focused = RXSidebarItem.action("Focused", null, event -> { });
+            sidebar.getItems().addAll(pressed, focused);
+            sidebar.setAnimated(false);
+            Stage stage = new Stage();
+            stage.setScene(new Scene(new Pane(sidebar), 400, 300));
+            stage.show();
+            try {
+                Region focusedRow = row(sidebar, focused);
+                focusedRow.requestFocus();
+                layout(stage.getScene());
+                Paint focusFill = focusedRow.getBackground().getFills().get(0).getFill();
+
+                Region pressedRow = row(sidebar, pressed);
+                pressPrimary(pressedRow);
+                layout(stage.getScene());
+                assertNotEquals(focusFill, pressedRow.getBackground().getFills().get(0).getFill());
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
+    /**
+     * A pinned band takes room only while one of its items is on display.
+     */
+    @Test
+    public void aPinnedBandWithNothingShownTakesNoRoom() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarItem pinned = RXSidebarItem.of("Pinned");
+            sidebar.getTopItems().add(pinned);
+            sidebar.getItems().add(RXSidebarItem.of("Page"));
+            host(sidebar);
+
+            Node top = sidebar.lookup(".top");
+            assertTrue(top.isManaged());
+            assertFalse(sidebar.lookup(".bottom").isManaged());
+
+            sidebar.setFilter(RXSidebar.textFilter("page"));
+            assertFalse(top.isManaged());
+            sidebar.setFilter(null);
+            pinned.setVisible(false);
+            assertFalse(top.isManaged());
         });
     }
 
     // ==================== Helpers ====================
 
-    private static Region fixedIcon() {
+    private static long ripples(Region row) {
+        RippleLayer layer = (RippleLayer) row.getChildrenUnmodifiable().get(0);
+        return layer.getChildrenUnmodifiable().stream().filter(Circle.class::isInstance).count();
+    }
+
+    private static void pressPrimary(Region row) {
+        row.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 5, 5, 5, 5, MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, true, false, true, null));
+    }
+
+    // The texts of the rows on display, in scene-graph order.
+    private static List<String> shownTexts(RXSidebar sidebar) {
+        List<String> texts = new ArrayList<>();
+        for (Node node : sidebar.lookupAll(".item")) {
+            boolean shown = node.getScene() != null;
+            for (Node current = node; shown && current != sidebar; current = current.getParent()) {
+                shown = current.isVisible();
+            }
+            if (shown) {
+                texts.add(label((Region) node).getText());
+            }
+        }
+        return texts;
+    }
+
+    private static Region icon() {
         Region icon = new Region();
         icon.getStyleClass().add("graphic");
-        icon.setMinSize(24.0, 24.0);
-        icon.setPrefSize(24.0, 24.0);
-        icon.setMaxSize(24.0, 24.0);
         return icon;
     }
 
-    private static RXSidebar laidOut(RXSidebar sidebar) {
-        hostFor(sidebar);
-        return sidebar;
+    private static double textX(RXSidebar sidebar, RXSidebarItem item) {
+        return label(row(sidebar, item)).localToScene(0.0, 0.0).getX();
     }
 
-    private static Pane hostFor(RXSidebar sidebar) {
-        Pane host = new Pane(sidebar);
-        new Scene(host, 400, 600);
-        host.applyCss();
-        host.layout();
-        return host;
+    // The texts of the rows under a section, in scene-graph order.
+    private static List<String> texts(Node section) {
+        List<String> texts = new ArrayList<>();
+        collectTexts(section, texts);
+        return texts;
     }
 
-    private static VBox rootOf(RXSidebar sidebar) {
-        return (VBox) sidebar.getChildrenUnmodifiable().get(0);
-    }
-
-    private static VBox mainBoxOf(RXSidebar sidebar) {
-        ScrollPane scroll = (ScrollPane) rootOf(sidebar).getChildren().get(2);
-        return (VBox) scroll.getContent();
-    }
-
-    private static StackPane headerSlotOf(RXSidebar sidebar) {
-        return (StackPane) rootOf(sidebar).getChildren().get(0);
-    }
-
-    private static StackPane footerSlotOf(RXSidebar sidebar) {
-        return (StackPane) rootOf(sidebar).getChildren().get(4);
-    }
-
-    private static void assertBandMatches(VBox band, RXSidebarItem... items) {
-        assertEquals(items.length, band.getChildren().size());
-        for (int i = 0; i < items.length; i++) {
-            assertSame(items[i].asNode(), band.getChildren().get(i));
-        }
-    }
-
-    private static void runOnFx(Runnable action) throws Exception {
-        if (Platform.isFxApplicationThread()) {
-            action.run();
+    private static void collectTexts(Node node, List<String> texts) {
+        if (node.getStyleClass().contains("item")) {
+            texts.add(label((Region) node).getText());
             return;
         }
-        CountDownLatch latch = new CountDownLatch(1);
-        AtomicReference<Throwable> failure = new AtomicReference<>();
-        Platform.runLater(() -> {
-            try {
-                action.run();
-            } catch (Throwable ex) {
-                failure.set(ex);
-            } finally {
-                latch.countDown();
+        if (node instanceof Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                collectTexts(child, texts);
             }
-        });
-        if (!latch.await(10, TimeUnit.SECONDS)) {
-            throw new AssertionError("FX action timed out");
-        }
-        Throwable ex = failure.get();
-        if (ex instanceof Exception) {
-            throw (Exception) ex;
-        }
-        if (ex != null) {
-            throw new AssertionError(ex);
         }
     }
 }

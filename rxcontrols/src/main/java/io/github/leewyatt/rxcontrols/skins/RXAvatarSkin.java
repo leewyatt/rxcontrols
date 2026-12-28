@@ -3,6 +3,8 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXAvatar;
 import io.github.leewyatt.rxcontrols.RXAvatar.DisplayState;
 import io.github.leewyatt.rxcontrols.RXAvatar.ShapeType;
+import io.github.leewyatt.rxcontrols.utils.RXMath;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Group;
 import javafx.scene.Node;
@@ -13,6 +15,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.StrokeType;
 
 /**
  * Default skin for {@link RXAvatar}.
@@ -20,10 +23,14 @@ import javafx.scene.shape.Rectangle;
  * <p>The visible rendering area is always {@code min(width, height)} square,
  * centered within the control bounds. This ensures the avatar remains
  * square/circular regardless of the control's aspect ratio.</p>
+ *
+ * <p>A {@code ring} outline is drawn over every state, matching the clip shape, so
+ * the edge stays visible where an image or disc meets a background of the same
+ * tone.</p>
  */
 public class RXAvatarSkin extends RXSkinBase<RXAvatar> {
 
-    private static final double DEFAULT_PREF_SIZE = 100;
+    private static final double DEFAULT_PREF_SIZE = 40;
 
     private final ImageView imageView;
     private final Group imageWrapper;
@@ -31,6 +38,7 @@ public class RXAvatarSkin extends RXSkinBase<RXAvatar> {
     private final Label textLabel;
     private final StackPane defaultIconWrapper;
     private final Region defaultIcon;
+    private final Rectangle ring;
 
     // Only one node is visible at a time, so a single pair of clip shapes suffices.
     private final Rectangle clipRect;
@@ -65,12 +73,21 @@ public class RXAvatarSkin extends RXSkinBase<RXAvatar> {
 
         defaultIcon = new Region();
         defaultIcon.getStyleClass().add("default-icon");
-        defaultIcon.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        defaultIcon.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        RXSizing.lockToPrefSize(defaultIcon);
         defaultIconWrapper = new StackPane(defaultIcon);
         defaultIconWrapper.getStyleClass().add("default-icon-wrapper");
 
-        getChildren().addAll(defaultIconWrapper, textWrapper, imageWrapper);
+        // A circle is a rectangle whose corner arcs span its side; one node fits both
+        // shapes. No fill, and the stroke drawn inside, so it never covers the content
+        // or grows the avatar; the stroke color and width come from CSS.
+        ring = new Rectangle();
+        ring.getStyleClass().add("ring");
+        ring.setFill(null);
+        ring.setStrokeType(StrokeType.INSIDE);
+        ring.setManaged(false);
+        ring.setMouseTransparent(true);
+
+        getChildren().addAll(defaultIconWrapper, textWrapper, imageWrapper, ring);
 
         disposer.registerListener(control.imageProperty(), this::onImageChanged);
         disposer.registerListener(control.displayStateProperty(), this::onDisplayStateChanged);
@@ -83,6 +100,9 @@ public class RXAvatarSkin extends RXSkinBase<RXAvatar> {
             imageView.setViewport(null);
             textWrapper.setClip(null);
             defaultIconWrapper.setClip(null);
+            // A replacement skin is constructed before this one is disposed and has
+            // already added its nodes: remove only our own.
+            getChildren().removeAll(defaultIconWrapper, textWrapper, imageWrapper, ring);
         });
 
         imageView.setImage(control.getImage());
@@ -128,15 +148,24 @@ public class RXAvatarSkin extends RXSkinBase<RXAvatar> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         double size = Math.min(w, h);
-        double cx = x + (w - size) / 2;
-        double cy = y + (h - size) / 2;
+        // Snapped like layoutInArea: crisp edges, at most a device pixel off center.
+        double cx = snapPositionX(x + (w - size) / 2);
+        double cy = snapPositionY(y + (h - size) / 2);
 
-        ShapeType type = getSkinnable().getShapeType();
-        double arcW = getSkinnable().getArcWidth();
-        double arcH = getSkinnable().getArcHeight();
+        ShapeType type = shapeTypeOrDefault();
+        double arcW = RXMath.sanitizeNonNegative(getSkinnable().getArcWidth());
+        double arcH = RXMath.sanitizeNonNegative(getSkinnable().getArcHeight());
+
+        ring.setX(cx);
+        ring.setY(cy);
+        ring.setWidth(size);
+        ring.setHeight(size);
+        ring.setArcWidth(type == ShapeType.CIRCULAR ? size : arcW);
+        ring.setArcHeight(type == ShapeType.CIRCULAR ? size : arcH);
 
         if (imageWrapper.isVisible()) {
             layoutImage(cx, cy, size);
@@ -150,9 +179,14 @@ public class RXAvatarSkin extends RXSkinBase<RXAvatar> {
         }
     }
 
+    private ShapeType shapeTypeOrDefault() {
+        ShapeType type = getSkinnable().getShapeType();
+        return type == null ? RXAvatar.DEFAULT_SHAPE_TYPE : type;
+    }
+
     private void applyClip(Node node, double size, ShapeType type,
                            double arcW, double arcH) {
-        if (type == ShapeType.CIRCLE) {
+        if (type == ShapeType.CIRCULAR) {
             double r = size / 2;
             clipCircle.setCenterX(r);
             clipCircle.setCenterY(r);
@@ -194,36 +228,42 @@ public class RXAvatarSkin extends RXSkinBase<RXAvatar> {
         imageWrapper.relocate(x, y);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + DEFAULT_PREF_SIZE + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return topInset + DEFAULT_PREF_SIZE + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return getSkinnable().prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {

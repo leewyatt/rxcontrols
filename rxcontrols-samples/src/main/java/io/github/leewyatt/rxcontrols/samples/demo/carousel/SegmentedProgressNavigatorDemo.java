@@ -4,7 +4,6 @@ import io.github.leewyatt.rxcontrols.RXCarousel;
 import io.github.leewyatt.rxcontrols.RXImageView;
 import io.github.leewyatt.rxcontrols.carousel.SegmentedProgressNavigator;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
-import io.github.leewyatt.rxcontrols.DisplayMode;
 import javafx.application.Application;
 import javafx.scene.PerspectiveCamera;
 import javafx.scene.Scene;
@@ -33,8 +32,8 @@ public class SegmentedProgressNavigatorDemo extends Application {
         carousel.setAnimationDuration(Duration.millis(450.0));
         carousel.setAutoPlay(true);
         carousel.setAutoPlayInterval(DISPLAY_INTERVAL);
-        carousel.setHoverPause(false);
-        carousel.setArrowDisplayMode(DisplayMode.AUTO);
+        carousel.setPauseOnHover(false);
+        carousel.setArrowDisplayMode(RXCarousel.DisplayMode.AUTO);
 
         SegmentedProgressNavigator navigator = new SegmentedProgressNavigator();
         navigator.setHoverToJump(false);
@@ -44,7 +43,7 @@ public class SegmentedProgressNavigatorDemo extends Application {
         Scene scene = new Scene(new StackPane(carousel), 760.0, 480.0);
         scene.setCamera(new PerspectiveCamera());
 
-        stage.setTitle("CarouselFX - Segmented Progress Navigator Demo");
+        stage.setTitle("RXCarousel Segmented Progress Navigator Demo");
         stage.setScene(scene);
         stage.show();
     }

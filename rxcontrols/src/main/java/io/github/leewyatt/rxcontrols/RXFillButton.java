@@ -5,7 +5,6 @@ import io.github.leewyatt.rxcontrols.internal.CoercedStyleableProperty;
 import io.github.leewyatt.rxcontrols.internal.CornerRadiiCoercion;
 import io.github.leewyatt.rxcontrols.internal.KeywordConverter;
 import io.github.leewyatt.rxcontrols.skins.RXFillButtonSkin;
-import javafx.beans.NamedArg;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.CssMetaData;
@@ -68,7 +67,7 @@ public class RXFillButton extends RXAnimatedButton {
      *
      * @param text the text caption, or {@code null}
      */
-    public RXFillButton(@NamedArg("text") String text) {
+    public RXFillButton(String text) {
         super(text);
         initialize();
     }
@@ -79,7 +78,7 @@ public class RXFillButton extends RXAnimatedButton {
      * @param text    the text caption, or {@code null}
      * @param graphic the graphic node, or {@code null}
      */
-    public RXFillButton(@NamedArg("text") String text, @NamedArg("graphic") Node graphic) {
+    public RXFillButton(String text, Node graphic) {
         super(text, graphic);
         initialize();
     }
@@ -124,7 +123,7 @@ public class RXFillButton extends RXAnimatedButton {
      * {@code new FillAnimZigzag(6)}, or a custom implementation. From CSS,
      * {@code -rx-fill-animation} selects presets by keyword. A {@code null}
      * or unknown-keyword value falls back to
-     * {@link #DEFAULT_FILL_ANIMATION} at render time.
+     * {@link FillAnimation#LEFT_TO_RIGHT} at render time.
      *
      * @return the fill animation property
      */
@@ -177,8 +176,8 @@ public class RXFillButton extends RXAnimatedButton {
      * values let it bleed outside the bounds as a pure visual effect that
      * never affects the button's size. The default {@code null} follows the
      * inner edge of the button's real border automatically. Faux borders
-     * painted as layered background fills and shape-based buttons cannot be
-     * inset.
+     * painted as layered background fills cannot be inset, and neither can a
+     * clip that follows a plain filled {@code shape}.
      *
      * @return the fill insets property
      */
@@ -228,11 +227,16 @@ public class RXFillButton extends RXAnimatedButton {
      * {@link #fillInsetsProperty() fillInsets} box), ignoring the host
      * background layers entirely — the escape hatch for stateful multi-layer
      * backgrounds such as focus rings. The default {@code null} mirrors the
-     * button's painted background geometry. From CSS,
+     * button's painted background geometry; while {@link #fillInsetsProperty()
+     * fillInsets} is also {@code null}, each absolute radius is reduced by the
+     * border inset on its side (explicit insets keep the background radii). Set
+     * explicit radii when the border is rounded differently from the background
+     * or has several strokes. From CSS,
      * {@code -rx-fill-corner-radius} accepts 1 to 4 sizes in
      * {@code border-radius} order (top-left, top-right, bottom-right,
      * bottom-left); a negative value selects automatic mirroring. Ignored when
-     * the button uses a {@code shape}.
+     * the button uses a plain filled {@code shape} (no stroke, no transforms, not
+     * part of a scene graph); the clip then follows that shape.
      *
      * @return the fill corner radius property
      */

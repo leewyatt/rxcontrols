@@ -1,7 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXChip;
-import io.github.leewyatt.rxcontrols.RXChip.ChipType;
 import io.github.leewyatt.rxcontrols.RXChipSet;
 import io.github.leewyatt.rxcontrols.RXChipSet.SelectionMode;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
@@ -24,8 +23,9 @@ import java.util.stream.Collectors;
  *
  * <p>Presents a set of filter chips (a category picker) and drives the group's
  * selection contract — {@link SelectionMode} NONE / SINGLE / MULTIPLE, the
- * {@code mandatory} floor that forbids clearing the last selection — plus the
- * {@code hgap} / {@code vgap} wrapping spacing and the {@code alignment} of the flow.
+ * {@code allowEmptySelection} toggle whose {@code false} state forbids clearing the
+ * last selection — plus the {@code hgap} / {@code vgap} wrapping spacing and the
+ * {@code alignment} of the flow.
  * A live readout lists the currently selected chips.</p>
  */
 public class RXChipSetShowcase extends RXShowcaseApplication {
@@ -39,7 +39,7 @@ public class RXChipSetShowcase extends RXShowcaseApplication {
 
     @Override
     protected String subtitle() {
-        return "A group of filter chips with a shared selection model: NONE / SINGLE / MULTIPLE and a mandatory floor.";
+        return "A group of filter chips with a shared selection model (NONE / SINGLE / MULTIPLE + allow-empty), optionally removable.";
     }
 
     @Override
@@ -67,7 +67,9 @@ public class RXChipSetShowcase extends RXShowcaseApplication {
     }
 
     private static RXChip filterChip(String text) {
-        return new RXChip(text, ChipType.FILTER);
+        RXChip chip = new RXChip(text);
+        chip.setSelectable(true);
+        return chip;
     }
 
     @Override
@@ -92,8 +94,13 @@ public class RXChipSetShowcase extends RXShowcaseApplication {
 
         return createGrid(
                 row("Mode", mode),
-                row(checkBox("Mandatory (keep at least one selected)", chipSet.isMandatory(), chipSet::setMandatory)),
+                row(checkBox("Allow empty selection", chipSet.isAllowEmptySelection(), chipSet::setAllowEmptySelection)),
+                row(checkBox("Removable chips (delete with ✕ / Delete)", false, this::setChipsRemovable)),
                 row(selected));
+    }
+
+    private void setChipsRemovable(boolean removable) {
+        chipSet.getChips().forEach(chip -> chip.setRemovable(removable));
     }
 
     private String describeSelection() {

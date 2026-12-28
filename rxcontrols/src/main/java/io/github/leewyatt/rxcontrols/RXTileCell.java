@@ -6,6 +6,8 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Skin;
 import javafx.scene.control.skin.CellSkinBase;
@@ -14,6 +16,12 @@ import javafx.scene.control.skin.CellSkinBase;
  * Cell for an {@link RXTileView}. One cell renders one item; the tile view
  * recycles a small pool of cells across the visible rows, so a cell's item and
  * position change as the view scrolls or relays out.
+ *
+ * <p>The tile view owns the position and visibility of its cells: it lays them out
+ * through {@code layoutX}/{@code layoutY}, animates their
+ * {@code translateX}/{@code translateY} when items move, and hides parked ones
+ * through {@code visible}. Do not bind those properties, and do not change the
+ * view's state or settings from listeners on them.
  *
  * <p>Like a grid cell, a tile cell knows its two-dimensional position: it
  * exposes the read-only {@link #rowIndexProperty() rowIndex} and
@@ -43,10 +51,33 @@ public class RXTileCell<T> extends IndexedCell<T> {
      */
     public RXTileCell() {
         getStyleClass().add("rx-tile-cell");
+        setAccessibleRole(AccessibleRole.LIST_ITEM);
         // Cells are not Tab stops — the tile view is the single focus owner — so
         // they never receive Node focus and the focus ring above stays under skin
         // control.
         setFocusTraversable(false);
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * Reports this cell's index and selection state to assistive technologies
+     * (mirroring {@code ListCell}); other attributes defer to the superclass. Only the
+     * realized (visible) cells are exposed — the self-built viewport keeps no off-screen
+     * accessibility peers, so screen readers see the visible window rather than the full
+     * item list.
+     *
+     * @param attribute  the requested accessible attribute
+     * @param parameters optional attribute parameters
+     * @return the attribute value
+     */
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        return switch (attribute) {
+            case INDEX -> getIndex();
+            case SELECTED -> isSelected();
+            default -> super.queryAccessibleAttribute(attribute, parameters);
+        };
     }
 
     // ==================== Tile View ====================
@@ -184,9 +215,15 @@ public class RXTileCell<T> extends IndexedCell<T> {
         if (empty) {
             setText(null);
             setGraphic(null);
+            // Reset a recycled / parked slot's framework state (cell-reuse
+            // discipline): the viewport re-applies real :selected / focus to a
+            // re-bound visible cell right after updateIndex.
+            updateSelected(false);
+            updateTileFocus(false);
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new CellSkinBase<>(this);

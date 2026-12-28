@@ -10,6 +10,11 @@ import javafx.animation.Animation;
  * Implementations produce a JavaFX {@link Animation} that transitions
  * between two pages using the information provided in a
  * {@link TransitionContext}.</p>
+ *
+ * <p>A {@code PageAnimation} instance may be reused sequentially, but must
+ * not drive concurrent transitions or be shared by multiple live hosts: an
+ * implementation keeps the state of the transition it is playing, which
+ * {@link #jumpToEnd()} and {@link #dispose()} act on.</p>
  */
 public interface PageAnimation {
 
@@ -17,18 +22,25 @@ public interface PageAnimation {
      * Creates the transition animation for a page change.
      *
      * <p>Implementations must leave the layout in its final state both when
-     * the returned animation finishes and when {@link #jumpToEnd()} is called,
-     * and should fire the lifecycle notifications on the context at the
-     * matching points of the animation timeline.</p>
+     * the returned animation finishes and when {@link #jumpToEnd()} is called.
+     * The host fires its own lifecycle events before the animation plays and
+     * after it ends; the animation does not report them.</p>
+     *
+     * <p>Each call must return a new {@link Animation} that has not been
+     * played: the host installs its own handlers on the returned animation.
+     * Returning the same animation object from more than one call is not
+     * supported.</p>
      *
      * @param context the context containing current/next pages, direction, duration, and content pane
-     * @return a ready-to-play animation
+     * @return a new, ready-to-play animation
      */
     Animation getAnimation(TransitionContext context);
 
     /**
      * Immediately jumps the current animation to its final state.
      * Called when a new transition is requested while the current one is still running.
+     * It may also be called while no transition is running; it must then leave
+     * alone everything but the state of the last transition.
      */
     void jumpToEnd();
 
@@ -41,7 +53,9 @@ public interface PageAnimation {
     void clearEffects(TransitionContext context);
 
     /**
-     * Releases any resources held by this animation instance.
+     * Releases any resources held by this animation instance. The instance may
+     * be used again for {@link #getAnimation(TransitionContext)} afterwards, for
+     * example when the host's skin is replaced.
      */
     void dispose();
 
@@ -77,15 +91,5 @@ public interface PageAnimation {
      *                both equal the target page index
      */
     default void setupInitialLayout(TransitionContext context) {
-    }
-
-    /**
-     * Indicates whether this animation supports drag gestures.
-     * Reserved for future use.
-     *
-     * @return {@code true} if draggable, defaults to {@code false}
-     */
-    default boolean isDraggable() {
-        return false;
     }
 }

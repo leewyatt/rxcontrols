@@ -4,8 +4,9 @@ import io.github.leewyatt.rxcontrols.RXLineButton;
 import io.github.leewyatt.rxcontrols.animation.line.LineAnimSlide;
 import io.github.leewyatt.rxcontrols.animation.line.LineAnimation;
 import io.github.leewyatt.rxcontrols.animation.line.LineEdges;
-import io.github.leewyatt.rxcontrols.AnimationTrigger;
+import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -118,7 +119,7 @@ public class RXLineButtonShowcase extends RXShowcaseApplication {
         animationBox.valueProperty().addListener((obs, oldV, newV) ->
                 button.setLineAnimation(ANIMATIONS.get(newV)));
 
-        ColorPicker colorPicker = new ColorPicker(Color.web("#616dff"));
+        ColorPicker colorPicker = new ColorPicker(Color.web("#0096c9"));
         colorPicker.setMaxWidth(Double.MAX_VALUE);
         colorPicker.setOnAction(event -> updateLineColor(colorPicker.getValue()));
 
@@ -138,8 +139,8 @@ public class RXLineButtonShowcase extends RXShowcaseApplication {
     }
 
     private Node buildAnimationGrid() {
-        ComboBox<AnimationTrigger> triggerBox = new ComboBox<>();
-        triggerBox.getItems().setAll(AnimationTrigger.values());
+        ComboBox<RXAnimationTrigger> triggerBox = new ComboBox<>();
+        triggerBox.getItems().setAll(RXAnimationTrigger.values());
         triggerBox.setValue(button.getAnimationTrigger());
         triggerBox.setMaxWidth(Double.MAX_VALUE);
         button.animationTriggerProperty().bind(triggerBox.valueProperty());
@@ -169,7 +170,7 @@ public class RXLineButtonShowcase extends RXShowcaseApplication {
             if (newV) {
                 Region icon = new Region();
                 icon.getStyleClass().add("rocket-icon");
-                icon.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+                RXSizing.lockToPrefSize(icon);
                 button.setGraphic(icon);
             } else {
                 button.setGraphic(null);

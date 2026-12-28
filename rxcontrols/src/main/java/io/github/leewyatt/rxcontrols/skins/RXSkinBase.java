@@ -7,12 +7,12 @@ import javafx.scene.control.SkinBase;
 
 /**
  * Convenience base for skins that extend {@link SkinBase} directly. Embeds a
- * {@link SkinDisposer} and disposes it automatically before delegating to
+ * {@link RXSkinDisposer} and disposes it automatically before delegating to
  * {@code super.dispose()}. Subclasses override {@link #disposeSkin()} for
  * their own cleanup.
  *
  * <p>For skins that must extend a JavaFX subclass (e.g. {@code TextFieldSkin},
- * {@code PaginationSkin}), use {@link SkinDisposer} directly via composition
+ * {@code PaginationSkin}), use {@link RXSkinDisposer} directly via composition
  * — Java's single-inheritance rules out a shared abstract base in that case.
  *
  * @param <C> the control type
@@ -23,7 +23,7 @@ public abstract class RXSkinBase<C extends Control> extends SkinBase<C> {
      * Cleanup bag for resources {@code SkinBase} does not auto-manage
      * (binds, animations, transforms, custom listener objects).
      */
-    protected final SkinDisposer disposer = new SkinDisposer();
+    protected final RXSkinDisposer disposer = new RXSkinDisposer();
 
     private RXTreeShowingProperty controlTreeShowing;
 
@@ -51,18 +51,22 @@ public abstract class RXSkinBase<C extends Control> extends SkinBase<C> {
     }
 
     /**
-     * Runs all registered cleanup tasks via {@link SkinDisposer#dispose()},
-     * then delegates to {@link SkinBase#dispose()}.
+     * Runs all registered cleanup tasks via {@link RXSkinDisposer#dispose()},
+     * then delegates to {@link SkinBase#dispose()}. Calling it again after the
+     * skin is disposed has no effect.
      */
     @Override
     public final void dispose() {
-        SkinDisposer.disposeInOrder(this::disposeSkin, disposer::dispose, super::dispose);
+        if (getSkinnable() == null) {
+            return;
+        }
+        RXSkinDisposer.disposeInOrder(this::disposeSkin, disposer::dispose, super::dispose);
     }
 
     /**
      * Releases resources owned directly by the subclass before registered
-     * disposer tasks and {@link SkinBase} cleanup run. The default
-     * implementation does nothing.
+     * disposer tasks and {@link SkinBase} cleanup run. Called at most once, while
+     * {@link #getSkinnable()} is still set. The default implementation does nothing.
      */
     protected void disposeSkin() {
     }

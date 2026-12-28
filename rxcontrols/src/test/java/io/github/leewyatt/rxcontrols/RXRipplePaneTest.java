@@ -3,12 +3,14 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
+import javafx.application.Application;
 import javafx.application.Platform;
-import javafx.beans.DefaultProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.css.CssMetaData;
 import javafx.event.EventType;
+import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
@@ -33,11 +35,16 @@ import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.Shape;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -46,6 +53,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -75,6 +83,9 @@ public class RXRipplePaneTest {
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new AssertionError("JavaFX toolkit did not start");
         }
+        // Real applications get Modena as soon as any Control class initializes;
+        // this class uses only Regions, so load it the same way up front.
+        Platform.runLater(() -> Application.setUserAgentStylesheet(null));
     }
 
     /**
@@ -107,7 +118,7 @@ public class RXRipplePaneTest {
         assertTrue(properties.contains("-rx-ripple-fill"));
         assertTrue(properties.contains("-rx-ripple-opacity"));
         assertTrue(properties.contains("-rx-ripple-enabled"));
-        assertTrue(properties.contains("-rx-ripple-state-overlay-enabled"));
+        assertTrue(properties.contains("-rx-state-overlay-enabled"));
         assertTrue(properties.contains("-rx-ripple-centered"));
         assertTrue(properties.contains("-rx-ripple-insets"));
         assertTrue(properties.contains("-rx-ripple-corner-radius"));
@@ -158,6 +169,55 @@ public class RXRipplePaneTest {
         assertClose(44.0, pane.prefHeight(-1.0), "pref height");
         assertClose(Double.MAX_VALUE, pane.maxWidth(-1.0), "max width");
         assertClose(Double.MAX_VALUE, pane.maxHeight(-1.0), "max height");
+    }
+
+    /**
+     * Verifies unmanaged content stays attached but is ignored by measurement,
+     * content bias and layout, matching standard JavaFX pane semantics.
+     */
+    @Test
+    public void unmanagedContentIsIgnoredByMeasurementBiasAndLayout() {
+        FixedRegion content = new FixedRegion(20.0, 10.0, 120.0, 40.0,
+                Orientation.HORIZONTAL);
+        content.setManaged(false);
+        content.resizeRelocate(11.0, 12.0, 13.0, 14.0);
+        RXRipplePane pane = new RXRipplePane(content);
+        pane.setPadding(new Insets(1.0, 2.0, 3.0, 4.0));
+
+        assertNull(pane.getContentBias());
+        assertClose(6.0, pane.minWidth(-1.0), "min width");
+        assertClose(4.0, pane.minHeight(-1.0), "min height");
+        assertClose(6.0, pane.prefWidth(-1.0), "pref width");
+        assertClose(4.0, pane.prefHeight(-1.0), "pref height");
+
+        layout(pane, 100.0, 50.0);
+
+        assertClose(11.0, content.getLayoutX(), "content x");
+        assertClose(12.0, content.getLayoutY(), "content y");
+        assertClose(13.0, content.getLayoutBounds().getWidth(), "content width");
+        assertClose(14.0, content.getLayoutBounds().getHeight(), "content height");
+    }
+
+    /**
+     * Verifies preferred measurement uses the same child min/pref/max bounding
+     * rule as {@code Region.layoutInArea}.
+     */
+    @Test
+    public void preferredSizeIsBoundedByContentMax() {
+        Region content = new Region();
+        content.setMinSize(10.0, 5.0);
+        content.setPrefSize(120.0, 80.0);
+        content.setMaxSize(40.0, 20.0);
+        RXRipplePane pane = new RXRipplePane(content);
+        pane.setPadding(new Insets(1.0, 2.0, 3.0, 4.0));
+
+        assertClose(46.0, pane.prefWidth(-1.0), "pref width");
+        assertClose(24.0, pane.prefHeight(-1.0), "pref height");
+
+        layout(pane, 100.0, 50.0);
+
+        assertClose(40.0, content.getLayoutBounds().getWidth(), "content width");
+        assertClose(20.0, content.getLayoutBounds().getHeight(), "content height");
     }
 
     /**
@@ -632,7 +692,7 @@ public class RXRipplePaneTest {
             pane.setStyle("-rx-ripple-fill: red;"
                     + " -rx-ripple-opacity: 0.3;"
                     + " -rx-ripple-enabled: false;"
-                    + " -rx-ripple-state-overlay-enabled: false;"
+                    + " -rx-state-overlay-enabled: false;"
                     + " -rx-ripple-centered: true;");
 
             root.applyCss();
@@ -646,12 +706,23 @@ public class RXRipplePaneTest {
     }
 
     /**
-     * Verifies the FXML default property is the content slot.
+     * Verifies FXML fills the content slot from a child element and from an
+     * explicit content element.
      */
     @Test
-    public void defaultPropertyIsContent() {
-        DefaultProperty annotation = RXRipplePane.class.getAnnotation(DefaultProperty.class);
-        assertEquals("content", annotation.value());
+    public void fxmlFillsTheContentSlot() throws Exception {
+        runOnFx(() -> {
+            for (String body : List.of("<Region/>", "<content><Region/></content>")) {
+                RXRipplePane pane = load("""
+                        <?xml version="1.0" encoding="UTF-8"?>
+                        <?import io.github.leewyatt.rxcontrols.RXRipplePane?>
+                        <?import javafx.scene.layout.Region?>
+                        <RXRipplePane xmlns="http://javafx.com/javafx/17">%s</RXRipplePane>
+                        """.formatted(body));
+                assertTrue(pane.getChildrenUnmodifiable().contains(pane.getContent()), body);
+                assertInstanceOf(Region.class, pane.getContent(), body);
+            }
+        });
     }
 
     /**
@@ -899,10 +970,10 @@ public class RXRipplePaneTest {
     }
 
     /**
-     * Verifies the Ripple-R2 CSS hook: an author override of the
+     * Verifies the tier-opacity CSS hook: an author override of the
      * {@code .state-overlay} hover-tier opacity reaches the embedded overlay on
-     * the first show, so the shown tier level can be retuned from CSS (the
-     * M2 -> M3 switch path).
+     * the first show, so the shown tier level can be retuned from CSS (for
+     * example, to switch between the Material 2 and Material 3 levels).
      *
      * @throws Exception if the FX-thread assertion fails
      */
@@ -1054,25 +1125,58 @@ public class RXRipplePaneTest {
     }
 
     /**
-     * Verifies a {@link StateLayer.ClipMode#CIRCLE} overlay rounds a Java-set
+     * Verifies a {@link StateOverlay.ClipMode#CIRCLE} overlay rounds a Java-set
      * fill (it is never clipped, so the round shape must come from the fill), while
      * the default unclipped/facade mode keeps square corners.
      */
     @Test
     public void circleClipModeRoundsTheJavaSetFill() {
-        StateLayer halo = new StateLayer();
-        halo.setClipMode(StateLayer.ClipMode.CIRCLE, null);
+        StateOverlay halo = new StateOverlay();
+        halo.setClipMode(StateOverlay.ClipMode.CIRCLE, null);
         halo.setFill(Color.RED);
 
         BackgroundFill circleFill = halo.getBackground().getFills().get(0);
         assertEquals(Color.RED, circleFill.getFill());
         assertTrue(circleFill.getRadii().isTopLeftHorizontalRadiusAsPercentage(),
                 "CIRCLE fill uses percentage radii");
-        assertClose(50.0, circleFill.getRadii().getTopLeftHorizontalRadius(), "CIRCLE fill is 50% round");
+        assertClose(0.5, circleFill.getRadii().getTopLeftHorizontalRadius(), "CIRCLE fill is 50% round");
 
-        StateLayer flat = new StateLayer();
+        StateOverlay flat = new StateOverlay();
         flat.setFill(Color.RED);
         assertEquals(CornerRadii.EMPTY, flat.getBackground().getFills().get(0).getRadii());
+    }
+
+    /**
+     * Verifies a zero fade duration from the theme snaps the overlay to each
+     * tier at once, and still reports the hidden state to the owner.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    public void zeroFadeDurationSnapsOpacity() throws Exception {
+        runOnFx(() -> {
+            StateOverlay overlay = new StateOverlay();
+            int[] hiddenCount = new int[1];
+            overlay.setOnHidden(() -> hiddenCount[0]++);
+            StateOverlay.getClassCssMetaData().stream()
+                    .filter(meta -> meta.getProperty().equals("-rx-state-overlay-fade-duration"))
+                    .map(meta -> (CssMetaData<StateOverlay, Duration>) meta)
+                    .findFirst()
+                    .orElseThrow()
+                    .getStyleableProperty(overlay)
+                    .applyStyle(null, Duration.ZERO);
+
+            overlay.setState(true, false, false, false);
+            assertClose(StateOverlay.DEFAULT_HOVER_OPACITY, overlay.getOpacity(), "hover shown at once");
+
+            overlay.setState(true, false, true, false);
+            assertClose(StateOverlay.DEFAULT_PRESSED_OPACITY, overlay.getOpacity(), "pressed shown at once");
+
+            overlay.setState(false, false, false, false);
+            assertClose(0.0, overlay.getOpacity(), "hidden at once");
+            assertEquals(1, hiddenCount[0]);
+        });
     }
 
     private static RippleLayer rippleLayer(RXRipplePane pane) {
@@ -1097,6 +1201,14 @@ public class RXRipplePaneTest {
         region.resize(width, height);
         region.requestLayout();
         region.layout();
+    }
+
+    private static RXRipplePane load(String fxml) {
+        try {
+            return new FXMLLoader().load(new ByteArrayInputStream(fxml.getBytes(StandardCharsets.UTF_8)));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static void runOnFx(ThrowingRunnable action) throws Exception {

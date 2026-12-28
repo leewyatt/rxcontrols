@@ -3,25 +3,29 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXChipEvent;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import io.github.leewyatt.rxcontrols.skins.RXChipSkin;
+import io.github.leewyatt.rxcontrols.utils.RXOS;
+import java.util.List;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.event.EventType;
+import javafx.geometry.Insets;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Skin;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
+import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -31,26 +35,24 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for {@link RXChip}: default state, chip-type pseudo-classes / accessible
- * role, selected / removable state, the {@code fire()} + filter-toggle contract,
- * the vetoable remove event, mouse and keyboard (SPACE / ENTER / DELETE)
- * activation and removal, the ripple layer, {@code maxLabelWidth} truncation and
- * CSS metadata.
+ * Tests for {@link RXChip}: default state, the {@code selectable} pseudo-class /
+ * accessible role, selected / removable state, the {@code fire()} + selectable-toggle
+ * contract, the vetoable remove event, mouse and keyboard (SPACE / ENTER / DELETE)
+ * activation and removal, the ripple layer and CSS metadata.
  */
 public class RXChipTest {
 
-    private static final PseudoClass ASSIST = PseudoClass.getPseudoClass("assist");
-    private static final PseudoClass FILTER = PseudoClass.getPseudoClass("filter");
-    private static final PseudoClass INPUT = PseudoClass.getPseudoClass("input");
-    private static final PseudoClass SUGGESTION = PseudoClass.getPseudoClass("suggestion");
+    private static final PseudoClass SELECTABLE = PseudoClass.getPseudoClass("selectable");
     private static final PseudoClass SELECTED = PseudoClass.getPseudoClass("selected");
     private static final PseudoClass REMOVABLE = PseudoClass.getPseudoClass("removable");
+    private static final PseudoClass FOCUSED = PseudoClass.getPseudoClass("focused");
 
     /**
      * Starts the JavaFX toolkit so skins, CSS and events can run.
@@ -83,7 +85,7 @@ public class RXChipTest {
             RXChip chip = new RXChip("Tag");
             assertTrue(chip.getStyleClass().contains("rx-chip"));
             assertEquals("Tag", chip.getText());
-            assertSame(RXChip.ChipType.ASSIST, chip.getType());
+            assertFalse(chip.isSelectable());
             assertFalse(chip.isSelected());
             assertFalse(chip.isRemovable());
             assertTrue(chip.isFocusTraversable());
@@ -94,48 +96,41 @@ public class RXChipTest {
     }
 
     /**
-     * Verifies the constructors: empty text, type constructor, input default
-     * removable, and the graphic constructor.
+     * Verifies the constructors: empty text, text, and the graphic constructor —
+     * none of which is selectable or removable by default.
      */
     @Test
-    public void constructorsSetTextTypeGraphicAndInputRemovable() {
+    public void constructorsSetTextAndGraphic() {
         assertEquals("", new RXChip().getText());
-        assertSame(RXChip.ChipType.ASSIST, new RXChip("x").getType());
 
-        RXChip input = new RXChip("m@x.com", RXChip.ChipType.INPUT);
-        assertSame(RXChip.ChipType.INPUT, input.getType());
-        assertTrue(input.isRemovable(), "an input chip is removable by default");
+        RXChip text = new RXChip("m@x.com");
+        assertEquals("m@x.com", text.getText());
+        assertFalse(text.isSelectable());
+        assertFalse(text.isRemovable());
 
         Region graphic = new Region();
         RXChip withGraphic = new RXChip("g", graphic);
         assertSame(graphic, withGraphic.getGraphic());
-        assertSame(RXChip.ChipType.ASSIST, withGraphic.getType());
+        assertFalse(withGraphic.isSelectable());
     }
 
     /**
-     * Verifies the type drives the type pseudo-classes and the accessible role,
-     * and that a {@code null} type is treated as ASSIST.
+     * Verifies {@code selectable} drives the {@code :selectable} pseudo-class and the
+     * accessible role (TOGGLE_BUTTON when selectable, BUTTON otherwise).
      */
     @Test
-    public void typeDrivesPseudoClassesAndRole() {
+    public void selectableDrivesPseudoClassAndRole() {
         RXChip chip = new RXChip("x");
-        assertTrue(chip.getPseudoClassStates().contains(ASSIST));
+        assertFalse(chip.getPseudoClassStates().contains(SELECTABLE));
         assertSame(AccessibleRole.BUTTON, chip.getAccessibleRole());
 
-        chip.setType(RXChip.ChipType.FILTER);
-        assertTrue(chip.getPseudoClassStates().contains(FILTER));
-        assertFalse(chip.getPseudoClassStates().contains(ASSIST));
+        chip.setSelectable(true);
+        assertTrue(chip.getPseudoClassStates().contains(SELECTABLE));
         assertSame(AccessibleRole.TOGGLE_BUTTON, chip.getAccessibleRole());
 
-        chip.setType(RXChip.ChipType.INPUT);
-        assertTrue(chip.getPseudoClassStates().contains(INPUT));
+        chip.setSelectable(false);
+        assertFalse(chip.getPseudoClassStates().contains(SELECTABLE));
         assertSame(AccessibleRole.BUTTON, chip.getAccessibleRole());
-
-        chip.setType(RXChip.ChipType.SUGGESTION);
-        assertTrue(chip.getPseudoClassStates().contains(SUGGESTION));
-
-        chip.setType(null);
-        assertTrue(chip.getPseudoClassStates().contains(ASSIST), "null type is treated as ASSIST");
     }
 
     /**
@@ -147,7 +142,7 @@ public class RXChipTest {
     @Test
     public void selectedDrivesPseudoClassAndAccessibleAttribute() throws Exception {
         runOnFx(() -> {
-            RXChip chip = new RXChip("x", RXChip.ChipType.FILTER);
+            RXChip chip = selectableChip("x");
             assertFalse(chip.getPseudoClassStates().contains(SELECTED));
             assertEquals(Boolean.FALSE, chip.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
 
@@ -175,7 +170,7 @@ public class RXChipTest {
             chip.layout();
             assertTrue(chip.getPseudoClassStates().contains(REMOVABLE));
             assertNotNull(chip.lookup(".close-button"));
-            assertNotNull(chip.lookup(".close-icon"));
+            assertNotNull(chip.lookup(".rx-chip > .close-button > .icon"));
 
             chip.setRemovable(false);
             chip.applyCss();
@@ -185,30 +180,28 @@ public class RXChipTest {
     }
 
     /**
-     * Verifies CSS metadata exposes the ripple + max-label-width styleables and
-     * the inherited font.
+     * Verifies CSS metadata exposes the ripple styleables and the inherited font.
      */
     @Test
-    public void cssMetadataIncludesRippleAndMaxLabelWidth() {
+    public void cssMetadataIncludesRippleStyleables() {
         Set<String> properties = RXChip.getClassCssMetaData().stream()
                 .map(metadata -> metadata.getProperty())
                 .collect(Collectors.toSet());
         assertTrue(properties.contains("-rx-ripple-fill"));
         assertTrue(properties.contains("-rx-ripple-opacity"));
-        assertTrue(properties.contains("-rx-chip-max-label-width"));
         assertTrue(properties.contains("-fx-font"));
     }
 
     // ==================== fire() / remove event ====================
 
     /**
-     * Verifies a filter chip's {@code fire()} toggles selected and fires one
-     * {@link javafx.event.ActionEvent}, while an assist chip's fires the action
+     * Verifies a selectable chip's {@code fire()} toggles selected and fires one
+     * {@link javafx.event.ActionEvent}, while a non-selectable chip's fires the action
      * without toggling; a programmatic {@code setSelected} fires none.
      */
     @Test
-    public void fireTogglesFilterSelectedAndFiresAction() {
-        RXChip filter = new RXChip("x", RXChip.ChipType.FILTER);
+    public void fireTogglesSelectableSelectedAndFiresAction() {
+        RXChip filter = selectableChip("x");
         AtomicInteger fired = new AtomicInteger();
         filter.setOnAction(event -> fired.incrementAndGet());
 
@@ -219,11 +212,11 @@ public class RXChipTest {
         assertFalse(filter.isSelected());
         assertEquals(2, fired.get());
 
-        RXChip assist = new RXChip("a", RXChip.ChipType.ASSIST);
+        RXChip assist = new RXChip("a");
         AtomicInteger assistFired = new AtomicInteger();
         assist.setOnAction(event -> assistFired.incrementAndGet());
         assist.fire();
-        assertFalse(assist.isSelected(), "assist chip does not toggle selected");
+        assertFalse(assist.isSelected(), "a non-selectable chip does not toggle selected");
         assertEquals(1, assistFired.get());
     }
 
@@ -232,7 +225,7 @@ public class RXChipTest {
      */
     @Test
     public void disabledFireIsNoOp() {
-        RXChip chip = new RXChip("x", RXChip.ChipType.FILTER);
+        RXChip chip = selectableChip("x");
         chip.setDisable(true);
         AtomicInteger fired = new AtomicInteger();
         chip.setOnAction(event -> fired.incrementAndGet());
@@ -243,21 +236,21 @@ public class RXChipTest {
     }
 
     /**
-     * Verifies {@code remove()} fires a {@link RXChipEvent#REMOVE} that reaches the
-     * {@code onRemove} handler and can be vetoed with {@code consume()} (the chip
+     * Verifies {@code remove()} fires a {@link RXChipEvent#REMOVE_REQUEST} that reaches the
+     * {@code onRemoveRequest} handler and can be vetoed with {@code consume()} (the chip
      * never removes itself either way).
      */
     @Test
     public void removeFiresVetoableRemoveEvent() {
-        RXChip chip = new RXChip("x", RXChip.ChipType.INPUT);
+        RXChip chip = removableChip("x");
         AtomicReference<RXChipEvent> seen = new AtomicReference<>();
-        chip.setOnRemove(event -> {
+        chip.setOnRemoveRequest(event -> {
             seen.set(event);
             event.consume();
         });
 
         chip.remove();
-        assertNotNull(seen.get(), "remove() fires RXChipEvent.REMOVE to onRemove");
+        assertNotNull(seen.get(), "remove() fires RXChipEvent.REMOVE_REQUEST to onRemoveRequest");
         assertSame(chip, seen.get().getChip());
         assertTrue(seen.get().isConsumed(), "a handler may veto by consuming");
     }
@@ -299,12 +292,12 @@ public class RXChipTest {
     @Test
     public void closeButtonPressDoesNotArmAndClickRemoves() throws Exception {
         runOnFx(() -> {
-            RXChip chip = attach(new RXChip("x", RXChip.ChipType.INPUT));
+            RXChip chip = attach(removableChip("x"));
             Node closeButton = chip.lookup(".close-button");
             assertNotNull(closeButton);
             RippleLayer ripple = (RippleLayer) chip.lookup(".ripple-layer");
             AtomicInteger removed = new AtomicInteger();
-            chip.addEventHandler(RXChipEvent.REMOVE, event -> removed.incrementAndGet());
+            chip.addEventHandler(RXChipEvent.REMOVE_REQUEST, event -> removed.incrementAndGet());
             AtomicInteger fired = new AtomicInteger();
             chip.setOnAction(event -> fired.incrementAndGet());
 
@@ -331,7 +324,7 @@ public class RXChipTest {
     @Test
     public void closeGestureDoesNotReArmPillOnDragBackIn() throws Exception {
         runOnFx(() -> {
-            RXChip chip = new RXChip("x", RXChip.ChipType.FILTER);
+            RXChip chip = selectableChip("x");
             chip.setRemovable(true);
             attach(chip);
             Node closeButton = chip.lookup(".close-button");
@@ -363,7 +356,7 @@ public class RXChipTest {
     @Test
     public void spaceArmsOnPressFiresOnRelease() throws Exception {
         runOnFx(() -> {
-            RXChip chip = attach(new RXChip("x", RXChip.ChipType.FILTER));
+            RXChip chip = attach(selectableChip("x"));
             AtomicInteger fired = new AtomicInteger();
             chip.setOnAction(event -> fired.incrementAndGet());
 
@@ -387,7 +380,7 @@ public class RXChipTest {
     @Test
     public void enterActivatesExceptOnMac() throws Exception {
         runOnFx(() -> {
-            boolean mac = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
+            boolean mac = RXOS.isMacOS();
             RXChip chip = attach(new RXChip("x"));
             AtomicInteger fired = new AtomicInteger();
             chip.setOnAction(event -> fired.incrementAndGet());
@@ -408,9 +401,9 @@ public class RXChipTest {
     @Test
     public void deleteRemovesRemovableChipOnly() throws Exception {
         runOnFx(() -> {
-            RXChip removable = attach(new RXChip("x", RXChip.ChipType.INPUT));
+            RXChip removable = attach(removableChip("x"));
             AtomicInteger removed = new AtomicInteger();
-            removable.addEventHandler(RXChipEvent.REMOVE, event -> removed.incrementAndGet());
+            removable.addEventHandler(RXChipEvent.REMOVE_REQUEST, event -> removed.incrementAndGet());
             removable.fireEvent(key(KeyEvent.KEY_PRESSED, KeyCode.DELETE));
             assertEquals(1, removed.get());
             removable.fireEvent(key(KeyEvent.KEY_PRESSED, KeyCode.BACK_SPACE));
@@ -418,35 +411,13 @@ public class RXChipTest {
 
             RXChip plain = attach(new RXChip("y"));
             AtomicInteger plainRemoved = new AtomicInteger();
-            plain.addEventHandler(RXChipEvent.REMOVE, event -> plainRemoved.incrementAndGet());
+            plain.addEventHandler(RXChipEvent.REMOVE_REQUEST, event -> plainRemoved.incrementAndGet());
             plain.fireEvent(key(KeyEvent.KEY_PRESSED, KeyCode.DELETE));
             assertEquals(0, plainRemoved.get(), "a non-removable chip ignores DELETE");
         });
     }
 
     // ==================== Size / dispose ====================
-
-    /**
-     * Verifies {@code maxLabelWidth} caps the label width and shrinks the chip's
-     * preferred width.
-     *
-     * @throws Exception if the FX-thread assertion fails
-     */
-    @Test
-    public void maxLabelWidthCapsLabel() throws Exception {
-        runOnFx(() -> {
-            RXChip wide = attach(new RXChip("A fairly long chip label that would overflow"));
-            RXChip capped = new RXChip("A fairly long chip label that would overflow");
-            capped.setMaxLabelWidth(40.0);
-            attach(capped);
-
-            assertTrue(capped.prefWidth(-1) < wide.prefWidth(-1),
-                    "a capped label shrinks the chip pref width");
-            Region cappedLabel = (Region) capped.lookup(".label");
-            assertNotNull(cappedLabel);
-            assertTrue(cappedLabel.getWidth() <= 41.0, "the label is capped to maxLabelWidth");
-        });
-    }
 
     /**
      * Verifies the chip pref height grows with the content (padding + label) and is
@@ -460,6 +431,162 @@ public class RXChipTest {
             RXChip chip = attach(new RXChip("x"));
             assertTrue(chip.prefHeight(-1) > 0.0);
             assertTrue(chip.getHeight() > 0.0);
+        });
+    }
+
+    /**
+     * Verifies selecting a selectable chip shows the check without changing the chip width.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void selectingShowsTheCheckWithoutResizing() throws Exception {
+        runOnFx(() -> {
+            RXChip chip = attach(selectableChip("Design"));
+            Region check = (Region) chip.lookup(".check");
+            assertNotNull(check);
+            assertFalse(check.isVisible());
+            double restingWidth = chip.getWidth();
+
+            chip.setSelected(true);
+            chip.getParent().layout();
+
+            assertTrue(check.isVisible());
+            assertEquals(restingWidth, chip.getWidth(), 0.01);
+            Node text = chip.lookup(".text");
+            assertTrue(text.getBoundsInParent().getMinX() >= check.getBoundsInParent().getMaxX());
+        });
+    }
+
+    /**
+     * Verifies an unselected selectable chip keeps its label centred in the reserved width.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void unselectedLabelIsCentred() throws Exception {
+        runOnFx(() -> {
+            RXChip chip = attach(selectableChip("Design"));
+            Node text = chip.lookup(".text");
+            double left = text.getBoundsInParent().getMinX() - chip.snappedLeftInset();
+            double right = chip.getWidth() - chip.snappedRightInset() - text.getBoundsInParent().getMaxX();
+            assertEquals(left, right, 1.0);
+        });
+    }
+
+    /**
+     * Verifies a chip that is not selectable reserves no check slot.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void nonSelectableChipHasNoCheckSlot() throws Exception {
+        runOnFx(() -> {
+            RXChip plain = attach(new RXChip("Design"));
+            RXChip selectable = attach(selectableChip("Design"));
+            assertNull(plain.lookup(".check"));
+            assertTrue(selectable.getWidth() > plain.getWidth());
+        });
+    }
+
+    /**
+     * Verifies selection leaves the outline and label colours as they are.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void selectionKeepsTheOutlineAndLabelColours() throws Exception {
+        runOnFx(() -> {
+            RXChip chip = attach(selectableChip("Design"));
+            Paint outline = chip.getBorder().getStrokes().get(0).getTopStroke();
+            Paint label = chip.getTextFill();
+            Paint fill = chip.getBackground().getFills().get(0).getFill();
+
+            chip.setSelected(true);
+            chip.applyCss();
+
+            assertEquals(outline, chip.getBorder().getStrokes().get(0).getTopStroke());
+            assertEquals(label, chip.getTextFill());
+            assertNotEquals(fill, chip.getBackground().getFills().get(0).getFill());
+        });
+    }
+
+    /**
+     * Verifies focus draws the focus ring around a selected chip, on its selected fill,
+     * without resizing it.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void focusDrawsTheRingWithoutResizing() throws Exception {
+        runOnFx(() -> {
+            RXChip chip = selectableChip("Design");
+            chip.setSelected(true);
+            attach(chip);
+            Paint selectedFill = chip.getBackground().getFills().get(0).getFill();
+            double restingWidth = chip.getWidth();
+            double restingHeight = chip.getHeight();
+            Insets restingInsets = chip.getInsets();
+
+            chip.pseudoClassStateChanged(FOCUSED, true);
+            chip.applyCss();
+            chip.getParent().layout();
+
+            // The ring: a sharp edge just outside the chip, its body, a halo further out.
+            List<BackgroundFill> fills = chip.getBackground().getFills();
+            assertEquals(-0.2, fills.get(0).getInsets().getTop(), 1e-9);
+            assertEquals(selectedFill, fills.get(1).getFill());
+            assertEquals(-1.4, fills.get(2).getInsets().getTop(), 1e-9);
+            assertEquals(Color.TRANSPARENT, chip.getBorder().getStrokes().get(0).getTopStroke());
+            assertEquals(restingInsets, chip.getInsets());
+            assertEquals(restingWidth, chip.getWidth(), 0.01);
+            assertEquals(restingHeight, chip.getHeight(), 0.01);
+        });
+    }
+
+    /**
+     * Verifies focus alone shows the ring, also after a pointer press, as a Modena
+     * button does.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void focusWithoutShownStateShowsTheRing() throws Exception {
+        runOnFx(() -> {
+            RXChip chip = attach(selectableChip("Design"));
+            Paint restingFill = chip.getBackground().getFills().get(0).getFill();
+
+            chip.pseudoClassStateChanged(FOCUSED, true);
+            chip.applyCss();
+
+            assertNotEquals(restingFill, chip.getBackground().getFills().get(0).getFill());
+            assertEquals(4, chip.getBackground().getFills().size());
+        });
+    }
+
+    /**
+     * Verifies a selectable chip keeps its graphic beside the check when selected.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void graphicStaysBesideTheCheckWhenSelected() throws Exception {
+        runOnFx(() -> {
+            Region graphic = new Region();
+            graphic.setPrefSize(10.0, 10.0);
+            RXChip chip = selectableChip("Design");
+            chip.setGraphic(graphic);
+            attach(chip);
+            double restingWidth = chip.getWidth();
+
+            chip.setSelected(true);
+            chip.getParent().layout();
+
+            Region check = (Region) chip.lookup(".check");
+            assertSame(chip, graphic.getParent());
+            assertTrue(graphic.isVisible());
+            assertTrue(graphic.getBoundsInParent().getMinX() >= check.getBoundsInParent().getMaxX());
+            assertEquals(restingWidth, chip.getWidth(), 0.01);
         });
     }
 
@@ -486,6 +613,29 @@ public class RXChipTest {
         });
     }
 
+    /**
+     * Verifies a size set on the chip sizes it, while a chip left alone keeps to its content
+     * instead of filling its parent; the close button stays at the trailing edge.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void aPreferredSizeSetOnTheChipSizesIt() throws Exception {
+        runOnFx(() -> {
+            RXChip chip = attach(removableChip("Tag"));
+            assertEquals(chip.snapSizeX(chip.prefWidth(-1)), chip.getWidth(), 0.0, "it does not fill its parent");
+            assertTrue(chip.getWidth() < 180.0 && chip.getHeight() < 60.0);
+
+            chip.setPrefSize(180.0, 60.0);
+            chip.getParent().layout();
+            assertEquals(180.0, chip.getWidth(), 0.0);
+            assertEquals(60.0, chip.getHeight(), 0.0);
+            Node close = chip.lookup(".close-button");
+            assertEquals(chip.getWidth() - chip.snappedRightInset(), close.getBoundsInParent().getMaxX(), 0.5,
+                    "the close button stays at the end");
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static RXChip attach(RXChip chip) {
@@ -494,6 +644,18 @@ public class RXChipTest {
         new Scene(root, 240.0, 80.0);
         root.applyCss();
         root.layout();
+        return chip;
+    }
+
+    private static RXChip selectableChip(String text) {
+        RXChip chip = new RXChip(text);
+        chip.setSelectable(true);
+        return chip;
+    }
+
+    private static RXChip removableChip(String text) {
+        RXChip chip = new RXChip(text);
+        chip.setRemovable(true);
         return chip;
     }
 

@@ -62,13 +62,14 @@ public class RXCascaderLazyShowcase extends RXShowcaseApplication {
         statusLabel.setWrapText(true);
 
         cascader = new RXCascader<>();
+        cascader.setMaxWidth(Double.MAX_VALUE);
         cascader.setPromptText("Expand to load");
         cascader.setClearable(true);
-        cascader.setItemTextFactory(CascaderOption::label);
+        cascader.setConverter(CascaderShowcaseSupport.displayConverter(CascaderOption::label));
         cascader.setPathTextFactory(path -> String.join(
                 CascaderShowcaseSupport.SEPARATOR,
-                CascaderShowcaseSupport.pathTexts(cascader.getItemTextFactory(), path)));
-        cascader.setOnChildrenLoadError((failedItem, error) -> statusLabel.setText(
+                CascaderShowcaseSupport.pathTexts(cascader.getConverter(), path)));
+        cascader.setChildrenLoadErrorHandler((failedItem, error) -> statusLabel.setText(
                 "Load failed for \"" + failedItem.getValue().label() + "\": " + errorMessage(error)
                         + "\nUncheck \"Fail loads\" and click the row again to retry."));
         cascader.setChildrenLoader(lazyLoader());

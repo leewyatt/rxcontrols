@@ -1,48 +1,54 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXChip;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
-import javafx.scene.control.Label;
+import io.github.leewyatt.rxcontrols.utils.RXMouse;
+import io.github.leewyatt.rxcontrols.utils.RXOS;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import javafx.scene.control.skin.LabeledSkinBase;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
-import java.util.Locale;
-
 /**
  * Default skin for {@link RXChip}.
  *
- * <p>Renders a pill holding an inner {@code .label} (the chip's text and leading
- * graphic, ellipsis-truncated) and, when the chip is
- * {@link RXChip#removableProperty() removable}, a trailing {@code .close-button}
- * wrapper around a shape-backed {@code .close-icon}. A bounded
- * {@link RippleDecoration} sits below the content, clipped to the pill geometry;
- * a press anywhere on the pill except the close button ripples.</p>
+ * <p>Renders a pill whose text and leading graphic are laid out by
+ * {@link LabeledSkinBase} (the built-in {@code .text} node, ellipsis-truncated)
+ * and, when the chip is {@link RXChip#removableProperty() removable}, a trailing
+ * {@code .close-button} wrapper around a shape-backed {@code .icon} placed
+ * beside the label. A {@link RXChip#selectableProperty() selectable} chip reserves a
+ * leading slot for a shape-backed {@code .check} mark that shows while it is selected,
+ * ahead of any graphic, which stays in place. A bounded ripple layer sits below
+ * the content, clipped to the pill geometry; a press anywhere on the
+ * pill except the close button ripples.</p>
  *
  * <p>Mouse and keyboard interaction is installed directly (not via the internal
  * {@code com.sun} {@code ButtonBehavior}), matching {@code ButtonBase}
  * semantics: a valid primary press arms, release fires; SPACE (and ENTER off
  * macOS) arms on press and fires on release; DELETE / BACKSPACE on a focused
- * removable chip requests removal. A {@link RXChip.ChipType#FILTER} chip toggles
- * its selected state through {@link RXChip#fire()}. The close button consumes its
+ * removable chip requests removal. A {@link RXChip#selectableProperty() selectable}
+ * chip toggles its selected state through {@link RXChip#fire()}. The close button consumes its
  * own press so it never arms or ripples the pill.</p>
  */
-public class RXChipSkin extends RXSkinBase<RXChip> {
+public class RXChipSkin extends LabeledSkinBase<RXChip> {
 
     // ==================== Constants ====================
 
     /** ENTER activates the chip everywhere except macOS (matching ButtonBehavior). */
-    private static final boolean MAC =
-            System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
+    private static final boolean MAC = RXOS.isMacOS();
+
 
     // ==================== Fields ====================
 
-    private final Label label = new Label();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
+
     private final StackPane closeButton = new StackPane();
     private final Region closeIcon = new Region();
+    private final Region check = new Region();
     private final RippleDecoration ripple;
 
     /** True while armed via the keyboard; gates the mouse path and arms focus-loss disarm. */
@@ -67,35 +73,35 @@ public class RXChipSkin extends RXSkinBase<RXChip> {
     public RXChipSkin(RXChip control) {
         super(control);
 
-        // Label carries the built-in .label style class; it renders text + leading
-        // graphic and is mouse-transparent so a click on the text arms the chip.
-        label.setMouseTransparent(true);
-        disposer.registerBinding(label.textProperty(), control.textProperty());
-        disposer.registerBinding(label.graphicProperty(), control.graphicProperty());
-        disposer.registerBinding(label.contentDisplayProperty(), control.contentDisplayProperty());
-        disposer.registerBinding(label.graphicTextGapProperty(), control.graphicTextGapProperty());
-        disposer.registerBinding(label.textOverrunProperty(), control.textOverrunProperty());
-        disposer.registerBinding(label.ellipsisStringProperty(), control.ellipsisStringProperty());
-        disposer.registerBinding(label.wrapTextProperty(), control.wrapTextProperty());
-        disposer.registerBinding(label.alignmentProperty(), control.alignmentProperty());
-
-        closeIcon.getStyleClass().add("close-icon");
-        closeIcon.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        closeIcon.getStyleClass().add("icon");
+        RXSizing.lockToPrefSize(closeIcon);
         closeIcon.setMouseTransparent(true);
         closeButton.getStyleClass().add("close-button");
         closeButton.getChildren().setAll(closeIcon);
+        check.getStyleClass().add("check");
+        RXSizing.lockToPrefSize(check);
+        check.setMouseTransparent(true);
+        updateCheckVisibility();
 
         ripple = new RippleDecoration(control, control.rippleEnabledProperty(),
                 control.stateOverlayEnabledProperty(), control.rippleFillProperty(),
                 control::getRippleOpacity, null, null);
 
-        getChildren().setAll(ripple.getLayer(), label);
-        updateCloseButton();
+        // Now that ripple + close button exist, rebuild the child list (the first
+        // updateChildren from the LabeledSkinBase constructor ran before they did).
+        updateChildren();
         updateCloseAccessibleText();
 
-        disposer.registerListener(control.removableProperty(), this::updateCloseButton);
+        // Toggling removable adds / removes the close button through updateChildren.
+        disposer.registerListener(control.removableProperty(), this::updateChildren);
+        // The check slot exists only on a selectable chip; selection shows the mark
+        // and shifts the label, so it needs a new layout but never a new size.
+        disposer.registerListener(control.selectableProperty(), this::updateChildren);
+        disposer.registerListener(control.selectedProperty(), () -> {
+            updateCheckVisibility();
+            control.requestLayout();
+        });
         disposer.registerListener(control.textProperty(), this::updateCloseAccessibleText);
-        disposer.registerListener(control.maxLabelWidthProperty(), control::requestLayout);
 
         // The close button consumes its own press so it never arms / ripples the
         // pill, and removes the chip on a click.
@@ -110,87 +116,128 @@ public class RXChipSkin extends RXSkinBase<RXChip> {
 
     // ==================== Children ====================
 
-    private void updateCloseButton() {
-        boolean shouldShow = getSkinnable().isRemovable();
-        boolean shown = getChildren().contains(closeButton);
-        if (shouldShow && !shown) {
+    /** {@inheritDoc} */
+    @Override
+    protected void updateChildren() {
+        // Rebuilds the label (text + graphic) via setAll, so the ripple layer and
+        // close button must be re-added after every call.
+        super.updateChildren();
+        if (ripple != null) {
+            getChildren().add(0, ripple.getLayer());
+        }
+        if (check != null && getSkinnable().isSelectable()) {
+            getChildren().add(check);
+            updateCheckVisibility();
+        }
+        if (closeButton != null && getSkinnable().isRemovable()) {
             getChildren().add(closeButton);
-        } else if (!shouldShow && shown) {
-            getChildren().remove(closeButton);
         }
     }
 
     private void updateCloseAccessibleText() {
         String text = getSkinnable().getText();
-        closeButton.setAccessibleText("Remove " + (text == null ? "" : text));
+        closeButton.setAccessibleText(Translations.format("RXChip.removeButton", text == null ? "" : text));
+    }
+
+    private void updateCheckVisibility() {
+        RXChip control = getSkinnable();
+        check.setVisible(control.isSelectable() && control.isSelected());
     }
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
-    protected void layoutChildren(double contentX, double contentY,
-                                  double contentWidth, double contentHeight) {
-        boolean removable = getChildren().contains(closeButton);
+    protected void layoutChildren(double x, double y, double w, double h) {
+        RXChip control = getSkinnable();
+        boolean removable = control.isRemovable();
         double closeW = removable ? snapSizeX(closeButton.prefWidth(-1)) : 0.0;
         double closeH = removable ? snapSizeY(closeButton.prefHeight(-1)) : 0.0;
 
-        double labelAvailable = Math.max(0.0, contentWidth - closeW);
-        double labelWidth = Math.min(labelAvailable, cappedLabelWidth());
-        label.resizeRelocate(snapPositionX(contentX), snapPositionY(contentY),
-                labelWidth, contentHeight);
+        // The label (base-managed text + graphic) fills the area minus the check slot
+        // and the trailing close button; layoutLabelInArea truncates the text within
+        // that width. The slot is reserved whether or not the chip is selected, so a
+        // toggle never resizes it or reflows its container: selected, the check fills
+        // the slot; unselected, the label takes half of it on each side and stays
+        // centred in the pill.
+        double slotW = checkSlotWidth();
+        double labelW = Math.max(0.0, w - slotW - closeW);
+        double labelX = control.isSelected() ? x + slotW : x + slotW / 2.0;
+        layoutLabelInArea(labelX, y, labelW, h, control.getAlignment());
+
+        if (slotW > 0.0) {
+            double checkW = snapSizeX(check.prefWidth(-1));
+            double checkH = snapSizeY(check.prefHeight(-1));
+            check.resizeRelocate(snapPositionX(x), snapPositionY(y + (h - checkH) / 2.0), checkW, checkH);
+        }
 
         if (removable) {
-            double closeX = contentX + contentWidth - closeW;
-            double closeY = contentY + (contentHeight - closeH) / 2.0;
+            double closeX = x + w - closeW;
+            double closeY = y + (h - closeH) / 2.0;
             closeButton.resizeRelocate(snapPositionX(closeX), snapPositionY(closeY), closeW, closeH);
         }
 
-        ripple.layout(getSkinnable().getWidth(), getSkinnable().getHeight());
+        ripple.layout(control.getWidth(), control.getHeight());
     }
 
-    private double cappedLabelWidth() {
-        double pref = label.prefWidth(-1);
-        double cap = getSkinnable().getMaxLabelWidth();
-        return cap >= 0.0 ? Math.min(pref, cap) : pref;
-    }
-
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
-        return leftInset + snapSizeX(label.minWidth(-1)) + closeWidth() + rightInset;
+        return super.computeMinWidth(height, topInset, rightInset, bottomInset, leftInset)
+                + checkSlotWidth() + closeWidth();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        return leftInset + snapSizeX(cappedLabelWidth()) + closeWidth() + rightInset;
+        return super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset)
+                + checkSlotWidth() + closeWidth();
     }
 
+    // A pill hugs its content and is not stretched by a container, but a size set on the
+    // chip in code or CSS sizes it: the chip's own preferred size, as on a Button.
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
-        // A pill hugs its content; it must not be stretched by a container.
-        return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
+        return getSkinnable().prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
-        double labelH = snapSizeY(label.prefHeight(-1));
+        double labelWidth = width < 0.0 ? width : Math.max(0.0, width - checkSlotWidth() - closeWidth());
         double closeH = getSkinnable().isRemovable() ? snapSizeY(closeButton.prefHeight(-1)) : 0.0;
-        return topInset + Math.max(labelH, closeH) + bottomInset;
+        double checkH = getSkinnable().isSelectable() ? snapSizeY(check.prefHeight(-1)) : 0.0;
+        return Math.max(
+                super.computePrefHeight(labelWidth, topInset, rightInset, bottomInset, leftInset),
+                topInset + Math.max(closeH, checkH) + bottomInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
+        return getSkinnable().prefHeight(width);
+    }
+
+    /** The check mark plus the graphic-text gap before the label; zero unless selectable. */
+    private double checkSlotWidth() {
+        RXChip control = getSkinnable();
+        if (!control.isSelectable()) {
+            return 0.0;
+        }
+        return snapSizeX(check.prefWidth(-1)) + snapSpaceX(control.getGraphicTextGap());
     }
 
     private double closeWidth() {
@@ -215,7 +262,7 @@ public class RXChipSkin extends RXSkinBase<RXChip> {
         if (control.isFocusTraversable() && !control.isFocused()) {
             control.requestFocus();
         }
-        if (validPrimaryPress(event) && !control.isArmed()) {
+        if (RXMouse.isPlainPrimaryPress(event) && !control.isArmed()) {
             // Reached only for a pill press: the close button consumes its own press,
             // so this handler never runs for a close gesture.
             pressedOnChip = true;
@@ -310,22 +357,22 @@ public class RXChipSkin extends RXSkinBase<RXChip> {
         return code == KeyCode.DELETE || code == KeyCode.BACK_SPACE;
     }
 
-    private static boolean validPrimaryPress(MouseEvent event) {
-        return event.getButton() == MouseButton.PRIMARY
-                && !(event.isMiddleButtonDown() || event.isSecondaryButtonDown()
-                || event.isShiftDown() || event.isControlDown()
-                || event.isAltDown() || event.isMetaDown());
-    }
-
     // ==================== Dispose ====================
 
     /**
-     * Stops the press ripple, removes the ripple layer and unregisters all
-     * ripple / interaction listeners before the standard {@link RXSkinBase}
-     * cleanup runs.
+     * Stops the press ripple, removes the ripple layer and unregisters all ripple /
+     * interaction listeners before the standard {@link LabeledSkinBase} cleanup runs.
+     * Safe to call more than once.
      */
     @Override
-    protected void disposeSkin() {
+    public void dispose() {
+        if (getSkinnable() == null) {
+            return;
+        }
+        RXSkinDisposer.disposeInOrder(this::disposeRipple, disposer::dispose, super::dispose);
+    }
+
+    private void disposeRipple() {
         ripple.dispose();
         getChildren().remove(ripple.getLayer());
     }

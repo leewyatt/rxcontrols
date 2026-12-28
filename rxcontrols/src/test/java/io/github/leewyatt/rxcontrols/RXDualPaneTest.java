@@ -1,36 +1,53 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
+import io.github.leewyatt.rxcontrols.animation.page.AnimNone;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionContext;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
+import io.github.leewyatt.rxcontrols.skins.RXDualPaneSkin;
 import javafx.animation.Animation;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
+import javafx.event.Event;
+import javafx.event.EventHandler;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Orientation;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -208,6 +225,52 @@ public class RXDualPaneTest {
     }
 
     @Test
+    public void flipBackRequestedWhenAFlipStartsStopsTheFlipAndShowsTheFirstFace() {
+        RXDualPane pane = laidOutPane(new Label("First"), new Label("Second"));
+        RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
+        pane.setAnimation(recording);
+        pane.transitioningProperty().addListener((observable, was, is) -> {
+            if (is && pane.isShowingSecond()) {
+                pane.setShowingSecond(false);
+            }
+        });
+
+        try {
+            pane.setShowingSecond(true);
+
+            assertEquals(2, recording.animations.size());
+            assertEquals(Animation.Status.STOPPED, recording.animations.get(0).getStatus());
+            assertSame(pane.getFirstContent(),
+                    pageContent(recording.contexts.get(1).getNextPage()));
+            recording.jumpToEnd();
+            assertSame(pane.getFirstContent(), visibleContent(pane));
+        } finally {
+            pane.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void flipBackRequestedWhenAnInstantFlipStartsShowsTheFirstFace() {
+        RXDualPane pane = laidOutPane(new Label("First"), new Label("Second"));
+        pane.setAnimation(new RecordingAnimation(Duration.ZERO));
+        pane.transitioningProperty().addListener((observable, was, is) -> {
+            if (is && pane.isShowingSecond()) {
+                pane.setShowingSecond(false);
+            }
+        });
+
+        try {
+            pane.setShowingSecond(true);
+
+            assertFalse(pane.isShowingSecond());
+            assertFalse(pane.isTransitioning());
+            assertSame(pane.getFirstContent(), visibleContent(pane));
+        } finally {
+            pane.getSkin().dispose();
+        }
+    }
+
+    @Test
     public void synchronouslyCompletingAnimationLeavesTransitioningFalse() {
         RXDualPane pane = laidOutPane(new Label("First"), new Label("Second"));
         // A zero play-duration completes synchronously inside play(); the
@@ -224,6 +287,310 @@ public class RXDualPaneTest {
         } finally {
             pane.getSkin().dispose();
         }
+    }
+
+    // ==================== Changes From Listeners ====================
+
+    @Test
+    public void flipRequestedWhenAnInterruptedFlipEndsIsTheFaceShown() throws Exception {
+        RXDualPane[] pane = new RXDualPane[1];
+        TrackingFade fade = new TrackingFade();
+        onFx(() -> {
+            pane[0] = laidOutPane(new Label("First"), new Label("Second"));
+            pane[0].setAnimation(fade);
+            pane[0].setAnimationDuration(Duration.millis(80.0));
+            pane[0].setShowingSecond(true);
+            runOnce(pane[0], false, () -> pane[0].setShowingSecond(true));
+
+            pane[0].setShowingSecond(false);
+
+            assertTrue(pane[0].isShowingSecond());
+        });
+        awaitStopped(fade.animations);
+        onFx(() -> {
+            assertSame(pane[0].getSecondContent(), visibleContent(pane[0]));
+            assertFalse(pane[0].isTransitioning());
+            pane[0].getSkin().dispose();
+        });
+    }
+
+    @Test
+    public void skinRemovedWhenAnInterruptedFlipEndsLeavesNoAnimationRunning() throws Exception {
+        TrackingFade fade = new TrackingFade();
+        List<Throwable> errors = new ArrayList<>();
+        onFx(() -> {
+            Thread thread = Thread.currentThread();
+            Thread.UncaughtExceptionHandler saved = thread.getUncaughtExceptionHandler();
+            thread.setUncaughtExceptionHandler((t, e) -> errors.add(e));
+            try {
+                RXDualPane pane = laidOutPane(new Label("First"), new Label("Second"));
+                pane.setAnimation(fade);
+                pane.setAnimationDuration(Duration.seconds(30.0));
+                pane.setShowingSecond(true);
+                runOnce(pane, false, () -> pane.setSkin(null));
+
+                pane.setShowingSecond(false);
+
+                for (Animation animation : fade.animations) {
+                    assertEquals(Animation.Status.STOPPED, animation.getStatus());
+                }
+            } finally {
+                fade.animations.forEach(Animation::stop);
+                thread.setUncaughtExceptionHandler(saved);
+            }
+        });
+        assertEquals(List.of(), errors);
+    }
+
+    @Test
+    public void flipStartedAfterAnExternalStopCanBeInterrupted() throws Exception {
+        RXDualPane[] pane = new RXDualPane[1];
+        TrackingFade fade = new TrackingFade();
+        List<Boolean> flags = new ArrayList<>();
+        boolean[] earlierRunning = new boolean[1];
+        onFx(() -> {
+            pane[0] = laidOutPane(new Label("First"), new Label("Second"));
+            pane[0].setAnimation(fade);
+            pane[0].setAnimationDuration(Duration.millis(400.0));
+            pane[0].transitioningProperty().addListener((observable, was, is) -> flags.add(is));
+            pane[0].setShowingSecond(true);
+            runOnce(pane[0], false, () -> pane[0].setShowingSecond(false));
+
+            // A resize guard or the application stops the animation directly
+            fade.jumpToEnd();
+
+            assertEquals(List.of(true), flags);
+            assertEquals(1, fade.animations.size());
+        });
+        onFx(() -> {
+            assertEquals(List.of(true, false, true), flags);
+            // Shorter, so a transition left running would end after this one
+            pane[0].setAnimationDuration(Duration.millis(50.0));
+            pane[0].setShowingSecond(true);
+            List<Animation> animations = fade.animations;
+            for (Animation animation : animations.subList(0, animations.size() - 1)) {
+                earlierRunning[0] |= animation.getStatus() != Animation.Status.STOPPED;
+            }
+        });
+        awaitStopped(fade.animations);
+        onFx(() -> {
+            assertSame(pane[0].getSecondContent(), visibleContent(pane[0]));
+            assertFalse(pane[0].isTransitioning());
+            pane[0].getSkin().dispose();
+        });
+        assertFalse(earlierRunning[0], "an interrupted transition kept running");
+    }
+
+    // ==================== Focus ====================
+
+    @Test
+    public void flipMovesFocusOutOfTheFaceBeingLeft() {
+        TextField editor = new TextField();
+        RXDualPane pane = new RXDualPane(new Label("view"), editor);
+        pane.setAnimated(false);
+        pane.setShowingSecond(true);
+        layOut(pane);
+        editor.requestFocus();
+        assertSame(editor, focusOwner(pane));
+
+        try {
+            pane.setShowingSecond(false);
+
+            assertSame(pane, focusOwner(pane));
+        } finally {
+            pane.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void flipMovesFocusToTheFirstFocusableNodeOfTheShownFace() {
+        TextField viewField = new TextField();
+        TextField hidden = new TextField();
+        hidden.setVisible(false);
+        TextField disabled = new TextField();
+        disabled.setDisable(true);
+        TextField editField = new TextField();
+        VBox second = new VBox(new Label("caption"), hidden, disabled, editField);
+        RXDualPane pane = laidOutPane(viewField, second);
+        pane.setAnimation(new RecordingAnimation(Duration.seconds(30.0)));
+        viewField.requestFocus();
+
+        try {
+            pane.setShowingSecond(true);
+
+            assertTrue(pane.isTransitioning());
+            assertSame(editField, focusOwner(pane));
+        } finally {
+            pane.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void flipLeavesFocusOutsideThePaneAlone() {
+        TextField outside = new TextField();
+        RXDualPane pane = new RXDualPane(new TextField(), new TextField());
+        pane.setAnimated(false);
+        VBox root = new VBox(outside, pane);
+        new Scene(root, 320.0, 200.0);
+        root.applyCss();
+        root.layout();
+        outside.requestFocus();
+
+        try {
+            pane.setShowingSecond(true);
+
+            assertSame(outside, focusOwner(pane));
+        } finally {
+            pane.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void flipWithAZeroLengthAnimationMovesFocusIntoTheShownFace() {
+        TextField first = new TextField();
+        TextField second = new TextField();
+        RXDualPane pane = laidOutPane(first, second);
+        pane.setAnimation(new AnimNone());
+        first.requestFocus();
+
+        try {
+            pane.setShowingSecond(true);
+
+            assertSame(second, focusOwner(pane));
+        } finally {
+            pane.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void replacingTheFocusedFaceStopsAtThePane() {
+        TextField field = new TextField();
+        RXDualPane pane = laidOutPane(field, new Label("other"));
+        try {
+            field.requestFocus();
+            pane.setSecondContent(new TextField());
+            assertSame(field, focusOwner(pane));
+            pane.setFirstContent(new TextField());
+            assertSame(pane, focusOwner(pane));
+        } finally {
+            pane.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void aReplacementDoesNotInheritThePendingFocusOfTheOriginalFace() throws Exception {
+        RXDualPane[] pane = new RXDualPane[1];
+        RecordingAnimation late = new RecordingAnimation(Duration.millis(60.0));
+        late.revealIncomingAtEnd = true;
+        onFx(() -> {
+            TextField first = new TextField();
+            pane[0] = laidOutPane(first, new TextField());
+            pane[0].setAnimation(late);
+            first.requestFocus();
+            pane[0].setShowingSecond(true);
+            assertSame(pane[0], focusOwner(pane[0]));
+            pane[0].setSecondContent(new TextField());
+        });
+        awaitStopped(late.animations);
+        onFx(() -> {
+            assertSame(pane[0], focusOwner(pane[0]));
+            pane[0].getSkin().dispose();
+        });
+    }
+
+    @Test
+    public void focusReturningToTheLeavingFaceMovesWhenItHides() throws Exception {
+        RXDualPane[] pane = new RXDualPane[1];
+        TextField second = new TextField();
+        RecordingAnimation fade = new RecordingAnimation(Duration.millis(60.0));
+        onFx(() -> {
+            TextField first = new TextField();
+            pane[0] = laidOutPane(first, second);
+            pane[0].setAnimation(fade);
+            pane[0].setShowingSecond(true);
+            first.requestFocus();
+            assertSame(first, focusOwner(pane[0]));
+        });
+        awaitStopped(fade.animations);
+        onFx(() -> {
+            assertSame(second, focusOwner(pane[0]));
+            pane[0].getSkin().dispose();
+        });
+    }
+
+    @Test
+    public void focusWaitsInThePaneUntilALateShownFaceAppears() throws Exception {
+        RXDualPane[] pane = new RXDualPane[1];
+        TextField second = new TextField();
+        RecordingAnimation late = new RecordingAnimation(Duration.millis(60.0));
+        late.revealIncomingAtEnd = true;
+        onFx(() -> {
+            TextField first = new TextField();
+            pane[0] = laidOutPane(first, second);
+            pane[0].setAnimation(late);
+            first.requestFocus();
+
+            pane[0].setShowingSecond(true);
+            // Binding to the same face invalidates the slot without replacing the editor.
+            pane[0].secondContentProperty().bind(new SimpleObjectProperty<>(second));
+
+            assertTrue(pane[0].isTransitioning());
+            assertSame(pane[0], focusOwner(pane[0]));
+        });
+        awaitStopped(late.animations);
+        onFx(() -> {
+            assertSame(second, focusOwner(pane[0]));
+            pane[0].getSkin().dispose();
+        });
+    }
+
+    @Test
+    public void focusHandedOffAfterAFlipBackGoesToTheFaceFinallyShown() throws Exception {
+        RXDualPane[] pane = new RXDualPane[1];
+        TextField first = new TextField();
+        RecordingAnimation late = new RecordingAnimation(Duration.millis(60.0));
+        late.revealIncomingAtEnd = true;
+        onFx(() -> {
+            pane[0] = laidOutPane(first, new TextField());
+            pane[0].setAnimation(late);
+            first.requestFocus();
+            pane[0].setShowingSecond(true);
+
+            pane[0].setShowingSecond(false);
+
+            assertSame(pane[0], focusOwner(pane[0]));
+        });
+        awaitStopped(late.animations);
+        onFx(() -> {
+            assertSame(first, focusOwner(pane[0]));
+            pane[0].getSkin().dispose();
+        });
+    }
+
+    @Test
+    public void focusMovedElsewhereDuringALateFlipStaysThere() throws Exception {
+        RXDualPane[] pane = new RXDualPane[1];
+        TextField outside = new TextField();
+        RecordingAnimation late = new RecordingAnimation(Duration.millis(60.0));
+        late.revealIncomingAtEnd = true;
+        onFx(() -> {
+            TextField first = new TextField();
+            pane[0] = new RXDualPane(first, new TextField());
+            pane[0].setAnimation(late);
+            VBox root = new VBox(outside, pane[0]);
+            new Scene(root, 320.0, 200.0);
+            root.applyCss();
+            root.layout();
+            first.requestFocus();
+            pane[0].setShowingSecond(true);
+
+            outside.requestFocus();
+        });
+        awaitStopped(late.animations);
+        onFx(() -> {
+            assertSame(outside, focusOwner(pane[0]));
+            pane[0].getSkin().dispose();
+        });
     }
 
     // ==================== Persistence ====================
@@ -487,20 +854,25 @@ public class RXDualPaneTest {
     // ==================== Transitioning mirror ====================
 
     @Test
-    public void transitioningMirrorsRunningTransition() {
-        RXDualPane pane = laidOutPane(new Label("First"), new Label("Second"));
+    public void transitioningMirrorsRunningTransition() throws Exception {
+        RXDualPane[] pane = new RXDualPane[1];
         RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
-        pane.setAnimation(recording);
+        onFx(() -> {
+            pane[0] = laidOutPane(new Label("First"), new Label("Second"));
+            pane[0].setAnimation(recording);
+            assertFalse(pane[0].isTransitioning());
+            pane[0].setShowingSecond(true);
+            assertTrue(pane[0].isTransitioning());
 
-        try {
-            assertFalse(pane.isTransitioning());
-            pane.setShowingSecond(true);
-            assertTrue(pane.isTransitioning());
+            // An external stop is completed on the next turn, once the
+            // animation's finish action has run.
             recording.jumpToEnd();
-            assertFalse(pane.isTransitioning());
-        } finally {
-            pane.getSkin().dispose();
-        }
+            assertTrue(pane[0].isTransitioning());
+        });
+        onFx(() -> {
+            assertFalse(pane[0].isTransitioning());
+            pane[0].getSkin().dispose();
+        });
     }
 
     // ==================== Dispose ====================
@@ -541,7 +913,212 @@ public class RXDualPaneTest {
         assertEquals("Second face", ((Label) pane.getSecondContent()).getText());
     }
 
+    @Test
+    public void replacementSkinKeepsItsNodes() {
+        RXDualPane pane = laidOutPane(new Label("First"), new Label("Second"));
+
+        // A skin of the installed class is ignored by setSkin, hence the subclass.
+        pane.setSkin(new RXDualPaneSkin(pane) {
+        });
+
+        assertEquals(1, pane.getChildrenUnmodifiable().size());
+        pane.getSkin().dispose();
+    }
+
+    @Test
+    public void ignoredSkinOfTheInstalledClassAddsNothing() {
+        Label first = new Label("First");
+        Label second = new Label("Second");
+        RXDualPane pane = laidOutPane(first, second);
+        pane.setAnimated(false);
+        Parent firstPage = first.getParent();
+
+        RXDualPaneSkin ignored = new RXDualPaneSkin(pane);
+        pane.setSkin(ignored);
+
+        try {
+            assertNotSame(ignored, pane.getSkin());
+            assertEquals(1, pane.getChildrenUnmodifiable().size());
+            assertSame(firstPage, first.getParent());
+            pane.setShowingSecond(true);
+            assertSame(second, visibleContent(pane));
+            assertTrue(clickReachesParent(pane, second));
+        } finally {
+            pane.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void ignoredSkinOfTheInstalledClassCanBeCollected() throws InterruptedException {
+        Label first = new Label("First");
+        RXDualPane pane = laidOutPane(first, new Label("Second"));
+
+        WeakReference<RXDualPaneSkin> ignored = installIgnoredSkin(pane);
+
+        try {
+            for (int i = 0; i < 50 && ignored.get() != null; i++) {
+                System.gc();
+                Thread.sleep(10L);
+            }
+            assertNull(ignored.get(), "an ignored skin must not stay reachable from the pane");
+            assertSame(first, visibleContent(pane));
+        } finally {
+            pane.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void disposingASkinThatWasNeverInstalledLeavesThePaneAlone() {
+        RXDualPane pane = laidOutPane(new Label("First"), new Label("Second"));
+        RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
+        pane.setAnimation(recording);
+
+        new RXDualPaneSkin(pane).dispose();
+
+        try {
+            assertEquals(0, recording.disposeCalls);
+            pane.setShowingSecond(true);
+            assertEquals(1, recording.contexts.size());
+            assertTrue(pane.isTransitioning());
+        } finally {
+            pane.getSkin().dispose();
+        }
+    }
+
+    @Test
+    public void removingTheSkinReleasesBothFaces() {
+        Label first = new Label("First");
+        Label second = new Label("Second");
+        RXDualPane pane = laidOutPane(first, second);
+
+        pane.setSkin(null);
+
+        assertNull(first.getParent());
+        assertNull(second.getParent());
+    }
+
+    // ==================== Mouse Events ====================
+
+    @Test
+    public void mouseEventsOnAFaceReachTheParent() {
+        Label first = new Label("First");
+        RXDualPane pane = laidOutPane(first, new Label("Second"));
+
+        try {
+            assertTrue(clickReachesParent(pane, first));
+        } finally {
+            pane.getSkin().dispose();
+        }
+    }
+
+    // ==================== Baseline ====================
+
+    @Test
+    public void baselineFollowsTheShownFace() {
+        Label first = new Label("small");
+        first.setStyle("-fx-font-size: 10px;");
+        Label second = new Label("BIG");
+        second.setStyle("-fx-font-size: 40px;");
+        RXDualPane pane = new RXDualPane(first, second);
+        pane.setAnimated(false);
+        Label neighbour = new Label("ref");
+        HBox row = new HBox(8.0, neighbour, pane);
+        row.setAlignment(Pos.BASELINE_LEFT);
+        StackPane root = new StackPane(row);
+        new Scene(root, 400.0, 200.0);
+        root.applyCss();
+        root.resize(400.0, 200.0);
+        layOutUntilStable(root);
+
+        try {
+            assertEquals(sceneBaseline(first), sceneBaseline(pane), 0.5);
+            assertEquals(sceneBaseline(first), sceneBaseline(neighbour), 0.5);
+
+            pane.setShowingSecond(true);
+            layOutUntilStable(root);
+
+            assertEquals(sceneBaseline(second), sceneBaseline(pane), 0.5);
+            assertEquals(sceneBaseline(second), sceneBaseline(neighbour), 0.5);
+        } finally {
+            pane.getSkin().dispose();
+        }
+    }
+
     // ==================== Helpers ====================
+
+    private static WeakReference<RXDualPaneSkin> installIgnoredSkin(RXDualPane pane) {
+        RXDualPaneSkin skin = new RXDualPaneSkin(pane);
+        pane.setSkin(skin);
+        assertNotSame(skin, pane.getSkin());
+        return new WeakReference<>(skin);
+    }
+
+    private static boolean clickReachesParent(RXDualPane pane, Node target) {
+        List<MouseEvent> received = new ArrayList<>();
+        EventHandler<MouseEvent> handler = received::add;
+        Parent parent = pane.getParent();
+        parent.addEventHandler(MouseEvent.MOUSE_CLICKED, handler);
+        try {
+            Event.fireEvent(target, new MouseEvent(MouseEvent.MOUSE_CLICKED, 1.0, 1.0, 1.0, 1.0,
+                    MouseButton.PRIMARY, 1, false, false, false, false, false, false, false,
+                    false, false, true, new PickResult(target, 1.0, 1.0)));
+        } finally {
+            parent.removeEventHandler(MouseEvent.MOUSE_CLICKED, handler);
+        }
+        return received.size() == 1;
+    }
+
+    private static double sceneBaseline(Node node) {
+        return node.localToScene(0.0, 0.0).getY() + node.getBaselineOffset();
+    }
+
+    private static Node focusOwner(RXDualPane pane) {
+        return pane.getScene().getFocusOwner();
+    }
+
+    private static void runOnce(RXDualPane pane, boolean transitioning, Runnable action) {
+        boolean[] armed = {true};
+        pane.transitioningProperty().addListener((observable, was, is) -> {
+            if (armed[0] && is == transitioning) {
+                armed[0] = false;
+                action.run();
+            }
+        });
+    }
+
+    private static void onFx(Runnable body) throws Exception {
+        FutureTask<Void> task = new FutureTask<>(body, null);
+        Platform.runLater(task);
+        try {
+            task.get(5, TimeUnit.SECONDS);
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof Error error) {
+                throw error;
+            }
+            throw e;
+        }
+    }
+
+    private static void awaitStopped(List<Animation> animations) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        boolean[] running = new boolean[1];
+        do {
+            Thread.sleep(20L);
+            onFx(() -> running[0] = animations.stream()
+                    .anyMatch(animation -> animation.getStatus() != Animation.Status.STOPPED));
+        } while (running[0] && System.nanoTime() < deadline);
+        assertFalse(running[0], "animations did not stop");
+    }
+
+    // A baseline-aligned row takes more than one pass to settle: it reads the
+    // pane's baseline before the pane has laid out its faces.
+    private static void layOutUntilStable(Parent root) {
+        root.layout();
+        for (int i = 0; i < 5 && root.isNeedsLayout(); i++) {
+            root.layout();
+        }
+        assertFalse(root.isNeedsLayout());
+    }
 
     private static RXDualPane laidOutPane(Node first, Node second) {
         RXDualPane pane = new RXDualPane(first, second);
@@ -565,7 +1142,7 @@ public class RXDualPaneTest {
     }
 
     private static Node visibleContent(RXDualPane pane) {
-        StackPane content = assertInstanceOf(StackPane.class, pane.lookup(".content-pane"));
+        StackPane content = assertInstanceOf(StackPane.class, pane.lookup(".pages"));
         for (Node node : content.getChildren()) {
             if (node.isVisible() && node.getStyleClass().contains("page")) {
                 StackPane page = assertInstanceOf(StackPane.class, node);
@@ -582,13 +1159,28 @@ public class RXDualPaneTest {
 
     // ==================== Recording animation ====================
 
+    private static final class TrackingFade extends AnimFade {
+
+        final List<Animation> animations = new ArrayList<>();
+
+        @Override
+        public Animation getAnimation(TransitionContext context) {
+            Animation animation = super.getAnimation(context);
+            animations.add(animation);
+            return animation;
+        }
+    }
+
     private static class RecordingAnimation implements PageAnimation {
 
         final List<TransitionContext> contexts = new ArrayList<>();
+        final List<Animation> animations = new ArrayList<>();
         int jumpToEndCalls;
         int disposeCalls;
         int minimumPageCount = 2;
         boolean multiPageDisplay;
+        // Like AnimFlip / AnimFlash: the incoming page shows only at the end.
+        boolean revealIncomingAtEnd;
 
         private final Duration playDuration;
         private Animation running;
@@ -603,7 +1195,9 @@ public class RXDualPaneTest {
             contexts.add(context);
             Node outgoing = context.getCurrentPage();
             Node incoming = context.getNextPage();
-            incoming.setVisible(true);
+            if (!revealIncomingAtEnd) {
+                incoming.setVisible(true);
+            }
 
             Runnable finish = () -> {
                 if (outgoing != null) {
@@ -616,6 +1210,7 @@ public class RXDualPaneTest {
             PauseTransition pause = new PauseTransition(playDuration);
             pause.setOnFinished(event -> finish.run());
             running = pause;
+            animations.add(pause);
             return pause;
         }
 

@@ -1,11 +1,11 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXSkeletonSkin;
-import javafx.beans.NamedArg;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.value.WritableValue;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
@@ -44,21 +44,24 @@ import java.util.List;
  * <p>Variants:
  * <ul>
  *   <li>{@link Variant#ROUNDED_RECTANGLE} (default) — a rectangle whose corners use
- *       {@link #cornerRadiusProperty() cornerRadius}; setting the radius to
+ *       {@link #rectangleRadiusProperty() rectangleRadius}; setting the radius to
  *       {@code 0} yields a plain rectangle</li>
  *   <li>{@link Variant#CIRCULAR} — a circle inscribed in
  *       {@code min(width, height)}; intended for avatar placeholders</li>
  *   <li>{@link Variant#TEXT} — N stacked lines that simulate a paragraph;
  *       lines {@code 1 .. N-1} fill the full width, the last line is shortened
- *       by {@link #lastLineFillPercentProperty() lastLineFillPercent}; a single
- *       shimmer band sweeps across the union of all lines</li>
+ *       by {@link #lastLineFillPercentProperty() lastLineFillPercent}
+ *       (single-line skeletons are not shortened); lines that do not fit the
+ *       current height are omitted; a single shimmer band sweeps across the
+ *       union of all lines</li>
  * </ul>
  *
  * <p>The shimmer animation auto-pauses whenever the host window or any
  * ancestor of the skeleton is hidden, so off-screen placeholders do not waste
  * CPU. Setting {@link #cycleDurationProperty() cycleDuration} to
- * {@code Duration.ZERO} or any non-positive value suppresses the animation
- * entirely — the skeleton degrades to a static gray block.
+ * {@code Duration.ZERO}, any non-positive value, or an unknown / indefinite
+ * duration suppresses the animation entirely — the skeleton degrades to a
+ * static gray block.
  *
  * @see RXSkeletonPane
  */
@@ -70,7 +73,7 @@ public class RXSkeleton extends Control {
     public enum Variant {
         /**
          * A rounded rectangle whose corner radius is driven by
-         * {@link RXSkeleton#cornerRadiusProperty() cornerRadius}.
+         * {@link RXSkeleton#rectangleRadiusProperty() rectangleRadius}.
          */
         ROUNDED_RECTANGLE,
         /**
@@ -86,7 +89,7 @@ public class RXSkeleton extends Control {
 
     private static final String DEFAULT_STYLE_CLASS = "rx-skeleton";
 
-    // ==================== Public Defaults ====================
+    // ==================== Defaults ====================
 
     /**
      * Default {@link Variant}.
@@ -96,7 +99,7 @@ public class RXSkeleton extends Control {
     /**
      * Default corner radius for {@link Variant#ROUNDED_RECTANGLE}, in pixels.
      */
-    private static final double DEFAULT_CORNER_RADIUS = 4.0;
+    private static final double DEFAULT_RECTANGLE_RADIUS = 4.0;
 
     /**
      * Default cycle duration for one full shimmer sweep across the placeholder.
@@ -133,7 +136,7 @@ public class RXSkeleton extends Control {
     /**
      * Default base color painted under the shimmer band.
      */
-    private static final Paint DEFAULT_BASE_COLOR = Color.web("#e0e0e0");
+    private static final Paint DEFAULT_BASE_FILL = Color.web("#e0e0e0");
 
     /**
      * Default shimmer band fill. It is a standard left-to-right shimmer
@@ -170,20 +173,31 @@ public class RXSkeleton extends Control {
      * Creates a skeleton with the {@linkplain #DEFAULT_VARIANT default variant}.
      */
     public RXSkeleton() {
-        this(DEFAULT_VARIANT);
+        this(null);
     }
 
     /**
      * Creates a skeleton with the given variant.
      *
-     * @param variant the initial variant; {@code null} falls back to
-     *                {@link #DEFAULT_VARIANT}
+     * @param variant the initial variant; {@code null} keeps the
+     *                {@link #DEFAULT_VARIANT default} and leaves the property
+     *                settable from CSS
      */
-    public RXSkeleton(@NamedArg("variant") Variant variant) {
+    public RXSkeleton(Variant variant) {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
-        setVariant(variant == null ? DEFAULT_VARIANT : variant);
+        // Display-only control: initialize focusTraversable to false with a null
+        // StyleOrigin so CSS can still override it, mirroring ProgressIndicator.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
+        // Only stamp the USER style origin for an explicit choice; calling
+        // the setter with the default would block -rx-variant from the
+        // user-agent stylesheet forever.
+        if (variant != null) {
+            setVariant(variant);
+        }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXSkeletonSkin(this);
@@ -196,15 +210,24 @@ public class RXSkeleton extends Control {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The skeleton takes no input, so it is not focus traversable.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     // ==================== Variant ====================
     //
     // Named "variant" rather than "shape" because Region already defines a
     // final shapeProperty() (the -fx-shape SVG path used to clip a region
-    // into an arbitrary outline). The "variant" name aligns with Material UI
-    // / Ant Design conventions for the same concept.
+    // into an arbitrary outline).
 
     private final ObjectProperty<Variant> variant = new StyleableObjectProperty<>(DEFAULT_VARIANT) {
         @Override
@@ -251,9 +274,9 @@ public class RXSkeleton extends Control {
         variant.set(value);
     }
 
-    // ==================== Corner Radius ====================
+    // ==================== Rectangle Radius ====================
 
-    private final DoubleProperty cornerRadius = new StyleableDoubleProperty(DEFAULT_CORNER_RADIUS) {
+    private final DoubleProperty rectangleRadius = new StyleableDoubleProperty(DEFAULT_RECTANGLE_RADIUS) {
         @Override
         public Object getBean() {
             return RXSkeleton.this;
@@ -261,12 +284,12 @@ public class RXSkeleton extends Control {
 
         @Override
         public String getName() {
-            return "cornerRadius";
+            return "rectangleRadius";
         }
 
         @Override
         public CssMetaData<RXSkeleton, Number> getCssMetaData() {
-            return StyleableProperties.CORNER_RADIUS;
+            return StyleableProperties.RECTANGLE_RADIUS;
         }
     };
 
@@ -276,10 +299,10 @@ public class RXSkeleton extends Control {
      * {@link Variant#TEXT} (lines use their own height-derived radius).
      * Negative values and {@code NaN} are treated as {@code 0} at render time.
      *
-     * @return the corner-radius property
+     * @return the rectangle-radius property
      */
-    public final DoubleProperty cornerRadiusProperty() {
-        return cornerRadius;
+    public final DoubleProperty rectangleRadiusProperty() {
+        return rectangleRadius;
     }
 
     /**
@@ -287,8 +310,8 @@ public class RXSkeleton extends Control {
      *
      * @return the corner radius in pixels
      */
-    public final double getCornerRadius() {
-        return cornerRadius.get();
+    public final double getRectangleRadius() {
+        return rectangleRadius.get();
     }
 
     /**
@@ -296,13 +319,13 @@ public class RXSkeleton extends Control {
      *
      * @param value the corner radius in pixels
      */
-    public final void setCornerRadius(double value) {
-        cornerRadius.set(value);
+    public final void setRectangleRadius(double value) {
+        rectangleRadius.set(value);
     }
 
-    // ==================== Base Color ====================
+    // ==================== Base Fill ====================
 
-    private final ObjectProperty<Paint> baseColor = new StyleableObjectProperty<>(DEFAULT_BASE_COLOR) {
+    private final ObjectProperty<Paint> baseFill = new StyleableObjectProperty<>(DEFAULT_BASE_FILL) {
         @Override
         public Object getBean() {
             return RXSkeleton.this;
@@ -310,24 +333,24 @@ public class RXSkeleton extends Control {
 
         @Override
         public String getName() {
-            return "baseColor";
+            return "baseFill";
         }
 
         @Override
         public CssMetaData<RXSkeleton, Paint> getCssMetaData() {
-            return StyleableProperties.BASE_COLOR;
+            return StyleableProperties.BASE_FILL;
         }
     };
 
     /**
      * Paint used for the base block under the shimmer band. Initial value is
-     * {@link #DEFAULT_BASE_COLOR}; setting {@code null} renders no base fill
-     * per the JavaFX {@code Shape.setFill} convention.
+     * a light gray ({@code #e0e0e0}); setting {@code null} renders no base
+     * fill per the JavaFX {@code Shape.setFill} convention.
      *
-     * @return the base-color property
+     * @return the base-fill property
      */
-    public final ObjectProperty<Paint> baseColorProperty() {
-        return baseColor;
+    public final ObjectProperty<Paint> baseFillProperty() {
+        return baseFill;
     }
 
     /**
@@ -335,8 +358,8 @@ public class RXSkeleton extends Control {
      *
      * @return the base fill paint, or {@code null} for no base fill
      */
-    public final Paint getBaseColor() {
-        return baseColor.get();
+    public final Paint getBaseFill() {
+        return baseFill.get();
     }
 
     /**
@@ -344,8 +367,8 @@ public class RXSkeleton extends Control {
      *
      * @param value the base fill paint, or {@code null} for no base fill
      */
-    public final void setBaseColor(Paint value) {
-        baseColor.set(value);
+    public final void setBaseFill(Paint value) {
+        baseFill.set(value);
     }
 
     // ==================== Shimmer Fill ====================
@@ -368,9 +391,11 @@ public class RXSkeleton extends Control {
     };
 
     /**
-     * Fill paint used for the moving shimmer band. Initial value is
-     * {@link #DEFAULT_SHIMMER_FILL}; setting {@code null} renders no shimmer
-     * fill per the JavaFX {@code Shape.setFill} convention. A solid paint
+     * Fill paint used for the moving shimmer band. Initial value is the
+     * standard soft shimmer gradient produced by
+     * {@link #createShimmerGradient(Color)} from a translucent white
+     * highlight; setting {@code null} renders no shimmer fill per the JavaFX
+     * {@code Shape.setFill} convention. A solid paint
      * renders a solid, hard-edged moving band; use
      * {@link #createShimmerGradient(Color)} for the standard soft shimmer.
      *
@@ -420,9 +445,11 @@ public class RXSkeleton extends Control {
             };
 
     /**
-     * Duration of one full left-to-right shimmer sweep. A value of {@code null}
-     * or any {@code Duration} less than or equal to {@link Duration#ZERO}
-     * suppresses the animation — the placeholder stays a static gray block.
+     * Duration of one full left-to-right shimmer sweep. A value of {@code null},
+     * an {@linkplain Duration#isUnknown() unknown} or
+     * {@linkplain Duration#isIndefinite() indefinite} duration, or any
+     * {@code Duration} less than or equal to {@link Duration#ZERO} suppresses
+     * the animation — the placeholder stays a static gray block.
      *
      * @return the cycle-duration property
      */
@@ -565,8 +592,8 @@ public class RXSkeleton extends Control {
 
     /**
      * Per-line height for {@link Variant#TEXT}, in pixels. Ignored for the
-     * other shapes. Negative values and {@code NaN} are treated as {@code 0}
-     * at render time.
+     * other shapes. Values that are negative, {@code NaN}, or infinite are
+     * treated as {@code 0} at render time — no lines are shown then.
      *
      * @return the line-height property
      */
@@ -613,8 +640,8 @@ public class RXSkeleton extends Control {
 
     /**
      * Vertical gap between adjacent lines for {@link Variant#TEXT}, in
-     * pixels. Ignored for the other shapes. Negative values and {@code NaN}
-     * are treated as {@code 0} at render time.
+     * pixels. Ignored for the other shapes. Values that are negative,
+     * {@code NaN}, or infinite are treated as {@code 0} at render time.
      *
      * @return the line-spacing property
      */
@@ -710,35 +737,35 @@ public class RXSkeleton extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXSkeleton, Number> CORNER_RADIUS =
-                new CssMetaData<>("-rx-corner-radius",
+        private static final CssMetaData<RXSkeleton, Number> RECTANGLE_RADIUS =
+                new CssMetaData<>("-rx-rectangle-radius",
                         SizeConverter.getInstance(),
-                        DEFAULT_CORNER_RADIUS) {
+                        DEFAULT_RECTANGLE_RADIUS) {
                     @Override
                     public boolean isSettable(RXSkeleton n) {
-                        return !n.cornerRadius.isBound();
+                        return !n.rectangleRadius.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXSkeleton n) {
-                        return (StyleableProperty<Number>) n.cornerRadiusProperty();
+                        return (StyleableProperty<Number>) n.rectangleRadiusProperty();
                     }
                 };
 
-        private static final CssMetaData<RXSkeleton, Paint> BASE_COLOR =
-                new CssMetaData<>("-rx-base-color",
+        private static final CssMetaData<RXSkeleton, Paint> BASE_FILL =
+                new CssMetaData<>("-rx-base-fill",
                         PaintConverter.getInstance(),
-                        DEFAULT_BASE_COLOR) {
+                        DEFAULT_BASE_FILL) {
                     @Override
                     public boolean isSettable(RXSkeleton n) {
-                        return !n.baseColor.isBound();
+                        return !n.baseFill.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Paint> getStyleableProperty(RXSkeleton n) {
-                        return (StyleableProperty<Paint>) n.baseColorProperty();
+                        return (StyleableProperty<Paint>) n.baseFillProperty();
                     }
                 };
 
@@ -861,8 +888,8 @@ public class RXSkeleton extends Control {
                     new ArrayList<>(Control.getClassCssMetaData());
             Collections.addAll(styleables,
                     VARIANT,
-                    CORNER_RADIUS,
-                    BASE_COLOR,
+                    RECTANGLE_RADIUS,
+                    BASE_FILL,
                     SHIMMER_FILL,
                     CYCLE_DURATION,
                     SHIMMER_WIDTH,

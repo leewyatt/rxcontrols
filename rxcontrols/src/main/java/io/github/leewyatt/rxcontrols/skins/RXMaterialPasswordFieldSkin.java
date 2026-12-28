@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXMaterialPasswordField;
 import io.github.leewyatt.rxcontrols.internal.PasswordMaskSupport;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.scene.Node;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -12,21 +13,22 @@ import java.util.List;
 /**
  * Skin for {@link RXMaterialPasswordField}: the shared Material decoration of
  * {@link RXMaterialFieldBaseSkin} plus password masking and a built-in reveal
- * (eye) button composed into the trailing slot (before the clear button).
+ * (eye) button at the trailing edge, after the clear button.
  * <p>
- * Masking reuses {@link PasswordMaskSupport} for the text-node discovery,
- * dynamic rebind, and graceful degradation; the {@link #maskText(String)}
+ * Masking works as in {@link RXPasswordFieldSkin}: the rendered text is rebound so
+ * {@code revealPassword} and {@code echoChar} apply immediately, falling back to
+ * permanent masking if the text node cannot be found. The {@link #maskText(String)}
  * override and the default-masked guard stay here because JavaFX invokes
  * {@code maskText} on the skin (including during {@code super(...)}, before this
  * skin's fields are assigned — hence the null guard).
  */
 public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
 
-    private static final String REVEAL_BUTTON_CLASS = "reveal-button";
-    private static final String GRAPHIC_CLASS = "graphic";
+    private static final String REVEAL_BUTTON_CLASS = "builtin-reveal-button";
+    private static final String REVEAL_ICON_CLASS = "reveal-icon";
 
-    private final Region revealGraphic = new Region();
-    private final StackPane revealButton = new StackPane(revealGraphic);
+    private final Region revealIcon = new Region();
+    private final StackPane revealButton = new StackPane(revealIcon);
     private final PasswordMaskSupport maskSupport;
 
     /**
@@ -36,46 +38,59 @@ public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
      */
     public RXMaterialPasswordFieldSkin(RXMaterialPasswordField control) {
         super(control,
-                control.leadingNodeProperty(),
-                control.trailingNodeProperty(),
+                control.leadingProperty(),
+                control.trailingProperty(),
                 control.textPaddingProperty(),
                 control.labelTextProperty(),
-                control.helperTextProperty(),
-                control.errorTextProperty(),
-                control.invalidProperty(),
+                control.labelGraphicProperty(),
                 control.floatingLabelProperty(),
                 control.animatedProperty(),
                 control.animationDurationProperty(),
                 control.labelFloatScaleProperty(),
-                control.showClearButtonProperty());
+                control.labelGapProperty(),
+                control.clearableProperty());
 
-        revealGraphic.getStyleClass().add(GRAPHIC_CLASS);
-        revealGraphic.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        revealGraphic.setMouseTransparent(true);
+        revealIcon.getStyleClass().add(REVEAL_ICON_CLASS);
+        RXSizing.lockToPrefSize(revealIcon);
+        revealIcon.setMouseTransparent(true);
         revealButton.getStyleClass().add(REVEAL_BUTTON_CLASS);
 
         maskSupport = new PasswordMaskSupport(this, control, this::maskText,
                 control.revealPasswordProperty(), control.echoCharProperty());
+        // On degradation (text-node discovery / rebind failure) the mask can no
+        // longer be lifted; drop the reveal button so the UI stops offering a
+        // toggle that cannot change the display.
+        maskSupport.setOnDegraded(this::refreshTrailing);
         maskSupport.install();
 
         disposer.registerEventHandler(revealButton, MouseEvent.MOUSE_CLICKED, this::onRevealClicked);
-        disposer.registerListener(control.showRevealButtonProperty(), this::refreshTrailing);
+        shieldFromEditorMouse(revealButton);
+        disposer.registerListener(control.revealButtonVisibleProperty(), this::refreshTrailing);
         disposer.registerDisposeTask(maskSupport::dispose);
-
-        // The reveal button field was null during super()'s updateTrailing; rebuild
-        // the trailing composition now that it exists.
-        refreshTrailing();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected List<Node> builtinTrailingAffordances() {
-        // Present only when enabled; null during super() before the field exists.
-        if (revealButton == null || !showRevealButtonEnabled()) {
+        // Present only when enabled; withheld once the mask support has
+        // degraded (the toggle could no longer change the display).
+        if (!isRevealButtonVisible() || maskSupport.isFailed()) {
             return List.of();
         }
         return List.of(revealButton);
     }
 
+    /** {@inheritDoc} */
+    @Override
+    protected void layoutEditor(Runnable editorLayout) {
+        if (maskSupport == null) {
+            editorLayout.run();
+            return;
+        }
+        maskSupport.layoutEditor(editorLayout);
+    }
+
+    /** {@inheritDoc} */
     @Override
     protected String maskText(String txt) {
         txt = (txt == null) ? "" : txt;
@@ -90,14 +105,17 @@ public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
         return txt;
     }
 
-    private boolean showRevealButtonEnabled() {
+    private boolean isRevealButtonVisible() {
         RXMaterialPasswordField field = (RXMaterialPasswordField) getSkinnable();
-        return field != null && field.isShowRevealButton();
+        return field != null && field.isRevealButtonVisible();
     }
 
     private void onRevealClicked(MouseEvent event) {
         RXMaterialPasswordField field = (RXMaterialPasswordField) getSkinnable();
-        if (field != null) {
+        // No-op unless the dynamic binding is live: flipping revealPassword
+        // while masked-for-good would switch the eye icon (:revealed) without
+        // changing the display — the UI would lie.
+        if (field != null && maskSupport != null && maskSupport.isInstalled()) {
             field.setRevealPassword(!field.isRevealPassword());
         }
         event.consume();

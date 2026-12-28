@@ -1,10 +1,9 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.CellHeightProvider;
 import io.github.leewyatt.rxcontrols.RXMasonryCell;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpoint;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
@@ -31,10 +30,10 @@ import java.util.function.Function;
 
 /**
  * Showcase for {@link RXMasonryView}. Renders a virtualized wall of {@value #ITEM_COUNT}
- * note cards whose heights stagger into the shortest column, and exposes every V1 knob —
+ * note cards whose heights stagger into the shortest column, and exposes every visual knob —
  * column width / count / max, gaps, the two height paths (precise {@code cellHeightProvider}
  * vs estimated measure-and-repack), responsive breakpoint column overrides, column span,
- * selection mode, reorder animation and alignment — plus scroll-to-item and a live readout
+ * selection mode, reflow animation and alignment — plus scroll-to-item and a live readout
  * of the resolved column count and visible item range, so virtualization, both height
  * paths and the reorder glide can be exercised at scale.
  */
@@ -50,7 +49,7 @@ public class RXMasonryViewShowcase extends RXShowcaseApplication {
     private static final String CELL_STYLE = "-fx-text-fill: white; -fx-font-size: 13px; -fx-padding: 12;";
 
     private RXMasonryView<Integer> masonry;
-    private CellHeightProvider<Integer> provider;
+    private RXMasonryView.CellHeightProvider<Integer> provider;
     private final Label actionStatus = new Label("Click to select · double-click to open");
 
     private static int paragraphs(int index) {
@@ -104,11 +103,9 @@ public class RXMasonryViewShowcase extends RXShowcaseApplication {
         }
 
         masonry = new RXMasonryView<>(items);
-        masonry.setSmoothScrolling(true);
         masonry.setColumnWidth(220.0);
         masonry.setCellFactory(view -> new NoteCell());
         masonry.setColumnSpanFactory(index -> featured(index) ? 2 : 1);
-        masonry.setAnimated(true);
         masonry.setOnAction(event -> actionStatus.setText("Opened: Note " + (event.getItem() + 1)));
 
         // The precise path: a per-item height approximating the rendered paragraph.
@@ -152,11 +149,17 @@ public class RXMasonryViewShowcase extends RXShowcaseApplication {
         fillWidth.setSelected(masonry.isFillWidth());
         masonry.fillWidthProperty().bind(fillWidth.selectedProperty());
 
+        CheckBox span = new CheckBox("Featured notes span two columns");
+        span.setSelected(true);
+        span.selectedProperty().addListener((obs, old, on) ->
+                masonry.setColumnSpanFactory(on ? index -> featured(index) ? 2 : 1 : null));
+
         return createGrid(
                 row("Column width", columnWidth, createValueLabel(columnWidth, "%.0f px")),
                 row("Column count", columnCount, sentinelLabel(columnCount, "auto")),
                 row("Max columns", maxColumns, sentinelLabel(maxColumns, "none")),
-                row(fillWidth));
+                row(fillWidth),
+                row(span));
     }
 
     private Node gapsGrid() {
@@ -188,7 +191,7 @@ public class RXMasonryViewShowcase extends RXShowcaseApplication {
 
     private Node responsiveGrid() {
         ComboBox<RXBreakpointProfile> profile = new ComboBox<>(FXCollections.observableArrayList(
-                RXBreakpointProfile.ANT_DESIGN, RXBreakpointProfile.ELEMENT, RXBreakpointProfile.BOOTSTRAP));
+                RXBreakpointProfile.GRID_24_XXXL, RXBreakpointProfile.GRID_24_XL, RXBreakpointProfile.GRID_12_XXL));
         profile.setValue(masonry.getBreakpointProfile());
         profile.setMaxWidth(Double.MAX_VALUE);
         profile.setConverter(converter(this::profileName));
@@ -236,7 +239,8 @@ public class RXMasonryViewShowcase extends RXShowcaseApplication {
         mode.valueProperty().addListener((obs, old, value) -> masonry.getSelectionModel().setSelectionMode(value));
         return createGrid(
                 row("Mode", mode, new Label()),
-                row(hint("Click, arrow-navigate, Shift / Ctrl extend; Enter or double-click activates.")),
+                row(hint("Click, arrow-navigate, Shift / Ctrl extend; Enter or double-click activates. "
+                        + "In MULTIPLE, drag from blank space to marquee-select; Escape cancels.")),
                 row(actionStatus));
     }
 
@@ -267,15 +271,19 @@ public class RXMasonryViewShowcase extends RXShowcaseApplication {
         enabled.setSelected(masonry.isSmoothScrolling());
         enabled.selectedProperty().addListener((obs, old, value) -> masonry.setSmoothScrolling(value));
 
-        ComboBox<SmoothScrollMode> mode = new ComboBox<>(
-                FXCollections.observableArrayList(SmoothScrollMode.values()));
+        ComboBox<RXSmoothScrollMode> mode = new ComboBox<>(
+                FXCollections.observableArrayList(RXSmoothScrollMode.values()));
         mode.setValue(masonry.getSmoothScrollMode());
         mode.setMaxWidth(Double.MAX_VALUE);
         mode.valueProperty().addListener((obs, old, value) -> masonry.setSmoothScrollMode(value));
 
+        Slider multiplier = createSlider(0.25, 4.0, masonry.getWheelMultiplier());
+        multiplier.valueProperty().addListener((obs, old, value) -> masonry.setWheelMultiplier(value.doubleValue()));
+
         return createGrid(
                 row(enabled),
-                row("Mode", mode, new Label()));
+                row("Mode", mode, new Label()),
+                row("Wheel multiplier", multiplier, createValueLabel(multiplier, "%.2fx")));
     }
 
     private Node layoutGrid() {
@@ -291,8 +299,8 @@ public class RXMasonryViewShowcase extends RXShowcaseApplication {
     private Node scrollGrid() {
         TextField index = new TextField("5000");
         index.setPrefColumnCount(6);
-        ComboBox<ScrollAlignment> alignment = new ComboBox<>(FXCollections.observableArrayList(ScrollAlignment.values()));
-        alignment.setValue(ScrollAlignment.START);
+        ComboBox<RXScrollAlignment> alignment = new ComboBox<>(FXCollections.observableArrayList(RXScrollAlignment.values()));
+        alignment.setValue(RXScrollAlignment.START);
         Button go = new Button("Scroll to item");
         go.setOnAction(e -> scrollToItem(index.getText(), alignment.getValue()));
         HBox box = new HBox(8.0, index, alignment, go);
@@ -300,7 +308,7 @@ public class RXMasonryViewShowcase extends RXShowcaseApplication {
         return createGrid(row(box));
     }
 
-    private void scrollToItem(String text, ScrollAlignment alignment) {
+    private void scrollToItem(String text, RXScrollAlignment alignment) {
         try {
             masonry.scrollTo(Integer.parseInt(text.trim()), alignment);
         } catch (NumberFormatException ignored) {
@@ -338,14 +346,14 @@ public class RXMasonryViewShowcase extends RXShowcaseApplication {
     }
 
     private String profileName(RXBreakpointProfile profile) {
-        if (profile == RXBreakpointProfile.ANT_DESIGN) {
-            return "ANT DESIGN (xs..xxxl)";
+        if (profile == RXBreakpointProfile.GRID_24_XXXL) {
+            return "GRID_24_XXXL";
         }
-        if (profile == RXBreakpointProfile.ELEMENT) {
-            return "ELEMENT (xs..xl)";
+        if (profile == RXBreakpointProfile.GRID_24_XL) {
+            return "GRID_24_XL";
         }
-        if (profile == RXBreakpointProfile.BOOTSTRAP) {
-            return "BOOTSTRAP (xs..xxl)";
+        if (profile == RXBreakpointProfile.GRID_12_XXL) {
+            return "GRID_12_XXL";
         }
         return String.valueOf(profile);
     }

@@ -1,14 +1,14 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXTileCell;
 import io.github.leewyatt.rxcontrols.RXTileSection;
-import io.github.leewyatt.rxcontrols.RXTileSectionCell;
+import io.github.leewyatt.rxcontrols.RXTileSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXTileView;
-import io.github.leewyatt.rxcontrols.RXTileVisibleRange;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
+import javafx.animation.Interpolator;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -24,14 +24,15 @@ import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.util.Duration;
+import javafx.util.StringConverter;
 
 import java.util.List;
 
 /**
  * Showcase for {@link RXTileView}. Renders a virtualized wall of {@value
- * #ITEM_COUNT} colored tiles, grouped into sections, and exposes every V1 knob —
- * cell size, spacing, max columns, layout, section grouping and header
- * height, selection mode and reorder animation — plus scroll-to-item and
+ * #ITEM_COUNT} colored tiles, grouped into sections, and exposes every visual knob —
+ * cell size, max tile width, spacing, max columns, layout, section grouping and header
+ * height, selection mode and reorder animation (with interpolator) — plus scroll-to-item and
  * scroll-to-section controls and a live readout of the resolved column count,
  * row count, visible item range and top section, so virtualization, grouping and
  * the reorder glide can be exercised at scale.
@@ -62,7 +63,6 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
         }
 
         tile = new RXTileView<>(items);
-        tile.setSmoothScrolling(true);
         tile.setCellFactory(view -> new TileCell());
         tile.setSectionHeaderFactory(view -> new SectionHeader());
         applyGrouping("By 500s");
@@ -125,15 +125,19 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
     }
 
     private Node layoutGrid() {
-        // maxTileWidth is a low-frequency, STRETCH-only cap (kept in the API / docs);
-        // it is intentionally not shown here so it does not read as a core layout knob.
-        ChoiceBox<ItemsJustify> justify = new ChoiceBox<>(
-                FXCollections.observableArrayList(ItemsJustify.values()));
+        ChoiceBox<RXItemsJustify> justify = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXItemsJustify.values()));
         justify.setValue(tile.getItemsJustify());
         justify.valueProperty().addListener((obs, old, value) -> tile.setItemsJustify(value));
 
+        Slider maxTileWidth = createSlider(0, 400, tile.getMaxTileWidth());
+        maxTileWidth.valueProperty().addListener(
+                (obs, old, value) -> tile.setMaxTileWidth(value.doubleValue()));
+
         return createGrid(
-                row("Justify", justify));
+                row("Justify", justify),
+                row("Max tile W", maxTileWidth, sentinelLabel(maxTileWidth, "none")),
+                row(hint("Max tile width caps how far STRETCH may widen a tile beyond prefTileWidth.")));
     }
 
     private Node sectionsGrid() {
@@ -151,8 +155,8 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
                 (obs, old, value) -> tile.setSectionSpacing(value.doubleValue()));
 
         CheckBox show = new CheckBox("Show section headers");
-        show.setSelected(tile.isShowSectionHeaders());
-        show.selectedProperty().addListener((obs, old, value) -> tile.setShowSectionHeaders(value));
+        show.setSelected(tile.isSectionHeadersVisible());
+        show.selectedProperty().addListener((obs, old, value) -> tile.setSectionHeadersVisible(value));
 
         CheckBox sticky = new CheckBox("Sticky section header");
         sticky.setSelected(tile.isStickySectionHeader());
@@ -181,7 +185,8 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
         mode.valueProperty().addListener((obs, old, value) -> tile.getSelectionModel().setSelectionMode(value));
         return createGrid(
                 row("Mode", mode),
-                row(hint("Click, arrow-navigate, Shift/Ctrl-extend; Enter or double-click activates.")));
+                row(hint("Click, arrow-navigate, Shift/Ctrl-extend; Enter or double-click activates. "
+                        + "In MULTIPLE, drag from blank space to marquee-select; Escape cancels.")));
     }
 
     private Node animationGrid() {
@@ -193,9 +198,43 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
         duration.valueProperty().addListener(
                 (obs, old, value) -> tile.setAnimationDuration(Duration.millis(value.doubleValue())));
 
+        ChoiceBox<Interpolator> interpolator = new ChoiceBox<>(FXCollections.observableArrayList(
+                Interpolator.EASE_BOTH, Interpolator.EASE_OUT, Interpolator.EASE_IN, Interpolator.LINEAR));
+        interpolator.setValue(tile.getAnimationInterpolator());
+        interpolator.setConverter(interpolatorConverter());
+        interpolator.valueProperty().addListener(
+                (obs, old, value) -> tile.setAnimationInterpolator(value));
+
         return createGrid(
                 row(animated),
-                row("Duration", duration, createValueLabel(duration, "%.0f ms")));
+                row("Duration", duration, createValueLabel(duration, "%.0f ms")),
+                row("Interpolator", interpolator));
+    }
+
+    private static StringConverter<Interpolator> interpolatorConverter() {
+        return new StringConverter<>() {
+            @Override
+            public String toString(Interpolator interpolator) {
+                if (interpolator == Interpolator.EASE_BOTH) {
+                    return "EASE_BOTH";
+                }
+                if (interpolator == Interpolator.EASE_OUT) {
+                    return "EASE_OUT";
+                }
+                if (interpolator == Interpolator.EASE_IN) {
+                    return "EASE_IN";
+                }
+                if (interpolator == Interpolator.LINEAR) {
+                    return "LINEAR";
+                }
+                return String.valueOf(interpolator);
+            }
+
+            @Override
+            public Interpolator fromString(String string) {
+                return null;
+            }
+        };
     }
 
     private Node smoothScrollGrid() {
@@ -203,22 +242,26 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
         enabled.setSelected(tile.isSmoothScrolling());
         enabled.selectedProperty().addListener((obs, old, value) -> tile.setSmoothScrolling(value));
 
-        ChoiceBox<SmoothScrollMode> mode = new ChoiceBox<>(
-                FXCollections.observableArrayList(SmoothScrollMode.values()));
+        ChoiceBox<RXSmoothScrollMode> mode = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXSmoothScrollMode.values()));
         mode.setValue(tile.getSmoothScrollMode());
         mode.valueProperty().addListener((obs, old, value) -> tile.setSmoothScrollMode(value));
 
+        Slider multiplier = createSlider(0.25, 4.0, tile.getWheelMultiplier());
+        multiplier.valueProperty().addListener((obs, old, value) -> tile.setWheelMultiplier(value.doubleValue()));
+
         return createGrid(
                 row(enabled),
-                row("Mode", mode));
+                row("Mode", mode),
+                row("Wheel multiplier", multiplier, createValueLabel(multiplier, "%.2fx")));
     }
 
     private Node scrollGrid() {
         TextField index = new TextField("5000");
         index.setPrefColumnCount(6);
-        ChoiceBox<ScrollAlignment> alignment = new ChoiceBox<>(
-                FXCollections.observableArrayList(ScrollAlignment.values()));
-        alignment.setValue(ScrollAlignment.START);
+        ChoiceBox<RXScrollAlignment> alignment = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXScrollAlignment.values()));
+        alignment.setValue(RXScrollAlignment.START);
         Button goItem = new Button("Scroll to item");
         goItem.setOnAction(e -> scrollToItem(index.getText(), alignment.getValue()));
         HBox itemBox = new HBox(8.0, index, alignment, goItem);
@@ -234,7 +277,7 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
         return createGrid(row(itemBox), row(sectionBox));
     }
 
-    private void scrollToItem(String text, ScrollAlignment alignment) {
+    private void scrollToItem(String text, RXScrollAlignment alignment) {
         try {
             tile.scrollTo(Integer.parseInt(text.trim()), alignment);
         } catch (NumberFormatException ignored) {
@@ -270,7 +313,7 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
                 row("Top section", section));
     }
 
-    private static String describe(RXTileVisibleRange range) {
+    private static String describe(RXTileView.VisibleRange range) {
         if (range == null || range.isEmpty()) {
             return "—";
         }
@@ -351,7 +394,7 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
     /**
      * A section header that shows the group key and its item count.
      */
-    private static final class SectionHeader extends RXTileSectionCell {
+    private static final class SectionHeader extends RXTileSectionHeaderCell {
 
         @Override
         protected void updateItem(RXTileSection section, boolean empty) {

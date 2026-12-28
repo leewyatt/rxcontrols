@@ -1,0 +1,35 @@
+.transfer-view-preview {
+    -fx-alignment: center;
+}
+
+.rx-transfer-view:horizontal {
+    -fx-max-height: 380px;
+}
+
+.rx-transfer-view:vertical {
+    -fx-max-height: 560px;
+    -fx-max-width: 380px;
+}
+
+.rx-transfer-view > .container > .source > .content > .header > .heading > .title > .fields-icon,
+.rx-transfer-view > .container > .target > .content > .header > .heading > .title > .order-icon {
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-pref-width: 1.166667em; /* 14 */
+    -fx-pref-height: 1.166667em; /* 14 */
+}
+
+.rx-transfer-view > .container > .source > .content > .header > .heading > .title > .fields-icon {
+    -fx-shape: "M0 0H6V6H0Z M8 0H14V6H8Z M0 8H6V14H0Z M8 8H14V14H8Z";
+}
+
+.rx-transfer-view > .container > .target > .content > .header > .heading > .title > .order-icon {
+    -fx-shape: "M0 1H2V3H0Z M4 1H14V3H4Z M0 6H2V8H0Z M4 6H14V8H4Z M0 11H2V13H0Z M4 11H14V13H4Z";
+}
+
+.rx-transfer-view.checkmark-rows > .container > .side > .content > .rx-list-view {
+    -rx-selection-visual-mode: checkmark;
+}
+
+.rx-transfer-view.fill-rows > .container > .side > .content > .rx-list-view {
+    -rx-selection-visual-mode: row;
+}

@@ -2,7 +2,6 @@ package io.github.leewyatt.rxcontrols.samples.demo;
 
 import io.github.leewyatt.rxcontrols.RXMasonryCell;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
-import io.github.leewyatt.rxcontrols.CellHeightProvider;
 import javafx.application.Application;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -56,12 +55,10 @@ public class RXMasonryViewDemo extends Application {
         masonry.setCellFactory(view -> new NoteCell());
         // A featured note spans two columns (clamped to the column count on narrow widths).
         masonry.setColumnSpanFactory(note -> note.featured() ? 2 : 1);
-        // Glide the tiles to their new slots when a resize changes the column count.
-        masonry.setAnimated(true);
         masonry.setOnAction(event -> status.setText("Opened: " + event.getItem().title()));
 
         // The precise path: a per-item height approximating the rendered paragraph.
-        CellHeightProvider<Note> provider = context ->
+        RXMasonryView.CellHeightProvider<Note> provider = context ->
                 TILE_CHROME_HEIGHT + context.item().paragraphs() * APPROX_LINE_HEIGHT * 2.0;
         masonry.setCellHeightProvider(provider);
 

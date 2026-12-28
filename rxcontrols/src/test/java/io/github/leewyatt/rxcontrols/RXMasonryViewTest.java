@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXMasonryViewActionEvent;
+import io.github.leewyatt.rxcontrols.internal.MasonryViewAccess;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpoint;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
 import javafx.animation.Interpolator;
@@ -10,6 +11,7 @@ import javafx.css.PseudoClass;
 import javafx.css.Styleable;
 import javafx.event.Event;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Scene;
 import javafx.scene.control.Control;
@@ -65,7 +67,7 @@ public class RXMasonryViewTest {
         RXMasonryView<String> view = new RXMasonryView<>();
 
         assertTrue(view.getStyleClass().contains("rx-masonry-view"));
-        assertEquals(AccessibleRole.PARENT, view.getAccessibleRole());
+        assertEquals(AccessibleRole.LIST_VIEW, view.getAccessibleRole());
         assertTrue(view.isFocusTraversable());
 
         assertEquals(260.0, view.getColumnWidth(), EPSILON);
@@ -76,9 +78,9 @@ public class RXMasonryViewTest {
         assertEquals(0, view.getMaxColumns());
         assertTrue(view.isFillWidth());
         assertEquals(Pos.TOP_LEFT, view.getAlignment());
-        assertSame(RXBreakpointProfile.ANT_DESIGN, view.getBreakpointProfile());
+        assertSame(RXBreakpointProfile.GRID_24_XXXL, view.getBreakpointProfile());
         assertEquals(200.0, view.getEstimatedCellHeight(), EPSILON);
-        assertFalse(view.isAnimated());
+        assertTrue(view.isAnimated());
         assertEquals(Duration.millis(200.0), view.getAnimationDuration());
         assertEquals(Interpolator.EASE_BOTH, view.getAnimationInterpolator());
         assertEquals(0, RXMasonryView.AUTO_COLUMNS);
@@ -150,16 +152,16 @@ public class RXMasonryViewTest {
     }
 
     @Test
-    public void activeBreakpointSetterDrivesPseudoClass() {
+    public void activeBreakpointDrivesPseudoClass() {
         RXMasonryView<String> view = new RXMasonryView<>();
         assertNull(view.getActiveBreakpoint());
 
         RXBreakpoint md = RXBreakpoint.MD;
-        view.setActiveBreakpoint(md);
+        MasonryViewAccess.setActiveBreakpoint(view, md);
         assertSame(md, view.getActiveBreakpoint());
         assertTrue(view.getPseudoClassStates().contains(PseudoClass.getPseudoClass("md")));
 
-        view.setActiveBreakpoint(null);
+        MasonryViewAccess.setActiveBreakpoint(view, null);
         assertNull(view.getActiveBreakpoint());
         assertFalse(view.getPseudoClassStates().contains(PseudoClass.getPseudoClass("md")));
     }
@@ -170,14 +172,14 @@ public class RXMasonryViewTest {
     public void classCssMetadataExposesStyleableProperties() {
         List<CssMetaData<? extends Styleable, ?>> metadata = RXMasonryView.getClassCssMetaData();
         assertTrue(hasProperty(metadata, "-rx-column-width"));
-        assertTrue(hasProperty(metadata, "-rx-hgap"));
-        assertTrue(hasProperty(metadata, "-rx-vgap"));
+        assertTrue(hasProperty(metadata, "-fx-hgap"));
+        assertTrue(hasProperty(metadata, "-fx-vgap"));
         assertTrue(hasProperty(metadata, "-rx-column-count"));
-        assertTrue(hasProperty(metadata, "-rx-pref-columns"));
+        assertTrue(hasProperty(metadata, "-fx-pref-columns"));
         assertTrue(hasProperty(metadata, "-rx-max-columns"));
         assertTrue(hasProperty(metadata, "-rx-fill-width"));
         assertTrue(hasProperty(metadata, "-rx-alignment"));
-        assertTrue(hasProperty(metadata, "-rx-animated"));
+        assertTrue(hasProperty(metadata, "-fx-animated"));
         assertTrue(hasProperty(metadata, "-rx-animation-duration"));
 
         RXMasonryView<String> view = new RXMasonryView<>();
@@ -196,19 +198,62 @@ public class RXMasonryViewTest {
     @Test
     public void scrollToArmsAndClearsPendingScroll() {
         RXMasonryView<String> view = new RXMasonryView<>();
-        assertFalse(view.hasPendingScroll());
+        assertFalse(MasonryViewAccess.hasPendingScroll(view));
 
-        view.scrollTo(7, ScrollAlignment.CENTER);
-        assertTrue(view.hasPendingScroll());
-        assertEquals(7, view.getPendingScrollIndex());
-        assertSame(ScrollAlignment.CENTER, view.getPendingScrollAlignment());
+        view.scrollTo(7, RXScrollAlignment.CENTER);
+        assertTrue(MasonryViewAccess.hasPendingScroll(view));
+        assertEquals(7, MasonryViewAccess.pendingScrollIndexOf(view));
+        assertSame(RXScrollAlignment.CENTER, MasonryViewAccess.pendingScrollAlignmentOf(view));
 
-        view.clearPendingScroll();
-        assertFalse(view.hasPendingScroll());
+        MasonryViewAccess.clearPendingScroll(view);
+        assertFalse(MasonryViewAccess.hasPendingScroll(view));
 
-        // A null alignment falls back to START.
+        // A null alignment falls back to NEAREST, matching the single-argument overload.
         view.scrollTo(2, null);
-        assertSame(ScrollAlignment.START, view.getPendingScrollAlignment());
+        assertSame(RXScrollAlignment.NEAREST, MasonryViewAccess.pendingScrollAlignmentOf(view));
+    }
+
+    @Test
+    public void scrollByAccumulatesAndClears() {
+        RXMasonryView<String> view = new RXMasonryView<>();
+        view.scrollBy(120.0);
+        view.scrollBy(-20.0);
+        assertTrue(MasonryViewAccess.hasPendingScroll(view));
+        assertEquals(-1, MasonryViewAccess.pendingScrollIndexOf(view), "relative scroll uses the -1 sentinel");
+        assertEquals(100.0, MasonryViewAccess.pendingScrollDeltaOf(view), 1e-9, "deltas accumulate before a layout pass");
+        MasonryViewAccess.clearPendingScroll(view);
+        assertEquals(0.0, MasonryViewAccess.pendingScrollDeltaOf(view), 1e-9);
+        assertEquals(-1, MasonryViewAccess.pendingScrollIndexOf(view));
+    }
+
+    @Test
+    public void scrollByDropsNonFiniteDeltas() {
+        RXMasonryView<String> view = new RXMasonryView<>();
+        view.scrollBy(Double.NaN);
+        view.scrollBy(Double.POSITIVE_INFINITY);
+        view.scrollBy(Double.NEGATIVE_INFINITY);
+        assertFalse(MasonryViewAccess.hasPendingScroll(view), "non-finite deltas are dropped, not armed");
+        assertEquals(0.0, MasonryViewAccess.pendingScrollDeltaOf(view), 1e-9);
+        view.scrollBy(40.0);
+        assertEquals(40.0, MasonryViewAccess.pendingScrollDeltaOf(view), 1e-9, "a later finite delta still works");
+    }
+
+    @Test
+    public void selectionModeConvenienceDelegatesToTheModel() {
+        RXMasonryView<String> view = new RXMasonryView<>();
+        assertSame(SelectionMode.SINGLE, view.getSelectionMode());
+        view.setSelectionMode(SelectionMode.MULTIPLE);
+        assertSame(SelectionMode.MULTIPLE, view.getSelectionModel().getSelectionMode());
+        view.setSelectionModel(null);
+        assertNull(view.getSelectionMode(), "no model -> null mode");
+    }
+
+    @Test
+    public void reportsMultipleSelectionToAccessibility() {
+        RXMasonryView<String> view = new RXMasonryView<>();
+        assertEquals(Boolean.FALSE, view.queryAccessibleAttribute(AccessibleAttribute.MULTIPLE_SELECTION));
+        view.setSelectionMode(SelectionMode.MULTIPLE);
+        assertEquals(Boolean.TRUE, view.queryAccessibleAttribute(AccessibleAttribute.MULTIPLE_SELECTION));
     }
 
     // ==================== On action ====================

@@ -93,7 +93,7 @@ public class RXFillButtonTest {
         assertTrue(properties.contains("-rx-animation-duration"));
         assertTrue(properties.contains("-rx-fill-insets"));
         assertTrue(properties.contains("-rx-ripple-fill"));
-        assertTrue(properties.contains("-rx-ripple-state-overlay-enabled"));
+        assertTrue(properties.contains("-rx-state-overlay-enabled"));
     }
 
     /**
@@ -113,7 +113,7 @@ public class RXFillButtonTest {
 
             assertFalse(button.isStateOverlayEnabled());
 
-            button.setStyle("-rx-ripple-state-overlay-enabled: true;");
+            button.setStyle("-rx-state-overlay-enabled: true;");
             root.applyCss();
 
             assertTrue(button.isStateOverlayEnabled());
@@ -374,8 +374,9 @@ public class RXFillButtonTest {
                 }
             });
 
-            Rectangle fillClip = (Rectangle) fillContent(button).getClip();
-            assertEquals(50.0, fillClip.getWidth(), EPSILON);
+            Pane content = fillContent(button);
+            Rectangle fillClip = (Rectangle) content.getClip();
+            assertEquals(content.getWidth() * 0.5, fillClip.getWidth(), EPSILON);
         });
     }
 
@@ -390,7 +391,7 @@ public class RXFillButtonTest {
         runOnFx(() -> {
             RXFillButton button = withSkin(new RXFillButton("Fill"));
             button.setAnimationDuration(Duration.ZERO);
-            button.setAnimationTrigger(AnimationTrigger.PRESSED);
+            button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
             layout(button, 100.0, 40.0);
             Pane content = fillContent(button);
 
@@ -406,13 +407,13 @@ public class RXFillButtonTest {
 
             assertEquals(0.0, ((Rectangle) content.getClip()).getWidth(), EPSILON);
 
-            button.setAnimationTrigger(AnimationTrigger.HOVER);
+            button.setAnimationTrigger(RXAnimationTrigger.HOVER);
             button.fireEvent(mouse(button, MouseEvent.MOUSE_ENTERED, 10.0, 10.0, false));
 
             assertEquals(100.0, ((Rectangle) content.getClip()).getWidth(), EPSILON);
 
             // switching away from HOVER re-evaluates: not pressed -> empty
-            button.setAnimationTrigger(AnimationTrigger.PRESSED);
+            button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
 
             assertEquals(0.0, ((Rectangle) content.getClip()).getWidth(), EPSILON);
         });
@@ -439,7 +440,7 @@ public class RXFillButtonTest {
             root.applyCss();
 
             assertSame(FillAnimation.CIRCLE, button.getFillAnimation());
-            assertSame(AnimationTrigger.PRESSED, button.getAnimationTrigger());
+            assertSame(RXAnimationTrigger.PRESSED, button.getAnimationTrigger());
             assertEquals(Duration.millis(80.0), button.getAnimationDuration());
             assertEquals(new Insets(10.0, 10.0, 4.0, 4.0), button.getFillInsets());
             assertEquals(new CornerRadii(10.0), button.getFillCornerRadius());
@@ -511,6 +512,64 @@ public class RXFillButtonTest {
             button.fireEvent(mouse(button, MouseEvent.MOUSE_ENTERED, 10.0, 10.0, false));
 
             assertEquals(0.0, rippleLayer.getOverlayTargetOpacity(), EPSILON);
+        });
+    }
+
+    /**
+     * Verifies focus draws the focus ring as border strokes ending at the resting
+     * border's inner edge, and leaves the sweep area in place.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void focusRingLeavesTheSweepAreaInPlace() throws Exception {
+        runOnFx(() -> {
+            RXFillButton button = withSkin(new RXFillButton("Fill"));
+            StackPane root = new StackPane(button);
+            new Scene(root);
+            root.applyCss();
+            layout(button, 100.0, 40.0);
+            Insets restingArea = new Insets(fillContent(button).getLayoutY(), 0.0, 0.0, fillContent(button).getLayoutX());
+
+            button.pseudoClassStateChanged(PseudoClass.getPseudoClass("focused"), true);
+            root.applyCss();
+            layout(button, 100.0, 40.0);
+
+            // The halo, then the sharp edge, whose inner side is the resting border's.
+            BorderStroke halo = button.getBorder().getStrokes().get(0);
+            BorderStroke edge = button.getBorder().getStrokes().get(1);
+            assertEquals(2, button.getBorder().getStrokes().size(), "focus draws the halo and the edge");
+            assertEquals(-1.4, halo.getInsets().getTop(), EPSILON, "the halo reaches outside the button");
+            assertEquals(1.0, edge.getInsets().getTop() + edge.getWidths().getTop(), EPSILON,
+                    "the edge's inner side stays at the resting border's");
+            assertEquals(restingArea,
+                    new Insets(fillContent(button).getLayoutY(), 0.0, 0.0, fillContent(button).getLayoutX()));
+            assertEquals(98.0, fillContent(button).getWidth(), EPSILON);
+        });
+    }
+
+    /**
+     * Verifies the fill and ripple clips sit inside the default 1px border with the radius
+     * reduced by it (4px to 3px), so no background shows in the corners.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void clipsInsetByTheBorderReduceTheirCornerRadius() throws Exception {
+        runOnFx(() -> {
+            RXFillButton button = withSkin(new RXFillButton("Fill"));
+            StackPane root = new StackPane(button);
+            new Scene(root);
+            root.applyCss();
+            layout(button, 100.0, 40.0);
+
+            BackgroundFill fillClip = ((Region) fillLayer(button).getClip()).getBackground().getFills().get(0);
+            RippleLayer rippleLayer = (RippleLayer) button.getChildrenUnmodifiable().get(1);
+            BackgroundFill rippleClip = ((Region) rippleLayer.getClip()).getBackground().getFills().get(0);
+            assertEquals(new Insets(1.0), fillClip.getInsets(), "fill clip insets");
+            assertEquals(new Insets(1.0), rippleClip.getInsets(), "ripple clip insets");
+            assertEquals(3.0, fillClip.getRadii().getTopLeftHorizontalRadius(), EPSILON, "fill clip radius");
+            assertEquals(3.0, rippleClip.getRadii().getTopLeftHorizontalRadius(), EPSILON, "ripple clip radius");
         });
     }
 

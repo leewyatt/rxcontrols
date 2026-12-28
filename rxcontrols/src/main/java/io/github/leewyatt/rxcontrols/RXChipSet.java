@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXChipEvent;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXChipSetSkin;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
@@ -11,6 +11,7 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ObjectPropertyBase;
 import javafx.beans.property.ReadOnlyListProperty;
 import javafx.beans.property.ReadOnlyListWrapper;
+import javafx.beans.value.WritableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -36,7 +37,7 @@ import java.util.Map;
 
 /**
  * A wrapping group of {@link RXChip} nodes with an optional selection model
- * (none / single / multiple, optionally mandatory). Display-and-select only — it
+ * (none / single / multiple, optionally requiring a selection). Display-and-select only — it
  * has no text editor and no autocomplete; for tag entry use {@code RXChipInput}.
  *
  * <p>A {@link Control} whose skin composes an
@@ -44,10 +45,25 @@ import java.util.Map;
  * Selection is coordinated at the control layer from each chip's
  * {@link RXChip#selectedProperty() selected} state (no JavaFX {@code ToggleGroup}):
  * in {@link SelectionMode#SINGLE} selecting one chip deselects the rest; in
- * {@link SelectionMode#MULTIPLE} any number may be selected; {@link #mandatoryProperty()
- * mandatory} prevents deselecting the last selected chip. The read-only
+ * {@link SelectionMode#MULTIPLE} any number may be selected;
+ * {@link #allowEmptySelectionProperty() allowEmptySelection}{@code =false} prevents
+ * deselecting the last selected chip. The read-only
  * {@link #selectedChipsProperty() selectedChips} tracks the current selection and a
- * {@link RXChipEvent#SELECTION_CHANGED} event fires when it changes.</p>
+ * {@link RXChipEvent#SELECTION_CHANGED} event fires when it changes. Only chips that
+ * are {@link RXChip#selectableProperty() selectable} toggle on activation; make the
+ * member chips selectable for {@code SINGLE} / {@code MULTIPLE}.</p>
+ *
+ * <p>A member chip may also carry a remove affordance: setting a chip
+ * {@link RXChip#removableProperty() removable} lets the user delete it from the set
+ * (its close button, or DELETE / BACKSPACE on a focused chip). The set removes it from
+ * {@link #getChips() chips}; a {@link RXChipEvent#REMOVED} fires whenever a chip leaves
+ * the set (from the affordance or a direct {@code chips} mutation). When the removed chip
+ * had the focus, the default skin moves it to the chip that takes its place, or the
+ * previous one. Removal is
+ * structural, so it is allowed even for the sole selected chip under
+ * {@code allowEmptySelection=false} (that floor guards only user deselection).</p>
+ *
+ * <p>Requesting focus for the set focuses its first chip that can take the focus.</p>
  */
 public class RXChipSet extends Control {
 
@@ -91,7 +107,13 @@ public class RXChipSet extends Control {
      */
     public RXChipSet() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
-        chips.addListener((ListChangeListener<RXChip>) change -> onChipsChanged());
+        // The chips take the focus, not the set.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
+        chips.addListener((ListChangeListener<RXChip>) this::onChipsListChanged);
+        // Honor a removable chip's remove affordance: a REMOVE_REQUEST bubbling from a chip
+        // node deletes it from this set (unless a chip-level handler vetoed it).
+        addEventHandler(RXChipEvent.REMOVE_REQUEST, this::onChipRemoveRequested);
     }
 
     /**
@@ -168,9 +190,9 @@ public class RXChipSet extends Control {
         return value == null ? SelectionMode.NONE : value;
     }
 
-    // ==================== Mandatory ====================
+    // ==================== Allow empty selection ====================
 
-    private final BooleanProperty mandatory = new BooleanPropertyBase(false) {
+    private final BooleanProperty allowEmptySelection = new BooleanPropertyBase(true) {
         @Override
         public Object getBean() {
             return RXChipSet.this;
@@ -178,37 +200,43 @@ public class RXChipSet extends Control {
 
         @Override
         public String getName() {
-            return "mandatory";
+            return "allowEmptySelection";
         }
     };
 
     /**
-     * Whether at least one chip must stay selected once a selection exists: with
-     * {@code mandatory} true, deselecting the last selected chip is reverted. It
-     * does not force an initial selection. Ignored in {@link SelectionMode#NONE}.
+     * Whether the selection may become empty. With {@code allowEmptySelection}
+     * {@code false}, deselecting the last selected chip is reverted so at least one
+     * chip stays selected once a selection exists. The guard applies to user
+     * <em>deselection</em> only: it never seeds an initial selection, and it does not
+     * block structural removal — deleting the sole selected chip (through its remove
+     * affordance or a {@link #getChips() chips} mutation) still leaves the selection
+     * empty. So an {@code allowEmptySelection=false} set can legitimately sit fully
+     * empty: before anything is selected, or after the last selected chip is removed.
+     * Ignored in {@link SelectionMode#NONE}.
      *
-     * @return the mandatory property
+     * @return the allow-empty-selection property
      */
-    public final BooleanProperty mandatoryProperty() {
-        return mandatory;
+    public final BooleanProperty allowEmptySelectionProperty() {
+        return allowEmptySelection;
     }
 
     /**
-     * Returns whether a selection is mandatory.
+     * Returns whether the selection may become empty.
      *
-     * @return whether a selection is mandatory
+     * @return whether an empty selection is allowed
      */
-    public final boolean isMandatory() {
-        return mandatory.get();
+    public final boolean isAllowEmptySelection() {
+        return allowEmptySelection.get();
     }
 
     /**
-     * Sets whether a selection is mandatory.
+     * Sets whether the selection may become empty.
      *
-     * @param value {@code true} to prevent deselecting the last chip
+     * @param value {@code false} to prevent deselecting the last selected chip
      */
-    public final void setMandatory(boolean value) {
-        mandatory.set(value);
+    public final void setAllowEmptySelection(boolean value) {
+        allowEmptySelection.set(value);
     }
 
     // ==================== Selected Chips (read-only) ====================
@@ -286,6 +314,96 @@ public class RXChipSet extends Control {
         onSelectionChange.set(value);
     }
 
+    // ==================== Removal ====================
+
+    /**
+     * Honors a chip's remove affordance. When a {@link RXChip#removableProperty()
+     * removable} chip in this set requests removal (its close button, or DELETE /
+     * BACKSPACE on a focused chip, fires a vetoable {@link RXChipEvent#REMOVE_REQUEST}), the
+     * set removes it from {@link #getChips() chips} — which fires
+     * {@link RXChipEvent#REMOVED} and reconciles the selection. A handler that
+     * {@link javafx.event.Event#consume() consumes} the {@code REMOVE_REQUEST} on the chip
+     * vetoes it — this handler never runs. Removal is structural and ignores
+     * {@link #allowEmptySelectionProperty() allowEmptySelection}: deleting the sole
+     * selected chip is allowed and simply leaves the selection empty (that floor only
+     * guards user deselection, not membership).
+     *
+     * @param event the remove request bubbling from a chip node
+     */
+    private void onChipRemoveRequested(RXChipEvent event) {
+        RXChip chip = event.getChip();
+        if (chip != null && chips.remove(chip)) {
+            // The chip-list listener fires REMOVED and reconciles the selection;
+            // consume so the request does not bubble past the set.
+            event.consume();
+        }
+    }
+
+    private void onChipsListChanged(ListChangeListener.Change<? extends RXChip> change) {
+        // Collect the chips leaving the set — from any cause (the remove affordance or a
+        // direct getChips() mutation) — so REMOVED fires for each, matching RXChipInput
+        // (the shared event then means the same thing on both controls).
+        List<RXChip> removed = new ArrayList<>();
+        while (change.next()) {
+            if (change.wasRemoved()) {
+                removed.addAll(change.getRemoved());
+            }
+        }
+        // Reconcile selection first so a REMOVED handler observes a consistent model
+        // (the removed chip already gone from both chips and selectedChips).
+        onChipsChanged();
+        for (RXChip chip : removed) {
+            fireEvent(new RXChipEvent(RXChipEvent.REMOVED, chip, null));
+        }
+    }
+
+    private final ObjectProperty<EventHandler<RXChipEvent>> onChipRemoved =
+            new ObjectPropertyBase<>() {
+                @Override
+                protected void invalidated() {
+                    setEventHandler(RXChipEvent.REMOVED, get());
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXChipSet.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "onChipRemoved";
+                }
+            };
+
+    /**
+     * The handler invoked after a chip is removed from the set — through its remove
+     * affordance or a direct {@link #getChips() chips} mutation (the
+     * {@link RXChipEvent#REMOVED} event).
+     *
+     * @return the on-chip-removed property
+     */
+    public final ObjectProperty<EventHandler<RXChipEvent>> onChipRemovedProperty() {
+        return onChipRemoved;
+    }
+
+    /**
+     * Returns the on-chip-removed handler.
+     *
+     * @return the on-chip-removed handler, or {@code null}
+     */
+    public final EventHandler<RXChipEvent> getOnChipRemoved() {
+        return onChipRemoved.get();
+    }
+
+    /**
+     * Sets the on-chip-removed handler.
+     *
+     * @param value the on-chip-removed handler, or {@code null}
+     */
+    public final void setOnChipRemoved(EventHandler<RXChipEvent> value) {
+        onChipRemoved.set(value);
+    }
+
     // ==================== Selection coordination ====================
 
     private void onChipsChanged() {
@@ -328,8 +446,8 @@ public class RXChipSet extends Control {
                         }
                     }
                 }
-            } else if (mode != SelectionMode.NONE && isMandatory() && noneSelected()) {
-                // Reverting a deselection that would empty a mandatory selection.
+            } else if (mode != SelectionMode.NONE && !isAllowEmptySelection() && noneSelected()) {
+                // Reverting a deselection that would empty a selection where empty is not allowed.
                 chip.setSelected(true);
             }
         } finally {
@@ -396,7 +514,7 @@ public class RXChipSet extends Control {
 
     /**
      * The horizontal gap between chips in a row. Settable from CSS via
-     * {@code -rx-hgap}.
+     * {@code -fx-hgap}.
      *
      * @return the hgap property
      */
@@ -426,7 +544,7 @@ public class RXChipSet extends Control {
             new SimpleStyleableDoubleProperty(StyleableProperties.VGAP, this, "vgap", DEFAULT_GAP);
 
     /**
-     * The vertical gap between rows of chips. Settable from CSS via {@code -rx-vgap}.
+     * The vertical gap between rows of chips. Settable from CSS via {@code -fx-vgap}.
      *
      * @return the vgap property
      */
@@ -486,6 +604,7 @@ public class RXChipSet extends Control {
 
     // ==================== Control ====================
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXChipSetSkin(this);
@@ -498,7 +617,17 @@ public class RXChipSet extends Control {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The chips take the focus, not the set, so the set is not focus traversable.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     /**
@@ -517,7 +646,7 @@ public class RXChipSet extends Control {
     private static class StyleableProperties {
 
         private static final CssMetaData<RXChipSet, Number> HGAP =
-                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_GAP) {
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_GAP) {
                     @Override
                     public boolean isSettable(RXChipSet set) {
                         return !set.hgap.isBound();
@@ -531,7 +660,7 @@ public class RXChipSet extends Control {
                 };
 
         private static final CssMetaData<RXChipSet, Number> VGAP =
-                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_GAP) {
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_GAP) {
                     @Override
                     public boolean isSettable(RXChipSet set) {
                         return !set.vgap.isBound();

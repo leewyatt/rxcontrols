@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderGeometry;
 import io.github.leewyatt.rxcontrols.skins.RXRangeSliderSkin;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
@@ -40,16 +40,52 @@ import java.util.List;
  * Material dual-value range slider: two thumbs selecting a low and a high value
  * within {@code [min, max]}, with the active fill drawn between them. It is the
  * range counterpart to {@link RXSlider} and shares the same in-skin value
- * indicator, thumb state-layer feedback, and self-rendered tick scale; the two
- * controls align by same-named properties rather than a shared base class (a
- * single-value control is best as {@code extends Slider}, a dual-value one must
- * be {@code extends Control}).
+ * indicator, thumb state-layer feedback, and self-rendered tick scale; properties
+ * with the same role carry the same names in both controls.
  *
- * <p>The values cross-clamp but never cross over: the low value is held at or
- * below the high value. The {@code lowValueChanging} / {@code highValueChanging}
- * flags are {@code true} only while the corresponding thumb is dragged with the
- * pointer (track clicks and the keyboard commit discretely), so a consumer can
- * commit on the {@code true -> false} transition.</p>
+ * <p>The low value is always held at or below the high value. With no
+ * {@link #minGapProperty() minGap}, a thumb dragged or stepped past the other one
+ * carries on: the two values swap roles, so the thumb holding the dragged value
+ * becomes the high (or low) thumb and takes focus. With a gap the thumbs stop at
+ * it instead.</p>
+ *
+ * <p>A value written through its property is held back by the other one: a low value
+ * set above the high value stops there, and the high value stays where it is. Two
+ * separate writes therefore depend on their order. To replace the whole selection
+ * call {@link #setValues(double, double)}, which gives the same result wherever the
+ * selection was before. For the same reason a model that replaces both ends at once
+ * should not be bound bidirectionally to the two properties, as the slider can be
+ * left with other values than the model: pass the pair to {@code setValues}, and
+ * listen to the properties for what the user changes.</p>
+ *
+ * <p>In FXML, a tag that sets {@code min}, {@code max}, {@code lowValue} and
+ * {@code highValue} is built by the four-argument constructor and takes them in any
+ * order, as long as it sets no other property of the slider; {@code fx:id}, event
+ * handlers and attached properties such as {@code HBox.hgrow} may be added. With any
+ * other property in the tag, as an attribute or as an element, the values are
+ * assigned one by one in no particular order and may hold each other back, and
+ * {@code styleClass} is taken as a single style class. Build the slider from the four
+ * values and set the other properties where it is used:</p>
+ * <pre>{@code
+ * <fx:define>
+ *     <RXRangeSlider fx:id="priceRange" min="0" max="1000" lowValue="200" highValue="800"/>
+ * </fx:define>
+ * <fx:reference source="priceRange" prefWidth="300" styleClass="compact, accent"/>
+ * }</pre>
+ * <p>or leave the two values out of the FXML and call {@code setValues} from the
+ * controller.</p>
+ *
+ * <p>The {@code lowValueChanging} / {@code highValueChanging} flags are {@code true}
+ * while their value takes part in an ongoing change: the dragged value's flag, plus
+ * the other one once the other value joins the same drag (by crossing, or by taking
+ * over the press of overlapping thumbs held at the gap), and both during a band drag.
+ * A key press that crosses the other value raises both flags around its two writes.
+ * Every such change writes its final values, snapped where the gap allows, before
+ * the flags fall. Other key presses and track presses change a single value without
+ * flipping a flag. A track press is committed immediately; if the press continues
+ * into a drag, the drag produces another commit when it ends. To commit, act when
+ * neither flag is {@code true} any more, and on value changes while both are
+ * {@code false}.</p>
  */
 public class RXRangeSlider extends Control {
 
@@ -60,25 +96,18 @@ public class RXRangeSlider extends Control {
     private static final PseudoClass VERTICAL_PSEUDO = PseudoClass.getPseudoClass("vertical");
     private static final PseudoClass HORIZONTAL_PSEUDO = PseudoClass.getPseudoClass("horizontal");
 
-    /** Default range minimum. */
-    public static final double DEFAULT_MIN = 0.0;
-    /** Default range maximum. */
-    public static final double DEFAULT_MAX = 100.0;
-    /** Default low value (a centered segment with {@link #DEFAULT_HIGH_VALUE}). */
-    public static final double DEFAULT_LOW_VALUE = 25.0;
-    /** Default high value. */
-    public static final double DEFAULT_HIGH_VALUE = 75.0;
-    /** Default keyboard block increment. */
-    public static final double DEFAULT_BLOCK_INCREMENT = 10.0;
-    /** Default major tick unit. */
-    public static final double DEFAULT_MAJOR_TICK_UNIT = 25.0;
-    /** Default minor tick count between two major ticks. */
-    public static final int DEFAULT_MINOR_TICK_COUNT = 3;
+    private static final double DEFAULT_MIN = 0.0;
+    private static final double DEFAULT_MAX = 100.0;
+    private static final double DEFAULT_LOW_VALUE = DEFAULT_MIN;
+    private static final double DEFAULT_HIGH_VALUE = DEFAULT_MAX;
+    private static final double DEFAULT_BLOCK_INCREMENT = 10.0;
+    private static final double DEFAULT_MAJOR_TICK_UNIT = 25.0;
+    private static final int DEFAULT_MINOR_TICK_COUNT = 3;
 
     // ==================== Constructors ====================
 
     /**
-     * Creates a range slider over {@code 0..100} selecting {@code 25..75}.
+     * Creates a range slider over {@code 0..100} selecting the whole range.
      */
     public RXRangeSlider() {
         this(DEFAULT_MIN, DEFAULT_MAX, DEFAULT_LOW_VALUE, DEFAULT_HIGH_VALUE);
@@ -104,8 +133,8 @@ public class RXRangeSlider extends Control {
         setMin(min);
         // Park the low value at the bottom so the requested high is applied
         // against [min, max] only, then set the real low against the real high.
-        // Setting low first (the inherited ControlsFX order) would clamp it to
-        // the default high (75) whenever the requested low exceeds it.
+        // Setting low first would hold it at the high value left over from the
+        // defaults whenever the requested low exceeds it.
         setLowValue(getMin());
         setHighValue(highValue);
         setLowValue(lowValue);
@@ -120,7 +149,7 @@ public class RXRangeSlider extends Control {
     /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Min ====================
@@ -215,7 +244,10 @@ public class RXRangeSlider extends Control {
 
     /**
      * The low value, the position of the low thumb within {@code [min, max]}
-     * (and at or below {@link #highValueProperty() highValue}).
+     * (and at or below {@link #highValueProperty() highValue}). A value set above
+     * the high value is held at it, or {@link #minGapProperty() minGap} below it,
+     * and leaves the high value unchanged; use {@link #setValues(double, double)}
+     * to move both.
      *
      * @return the low value property
      */
@@ -255,7 +287,10 @@ public class RXRangeSlider extends Control {
 
     /**
      * The high value, the position of the high thumb within {@code [min, max]}
-     * (and at or above {@link #lowValueProperty() lowValue}).
+     * (and at or above {@link #lowValueProperty() lowValue}). A value set below
+     * the low value is held at it, or {@link #minGapProperty() minGap} above it,
+     * and leaves the low value unchanged; use {@link #setValues(double, double)}
+     * to move both.
      *
      * @return the high value property
      */
@@ -287,7 +322,8 @@ public class RXRangeSlider extends Control {
             new SimpleBooleanProperty(this, "lowValueChanging", false);
 
     /**
-     * Whether the low value is being changed by a pointer drag. The skin
+     * Whether the low value takes part in an ongoing change (a drag, or a key
+     * press that crosses the other value). The skin
      * maintains it; external writes are advanced usage.
      *
      * @return the low-value-changing property
@@ -318,7 +354,8 @@ public class RXRangeSlider extends Control {
             new SimpleBooleanProperty(this, "highValueChanging", false);
 
     /**
-     * Whether the high value is being changed by a pointer drag. The skin
+     * Whether the high value takes part in an ongoing change (a drag, or a key
+     * press that crosses the other value). The skin
      * maintains it; external writes are advanced usage.
      *
      * @return the high-value-changing property
@@ -383,19 +420,22 @@ public class RXRangeSlider extends Control {
         minGap.set(value);
     }
 
-    // ==================== Range Draggable ====================
+    // ==================== Range Drag Enabled ====================
 
-    private final BooleanProperty rangeDraggable =
-            new SimpleBooleanProperty(this, "rangeDraggable", true);
+    private final BooleanProperty rangeDragEnabled =
+            new SimpleBooleanProperty(this, "rangeDragEnabled", true);
 
     /**
      * Whether dragging the active band between the thumbs moves both values
-     * together. Initial value is {@code true}.
+     * together. Initial value is {@code true}. The default style shows a grab
+     * cursor over the band, and the control carries the {@code :range-dragging}
+     * pseudo-class while the band is dragged. The band's own cursor takes
+     * precedence over a cursor set on the control; restyle {@code .fill} to change it.
      *
-     * @return the range-draggable property
+     * @return the range-drag-enabled property
      */
-    public final BooleanProperty rangeDraggableProperty() {
-        return rangeDraggable;
+    public final BooleanProperty rangeDragEnabledProperty() {
+        return rangeDragEnabled;
     }
 
     /**
@@ -403,8 +443,8 @@ public class RXRangeSlider extends Control {
      *
      * @return whether the active band is draggable
      */
-    public final boolean isRangeDraggable() {
-        return rangeDraggable.get();
+    public final boolean isRangeDragEnabled() {
+        return rangeDragEnabled.get();
     }
 
     /**
@@ -412,17 +452,18 @@ public class RXRangeSlider extends Control {
      *
      * @param value {@code true} to allow band dragging
      */
-    public final void setRangeDraggable(boolean value) {
-        rangeDraggable.set(value);
+    public final void setRangeDragEnabled(boolean value) {
+        rangeDragEnabled.set(value);
     }
 
     // ==================== Value adjustment ====================
 
     private void adjustValues() {
         // The trailing low pass re-clamps low against the settled high: when a
-        // min/max change boundary-clamps a value that was out of range, the
-        // death-loop guard skipped the gap on the first pass (the other value was
-        // still out of range), so low could otherwise be left closer than minGap.
+        // min/max change boundary-clamps a value that was out of range, the first
+        // pass skipped the gap (the cross-clamp applies only against a partner value
+        // that is itself within [min, max]), so low could otherwise be left closer
+        // than minGap.
         // It is a no-op once at the fixpoint, so it fires no extra invalidation.
         adjustLowValues();
         adjustHighValues();
@@ -430,14 +471,16 @@ public class RXRangeSlider extends Control {
     }
 
     private void adjustLowValues() {
-        if (lowValue.isBound()) {
+        // A NaN is left as it is: written back it would count as a change every time.
+        if (lowValue.isBound() || Double.isNaN(getLowValue())) {
             return;
         }
         setLowValue(SliderGeometry.clampLow(getLowValue(), getMin(), getMax(), getHighValue(), gap()));
     }
 
     private void adjustHighValues() {
-        if (highValue.isBound()) {
+        // A NaN is left as it is: written back it would count as a change every time.
+        if (highValue.isBound() || Double.isNaN(getHighValue())) {
             return;
         }
         setHighValue(SliderGeometry.clampHigh(getHighValue(), getMin(), getMax(), getLowValue(), gap()));
@@ -478,6 +521,48 @@ public class RXRangeSlider extends Control {
         }
         setHighValue(SliderGeometry.snap(newValue, getMin(), getMax(),
                 getMajorTickUnit(), getMinorTickCount(), isSnapToTicks()));
+    }
+
+    /**
+     * Sets the low and the high value in one call, with the same result whatever the
+     * two values were before. The two arguments may come in either order: the smaller
+     * one becomes the low value. Both are held within {@code [min, max]} and
+     * {@link #minGapProperty() minGap} apart: a pair closer than the gap keeps its
+     * low value and takes the high value the gap above it, or ends at the maximum
+     * when there is no room above. Neither value may be bound: the call then fails
+     * as a write to the bound value does, possibly after the other one has changed.
+     *
+     * @param lowValue  one end of the selection
+     * @param highValue the other end of the selection
+     */
+    public void setValues(double lowValue, double highValue) {
+        double gap = gap();
+        double low = Math.min(lowValue, highValue);
+        double high = Math.max(lowValue, highValue);
+        // Closer than the gap, the value written second would be the one to give way,
+        // and which one that is depends on the old selection.
+        high = Math.max(high, low + gap);
+        // The order below takes the old values for a selection the slider would keep.
+        // A pair that is not one, a NaN or what a released binding left out of order,
+        // closer than the gap or out of the range, is first reset to the whole range.
+        // Either end may be the one that keeps the gap, each tested the way its own
+        // correction computes the limit: a pair held exactly at the gap always passes.
+        double oldLow = getLowValue();
+        double oldHigh = getHighValue();
+        boolean apart = oldLow <= oldHigh - gap || oldHigh >= oldLow + gap;
+        if (!apart || oldLow < getMin() || oldHigh > getMax()) {
+            setHighValue(getMax());
+            setLowValue(getMin());
+        }
+        // The value that moves away from the other one goes first, so every state in
+        // between keeps its order and gap and neither write is held back.
+        if (low > getLowValue()) {
+            setHighValue(high);
+            setLowValue(low);
+        } else {
+            setLowValue(low);
+            setHighValue(high);
+        }
     }
 
     // ==================== Orientation ====================
@@ -557,7 +642,7 @@ public class RXRangeSlider extends Control {
             };
 
     /**
-     * The keyboard step. Initial value is {@link #DEFAULT_BLOCK_INCREMENT}.
+     * The keyboard step. Initial value is {@code 10}.
      *
      * @return the block increment property
      */
@@ -591,7 +676,7 @@ public class RXRangeSlider extends Control {
                 protected void invalidated() {
                     // Non-positive is structurally unusable for tick math; coerce
                     // to the default rather than throw from a setter / CSS / bind
-                    // path (AGENTS §2.2.3). The tick generator also guards it.
+                    // path. The tick generator also guards it.
                     if (!(get() > 0.0) && !isBound()) {
                         set(DEFAULT_MAJOR_TICK_UNIT);
                     }
@@ -614,9 +699,8 @@ public class RXRangeSlider extends Control {
             };
 
     /**
-     * The spacing between major ticks. Initial value is
-     * {@link #DEFAULT_MAJOR_TICK_UNIT}; a non-positive value is coerced to the
-     * default.
+     * The spacing between major ticks. Initial value is {@code 25}; a non-positive
+     * value is coerced to {@code 25}.
      *
      * @return the major tick unit property
      */
@@ -664,7 +748,7 @@ public class RXRangeSlider extends Control {
 
     /**
      * The number of minor ticks between two major ticks. Initial value is
-     * {@link #DEFAULT_MINOR_TICK_COUNT}; a negative value is treated as
+     * {@code 3}; a negative value is treated as
      * {@code 0} at use-site.
      *
      * @return the minor tick count property
@@ -944,8 +1028,11 @@ public class RXRangeSlider extends Control {
             };
 
     /**
-     * Side of the track for the value indicator. Initial value is
-     * {@link RXSlider#DEFAULT_INDICATOR_POSITION}.
+     * Side of the track, across it, for the value indicators: {@code START} is
+     * above a horizontal track and left of a vertical one, {@code END} below and
+     * right (mirrored in a right-to-left orientation). Initial value is
+     * {@link RXSlider#DEFAULT_INDICATOR_POSITION}; the skin reads {@code null} as
+     * the default.
      *
      * @return the indicator position property
      */
@@ -1025,7 +1112,7 @@ public class RXRangeSlider extends Control {
             new StyleableBooleanProperty(RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                 @Override
                 public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
-                    return StyleableProperties.RIPPLE_STATE_OVERLAY_ENABLED;
+                    return StyleableProperties.STATE_OVERLAY_ENABLED;
                 }
 
                 @Override
@@ -1136,7 +1223,7 @@ public class RXRangeSlider extends Control {
             };
 
     /**
-     * Whether the value indicator transition is animated. Initial value is
+     * Whether the value indicator show / hide transition is animated. Initial value is
      * {@link RXSlider#DEFAULT_ANIMATED}.
      *
      * @return the animated property
@@ -1146,18 +1233,18 @@ public class RXRangeSlider extends Control {
     }
 
     /**
-     * Returns whether interaction feedback is animated.
+     * Returns whether the value indicator show / hide transition is animated.
      *
-     * @return whether interaction feedback is animated
+     * @return whether the value indicator transition is animated
      */
     public final boolean isAnimated() {
         return animated.get();
     }
 
     /**
-     * Sets whether interaction feedback is animated.
+     * Sets whether the value indicator show / hide transition is animated.
      *
-     * @param value {@code true} to animate interaction feedback
+     * @param value {@code true} to animate the value indicator transition
      */
     public final void setAnimated(boolean value) {
         animated.set(value);
@@ -1345,8 +1432,8 @@ public class RXRangeSlider extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXRangeSlider, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
-                new CssMetaData<>("-rx-ripple-state-overlay-enabled",
+        private static final CssMetaData<RXRangeSlider, Boolean> STATE_OVERLAY_ENABLED =
+                new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
                     public boolean isSettable(RXRangeSlider slider) {
@@ -1376,7 +1463,7 @@ public class RXRangeSlider extends Control {
                 };
 
         private static final CssMetaData<RXRangeSlider, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated",
+                new CssMetaData<>("-fx-animated",
                         BooleanConverter.getInstance(), RXSlider.DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXRangeSlider slider) {
@@ -1405,7 +1492,7 @@ public class RXRangeSlider extends Control {
             styleables.add(INDICATOR_DISPLAY);
             styleables.add(INDICATOR_POSITION);
             styleables.add(RIPPLE_ENABLED);
-            styleables.add(RIPPLE_STATE_OVERLAY_ENABLED);
+            styleables.add(STATE_OVERLAY_ENABLED);
             styleables.add(RIPPLE_FILL);
             styleables.add(ANIMATED);
             STYLEABLES = Collections.unmodifiableList(styleables);

@@ -6,8 +6,6 @@ import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
@@ -24,10 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Headless tests for {@link RXDialogContent}: defaults, the node-vs-text slot
- * selection for header / content, and the header trailing slot. Verified through the
- * placed nodes' parents (a node mounted into a slot has a non-null parent), which
- * needs no scene or CSS pass.
+ * Checks the default layout of {@link RXDialogContent}, including spacing and
+ * alignment as the header, body and trailing slots change.
  */
 public class RXDialogContentTest {
 
@@ -65,6 +61,8 @@ public class RXDialogContentTest {
             RXDialogContent layout = new RXDialogContent("Title", "Body");
             assertEquals("Title", layout.getHeaderText());
             assertEquals("Body", layout.getContentText());
+            assertEquals("Title", ((Label) layout.lookup(".heading > .title")).getText());
+            assertEquals("Body", ((Label) layout.lookup(".body > .message")).getText());
         });
     }
 
@@ -110,6 +108,51 @@ public class RXDialogContentTest {
                     "heading padding must apply (dead-selector regression guard)");
             assertTrue(((Region) body).getInsets().getLeft() > 0.0,
                     "body padding must apply (dead-selector regression guard)");
+            assertEquals(12.0, ((Label) layout.lookup(".heading > .title")).getGraphicTextGap(), 0.001,
+                    "title rule must apply (dead-selector regression guard)");
+        });
+    }
+
+    @Test
+    public void headingKeepsBottomPaddingWhenTheBodyIsRemoved() throws Exception {
+        runOnFx(() -> {
+            RXDialogContent layout = new RXDialogContent("Save changes?", "Your changes will be lost.");
+            StackPane root = new StackPane(layout);
+            new Scene(root, 320, 240);
+            root.applyCss();
+            Region heading = (Region) layout.lookup(".heading");
+            Region body = (Region) layout.lookup(".body");
+            double bottom = body.getInsets().getBottom();
+            assertTrue(bottom > 0);
+            assertEquals(0, heading.getInsets().getBottom());
+
+            layout.setContentText("");
+            root.applyCss();
+            assertEquals(bottom, heading.getInsets().getBottom());
+
+            layout.setContent(new Label("Unsaved document"));
+            root.applyCss();
+            assertEquals(0, heading.getInsets().getBottom(), "the body supplies its own bottom padding");
+        });
+    }
+
+    @Test
+    public void shortMessageAlignsWithHeadingButCustomContentStaysCentered() throws Exception {
+        runOnFx(() -> {
+            RXDialogContent layout = new RXDialogContent("Status", "Saved");
+            StackPane root = new StackPane(layout);
+            new Scene(root, 320, 240);
+            root.applyCss();
+            root.layout();
+            Node title = layout.lookup(".heading > .title");
+            Node message = layout.lookup(".body > .message");
+            assertEquals(title.localToScene(0, 0).getX(), message.localToScene(0, 0).getX(), 1.0);
+
+            Label custom = new Label("Saved");
+            layout.setContent(custom);
+            root.applyCss();
+            root.layout();
+            assertEquals(layout.getWidth() / 2, custom.getLayoutX() + custom.getWidth() / 2, 1.0);
         });
     }
 
@@ -163,7 +206,7 @@ public class RXDialogContentTest {
             root.layout();
 
             assertNull(layout.lookup(".graphic-wrapper"), "there is no separate graphic wrapper");
-            Label title = (Label) layout.lookup(".title-text");
+            Label title = (Label) layout.lookup(".heading > .title");
             assertNotNull(title, "the title label exists");
             assertSame(graphic, title.getGraphic(), "the graphic is the title label's graphic");
         });

@@ -25,10 +25,10 @@ import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.PathElement;
 import javafx.util.Duration;
-import javafx.util.Callback;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Default skin for {@link RXWaveProgressIndicator}. Wraps two layered wave
@@ -188,8 +188,8 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
 
     private final Circle clipCircle = new Circle();
     private final Group waveLayer = new Group();
-    private final Path frontWavePath = new Path();
-    private final Path backWavePath = new Path();
+    private final Path frontWave = new Path();
+    private final Path backWave = new Path();
     private final Path waterClipPath = new Path();
     private final Label progressLabel = new Label();
     private final Label progressLabelBelow = new Label();
@@ -203,6 +203,15 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
      */
     private final DoubleProperty displayedProgress =
             new SimpleDoubleProperty(this, "displayedProgress", 0.0);
+
+    /**
+     * Breathing level driven by the indeterminate Timeline, copied into
+     * {@code displayedProgress} by a listener. A Timeline stopped from another
+     * animation's callback still receives that frame's pulse and writes once more;
+     * going through the listener lets that write be ignored.
+     */
+    private final DoubleProperty indeterminateLevel =
+            new SimpleDoubleProperty(this, "indeterminateLevel", INDETERMINATE_REST);
 
     private final ReadOnlyBooleanProperty treeShowing;
 
@@ -270,15 +279,15 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
     // ==================== Init ====================
 
     private void initNodes(RXWaveProgressIndicator control) {
-        backWavePath.getStyleClass().add("back-wave");
-        backWavePath.setStroke(null);
-        backWavePath.setManaged(false);
+        backWave.getStyleClass().add("back-wave");
+        backWave.setStroke(null);
+        backWave.setManaged(false);
 
-        frontWavePath.getStyleClass().add("front-wave");
-        frontWavePath.setStroke(null);
-        frontWavePath.setManaged(false);
+        frontWave.getStyleClass().add("front-wave");
+        frontWave.setStroke(null);
+        frontWave.setManaged(false);
 
-        waveLayer.getChildren().setAll(backWavePath, frontWavePath);
+        waveLayer.getChildren().setAll(backWave, frontWave);
         waveLayer.setManaged(false);
         waveLayer.setClip(clipCircle);
         disposer.registerDisposeTask(() -> waveLayer.setClip(null));
@@ -325,8 +334,8 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
         waveContainer.setManaged(false);
         waveContainer.getChildren().setAll(waveLayer, progressLabel, belowGroup);
 
-        disposer.registerBinding(frontWavePath.fillProperty(), control.frontWaveFillProperty());
-        disposer.registerBinding(backWavePath.fillProperty(), control.backWaveFillProperty());
+        disposer.registerBinding(frontWave.fillProperty(), control.frontWaveFillProperty());
+        disposer.registerBinding(backWave.fillProperty(), control.backWaveFillProperty());
 
         getChildren().setAll(waveContainer);
     }
@@ -337,6 +346,17 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
             applyCenterContent();
         });
         disposer.registerListener(control.textFactoryProperty(), this::applyCenterContent);
+
+        // The labels and the wave container are unmanaged, so each is its own
+        // layout root: a CSS change to their font or insets (a theme switch, an
+        // author font size, padding or border) alters geometry that layoutChildren
+        // reads without asking the control to lay out again. The labels would keep
+        // a stale width and ellipsize; the container a stale centre and radius.
+        // The below-water label mirrors the font and padding and matches the same
+        // .progress-label rules, so the above label stands in for both.
+        disposer.registerListener(progressLabel.fontProperty(), control::requestLayout);
+        disposer.registerListener(progressLabel.insetsProperty(), control::requestLayout);
+        disposer.registerListener(waveContainer.insetsProperty(), control::requestLayout);
 
         // The frame timer reads displayedProgress directly; a change only needs
         // to make sure the timer is running so the motion is drawn.
@@ -349,6 +369,13 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
         disposer.registerListener(control.indeterminateCycleDurationProperty(), () -> {
             if (indeterminateMode) {
                 rebuildIndeterminateTimeline();
+            }
+        });
+        // A change listener always reads the value, so a write that is ignored here
+        // does not leave the property invalid and silence the next frames.
+        disposer.registerListener(indeterminateLevel, (obs, oldValue, newValue) -> {
+            if (indeterminateMode && indeterminateTimeline != null) {
+                displayedProgress.set(newValue.doubleValue());
             }
         });
 
@@ -369,7 +396,8 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
         stopProgressTween();
 
         Duration tweenDuration = getSkinnable().getProgressTransitionDuration();
-        if (tweenDuration == null || tweenDuration.lessThanOrEqualTo(Duration.ZERO)) {
+        if (tweenDuration == null || tweenDuration.isUnknown() || tweenDuration.isIndefinite()
+                || tweenDuration.lessThanOrEqualTo(Duration.ZERO)) {
             displayedProgress.set(target);
         } else {
             progressTween = new Timeline(new KeyFrame(
@@ -424,7 +452,8 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
         }
 
         Duration cycle = getSkinnable().getIndeterminateCycleDuration();
-        if (cycle == null || cycle.lessThanOrEqualTo(Duration.ZERO)) {
+        if (cycle == null || cycle.isUnknown() || cycle.isIndefinite()
+                || cycle.lessThanOrEqualTo(Duration.ZERO)) {
             // Suppress breathing and snap to a deterministic mid-range pose so
             // a stale frame from a previous animation cannot linger.
             displayedProgress.set(INDETERMINATE_REST);
@@ -434,11 +463,11 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
 
         indeterminateTimeline = new Timeline(
                 new KeyFrame(Duration.ZERO,
-                        new KeyValue(displayedProgress, INDETERMINATE_LOW, Interpolator.EASE_BOTH)),
+                        new KeyValue(indeterminateLevel, INDETERMINATE_LOW, Interpolator.EASE_BOTH)),
                 new KeyFrame(halfCycle,
-                        new KeyValue(displayedProgress, INDETERMINATE_HIGH, Interpolator.EASE_BOTH)),
+                        new KeyValue(indeterminateLevel, INDETERMINATE_HIGH, Interpolator.EASE_BOTH)),
                 new KeyFrame(cycle,
-                        new KeyValue(displayedProgress, INDETERMINATE_LOW, Interpolator.EASE_BOTH))
+                        new KeyValue(indeterminateLevel, INDETERMINATE_LOW, Interpolator.EASE_BOTH))
         );
         indeterminateTimeline.setCycleCount(Animation.INDEFINITE);
         if (treeShowing.get()) {
@@ -516,7 +545,7 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
      * indeterminate breathing or a determinate tween is in progress.
      */
     private boolean isWaveActive() {
-        return indeterminateMode
+        return (indeterminateMode && indeterminateTimeline != null)
                 || scrollEnabled()
                 || (progressTween != null
                 && progressTween.getStatus() == Animation.Status.RUNNING);
@@ -524,7 +553,10 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
 
     private boolean scrollEnabled() {
         Duration cycle = getSkinnable().getWaveCycleDuration();
-        return cycle != null && cycle.greaterThan(Duration.ZERO);
+        // INDEFINITE passes greaterThan(ZERO) but resolves to omega 0 — the
+        // frame timer would keep running for a static wave forever.
+        return cycle != null && !cycle.isUnknown() && !cycle.isIndefinite()
+                && cycle.greaterThan(Duration.ZERO);
     }
 
     private void onTreeShowingChanged(boolean showing) {
@@ -559,7 +591,8 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
 
     private double resolveBaseOmega() {
         Duration cycle = getSkinnable().getWaveCycleDuration();
-        if (cycle == null || cycle.lessThanOrEqualTo(Duration.ZERO)) {
+        if (cycle == null || cycle.isUnknown() || cycle.isIndefinite()
+                || cycle.lessThanOrEqualTo(Duration.ZERO)) {
             return 0.0;
         }
         return TWO_PI / (cycle.toMillis() / 1000.0);
@@ -574,8 +607,8 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
     private void ensureWaveGeometry() {
         double radius = cachedWaterRadius;
         if (radius <= 0.0) {
-            frontWavePath.getElements().clear();
-            backWavePath.getElements().clear();
+            frontWave.getElements().clear();
+            backWave.getElements().clear();
             waterClipPath.getElements().clear();
             frontNodes = null;
             backNodes = null;
@@ -588,8 +621,8 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
                 (int) Math.ceil((radius * 2.0) / WAVE_SAMPLE_STEP) + 1);
         if (n != wavePointCount) {
             sampleX = new double[n];
-            frontNodes = buildLayerNodes(frontWavePath, n);
-            backNodes = buildLayerNodes(backWavePath, n);
+            frontNodes = buildLayerNodes(frontWave, n);
+            backNodes = buildLayerNodes(backWave, n);
             waterClipNodes = buildLayerNodes(waterClipPath, n);
             wavePointCount = n;
         }
@@ -727,15 +760,16 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
     }
 
     private String formatLabel(double progress) {
-        Callback<Double, String> textFactory = getSkinnable().getTextFactory();
+        Function<Double, String> textFactory = getSkinnable().getTextFactory();
         if (textFactory == null) {
             textFactory = RXWaveProgressIndicator.DEFAULT_TEXT_FACTORY;
         }
-        return textFactory.call(progress);
+        return textFactory.apply(progress);
     }
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY,
                                   double contentWidth, double contentHeight) {
@@ -775,36 +809,42 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
         positionLabels();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + DEFAULT_MIN_SIZE + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + DEFAULT_MIN_SIZE + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + DEFAULT_PREF_SIZE + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return topInset + DEFAULT_PREF_SIZE + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return getSkinnable().prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -813,10 +853,11 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // The frame timer and the two timelines are not managed by the embedded
-        // SkinDisposer; stop them explicitly. Listeners, bindings, clip and
+        // RXSkinDisposer; stop them explicitly. Listeners, bindings, clip and
         // treeShowing teardown are handled by the base disposer.
         stopProgressTween();
         stopWaveTimer();

@@ -5,9 +5,13 @@ import io.github.leewyatt.rxcontrols.RXTimelineView;
 import io.github.leewyatt.rxcontrols.event.RXTimelineItemEvent;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
+import javafx.beans.InvalidationListener;
+import javafx.beans.Observable;
+import javafx.beans.WeakInvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.EventHandler;
 import javafx.geometry.HPos;
@@ -40,7 +44,7 @@ import java.util.Locale;
  * The axis is a {@link StackPane} holding a connector {@link Region} that spans
  * from the first dot's center to the last dot's center, with the dot pinned to
  * the leading edge. The skin owns control-level long-lived resources; each
- * {@code ItemNode} owns a private {@link SkinDisposer} for its per-item
+ * {@code ItemNode} owns a private {@link RXSkinDisposer} for its per-item
  * bindings, disposed and rebuilt on every list / reverse change.
  */
 public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
@@ -72,7 +76,6 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
     public RXTimelineViewSkin(RXTimelineView control) {
         super(control);
 
-        itemsBox.getStyleClass().add("items");
         itemsBox.setFillCrossAxis(true);
         itemsBox.setSpacing(0.0);
         placeholderRegion.getStyleClass().add("placeholder");
@@ -88,7 +91,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         disposer.registerListener(control.connectorGapProperty(), metricsAction);
         disposer.registerListener(control.positionProperty(), positionAction);
         disposer.registerListener(control.orientationProperty(), orientationAction);
-        disposer.registerListener(control.showOppositeContentProperty(), oppositeAction);
+        disposer.registerListener(control.oppositeContentVisibleProperty(), oppositeAction);
         disposer.registerListener(control.placeholderProperty(), placeholderListener);
         disposer.registerEventHandler(itemsBox, MouseEvent.MOUSE_CLICKED, clickHandler);
 
@@ -108,7 +111,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         } else if (orientationOrDefault() == Orientation.HORIZONTAL) {
             // Non-centered LEFT/RIGHT: size the row to its preferred height (not the
             // full area) so the axis and content stay together. A centered form
-            // (ALTERNATE or showOppositeContent) splits the height for the centered
+            // (ALTERNATE or oppositeContentVisible) splits the height for the centered
             // axis, so it must fill the height; fillCrossAxis then makes every item
             // that tall, keeping the centered axis line aligned across rows.
             boolean centered = isCentered();
@@ -158,7 +161,17 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
-        return leftInset + rightInset;
+        // The view does not scroll, so it never reports less than its items need: a
+        // horizontal timeline keeps its full length; a vertical one narrows to its
+        // items' minimum width, wrapping text taller (see computeMinHeight).
+        if (orientationOrDefault() == Orientation.HORIZONTAL) {
+            return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
+        }
+        Region active = activeRegion();
+        if (active == null) {
+            return leftInset + rightInset;
+        }
+        return leftInset + active.minWidth(-1) + rightInset;
     }
 
     /**
@@ -167,7 +180,9 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        return topInset + bottomInset;
+        // Items never overlap: the minimum height is the preferred height at the given
+        // width (a narrower vertical timeline wraps its text taller).
+        return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
 
     /**
@@ -176,7 +191,9 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
-        return Double.MAX_VALUE;
+        // Sized to its items like a Label: a parent such as StackPane centers it
+        // instead of stretching empty space around the items.
+        return getSkinnable().prefWidth(height);
     }
 
     /**
@@ -185,7 +202,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        return Double.MAX_VALUE;
+        return getSkinnable().prefHeight(width);
     }
 
     // ==================== Rebuild ====================
@@ -201,11 +218,15 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         int count = items.size();
         for (int i = 0; i < count; i++) {
             int modelIndex = reverse ? count - 1 - i : i;
-            itemNodes.add(new ItemNode(getSkinnable(), items.get(modelIndex), modelIndex));
+            RXTimelineItem item = items.get(modelIndex);
+            if (item != null) {
+                itemNodes.add(new ItemNode(getSkinnable(), item, modelIndex));
+            }
         }
         itemsBox.getChildren().setAll(itemNodes);
-        for (int i = 0; i < count; i++) {
-            itemNodes.get(i).setRole(i, count);
+        int shown = itemNodes.size();
+        for (int i = 0; i < shown; i++) {
+            itemNodes.get(i).setRole(i, shown);
         }
         applyOrientation();
         applyMetrics();
@@ -275,12 +296,12 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
     }
 
     // The axis is centered between two equal halves (rather than pinned to one edge)
-    // whenever ALTERNATE or the view-wide showOppositeContent switch is in effect.
+    // whenever ALTERNATE or the view-wide oppositeContentVisible switch is in effect.
     // Both layoutChildren and ItemNode.applyPosition must agree on this, or a centered
     // row can be sized as if it were edge-pinned and collapse its content.
     private boolean isCentered() {
         return positionOrDefault() == RXTimelineView.Position.ALTERNATE
-                || getSkinnable().isShowOppositeContent();
+                || getSkinnable().isOppositeContentVisible();
     }
 
     // ==================== Opposite Content ====================
@@ -331,6 +352,10 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
     // ==================== Events ====================
 
     private void onItemsClicked(MouseEvent event) {
+        // A press that ended a drag, such as panning a ScrollPane, is not a click.
+        if (!event.isStillSincePress()) {
+            return;
+        }
         ItemNode node = findItemNode(event.getTarget());
         if (node == null || node.isDisabled()) {
             return;
@@ -388,12 +413,11 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         private static final PseudoClass RIGHT_PSEUDO_CLASS = PseudoClass.getPseudoClass("right");
         private static final PseudoClass HOLLOW_PSEUDO_CLASS = PseudoClass.getPseudoClass("hollow");
 
-        private final SkinDisposer itemDisposer = new SkinDisposer();
+        private final RXSkinDisposer itemDisposer = new RXSkinDisposer();
         private final RXTimelineView control;
         private final RXTimelineItem item;
         private final int modelIndex;
         private int displayIndex;
-        private boolean first;
         private boolean last;
         private Orientation orientation = Orientation.VERTICAL;
         private RXTimelineView.Position position = RXTimelineView.DEFAULT_POSITION;
@@ -403,13 +427,20 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         private final StackPane dot = new StackPane();
         private final VBox content = new VBox();
         // Hosts the optional opposite-side content; also reserves the opposite half
-        // (empty) whenever the axis is centered (ALTERNATE, or showOppositeContent),
+        // (empty) whenever the axis is centered (ALTERNATE, or oppositeContentVisible),
         // so the axis stays aligned across rows even when this item has none.
-        private final StackPane oppositeHolder = new StackPane();
+        private final StackPane oppositeSlot = new StackPane();
         private final Label title = new Label();
         private final Label description = new Label();
         private final Label timestamp = new Label();
+        // Set by applyPosition: whether the row is centered and which halves flank the axis.
+        private boolean centered;
+        private Region leadingHalf = content;
+        private Region trailingHalf = oppositeSlot;
 
+        // The item may outlive the view (an application-held model), so these listeners
+        // are registered on it through weak wrappers; strong ones would keep this node,
+        // the view and its scene reachable from the item. The fields keep them alive.
         private final ChangeListener<Node> contentListener =
                 (observable, oldValue, newValue) -> updateContent(newValue);
         private final ChangeListener<Node> dotGraphicListener =
@@ -417,6 +448,10 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         // Opposite content may add/remove the third slot, so re-run the position layout.
         private final ChangeListener<Node> oppositeListener =
                 (observable, oldValue, newValue) -> refreshOpposite();
+        private final InvalidationListener typeListener = observable -> applyTypePseudo(getItem().getType());
+        private final InvalidationListener dotFillListener = observable -> applyDotAppearance();
+        private final InvalidationListener hollowListener = observable -> applyHollow();
+        private final InvalidationListener lineFillListener = observable -> applyLineFill();
 
         private ItemNode(RXTimelineView control, RXTimelineItem item, int modelIndex) {
             this.control = control;
@@ -436,7 +471,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             connector.getStyleClass().add("connector");
             dot.getStyleClass().add("dot");
             content.getStyleClass().add("content");
-            oppositeHolder.getStyleClass().add("opposite");
+            oppositeSlot.getStyleClass().add("opposite-slot");
             title.getStyleClass().add("title");
             description.getStyleClass().add("description");
             timestamp.getStyleClass().add("timestamp");
@@ -466,13 +501,14 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
                     this::composeAccessibleText, item.contentProperty(),
                     item.titleProperty(), item.descriptionProperty(), item.timestampTextProperty()));
 
-            itemDisposer.registerListener(item.contentProperty(), contentListener);
-            itemDisposer.registerListener(item.dotGraphicProperty(), dotGraphicListener);
-            itemDisposer.registerListener(item.oppositeContentProperty(), oppositeListener);
-            itemDisposer.registerListener(item.typeProperty(), () -> applyTypePseudo(item.getType()));
-            itemDisposer.registerListener(item.dotFillProperty(), this::applyDotAppearance);
-            itemDisposer.registerListener(item.hollowProperty(), this::applyHollow);
-            itemDisposer.registerListener(item.lineFillProperty(), this::applyLineFill);
+            itemDisposer.registerListener(item.contentProperty(), new WeakChangeListener<>(contentListener));
+            itemDisposer.registerListener(item.dotGraphicProperty(), new WeakChangeListener<>(dotGraphicListener));
+            itemDisposer.registerListener(item.oppositeContentProperty(),
+                    new WeakChangeListener<>(oppositeListener));
+            listenWeakly(item.typeProperty(), typeListener);
+            listenWeakly(item.dotFillProperty(), dotFillListener);
+            listenWeakly(item.hollowProperty(), hollowListener);
+            listenWeakly(item.lineFillProperty(), lineFillListener);
 
             updateContent(item.getContent());
             updateDotGraphic(item.getDotGraphic());
@@ -483,7 +519,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         }
 
         // Re-hosts the opposite node and re-runs the position layout; called when the
-        // item's oppositeContent changes or the view's showOppositeContent toggles.
+        // item's oppositeContent changes or the view's oppositeContentVisible toggles.
         private void refreshOpposite() {
             updateOpposite(item.getOppositeContent());
             applyPosition(position);
@@ -492,10 +528,10 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         private void updateOpposite(Node oppositeContent) {
             // Opposite content is only hosted when the view-wide switch is on; otherwise
             // the holder stays empty (and unused), so a per-item node never shows alone.
-            if (oppositeContent != null && control.isShowOppositeContent()) {
-                oppositeHolder.getChildren().setAll(oppositeContent);
+            if (oppositeContent != null && control.isOppositeContentVisible()) {
+                oppositeSlot.getChildren().setAll(oppositeContent);
             } else {
-                oppositeHolder.getChildren().clear();
+                oppositeSlot.getChildren().clear();
             }
         }
 
@@ -530,6 +566,12 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             text.append(part);
         }
 
+        private void listenWeakly(Observable observable, InvalidationListener listener) {
+            WeakInvalidationListener weakListener = new WeakInvalidationListener(listener);
+            observable.addListener(weakListener);
+            itemDisposer.registerDisposeTask(() -> observable.removeListener(weakListener));
+        }
+
         private void bindCollapseWhenEmpty(Label label) {
             BooleanBinding nonEmpty = label.textProperty().isEmpty().not();
             itemDisposer.registerBinding(label.managedProperty(), nonEmpty);
@@ -546,14 +588,6 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             setOrientation(vertical ? Orientation.HORIZONTAL : Orientation.VERTICAL);
             // Dot pinned to the axis leading edge: top (vertical) or left (horizontal).
             StackPane.setAlignment(dot, vertical ? Pos.TOP_CENTER : Pos.CENTER_LEFT);
-            // Lock the axis cross-size to its preferred so it never collapses.
-            if (vertical) {
-                axis.setMinWidth(USE_PREF_SIZE);
-                axis.setMinHeight(USE_COMPUTED_SIZE);
-            } else {
-                axis.setMinHeight(USE_PREF_SIZE);
-                axis.setMinWidth(USE_COMPUTED_SIZE);
-            }
             // A vertical timeline wraps the description by width; a horizontal one
             // lets items take their natural width.
             title.setWrapText(vertical);
@@ -570,19 +604,21 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             // StackPane's own min/pref would otherwise include those margins (so a huge gap
             // would grow the item). fillCrossAxis still stretches the axis to the content-
             // driven row size, within which the connector fills (clamping to zero if huge).
+            // The axis column's width across the row (dot size) is also its minimum, so a
+            // squeezed row never collapses the dot.
             if (vertical) {
                 connector.setPrefWidth(lineWidth);
                 connector.setPrefHeight(USE_COMPUTED_SIZE);
                 axis.setMinHeight(dotSize);
                 axis.setPrefHeight(dotSize);
-                axis.setMinWidth(USE_COMPUTED_SIZE);
+                axis.setMinWidth(USE_PREF_SIZE);
                 axis.setPrefWidth(USE_COMPUTED_SIZE);
             } else {
                 connector.setPrefHeight(lineWidth);
                 connector.setPrefWidth(USE_COMPUTED_SIZE);
                 axis.setMinWidth(dotSize);
                 axis.setPrefWidth(dotSize);
-                axis.setMinHeight(USE_COMPUTED_SIZE);
+                axis.setMinHeight(USE_PREF_SIZE);
                 axis.setPrefHeight(USE_COMPUTED_SIZE);
             }
             configureConnector(lineWidth, dotSize, connectorGap);
@@ -598,7 +634,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
                     ? new Insets(0.0, 0.0, gap, 0.0)
                     : new Insets(0.0, gap, 0.0, 0.0);
             content.setPadding(gapPadding);
-            oppositeHolder.setPadding(gapPadding);
+            oppositeSlot.setPadding(gapPadding);
         }
 
         // The connector lies in the gap between this item's dot and the next item's
@@ -688,7 +724,6 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
 
         private void setRole(int displayIndex, int count) {
             this.displayIndex = displayIndex;
-            this.first = displayIndex == 0;
             this.last = displayIndex == count - 1;
             pseudoClassStateChanged(LAST_PSEUDO_CLASS, last);
         }
@@ -696,7 +731,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         // Places content relative to the axis. LEFT / RIGHT pin the axis to one
         // cross-side with content filling the rest; ALTERNATE centers the axis
         // between equal-width halves and puts content on the leading or trailing
-        // half by display-order parity. The view-wide showOppositeContent switch
+        // half by display-order parity. The view-wide oppositeContentVisible switch
         // also forces the centered three-slot form (content one half, opposite the
         // other) on every row, so the axis stays aligned. Content text hugs the axis.
         private void applyPosition(RXTimelineView.Position position) {
@@ -704,8 +739,8 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             boolean vertical = orientation == Orientation.VERTICAL;
             boolean alternate = position == RXTimelineView.Position.ALTERNATE;
             // Centering is a view-wide decision so the axis stays aligned on every row:
-            // ALTERNATE always centers; showOppositeContent centers every row uniformly.
-            boolean centered = alternate || control.isShowOppositeContent();
+            // ALTERNATE always centers; oppositeContentVisible centers every row uniformly.
+            boolean centered = alternate || control.isOppositeContentVisible();
             boolean leftSide;
             boolean contentBeforeAxis;
             if (alternate) {
@@ -716,25 +751,11 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
                 contentBeforeAxis = !leftSide;
             }
 
-            // Reset overrides; the centered form forces equal halves by zeroing BOTH
-            // the main-axis min and preferred size on content and the opposite holder,
-            // so grow splits evenly even when natural min would resist shrinking.
-            content.setPrefSize(USE_COMPUTED_SIZE, USE_COMPUTED_SIZE);
-            content.setMinSize(USE_COMPUTED_SIZE, USE_COMPUTED_SIZE);
-            oppositeHolder.setPrefSize(USE_COMPUTED_SIZE, USE_COMPUTED_SIZE);
-            oppositeHolder.setMinSize(USE_COMPUTED_SIZE, USE_COMPUTED_SIZE);
+            this.centered = centered;
+            leadingHalf = contentBeforeAxis ? content : oppositeSlot;
+            trailingHalf = contentBeforeAxis ? oppositeSlot : content;
             if (centered) {
-                if (contentBeforeAxis) {
-                    getChildren().setAll(content, axis, oppositeHolder);
-                } else {
-                    getChildren().setAll(oppositeHolder, axis, content);
-                }
-                setMainPref(content, 0.0);
-                setMainMin(content, 0.0);
-                setGrow(content, Priority.ALWAYS);
-                setMainPref(oppositeHolder, 0.0);
-                setMainMin(oppositeHolder, 0.0);
-                setGrow(oppositeHolder, Priority.ALWAYS);
+                getChildren().setAll(leadingHalf, axis, trailingHalf);
             } else if (contentBeforeAxis) {
                 getChildren().setAll(content, axis);
                 setGrow(content, Priority.ALWAYS);
@@ -746,7 +767,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             // Content hugs the axis; the opposite holder hugs it from the other side.
             if (vertical) {
                 content.setAlignment(contentBeforeAxis ? Pos.TOP_RIGHT : Pos.TOP_LEFT);
-                oppositeHolder.setAlignment(contentBeforeAxis ? Pos.TOP_LEFT : Pos.TOP_RIGHT);
+                oppositeSlot.setAlignment(contentBeforeAxis ? Pos.TOP_LEFT : Pos.TOP_RIGHT);
                 Pos labelAlignment = contentBeforeAxis ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT;
                 TextAlignment textAlignment = contentBeforeAxis ? TextAlignment.RIGHT : TextAlignment.LEFT;
                 for (Label label : new Label[]{title, description, timestamp}) {
@@ -755,7 +776,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
                 }
             } else {
                 content.setAlignment(contentBeforeAxis ? Pos.BOTTOM_LEFT : Pos.TOP_LEFT);
-                oppositeHolder.setAlignment(contentBeforeAxis ? Pos.TOP_LEFT : Pos.BOTTOM_LEFT);
+                oppositeSlot.setAlignment(contentBeforeAxis ? Pos.TOP_LEFT : Pos.BOTTOM_LEFT);
                 for (Label label : new Label[]{title, description, timestamp}) {
                     label.setAlignment(Pos.CENTER_LEFT);
                     label.setTextAlignment(TextAlignment.LEFT);
@@ -766,20 +787,149 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             pseudoClassStateChanged(RIGHT_PSEUDO_CLASS, !leftSide);
         }
 
-        private void setMainPref(Region node, double value) {
-            if (orientation == Orientation.VERTICAL) {
-                node.setPrefWidth(value);
+        // ==================== Centered layout ====================
+
+        // The centered form lays out its own row: two equal halves around the axis,
+        // each as large as the larger half needs, so the axis lands on the same line
+        // in every row. The box's grow distribution cannot do this without zeroing the
+        // halves' preferred sizes, which would hide them from the row's own size.
+        // "Main" is the row direction: width in a vertical timeline, height in a
+        // horizontal one.
+
+        @Override
+        protected double computePrefWidth(double height) {
+            if (!centered) {
+                return super.computePrefWidth(height);
+            }
+            return isVertical() ? centeredMainSize(height, false) : centeredCrossSize(height, false);
+        }
+
+        @Override
+        protected double computePrefHeight(double width) {
+            if (!centered) {
+                return super.computePrefHeight(width);
+            }
+            return isVertical() ? centeredCrossSize(width, false) : centeredMainSize(width, false);
+        }
+
+        @Override
+        protected double computeMinWidth(double height) {
+            if (!centered) {
+                return super.computeMinWidth(height);
+            }
+            return isVertical() ? centeredMainSize(height, true) : centeredCrossSize(height, true);
+        }
+
+        @Override
+        protected double computeMinHeight(double width) {
+            if (!centered) {
+                return super.computeMinHeight(width);
+            }
+            return isVertical() ? centeredCrossSize(width, true) : centeredMainSize(width, true);
+        }
+
+        @Override
+        protected void layoutChildren() {
+            if (!centered) {
+                super.layoutChildren();
+                return;
+            }
+            boolean vertical = isVertical();
+            double left = snappedLeftInset();
+            double top = snappedTopInset();
+            double contentWidth = Math.max(0.0, getWidth() - left - snappedRightInset());
+            double contentHeight = Math.max(0.0, getHeight() - top - snappedBottomInset());
+            double axisMain = mainPref(axis);
+            double space = mainSpacing();
+            double half = halfMain(vertical ? getWidth() : getHeight());
+            double trailingStart = half + space + axisMain + space;
+            // The halves take exactly their slot, even when a parent squeezes the row below
+            // its minimum, so an oversized half overflows on its own side through its
+            // alignment instead of growing over the axis.
+            if (vertical) {
+                leadingHalf.resizeRelocate(snapPositionX(left), snapPositionY(top),
+                        snapSizeX(half), snapSizeY(contentHeight));
+                layoutInArea(axis, left + half + space, top, axisMain, contentHeight,
+                        -1, Insets.EMPTY, true, true, HPos.LEFT, VPos.TOP);
+                trailingHalf.resizeRelocate(snapPositionX(left + trailingStart), snapPositionY(top),
+                        snapSizeX(half), snapSizeY(contentHeight));
             } else {
-                node.setPrefHeight(value);
+                leadingHalf.resizeRelocate(snapPositionX(left), snapPositionY(top),
+                        snapSizeX(contentWidth), snapSizeY(half));
+                layoutInArea(axis, left, top + half + space, contentWidth, axisMain,
+                        -1, Insets.EMPTY, true, true, HPos.LEFT, VPos.TOP);
+                trailingHalf.resizeRelocate(snapPositionX(left), snapPositionY(top + trailingStart),
+                        snapSizeX(contentWidth), snapSizeY(half));
             }
         }
 
-        private void setMainMin(Region node, double value) {
-            if (orientation == Orientation.VERTICAL) {
-                node.setMinWidth(value);
-            } else {
-                node.setMinHeight(value);
+        // Insets + axis + both gaps + two halves sized to the larger half (its minimum
+        // for the minimum). Every slot fills the row's cross length, so a given one
+        // (-1: unknown) is passed on for children whose main size depends on it.
+        private double centeredMainSize(double cross, boolean minimum) {
+            double inner = cross < 0 ? -1 : Math.max(0.0, cross - crossInsets());
+            double axisMain = minimum ? mainMin(axis, inner) : mainPref(axis, inner);
+            // The opposite side holds short metadata such as a time, kept whole.
+            double halves = minimum
+                    ? 2.0 * Math.max(mainMin(content, inner), mainPref(oppositeSlot, inner))
+                    : 2.0 * Math.max(mainPref(content, inner), mainPref(oppositeSlot, inner));
+            double size = mainInsets() + axisMain + 2.0 * mainSpacing() + halves;
+            return isVertical() ? snapSizeX(size) : snapSizeY(size);
+        }
+
+        // Cross size for a given row length (-1: the preferred one), measuring each
+        // half at the length it is actually given, so wrapped text sizes correctly.
+        private double centeredCrossSize(double main, boolean minimum) {
+            double rowMain = main < 0 ? centeredMainSize(-1, false) : main;
+            double half = halfMain(rowMain);
+            double axisMain = mainPref(axis);
+            double cross = Math.max(crossSize(axis, axisMain, minimum),
+                    Math.max(crossSize(content, half, minimum), crossSize(oppositeSlot, half, minimum)));
+            return crossInsets() + cross;
+        }
+
+        private double halfMain(double rowMain) {
+            double free = rowMain - mainInsets() - mainPref(axis) - 2.0 * mainSpacing();
+            return Math.max(0.0, free / 2.0);
+        }
+
+        private boolean isVertical() {
+            return orientation == Orientation.VERTICAL;
+        }
+
+        private double mainInsets() {
+            return isVertical()
+                    ? snappedLeftInset() + snappedRightInset()
+                    : snappedTopInset() + snappedBottomInset();
+        }
+
+        private double crossInsets() {
+            return isVertical()
+                    ? snappedTopInset() + snappedBottomInset()
+                    : snappedLeftInset() + snappedRightInset();
+        }
+
+        private double mainSpacing() {
+            return isVertical() ? snapSpaceX(getSpacing()) : snapSpaceY(getSpacing());
+        }
+
+        private double mainPref(Region node) {
+            return mainPref(node, -1);
+        }
+
+        private double mainPref(Region node, double cross) {
+            return isVertical() ? node.prefWidth(cross) : node.prefHeight(cross);
+        }
+
+        private double mainMin(Region node, double cross) {
+            return isVertical() ? node.minWidth(cross) : node.minHeight(cross);
+        }
+
+        private double crossSize(Region node, double main, boolean minimum) {
+            if (isVertical()) {
+                return minimum ? node.minHeight(main) : node.prefHeight(main);
             }
+            return minimum ? node.minWidth(main) : node.prefWidth(main);
         }
 
         private RXTimelineItem getItem() {
@@ -796,7 +946,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             // by the next ItemNode and are not retained by this discarded node.
             dot.getChildren().clear();
             content.getChildren().clear();
-            oppositeHolder.getChildren().clear();
+            oppositeSlot.getChildren().clear();
         }
     }
 }

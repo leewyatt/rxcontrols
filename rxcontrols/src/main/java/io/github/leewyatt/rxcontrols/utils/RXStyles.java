@@ -66,7 +66,7 @@ public final class RXStyles {
 
     /**
      * Adds the given style classes when {@code present} is {@code true}, removes
-     * them otherwise. Mirrors jQuery's {@code toggleClass(class, state)}.
+     * them otherwise.
      *
      * @param target  the styleable to modify
      * @param present whether the classes should end up present
@@ -156,7 +156,7 @@ public final class RXStyles {
      * @param sheets the stylesheet URLs to add
      * @throws NullPointerException if {@code parent} is null
      */
-    public static void addSheets(Parent parent, String... sheets) {
+    public static void addSheet(Parent parent, String... sheets) {
         add(parent.getStylesheets(), sheets);
     }
 
@@ -167,7 +167,7 @@ public final class RXStyles {
      * @param sheets the stylesheet URLs to remove
      * @throws NullPointerException if {@code parent} is null
      */
-    public static void removeSheets(Parent parent, String... sheets) {
+    public static void removeSheet(Parent parent, String... sheets) {
         remove(parent.getStylesheets(), sheets);
     }
 
@@ -178,7 +178,7 @@ public final class RXStyles {
      * @param sheets the stylesheet URLs to toggle
      * @throws NullPointerException if {@code parent} is null
      */
-    public static void toggleSheets(Parent parent, String... sheets) {
+    public static void toggleSheet(Parent parent, String... sheets) {
         toggle(parent.getStylesheets(), sheets);
     }
 
@@ -192,7 +192,7 @@ public final class RXStyles {
      * @param addSheets    the stylesheet URLs to add
      * @throws NullPointerException if {@code parent} is null
      */
-    public static void replaceSheets(Parent parent, String[] removeSheets, String... addSheets) {
+    public static void replaceSheet(Parent parent, String[] removeSheets, String... addSheets) {
         diffReplace(parent.getStylesheets(), removeSheets, addSheets);
     }
 
@@ -214,7 +214,7 @@ public final class RXStyles {
      * @param parent the parent to modify
      * @throws NullPointerException if {@code parent} is null
      */
-    public static void distinctSheets(Parent parent) {
+    public static void distinctSheet(Parent parent) {
         distinct(parent.getStylesheets());
     }
 
@@ -224,7 +224,7 @@ public final class RXStyles {
      * @param parent the parent to clear
      * @throws NullPointerException if {@code parent} is null
      */
-    public static void clearSheets(Parent parent) {
+    public static void clearSheet(Parent parent) {
         parent.getStylesheets().clear();
     }
 
@@ -237,7 +237,7 @@ public final class RXStyles {
      * @param sheets the stylesheet URLs to add
      * @throws NullPointerException if {@code scene} is null
      */
-    public static void addSheets(Scene scene, String... sheets) {
+    public static void addSheet(Scene scene, String... sheets) {
         add(scene.getStylesheets(), sheets);
     }
 
@@ -248,7 +248,7 @@ public final class RXStyles {
      * @param sheets the stylesheet URLs to remove
      * @throws NullPointerException if {@code scene} is null
      */
-    public static void removeSheets(Scene scene, String... sheets) {
+    public static void removeSheet(Scene scene, String... sheets) {
         remove(scene.getStylesheets(), sheets);
     }
 
@@ -259,7 +259,7 @@ public final class RXStyles {
      * @param sheets the stylesheet URLs to toggle
      * @throws NullPointerException if {@code scene} is null
      */
-    public static void toggleSheets(Scene scene, String... sheets) {
+    public static void toggleSheet(Scene scene, String... sheets) {
         toggle(scene.getStylesheets(), sheets);
     }
 
@@ -272,7 +272,7 @@ public final class RXStyles {
      * @param addSheets    the stylesheet URLs to add
      * @throws NullPointerException if {@code scene} is null
      */
-    public static void replaceSheets(Scene scene, String[] removeSheets, String... addSheets) {
+    public static void replaceSheet(Scene scene, String[] removeSheets, String... addSheets) {
         diffReplace(scene.getStylesheets(), removeSheets, addSheets);
     }
 
@@ -294,7 +294,7 @@ public final class RXStyles {
      * @param scene the scene to modify
      * @throws NullPointerException if {@code scene} is null
      */
-    public static void distinctSheets(Scene scene) {
+    public static void distinctSheet(Scene scene) {
         distinct(scene.getStylesheets());
     }
 
@@ -304,7 +304,7 @@ public final class RXStyles {
      * @param scene the scene to clear
      * @throws NullPointerException if {@code scene} is null
      */
-    public static void clearSheets(Scene scene) {
+    public static void clearSheet(Scene scene) {
         scene.getStylesheets().clear();
     }
 

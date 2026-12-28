@@ -3,8 +3,6 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 import io.github.leewyatt.rxcontrols.RXDialog;
 import io.github.leewyatt.rxcontrols.RXDialogContent;
 import io.github.leewyatt.rxcontrols.RXDialogs;
-import io.github.leewyatt.rxcontrols.DialogActionsLayout;
-import io.github.leewyatt.rxcontrols.DialogTransition;
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.animation.KeyFrame;
@@ -22,6 +20,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
@@ -36,6 +35,11 @@ import java.util.function.Consumer;
  * panel drives every configurable property — transition, animation, modality and
  * dismissal behaviour, and the close (X) button — and shows a live read-out of the
  * {@code showing} state, the last {@link RXDialogEvent}, and the last result.</p>
+ *
+ * <p>Two stacking scenarios sit below it: four modal dialogs shown one above another,
+ * and a modal form whose help dialog, modal or not, is shown above it. A page button
+ * counts its clicks, so it is easy to see whether the page behind a dialog still
+ * takes input.</p>
  */
 public class RXDialogShowcase extends RXShowcaseApplication {
 
@@ -43,6 +47,7 @@ public class RXDialogShowcase extends RXShowcaseApplication {
     private RXDialogContent layout;
     private final StringProperty lastEvent = new SimpleStringProperty("—");
     private final StringProperty lastResult = new SimpleStringProperty("—");
+    private int pageClicks;
 
     @Override
     protected String title() {
@@ -68,11 +73,11 @@ public class RXDialogShowcase extends RXShowcaseApplication {
         dialog.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
         // Seed the card bounds so the "Card bounds" sliders start consistent with the card:
         // it opens at 380 wide and (when resizable) can grow to 600 x 420.
-        dialog.setCardPrefWidth(380);
-        dialog.setCardMaxWidth(600);
-        dialog.setCardMaxHeight(420);
+        dialog.setPrefCardWidth(380);
+        dialog.setMaxCardWidth(600);
+        dialog.setMaxCardHeight(420);
         dialog.setResultConverter(buttonType -> buttonType);
-        dialog.setOnResult(result -> lastResult.set(result == null ? "—" : result.getText()));
+        dialog.setResultHandler(result -> lastResult.set(result == null ? "—" : result.getText()));
         dialog.addEventHandler(RXDialogEvent.ANY, event -> lastEvent.set(event.getEventType().getName()));
 
         Label heading = new Label("Preview");
@@ -89,14 +94,26 @@ public class RXDialogShowcase extends RXShowcaseApplication {
         stack.getStyleClass().add("preview-show");
         stack.setOnAction(event -> showStackedDialogs(stack));
 
-        VBox box = new VBox(14.0, heading, hint, show, stack);
+        Button pageButton = new Button("Page button (clicked 0 times)");
+        pageButton.setOnAction(event -> {
+            pageClicks++;
+            pageButton.setText("Page button (clicked " + pageClicks + " times)");
+        });
+
+        CheckBox helpModal = new CheckBox("Help dialog is modal");
+        Button openForm = new Button("Open form + help");
+        openForm.getStyleClass().add("preview-show");
+        RXDialog<ButtonType> form = createFormWithHelp(helpModal);
+        openForm.setOnAction(event -> form.show(openForm));
+
+        VBox box = new VBox(14.0, heading, hint, show, stack, openForm, helpModal, pageButton);
         box.getStyleClass().add("preview-content");
         box.setAlignment(Pos.CENTER);
         return box;
     }
 
-    // Pops four independent dialogs over the same scene, ~450ms apart, to show stacking: they
-    // share the per-scene overlay (one merged scrim, focus trapped in the top one), the cards
+    // Pops four independent dialogs in the same overlay pane, ~450ms apart, to show stacking: they
+    // share its dialog layer (one merged backdrop, focus trapped in the top one), the cards
     // nest (decreasing width), and closing / dragging the top reveals the one below.
     private void showStackedDialogs(Node owner) {
         int count = 4;
@@ -114,14 +131,46 @@ public class RXDialogShowcase extends RXShowcaseApplication {
     private void showOneStacked(Node owner, int index, int count, double prefWidth) {
         RXDialog<ButtonType> stacked = new RXDialog<>();
         stacked.setContent(new RXDialogContent("Dialog " + index + " of " + count,
-                "Stacked above the previous ones — drag me aside, or close me (OK / ESC / scrim) "
+                "Stacked above the previous ones — drag me aside, or close me (OK / ESC / backdrop) "
                         + "to reveal the dialog below."));
         stacked.getButtonTypes().setAll(ButtonType.OK);
-        stacked.setCardPrefWidth(prefWidth);
-        stacked.setEnableDraggable(true);
-        stacked.setEnableResizable(true);
-        stacked.setCloseOnScrimClick(false);
+        stacked.setPrefCardWidth(prefWidth);
+        stacked.setDragEnabled(true);
+        stacked.setResizeEnabled(true);
+        stacked.setCloseOnBackdropClick(false);
         stacked.show(owner);
+    }
+
+    // A modal form with a text field and an "Open help" button; the help dialog it opens
+    // is non-modal unless the check box says otherwise, and its "Close form" button closes
+    // the form below it while the help stays open.
+    private RXDialog<ButtonType> createFormWithHelp(CheckBox helpModal) {
+        RXDialog<ButtonType> form = new RXDialog<>();
+        RXDialog<ButtonType> help = new RXDialog<>();
+
+        Button openHelp = new Button("Open help");
+        openHelp.setOnAction(event -> {
+            help.setModal(helpModal.isSelected());
+            help.show(openHelp);
+        });
+        RXDialogContent formContent = new RXDialogContent();
+        formContent.setHeaderText("Form");
+        formContent.setContent(new VBox(8.0, new TextField(), openHelp));
+        form.setContent(formContent);
+        form.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
+        form.setPrefCardWidth(440.0);
+
+        Button closeForm = new Button("Close form");
+        closeForm.setOnAction(event -> form.close());
+        RXDialogContent helpContent = new RXDialogContent();
+        helpContent.setHeaderText("Help");
+        Label helpText = new Label("Close the form below while this help stays open.");
+        helpText.setWrapText(true);
+        helpContent.setContent(new VBox(8.0, helpText, closeForm));
+        help.setContent(helpContent);
+        help.getButtonTypes().setAll(ButtonType.OK);
+        help.setPrefCardWidth(280.0);
+        return form;
     }
 
     @Override
@@ -188,22 +237,23 @@ public class RXDialogShowcase extends RXShowcaseApplication {
             RXDialogs.create(b).type(RXDialogs.Type.WARNING)
                     .title("Unsaved changes").message("Save your changes before closing?")
                     .buttons(ButtonType.CANCEL, discard, save)
-                    .actionsLayout(DialogActionsLayout.PLATFORM)
-                    .closeButton(true).draggable(true)
+                    .actionsLayout(RXDialog.ActionsLayout.PLATFORM)
+                    .closeButtonVisible(true).dragEnabled(true)
                     .show()
                     .thenAccept(result -> lastResult.set(
                             "builder → " + (result == null ? "—" : result.getText())));
         });
         Button gated = facadeButton("create()… validWhen (OK gated on a checkbox)", b -> {
-
             CheckBox agree = new CheckBox("I accept the terms");
-            VBox content = new VBox(10.0, new Label("Please accept the terms to continue."), agree);
+            RXDialogContent content = new RXDialogContent();
+            content.setHeaderText("Terms");
+            content.setContent(new VBox(10.0, new Label("Please accept the terms to continue."), agree));
             RXDialogs.create(b).type(RXDialogs.Type.CONFIRMATION)
-                    .title("Terms").content(content)
+                    .content(content)
                     .buttons(ButtonType.CANCEL, ButtonType.OK)
                     .validWhen(agree.selectedProperty())
-                    .closeButton(true)
-                    .draggable(true)
+                    .closeButtonVisible(true)
+                    .dragEnabled(true)
                     .show()
                     .thenAccept(result -> lastResult.set(
                             "terms → " + (result == null ? "—" : result.getText())));
@@ -225,14 +275,14 @@ public class RXDialogShowcase extends RXShowcaseApplication {
     }
 
     private Node cardBoundsGrid() {
-        Slider prefWidth = createSlider(280.0, 760.0, dialog.getCardPrefWidth());
-        prefWidth.valueProperty().addListener((obs, old, value) -> dialog.setCardPrefWidth(value.doubleValue()));
+        Slider prefWidth = createSlider(280.0, 760.0, dialog.getPrefCardWidth());
+        prefWidth.valueProperty().addListener((obs, old, value) -> dialog.setPrefCardWidth(value.doubleValue()));
 
-        Slider maxWidth = createSlider(280.0, 900.0, dialog.getCardMaxWidth());
-        maxWidth.valueProperty().addListener((obs, old, value) -> dialog.setCardMaxWidth(value.doubleValue()));
+        Slider maxWidth = createSlider(280.0, 900.0, dialog.getMaxCardWidth());
+        maxWidth.valueProperty().addListener((obs, old, value) -> dialog.setMaxCardWidth(value.doubleValue()));
 
-        Slider maxHeight = createSlider(160.0, 640.0, dialog.getCardMaxHeight());
-        maxHeight.valueProperty().addListener((obs, old, value) -> dialog.setCardMaxHeight(value.doubleValue()));
+        Slider maxHeight = createSlider(160.0, 640.0, dialog.getMaxCardHeight());
+        maxHeight.valueProperty().addListener((obs, old, value) -> dialog.setMaxCardHeight(value.doubleValue()));
 
         // Enable "User-resizable" in Behaviour, then drag the card's edges to see these bounds.
         return createGrid(
@@ -242,17 +292,17 @@ public class RXDialogShowcase extends RXShowcaseApplication {
     }
 
     private Node transitionGrid() {
-        ComboBox<DialogTransition> transition = new ComboBox<>(
-                FXCollections.observableArrayList(DialogTransition.values()));
-        transition.setValue(dialog.getTransition());
-        transition.valueProperty().addListener((obs, old, value) -> dialog.setTransition(value));
-        transition.setMaxWidth(Double.MAX_VALUE);
-        return createGrid(row("Style", transition));
+        ComboBox<RXDialog.TransitionOrigin> origin = new ComboBox<>(
+                FXCollections.observableArrayList(RXDialog.TransitionOrigin.values()));
+        origin.setValue(dialog.getTransitionOrigin());
+        origin.valueProperty().addListener((obs, old, value) -> dialog.setTransitionOrigin(value));
+        origin.setMaxWidth(Double.MAX_VALUE);
+        return createGrid(row("Origin", origin));
     }
 
     private Node actionsGrid() {
-        ComboBox<DialogActionsLayout> layout = new ComboBox<>(
-                FXCollections.observableArrayList(DialogActionsLayout.values()));
+        ComboBox<RXDialog.ActionsLayout> layout = new ComboBox<>(
+                FXCollections.observableArrayList(RXDialog.ActionsLayout.values()));
         layout.setValue(dialog.getActionsLayout());
         layout.valueProperty().addListener((obs, old, value) -> dialog.setActionsLayout(value));
         layout.setMaxWidth(Double.MAX_VALUE);
@@ -274,14 +324,14 @@ public class RXDialogShowcase extends RXShowcaseApplication {
     private Node behaviourBox() {
         Region graphic = demoGraphic();
         return new VBox(10.0,
-                checkBox("Modal (scrim + focus trap)", dialog.isModal(), dialog::setModal),
-                checkBox("Close on ESC", dialog.isCloseOnEsc(), dialog::setCloseOnEsc),
-                checkBox("Close on scrim click", dialog.isCloseOnScrimClick(), dialog::setCloseOnScrimClick),
+                checkBox("Modal (backdrop + focus trap)", dialog.isModal(), dialog::setModal),
+                checkBox("Close on ESC", dialog.isCloseOnEscape(), dialog::setCloseOnEscape),
+                checkBox("Close on backdrop click", dialog.isCloseOnBackdropClick(), dialog::setCloseOnBackdropClick),
                 checkBox("Show graphic", layout.getGraphic() != null,
                         show -> layout.setGraphic(show ? graphic : null)),
-                checkBox("Show close (X) button", dialog.isShowCloseButton(), dialog::setShowCloseButton),
-                checkBox("Enable resizable (drag edges)", dialog.isEnableResizable(), dialog::setEnableResizable),
-                checkBox("Enable draggable (drag title)", dialog.isEnableDraggable(), dialog::setEnableDraggable));
+                checkBox("Show close (X) button", dialog.isCloseButtonVisible(), dialog::setCloseButtonVisible),
+                checkBox("Enable resizable (drag edges)", dialog.isResizeEnabled(), dialog::setResizeEnabled),
+                checkBox("Enable draggable (drag title)", dialog.isDragEnabled(), dialog::setDragEnabled));
     }
 
     // A 24px info glyph for the "Show graphic" toggle, so the heading's leading graphic slot

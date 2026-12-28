@@ -1,9 +1,8 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXCircularProgressIndicatorSkin;
 import io.github.leewyatt.rxcontrols.utils.RXFormat;
-import javafx.beans.NamedArg;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
@@ -27,11 +26,11 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.util.Duration;
-import javafx.util.Callback;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Circular progress indicator with a determinate sweep and a Material-style
@@ -114,7 +113,7 @@ public class RXCircularProgressIndicator extends ProgressIndicator {
     /**
      * Default text factory used by the skin when {@link #textFactoryProperty()} is {@code null}.
      */
-    public static final Callback<Double, String> DEFAULT_TEXT_FACTORY = progress -> {
+    public static final Function<Double, String> DEFAULT_TEXT_FACTORY = progress -> {
         if (progress == null || progress < 0.0) {
             return "";
         }
@@ -135,21 +134,23 @@ public class RXCircularProgressIndicator extends ProgressIndicator {
      *
      * @param progress initial progress in {@code [0,1]}, or {@code -1} for indeterminate
      */
-    public RXCircularProgressIndicator(@NamedArg("progress") double progress) {
+    public RXCircularProgressIndicator(double progress) {
         super(progress);
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         progressProperty().addListener(obs -> updateCompletedPseudoClass());
         updateCompletedPseudoClass();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXCircularProgressIndicatorSkin(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     private void updateCompletedPseudoClass() {
@@ -183,7 +184,7 @@ public class RXCircularProgressIndicator extends ProgressIndicator {
 
     // ==================== Text Factory ====================
 
-    private final ObjectProperty<Callback<Double, String>> textFactory =
+    private final ObjectProperty<Function<Double, String>> textFactory =
             new SimpleObjectProperty<>(this, "textFactory", DEFAULT_TEXT_FACTORY);
 
     /**
@@ -193,15 +194,15 @@ public class RXCircularProgressIndicator extends ProgressIndicator {
      *
      * @return the textFactory property
      */
-    public final ObjectProperty<Callback<Double, String>> textFactoryProperty() {
+    public final ObjectProperty<Function<Double, String>> textFactoryProperty() {
         return textFactory;
     }
 
-    public final Callback<Double, String> getTextFactory() {
+    public final Function<Double, String> getTextFactory() {
         return textFactory.get();
     }
 
-    public final void setTextFactory(Callback<Double, String> value) {
+    public final void setTextFactory(Function<Double, String> value) {
         textFactory.set(value);
     }
 
@@ -379,8 +380,10 @@ public class RXCircularProgressIndicator extends ProgressIndicator {
     };
 
     /**
-     * Paint used for the background track ring. Tolerates {@code null} (skin
-     * falls back to {@link #DEFAULT_TRACK_STROKE}).
+     * Paint used for the background track ring. The library stylesheet derives
+     * it from the theme accent color; without that stylesheet, its initial value
+     * is {@link #DEFAULT_TRACK_STROKE}. Setting {@code null} draws no track ring,
+     * per the JavaFX {@code Shape.setStroke} convention.
      *
      * @return the track-stroke property
      */
@@ -416,8 +419,10 @@ public class RXCircularProgressIndicator extends ProgressIndicator {
     };
 
     /**
-     * Paint used for the progress arc. Tolerates {@code null} (skin falls back
-     * to {@link #DEFAULT_PROGRESS_STROKE}).
+     * Paint used for the progress arc. The library stylesheet sets it to the
+     * theme accent color; without that stylesheet, its initial value is
+     * {@link #DEFAULT_PROGRESS_STROKE}. Setting {@code null} draws no progress
+     * arc, per the JavaFX {@code Shape.setStroke} convention.
      *
      * @return the progress-stroke property
      */
@@ -550,7 +555,7 @@ public class RXCircularProgressIndicator extends ProgressIndicator {
     private static final class StyleableProperties {
 
         private static final CssMetaData<RXCircularProgressIndicator, Number> START_ANGLE =
-                new CssMetaData<>("-rx-start-angle", SizeConverter.getInstance(), DEFAULT_START_ANGLE) {
+                new CssMetaData<>("-fx-start-angle", SizeConverter.getInstance(), DEFAULT_START_ANGLE) {
                     @Override
                     public boolean isSettable(RXCircularProgressIndicator n) {
                         return !n.startAngle.isBound();
@@ -564,7 +569,7 @@ public class RXCircularProgressIndicator extends ProgressIndicator {
                 };
 
         private static final CssMetaData<RXCircularProgressIndicator, Boolean> CLOCKWISE =
-                new CssMetaData<>("-rx-clockwise", BooleanConverter.getInstance(), DEFAULT_CLOCKWISE) {
+                new CssMetaData<>("-fx-clockwise", BooleanConverter.getInstance(), DEFAULT_CLOCKWISE) {
                     @Override
                     public boolean isSettable(RXCircularProgressIndicator n) {
                         return !n.clockwise.isBound();
@@ -666,7 +671,7 @@ public class RXCircularProgressIndicator extends ProgressIndicator {
                 };
 
         private static final CssMetaData<RXCircularProgressIndicator, StrokeLineCap> STROKE_LINE_CAP =
-                new CssMetaData<>("-rx-stroke-line-cap",
+                new CssMetaData<>("-fx-stroke-line-cap",
                         new EnumConverter<>(StrokeLineCap.class),
                         DEFAULT_STROKE_LINE_CAP) {
                     @Override
@@ -709,6 +714,7 @@ public class RXCircularProgressIndicator extends ProgressIndicator {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

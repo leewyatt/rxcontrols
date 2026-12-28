@@ -12,7 +12,7 @@ import java.util.function.DoubleSupplier;
  * <p>A plain {@code TextField} reports a minimum width of roughly its preferred
  * column count, which would force the editor to keep a wide slot even when only a
  * sliver of the row remains. This subclass overrides {@link #computeMinWidth(double)}
- * to return a caller-supplied floor (the control's {@code -rx-editor-min-width}) so
+ * to return a caller-supplied floor (the control's {@code -rx-min-editor-width}) so
  * the chip-flow layout can pack the editor tightly and wrap it to a fresh row only
  * when the remainder drops below that floor.</p>
  */
@@ -26,7 +26,7 @@ public final class ChipEditor extends TextField {
      * Creates a chip-input editor.
      *
      * @param minWidthSupplier supplies the minimum usable width in pixels (the
-     *                         control's {@code editorMinWidth}); never {@code null}
+     *                         control's {@code minEditorWidth}); never {@code null}
      */
     public ChipEditor(DoubleSupplier minWidthSupplier) {
         this.minWidthSupplier = minWidthSupplier;

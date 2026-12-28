@@ -3,9 +3,11 @@ package io.github.leewyatt.rxcontrols;
 import javafx.application.Platform;
 import javafx.event.Event;
 import javafx.scene.Scene;
+import javafx.util.StringConverter;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
@@ -67,7 +69,7 @@ public class RXCascaderSkinTest {
             scene.getRoot().layout();
 
             Region arrow = (Region) cascader.lookup(".arrow-button > .arrow");
-            Region clearGraphic = (Region) cascader.lookup(".clear-button > .graphic");
+            Region clearGraphic = (Region) cascader.lookup(".clear-button > .icon");
             assertNotNull(arrow, "arrow region should exist");
             assertNotNull(clearGraphic, "clear graphic region should exist");
             assertNotNull(arrow.getShape(), "arrow -fx-shape should be parsed and applied");
@@ -76,14 +78,74 @@ public class RXCascaderSkinTest {
     }
 
     /**
+     * Verifies a long path in a narrow field shortens the text, not the clear and
+     * arrow icons, which keep their preferred size.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void longPathTextDoesNotSqueezeTheIcons() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascader<String> cascader = new RXCascader<>();
+            cascader.setClearable(true);
+            cascader.setPrefWidth(160.0);
+            RXCascaderItem<String> country = new RXCascaderItem<>("Canada");
+            RXCascaderItem<String> state = new RXCascaderItem<>("British Columbia");
+            RXCascaderItem<String> city = new RXCascaderItem<>("Vancouver");
+            state.getChildren().add(city);
+            country.getChildren().add(state);
+            cascader.getRootItems().add(country);
+            cascader.select(city);
+
+            Scene scene = new Scene(new StackPane(cascader));
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+
+            for (String selector : List.of(".clear-button > .icon", ".arrow-button > .arrow")) {
+                Region icon = (Region) cascader.lookup(selector);
+                assertEquals(icon.snapSizeX(icon.prefWidth(-1)), icon.getWidth(), 1e-6, selector + " keeps its width");
+                assertEquals(icon.snapSizeY(icon.prefHeight(-1)), icon.getHeight(), 1e-6,
+                        selector + " keeps its height");
+            }
+        });
+    }
+
+    /**
+     * Verifies the cascader follows ComboBox sizing: a fill container such as
+     * {@link StackPane} must not stretch the field beyond its preferred size by
+     * default.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void stackPaneDoesNotStretchCascaderBeyondPreferredSize() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascader<String> cascader = new RXCascader<>();
+            cascader.getRootItems().add(new RXCascaderItem<>("root"));
+
+            StackPane root = new StackPane(cascader);
+            new Scene(root, 480.0, 180.0);
+            root.applyCss();
+            root.layout();
+
+            assertEquals(cascader.prefWidth(-1), cascader.getWidth(), 0.5);
+            assertEquals(cascader.prefHeight(cascader.getWidth()), cascader.getHeight(), 0.5);
+            assertTrue(cascader.getWidth() < root.getWidth(),
+                    "cascader width must not fill the StackPane by default");
+            assertTrue(cascader.getHeight() < root.getHeight(),
+                    "cascader height must not fill the StackPane by default");
+        });
+    }
+
+    /**
      * Verifies the field's default path text (no {@code pathTextFactory} set)
-     * joins each node's text via the item text factory, falling back to
+     * joins each node's text via the converter, falling back to
      * {@code String.valueOf(value)} when none is set.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
     @Test
-    public void defaultPathTextUsesItemTextFactoryWithFallback() throws InterruptedException {
+    public void defaultPathTextUsesConverterWithFallback() throws InterruptedException {
         runOnFx(() -> {
             RXCascader<String> cascader = new RXCascader<>();
             RXCascaderItem<String> root = new RXCascaderItem<>("bj");
@@ -99,19 +161,28 @@ public class RXCascaderSkinTest {
             assertNotNull(field, "display label should exist");
 
             cascader.select(child);
-            // No factory: fall back to String.valueOf(value), joined with " / ".
+            // No converter: fall back to String.valueOf(value), joined with " / ".
             assertEquals("bj / sh", field.getText());
 
-            // Factory: derive each node's text from the value.
-            cascader.setItemTextFactory(value -> value == null ? "" : value.toUpperCase());
+            // Converter: derive each node's text from the value.
+            cascader.setConverter(new StringConverter<>() {
+                @Override
+                public String toString(String value) {
+                    return value == null ? "" : value.toUpperCase();
+                }
+
+                @Override
+                public String fromString(String text) {
+                    return text;
+                }
+            });
             assertEquals("BJ / SH", field.getText());
         });
     }
 
     /**
      * Verifies the field updates when a selected path item's value changes: the
-     * skin observes the displayed path items' {@code valueProperty} (D3, fixed in
-     * Phase 5).
+     * skin observes the displayed path items' {@code valueProperty}.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
@@ -224,6 +295,49 @@ public class RXCascaderSkinTest {
 
             cascader.setShowAllLevels(false);
             assertEquals("b", field.getText(), "only the last level when showAllLevels is false");
+        });
+    }
+
+    /**
+     * Verifies Delete and Backspace clear a clearable cascader's selection from
+     * the keyboard, and pass through when there is nothing to clear or the
+     * cascader is not clearable.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void deleteAndBackspaceClearAClearableSelection() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascader<String> cascader = new RXCascader<>();
+            RXCascaderItem<String> leaf = new RXCascaderItem<>("leaf");
+            cascader.getRootItems().add(leaf);
+            StackPane root = new StackPane(cascader);
+            int[] bubbled = {0};
+            root.addEventHandler(KeyEvent.KEY_PRESSED, event -> bubbled[0]++);
+            Scene scene = new Scene(root);
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+
+            for (KeyCode code : List.of(KeyCode.DELETE, KeyCode.BACK_SPACE)) {
+                cascader.setClearable(false);
+                cascader.select(leaf);
+                bubbled[0] = 0;
+                Event.fireEvent(cascader, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code,
+                        false, false, false, false));
+                assertNotNull(cascader.getSelectedPath(), code + " leaves a non-clearable selection");
+                assertEquals(1, bubbled[0], code + " passes through when not clearable");
+
+                cascader.setClearable(true);
+                bubbled[0] = 0;
+                Event.fireEvent(cascader, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code,
+                        false, false, false, false));
+                assertNull(cascader.getSelectedPath(), code + " clears the selection");
+                assertEquals(0, bubbled[0], code + " is consumed when it clears");
+
+                Event.fireEvent(cascader, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code,
+                        false, false, false, false));
+                assertEquals(1, bubbled[0], code + " passes through with nothing to clear");
+            }
         });
     }
 
@@ -348,6 +462,49 @@ public class RXCascaderSkinTest {
         assertReclaimable(probe.get(),
                 "a discarded cascader must be collectible while its item tree lives");
         assertEquals(2, tree.size(), "the item tree stays strongly reachable past the probe");
+    }
+
+    /**
+     * Verifies the width does not follow the shown text: a long text is cut short instead.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void theWidthStaysWhileTheShownTextChanges() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascader<String> cascader = new RXCascader<>();
+            cascader.setPromptText("Pick");
+            HBox row = new HBox(cascader);
+            new Scene(row, 1200.0, 200.0);
+            row.applyCss();
+            row.layout();
+            double width = cascader.getWidth();
+
+            cascader.setPromptText("A very long prompt that will never fit in a cascader of the default width");
+            row.applyCss();
+            row.layout();
+            assertEquals(width, cascader.getWidth(), 0.0);
+        });
+    }
+
+    /**
+     * Verifies the shown text shares the baseline of a label beside it in a baseline-aligned
+     * row, also with a height set on the cascader.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void textSitsOnTheBaselineOfTextBesideIt() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascader<String> cascader = new RXCascader<>();
+            cascader.setPromptText("Agy");
+            assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(cascader), 0.5);
+
+            RXCascader<String> tall = new RXCascader<>();
+            tall.setPromptText("Agy");
+            tall.setPrefHeight(48.0);
+            assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(tall), 0.5, "with a height set");
+        });
     }
 
     private static void assertReclaimable(WeakReference<?> reference, String message)

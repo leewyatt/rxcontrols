@@ -61,7 +61,6 @@ public class RXRangeSliderShowcase extends RXShowcaseApplication {
     @Override
     protected Node createPreview() {
         slider = new RXRangeSlider(0.0, 100.0, 30.0, 70.0);
-        slider.setShowTickMarks(true);
         slider.setShowTickLabels(true);
         slider.setMajorTickUnit(25.0);
         slider.setMinorTickCount(4);
@@ -115,8 +114,8 @@ public class RXRangeSliderShowcase extends RXShowcaseApplication {
         slider.minGapProperty().bind(minGap.valueProperty());
 
         CheckBox draggable = new CheckBox("Range draggable (drag the band)");
-        draggable.setSelected(slider.isRangeDraggable());
-        slider.rangeDraggableProperty().bind(draggable.selectedProperty());
+        draggable.setSelected(slider.isRangeDragEnabled());
+        slider.rangeDragEnabledProperty().bind(draggable.selectedProperty());
 
         return createGrid(
                 row("Min gap", minGap, createValueLabel(minGap, "%.0f")),

@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXAnimationEvent;
-import javafx.beans.NamedArg;
+import io.github.leewyatt.rxcontrols.internal.DecorationProgress;
 import javafx.beans.property.ObjectProperty;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
@@ -34,14 +34,14 @@ public abstract class RXAnimatedButton extends RXButton {
     // ==================== Constants ====================
 
     /**
-     * Default animation trigger.
+     * Default animation trigger, {@code HOVER}.
      */
-    public static final AnimationTrigger DEFAULT_ANIMATION_TRIGGER = AnimationTrigger.HOVER;
+    public static final RXAnimationTrigger DEFAULT_ANIMATION_TRIGGER = DecorationProgress.DEFAULT_TRIGGER;
 
     /**
-     * Default animation duration.
+     * Default animation duration, 200 ms.
      */
-    public static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(200.0);
+    public static final Duration DEFAULT_ANIMATION_DURATION = DecorationProgress.DEFAULT_DURATION;
 
     // ==================== Constructors ====================
 
@@ -57,7 +57,7 @@ public abstract class RXAnimatedButton extends RXButton {
      *
      * @param text the text caption, or {@code null}
      */
-    protected RXAnimatedButton(@NamedArg("text") String text) {
+    protected RXAnimatedButton(String text) {
         super(text);
         initialize();
     }
@@ -68,7 +68,7 @@ public abstract class RXAnimatedButton extends RXButton {
      * @param text    the text caption, or {@code null}
      * @param graphic the graphic node, or {@code null}
      */
-    protected RXAnimatedButton(@NamedArg("text") String text, @NamedArg("graphic") Node graphic) {
+    protected RXAnimatedButton(String text, Node graphic) {
         super(text, graphic);
         initialize();
     }
@@ -91,10 +91,10 @@ public abstract class RXAnimatedButton extends RXButton {
 
     // ==================== Animation Trigger ====================
 
-    private final ObjectProperty<AnimationTrigger> animationTrigger =
+    private final ObjectProperty<RXAnimationTrigger> animationTrigger =
             new StyleableObjectProperty<>(DEFAULT_ANIMATION_TRIGGER) {
                 @Override
-                public CssMetaData<? extends Styleable, AnimationTrigger> getCssMetaData() {
+                public CssMetaData<? extends Styleable, RXAnimationTrigger> getCssMetaData() {
                     return StyleableProperties.ANIMATION_TRIGGER;
                 }
 
@@ -112,12 +112,12 @@ public abstract class RXAnimatedButton extends RXButton {
     /**
      * State source driving the decoration animation. A {@code null} value
      * falls back to {@link #DEFAULT_ANIMATION_TRIGGER} at render time, while
-     * {@link AnimationTrigger#NONE} explicitly disables automatic
+     * {@link RXAnimationTrigger#NONE} explicitly disables automatic
      * triggering so the decoration moves only via {@link #playAnimation()}.
      *
      * @return the animation trigger property
      */
-    public final ObjectProperty<AnimationTrigger> animationTriggerProperty() {
+    public final ObjectProperty<RXAnimationTrigger> animationTriggerProperty() {
         return animationTrigger;
     }
 
@@ -126,7 +126,7 @@ public abstract class RXAnimatedButton extends RXButton {
      *
      * @return the animation trigger
      */
-    public final AnimationTrigger getAnimationTrigger() {
+    public final RXAnimationTrigger getAnimationTrigger() {
         return animationTrigger.get();
     }
 
@@ -135,7 +135,7 @@ public abstract class RXAnimatedButton extends RXButton {
      *
      * @param value the animation trigger
      */
-    public final void setAnimationTrigger(AnimationTrigger value) {
+    public final void setAnimationTrigger(RXAnimationTrigger value) {
         animationTrigger.set(value);
     }
 
@@ -193,9 +193,9 @@ public abstract class RXAnimatedButton extends RXButton {
 
     private static class StyleableProperties {
 
-        private static final CssMetaData<RXAnimatedButton, AnimationTrigger> ANIMATION_TRIGGER =
+        private static final CssMetaData<RXAnimatedButton, RXAnimationTrigger> ANIMATION_TRIGGER =
                 new CssMetaData<>("-rx-animation-trigger",
-                        new EnumConverter<>(AnimationTrigger.class), DEFAULT_ANIMATION_TRIGGER) {
+                        new EnumConverter<>(RXAnimationTrigger.class), DEFAULT_ANIMATION_TRIGGER) {
                     @Override
                     public boolean isSettable(RXAnimatedButton button) {
                         return !button.animationTrigger.isBound();
@@ -203,8 +203,8 @@ public abstract class RXAnimatedButton extends RXButton {
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<AnimationTrigger> getStyleableProperty(RXAnimatedButton button) {
-                        return (StyleableProperty<AnimationTrigger>) button.animationTriggerProperty();
+                    public StyleableProperty<RXAnimationTrigger> getStyleableProperty(RXAnimatedButton button) {
+                        return (StyleableProperty<RXAnimationTrigger>) button.animationTriggerProperty();
                     }
                 };
 

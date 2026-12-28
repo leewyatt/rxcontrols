@@ -1,0 +1,82 @@
+.example-card .wheel-hint {
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.example-card .photo-viewport,
+.team-directory .rx-zoom-pane > .viewport {
+    -fx-background-color: -sampler-count-background;
+}
+
+.example-card .photo-choice {
+    -fx-background-color: -sampler-count-background;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-padding: 3px;
+}
+
+.example-card .photo-choice:hover,
+.example-card .photo-choice:focused {
+    -fx-background-color: -sampler-accent-text;
+}
+
+.example-card .photo-choice:selected {
+    -fx-background-color: -fx-accent;
+}
+
+.team-directory .team-overview {
+    -fx-background-color: -sampler-count-background;
+    -fx-background-radius: 8px;
+    -fx-padding: 12px;
+}
+
+.team-directory .map-title,
+.team-directory .person-name {
+    -fx-font-weight: bold;
+}
+
+.team-directory .rx-hierarchy-cell {
+    -fx-min-width: 170px;
+}
+
+/* The lines of the control are made for the page, too faint on this canvas. */
+.team-directory .connector-layer {
+    -fx-opacity: 0.32;
+}
+
+.team-directory .connector-layer > .connector {
+    -fx-stroke: -fx-text-base-color;
+}
+
+.team-directory .person-name,
+.team-directory .job {
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.team-directory .job {
+    -fx-font-size: 12px;
+    -fx-opacity: 0.8;
+}
+
+.team-directory .initials {
+    -fx-alignment: center;
+    -fx-text-fill: white;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 50%;
+    -fx-min-width: 36px;
+    -fx-pref-width: 36px;
+    -fx-pref-height: 36px;
+    -fx-max-height: 36px;
+}
+
+.team-directory .initials.violet {
+    -fx-background-color: #7953d6;
+}
+
+.team-directory .initials.teal {
+    -fx-background-color: #087e76;
+}
+
+.team-directory .initials.blue {
+    -fx-background-color: #3169c7;
+}

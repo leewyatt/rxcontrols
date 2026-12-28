@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXStatePaneSkin;
 
 import javafx.animation.Interpolator;
@@ -55,8 +55,15 @@ import java.util.List;
  *
  * <p><b>Clip.</b> The skin owns this control's {@link Node#clipProperty() clip}:
  * while a skin is installed it keeps a rectangle clip sized to the pane (so the
- * overlay layers never paint outside the bounds) and resets the clip to
- * {@code null} on dispose. A clip set by the application is overwritten.</p>
+ * overlay layers never paint outside the bounds) and, on dispose, resets the
+ * clip to {@code null} unless a replacement skin has already set its own. A
+ * clip set by the application is overwritten.</p>
+ *
+ * <p><b>CSS.</b> The root style class is {@code rx-state-pane}. The base view
+ * sits in {@code .base}, under the {@code .rx-backdrop} scrim and the
+ * {@code .overlay} layer ({@code .loading}, whose label is
+ * {@code .message}). The default empty and error placeholders show a
+ * {@code .empty-icon} or {@code .error-icon} region in their graphic slot.</p>
  */
 public class RXStatePane extends Control {
 
@@ -149,7 +156,7 @@ public class RXStatePane extends Control {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     /**
@@ -249,9 +256,9 @@ public class RXStatePane extends Control {
 
     /**
      * The base view shown in the {@link State#EMPTY} state. When {@code null}
-     * (the default), the skin shows a default {@link RXPlaceholder} with the
-     * {@link RXPlaceholder.Status#EMPTY EMPTY} preset and a "No data" title;
-     * the getter still returns {@code null}.
+     * (the default), the skin shows a default {@link RXPlaceholder} with an
+     * empty-state icon and a "No data" title, translated for the default
+     * locale; the getter still returns {@code null}.
      *
      * @return the empty content property
      */
@@ -283,9 +290,9 @@ public class RXStatePane extends Control {
 
     /**
      * The base view shown in the {@link State#ERROR} state. When {@code null}
-     * (the default), the skin shows a default {@link RXPlaceholder} with the
-     * {@link RXPlaceholder.Status#ERROR ERROR} preset and a "Something went
-     * wrong" title; the getter still returns {@code null}.
+     * (the default), the skin shows a default {@link RXPlaceholder} with an
+     * error icon and a "Something went wrong" title, translated for the default
+     * locale; the getter still returns {@code null}.
      *
      * @return the error content property
      */
@@ -883,7 +890,7 @@ public class RXStatePane extends Control {
                 };
 
         private static final CssMetaData<RXStatePane, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXStatePane node) {
                         return !node.animated.isBound();

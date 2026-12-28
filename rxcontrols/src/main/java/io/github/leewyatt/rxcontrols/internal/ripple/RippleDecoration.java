@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.ripple;
 
-import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
+import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.Insets;
 import javafx.scene.input.MouseEvent;
@@ -12,10 +12,9 @@ import java.util.Objects;
 import java.util.function.DoubleSupplier;
 
 /**
- * Ripple feedback decoration shared by ripple hosts ({@code RXButton} via its
- * skin, {@code RXRipplePane}, and future controls such as checkbox / radio /
- * list cell): a bounded ripple layer plus a low-opacity state overlay,
- * clipped to the host's painted geometry.
+ * Ripple feedback decoration shared by ripple hosts (button skins, chips,
+ * {@code RXRipplePane}, list-style cells and menu rows): a bounded ripple layer
+ * plus a low-opacity state overlay, clipped to the host's painted geometry.
  *
  * <p>The decoration owns the layer, the ripple state machine, the hover
  * overlay (enter/exit driven, gated by its own enabled property and the
@@ -40,7 +39,7 @@ public final class RippleDecoration {
     private final ObservableValue<CornerRadii> rippleCornerRadius;
     private final RippleLayer layer = new RippleLayer();
     private final RippleBehavior behavior;
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
 
     private boolean pointerInside;
     private boolean pressed;
@@ -121,6 +120,13 @@ public final class RippleDecoration {
                 pointerInside = false;
                 pressed = false;
                 clear();
+            } else {
+                // Re-entering a scene: clear() dropped the bounded clip on the way out and
+                // nothing else rebuilds it if the host is re-added at an unchanged size (so
+                // it is never re-laid-out). Request a layout so the clip is recomputed, which
+                // keeps the ripple / state overlay clipped after a reparent (e.g. a parent
+                // that rebuilds its children with setAll).
+                host.requestLayout();
             }
         });
 
@@ -180,13 +186,18 @@ public final class RippleDecoration {
     /**
      * Cancels any in-flight press and tears down live ripple visuals, for hosts
      * (recycled cells) that may be reused while still pressed: the press belongs
-     * to the old item and must not deepen the overlay on the next one. The
-     * ambient pointer-inside (hover) state is kept, so if the pointer is still
-     * over the row the hover tint re-derives for the new item on the next layout.
+     * to the old item and must not deepen the overlay on the next one, so the
+     * overlay snaps to hidden rather than fading down from the pressed tier. The
+     * ambient pointer-inside (hover) state is kept, so the hover tint fades in
+     * again when the pointer is still over the row. The bounded clip is kept: a
+     * recycled cell is often not re-laid out, and a dropped clip would leave the
+     * next hover overlay square.
      */
     public void cancelInteraction() {
         pressed = false;
-        clear();
+        behavior.clear();
+        layer.resetOverlay();
+        updateOverlay();
     }
 
     /**

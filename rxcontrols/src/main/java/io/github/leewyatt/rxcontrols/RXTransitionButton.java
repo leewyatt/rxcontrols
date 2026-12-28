@@ -2,9 +2,9 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.animation.page.AnimSlide;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
+import io.github.leewyatt.rxcontrols.internal.TransitionButtonAccess;
 import io.github.leewyatt.rxcontrols.internal.transition.ContentBias;
 import io.github.leewyatt.rxcontrols.skins.RXTransitionButtonSkin;
-import javafx.beans.NamedArg;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
@@ -21,11 +21,15 @@ import javafx.scene.control.Skin;
  * {@link PageAnimation} transition to the alternate face and plays back when
  * it turns inactive.
  *
+ * <p>Without alternate content the button keeps its normal face, even while
+ * the trigger state is active: setting the content while the trigger is
+ * active switches to it, clearing it returns to the normal face.</p>
+ *
  * <p>Any {@link PageAnimation} preset can drive the swap; the default is a
- * vertical slide. A {@code null} alternate content, a {@code Duration.ZERO}
- * duration, multi-page display animations, and animations requiring more
- * than two pages switch with a direct cut. Interrupting a running transition
- * jumps it to its end state before the new one starts (latest wins).</p>
+ * vertical slide. A {@code Duration.ZERO} duration, multi-page display
+ * animations, and animations requiring more than two pages switch with a
+ * direct cut. Interrupting a running transition jumps it to its end state
+ * before the new one starts (latest wins).</p>
  *
  * <p>Keyboard activation (SPACE, and ENTER on non-Mac platforms), default
  * and cancel button accelerators, ripple feedback and accessibility follow
@@ -38,6 +42,15 @@ public class RXTransitionButton extends RXAnimatedButton {
      * The default style class of this control.
      */
     private static final String DEFAULT_STYLE_CLASS = "rx-transition-button";
+
+    static {
+        TransitionButtonAccess.install(new TransitionButtonAccess.Bridge() {
+            @Override
+            public void setTransitioning(RXTransitionButton button, boolean transitioning) {
+                button.setTransitioning(transitioning);
+            }
+        });
+    }
 
     // ==================== Constructors ====================
 
@@ -53,7 +66,7 @@ public class RXTransitionButton extends RXAnimatedButton {
      *
      * @param text the text caption, or {@code null}
      */
-    public RXTransitionButton(@NamedArg("text") String text) {
+    public RXTransitionButton(String text) {
         super(text);
         init();
     }
@@ -64,7 +77,7 @@ public class RXTransitionButton extends RXAnimatedButton {
      * @param text    the text caption, or {@code null}
      * @param graphic the graphic node, or {@code null}
      */
-    public RXTransitionButton(@NamedArg("text") String text, @NamedArg("graphic") Node graphic) {
+    public RXTransitionButton(String text, Node graphic) {
         super(text, graphic);
         init();
     }
@@ -79,8 +92,9 @@ public class RXTransitionButton extends RXAnimatedButton {
             new SimpleObjectProperty<>(this, "alternateContent");
 
     /**
-     * The content shown while the trigger state is active. {@code null}
-     * shows an empty face with a direct cut.
+     * The content shown while the trigger state is active. While it is
+     * {@code null} the button keeps its normal face; clearing it while it is
+     * shown returns to the normal face with a direct cut.
      *
      * @return the alternate content property
      */
@@ -117,6 +131,8 @@ public class RXTransitionButton extends RXAnimatedButton {
      * implementation can be used; a {@code null} animation, multi-page
      * display animations, and animations requiring more than two pages fall
      * back to a direct cut.
+     * A {@code PageAnimation} instance may be reused sequentially, but must
+     * not drive concurrent transitions or be shared by multiple live hosts.
      *
      * @return the animation property
      */
@@ -165,14 +181,7 @@ public class RXTransitionButton extends RXAnimatedButton {
         return transitioning.get();
     }
 
-    /**
-     * Updates the transitioning flag. This method is intended to be used by
-     * experts, primarily by those implementing new Skins. It is not common
-     * for developers to access this method directly.
-     *
-     * @param value true if a face transition is in progress
-     */
-    public final void setTransitioning(boolean value) {
+    private void setTransitioning(boolean value) {
         transitioning.set(value);
     }
 

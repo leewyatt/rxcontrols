@@ -18,7 +18,8 @@ import java.util.function.Supplier;
  * the single- and range-slider skins (one instance per indicator).
  *
  * <p>{@code NEVER} keeps it hidden, {@code ALWAYS} keeps it shown, and
- * {@code DRAGGING} shows it while interacting and hides it after a short grace
+ * {@code DRAGGING} and {@code HOVER} show it while interacting (the skin counts a
+ * hovered thumb as interacting under {@code HOVER}) and hide it after a short grace
  * interval so a fast drag does not flicker. A single rebuilt {@link Timeline}
  * (scale + opacity) runs the transition unless {@code animated} is off, in which
  * case the state is applied directly.</p>
@@ -63,7 +64,7 @@ public final class IndicatorAnimator {
      * interaction state.
      *
      * @param interacting whether the user is actively changing the value or the
-     *                    slider is focused
+     *                    slider shows keyboard focus
      */
     public void update(boolean interacting) {
         update(interacting, false);
@@ -75,7 +76,7 @@ public final class IndicatorAnimator {
      * indicator suppress the redundant second bubble even under {@code ALWAYS}.
      *
      * @param interacting whether the user is actively changing the value or the
-     *                    slider is focused
+     *                    slider shows keyboard focus
      * @param suppressed  whether to force the indicator hidden
      */
     public void update(boolean interacting, boolean suppressed) {
@@ -146,7 +147,11 @@ public final class IndicatorAnimator {
             grace = new PauseTransition(GRACE);
             grace.setOnFinished(event -> play(false));
         }
-        grace.playFromStart();
+        // A pending hide keeps its deadline: value updates arriving after the interaction
+        // (a playing media position) must not postpone it.
+        if (grace.getStatus() != Animation.Status.RUNNING) {
+            grace.playFromStart();
+        }
     }
 
     private void cancelGrace() {

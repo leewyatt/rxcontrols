@@ -8,6 +8,9 @@ import java.math.RoundingMode;
  */
 public final class RXFormat {
 
+    private static final int SIZE_STEP = 1000;
+    private static final String[] SIZE_UNITS = {"B", "kB", "MB", "GB", "TB", "PB", "EB"};
+
     private RXFormat() {
     }
 
@@ -50,5 +53,30 @@ public final class RXFormat {
                 .setScale(decimals, RoundingMode.HALF_UP)
                 .stripTrailingZeros()
                 .toPlainString() + "%";
+    }
+
+    /**
+     * Formats a file size in steps of 1000 with up to one fractional digit;
+     * a trailing zero is stripped. The digits do not depend on the locale.
+     * The size must not be negative; results for negative values are outside
+     * the contract.
+     * Examples: {@code fileSize(512)} → {@code "512 B"};
+     * {@code fileSize(1_234)} → {@code "1.2 kB"};
+     * {@code fileSize(3_000_000)} → {@code "3 MB"}.
+     *
+     * @param bytes the size in bytes
+     * @return the formatted size
+     */
+    public static String fileSize(long bytes) {
+        BigDecimal value = BigDecimal.valueOf(bytes);
+        BigDecimal rounded = value;
+        int unit = 0;
+        // Compared after rounding: 999,950 bytes are 1 MB, not 1000 kB.
+        while (rounded.compareTo(BigDecimal.valueOf(SIZE_STEP)) >= 0) {
+            value = value.divide(BigDecimal.valueOf(SIZE_STEP));
+            rounded = value.setScale(1, RoundingMode.HALF_UP);
+            unit++;
+        }
+        return rounded.stripTrailingZeros().toPlainString() + " " + SIZE_UNITS[unit];
     }
 }

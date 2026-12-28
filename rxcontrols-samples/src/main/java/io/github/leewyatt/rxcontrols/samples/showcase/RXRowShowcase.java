@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.RXClipPathImageView;
+import io.github.leewyatt.rxcontrols.RXImageView;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpoint;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
 import io.github.leewyatt.rxcontrols.layout.RXCol;
@@ -26,15 +26,17 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
+import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
 
 import java.util.List;
 
 /**
  * Showcase application for {@link RXRow} and {@link RXCol}.
  *
- * <p>Exercises the Row/Col layout surface: profile, columns, width, gutter,
- * row gap, justify, align, base span, offset, order, responsive order, and
- * responsive hidden. The preview keeps the row in a horizontally scrollable
+ * <p>Exercises the Row/Col layout surface: profile, columns, width, hgap,
+ * vgap, justify, align, base span, offset, order, responsive order,
+ * responsive hidden, and the structural layout animation. The preview keeps the row in a horizontally scrollable
  * viewport so breakpoint boundaries can be tested without resizing the window.</p>
  *
  * <p>For a compact standalone demo see {@link io.github.leewyatt.rxcontrols.samples.demo.RXRowDemo}.</p>
@@ -52,7 +54,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
     private RXCol regionCol;
     private RXCol shapeCol;
     private RXCol baseCol;
-    private ProfilePreset profilePreset = ProfilePreset.ANT_DESIGN;
+    private ProfilePreset profilePreset = ProfilePreset.GRID_24_XXXL;
     private Slider baseSpanSlider;
     private Slider mdOffsetSlider;
     private Slider mdOrderSlider;
@@ -72,7 +74,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
 
     @Override
     protected String windowTitle() {
-        return "RXResponsiveLayout Showcase";
+        return "RXRow Showcase";
     }
 
     @Override
@@ -100,8 +102,8 @@ public class RXRowShowcase extends RXShowcaseApplication {
         row = new RXRow();
         row.getStyleClass().add("showcase-row");
         row.setPadding(new Insets(16.0));
-        row.setGutter(16.0);
-        row.setRowGap(16.0);
+        row.setHgap(16.0);
+        row.setVgap(16.0);
         row.setPrefWidth(768.0);
         row.setMinWidth(Region.USE_PREF_SIZE);
         row.setMaxWidth(Region.USE_PREF_SIZE);
@@ -158,7 +160,10 @@ public class RXRowShowcase extends RXShowcaseApplication {
         return List.of(
                 section("Profile", buildProfileGrid()),
                 section("Row", buildRowGrid()),
-                section("Columns", buildColumnGrid()));
+                section("Animation", buildAnimationControls()),
+                section("Base span card", buildBaseSpanControls()),
+                section("Image card", buildImageControls()),
+                section("Shape card", buildShapeControls()));
     }
 
     // ==================== Sections ====================
@@ -169,11 +174,11 @@ public class RXRowShowcase extends RXShowcaseApplication {
         profileBox.setValue(profilePreset);
         profileBox.setMaxWidth(Double.MAX_VALUE);
 
-        Slider columnsSlider = createSlider(4.0, 24.0, profilePreset.columns());
+        Slider columnsSlider = createSlider(4.0, 24.0, profilePreset.columnCount());
         configureIntegerSlider(columnsSlider);
         columnsSlider.setMajorTickUnit(4.0);
         columnsSlider.valueProperty().addListener((obs, oldV, newV) -> {
-            row.setColumns(newV.intValue());
+            row.setColumnCount(newV.intValue());
             configureMdOffsetSlider();
             applyProfileSpecs(false);
             syncBaseSpanSlider();
@@ -192,7 +197,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
             }
             profilePreset = newPreset;
             row.setBreakpointProfile(newPreset.profile());
-            columnsSlider.setValue(newPreset.columns());
+            columnsSlider.setValue(newPreset.columnCount());
             applyProfileSpecs(true);
             syncBaseSpanSlider();
             syncBaseSpanValue();
@@ -225,13 +230,13 @@ public class RXRowShowcase extends RXShowcaseApplication {
     }
 
     private Node buildRowGrid() {
-        Slider gutterSlider = createSlider(0.0, 48.0, row.getGutter());
-        row.gutterProperty().bind(gutterSlider.valueProperty());
-        Label gutterValue = createValueLabel(gutterSlider, "%.0f px");
+        Slider hgapSlider = createSlider(0.0, 48.0, row.getHgap());
+        row.hgapProperty().bind(hgapSlider.valueProperty());
+        Label hgapValue = createValueLabel(hgapSlider, "%.0f px");
 
-        Slider rowGapSlider = createSlider(0.0, 48.0, row.getRowGap());
-        row.rowGapProperty().bind(rowGapSlider.valueProperty());
-        Label rowGapValue = createValueLabel(rowGapSlider, "%.0f px");
+        Slider vgapSlider = createSlider(0.0, 48.0, row.getVgap());
+        row.vgapProperty().bind(vgapSlider.valueProperty());
+        Label vgapValue = createValueLabel(vgapSlider, "%.0f px");
 
         ComboBox<RXRow.Justify> justifyBox = new ComboBox<>();
         justifyBox.getItems().setAll(RXRow.Justify.values());
@@ -246,24 +251,80 @@ public class RXRowShowcase extends RXShowcaseApplication {
         row.alignProperty().bind(alignBox.valueProperty());
 
         return createGrid(
-                row("Gutter", gutterSlider, gutterValue),
-                row("Row gap", rowGapSlider, rowGapValue),
+                row("Hgap", hgapSlider, hgapValue),
+                row("Vgap", vgapSlider, vgapValue),
                 row("Justify", justifyBox),
                 row("Align", alignBox));
     }
 
-    private Node buildColumnGrid() {
-        baseSpanSlider = createSlider(0.0, row.getColumns(), baseCol.getSpan());
+    private Node buildAnimationControls() {
+        CheckBox animatedBox = new CheckBox("Animate structural changes");
+        animatedBox.setSelected(row.isAnimated());
+        row.animatedProperty().bind(animatedBox.selectedProperty());
+
+        Slider durationSlider = createSlider(0.0, 1000.0, row.getAnimationDuration().toMillis());
+        durationSlider.valueProperty().addListener((obs, oldV, newV) ->
+                row.setAnimationDuration(Duration.millis(newV.doubleValue())));
+        Label durationValue = createValueLabel(durationSlider, "%.0f ms");
+
+        Label hint = createHint("Breakpoint, span, offset, order and justify changes glide, and "
+                + "hidden cards fade out in place; resizing within a breakpoint, hgap and vgap "
+                + "apply immediately.");
+        return new VBox(10.0,
+                createGrid(row(animatedBox), row("Duration", durationSlider, durationValue)),
+                hint);
+    }
+
+    private Node buildBaseSpanControls() {
+        baseSpanSlider = createSlider(0.0, row.getColumnCount(), baseCol.getSpan());
         configureIntegerSlider(baseSpanSlider);
         baseSpanSlider.valueProperty().addListener((obs, oldV, newV) ->
                 baseCol.setSpan(newV.intValue()));
         Label baseSpanValue = createValueLabel(baseSpanSlider, "%.0f");
 
+        Label hint = createHint("");
+        hint.textProperty().bind(Bindings.createStringBinding(
+                () -> "Each card in the preview is one RXCol. Sets how many of the row's "
+                        + row.getColumnCount() + " grid columns the \"Base span\" card occupies. "
+                        + "That card has no breakpoint specs, so "
+                        + "the value applies at every width; 0 hides the card and frees its "
+                        + "slot. A card that no longer fits on the current line wraps to the next.",
+                row.columnCountProperty()));
+
+        return new VBox(10.0,
+                createGrid(row("Span", baseSpanSlider, baseSpanValue)),
+                hint);
+    }
+
+    private Node buildImageControls() {
+        hideImageLgBox = new CheckBox("Hide image at lg and wider");
+        hideImageLgBox.selectedProperty().addListener((obs, oldV, selected) ->
+                updateImageLgSpec());
+
+        Label hint = createHint("");
+        hint.textProperty().bind(Bindings.createStringBinding(
+                () -> "lg is " + breakpointRangeText(RXBreakpoint.LG) + " for this profile. "
+                        + "Checked, the Image card's lg spec sets hidden, and wider "
+                        + "breakpoints inherit it: the card is removed from the layout and the "
+                        + "following cards move up into its slot. Narrower widths still show it.",
+                row.breakpointProfileProperty()));
+
+        return new VBox(10.0, createGrid(row(hideImageLgBox)), hint);
+    }
+
+    private Node buildShapeControls() {
         Slider shapeOrderSlider = createSlider(-2.0, 2.0, shapeCol.getOrder());
         configureIntegerSlider(shapeOrderSlider);
-        shapeOrderSlider.valueProperty().addListener((obs, oldV, newV) ->
-                shapeCol.setOrder(newV.intValue()));
+        shapeOrderSlider.valueProperty().addListener((obs, oldV, newV) -> {
+            shapeCol.setOrder(newV.intValue());
+            updateShapeLgSpec();
+        });
         Label shapeOrderValue = createValueLabel(shapeOrderSlider, "%.0f");
+
+        Label orderHint = createHint("Each card shows its effective order; lower values "
+                + "lay out first and the other cards stay at 0. This slider sets the Shape "
+                + "card's base order, which applies at every width unless the md values "
+                + "below override it.");
 
         mdOffsetSlider = createSlider(0.0, mdOffsetMax(), 0.0);
         configureIntegerSlider(mdOffsetSlider);
@@ -275,16 +336,26 @@ public class RXRowShowcase extends RXShowcaseApplication {
         mdOrderSlider.valueProperty().addListener((obs, oldV, newV) -> updateShapeMdSpec());
         Label mdOrderValue = createValueLabel(mdOrderSlider, "%.0f");
 
-        hideImageLgBox = new CheckBox("Hide image at lg and wider");
-        hideImageLgBox.selectedProperty().addListener((obs, oldV, selected) ->
-                updateImageLgSpec());
+        Node mdGrid = createGrid(
+                row("md offset", mdOffsetSlider, mdOffsetValue),
+                row("md order", mdOrderSlider, mdOrderValue));
+        mdGrid.visibleProperty().bind(Bindings.createBooleanBinding(
+                () -> row.getActiveBreakpoint() == RXBreakpoint.MD,
+                row.activeBreakpointProperty()));
+        mdGrid.managedProperty().bind(mdGrid.visibleProperty());
 
-        return createGrid(
-                row("Base span", baseSpanSlider, baseSpanValue),
-                row("Shape order", shapeOrderSlider, shapeOrderValue),
-                row("MD offset", mdOffsetSlider, mdOffsetValue),
-                row("MD order", mdOrderSlider, mdOrderValue),
-                row(hideImageLgBox));
+        Label mdHint = createHint("");
+        mdHint.textProperty().bind(Bindings.createStringBinding(
+                () -> "md is " + breakpointRangeText(RXBreakpoint.MD) + " for this profile. The md controls appear "
+                        + "only in that range and override Shape's offset and order there; "
+                        + "md order 0 keeps the base order.",
+                row.breakpointProfileProperty()));
+
+        return new VBox(10.0,
+                createGrid(row("Base order", shapeOrderSlider, shapeOrderValue)),
+                orderHint,
+                mdGrid,
+                mdHint);
     }
 
     // ==================== Preview helpers ====================
@@ -325,6 +396,15 @@ public class RXRowShowcase extends RXShowcaseApplication {
         VBox tile = new VBox(8.0, header, bodyPane);
         tile.getStyleClass().add("tile");
         VBox.setVgrow(bodyPane, Priority.ALWAYS);
+        // Tiles compress to whatever width their column gets, so the tile always shows the
+        // column itself: labels ellipsize and content wider than the column is clipped.
+        header.setMinWidth(0.0);
+        bodyPane.setMinWidth(0.0);
+        tile.setMinWidth(0.0);
+        Rectangle clip = new Rectangle();
+        clip.widthProperty().bind(tile.widthProperty());
+        clip.heightProperty().bind(tile.heightProperty());
+        tile.setClip(clip);
         return tile;
     }
 
@@ -335,10 +415,10 @@ public class RXRowShowcase extends RXShowcaseApplication {
     }
 
     private Node createImageView() {
-        Image image = new Image(getClass().getResource("/scenery/2.png").toExternalForm(), true);
-        RXClipPathImageView imageView = new RXClipPathImageView(image);
+        Image image = new Image(getClass().getResource("/images/scenery/2.png").toExternalForm(), true);
+        RXImageView imageView = new RXImageView(image);
         imageView.setPrefSize(200.0, 110.0);
-        imageView.setClipSvg(RXClipPathImageView.SHAPE_ROUNDED_RECT);
+        imageView.setImageRadius(8.0);
         return imageView;
     }
 
@@ -347,6 +427,14 @@ public class RXRowShowcase extends RXShowcaseApplication {
         region.getStyleClass().add("bar-region");
         region.setPrefSize(200.0, 96.0);
         return region;
+    }
+
+    private Label createHint(String text) {
+        Label hint = new Label(text);
+        hint.getStyleClass().add("hint");
+        hint.setWrapText(true);
+        hint.setMinHeight(Region.USE_PREF_SIZE);
+        return hint;
     }
 
     private Node createShape() {
@@ -359,7 +447,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
     // ==================== Responsive spec helpers ====================
 
     private void applyProfileSpecs(boolean resetBaseSpan) {
-        int full = row.getColumns();
+        int full = row.getColumnCount();
         int half = Math.max(1, full / 2);
         int third = Math.max(1, full / 3);
         int quarter = Math.max(1, full / 4);
@@ -381,8 +469,8 @@ public class RXRowShowcase extends RXShowcaseApplication {
 
         shapeCol.setXs(RXColSpec.of(full));
         shapeCol.setSm(RXColSpec.of(half, 0));
-        shapeCol.setLg(RXColSpec.of(quarter, 0));
         updateShapeMdSpec();
+        updateShapeLgSpec();
 
         if (resetBaseSpan) {
             baseCol.setSpan(quarter);
@@ -393,7 +481,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
         if (imageCol == null) {
             return;
         }
-        int quarter = Math.max(1, row.getColumns() / 4);
+        int quarter = Math.max(1, row.getColumnCount() / 4);
         boolean hideImage = hideImageLgBox != null && hideImageLgBox.isSelected();
         imageCol.setLg(RXColSpec.builder()
                 .span(quarter)
@@ -405,14 +493,46 @@ public class RXRowShowcase extends RXShowcaseApplication {
         if (shapeCol == null) {
             return;
         }
-        int third = Math.max(1, row.getColumns() / 3);
+        int third = Math.max(1, row.getColumnCount() / 3);
         int offset = mdOffsetSlider == null ? 0 : (int) Math.round(mdOffsetSlider.getValue());
         int order = mdOrderSlider == null ? 0 : (int) Math.round(mdOrderSlider.getValue());
-        shapeCol.setMd(RXColSpec.builder()
+        RXColSpec.Builder md = RXColSpec.builder()
                 .span(third)
-                .offset(offset)
-                .order(order)
+                .offset(offset);
+        // An unset md order inherits the base order; writing 0 would pin it and mask the base slider.
+        if (order != 0) {
+            md.order(order);
+        }
+        shapeCol.setMd(md.build());
+    }
+
+    private void updateShapeLgSpec() {
+        if (shapeCol == null) {
+            return;
+        }
+        // lg restates the base offset and order so the md overrides stay inside the md range
+        // instead of cascading to every wider breakpoint.
+        int quarter = Math.max(1, row.getColumnCount() / 4);
+        shapeCol.setLg(RXColSpec.builder()
+                .span(quarter)
+                .offset(0)
+                .order(shapeCol.getOrder())
                 .build());
+    }
+
+    private String breakpointRangeText(RXBreakpoint breakpoint) {
+        RXBreakpointProfile profile = row.getBreakpointProfile();
+        List<RXBreakpoint> breakpoints = profile.getBreakpoints();
+        int index = breakpoints.indexOf(breakpoint);
+        if (index < 0) {
+            return "not defined";
+        }
+        long min = Math.round(profile.minWidthOf(breakpoint));
+        if (index == breakpoints.size() - 1) {
+            return min + " px and wider";
+        }
+        long nextMin = Math.round(profile.minWidthOf(breakpoints.get(index + 1)));
+        return min + "–" + (nextMin - 1) + " px";
     }
 
     private int resolveEffectiveOrder(RXCol col) {
@@ -451,7 +571,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
         if (baseSpanSlider == null) {
             return;
         }
-        baseSpanSlider.setMax(row.getColumns());
+        baseSpanSlider.setMax(row.getColumnCount());
         if (baseSpanSlider.getValue() > baseSpanSlider.getMax()) {
             baseSpanSlider.setValue(baseSpanSlider.getMax());
         }
@@ -481,7 +601,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
     }
 
     private double mdOffsetMax() {
-        return Math.max(0.0, row.getColumns() / 6.0);
+        return Math.max(0.0, row.getColumnCount() / 6.0);
     }
 
     /**
@@ -494,9 +614,9 @@ public class RXRowShowcase extends RXShowcaseApplication {
     }
 
     private enum ProfilePreset {
-        ANT_DESIGN("Ant Design 24", RXBreakpointProfile.ANT_DESIGN),
-        ELEMENT("Element 24", RXBreakpointProfile.ELEMENT),
-        BOOTSTRAP("Bootstrap 12", RXBreakpointProfile.BOOTSTRAP);
+        GRID_24_XXXL("GRID_24_XXXL", RXBreakpointProfile.GRID_24_XXXL),
+        GRID_24_XL("GRID_24_XL", RXBreakpointProfile.GRID_24_XL),
+        GRID_12_XXL("GRID_12_XXL", RXBreakpointProfile.GRID_12_XXL);
 
         private final String text;
         private final RXBreakpointProfile profile;
@@ -510,8 +630,8 @@ public class RXRowShowcase extends RXShowcaseApplication {
             return profile;
         }
 
-        private int columns() {
-            return profile.getColumns();
+        private int columnCount() {
+            return profile.getColumnCount();
         }
 
         @Override

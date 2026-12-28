@@ -91,6 +91,7 @@ public class AnimShutter extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -125,6 +126,10 @@ public class AnimShutter extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeBlades();
             if (currentPage != null) {
                 currentPage.setVisible(false);
@@ -134,9 +139,6 @@ public class AnimShutter extends PageAnimationBase {
             }
         };
         setFinishAction(finish);
-
-        context.fireClosing(context.getCurrentIndex());
-        context.fireOpening(context.getNextIndex());
 
         if (progressListener != null) {
             progress.removeListener(progressListener);
@@ -156,11 +158,7 @@ public class AnimShutter extends PageAnimationBase {
                 new KeyFrame(duration, new KeyValue(progress, 1, interpolator))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
@@ -173,34 +171,8 @@ public class AnimShutter extends PageAnimationBase {
         double radius = Math.sqrt(cx * cx + cy * cy) + 10;
         double sectorAngle = 360.0 / bladeCount;
 
-        // Phase 1 (0→0.5): blades close
-        // Phase 2 (0.5→1): blades open
-        double bladeAngle;
-        if (p <= 0.5) {
-            double phase = p * 2.0;
-            bladeAngle = sectorAngle * phase;
-        } else {
-            // Swap pages at midpoint
-            if (!swapped) {
-                swapped = true;
-                if (currentPage != null) {
-                    currentPage.setVisible(false);
-                }
-                if (nextPage != null) {
-                    nextPage.setVisible(true);
-                    nextPage.toBack();
-                }
-                // Bring blades to front
-                for (Arc blade : blades) {
-                    if (blade != null) {
-                        blade.toFront();
-                    }
-                }
-            }
-            double phase = (p - 0.5) * 2.0;
-            bladeAngle = sectorAngle * (1.0 - phase);
-        }
-
+        boolean opening = p > 0.5;
+        double bladeAngle = sectorAngle * (opening ? 1.0 - p : p) * 2.0;
         for (int i = 0; i < bladeCount; i++) {
             if (blades[i] == null) {
                 continue;
@@ -210,6 +182,23 @@ public class AnimShutter extends PageAnimationBase {
             blades[i].setRadiusX(radius);
             blades[i].setRadiusY(radius);
             blades[i].setLength(bladeAngle);
+        }
+
+        if (opening && !swapped) {
+            swapped = true;
+            if (nextPage != null) {
+                nextPage.setVisible(true);
+                nextPage.toBack();
+            }
+            for (Arc blade : blades) {
+                if (blade != null) {
+                    blade.toFront();
+                }
+            }
+            // Hiding the page can trigger focus loss and release the blades synchronously.
+            if (currentPage != null) {
+                currentPage.setVisible(false);
+            }
         }
     }
 
@@ -225,6 +214,7 @@ public class AnimShutter extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -235,6 +225,7 @@ public class AnimShutter extends PageAnimationBase {
         removeBlades();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

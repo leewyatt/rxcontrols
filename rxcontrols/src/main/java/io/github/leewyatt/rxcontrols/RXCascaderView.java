@@ -1,7 +1,9 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.RXCascaderItem.LoadState;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.CascaderViewAccess;
+import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXCascaderViewSkin;
 import javafx.application.Platform;
 import javafx.beans.property.DoubleProperty;
@@ -28,6 +30,7 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Skin;
 import javafx.util.Callback;
+import javafx.util.StringConverter;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -35,6 +38,7 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
@@ -50,12 +54,12 @@ import java.util.function.Function;
  * {@link RXCascader} reuses it as its popup content.
  *
  * <p><strong>Tree mutation contract.</strong> Structural change is observed at the
- * root level ({@link #getRootItems()}): swapping roots, swapping the children
- * loader, and {@link #reload()} are the supported reset points. Mutating a deep
- * branch that is currently expanded or lazily loading is not a supported runtime
- * operation — the view defends against a late load completing on a branch that was
- * detached from the tree (its result is dropped), but does not otherwise prune the
- * active path for such edits. Like {@link javafx.scene.control.TreeItem}, the item
+ * root level ({@link #getRootItems()}): adding, removing or reordering roots is
+ * supported, and removing a root drops the navigation, single selection and
+ * in-flight loads that start at it. Replacing one children loader with another
+ * and {@link #reload()} reset the whole tree. Mutating a deep branch that is
+ * expanded or loading is not supported; replace its root or call
+ * {@link #reload()} instead. Like {@link javafx.scene.control.TreeItem}, the item
  * tree must be acyclic and each node must have a single parent.
  *
  * <p><strong>Threading.</strong> All operation methods (activate / expand / select
@@ -64,17 +68,24 @@ import java.util.function.Function;
  * loader's stage may complete on any thread; the view marshals the completion
  * back to the FX thread before touching the tree.
  *
+ * <p><strong>Keyboard.</strong> The view is focus-traversable. When focused,
+ * Up / Down move the keyboard focus within the current column (skipping
+ * disabled items), Right expands into a branch, Left steps back to the parent
+ * column, Home / End jump within the column, and Enter or Space activates the
+ * focused item (selecting a leaf, or toggling its check box in multiple mode).
+ * Left / Right follow the effective node orientation.
+ *
  * @param <T> application value type
  */
 public class RXCascaderView<T> extends Control {
 
     /**
-     * Default column width in pixels.
+     * Default preferred column width in pixels.
      */
-    public static final double DEFAULT_COLUMN_WIDTH = 180.0;
+    public static final double DEFAULT_PREF_COLUMN_WIDTH = 180.0;
 
     /**
-     * Default fixed cell size (row height) in pixels.
+     * Default fixed cell size (the height of every row) in pixels.
      */
     public static final double DEFAULT_FIXED_CELL_SIZE = 34.0;
 
@@ -83,12 +94,21 @@ public class RXCascaderView<T> extends Control {
      */
     public static final int DEFAULT_VISIBLE_ROW_COUNT = 6;
 
-    /**
-     * Default empty-column placeholder text.
-     */
-    public static final String DEFAULT_EMPTY_TEXT = "No data";
-
     private static final String DEFAULT_STYLE_CLASS = "rx-cascader-view";
+
+    static {
+        CascaderViewAccess.install(new CascaderViewAccess.Bridge() {
+            @Override
+            public ReadOnlyIntegerProperty columnsRevisionOf(RXCascaderView<?> view) {
+                return view.columnsRevision.getReadOnlyProperty();
+            }
+
+            @Override
+            public int scrollToSelectionRevisionOf(RXCascaderView<?> view) {
+                return view.scrollToSelectionRevision;
+            }
+        });
+    }
 
     private final ObservableList<RXCascaderItem<T>> rootItems =
             new NonNullObservableList<>("root item");
@@ -117,6 +137,15 @@ public class RXCascaderView<T> extends Control {
     private final Set<RXCascaderItem<T>> liveLoads =
             Collections.newSetFromMap(new IdentityHashMap<>());
 
+    /**
+     * Items seeded before their top-level ancestor was present in {@link #rootItems}.
+     * The view has already mutated them, so clear/reset operations must still be
+     * able to revoke that seed while the items are off-tree. Entries are retained
+     * until the item's check state is explicitly cleared.
+     */
+    private final Set<RXCascaderItem<T>> detachedSeedItems =
+            Collections.newSetFromMap(new IdentityHashMap<>());
+
     /** Monotonic and never reset: its monotonicity is the stale-completion guarantee. */
     private long nextLoadToken;
 
@@ -125,10 +154,16 @@ public class RXCascaderView<T> extends Control {
      */
     public RXCascaderView() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // List-like control: tab-focusable inline so the skin's keyboard
+        // navigation is reachable (inside the RXCascader popup the owner
+        // control keeps key focus and routes navigation instead).
+        setFocusTraversable(true);
         rootItems.addListener((ListChangeListener<RXCascaderItem<T>>) change -> {
+            List<RXCascaderItem<T>> removedRoots = new ArrayList<>();
             while (change.next()) {
                 for (RXCascaderItem<T> removed : change.getRemoved()) {
                     removed.setParentItem(null);
+                    removedRoots.add(removed);
                 }
                 for (RXCascaderItem<T> added : change.getAddedSubList()) {
                     if (added != null) {
@@ -136,36 +171,42 @@ public class RXCascaderView<T> extends Control {
                     }
                 }
             }
-            // Swapping roots is one of the three reset entry points: drop all
-            // navigation and in-flight loads, but keep the new roots' children
-            // and any seeded check state, then rebuild the derived paths.
-            clearNavAndPending();
+            // A sort or setAll removes roots that are added straight back.
+            removedRoots.removeIf(rootItems::contains);
+            dropStateUnderRemovedRoots(removedRoots);
             refreshCheckedPaths();
+            bumpColumnsRevision();
             requestLayout();
         });
         childrenLoader.addListener((obs, oldLoader, newLoader) -> {
-            if (newLoader != null) {
+            if (newLoader == null) {
+                switchToEager();
+            } else if (oldLoader != null) {
                 resetTree();
             } else {
-                switchToEager();
+                switchToLazy();
             }
         });
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXCascaderViewSkin<>(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Items ====================
 
     /**
-     * Root items shown in the first column. Null items are not permitted: inserting
+     * Root items shown in the first column. Adding or reordering roots keeps the
+     * navigation, single selection and in-flight loads; removing a root drops the
+     * ones that start at it. Null items are not permitted: inserting
      * {@code null} (including via a bulk {@code addAll} / {@code setAll}) is rejected
      * with a {@link NullPointerException} at the call site, leaving the list
      * unchanged.
@@ -187,29 +228,12 @@ public class RXCascaderView<T> extends Control {
 
     // ==================== Columns Revision ====================
 
+    // Monotonic counter bumped whenever the rendered column structure should change:
+    // navigation (active path), a frontier load completing, or a root / loader
+    // change. The skin observes this single signal to re-sync its columns instead of
+    // reaching into individual item load states.
     private final ReadOnlyIntegerWrapper columnsRevision =
             new ReadOnlyIntegerWrapper(this, "columnsRevision", 0);
-
-    /**
-     * Monotonic counter bumped whenever the rendered column structure should
-     * change — navigation (active path), a frontier load completing, or a root /
-     * loader change. The skin observes this single signal to re-sync its columns
-     * instead of reaching into individual item load states.
-     *
-     * @return read-only columns-revision property
-     */
-    public final ReadOnlyIntegerProperty columnsRevisionProperty() {
-        return columnsRevision.getReadOnlyProperty();
-    }
-
-    /**
-     * Returns the current columns revision.
-     *
-     * @return columns revision counter
-     */
-    public final int getColumnsRevision() {
-        return columnsRevision.get();
-    }
 
     private void bumpColumnsRevision() {
         columnsRevision.set(columnsRevision.get() + 1);
@@ -252,7 +276,8 @@ public class RXCascaderView<T> extends Control {
      * {@link #getCheckedPaths()}). This is the cascader's own meaning of the shared
      * JavaFX {@link SelectionMode} enum, not the row multi-select of a list view.
      * A {@code null} value is not rejected; it resolves to single-selection
-     * behavior at the use site.
+     * behavior at the use site. Switching to {@code MULTIPLE} clears the single
+     * selection; switching to {@code SINGLE} clears the checked state.
      *
      * @return selection-mode property
      */
@@ -351,14 +376,15 @@ public class RXCascaderView<T> extends Control {
     // ==================== Empty Text ====================
 
     private final StringProperty emptyText =
-            new SimpleStringProperty(this, "emptyText", DEFAULT_EMPTY_TEXT);
+            new SimpleStringProperty(this, "emptyText", Translations.text("RXCascaderView.emptyText"));
 
     /**
      * Placeholder text shown in a rendered column that has no items — the root
      * column when there are no root items, or a forced branch
      * ({@code leafHint=false}) that resolved to zero children. (An ordinary empty
-     * node is a leaf and simply ends the cascade, so it renders no column.) A
-     * {@code null} value renders a blank placeholder.
+     * node is a leaf and simply ends the cascade, so it renders no column.) The
+     * initial value is {@code "No data"}, translated for the default locale when
+     * the view is created; a {@code null} value renders a blank placeholder.
      *
      * @return empty-column placeholder text property
      */
@@ -384,9 +410,9 @@ public class RXCascaderView<T> extends Control {
         emptyText.set(value);
     }
 
-    // ==================== Column Width ====================
+    // ==================== Pref Column Width ====================
 
-    private final DoubleProperty columnWidth = new StyleableDoubleProperty(DEFAULT_COLUMN_WIDTH) {
+    private final DoubleProperty prefColumnWidth = new StyleableDoubleProperty(DEFAULT_PREF_COLUMN_WIDTH) {
         @Override
         public Object getBean() {
             return RXCascaderView.this;
@@ -394,49 +420,49 @@ public class RXCascaderView<T> extends Control {
 
         @Override
         public String getName() {
-            return "columnWidth";
+            return "prefColumnWidth";
         }
 
         @Override
         public CssMetaData<RXCascaderView<?>, Number> getCssMetaData() {
-            return StyleableProperties.COLUMN_WIDTH;
+            return StyleableProperties.PREF_COLUMN_WIDTH;
         }
     };
 
     /**
      * Preferred width of each column, in pixels, settable via CSS
-     * {@code -rx-column-width}. It is a discoverable default that the skin applies
+     * {@code -rx-pref-column-width}. It is a discoverable default that the skin applies
      * to each column with USER origin, so author CSS targeting
      * {@code .rx-cascader-view > .columns > .column} still wins. Defaults to
-     * {@link #DEFAULT_COLUMN_WIDTH}.
+     * {@link #DEFAULT_PREF_COLUMN_WIDTH}.
      *
-     * @return column-width property
+     * @return the pref-column-width property
      */
-    public final DoubleProperty columnWidthProperty() {
-        return columnWidth;
+    public final DoubleProperty prefColumnWidthProperty() {
+        return prefColumnWidth;
     }
 
     /**
      * Returns the preferred column width.
      *
-     * @return column width in pixels
+     * @return the preferred column width in pixels
      */
-    public final double getColumnWidth() {
-        return columnWidth.get();
+    public final double getPrefColumnWidth() {
+        return prefColumnWidth.get();
     }
 
     /**
      * Sets the preferred column width.
      *
-     * @param value column width in pixels
+     * @param value the preferred column width in pixels
      */
-    public final void setColumnWidth(double value) {
-        columnWidth.set(value);
+    public final void setPrefColumnWidth(double value) {
+        prefColumnWidth.set(value);
     }
 
-    // ==================== Row Height ====================
+    // ==================== Fixed Cell Size ====================
 
-    private final DoubleProperty rowHeight = new StyleableDoubleProperty(DEFAULT_FIXED_CELL_SIZE) {
+    private final DoubleProperty fixedCellSize = new StyleableDoubleProperty(DEFAULT_FIXED_CELL_SIZE) {
         @Override
         public Object getBean() {
             return RXCascaderView.this;
@@ -444,44 +470,46 @@ public class RXCascaderView<T> extends Control {
 
         @Override
         public String getName() {
-            return "rowHeight";
+            return "fixedCellSize";
         }
 
         @Override
         public CssMetaData<RXCascaderView<?>, Number> getCssMetaData() {
-            return StyleableProperties.ROW_HEIGHT;
+            return StyleableProperties.FIXED_CELL_SIZE;
         }
     };
 
     /**
-     * Fixed height of each row, in pixels, settable via CSS {@code -rx-row-height}.
+     * Fixed height of each row, in pixels, settable via CSS {@code -rx-fixed-cell-size}.
      * It is a discoverable default that the skin applies to each column with USER
      * origin, so author CSS targeting
      * {@code .rx-cascader-view > .columns > .column} still wins.
-     * Defaults to {@link #DEFAULT_FIXED_CELL_SIZE}.
+     * Defaults to {@link #DEFAULT_FIXED_CELL_SIZE}. A value of zero or less
+     * uses the default; unlike {@code ListView}, rows are never sized to their
+     * content, because the column height is computed from the row height.
      *
-     * @return row-height property
+     * @return the fixed-cell-size property
      */
-    public final DoubleProperty rowHeightProperty() {
-        return rowHeight;
+    public final DoubleProperty fixedCellSizeProperty() {
+        return fixedCellSize;
     }
 
     /**
-     * Returns the fixed row height.
+     * Returns the fixed cell size (the height of every row).
      *
-     * @return row height in pixels
+     * @return the fixed cell size in pixels
      */
-    public final double getRowHeight() {
-        return rowHeight.get();
+    public final double getFixedCellSize() {
+        return fixedCellSize.get();
     }
 
     /**
-     * Sets the fixed row height.
+     * Sets the fixed cell size (the height of every row).
      *
-     * @param value row height in pixels
+     * @param value the fixed cell size in pixels
      */
-    public final void setRowHeight(double value) {
-        rowHeight.set(value);
+    public final void setFixedCellSize(double value) {
+        fixedCellSize.set(value);
     }
 
     // ==================== Cell Factory ====================
@@ -494,6 +522,9 @@ public class RXCascaderView<T> extends Control {
      * uses the built-in {@link RXCascaderCell}. The factory receives this view so
      * a custom cell can route interaction back to it; it may return an
      * {@link RXCascaderCell} subclass (recommended) or any {@link ListCell}.
+     * A plain {@code ListCell} must itself observe whatever view state it renders
+     * (selected path, active path, checked paths): the skin deliberately does not
+     * rebuild cells when that state changes.
      *
      * @return cell-factory property
      */
@@ -519,40 +550,41 @@ public class RXCascaderView<T> extends Control {
         cellFactory.set(value);
     }
 
-    // ==================== Item Text Factory ====================
+    // ==================== Converter ====================
 
-    private final ObjectProperty<Callback<T, String>> itemTextFactory =
-            new SimpleObjectProperty<>(this, "itemTextFactory");
+    private final ObjectProperty<StringConverter<T>> converter =
+            new SimpleObjectProperty<>(this, "converter");
 
     /**
      * Converts an item value to its display text. When {@code null} the view
      * falls back to {@code String.valueOf(value)}. A {@code null} value, or a
-     * factory that returns {@code null}, yields the empty string. Items do not
+     * converter that returns {@code null}, yields the empty string. Items do not
      * store text; this is the single source of the visible node text, used by the
-     * built-in cell and by the field's default path text.
+     * built-in cell and by the field's default path text. Only {@code toString}
+     * is used; {@code fromString} is never called.
      *
-     * @return item-text-factory property
+     * @return the converter property
      */
-    public final ObjectProperty<Callback<T, String>> itemTextFactoryProperty() {
-        return itemTextFactory;
+    public final ObjectProperty<StringConverter<T>> converterProperty() {
+        return converter;
     }
 
     /**
-     * Returns the item text factory.
+     * Returns the converter.
      *
-     * @return item text factory, or {@code null}
+     * @return the converter, or {@code null}
      */
-    public final Callback<T, String> getItemTextFactory() {
-        return itemTextFactory.get();
+    public final StringConverter<T> getConverter() {
+        return converter.get();
     }
 
     /**
-     * Sets the item text factory.
+     * Sets the converter.
      *
-     * @param value item text factory, or {@code null}
+     * @param value the converter, or {@code null}
      */
-    public final void setItemTextFactory(Callback<T, String> value) {
-        itemTextFactory.set(value);
+    public final void setConverter(StringConverter<T> value) {
+        converter.set(value);
     }
 
     // ==================== Children Loader ====================
@@ -566,6 +598,19 @@ public class RXCascaderView<T> extends Control {
      * A {@code null} stage is treated as an empty successful result (the branch
      * becomes a loaded leaf), as is a stage that completes with {@code null}
      * children.
+     *
+     * <p>Setting a loader when none was set keeps the current tree: children
+     * already placed under the roots stay, and childless items not marked as
+     * leaves via {@code leafHint} load lazily. Replacing one non-{@code null}
+     * loader with another resets the tree like {@link #reload()}. Clearing the
+     * loader to {@code null} keeps the current tree.
+     *
+     * <p>In multiple-selection mode, checking an unloaded branch resolves it
+     * eagerly: the loader runs for that branch and, as results arrive,
+     * recursively for its descendant branches (children not marked leaves via
+     * {@code leafHint}) until the checked paths resolve to leaves — see
+     * {@link #getCheckedPaths()}. Budget the loader for that fan-out when deep
+     * lazy trees are checkable.
      *
      * @return children-loader property
      */
@@ -595,20 +640,22 @@ public class RXCascaderView<T> extends Control {
 
     // ==================== Children Load Error ====================
 
-    private final ObjectProperty<BiConsumer<RXCascaderItem<T>, Throwable>> onChildrenLoadError =
-            new SimpleObjectProperty<>(this, "onChildrenLoadError");
+    private final ObjectProperty<BiConsumer<RXCascaderItem<T>, Throwable>> childrenLoadErrorHandler =
+            new SimpleObjectProperty<>(this, "childrenLoadErrorHandler");
 
     /**
      * Optional callback invoked on the JavaFX thread when a lazy children load
      * fails, either because the loader stage completes exceptionally or because
-     * {@code childrenLoader.apply} throws synchronously. The failing item stays a
-     * retriable branch (no column is added); expanding it again retries. When
-     * {@code null} the failure is silent.
+     * {@code childrenLoader.apply} throws synchronously. A failure delivered as
+     * a {@link CompletionException} (the standard async-supplier wrapper) is
+     * unwrapped to its cause. The failing item stays a retriable branch (no
+     * column is added); expanding it again retries. When {@code null} the
+     * failure is silent.
      *
      * @return children-load-error callback property
      */
-    public final ObjectProperty<BiConsumer<RXCascaderItem<T>, Throwable>> onChildrenLoadErrorProperty() {
-        return onChildrenLoadError;
+    public final ObjectProperty<BiConsumer<RXCascaderItem<T>, Throwable>> childrenLoadErrorHandlerProperty() {
+        return childrenLoadErrorHandler;
     }
 
     /**
@@ -616,8 +663,8 @@ public class RXCascaderView<T> extends Control {
      *
      * @return callback, or {@code null}
      */
-    public final BiConsumer<RXCascaderItem<T>, Throwable> getOnChildrenLoadError() {
-        return onChildrenLoadError.get();
+    public final BiConsumer<RXCascaderItem<T>, Throwable> getChildrenLoadErrorHandler() {
+        return childrenLoadErrorHandler.get();
     }
 
     /**
@@ -625,19 +672,20 @@ public class RXCascaderView<T> extends Control {
      *
      * @param value callback, or {@code null}
      */
-    public final void setOnChildrenLoadError(BiConsumer<RXCascaderItem<T>, Throwable> value) {
-        onChildrenLoadError.set(value);
+    public final void setChildrenLoadErrorHandler(BiConsumer<RXCascaderItem<T>, Throwable> value) {
+        childrenLoadErrorHandler.set(value);
     }
 
     // ==================== Public Operations ====================
 
     /**
-     * Handles normal row activation.
+     * Handles normal row activation. Ignored when the item is not currently
+     * reachable from {@link #getRootItems()}.
      *
      * @param item item to activate
      */
     public final void activate(RXCascaderItem<T> item) {
-        if (item == null || isEffectivelyDisabled(item)) {
+        if (item == null || !isInCurrentTree(item) || isEffectivelyDisabled(item)) {
             return;
         }
         if (getSelectionMode() == SelectionMode.MULTIPLE) {
@@ -649,19 +697,33 @@ public class RXCascaderView<T> extends Control {
             return;
         }
         if (isLeaf(item)) {
-            selectedPath.set(createPath(item));
+            activateLeaf(item);
         } else {
             expand(item);
         }
     }
 
+    private void activateLeaf(RXCascaderItem<T> leaf) {
+        List<RXCascaderItem<T>> items = pathItems(leaf);
+        List<RXCascaderItem<T>> ancestors = items.subList(0, items.size() - 1);
+        if (!activePath.equals(ancestors)) {
+            // A leaf activation retargets navigation to its ancestors, dropping
+            // stale deeper branch columns from a previously expanded path.
+            activePath.setAll(ancestors);
+            bumpColumnsRevision();
+            requestLayout();
+        }
+        selectedPath.set(new RXCascaderPath<>(items));
+    }
+
     /**
-     * Expands a branch item.
+     * Expands a branch item. Ignored when the item is not currently reachable
+     * from {@link #getRootItems()}.
      *
      * @param item branch item
      */
     public final void expand(RXCascaderItem<T> item) {
-        if (item == null || isEffectivelyDisabled(item) || isLeaf(item)) {
+        if (item == null || !isInCurrentTree(item) || isEffectivelyDisabled(item) || isLeaf(item)) {
             return;
         }
         // Three-step order: (1) establish the loading state so the loading frontier
@@ -692,9 +754,11 @@ public class RXCascaderView<T> extends Control {
      * leaf. Applies only in single-selection mode; ignored in multiple mode, or
      * when the item is {@code null}, effectively disabled, or not a leaf. Unlike
      * {@link #activate} it never expands a branch — it is the programmatic
-     * counterpart of clicking a leaf in single-selection mode. The columns are not
-     * navigated here; {@link #revealSelectedPath()} (invoked when the popup opens)
-     * expands to the selection.
+     * counterpart of clicking a leaf in single-selection mode. Like
+     * {@code TreeView}'s selection model, this method may keep a selection whose
+     * item is not currently reachable from the roots; the columns are not navigated
+     * here, and {@link #revealSelectedPath()} (invoked when the popup opens) expands
+     * to the selection only when the leaf is reachable.
      *
      * @param leaf leaf item to select
      */
@@ -706,15 +770,17 @@ public class RXCascaderView<T> extends Control {
         selectedPath.set(createPath(leaf));
     }
 
+    // Monotonic counter bumped by revealSelectedPath(). The skin remembers the last
+    // value it acted on and scrolls its columns to the selection when the counter
+    // advances; reading it never changes state, so it cannot disturb a pending scroll.
     private int scrollToSelectionRevision;
 
     /**
      * Navigates the columns to the current single selection so a freshly opened
      * popup reveals it: the selected path's ancestor branches become the active
      * path (expanding their columns and highlighting them), which brings the
-     * selected leaf into view with its selection mark, and bumps
-     * {@link #getScrollToSelectionRevision()} so the skin scrolls the columns to the
-     * selected rows even in tall columns. Since it reuses the path's own item
+     * selected leaf into view with its selection mark, and the columns scroll to
+     * the selected rows even in tall columns. Since it reuses the path's own item
      * instances, no lazy loading is triggered. A no-op when there is no selected
      * path or the selection is no longer in the current tree.
      */
@@ -734,25 +800,13 @@ public class RXCascaderView<T> extends Control {
     }
 
     /**
-     * Monotonic counter bumped by {@link #revealSelectedPath()}. It is read-only and
-     * non-destructive: the skin remembers the last value it acted on and scrolls its
-     * columns to the selection when the counter advances, so a freshly revealed
-     * selection is visible instead of left below the fold in tall columns. Reading
-     * it never changes state, so it cannot disturb a pending scroll.
-     *
-     * @return current reveal-scroll revision counter
-     */
-    public final int getScrollToSelectionRevision() {
-        return scrollToSelectionRevision;
-    }
-
-    /**
-     * Toggles a check state in multiple-selection mode.
+     * Toggles a check state in multiple-selection mode. Ignored when the item is
+     * not currently reachable from {@link #getRootItems()}.
      *
      * @param item item to toggle
      */
     public final void toggleCheck(RXCascaderItem<T> item) {
-        if (item == null || getSelectionMode() != SelectionMode.MULTIPLE) {
+        if (item == null || !isInCurrentTree(item) || getSelectionMode() != SelectionMode.MULTIPLE) {
             return;
         }
         setCheckedCascade(item, !areEnabledLeavesChecked(item));
@@ -761,25 +815,33 @@ public class RXCascaderView<T> extends Control {
     /**
      * Sets a cascading check state. Applies only in multiple-selection mode;
      * ignored in single mode, or when the item is {@code null} or effectively
-     * disabled.
+     * disabled, or not currently reachable from {@link #getRootItems()}.
+     *
+     * <p>Targeting an unresolved lazy branch records the intent, starts (or
+     * reuses) the branch's load, and replays the check once the children
+     * arrive; checking with {@code true} keeps resolving recursively until the
+     * checked paths reach leaves (see {@link #childrenLoaderProperty()}).
      *
      * @param item item to update
      * @param checked target checked state
      */
     public final void setCheckedCascade(RXCascaderItem<T> item, boolean checked) {
-        if (getSelectionMode() != SelectionMode.MULTIPLE || item == null || isEffectivelyDisabled(item)) {
+        if (getSelectionMode() != SelectionMode.MULTIPLE
+                || item == null || !isInCurrentTree(item) || isEffectivelyDisabled(item)) {
             return;
         }
         if (isUnresolvedLazyBranch(item)) {
             recordPendingCheckAndLoad(item, checked);
             updateUp(item.getParent());
             refreshCheckedPaths();
+            pruneClearedDetachedSeedItems();
             requestLayout();
             return;
         }
         applyDown(item, checked);
         updateUp(item.getParent());
         refreshCheckedPaths();
+        pruneClearedDetachedSeedItems();
         requestLayout();
     }
 
@@ -797,6 +859,13 @@ public class RXCascaderView<T> extends Control {
      * no-op for its entire subtree); to pre-seed a locked subtree, pass its
      * leaves individually — a disabled leaf given directly is honored.
      *
+     * <p>In lazy mode, seeding an unresolved branch that is already reachable
+     * from the roots behaves like {@link #setCheckedCascade}: the intent is
+     * recorded and the branch's load starts immediately (recursively, until the
+     * seed resolves to leaves). A detached item can still be pre-marked, but it
+     * does not start loading until it is reachable and operated on. Prefer
+     * seeding leaves or resolved branches when that fetch is unwanted.
+     *
      * @param items items to mark checked (leaves, or branches with resolved children)
      */
     public final void seedChecked(Collection<RXCascaderItem<T>> items) {
@@ -807,6 +876,7 @@ public class RXCascaderView<T> extends Control {
             if (item == null) {
                 continue;
             }
+            boolean detached = !isInCurrentTree(item);
             if (isLeaf(item)) {
                 // Set the leaf directly so even a disabled (locked) leaf can be
                 // seeded as pre-checked.
@@ -817,6 +887,9 @@ public class RXCascaderView<T> extends Control {
                 // set would show it checked while its leaves and the checked paths
                 // disagree, and the next rollup would silently drop the seed.
                 applyDown(item, true);
+            }
+            if (detached && (item.isChecked() || item.isIndeterminate() || item.getPendingCheck() != null)) {
+                detachedSeedItems.add(item);
             }
         }
         for (RXCascaderItem<T> item : items) {
@@ -861,6 +934,7 @@ public class RXCascaderView<T> extends Control {
         for (RXCascaderItem<T> item : liveLoads) {
             item.setPendingCheck(null);
         }
+        clearDetachedSeedItems();
         for (RXCascaderItem<T> root : rootItems) {
             clearCheckState(root);
         }
@@ -931,10 +1005,14 @@ public class RXCascaderView<T> extends Control {
 
     /**
      * Starts loading children for an unloaded branch when a loader is present.
+     * Ignored when the item is not currently reachable from {@link #getRootItems()}.
      *
      * @param item branch item to load
      */
     public final void loadChildren(RXCascaderItem<T> item) {
+        if (item == null || !isInCurrentTree(item)) {
+            return;
+        }
         long token = startLoad(item);
         if (token != NO_LOAD) {
             runLoad(item, token);
@@ -1029,7 +1107,16 @@ public class RXCascaderView<T> extends Control {
             return;
         }
         if (isUnresolvedLazyBranch(item)) {
-            recordPendingCheckAndLoad(item, checked);
+            // Cascading "unchecked" into a never-checked branch with no load in
+            // flight is already satisfied: recording it would start a load (and,
+            // through the completion replay, recursively fetch the whole subtree)
+            // only to apply a no-op. A checked or in-flight branch still records
+            // the intent so the latest action wins over a pending or
+            // loader-supplied check; a directly targeted branch goes through
+            // setCheckedCascade's own lazy path, which always records.
+            if (checked || item.getLoadState() == LoadState.LOADING || item.isChecked()) {
+                recordPendingCheckAndLoad(item, checked);
+            }
             return;
         }
         // Snapshot: a checked listener fired from the cascade may re-enter a
@@ -1190,8 +1277,8 @@ public class RXCascaderView<T> extends Control {
         }
 
         if (!isInCurrentTree(item)) {
-            // The branch left the current tree (a deep ancestor list was mutated
-            // outside the supported reset points) while loading: drop the result
+            // The branch left the current tree (a deep ancestor list was mutated,
+            // which is not supported) while loading: drop the result
             // and return to a stable, retriable state rather than populating a
             // detached subtree.
             liveLoads.remove(item);
@@ -1200,11 +1287,16 @@ public class RXCascaderView<T> extends Control {
             return;
         }
 
+        // Async loaders surface a throwing supplier as a CompletionException;
+        // hand the error callback the root cause, not the framework wrapper.
+        Throwable resolvedError = error;
+        if (resolvedError instanceof CompletionException && resolvedError.getCause() != null) {
+            resolvedError = resolvedError.getCause();
+        }
         // A loader result carrying a null child is a loader-contract violation:
         // treat it exactly like a load failure. Detecting it here (rather than
         // letting the null-rejecting children list throw mid-populate) keeps the
         // branch retriable instead of stranding it in LOADING with an uncaught NPE.
-        Throwable resolvedError = error;
         if (resolvedError == null) {
             resolvedError = firstNullChildError(children);
         }
@@ -1226,8 +1318,9 @@ public class RXCascaderView<T> extends Control {
                 updateUp(item.getParent());
                 refreshCheckedPaths();
             }
+            pruneClearedDetachedSeedItems();
             item.setLoadState(LoadState.FAILED);
-            BiConsumer<RXCascaderItem<T>, Throwable> handler = getOnChildrenLoadError();
+            BiConsumer<RXCascaderItem<T>, Throwable> handler = getChildrenLoadErrorHandler();
             if (handler != null) {
                 handler.accept(item, resolvedError);
             }
@@ -1276,6 +1369,7 @@ public class RXCascaderView<T> extends Control {
             // before it, isLeaf() reports false and refreshCheckedPaths drops it.
             refreshCheckedPaths();
         }
+        pruneClearedDetachedSeedItems();
         // Bump after children and any replayed check state are final, so the
         // skin's re-sync renders the newly appearing column in its correct state.
         bumpColumnsRevision();
@@ -1291,6 +1385,8 @@ public class RXCascaderView<T> extends Control {
     }
 
     private void clearCheckState(RXCascaderItem<T> item) {
+        detachedSeedItems.remove(item);
+        item.setPendingCheck(null);
         item.setChecked(false);
         item.setIndeterminate(false);
         for (RXCascaderItem<T> child : item.getChildren()) {
@@ -1322,9 +1418,35 @@ public class RXCascaderView<T> extends Control {
         }
         List<RXCascaderItem<T>> snapshot = new ArrayList<>(liveLoads);
         liveLoads.clear();
+        cancelLoads(snapshot);
+    }
+
+    /**
+     * Cancels the in-flight loads of branches no longer reachable from the
+     * roots, the same way {@link #cancelInFlight} cancels all of them.
+     */
+    private void cancelDetachedLoads() {
+        List<RXCascaderItem<T>> detached = new ArrayList<>();
+        for (RXCascaderItem<T> item : liveLoads) {
+            if (!isInCurrentTree(item)) {
+                detached.add(item);
+            }
+        }
+        if (detached.isEmpty()) {
+            return;
+        }
+        liveLoads.removeAll(detached);
+        cancelLoads(detached);
+    }
+
+    /**
+     * Resets loads already removed from {@link #liveLoads}.
+     */
+    private void cancelLoads(List<RXCascaderItem<T>> snapshot) {
         for (RXCascaderItem<T> item : snapshot) {
             Boolean pendingCheck = item.getPendingCheck();
             item.setPendingCheck(null);
+            detachedSeedItems.remove(item);
             item.setLoadState(LoadState.NOT_LOADED);
             if (pendingCheck != null && isUnresolvedLazyBranch(item)) {
                 item.setChecked(false);
@@ -1335,26 +1457,40 @@ public class RXCascaderView<T> extends Control {
     }
 
     /**
-     * Shared invalidation core for the three reset entry points: cancels
-     * in-flight loads and clears navigation. It intentionally leaves
-     * {@code checkedPaths} and each item's checked state alone — those are
-     * handled per entry point.
+     * Drops the state rooted in roots that left the root list: their in-flight
+     * loads, the expanded columns when they start at one of them, and the
+     * single selection when its path starts at one of them. Appending or
+     * reordering roots keeps all of it, like {@code ComboBox} keeping its value
+     * when items are added. Each item's check state is left alone; the caller
+     * re-derives the checked paths from the remaining roots.
      */
-    private void clearNavAndPending() {
+    private void dropStateUnderRemovedRoots(List<RXCascaderItem<T>> removedRoots) {
+        if (removedRoots.isEmpty()) {
+            return;
+        }
+        cancelDetachedLoads();
+        if (!activePath.isEmpty() && removedRoots.contains(activePath.get(0))) {
+            activePath.clear();
+        }
+        RXCascaderPath<T> selected = getSelectedPath();
+        if (selected != null && !selected.getItems().isEmpty()
+                && removedRoots.contains(selected.getItems().get(0))) {
+            selectedPath.set(null);
+        }
+    }
+
+    /**
+     * Full-tree reset shared by {@link #reload()} and replacing one non-null
+     * loader with another: clears navigation, single selection and in-flight
+     * loads, then discards everything below the same roots and all check state
+     * so the tree returns to a blank slate ready to lazily reload.
+     */
+    private void resetTree() {
         cancelInFlight();
         activePath.clear();
         bumpColumnsRevision();
         selectedPath.set(null);
-    }
-
-    /**
-     * Full-tree reset shared by {@link #reload()} and switching to a non-null
-     * loader: clears navigation and in-flight loads, then discards everything
-     * below the same roots and all check state so the tree returns to a blank
-     * slate ready to lazily reload.
-     */
-    private void resetTree() {
-        clearNavAndPending();
+        clearDetachedSeedItems();
         for (RXCascaderItem<T> root : rootItems) {
             clearCheckState(root);
             root.getChildren().clear();
@@ -1377,12 +1513,62 @@ public class RXCascaderView<T> extends Control {
         requestLayout();
     }
 
+    /**
+     * Switches to lazy mode when a loader is set while none was: keeps the
+     * current tree, navigation and check state, so children the application
+     * placed before setting the loader survive. Childless items not marked as
+     * leaves become lazy branches, which changes the leaves the checked paths
+     * are derived from.
+     */
+    private void switchToLazy() {
+        refreshCheckedPaths();
+        bumpColumnsRevision();
+        requestLayout();
+    }
+
+    private void clearDetachedSeedItems() {
+        if (detachedSeedItems.isEmpty()) {
+            return;
+        }
+        List<RXCascaderItem<T>> snapshot = new ArrayList<>(detachedSeedItems);
+        detachedSeedItems.clear();
+        for (RXCascaderItem<T> item : snapshot) {
+            clearCheckState(item);
+            updateUp(item.getParent());
+        }
+    }
+
+    private void pruneClearedDetachedSeedItems() {
+        if (detachedSeedItems.isEmpty()) {
+            return;
+        }
+        detachedSeedItems.removeIf(item -> !hasCheckState(item));
+    }
+
+    private boolean hasCheckState(RXCascaderItem<T> item) {
+        if (item.getPendingCheck() != null || item.isChecked() || item.isIndeterminate()) {
+            return true;
+        }
+        for (RXCascaderItem<T> child : item.getChildren()) {
+            if (hasCheckState(child)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void refreshCheckedPaths() {
         List<RXCascaderPath<T>> paths = new ArrayList<>();
         for (RXCascaderItem<T> root : rootItems) {
             collectCheckedLeafPaths(root, paths);
         }
-        checkedPaths.setAll(paths);
+        // Skip the setAll when the resolved set is unchanged (path equality is
+        // the identity chain): many operations re-derive an identical set, and
+        // an unconditional setAll would fire a spurious full-replace event on
+        // every one of them.
+        if (!paths.equals(checkedPaths)) {
+            checkedPaths.setAll(paths);
+        }
     }
 
     private void collectCheckedLeafPaths(RXCascaderItem<T> item, List<RXCascaderPath<T>> paths) {
@@ -1413,6 +1599,9 @@ public class RXCascaderView<T> extends Control {
      * completes after its branch was detached from the tree.
      */
     private boolean isInCurrentTree(RXCascaderItem<T> item) {
+        if (item == null) {
+            return false;
+        }
         RXCascaderItem<T> current = item;
         while (current.getParent() != null) {
             current = current.getParent();
@@ -1424,31 +1613,31 @@ public class RXCascaderView<T> extends Control {
 
     private static final class StyleableProperties {
 
-        private static final CssMetaData<RXCascaderView<?>, Number> COLUMN_WIDTH =
-                new CssMetaData<>("-rx-column-width", SizeConverter.getInstance(), DEFAULT_COLUMN_WIDTH) {
+        private static final CssMetaData<RXCascaderView<?>, Number> PREF_COLUMN_WIDTH =
+                new CssMetaData<>("-rx-pref-column-width", SizeConverter.getInstance(), DEFAULT_PREF_COLUMN_WIDTH) {
                     @Override
                     public boolean isSettable(RXCascaderView<?> view) {
-                        return !view.columnWidth.isBound();
+                        return !view.prefColumnWidth.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXCascaderView<?> view) {
-                        return (StyleableProperty<Number>) view.columnWidthProperty();
+                        return (StyleableProperty<Number>) view.prefColumnWidthProperty();
                     }
                 };
 
-        private static final CssMetaData<RXCascaderView<?>, Number> ROW_HEIGHT =
-                new CssMetaData<>("-rx-row-height", SizeConverter.getInstance(), DEFAULT_FIXED_CELL_SIZE) {
+        private static final CssMetaData<RXCascaderView<?>, Number> FIXED_CELL_SIZE =
+                new CssMetaData<>("-rx-fixed-cell-size", SizeConverter.getInstance(), DEFAULT_FIXED_CELL_SIZE) {
                     @Override
                     public boolean isSettable(RXCascaderView<?> view) {
-                        return !view.rowHeight.isBound();
+                        return !view.fixedCellSize.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXCascaderView<?> view) {
-                        return (StyleableProperty<Number>) view.rowHeightProperty();
+                        return (StyleableProperty<Number>) view.fixedCellSizeProperty();
                     }
                 };
 
@@ -1457,7 +1646,7 @@ public class RXCascaderView<T> extends Control {
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Control.getClassCssMetaData());
-            Collections.addAll(styleables, COLUMN_WIDTH, ROW_HEIGHT);
+            Collections.addAll(styleables, PREF_COLUMN_WIDTH, FIXED_CELL_SIZE);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }
@@ -1471,6 +1660,7 @@ public class RXCascaderView<T> extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

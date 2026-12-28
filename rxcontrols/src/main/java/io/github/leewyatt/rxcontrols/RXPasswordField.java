@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.EchoCharConverter;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXPasswordFieldSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
@@ -24,23 +24,31 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Password-entry control with optional {@code left} and {@code right} slots
+ * Password-entry control with optional {@code leading} and {@code trailing} slots
  * and a runtime "reveal" toggle. Extends the JavaFX {@link PasswordField} so
  * that accessibility ({@code AccessibleRole.PASSWORD_FIELD}, prompt-only
  * {@code queryAccessibleAttribute(TEXT)}) and {@code cut()} / {@code copy()}
  * no-op semantics are inherited unchanged.
  * <p>
  * The control does not bundle a reveal button — callers compose one via
- * {@link #setRight(Node)} and bind its selection state to
- * {@link #showPasswordProperty()}.
+ * {@link #setTrailing(Node)} and bind its selection state to
+ * {@link #revealPasswordProperty()}.
  * <p>
  * <b>Slot migration semantics.</b> The same {@link Node} instance assigned to
  * one slot is automatically cleared from the opposite slot, mirroring
- * {@link RXTextField}. Bound slots are left untouched.
+ * {@link RXTextField}. Bound slots are left untouched. The slot pseudo-classes
+ * {@code :has-leading}, {@code :has-trailing} and {@code :has-no-slots} work as in
+ * {@link RXTextField}, and {@code :revealed} is active while
+ * {@link #revealPasswordProperty() revealPassword} is {@code true}.
  * <p>
- * <b>Mask rendering.</b> While {@link #isShowPassword()} is {@code false} the
+ * <b>Slot actions.</b> An {@code ActionEvent} fired by a node in a slot, such as a
+ * button, stops at the slot after the node's own handlers have run: it does not
+ * reach the field's {@code onAction} handler or the field's ancestors, so pressing
+ * a slot button never submits the way Enter in the field does.
+ * <p>
+ * <b>Mask rendering.</b> While {@link #isRevealPassword()} is {@code false} the
  * control renders {@link #getEchoChar()} for every character of the text.
- * Toggling {@code showPassword} to {@code true} reveals the plain text
+ * Toggling {@code revealPassword} to {@code true} reveals the plain text
  * provided the skin successfully installed its dynamic display binding (see
  * {@link RXPasswordFieldSkin}); if the binding could not be installed (a
  * JavaFX internals change at runtime) the field gracefully degrades to a
@@ -50,115 +58,164 @@ import java.util.List;
 public class RXPasswordField extends PasswordField {
 
     private static final String DEFAULT_STYLE_CLASS = "rx-password-field";
-    private static final PseudoClass SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("showing");
+    private static final PseudoClass REVEALED_PSEUDO_CLASS = PseudoClass.getPseudoClass("revealed");
 
     /**
-     * Default echo character (U+25CF BULLET) used when {@link #echoCharProperty()}
+     * Default echo character (U+25CF BLACK CIRCLE) used when {@link #echoCharProperty()}
      * has not been explicitly set, and as the in-place fallback inside the skin
      * when {@link #getEchoChar()} returns {@code null} (e.g. {@code setEchoChar(null)}
      * was called, or a binding source produced {@code null}).
      */
     public static final char DEFAULT_ECHO_CHAR = '●';
 
+    /**
+     * Creates an empty field; the initial text is {@code ""}, matching
+     * {@code TextField()}.
+     */
     public RXPasswordField() {
-        this(null);
+        this("");
     }
 
+    /**
+     * Creates a field with the given initial text.
+     *
+     * @param text the initial text, may be {@code null}
+     */
     public RXPasswordField(String text) {
         super();
-        if (text != null) {
-            setText(text);
-        }
+        // Match TextField(String): a null initial text yields getText() == null.
+        setText(text);
         getStyleClass().add(DEFAULT_STYLE_CLASS);
-        left.addListener((obs, oldVal, newVal) -> {
-            if (newVal != null && newVal == right.get() && !right.isBound()) {
-                right.set(null);
+        leading.addListener((obs, oldVal, newVal) -> {
+            if (newVal != null && newVal == trailing.get() && !trailing.isBound()) {
+                trailing.set(null);
             }
         });
-        right.addListener((obs, oldVal, newVal) -> {
-            if (newVal != null && newVal == left.get() && !left.isBound()) {
-                left.set(null);
+        trailing.addListener((obs, oldVal, newVal) -> {
+            if (newVal != null && newVal == leading.get() && !leading.isBound()) {
+                leading.set(null);
             }
         });
-        showPassword.addListener((obs, oldVal, newVal) ->
-                pseudoClassStateChanged(SHOWING_PSEUDO_CLASS, Boolean.TRUE.equals(newVal)));
-        pseudoClassStateChanged(SHOWING_PSEUDO_CLASS, isShowPassword());
+        revealPassword.addListener((obs, oldVal, newVal) ->
+                pseudoClassStateChanged(REVEALED_PSEUDO_CLASS, Boolean.TRUE.equals(newVal)));
+        pseudoClassStateChanged(REVEALED_PSEUDO_CLASS, isRevealPassword());
     }
 
+    /**
+     * Returns the user-agent stylesheet used by RXControls.
+     *
+     * @return the user-agent stylesheet URL
+     */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXPasswordFieldSkin(this);
     }
 
-    // ==================== left ====================
+    // ==================== leading ====================
 
-    private final ObjectProperty<Node> left = new SimpleObjectProperty<>(this, "left");
-
-    /**
-     * Node rendered inside the field, before the text area.
-     *
-     * @return the left-slot property
-     */
-    public final ObjectProperty<Node> leftProperty() {
-        return left;
-    }
-
-    public final Node getLeft() {
-        return left.get();
-    }
-
-    public final void setLeft(Node value) {
-        left.set(value);
-    }
-
-    // ==================== right ====================
-
-    private final ObjectProperty<Node> right = new SimpleObjectProperty<>(this, "right");
+    private final ObjectProperty<Node> leading = new SimpleObjectProperty<>(this, "leading");
 
     /**
-     * Node rendered inside the field, after the text area. The typical place
-     * for a user-supplied reveal toggle.
+     * Node rendered inside the field, on the leading side of the text area
+     * (the visual left in a left-to-right orientation, the visual right in a
+     * right-to-left one — the control mirrors automatically).
      *
-     * @return the right-slot property
+     * @return the leading-slot property
      */
-    public final ObjectProperty<Node> rightProperty() {
-        return right;
+    public final ObjectProperty<Node> leadingProperty() {
+        return leading;
     }
 
-    public final Node getRight() {
-        return right.get();
+    /**
+     * Returns the leading-slot node.
+     *
+     * @return the leading node, or {@code null}
+     */
+    public final Node getLeading() {
+        return leading.get();
     }
 
-    public final void setRight(Node value) {
-        right.set(value);
+    /**
+     * Sets the node rendered on the leading side of the text area (the same instance assigned to both slots migrates out of the trailing slot).
+     *
+     * @param value the leading node, may be {@code null}
+     */
+    public final void setLeading(Node value) {
+        leading.set(value);
     }
 
-    // ==================== showPassword ====================
+    // ==================== trailing ====================
 
-    private final BooleanProperty showPassword = new SimpleBooleanProperty(this, "showPassword", false);
+    private final ObjectProperty<Node> trailing = new SimpleObjectProperty<>(this, "trailing");
+
+    /**
+     * Node rendered inside the field, on the trailing side of the text area
+     * (the visual right in a left-to-right orientation, the visual left in a
+     * right-to-left one — the control mirrors automatically). The typical
+     * place for a user-supplied reveal toggle.
+     *
+     * @return the trailing-slot property
+     */
+    public final ObjectProperty<Node> trailingProperty() {
+        return trailing;
+    }
+
+    /**
+     * Returns the trailing-slot node.
+     *
+     * @return the trailing node, or {@code null}
+     */
+    public final Node getTrailing() {
+        return trailing.get();
+    }
+
+    /**
+     * Sets the node rendered on the trailing side of the text area (the same instance assigned to both slots migrates out of the leading slot).
+     *
+     * @param value the trailing node, may be {@code null}
+     */
+    public final void setTrailing(Node value) {
+        trailing.set(value);
+    }
+
+    // ==================== revealPassword ====================
+
+    private final BooleanProperty revealPassword = new SimpleBooleanProperty(this, "revealPassword", false);
 
     /**
      * Whether the field displays the plain text instead of the masked echo
      * character. Not styleable — this is a runtime state, not a visual
-     * preference that should be set from a stylesheet.
+     * preference that should be set from a stylesheet. Drives the
+     * {@code :revealed} pseudo-class.
      *
-     * @return the show-password property
+     * @return the reveal-password property
      */
-    public final BooleanProperty showPasswordProperty() {
-        return showPassword;
+    public final BooleanProperty revealPasswordProperty() {
+        return revealPassword;
     }
 
-    public final boolean isShowPassword() {
-        return showPassword.get();
+    /**
+     * Returns whether the plain text is shown instead of the mask.
+     *
+     * @return whether the password is revealed
+     */
+    public final boolean isRevealPassword() {
+        return revealPassword.get();
     }
 
-    public final void setShowPassword(boolean value) {
-        showPassword.set(value);
+    /**
+     * Sets whether the plain text is shown instead of the mask.
+     *
+     * @param value whether the password is revealed
+     */
+    public final void setRevealPassword(boolean value) {
+        revealPassword.set(value);
     }
 
     // ==================== echoChar ====================
@@ -166,7 +223,7 @@ public class RXPasswordField extends PasswordField {
     private ObjectProperty<Character> echoChar;
 
     /**
-     * The character used as the mask while {@link #isShowPassword()} is
+     * The character used as the mask while {@link #isRevealPassword()} is
      * {@code false}.
      * <p>
      * Tolerates {@code null} as an in-band "use the default" signal —
@@ -174,11 +231,13 @@ public class RXPasswordField extends PasswordField {
      * subsequently returns {@code null}. The skin renders
      * {@link #DEFAULT_ECHO_CHAR} whenever the property resolves to
      * {@code null}, so callers do not need to null-check a value forwarded
-     * from upstream. This mirrors the null-tolerant style of
-     * {@link javafx.scene.control.Labeled#textFillProperty()}.
+     * from upstream.
+     * <p>
+     * The mask is a single UTF-16 {@code char}, so a character outside the
+     * Basic Multilingual Plane, such as an emoji, cannot be used.
      *
      * @return the echo character property
-     * @defaultValue {@link #DEFAULT_ECHO_CHAR} (U+25CF BULLET)
+     * @defaultValue {@link #DEFAULT_ECHO_CHAR} (U+25CF BLACK CIRCLE)
      */
     public final ObjectProperty<Character> echoCharProperty() {
         if (echoChar == null) {
@@ -202,10 +261,20 @@ public class RXPasswordField extends PasswordField {
         return echoChar;
     }
 
+    /**
+     * Returns the mask character.
+     *
+     * @return the mask character, or {@code null} (the skin renders {@link #DEFAULT_ECHO_CHAR})
+     */
     public final Character getEchoChar() {
         return echoChar == null ? DEFAULT_ECHO_CHAR : echoChar.get();
     }
 
+    /**
+     * Sets the mask character.
+     *
+     * @param value the mask character; {@code null} means {@link #DEFAULT_ECHO_CHAR}
+     */
     public final void setEchoChar(Character value) {
         echoCharProperty().set(value);
     }
@@ -223,7 +292,8 @@ public class RXPasswordField extends PasswordField {
      * <p>
      * May be set to {@code null}. The raw property and getter then return
      * {@code null}, while the skin treats it as {@link Insets#EMPTY} for
-     * layout.
+     * layout. Likewise, the skin lays out a negative or non-finite side as
+     * {@code 0}; the property keeps the value as set.
      *
      * @return the text padding property
      * @defaultValue {@link Insets#EMPTY}
@@ -255,10 +325,20 @@ public class RXPasswordField extends PasswordField {
         return textPadding;
     }
 
+    /**
+     * Returns the text-editor inner padding.
+     *
+     * @return the text padding, or {@code null} (treated as {@link Insets#EMPTY} by the skin)
+     */
     public final Insets getTextPadding() {
         return textPadding == null ? Insets.EMPTY : textPadding.get();
     }
 
+    /**
+     * Sets the text-editor inner padding.
+     *
+     * @param value the text padding; {@code null} is treated as {@link Insets#EMPTY}
+     */
     public final void setTextPadding(Insets value) {
         textPaddingProperty().set(value);
     }
@@ -317,6 +397,7 @@ public class RXPasswordField extends PasswordField {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

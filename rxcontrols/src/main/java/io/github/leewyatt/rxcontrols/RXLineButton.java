@@ -3,7 +3,6 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.animation.line.LineAnimation;
 import io.github.leewyatt.rxcontrols.internal.KeywordConverter;
 import io.github.leewyatt.rxcontrols.skins.RXLineButtonSkin;
-import javafx.beans.NamedArg;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.css.CssMetaData;
@@ -78,7 +77,7 @@ public class RXLineButton extends RXAnimatedButton {
      *
      * @param text the text caption, or {@code null}
      */
-    public RXLineButton(@NamedArg("text") String text) {
+    public RXLineButton(String text) {
         super(text);
         initialize();
     }
@@ -89,7 +88,7 @@ public class RXLineButton extends RXAnimatedButton {
      * @param text    the text caption, or {@code null}
      * @param graphic the graphic node, or {@code null}
      */
-    public RXLineButton(@NamedArg("text") String text, @NamedArg("graphic") Node graphic) {
+    public RXLineButton(String text, Node graphic) {
         super(text, graphic);
         initialize();
     }
@@ -134,7 +133,7 @@ public class RXLineButton extends RXAnimatedButton {
      * {@code new LineAnimSlide(LineEdges.BOTTOM, 20.0)}, or a custom
      * implementation. From CSS, {@code -rx-line-animation} selects presets by
      * keyword. A {@code null} or unknown-keyword value falls back to
-     * {@link #DEFAULT_LINE_ANIMATION} at render time.
+     * {@link LineAnimation#UNDERLINE_CENTER_OUT} at render time.
      *
      * @return the line animation property
      */

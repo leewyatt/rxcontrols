@@ -57,6 +57,7 @@ public class AnimCross extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -82,6 +83,10 @@ public class AnimCross extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.clipProperty().unbind();
                 currentPage.setClip(null);
@@ -94,9 +99,6 @@ public class AnimCross extends PageAnimationBase {
             }
         };
         setFinishAction(finish);
-
-        context.fireClosing(context.getCurrentIndex());
-        context.fireOpening(context.getNextIndex());
 
         // Remove old listener
         if (progressListener != null) {
@@ -114,19 +116,13 @@ public class AnimCross extends PageAnimationBase {
                 new KeyFrame(duration, new KeyValue(progress, 1, interpolator))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            if (progressListener != null) {
-                progress.removeListener(progressListener);
-            }
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -140,14 +136,12 @@ public class AnimCross extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {
             progress.removeListener(progressListener);
             progressListener = null;
-        }
-        if (shapeBinding != null) {
-            shapeBinding.dispose();
         }
         super.dispose();
     }

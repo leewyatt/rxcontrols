@@ -69,6 +69,7 @@ public class AnimReveal extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -139,7 +140,10 @@ public class AnimReveal extends PageAnimationBase {
             }
         };
 
+        ChangeListener<Number> progressListener = (obs, oldVal, newVal) -> updatePositions.run();
+
         Runnable finish = () -> {
+            progress.removeListener(progressListener);
             removeSizeListener();
             if (currentPage != null) {
                 currentPage.setTranslateX(0);
@@ -154,10 +158,7 @@ public class AnimReveal extends PageAnimationBase {
         };
         setFinishAction(finish);
 
-        context.fireClosing(context.getCurrentIndex());
-        context.fireOpening(context.getNextIndex());
-
-        progress.addListener((obs, oldVal, newVal) -> updatePositions.run());
+        progress.addListener(progressListener);
         // Apply p=0 state before first render frame to prevent nextPage flicker
         updatePositions.run();
 
@@ -174,16 +175,13 @@ public class AnimReveal extends PageAnimationBase {
                 new KeyFrame(duration, new KeyValue(progress, 1.0, interpolator))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -194,6 +192,7 @@ public class AnimReveal extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         removeSizeListener();

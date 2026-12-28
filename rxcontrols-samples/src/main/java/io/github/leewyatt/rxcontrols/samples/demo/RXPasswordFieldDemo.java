@@ -38,8 +38,8 @@ public class RXPasswordFieldDemo extends Application {
         RXPasswordField reveal = new RXPasswordField("hunter2");
         reveal.setPrefWidth(360);
         ToggleButton eye = eyeToggle();
-        reveal.showPasswordProperty().bind(eye.selectedProperty());
-        reveal.setRight(eye);
+        reveal.revealPasswordProperty().bind(eye.selectedProperty());
+        reveal.setTrailing(eye);
 
         RXPasswordField asterisk = new RXPasswordField("asterisk-mask");
         asterisk.setPrefWidth(360);
@@ -48,10 +48,10 @@ public class RXPasswordFieldDemo extends Application {
         RXPasswordField full = new RXPasswordField("secret");
         full.setPrefWidth(360);
         full.getStyleClass().add("lock-field");
-        full.setLeft(lockIcon());
+        full.setLeading(lockIcon());
         ToggleButton eye2 = eyeToggle();
-        full.showPasswordProperty().bind(eye2.selectedProperty());
-        full.setRight(eye2);
+        full.revealPasswordProperty().bind(eye2.selectedProperty());
+        full.setTrailing(eye2);
 
         RXPasswordField cssEcho = new RXPasswordField("css-styled");
         cssEcho.setPrefWidth(360);
@@ -63,9 +63,9 @@ public class RXPasswordFieldDemo extends Application {
 
         root.getChildren().addAll(
                 new Label("Plain"), plain,
-                new Label("Reveal toggle (right slot bound to showPassword)"), reveal,
+                new Label("Reveal toggle (trailing slot bound to revealPassword)"), reveal,
                 new Label("Custom echo char via setEchoChar('☆')"), asterisk,
-                new Label("Left lock icon + reveal toggle"), full,
+                new Label("Leading lock icon + reveal toggle"), full,
                 new Label("CSS-driven -rx-echo-char"), cssEcho,
                 new Label("Reference — JavaFX PasswordField"), reference
         );

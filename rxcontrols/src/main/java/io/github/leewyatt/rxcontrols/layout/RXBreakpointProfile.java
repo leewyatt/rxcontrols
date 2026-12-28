@@ -16,41 +16,34 @@ import java.util.Objects;
  * identity; the pixel threshold is profile-relative, so different frameworks
  * reuse the same tier at different widths.</p>
  *
- * <p>Three built-in presets are provided. {@link #ANT_DESIGN} is the default
- * because it matches this library's grid API (24 columns, {@code XS..XXXL}).
- * {@link #ELEMENT} and {@link #BOOTSTRAP} mirror those frameworks. Any other
- * convention can be built with {@link #of(int, Map)} or {@link #builder()}.</p>
+ * <p>Three built-in presets are provided, each named by its column count and
+ * highest tier. {@link #GRID_24_XXXL} is the default because it matches this
+ * library's grid API (24 columns, {@code XS..XXXL}). Each preset uses the same
+ * thresholds as a common web component library, so users of that library can
+ * pick a familiar grid; the presets are fixed and do not follow later changes
+ * in those libraries. Any other convention can be built with
+ * {@link #of(int, Map)} or {@link #builder()}.</p>
  *
  * <p>Built-in presets:</p>
  * <pre>
- *                cols  XS   SM    MD    LG     XL     XXL    XXXL
- *   ANT_DESIGN    24   0    576   768   992    1200   1600   1920
- *   ELEMENT       24   0    768   992   1200   1920   --     --
- *   BOOTSTRAP     12   0    576   768   992    1200   1400   --
+ *                  cols  XS   SM    MD    LG     XL     XXL    XXXL   same as
+ *   GRID_24_XXXL    24   0    576   768   992    1200   1600   1920   Ant Design 6.3
+ *   GRID_24_XL      24   0    768   992   1200   1920   --     --     Element UI, Element Plus
+ *   GRID_12_XXL     12   0    576   768   992    1200   1400   --     Bootstrap 5
  * </pre>
  *
- * <p>Other ecosystems map onto the same tiers; port the pixel thresholds
- * deliberately rather than assuming {@code MD} is one fixed value (build via
- * {@link #of(int, Map)}; values in CSS pixels):</p>
- * <pre>
- *                cols  thresholds (px)
- *   Tailwind     (12)  SM 640 / MD 768 / LG 1024 / XL 1280 / XXL 1536   (base = mobile)
- *   MUI v5        12   XS 0 / SM 600 / MD 900 / LG 1200 / XL 1536
- *   Foundation    12   XS 0 / SM 640 / MD 1024 / LG 1200 / XL 1440      (small..xxlarge)
- *   Bulma         12   XS 0 / SM 769 / MD 1024 / LG 1216 / XL 1408      (mobile..fullhd)
- *   Material 3    --   XS 0 / SM 600 / MD 840 / LG 1200 / XL 1600       (Compact..ExtraLarge)
- * </pre>
+ * <p>A tier name does not mean the same width in every preset: {@code XL}
+ * starts at 1200 in {@link #GRID_24_XXXL} but at 1920 in {@link #GRID_24_XL}.</p>
  */
 public final class RXBreakpointProfile {
 
     /**
-     * Ant Design-style profile and library default: 24 columns and
-     * XS/SM/MD/LG/XL/XXL/XXXL thresholds, aligned with Ant Design 6.3+
-     * ({@code XXXL} = 1920). This is a fixed preset, not a live mirror of the
-     * framework. Shares the XS..XL thresholds with {@link #BOOTSTRAP}.
+     * Library default: 24 columns and XS/SM/MD/LG/XL/XXL/XXXL thresholds, the
+     * same as Ant Design 6.3 ({@code XXXL} = 1920). Shares the XS..XL thresholds
+     * with {@link #GRID_12_XXL}.
      */
-    public static final RXBreakpointProfile ANT_DESIGN = builder()
-            .columns(24)
+    public static final RXBreakpointProfile GRID_24_XXXL = builder()
+            .columnCount(24)
             .breakpoint(RXBreakpoint.XS, 0.0)
             .breakpoint(RXBreakpoint.SM, 576.0)
             .breakpoint(RXBreakpoint.MD, 768.0)
@@ -61,10 +54,12 @@ public final class RXBreakpointProfile {
             .build();
 
     /**
-     * Element-style profile: 24 columns and XS/SM/MD/LG/XL thresholds.
+     * 24 columns and XS/SM/MD/LG/XL thresholds, the same as Element UI and
+     * Element Plus. Its tiers start wider than in {@link #GRID_24_XXXL}
+     * ({@code SM} = 768, {@code XL} = 1920).
      */
-    public static final RXBreakpointProfile ELEMENT = builder()
-            .columns(24)
+    public static final RXBreakpointProfile GRID_24_XL = builder()
+            .columnCount(24)
             .breakpoint(RXBreakpoint.XS, 0.0)
             .breakpoint(RXBreakpoint.SM, 768.0)
             .breakpoint(RXBreakpoint.MD, 992.0)
@@ -73,10 +68,11 @@ public final class RXBreakpointProfile {
             .build();
 
     /**
-     * Bootstrap-style profile: 12 columns and XS/SM/MD/LG/XL/XXL thresholds.
+     * 12 columns and XS/SM/MD/LG/XL/XXL thresholds, the same as Bootstrap 5
+     * ({@code XXL} = 1400).
      */
-    public static final RXBreakpointProfile BOOTSTRAP = builder()
-            .columns(12)
+    public static final RXBreakpointProfile GRID_12_XXL = builder()
+            .columnCount(12)
             .breakpoint(RXBreakpoint.XS, 0.0)
             .breakpoint(RXBreakpoint.SM, 576.0)
             .breakpoint(RXBreakpoint.MD, 768.0)
@@ -85,12 +81,12 @@ public final class RXBreakpointProfile {
             .breakpoint(RXBreakpoint.XXL, 1400.0)
             .build();
 
-    private final int columns;
+    private final int columnCount;
     private final EnumMap<RXBreakpoint, Double> minWidths;
     private final List<RXBreakpoint> breakpoints;
 
-    private RXBreakpointProfile(int columns, EnumMap<RXBreakpoint, Double> minWidths) {
-        this.columns = columns;
+    private RXBreakpointProfile(int columnCount, EnumMap<RXBreakpoint, Double> minWidths) {
+        this.columnCount = columnCount;
         this.minWidths = minWidths;
         List<RXBreakpoint> sorted = new ArrayList<>(minWidths.keySet());
         sorted.sort(Comparator.comparingDouble((RXBreakpoint breakpoint) -> minWidths.get(breakpoint))
@@ -101,18 +97,18 @@ public final class RXBreakpointProfile {
     /**
      * Creates a profile with the given column count and tier thresholds.
      *
-     * @param columns   the default number of columns
+     * @param columnCount the default number of columns
      * @param minWidths the inclusive minimum width for each tier the profile uses
      * @return the profile
      * @throws NullPointerException     if {@code minWidths} or one of its keys or
      *                                  values is {@code null}
-     * @throws IllegalArgumentException if {@code columns <= 0}, the map is empty,
+     * @throws IllegalArgumentException if {@code columnCount <= 0}, the map is empty,
      *                                  or a width is not finite and non-negative
      */
-    public static RXBreakpointProfile of(int columns, Map<RXBreakpoint, Double> minWidths) {
+    public static RXBreakpointProfile of(int columnCount, Map<RXBreakpoint, Double> minWidths) {
         Objects.requireNonNull(minWidths, "minWidths cannot be null");
-        if (columns <= 0) {
-            throw new IllegalArgumentException("columns must be greater than zero");
+        if (columnCount <= 0) {
+            throw new IllegalArgumentException("columnCount must be greater than zero");
         }
         if (minWidths.isEmpty()) {
             throw new IllegalArgumentException("minWidths cannot be empty");
@@ -127,7 +123,7 @@ public final class RXBreakpointProfile {
             }
             copy.put(breakpoint, minWidth);
         }
-        return new RXBreakpointProfile(columns, copy);
+        return new RXBreakpointProfile(columnCount, copy);
     }
 
     /**
@@ -144,8 +140,8 @@ public final class RXBreakpointProfile {
      *
      * @return the column count
      */
-    public int getColumns() {
-        return columns;
+    public int getColumnCount() {
+        return columnCount;
     }
 
     /**
@@ -175,11 +171,13 @@ public final class RXBreakpointProfile {
     }
 
     /**
-     * Resolves the active tier for the given row width.
+     * Resolves the active tier for the given row width. A NaN or negative width is
+     * treated as {@code 0}.
      *
      * @param width the row width
      * @return the widest tier whose minimum width is not greater than
-     *         {@code width}
+     *         {@code width}, or the narrowest tier when {@code width} is below every
+     *         threshold
      */
     public RXBreakpoint resolve(double width) {
         double normalizedWidth = Double.isNaN(width) || width < 0.0 ? 0.0 : width;
@@ -199,7 +197,7 @@ public final class RXBreakpointProfile {
      */
     public static final class Builder {
 
-        private int columns = -1;
+        private int columnCount = -1;
         private final EnumMap<RXBreakpoint, Double> minWidths = new EnumMap<>(RXBreakpoint.class);
 
         private Builder() {
@@ -208,15 +206,15 @@ public final class RXBreakpointProfile {
         /**
          * Sets the default column count.
          *
-         * @param columns the column count
+         * @param columnCount the column count
          * @return this builder
-         * @throws IllegalArgumentException if {@code columns <= 0}
+         * @throws IllegalArgumentException if {@code columnCount <= 0}
          */
-        public Builder columns(int columns) {
-            if (columns <= 0) {
-                throw new IllegalArgumentException("columns must be greater than zero");
+        public Builder columnCount(int columnCount) {
+            if (columnCount <= 0) {
+                throw new IllegalArgumentException("columnCount must be greater than zero");
             }
-            this.columns = columns;
+            this.columnCount = columnCount;
             return this;
         }
 
@@ -247,10 +245,10 @@ public final class RXBreakpointProfile {
          * @throws IllegalArgumentException if no tier was added
          */
         public RXBreakpointProfile build() {
-            if (columns <= 0) {
-                throw new IllegalStateException("columns must be set before build");
+            if (columnCount <= 0) {
+                throw new IllegalStateException("columnCount must be set before build");
             }
-            return RXBreakpointProfile.of(columns, minWidths);
+            return RXBreakpointProfile.of(columnCount, minWidths);
         }
     }
 }

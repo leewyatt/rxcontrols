@@ -82,7 +82,7 @@ public class RXToggleButtonTest {
         assertTrue(properties.contains("-rx-ripple-fill"));
         assertTrue(properties.contains("-rx-ripple-opacity"));
         assertTrue(properties.contains("-rx-ripple-enabled"));
-        assertTrue(properties.contains("-rx-ripple-state-overlay-enabled"));
+        assertTrue(properties.contains("-rx-state-overlay-enabled"));
         assertTrue(properties.contains("-rx-ripple-centered"));
         assertTrue(properties.contains("-rx-ripple-corner-radius"));
         assertTrue(properties.contains("-fx-font"));

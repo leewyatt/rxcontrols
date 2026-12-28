@@ -1,30 +1,48 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.CascaderText;
+import io.github.leewyatt.rxcontrols.skins.RXCascaderCellSkin;
+import io.github.leewyatt.rxcontrols.utils.RXMouse;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
 import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.RotateTransition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.collections.ListChangeListener;
 import javafx.collections.WeakListChangeListener;
+import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
+import javafx.css.Styleable;
+import javafx.css.StyleableBooleanProperty;
+import javafx.css.StyleableDoubleProperty;
+import javafx.css.StyleableObjectProperty;
+import javafx.css.StyleableProperty;
+import javafx.css.converter.BooleanConverter;
+import javafx.css.converter.PaintConverter;
+import javafx.css.converter.SizeConverter;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.control.Skin;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Paint;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -38,10 +56,12 @@ import java.util.List;
  *
  * <p><strong>Customizing the content.</strong> Subclass this cell and override
  * {@link #createContent(RXCascaderItem)} to render a custom node in the middle
- * content area while keeping the contract above. The content is built once per
- * item (it is rebuilt when the item or its value changes, not on every state
- * change); to make content react to state, target the cell pseudo classes from
- * CSS, for example:
+ * content area while keeping the contract above. The content is rebuilt whenever
+ * the cell is bound to an item (every non-empty re-bind, including recycling),
+ * when the item's value changes, and when the view's converter changes —
+ * but never on pure state changes (selection, active path, loading, checked), so
+ * cache sub-nodes as fields and make content react to state by targeting the cell
+ * pseudo classes from CSS, for example:
  *
  * <pre>{@code
  * .rx-cascader-cell:disabled .my-content { -fx-opacity: 0.4; }
@@ -51,8 +71,22 @@ import java.util.List;
  * Install a subclass through
  * {@link RXCascaderView#cellFactoryProperty() cellFactory}. For full control of
  * the row structure, return your own {@link ListCell} from the factory and route
- * interaction to the view yourself, or copy this class — it depends only on the
- * public {@link RXCascaderView} / {@link RXCascaderItem} API.
+ * interaction to the view yourself.
+ *
+ * <p><strong>Why a content slot instead of the standard {@code updateItem} +
+ * {@code setText} / {@code setGraphic} idiom</strong> (compare {@link RXListCell},
+ * which follows it): this cell is multi-slot interaction chrome — check box,
+ * selection mark, content slot, loading glyph and branch arrow — which the
+ * two-slot {@code Labeled} content model cannot express, and its content is
+ * deliberately kept off the state-change path to avoid rebuild flicker. That is
+ * why {@link #updateItem(RXCascaderItem, boolean)} is {@code final} here and the
+ * supported customization surface is the content slot; cells without such chrome
+ * (plain rows and cards) follow the standard idiom instead.
+ *
+ * <p>A press on the row plays a ripple, styled with {@code -rx-ripple-fill},
+ * {@code -rx-ripple-opacity}, {@code -rx-ripple-enabled} and
+ * {@code -rx-state-overlay-enabled}; the default skin is
+ * {@link RXCascaderCellSkin}.
  *
  * @param <T> application value type
  */
@@ -67,7 +101,7 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
 
     private RotateTransition spinner() {
         if (spinner == null) {
-            spinner = new RotateTransition(LOADING_SPINNER_CYCLE, loadingGlyph);
+            spinner = new RotateTransition(LOADING_SPINNER_CYCLE, loadingIcon);
             spinner.setByAngle(360.0);
             spinner.setInterpolator(Interpolator.LINEAR);
             spinner.setCycleCount(Animation.INDEFINITE);
@@ -77,7 +111,7 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
 
     /** Single source of truth: spin iff the glyph is visible and on a showing window. */
     private void updateSpinner() {
-        if (loadingGlyph.isVisible() && treeShowing.get()) {
+        if (loadingIcon.isVisible() && treeShowing.get()) {
             if (spinner().getStatus() != Animation.Status.RUNNING) {
                 // play() resumes a paused spinner from its current angle (no snap)
                 // and starts a fresh one from zero.
@@ -93,7 +127,7 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
     private void disposeSpinner() {
         if (spinner != null) {
             spinner.stop();
-            loadingGlyph.setRotate(0.0);
+            loadingIcon.setRotate(0.0);
             spinner = null;
         }
     }
@@ -113,11 +147,11 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
     private final RXCascaderView<T> view;
     private final HBox container = new HBox();
     private final CheckBox checkBox = new CheckBox();
-    private final Region selectedCheck = new Region();
+    private final Region check = new Region();
     private final StackPane content = new StackPane();
     private final Label textLabel = new Label();
     private final Region arrow = new Region();
-    private final Region loadingGlyph = new Region();
+    private final Region loadingIcon = new Region();
 
     /** True only when this cell is in a visible chain on a showing window. */
     private final ReadOnlyBooleanProperty treeShowing = RXTreeShowingProperty.of(this);
@@ -147,6 +181,19 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
         initializeNodes();
         registerHandlers();
         treeShowing.addListener(observable -> updateSpinner());
+        // View-level display state (selection, navigation, checked paths, mode,
+        // loader-driven leaf semantics) is not carried by the item, so observe
+        // the view directly: a change flips only this cell's pseudo classes and
+        // slot visibility. Without this the skin would have to rebuild every
+        // cell through ListView.refresh() on each selection change, which
+        // re-runs updateItem across all columns and rebuilds custom content
+        // (visible flicker). Weak listeners: the virtual flow discards cells
+        // without any dispose hook.
+        view.selectedPathProperty().addListener(weakStateListener);
+        view.selectionModeProperty().addListener(weakStateListener);
+        view.getActivePath().addListener(weakStateListener);
+        view.getCheckedPaths().addListener(weakStateListener);
+        view.childrenLoaderProperty().addListener(weakStateListener);
     }
 
     private void initializeNodes() {
@@ -157,23 +204,27 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
         // Single-selection check marker: occupies a fixed left slot so all rows
         // align, shown only on the selected leaf. Mutually exclusive with the
         // multiple-mode check box on the same side.
-        selectedCheck.getStyleClass().add("selected-check");
-        selectedCheck.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        selectedCheck.setMouseTransparent(true);
+        check.getStyleClass().add("check");
+        RXSizing.lockToPrefSize(check);
+        check.setMouseTransparent(true);
         content.getStyleClass().add("content");
+        textLabel.getStyleClass().add("text-label");
         arrow.getStyleClass().add("arrow");
-        arrow.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        RXSizing.lockToPrefSize(arrow);
         arrow.setMouseTransparent(true);
-        loadingGlyph.getStyleClass().add("loading");
-        loadingGlyph.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        loadingGlyph.setMouseTransparent(true);
+        loadingIcon.getStyleClass().add("loading-icon");
+        RXSizing.lockToPrefSize(loadingIcon);
+        loadingIcon.setMouseTransparent(true);
         HBox.setHgrow(content, Priority.ALWAYS);
         content.setMaxWidth(Double.MAX_VALUE);
-        container.getChildren().setAll(checkBox, selectedCheck, content, loadingGlyph, arrow);
+        container.getChildren().setAll(checkBox, check, content, loadingIcon, arrow);
     }
 
     private void registerHandlers() {
         checkBox.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
+            if (!RXMouse.isPlainPrimaryPress(event)) {
+                return;
+            }
             RXCascaderItem<T> item = getItem();
             if (item != null && !view.isEffectivelyDisabled(item)) {
                 view.toggleCheck(item);
@@ -199,10 +250,13 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
 
     /**
      * Returns the node rendered in the middle content area for the given item.
-     * Called once per item (and when the item value changes), not on every state
-     * change. The default returns a reused {@link Label} set to
-     * {@link #getDisplayText(Object) getDisplayText(item.getValue())}. Returning
-     * {@code null} renders an empty content area.
+     * Called whenever the cell is bound to an item (every non-empty re-bind,
+     * including recycling), when the item's value changes, and when the view's
+     * converter changes — never on pure state changes, so reuse cached
+     * node fields rather than allocating per call. The default returns a reused
+     * {@link Label} set to {@link #getDisplayText(Object)
+     * getDisplayText(item.getValue())}. Returning {@code null} renders an empty
+     * content area.
      *
      * @param item item to render content for
      * @return content node, or {@code null} for no content
@@ -214,16 +268,16 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
 
     /**
      * Resolves the display text for a value using the view's
-     * {@link RXCascaderView#getItemTextFactory() itemTextFactory}, falling back to
+     * {@link RXCascaderView#getConverter() converter}, falling back to
      * {@code String.valueOf(value)} when none is set. A {@code null} value, or a
-     * factory that returns {@code null}, yields the empty string. For use by
+     * converter that returns {@code null}, yields the empty string. For use by
      * subclasses overriding {@link #createContent(RXCascaderItem)}.
      *
      * @param value value to render
      * @return display text, never {@code null}
      */
     protected final String getDisplayText(T value) {
-        return CascaderText.resolve(view.getItemTextFactory(), value);
+        return CascaderText.resolve(view.getConverter(), value);
     }
 
     /**
@@ -236,8 +290,209 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
         return view;
     }
 
+    // ==================== Ripple Fill ====================
+
+    private final ObjectProperty<Paint> rippleFill =
+            new StyleableObjectProperty<>(RXRipplePane.DEFAULT_RIPPLE_FILL) {
+                @Override
+                public CssMetaData<? extends Styleable, Paint> getCssMetaData() {
+                    return StyleableProperties.RIPPLE_FILL;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXCascaderCell.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "rippleFill";
+                }
+            };
+
+    /**
+     * Fill used for the row's press ripple. Initial value is
+     * {@link RXRipplePane#DEFAULT_RIPPLE_FILL}; setting {@code null} renders no
+     * fill (transparent) per the JavaFX {@code Shape.setFill} convention.
+     *
+     * @return the ripple fill property
+     */
+    public final ObjectProperty<Paint> rippleFillProperty() {
+        return rippleFill;
+    }
+
+    /**
+     * Returns the ripple fill.
+     *
+     * @return the ripple fill, or {@code null}
+     */
+    public final Paint getRippleFill() {
+        return rippleFill.get();
+    }
+
+    /**
+     * Sets the ripple fill.
+     *
+     * @param value the ripple fill, or {@code null}
+     */
+    public final void setRippleFill(Paint value) {
+        rippleFill.set(value);
+    }
+
+    // ==================== Ripple Opacity ====================
+
+    private final DoubleProperty rippleOpacity =
+            new StyleableDoubleProperty(RXRipplePane.DEFAULT_RIPPLE_OPACITY) {
+                @Override
+                public CssMetaData<? extends Styleable, Number> getCssMetaData() {
+                    return StyleableProperties.RIPPLE_OPACITY;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXCascaderCell.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "rippleOpacity";
+                }
+            };
+
+    /**
+     * Peak opacity for the row's press ripple. Initial value is
+     * {@link RXRipplePane#DEFAULT_RIPPLE_OPACITY}.
+     *
+     * @return the ripple opacity property
+     */
+    public final DoubleProperty rippleOpacityProperty() {
+        return rippleOpacity;
+    }
+
+    /**
+     * Returns the ripple opacity.
+     *
+     * @return the ripple opacity
+     */
+    public final double getRippleOpacity() {
+        return rippleOpacity.get();
+    }
+
+    /**
+     * Sets the ripple opacity.
+     *
+     * @param value the ripple opacity
+     */
+    public final void setRippleOpacity(double value) {
+        rippleOpacity.set(value);
+    }
+
+    // ==================== Ripple Enabled ====================
+
+    private final BooleanProperty rippleEnabled =
+            new StyleableBooleanProperty(RXRipplePane.DEFAULT_RIPPLE_ENABLED) {
+                @Override
+                public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
+                    return StyleableProperties.RIPPLE_ENABLED;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXCascaderCell.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "rippleEnabled";
+                }
+            };
+
+    /**
+     * Whether pressing the row shows a ripple. Turning this off clears any running
+     * ripple.
+     *
+     * @return the ripple-enabled property
+     */
+    public final BooleanProperty rippleEnabledProperty() {
+        return rippleEnabled;
+    }
+
+    /**
+     * Returns whether the press ripple is enabled.
+     *
+     * @return whether the press ripple is enabled
+     */
+    public final boolean isRippleEnabled() {
+        return rippleEnabled.get();
+    }
+
+    /**
+     * Sets whether the press ripple is enabled.
+     *
+     * @param value {@code true} to enable the ripple
+     */
+    public final void setRippleEnabled(boolean value) {
+        rippleEnabled.set(value);
+    }
+
+    // ==================== State Overlay Enabled ====================
+
+    private final BooleanProperty stateOverlayEnabled =
+            new StyleableBooleanProperty(RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
+                @Override
+                public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
+                    return StyleableProperties.STATE_OVERLAY_ENABLED;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXCascaderCell.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "stateOverlayEnabled";
+                }
+            };
+
+    /**
+     * Whether the low-opacity hover/press state overlay tints the row.
+     *
+     * @return the state-overlay-enabled property
+     */
+    public final BooleanProperty stateOverlayEnabledProperty() {
+        return stateOverlayEnabled;
+    }
+
+    /**
+     * Returns whether the state overlay may show.
+     *
+     * @return whether the state overlay may show
+     */
+    public final boolean isStateOverlayEnabled() {
+        return stateOverlayEnabled.get();
+    }
+
+    /**
+     * Sets whether the state overlay may show.
+     *
+     * @param value {@code true} to allow the state overlay
+     */
+    public final void setStateOverlayEnabled(boolean value) {
+        stateOverlayEnabled.set(value);
+    }
+
+    // ==================== Skin ====================
+
+    /** {@inheritDoc} */
+    @Override
+    protected Skin<?> createDefaultSkin() {
+        return new RXCascaderCellSkin<>(this);
+    }
+
     // ==================== Cell lifecycle ====================
 
+    /** {@inheritDoc} */
     @Override
     protected final void updateItem(RXCascaderItem<T> item, boolean empty) {
         detachObservedItem();
@@ -251,12 +506,12 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
             checkBox.setSelected(false);
             checkBox.setIndeterminate(false);
             checkBox.setDisable(false);
-            selectedCheck.setVisible(false);
-            selectedCheck.setManaged(false);
+            check.setVisible(false);
+            check.setManaged(false);
             arrow.setVisible(false);
             arrow.setManaged(false);
-            loadingGlyph.setVisible(false);
-            loadingGlyph.setManaged(false);
+            loadingIcon.setVisible(false);
+            loadingIcon.setManaged(false);
             textLabel.setText(null);
             content.getChildren().clear();
             resetPseudoClasses();
@@ -315,7 +570,7 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
         Node node = createContent(item);
         if (node == null) {
             content.getChildren().clear();
-        } else {
+        } else if (content.getChildren().size() != 1 || content.getChildren().get(0) != node) {
             content.getChildren().setAll(node);
         }
     }
@@ -343,14 +598,14 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
         // Single mode keeps the left slot reserved on every row (managed) and
         // reveals the mark only on the selected leaf, so rows stay aligned.
         boolean singleCheckSlot = !multiple;
-        selectedCheck.setManaged(singleCheckSlot);
-        selectedCheck.setVisible(singleCheckSlot && active);
+        check.setManaged(singleCheckSlot);
+        check.setVisible(singleCheckSlot && active);
         setDisable(disabled);
         boolean showArrow = !loading && !leaf;
         arrow.setVisible(showArrow);
         arrow.setManaged(showArrow);
-        loadingGlyph.setVisible(loading);
-        loadingGlyph.setManaged(loading);
+        loadingIcon.setVisible(loading);
+        loadingIcon.setManaged(loading);
 
         pseudoClassStateChanged(ACTIVE, active);
         pseudoClassStateChanged(IN_ACTIVE_PATH, inActivePath);
@@ -379,5 +634,97 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
         pseudoClassStateChanged(LOADING, false);
         pseudoClassStateChanged(LOAD_FAILED, false);
         pseudoClassStateChanged(LEAF, false);
+    }
+
+    // ==================== CSS Metadata ====================
+
+    private static class StyleableProperties {
+
+        private static final CssMetaData<RXCascaderCell<?>, Paint> RIPPLE_FILL =
+                new CssMetaData<>("-rx-ripple-fill",
+                        PaintConverter.getInstance(), RXRipplePane.DEFAULT_RIPPLE_FILL) {
+                    @Override
+                    public boolean isSettable(RXCascaderCell<?> cell) {
+                        return !cell.rippleFill.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Paint> getStyleableProperty(RXCascaderCell<?> cell) {
+                        return (StyleableProperty<Paint>) cell.rippleFillProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXCascaderCell<?>, Number> RIPPLE_OPACITY =
+                new CssMetaData<>("-rx-ripple-opacity",
+                        SizeConverter.getInstance(), RXRipplePane.DEFAULT_RIPPLE_OPACITY) {
+                    @Override
+                    public boolean isSettable(RXCascaderCell<?> cell) {
+                        return !cell.rippleOpacity.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Number> getStyleableProperty(RXCascaderCell<?> cell) {
+                        return (StyleableProperty<Number>) cell.rippleOpacityProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXCascaderCell<?>, Boolean> RIPPLE_ENABLED =
+                new CssMetaData<>("-rx-ripple-enabled",
+                        BooleanConverter.getInstance(), RXRipplePane.DEFAULT_RIPPLE_ENABLED) {
+                    @Override
+                    public boolean isSettable(RXCascaderCell<?> cell) {
+                        return !cell.rippleEnabled.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Boolean> getStyleableProperty(RXCascaderCell<?> cell) {
+                        return (StyleableProperty<Boolean>) cell.rippleEnabledProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXCascaderCell<?>, Boolean> STATE_OVERLAY_ENABLED =
+                new CssMetaData<>("-rx-state-overlay-enabled",
+                        BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
+                    @Override
+                    public boolean isSettable(RXCascaderCell<?> cell) {
+                        return !cell.stateOverlayEnabled.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Boolean> getStyleableProperty(RXCascaderCell<?> cell) {
+                        return (StyleableProperty<Boolean>) cell.stateOverlayEnabledProperty();
+                    }
+                };
+
+        private static final List<CssMetaData<? extends Styleable, ?>> STYLEABLES;
+
+        static {
+            List<CssMetaData<? extends Styleable, ?>> styleables =
+                    new ArrayList<>(ListCell.getClassCssMetaData());
+            styleables.add(RIPPLE_FILL);
+            styleables.add(RIPPLE_OPACITY);
+            styleables.add(RIPPLE_ENABLED);
+            styleables.add(STATE_OVERLAY_ENABLED);
+            STYLEABLES = Collections.unmodifiableList(styleables);
+        }
+    }
+
+    /**
+     * Returns the CSS metadata associated with this class.
+     *
+     * @return the CSS metadata list
+     */
+    public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
+        return StyleableProperties.STYLEABLES;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
+        return getClassCssMetaData();
     }
 }

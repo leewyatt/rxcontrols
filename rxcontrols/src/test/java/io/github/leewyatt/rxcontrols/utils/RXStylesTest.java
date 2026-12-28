@@ -192,66 +192,66 @@ public class RXStylesTest {
     // ==================== Stylesheet (Parent) ====================
 
     @Test
-    public void addSheetsIsAddIfAbsent() {
+    public void addSheetIsAddIfAbsent() {
         Group root = new Group();
-        RXStyles.addSheets(root, "one.css", "two.css");
-        RXStyles.addSheets(root, "one.css", "three.css");
+        RXStyles.addSheet(root, "one.css", "two.css");
+        RXStyles.addSheet(root, "one.css", "three.css");
         assertEquals(List.of("one.css", "two.css", "three.css"), root.getStylesheets());
     }
 
     @Test
-    public void removeSheetsRemovesAllOccurrences() {
+    public void removeSheetRemovesAllOccurrences() {
         Group root = new Group();
         root.getStylesheets().setAll("a.css", "b.css", "a.css");
-        RXStyles.removeSheets(root, "a.css");
+        RXStyles.removeSheet(root, "a.css");
         assertEquals(List.of("b.css"), root.getStylesheets());
     }
 
     @Test
-    public void toggleSheetsFlipsEach() {
+    public void toggleSheetFlipsEach() {
         Group root = new Group();
         root.getStylesheets().setAll("a.css");
-        RXStyles.toggleSheets(root, "a.css", "b.css");
+        RXStyles.toggleSheet(root, "a.css", "b.css");
         assertEquals(List.of("b.css"), root.getStylesheets());
     }
 
     @Test
-    public void replaceSheetsSwapsTheme() {
+    public void replaceSheetSwapsTheme() {
         Group root = new Group();
         String[] all = {"sunset.css", "ocean.css"};
         root.getStylesheets().setAll(all);
-        RXStyles.replaceSheets(root, all, "ocean.css");
+        RXStyles.replaceSheet(root, all, "ocean.css");
         assertEquals(List.of("ocean.css"), root.getStylesheets());
         assertTrue(RXStyles.hasSheet(root, "ocean.css"));
         assertFalse(RXStyles.hasSheet(root, "sunset.css"));
     }
 
     @Test
-    public void replaceSheetsEmptyRemovesIsPureAdd() {
+    public void replaceSheetEmptyRemovesIsPureAdd() {
         Group root = new Group();
         root.getStylesheets().setAll("keep.css");
-        RXStyles.replaceSheets(root, new String[]{}, "new.css");
+        RXStyles.replaceSheet(root, new String[]{}, "new.css");
         assertEquals(List.of("keep.css", "new.css"), root.getStylesheets());
     }
 
     @Test
-    public void replaceSheetsEmptyAddsIsPureRemove() {
+    public void replaceSheetEmptyAddsIsPureRemove() {
         Group root = new Group();
         root.getStylesheets().setAll("a.css", "b.css");
-        RXStyles.replaceSheets(root, new String[]{"a.css"});
+        RXStyles.replaceSheet(root, new String[]{"a.css"});
         assertEquals(List.of("b.css"), root.getStylesheets());
     }
 
     @Test
-    public void distinctSheetsRemovesDuplicates() {
+    public void distinctSheetRemovesDuplicates() {
         Group root = new Group();
         root.getStylesheets().setAll("a.css", "a.css", "b.css");
-        RXStyles.distinctSheets(root);
+        RXStyles.distinctSheet(root);
         assertEquals(List.of("a.css", "b.css"), root.getStylesheets());
     }
 
     @Test
-    public void distinctSheetsOnlyRemovesDuplicateOccurrences() {
+    public void distinctSheetOnlyRemovesDuplicateOccurrences() {
         Group root = new Group();
         root.getStylesheets().setAll("a.css", "b.css", "a.css", "b.css", "c.css");
         List<String> removed = new ArrayList<>();
@@ -262,7 +262,7 @@ public class RXStylesTest {
                 }
             }
         });
-        RXStyles.distinctSheets(root);
+        RXStyles.distinctSheet(root);
         // Only the duplicate occurrences are reported removed; first a/b/c stay put.
         assertEquals(2, removed.size());
         assertTrue(removed.contains("a.css"));
@@ -272,10 +272,10 @@ public class RXStylesTest {
     }
 
     @Test
-    public void clearSheetsEmptiesList() {
+    public void clearSheetEmptiesList() {
         Group root = new Group();
         root.getStylesheets().setAll("a.css");
-        RXStyles.clearSheets(root);
+        RXStyles.clearSheet(root);
         assertTrue(root.getStylesheets().isEmpty());
     }
 
@@ -286,24 +286,24 @@ public class RXStylesTest {
         runFx(() -> {
             Scene scene = new Scene(new Group());
 
-            RXStyles.addSheets(scene, "a.css", "b.css", "a.css");
+            RXStyles.addSheet(scene, "a.css", "b.css", "a.css");
             assertEquals(List.of("a.css", "b.css"), scene.getStylesheets());
             assertTrue(RXStyles.hasSheet(scene, "a.css"));
 
-            RXStyles.toggleSheets(scene, "a.css");
+            RXStyles.toggleSheet(scene, "a.css");
             assertFalse(RXStyles.hasSheet(scene, "a.css"));
 
-            RXStyles.replaceSheets(scene, new String[]{"b.css"}, "c.css");
+            RXStyles.replaceSheet(scene, new String[]{"b.css"}, "c.css");
             assertEquals(List.of("c.css"), scene.getStylesheets());
 
             scene.getStylesheets().setAll("x.css", "x.css", "y.css");
-            RXStyles.distinctSheets(scene);
+            RXStyles.distinctSheet(scene);
             assertEquals(List.of("x.css", "y.css"), scene.getStylesheets());
 
-            RXStyles.removeSheets(scene, "x.css");
+            RXStyles.removeSheet(scene, "x.css");
             assertEquals(List.of("y.css"), scene.getStylesheets());
 
-            RXStyles.clearSheets(scene);
+            RXStyles.clearSheet(scene);
             assertTrue(scene.getStylesheets().isEmpty());
         });
     }

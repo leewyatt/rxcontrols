@@ -20,7 +20,7 @@ import javafx.util.Duration;
  * <p>FORWARD: current page rotates out (0 → 90°).
  * BACKWARD: next page rotates in (90° → 0).</p>
  */
-public class AnimRotate extends PageAnimationBase {
+public class AnimRotate extends CachingPageAnimationBase {
 
     private Interpolator interpolator = Interpolator.EASE_IN;
     private final Rotate rotate = new Rotate();
@@ -53,6 +53,7 @@ public class AnimRotate extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -75,7 +76,14 @@ public class AnimRotate extends PageAnimationBase {
             rotatedNode.getTransforms().add(rotate);
         }
 
+        beginPageCache(rotatedNode);
+
         Runnable finish = () -> {
+            endPageCache();
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.getTransforms().remove(rotate);
                 currentPage.setVisible(false);
@@ -86,9 +94,6 @@ public class AnimRotate extends PageAnimationBase {
             }
         };
         setFinishAction(finish);
-
-        context.fireClosing(context.getCurrentIndex());
-        context.fireOpening(context.getNextIndex());
 
         // Remove old listener
         if (progressListener != null) {
@@ -111,16 +116,13 @@ public class AnimRotate extends PageAnimationBase {
                 new KeyFrame(duration, new KeyValue(progress, 1, interpolator))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -133,6 +135,7 @@ public class AnimRotate extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

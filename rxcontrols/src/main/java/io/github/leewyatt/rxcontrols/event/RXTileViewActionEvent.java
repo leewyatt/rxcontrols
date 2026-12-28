@@ -22,6 +22,7 @@ public class RXTileViewActionEvent<T> extends Event {
 
     private final transient RXTileView<T> tileView;
     private final transient T item;
+    /** Index of the activated item in the items list. */
     private final int index;
 
     /**

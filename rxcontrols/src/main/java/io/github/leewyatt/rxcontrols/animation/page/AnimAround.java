@@ -5,7 +5,6 @@ import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Animation;
 import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
-import javafx.animation.PauseTransition;
 import javafx.animation.ScaleTransition;
 import javafx.animation.SequentialTransition;
 import javafx.animation.TranslateTransition;
@@ -32,7 +31,7 @@ import javafx.util.Duration;
  * is resized while this animation is playing, the animation will jump
  * to its end state automatically.</p>
  */
-public class AnimAround extends PageAnimationBase {
+public class AnimAround extends CachingPageAnimationBase {
 
     private static final int MIN_PAGES = 3;
 
@@ -98,16 +97,19 @@ public class AnimAround extends PageAnimationBase {
         this.scaleTimeRatio = RXMath.clamp(scaleTimeRatio, 0.0, 0.4);
     }
 
+    /** {@inheritDoc} */
     @Override
     public int getMinimumPageCount() {
         return MIN_PAGES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean isMultiPageDisplay() {
         return showSidePages;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -150,6 +152,7 @@ public class AnimAround extends PageAnimationBase {
                 : context.getPage(centerBackToSideIdx);
 
         installResizeGuard(contentPane);
+        beginPageCache(currentPage, nextPage, sideToCenterBackPage, centerBackToSidePage);
 
         double scaledWidth = paneWidth * sideScale;
         double offsetX = (paneWidth - scaledWidth) / 2;
@@ -298,6 +301,7 @@ public class AnimAround extends PageAnimationBase {
 
         Runnable finish = () -> {
             removeResizeGuard();
+            endPageCache();
             for (Node child : contentPane.getChildren()) {
                 child.setTranslateX(0);
                 child.setVisible(false);
@@ -327,15 +331,7 @@ public class AnimAround extends PageAnimationBase {
 
         // ===== Assemble timeline =====
 
-        // Fire events at start
-        PauseTransition startPause = new PauseTransition(Duration.ZERO);
-        startPause.setOnFinished(e -> {
-            context.fireClosing(context.getCurrentIndex());
-            context.fireOpening(context.getNextIndex());
-        });
-
         SequentialTransition animation = new SequentialTransition();
-        animation.getChildren().add(startPause);
         if (zoomOutAnim != null) {
             animation.getChildren().add(zoomOutAnim);
         }
@@ -344,11 +340,7 @@ public class AnimAround extends PageAnimationBase {
             animation.getChildren().add(zoomInAnim);
         }
 
-        animation.setOnFinished(e -> {
-            finish.run();
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        animation.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(animation);
         return animation;
@@ -385,6 +377,7 @@ public class AnimAround extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void setupInitialLayout(TransitionContext context) {
         if (!showSidePages) {
@@ -438,6 +431,7 @@ public class AnimAround extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);

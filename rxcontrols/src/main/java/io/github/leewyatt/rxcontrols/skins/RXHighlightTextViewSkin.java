@@ -55,6 +55,7 @@ public class RXHighlightTextViewSkin extends RXTextViewSkin {
         getChildren().add(0, highlightShape);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void registerContentListeners(RXTextView control) {
         // Keep the base class's text listener so the body run rebuilds on every text
@@ -92,6 +93,7 @@ public class RXHighlightTextViewSkin extends RXTextViewSkin {
     private NodeOrientation lastOrientation;
     private int lastTabSize = -1;
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         super.layoutChildren(x, y, w, h);

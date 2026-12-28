@@ -19,13 +19,14 @@ import java.util.List;
 /**
  * Showcase application for {@link RXCascaderView} — the standalone inline
  * cascader view (no input field, no popup). Exercises selection mode, the
- * visible-row-count, CSS sizing presets (column width / row height via
- * {@code .rx-cascader-column} CSS, not Java properties), and a clear action.
- * The sample tree contains a disabled leaf so the locked tri-state rollup is
- * directly observable.
+ * visible-row-count, CSS sizing presets (author CSS on the skin's
+ * {@code .column} / {@code .columnN} style classes overriding the view's
+ * prefColumnWidth / fixedCellSize defaults), and a clear action. The sample tree
+ * contains a disabled leaf so the locked tri-state rollup is directly
+ * observable.
  *
  * <p>The value type is a {@link CascaderOption} record; visible node text comes
- * from {@code setItemTextFactory(CascaderOption::label)} and path text from the
+ * from the {@code converter} ({@code CascaderOption::label}) and path text from the
  * shared showcase helper.
  *
  * <p>For a minimal "few lines of code" example see {@link RXCascaderViewDemo}.
@@ -63,7 +64,7 @@ public class RXCascaderViewShowcase extends RXShowcaseApplication {
     @Override
     protected Node createPreview() {
         view = new RXCascaderView<>();
-        view.setItemTextFactory(CascaderOption::label);
+        view.setConverter(CascaderShowcaseSupport.displayConverter(CascaderOption::label));
         view.getRootItems().setAll(CascaderShowcaseSupport.sampleOptions());
 
         Label readout = new Label();
@@ -76,7 +77,7 @@ public class RXCascaderViewShowcase extends RXShowcaseApplication {
                 view.selectionModeProperty()));
 
         VBox box = new VBox(16.0, view, readout);
-        box.setAlignment(Pos.CENTER);
+        box.setAlignment(Pos.TOP_CENTER);
         return box;
     }
 
@@ -104,17 +105,25 @@ public class RXCascaderViewShowcase extends RXShowcaseApplication {
         customCell.selectedProperty().addListener((obs, was, on) ->
                 view.setCellFactory(on ? CascaderShowcaseSupport.DotCell::new : null));
 
-        Label hint = new Label("\"Disabled City\" under Asia / China is a locked "
-                + "leaf. In multiple mode it keeps China and Asia indeterminate "
-                + "even when every enabled sibling is checked.");
+        Label hint = new Label("\"Seattle (full)\" under North America / United States is "
+                + "a locked leaf. In multiple mode it keeps both levels above it "
+                + "indeterminate even when every enabled sibling is checked.");
         hint.getStyleClass().add("hint");
         hint.setWrapText(true);
+
+        Label keysHint = new Label("Keyboard: click or Tab to focus the panel "
+                + "(focused border turns accent); arrows navigate (Right expands, "
+                + "Left steps back, disabled rows are skipped), Enter or Space "
+                + "activates the focused item.");
+        keysHint.getStyleClass().add("hint");
+        keysHint.setWrapText(true);
 
         return createGrid(
                 row("Mode", modeBox),
                 row(clearButton),
                 row(customCell),
-                row(hint));
+                row(hint),
+                row(keysHint));
     }
 
     private Node buildDimensionGrid() {
@@ -129,9 +138,10 @@ public class RXCascaderViewShowcase extends RXShowcaseApplication {
         presetBox.setMaxWidth(Double.MAX_VALUE);
         presetBox.valueProperty().addListener((obs, oldV, newV) -> applyPreset(newV));
 
-        Label hint = new Label("Column width / row height are controlled by CSS "
-                + "(.rx-cascader-column / .rx-cascader-column-N). The preset toggles "
-                + "demo style classes that override them.");
+        Label hint = new Label("Column width / row height default from the view's "
+                + "prefColumnWidth / fixedCellSize; author CSS targeting the skin's .column "
+                + "/ .columnN classes overrides them. The preset toggles demo style "
+                + "classes that do exactly that.");
         hint.getStyleClass().add("hint");
         hint.setWrapText(true);
 

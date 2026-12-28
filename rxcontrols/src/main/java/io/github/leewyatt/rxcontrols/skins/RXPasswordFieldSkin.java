@@ -4,9 +4,9 @@ import io.github.leewyatt.rxcontrols.RXPasswordField;
 import io.github.leewyatt.rxcontrols.internal.PasswordMaskSupport;
 
 /**
- * Skin for {@link RXPasswordField}. It keeps the left/right slot layout from
- * {@link RXFieldBaseSkin} and replaces JavaFX's internal text binding (via the
- * shared {@link PasswordMaskSupport}) so {@code showPassword} and
+ * Skin for {@link RXPasswordField}. It keeps the leading/trailing slot layout from
+ * {@link RXFieldBaseSkin} and replaces JavaFX's internal text binding so
+ * {@code revealPassword} and
  * {@code echoChar} refresh the rendered text immediately.
  * <p>
  * Until that replacement binding is installed, {@link #maskText(String)} always
@@ -25,13 +25,24 @@ public class RXPasswordFieldSkin extends RXFieldBaseSkin {
      * @param control the password field being skinned
      */
     public RXPasswordFieldSkin(RXPasswordField control) {
-        super(control, control.leftProperty(), control.rightProperty(), control.textPaddingProperty());
+        super(control, control.leadingProperty(), control.trailingProperty(), control.textPaddingProperty());
         maskSupport = new PasswordMaskSupport(this, control, this::maskText,
-                control.showPasswordProperty(), control.echoCharProperty());
+                control.revealPasswordProperty(), control.echoCharProperty());
         maskSupport.install();
         disposer.registerDisposeTask(maskSupport::dispose);
     }
 
+    /** {@inheritDoc} */
+    @Override
+    protected void layoutEditor(Runnable editorLayout) {
+        if (maskSupport == null) {
+            editorLayout.run();
+            return;
+        }
+        maskSupport.layoutEditor(editorLayout);
+    }
+
+    /** {@inheritDoc} */
     @Override
     protected String maskText(String txt) {
         // Use the argument supplied by JavaFX's text binding; reading
@@ -45,7 +56,7 @@ public class RXPasswordFieldSkin extends RXFieldBaseSkin {
         // Safe by default: before the replacement binding is installed (including
         // during super()'s construction, when maskSupport is not yet assigned and
         // JavaFX's original binding already calls this), never reveal plain text.
-        if (maskSupport == null || !maskSupport.isInstalled() || field == null || !field.isShowPassword()) {
+        if (maskSupport == null || !maskSupport.isInstalled() || field == null || !field.isRevealPassword()) {
             return String.valueOf(ch).repeat(txt.length());
         }
         return txt;

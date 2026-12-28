@@ -15,14 +15,13 @@ import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 
 /**
- * Card-swipe transition inspired by Tinder-style swiping. The current page
- * flies off to one side with a slight rotation, while the next page scales
- * up from beneath.
+ * Card-swipe transition. The current page flies off to one side with a
+ * slight rotation, while the next page scales up from beneath.
  *
  * <p>This animation is resize-safe: it reads the content pane width on
  * every frame to compute the translate offset.</p>
  */
-public class AnimCards extends PageAnimationBase {
+public class AnimCards extends CachingPageAnimationBase {
 
     private double maxRotation = 8;
     private double backgroundScale = 0.92;
@@ -92,6 +91,7 @@ public class AnimCards extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -120,7 +120,14 @@ public class AnimCards extends PageAnimationBase {
             currentPage.toFront();
         }
 
+        beginPageCache(currentPage, nextPage);
+
         Runnable finish = () -> {
+            endPageCache();
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.setTranslateX(0);
                 currentPage.setRotate(0);
@@ -138,9 +145,6 @@ public class AnimCards extends PageAnimationBase {
             }
         };
         setFinishAction(finish);
-
-        context.fireClosing(context.getCurrentIndex());
-        context.fireOpening(context.getNextIndex());
 
         if (progressListener != null) {
             progress.removeListener(progressListener);
@@ -161,11 +165,7 @@ public class AnimCards extends PageAnimationBase {
                 new KeyFrame(duration, new KeyValue(progress, 1, interpolator))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
@@ -191,6 +191,7 @@ public class AnimCards extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -208,6 +209,7 @@ public class AnimCards extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

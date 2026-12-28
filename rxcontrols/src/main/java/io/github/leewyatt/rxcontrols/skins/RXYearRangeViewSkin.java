@@ -1,0 +1,41 @@
+package io.github.leewyatt.rxcontrols.skins;
+
+import io.github.leewyatt.rxcontrols.RXYearRange;
+import io.github.leewyatt.rxcontrols.RXYearRangeView;
+import io.github.leewyatt.rxcontrols.internal.datetime.PeriodRangeType;
+
+import java.time.Year;
+import java.util.function.Predicate;
+
+/**
+ * Default skin for {@link RXYearRangeView}.
+ */
+public class RXYearRangeViewSkin extends PeriodRangeViewSkinBase<Year, RXYearRange, RXYearRangeView> {
+
+    /**
+     * Creates the skin for the given view.
+     *
+     * @param control the view
+     */
+    public RXYearRangeViewSkin(RXYearRangeView control) {
+        super(control, PeriodRangeType.YEAR);
+        initialize(control.decadeCountProperty(), control.displayedYearProperty(), year -> year.atDay(1),
+                month -> Year.of(month.getYear()), control.minYearProperty(), control.maxYearProperty(),
+                control.yearFilterProperty());
+    }
+
+    @Override
+    Year minValue() {
+        return getSkinnable().getMinYear();
+    }
+
+    @Override
+    Year maxValue() {
+        return getSkinnable().getMaxYear();
+    }
+
+    @Override
+    Predicate<Year> filter() {
+        return getSkinnable().getYearFilter();
+    }
+}

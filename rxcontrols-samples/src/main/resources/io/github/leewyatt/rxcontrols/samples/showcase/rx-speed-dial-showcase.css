@@ -1,0 +1,22 @@
+.rx-speed-dial.main-fab-small > .rx-floating-action-button {
+    -rx-size: small;
+}
+
+.rx-speed-dial.main-fab-large > .rx-floating-action-button {
+    -rx-size: large;
+}
+
+.preview-surface {
+    -fx-background-color: -fx-background;
+    -fx-background-radius: 8px;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-radius: 8px;
+    -fx-padding: 26px;
+    -fx-min-width: 440px;
+    -fx-min-height: 340px;
+}
+
+.state-label {
+    -fx-text-fill: -showcase-caption-color;
+    -fx-font-size: 16px;
+}

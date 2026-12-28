@@ -3,9 +3,9 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollOptions;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollSupport;
 import io.github.leewyatt.rxcontrols.RXSmoothScroller;
-import io.github.leewyatt.rxcontrols.ScrollAxis;
-import io.github.leewyatt.rxcontrols.ScrollBoundaryPolicy;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXScrollAxis;
+import io.github.leewyatt.rxcontrols.RXScrollBoundaryPolicy;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.animation.Interpolator;
 import javafx.collections.FXCollections;
@@ -55,9 +55,9 @@ public class RXSmoothScrollerShowcase extends RXShowcaseApplication {
 
     private CheckBox installedBox;
     private CheckBox enabledBox;
-    private ChoiceBox<SmoothScrollMode> modeBox;
-    private ChoiceBox<ScrollAxis> axisBox;
-    private ChoiceBox<ScrollBoundaryPolicy> boundaryBox;
+    private ChoiceBox<RXSmoothScrollMode> modeBox;
+    private ChoiceBox<RXScrollAxis> axisBox;
+    private ChoiceBox<RXScrollBoundaryPolicy> boundaryBox;
     private ChoiceBox<String> interpolatorBox;
     private Slider multiplierSlider;
     private Slider durationSlider;
@@ -153,7 +153,7 @@ public class RXSmoothScrollerShowcase extends RXShowcaseApplication {
     }
 
     private Node motionGrid() {
-        modeBox = new ChoiceBox<>(FXCollections.observableArrayList(SmoothScrollMode.values()));
+        modeBox = new ChoiceBox<>(FXCollections.observableArrayList(RXSmoothScrollMode.values()));
         modeBox.setValue(RXSmoothScrollOptions.DEFAULT_MODE);
         modeBox.setMaxWidth(Double.MAX_VALUE);
         modeBox.valueProperty().addListener((obs, old, value) ->
@@ -182,14 +182,14 @@ public class RXSmoothScrollerShowcase extends RXShowcaseApplication {
     }
 
     private Node axisGrid() {
-        axisBox = new ChoiceBox<>(FXCollections.observableArrayList(ScrollAxis.values()));
-        axisBox.setValue(ScrollAxis.BOTH);
+        axisBox = new ChoiceBox<>(FXCollections.observableArrayList(RXScrollAxis.values()));
+        axisBox.setValue(RXScrollAxis.BOTH);
         axisBox.setMaxWidth(Double.MAX_VALUE);
         axisBox.valueProperty().addListener((obs, old, value) ->
                 updateAll(scroller -> scroller.setAxis(value)));
 
-        boundaryBox = new ChoiceBox<>(FXCollections.observableArrayList(ScrollBoundaryPolicy.values()));
-        boundaryBox.setValue(ScrollBoundaryPolicy.CHAIN);
+        boundaryBox = new ChoiceBox<>(FXCollections.observableArrayList(RXScrollBoundaryPolicy.values()));
+        boundaryBox.setValue(RXScrollBoundaryPolicy.CHAIN);
         boundaryBox.setMaxWidth(Double.MAX_VALUE);
         boundaryBox.valueProperty().addListener((obs, old, value) ->
                 updateAll(scroller -> scroller.setBoundaryPolicy(value)));
@@ -367,7 +367,7 @@ public class RXSmoothScrollerShowcase extends RXShowcaseApplication {
     private RXSmoothScrollOptions currentOptions() {
         return RXSmoothScrollOptions.builder()
                 .enabled(enabledBox == null || enabledBox.isSelected())
-                .axis(axisBox == null ? ScrollAxis.BOTH : axisBox.getValue())
+                .axis(axisBox == null ? RXScrollAxis.BOTH : axisBox.getValue())
                 .duration(Duration.millis(durationSlider == null
                         ? RXSmoothScrollOptions.DEFAULT_DURATION.toMillis() : durationSlider.getValue()))
                 .interpolator(interpolatorBox == null
@@ -375,7 +375,7 @@ public class RXSmoothScrollerShowcase extends RXShowcaseApplication {
                 .wheelMultiplier(multiplierSlider == null
                         ? RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER : multiplierSlider.getValue())
                 .mode(modeBox == null ? RXSmoothScrollOptions.DEFAULT_MODE : modeBox.getValue())
-                .boundaryPolicy(boundaryBox == null ? ScrollBoundaryPolicy.CHAIN : boundaryBox.getValue())
+                .boundaryPolicy(boundaryBox == null ? RXScrollBoundaryPolicy.CHAIN : boundaryBox.getValue())
                 .shiftWheelHorizontal(shiftWheelBox == null || shiftWheelBox.isSelected())
                 .reducedMotion(reducedMotionBox != null && reducedMotionBox.isSelected())
                 .build();

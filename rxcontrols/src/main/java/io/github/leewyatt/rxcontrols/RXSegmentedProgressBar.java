@@ -1,8 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXSegmentedProgressBarSkin;
-import javafx.beans.NamedArg;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
@@ -28,9 +27,9 @@ import java.util.List;
  * {@link #segmentCountProperty() segmentCount} equal-width pills; as
  * {@link #getProgress() progress} grows from {@code 0} to {@code 1} the
  * segments fill from left to right, and the boundary segment fills partially.
- * Common use cases include Stories-style progress, step / chapter completion,
- * battery-level meters, and any multi-stage activity that reads better as
- * discrete bars than as a single sweep.
+ * Common use cases include per-page progress in a full-screen viewer, step /
+ * chapter completion, battery-level meters, and any multi-stage activity that
+ * reads better as discrete bars than as a single sweep.
  *
  * <p>Extends {@link ProgressIndicator} so the bar can be bound to
  * {@code javafx.concurrent.Task#progressProperty()} interchangeably with the
@@ -39,7 +38,7 @@ import java.util.List;
  * <p>Visual structure (driven by the default skin):
  * <ul>
  *   <li>{@code .track} — the unfilled region behind each segment</li>
- *   <li>{@code .segment-fill} — the filled region on top of each track</li>
+ *   <li>{@code .fill} — the filled region on top of each track</li>
  * </ul>
  *
  * <p>Control pseudo-classes (in addition to {@code :determinate} /
@@ -50,8 +49,8 @@ import java.util.List;
  *
  * <p>Child-region pseudo-classes:
  * <ul>
- *   <li>{@code :first} — set on the first {@code .track} and {@code .segment-fill}</li>
- *   <li>{@code :last} — set on the last {@code .track} and {@code .segment-fill}</li>
+ *   <li>{@code :first} — set on the first {@code .track} and {@code .fill}</li>
+ *   <li>{@code :last} — set on the last {@code .track} and {@code .fill}</li>
  * </ul>
  *
  * <p>In indeterminate mode a fixed-width highlight band sweeps across the row,
@@ -125,21 +124,23 @@ public class RXSegmentedProgressBar extends ProgressIndicator {
      *
      * @param progress initial progress in {@code [0,1]}, or {@code -1} for indeterminate
      */
-    public RXSegmentedProgressBar(@NamedArg("progress") double progress) {
+    public RXSegmentedProgressBar(double progress) {
         super(progress);
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         progressProperty().addListener(obs -> updateCompletedPseudoClass());
         updateCompletedPseudoClass();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXSegmentedProgressBarSkin(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     private void updateCompletedPseudoClass() {
@@ -502,6 +503,7 @@ public class RXSegmentedProgressBar extends ProgressIndicator {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

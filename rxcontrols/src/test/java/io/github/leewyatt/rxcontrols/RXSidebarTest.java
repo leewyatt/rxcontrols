@@ -1,388 +1,319 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.RXSidebar.SidebarMode;
-import javafx.animation.Interpolator;
-import javafx.application.Platform;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.css.PseudoClass;
-import javafx.util.Duration;
+import io.github.leewyatt.rxcontrols.RXSidebar.Mode;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static io.github.leewyatt.rxcontrols.SidebarTestSupport.hasPseudoClass;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * P2 gate tests for the {@link RXSidebar} control: property defaults, the
- * control-owned selection wiring (selectedItem &lt;-&gt; internal ToggleGroup
- * two-way sync, nav membership, lenient non-nav storage), the derived
- * {@code selectedNavigationItem} view, and the {@code :expanded}/{@code :mini}
- * mode pseudo-classes. Operates on the model only — no skin/scene required.
+ * Tests for the sidebar control without a skin: property defaults, the mode
+ * pseudo-classes, the selection rules (who can be selected, when the selection
+ * is dropped, selecting before adding, expanding the groups above the
+ * selection) and the CSS metadata.
  */
 public class RXSidebarTest {
 
-    private static final double EPSILON = 0.0001;
-    private static final PseudoClass EXPANDED = PseudoClass.getPseudoClass("expanded");
-    private static final PseudoClass MINI = PseudoClass.getPseudoClass("mini");
+    private final SidebarTestSupport.ListenerFailures listenerFailures = new SidebarTestSupport.ListenerFailures();
 
-    /**
-     * Starts the JavaFX toolkit so controls can be constructed.
-     *
-     * @throws InterruptedException if the startup wait is interrupted
-     */
     @BeforeAll
     public static void startToolkit() throws InterruptedException {
-        CountDownLatch latch = new CountDownLatch(1);
-        try {
-            Platform.startup(latch::countDown);
-        } catch (IllegalStateException ex) {
-            latch.countDown();
-        }
-        if (!latch.await(5, TimeUnit.SECONDS)) {
-            throw new AssertionError("JavaFX toolkit did not start");
-        }
+        SidebarTestSupport.startToolkit();
+    }
+
+    @BeforeEach
+    public void watchListeners() {
+        listenerFailures.watch();
+    }
+
+    @AfterEach
+    public void verifyListeners() {
+        listenerFailures.release();
+        listenerFailures.verify();
     }
 
     /**
-     * Verifies the V1 property defaults and the default style class.
+     * Property defaults.
      */
     @Test
     public void propertyDefaults() {
         RXSidebar sidebar = new RXSidebar();
-
-        assertTrue(sidebar.getStyleClass().contains("rx-sidebar"));
-        assertSame(SidebarMode.EXPANDED, sidebar.getMode());
-        assertEquals(260.0, sidebar.getExpandedWidth(), EPSILON);
-        assertEquals(64.0, sidebar.getMiniWidth(), EPSILON);
+        assertSame(Mode.EXPANDED, sidebar.getMode());
+        assertEquals(RXSidebar.DEFAULT_EXPANDED_WIDTH, sidebar.getExpandedWidth());
+        assertEquals(RXSidebar.DEFAULT_MINI_WIDTH, sidebar.getMiniWidth());
+        assertEquals(RXSidebar.DEFAULT_INDENT, sidebar.getIndent());
         assertTrue(sidebar.isAnimated());
-        assertEquals(Duration.millis(200.0), sidebar.getAnimationDuration());
-        assertSame(Interpolator.EASE_BOTH, sidebar.getAnimationInterpolator());
+        assertTrue(sidebar.isRippleEnabled());
+        assertEquals(RXRipplePane.DEFAULT_RIPPLE_FILL, sidebar.getRippleFill());
+        assertEquals(RXRipplePane.DEFAULT_RIPPLE_OPACITY, sidebar.getRippleOpacity());
         assertNull(sidebar.getSelectedItem());
-        assertNull(sidebar.getSelectedNavigationItem());
-        assertTrue(sidebar.getTopItems().isEmpty());
-        assertTrue(sidebar.getItems().isEmpty());
-        assertTrue(sidebar.getBottomItems().isEmpty());
+        assertNull(sidebar.getHeader());
+        assertNull(sidebar.getFooter());
+        assertFalse(sidebar.isFocusTraversable());
+        assertTrue(sidebar.getStyleClass().contains("rx-sidebar"));
     }
 
     /**
-     * Verifies the mode pseudo-classes track {@code mode}, with {@code null}
-     * resolving to the default (expanded) at the use site.
+     * The mode drives :expanded / :mini; a null mode counts as expanded.
      */
     @Test
     public void modePseudoClasses() {
         RXSidebar sidebar = new RXSidebar();
-        assertTrue(sidebar.getPseudoClassStates().contains(EXPANDED));
-        assertFalse(sidebar.getPseudoClassStates().contains(MINI));
-
-        sidebar.setMode(SidebarMode.MINI);
-        assertTrue(sidebar.getPseudoClassStates().contains(MINI));
-        assertFalse(sidebar.getPseudoClassStates().contains(EXPANDED));
-
-        // null is lenient -> resolves to DEFAULT_MODE (expanded) for the pseudo-class.
+        assertTrue(hasPseudoClass(sidebar, "expanded"));
+        sidebar.setMode(Mode.MINI);
+        assertTrue(hasPseudoClass(sidebar, "mini"));
+        assertFalse(hasPseudoClass(sidebar, "expanded"));
         sidebar.setMode(null);
-        assertTrue(sidebar.getPseudoClassStates().contains(EXPANDED));
-        assertFalse(sidebar.getPseudoClassStates().contains(MINI));
-        assertNull(sidebar.getMode());
+        assertTrue(hasPseudoClass(sidebar, "expanded"));
     }
 
     /**
-     * Verifies clicking a nav item (group -&gt; selectedItem path) updates both
-     * selectedItem and the derived selectedNavigationItem.
+     * One page is selected at a time across the three lists, and its flag
+     * follows.
      */
     @Test
-    public void navClickUpdatesSelection() {
+    public void selectionIsExclusiveAcrossTheLists() {
         RXSidebar sidebar = new RXSidebar();
-        RXSidebarNavItem a = new RXSidebarNavItem("A");
-        RXSidebarNavItem b = new RXSidebarNavItem("B");
-        sidebar.getItems().addAll(a, b);
-
-        a.fire();
-        assertSame(a, sidebar.getSelectedItem());
-        assertSame(a, sidebar.getSelectedNavigationItem());
-        assertTrue(a.isSelected());
-
-        b.fire();
-        assertSame(b, sidebar.getSelectedItem());
-        assertSame(b, sidebar.getSelectedNavigationItem());
-        assertTrue(b.isSelected());
-        assertFalse(a.isSelected());
-    }
-
-    /**
-     * Verifies programmatic setSelectedItem(nav) (selectedItem -&gt; group path)
-     * lights the nav item and clears the previous selection.
-     */
-    @Test
-    public void programmaticSelectMirrorsToGroup() {
-        RXSidebar sidebar = new RXSidebar();
-        RXSidebarNavItem a = new RXSidebarNavItem("A");
-        RXSidebarNavItem b = new RXSidebarNavItem("B");
-        sidebar.getItems().addAll(a, b);
-
-        sidebar.setSelectedItem(a);
-        assertTrue(a.isSelected());
-        assertSame(a, sidebar.getSelectedNavigationItem());
-
-        sidebar.setSelectedItem(b);
-        assertTrue(b.isSelected());
-        assertFalse(a.isSelected());
-        assertSame(b, sidebar.getSelectedNavigationItem());
-    }
-
-    /**
-     * Verifies setSelectedItem(null) clears the group and derived view.
-     */
-    @Test
-    public void setSelectedNullClearsGroup() {
-        RXSidebar sidebar = new RXSidebar();
-        RXSidebarNavItem a = new RXSidebarNavItem("A");
-        sidebar.getItems().add(a);
-
-        sidebar.setSelectedItem(a);
-        assertTrue(a.isSelected());
-
-        sidebar.setSelectedItem(null);
-        assertNull(sidebar.getSelectedItem());
-        assertNull(sidebar.getSelectedNavigationItem());
-        assertFalse(a.isSelected());
-    }
-
-    /**
-     * Verifies an action item never joins the selection group: firing it does
-     * not change selectedItem, and storing it leniently keeps selectedItem but
-     * clears the derived nav view and the group.
-     */
-    @Test
-    public void actionItemNeverSelects() {
-        RXSidebar sidebar = new RXSidebar();
-        RXSidebarNavItem nav = new RXSidebarNavItem("Nav");
-        RXSidebarActionItem action = new RXSidebarActionItem("Act");
-        sidebar.getItems().addAll(nav, action);
-
-        sidebar.setSelectedItem(nav);
-        assertTrue(nav.isSelected());
-
-        // Firing the action runs its command; selection is unchanged.
-        action.fire();
-        assertSame(nav, sidebar.getSelectedItem());
-        assertSame(nav, sidebar.getSelectedNavigationItem());
-        assertTrue(nav.isSelected());
-
-        // Storing a non-nav item leniently: kept in selectedItem, but no group
-        // selection and no derived nav view.
-        sidebar.setSelectedItem(action);
-        assertSame(action, sidebar.getSelectedItem());
-        assertNull(sidebar.getSelectedNavigationItem());
-        assertFalse(nav.isSelected());
-    }
-
-    /**
-     * Verifies the radio-like rule: re-firing the selected nav item keeps it
-     * selected (the user can never reach "no view" by re-clicking).
-     */
-    @Test
-    public void reclickSelectedNavKeepsSelection() {
-        RXSidebar sidebar = new RXSidebar();
-        RXSidebarNavItem a = new RXSidebarNavItem("A");
-        sidebar.getItems().add(a);
-
-        a.fire();
-        assertSame(a, sidebar.getSelectedItem());
-
-        a.fire();
-        assertSame(a, sidebar.getSelectedItem());
-        assertTrue(a.isSelected());
-        assertSame(a, sidebar.getSelectedNavigationItem());
-    }
-
-    /**
-     * Verifies selection is mutually exclusive across all three lists (one
-     * shared group spanning top / main / bottom).
-     */
-    @Test
-    public void selectionIsExclusiveAcrossAllThreeLists() {
-        RXSidebar sidebar = new RXSidebar();
-        RXSidebarNavItem top = new RXSidebarNavItem("Top");
-        RXSidebarNavItem main = new RXSidebarNavItem("Main");
-        RXSidebarNavItem bottom = new RXSidebarNavItem("Bottom");
+        RXSidebarItem top = RXSidebarItem.of("Top");
+        RXSidebarItem main = RXSidebarItem.of("Main");
+        RXSidebarItem bottom = RXSidebarItem.of("Bottom");
         sidebar.getTopItems().add(top);
         sidebar.getItems().add(main);
         sidebar.getBottomItems().add(bottom);
 
-        top.fire();
-        assertSame(top, sidebar.getSelectedItem());
-
-        bottom.fire();
+        sidebar.selectItem(top);
+        sidebar.selectItem(bottom);
         assertSame(bottom, sidebar.getSelectedItem());
         assertFalse(top.isSelected());
-        assertFalse(main.isSelected());
         assertTrue(bottom.isSelected());
-    }
 
-    /**
-     * Verifies removing the selected nav item from its list leaves the group and
-     * clears the selection (no dangling selectedItem).
-     */
-    @Test
-    public void removingSelectedNavClearsSelection() {
-        RXSidebar sidebar = new RXSidebar();
-        RXSidebarNavItem a = new RXSidebarNavItem("A");
-        sidebar.getItems().add(a);
-        sidebar.setSelectedItem(a);
-        assertTrue(a.isSelected());
-
-        sidebar.getItems().remove(a);
+        sidebar.clearSelection();
         assertNull(sidebar.getSelectedItem());
-        assertNull(sidebar.getSelectedNavigationItem());
+        assertFalse(bottom.isSelected());
     }
 
     /**
-     * Verifies the re-entrancy guard: rapid alternating programmatic and
-     * click-path selection changes converge without infinite recursion.
+     * Only a page of this sidebar can be selected; a group, an action and an
+     * item of another sidebar are refused.
      */
     @Test
-    public void rapidSelectionChangesDoNotLoop() {
+    public void selectItemRejectsWhatIsNotAPage() {
         RXSidebar sidebar = new RXSidebar();
-        RXSidebarNavItem a = new RXSidebarNavItem("A");
-        RXSidebarNavItem b = new RXSidebarNavItem("B");
-        sidebar.getItems().addAll(a, b);
+        RXSidebarItem group = RXSidebarItem.group("Group", null, RXSidebarItem.of("Child"));
+        RXSidebarItem action = RXSidebarItem.action("Action", null, null);
+        sidebar.getItems().addAll(group, action);
 
-        for (int i = 0; i < 50; i++) {
-            sidebar.setSelectedItem(a);
-            b.fire();
-            sidebar.setSelectedItem(null);
-            a.fire();
+        RXSidebarItem elsewhere = RXSidebarItem.of("Elsewhere");
+        new RXSidebar().getItems().add(elsewhere);
+
+        for (RXSidebarItem item : List.of(group, action, elsewhere)) {
+            assertThrows(IllegalArgumentException.class, () -> sidebar.selectItem(item));
         }
-        // Reaching here without StackOverflowError proves the guard holds.
-        assertSame(a, sidebar.getSelectedItem());
-        assertSame(a, sidebar.getSelectedNavigationItem());
-        assertTrue(a.isSelected());
+        assertNull(sidebar.getSelectedItem());
     }
 
     /**
-     * Verifies selecting a nav item BEFORE it is added to any list stays
-     * consistent once it joins: the group adopts the already-selected toggle.
+     * The selection is dropped when the item leaves the tree, alone or with a
+     * group above it.
      */
     @Test
-    public void setSelectionBeforeAddThenAddStaysConsistent() {
+    public void leavingTheTreeClearsTheSelection() {
         RXSidebar sidebar = new RXSidebar();
-        RXSidebarNavItem a = new RXSidebarNavItem("A");
+        RXSidebarItem page = RXSidebarItem.of("Page");
+        RXSidebarItem nested = RXSidebarItem.of("Nested");
+        RXSidebarItem group = RXSidebarItem.group("Group", null, nested);
+        sidebar.getItems().addAll(page, group);
 
-        sidebar.setSelectedItem(a);
-        assertSame(a, sidebar.getSelectedItem());
-        assertSame(a, sidebar.getSelectedNavigationItem());
-        assertTrue(a.isSelected());
+        sidebar.selectItem(page);
+        sidebar.getItems().remove(page);
+        assertNull(sidebar.getSelectedItem());
+        assertFalse(page.isSelected());
 
-        sidebar.getItems().add(a);
-        assertSame(a, sidebar.getSelectedItem());
-        assertSame(a, sidebar.getSelectedNavigationItem());
-        assertTrue(a.isSelected());
+        sidebar.selectItem(nested);
+        sidebar.getItems().remove(group);
+        assertNull(sidebar.getSelectedItem());
+        assertFalse(nested.isSelected());
     }
 
     /**
-     * Verifies a single discrete selection change fires the selectedItem and
-     * selectedNavigationItem listeners exactly once each (no double-fire).
+     * The selection is dropped when the selected item stops being a page.
      */
     @Test
-    public void selectionFiresChangeListenerExactlyOnce() {
+    public void becomingUnselectableClearsTheSelection() {
         RXSidebar sidebar = new RXSidebar();
-        RXSidebarNavItem a = new RXSidebarNavItem("A");
-        sidebar.getItems().add(a);
-
-        AtomicInteger selCount = new AtomicInteger();
-        AtomicInteger navCount = new AtomicInteger();
-        sidebar.selectedItemProperty().addListener((obs, o, n) -> selCount.incrementAndGet());
-        sidebar.selectedNavigationItemProperty().addListener((obs, o, n) -> navCount.incrementAndGet());
-
-        a.fire();
-        assertEquals(1, selCount.get());
-        assertEquals(1, navCount.get());
-    }
-
-    /**
-     * Verifies a non-nav item that is not in any list is still stored leniently
-     * with no derived navigation view.
-     */
-    @Test
-    public void orphanNonNavItemStoredLeniently() {
-        RXSidebar sidebar = new RXSidebar();
-        RXSidebarActionItem orphan = new RXSidebarActionItem("X");
-
-        sidebar.setSelectedItem(orphan);
-        assertSame(orphan, sidebar.getSelectedItem());
-        assertNull(sidebar.getSelectedNavigationItem());
-    }
-
-    /**
-     * Verifies binding selectedItemProperty to an external model drives the
-     * group and derived view; the re-entrancy guard keeps the bound property
-     * from being set back (which would throw).
-     */
-    @Test
-    public void boundSelectedItemMirrorsToGroupAndDerivedView() {
-        RXSidebar sidebar = new RXSidebar();
-        RXSidebarNavItem a = new RXSidebarNavItem("A");
-        RXSidebarNavItem b = new RXSidebarNavItem("B");
+        RXSidebarItem a = RXSidebarItem.of("A");
+        RXSidebarItem b = RXSidebarItem.of("B");
         sidebar.getItems().addAll(a, b);
 
-        ObjectProperty<RXSidebarItem> external = new SimpleObjectProperty<>();
-        sidebar.selectedItemProperty().bind(external);
-
-        external.set(a);
-        assertSame(a, sidebar.getSelectedItem());
-        assertSame(a, sidebar.getSelectedNavigationItem());
-        assertTrue(a.isSelected());
-
-        external.set(b);
-        assertSame(b, sidebar.getSelectedItem());
-        assertTrue(b.isSelected());
+        sidebar.selectItem(a);
+        a.setSelectable(false);
+        assertNull(sidebar.getSelectedItem());
         assertFalse(a.isSelected());
 
-        sidebar.selectedItemProperty().unbind();
-        assertSame(b, sidebar.getSelectedItem());
-        assertSame(b, sidebar.getSelectedNavigationItem());
+        sidebar.selectItem(b);
+        b.getItems().add(RXSidebarItem.of("Child"));
+        assertNull(sidebar.getSelectedItem());
+        assertFalse(b.isSelected());
     }
 
     /**
-     * Pins the emergent add/remove/re-add behavior: removing the selected nav
-     * clears the control selection, but the orphaned toggle keeps its selected
-     * flag, so re-adding it re-adopts it and resurrects the selection.
+     * An item selected before it is added carries no flag until it is in the
+     * tree, and is adopted when added.
      */
     @Test
-    public void removeThenReaddResurrectsSelection() {
+    public void selectionBeforeAddingIsAdoptedOnAdd() {
         RXSidebar sidebar = new RXSidebar();
-        RXSidebarNavItem a = new RXSidebarNavItem("A");
-        sidebar.getItems().add(a);
-        sidebar.setSelectedItem(a);
-        assertTrue(a.isSelected());
+        RXSidebarItem pending = RXSidebarItem.of("Pending");
+        RXSidebarItem group = RXSidebarItem.group("Group", null, pending);
 
-        sidebar.getItems().remove(a);
-        assertNull(sidebar.getSelectedItem());
+        sidebar.selectItem(pending);
+        assertSame(pending, sidebar.getSelectedItem());
+        assertFalse(pending.isSelected());
 
-        sidebar.getItems().add(a);
-        assertSame(a, sidebar.getSelectedItem());
-        assertSame(a, sidebar.getSelectedNavigationItem());
-        assertTrue(a.isSelected());
+        sidebar.getItems().add(group);
+        assertSame(pending, sidebar.getSelectedItem());
+        assertTrue(pending.isSelected());
+        assertTrue(group.isExpanded());
     }
 
     /**
-     * Verifies the control exposes its two styleable CSS properties.
+     * A pending selection that is no longer a page when it is added is
+     * dropped.
+     */
+    @Test
+    public void pendingSelectionThatStoppedBeingAPageIsDropped() {
+        RXSidebar sidebar = new RXSidebar();
+        RXSidebarItem pending = RXSidebarItem.of("Pending");
+        sidebar.selectItem(pending);
+        pending.setSelectable(false);
+
+        sidebar.getItems().add(pending);
+        assertNull(sidebar.getSelectedItem());
+        assertFalse(pending.isSelected());
+    }
+
+    /**
+     * Selecting expands every group above the item, except one whose expanded
+     * property is bound.
+     */
+    @Test
+    public void selectingExpandsTheGroupsAbove() {
+        RXSidebar sidebar = new RXSidebar();
+        RXSidebarItem leaf = RXSidebarItem.of("Leaf");
+        RXSidebarItem inner = RXSidebarItem.group("Inner", null, leaf);
+        RXSidebarItem outer = RXSidebarItem.group("Outer", null, inner);
+        sidebar.getItems().add(outer);
+        inner.expandedProperty().bind(new SimpleBooleanProperty(false));
+
+        sidebar.selectItem(leaf);
+        assertTrue(outer.isExpanded());
+        assertFalse(inner.isExpanded());
+
+        outer.setExpanded(false);
+        assertSame(leaf, sidebar.getSelectedItem(), "collapsing a group keeps the selection");
+    }
+
+    /**
+     * A selection change notifies once, and a listener may redirect it.
+     */
+    @Test
+    public void listenersSeeOneChangeAndMayRedirect() {
+        RXSidebar sidebar = new RXSidebar();
+        RXSidebarItem a = RXSidebarItem.of("A");
+        RXSidebarItem b = RXSidebarItem.of("B");
+        RXSidebarItem locked = RXSidebarItem.of("Locked");
+        sidebar.getItems().addAll(a, b, locked);
+
+        AtomicInteger changes = new AtomicInteger();
+        sidebar.selectedItemProperty().addListener((obs, old, item) -> changes.incrementAndGet());
+        sidebar.selectItem(a);
+        sidebar.selectItem(a);
+        assertEquals(1, changes.get());
+
+        sidebar.selectedItemProperty().addListener((obs, old, item) -> {
+            if (item == locked) {
+                sidebar.selectItem(b);
+            }
+        });
+        sidebar.selectItem(locked);
+        assertSame(b, sidebar.getSelectedItem());
+        assertTrue(b.isSelected());
+        assertFalse(locked.isSelected());
+        assertFalse(a.isSelected());
+    }
+
+    /**
+     * A listener on an item's selected flag that selects the item again leaves
+     * it the only one flagged.
+     */
+    @Test
+    public void aListenerOnTheFlagMayTakeTheSelectionBack() {
+        RXSidebar sidebar = new RXSidebar();
+        RXSidebarItem kept = RXSidebarItem.of("Kept");
+        RXSidebarItem refused = RXSidebarItem.of("Refused");
+        sidebar.getItems().addAll(kept, refused);
+        sidebar.selectItem(kept);
+        kept.selectedProperty().addListener((obs, was, selected) -> {
+            if (!selected) {
+                sidebar.selectItem(kept);
+            }
+        });
+
+        sidebar.selectItem(refused);
+        assertSame(kept, sidebar.getSelectedItem());
+        assertTrue(kept.isSelected());
+        assertFalse(refused.isSelected());
+    }
+
+    /**
+     * Replacing the selected item, or removing it in bulk, clears the
+     * selection.
+     */
+    @Test
+    public void replacingOrBulkRemovingTheSelectedItemClearsTheSelection() {
+        RXSidebar sidebar = new RXSidebar();
+        RXSidebarItem kept = RXSidebarItem.of("Kept");
+        List<Runnable> removals = List.of(
+                () -> sidebar.getItems().set(1, RXSidebarItem.of("Replacement")),
+                () -> sidebar.getItems().setAll(kept),
+                () -> sidebar.getItems().clear(),
+                () -> sidebar.getItems().removeAll(List.of(sidebar.getSelectedItem())),
+                () -> sidebar.getItems().retainAll(List.of(kept)),
+                () -> sidebar.getItems().removeIf(item -> item != kept));
+        for (Runnable removal : removals) {
+            RXSidebarItem selected = RXSidebarItem.of("Selected");
+            sidebar.getItems().setAll(kept, selected);
+            sidebar.selectItem(selected);
+
+            removal.run();
+            assertNull(sidebar.getSelectedItem());
+            assertFalse(selected.isSelected());
+            assertNull(selected.getSidebar());
+        }
+    }
+
+    /**
+     * The styleable properties are published as CSS metadata.
      */
     @Test
     public void cssMetadataExposesStyleables() {
-        boolean hasAnimated = RXSidebar.getClassCssMetaData().stream()
-                .anyMatch(m -> "-rx-animated".equals(m.getProperty()));
-        boolean hasDuration = RXSidebar.getClassCssMetaData().stream()
-                .anyMatch(m -> "-rx-animation-duration".equals(m.getProperty()));
-        assertTrue(hasAnimated);
-        assertTrue(hasDuration);
+        List<String> names = RXSidebar.getClassCssMetaData().stream()
+                .map(CssMetaData<? extends Styleable, ?>::getProperty).toList();
+        assertTrue(names.containsAll(List.of("-fx-animated", "-rx-animation-duration", "-fx-indent",
+                "-rx-ripple-enabled", "-rx-ripple-fill", "-rx-ripple-opacity")));
     }
 }

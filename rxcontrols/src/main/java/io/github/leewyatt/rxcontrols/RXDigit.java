@@ -1,11 +1,11 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXDigitSkin;
-import javafx.beans.NamedArg;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.value.WritableValue;
 import javafx.css.CssMetaData;
 import javafx.css.SimpleStyleableObjectProperty;
 import javafx.css.Styleable;
@@ -23,9 +23,9 @@ import java.util.List;
 
 /**
  * A single seven-segment numeric glyph. Renders one digit (0–9) as seven
- * beveled segments; lit segments use {@link #litFillProperty() litFill} and
- * unlit segments use {@link #unlitFillProperty() unlitFill}, giving the classic
- * LED/LCD readout look. The control is purely decorative — the displayed value
+ * beveled segments filled with {@link #litFillProperty() litFill}. Unlit segments
+ * are hidden unless {@link #unlitFillProperty() unlitFill} is set, which gives the
+ * classic LED/LCD readout look. The control is purely decorative — the displayed value
  * is driven by application code (for example a clock that calls
  * {@link #setDigit(int)} every second).
  *
@@ -58,18 +58,17 @@ public class RXDigit extends Control {
      */
     private static final Paint DEFAULT_LIT_FILL = Color.BLACK;
 
-    /**
-     * Default fill for unlit segments.
-     */
-    private static final Paint DEFAULT_UNLIT_FILL = Color.web("#dddddd");
-
     // ==================== Constructors ====================
 
     /**
-     * Creates a digit showing {@link #DEFAULT_DIGIT}.
+     * Creates a digit showing {@code 0}.
      */
     public RXDigit() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // Display-only control: initialize focusTraversable to false with a null
+        // StyleOrigin so CSS can still override it, mirroring ProgressIndicator.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
         // Fixed visual unit: lock min/max to the effective preferred size so the
         // glyph keeps its size (and follows setPrefSize) instead of being
         // compressed or stretched by the parent. USE_PREF_SIZE follows pref at
@@ -86,19 +85,31 @@ public class RXDigit extends Control {
      * @param digit the digit to display; values outside {@code [0, 9]} are
      *              clamped when rendered
      */
-    public RXDigit(@NamedArg("digit") int digit) {
+    public RXDigit(int digit) {
         this();
         setDigit(digit);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXDigitSkin(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The digit takes no input, so it is not focus traversable.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     // ==================== Digit ====================
@@ -116,10 +127,20 @@ public class RXDigit extends Control {
         return digit;
     }
 
+    /**
+     * Returns the digit.
+     *
+     * @return the digit
+     */
     public final int getDigit() {
         return digit.get();
     }
 
+    /**
+     * Sets the digit.
+     *
+     * @param value the digit
+     */
     public final void setDigit(int value) {
         digit.set(value);
     }
@@ -130,7 +151,7 @@ public class RXDigit extends Control {
             new SimpleStyleableObjectProperty<>(StyleableProperties.LIT_FILL, this, "litFill", DEFAULT_LIT_FILL);
 
     /**
-     * Fill applied to lit segments. Initial value is {@link #DEFAULT_LIT_FILL};
+     * Fill applied to lit segments. Initial value is black;
      * setting {@code null} renders the lit segments with no fill (transparent)
      * per the JavaFX {@code Shape.setFill} convention.
      *
@@ -140,10 +161,20 @@ public class RXDigit extends Control {
         return litFill;
     }
 
+    /**
+     * Returns the lit fill.
+     *
+     * @return the lit fill
+     */
     public final Paint getLitFill() {
         return litFill.get();
     }
 
+    /**
+     * Sets the lit fill.
+     *
+     * @param value the lit fill
+     */
     public final void setLitFill(Paint value) {
         litFill.set(value);
     }
@@ -151,12 +182,14 @@ public class RXDigit extends Control {
     // ==================== Unlit Fill ====================
 
     private final ObjectProperty<Paint> unlitFill =
-            new SimpleStyleableObjectProperty<>(StyleableProperties.UNLIT_FILL, this, "unlitFill", DEFAULT_UNLIT_FILL);
+            new SimpleStyleableObjectProperty<>(StyleableProperties.UNLIT_FILL, this, "unlitFill");
 
     /**
-     * Fill applied to unlit segments. Initial value is {@link #DEFAULT_UNLIT_FILL};
-     * setting {@code null} renders the unlit segments with no fill (transparent)
-     * per the JavaFX {@code Shape.setFill} convention.
+     * Fill applied to unlit segments. Defaults to {@code null}, so unlit segments are
+     * not drawn (the JavaFX {@code Shape.setFill} convention). Unlit fill does not
+     * follow {@link #litFillProperty() litFill}; for the LED/LCD look set the two as
+     * a pair, the unlit one a weak tone of the lit one (for example the lit color
+     * with low alpha).
      *
      * @return the unlit-fill property
      */
@@ -164,10 +197,20 @@ public class RXDigit extends Control {
         return unlitFill;
     }
 
+    /**
+     * Returns the unlit fill.
+     *
+     * @return the unlit fill
+     */
     public final Paint getUnlitFill() {
         return unlitFill.get();
     }
 
+    /**
+     * Sets the unlit fill.
+     *
+     * @param value the unlit fill
+     */
     public final void setUnlitFill(Paint value) {
         unlitFill.set(value);
     }
@@ -191,7 +234,7 @@ public class RXDigit extends Control {
                 };
 
         private static final CssMetaData<RXDigit, Paint> UNLIT_FILL =
-                new CssMetaData<>("-rx-unlit-fill", PaintConverter.getInstance(), DEFAULT_UNLIT_FILL) {
+                new CssMetaData<>("-rx-unlit-fill", PaintConverter.getInstance()) {
                     @Override
                     public boolean isSettable(RXDigit n) {
                         return !n.unlitFill.isBound();
@@ -223,6 +266,7 @@ public class RXDigit extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

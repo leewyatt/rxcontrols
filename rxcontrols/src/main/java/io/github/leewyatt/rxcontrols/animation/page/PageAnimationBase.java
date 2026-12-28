@@ -21,6 +21,12 @@ public abstract class PageAnimationBase implements PageAnimation {
     private StackPane resizeGuardPane;
 
     /**
+     * Constructor for subclasses to call.
+     */
+    protected PageAnimationBase() {
+    }
+
+    /**
      * Sets the action to execute when the animation finishes or is jumped to the end.
      *
      * @param action the finish action
@@ -48,6 +54,7 @@ public abstract class PageAnimationBase implements PageAnimation {
         return currentAnimation;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void jumpToEnd() {
         if (currentAnimation != null) {
@@ -70,7 +77,9 @@ public abstract class PageAnimationBase implements PageAnimation {
 
     /**
      * Installs a resize guard on the given content pane. If the pane is resized
-     * while the animation is playing, {@link #jumpToEnd()} is called automatically.
+     * while the animation registered with {@link #setCurrentAnimation(Animation)}
+     * is running or paused, {@link #jumpToEnd()} is called automatically; a resize
+     * before that animation starts or after it has stopped is ignored.
      *
      * <p>This is intended for animations that are not resize-safe (e.g. snapshot-based
      * animations). Call {@link #removeResizeGuard()} in the finish action, clearEffects,
@@ -81,7 +90,13 @@ public abstract class PageAnimationBase implements PageAnimation {
     protected void installResizeGuard(StackPane contentPane) {
         removeResizeGuard();
         resizeGuardPane = contentPane;
-        resizeListener = (obs, oldVal, newVal) -> jumpToEnd();
+        // A finished animation keeps its finish action until the next transition
+        // sets one; a resize before that transition plays must not run it again.
+        resizeListener = (obs, oldVal, newVal) -> {
+            if (currentAnimation != null && currentAnimation.getStatus() != Animation.Status.STOPPED) {
+                jumpToEnd();
+            }
+        };
         contentPane.widthProperty().addListener(resizeListener);
         contentPane.heightProperty().addListener(resizeListener);
     }
@@ -98,6 +113,7 @@ public abstract class PageAnimationBase implements PageAnimation {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (currentAnimation != null) {

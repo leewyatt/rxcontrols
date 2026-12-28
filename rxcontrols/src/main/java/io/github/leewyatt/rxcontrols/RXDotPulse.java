@@ -1,11 +1,11 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXDotPulseSkin;
-import javafx.beans.NamedArg;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.value.WritableValue;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
@@ -15,9 +15,10 @@ import javafx.css.StyleableProperty;
 import javafx.css.converter.DurationConverter;
 import javafx.css.converter.EnumConverter;
 import javafx.css.converter.SizeConverter;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
-import javafx.scene.layout.Region;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
@@ -48,9 +49,10 @@ import java.util.List;
  * predictable. The animation also auto-pauses whenever the host window or any
  * ancestor is hidden, so an off-screen indicator does not burn CPU.
  *
- * <p>This control is purely decorative — it does not extend
+ * <p>This control does not extend
  * {@link javafx.scene.control.ProgressIndicator}, so it has no determinate
- * mode and is not bindable to {@code Task#progressProperty()}.
+ * mode and is not bindable to {@code Task#progressProperty()}. Assistive
+ * technology reports it as a progress indicator in the indeterminate state.
  */
 public class RXDotPulse extends Control {
 
@@ -72,6 +74,8 @@ public class RXDotPulse extends Control {
         /**
          * Each dot's opacity rises from a resting value (held when at rest)
          * to fully opaque at the peak of its phase, then returns.
+         * In JavaFX 17 CSS, use {@code -rx-animation-mode: "AnimationMode.FADE";}
+         * because the parser can interpret bare {@code fade} as a color.
          */
         FADE
     }
@@ -140,19 +144,36 @@ public class RXDotPulse extends Control {
      * @param animationMode the initial animation mode; {@code null} falls back
      *                      to {@link #DEFAULT_ANIMATION_MODE}
      */
-    public RXDotPulse(@NamedArg("animationMode") AnimationMode animationMode) {
+    public RXDotPulse(AnimationMode animationMode) {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // Display-only control: initialize focusTraversable to false with a null
+        // StyleOrigin so CSS can still override it, mirroring ProgressIndicator.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
+        setAccessibleRole(AccessibleRole.PROGRESS_INDICATOR);
         setAnimationMode(animationMode == null ? DEFAULT_ANIMATION_MODE : animationMode);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXDotPulseSkin(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The indicator takes no input, so it is not focus traversable.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     // ==================== Animation Mode ====================
@@ -177,10 +198,6 @@ public class RXDotPulse extends Control {
     /**
      * Animation variant. A {@code null} value is not rejected; it resolves to
      * the default {@link #DEFAULT_ANIMATION_MODE} at the use site.
-     *
-     * <p>The name is {@code animationMode} rather than {@code style} to avoid
-     * shadowing {@link javafx.scene.Node#styleProperty()}, which is final and
-     * typed as {@code StringProperty}.
      *
      * @return the animation-mode property
      */
@@ -236,10 +253,20 @@ public class RXDotPulse extends Control {
         return dotCount;
     }
 
+    /**
+     * Returns the dot count.
+     *
+     * @return the dot count
+     */
     public final int getDotCount() {
         return dotCount.get();
     }
 
+    /**
+     * Sets the dot count.
+     *
+     * @param value the dot count
+     */
     public final void setDotCount(int value) {
         dotCount.set(value);
     }
@@ -275,10 +302,20 @@ public class RXDotPulse extends Control {
         return dotSize;
     }
 
+    /**
+     * Returns the dot size.
+     *
+     * @return the dot size
+     */
     public final double getDotSize() {
         return dotSize.get();
     }
 
+    /**
+     * Sets the dot size.
+     *
+     * @param value the dot size
+     */
     public final void setDotSize(double value) {
         dotSize.set(value);
     }
@@ -312,10 +349,20 @@ public class RXDotPulse extends Control {
         return dotGap;
     }
 
+    /**
+     * Returns the dot gap.
+     *
+     * @return the dot gap
+     */
     public final double getDotGap() {
         return dotGap.get();
     }
 
+    /**
+     * Sets the dot gap.
+     *
+     * @param value the dot gap
+     */
     public final void setDotGap(double value) {
         dotGap.set(value);
     }
@@ -352,10 +399,20 @@ public class RXDotPulse extends Control {
         return cycleDuration;
     }
 
+    /**
+     * Returns the cycle duration.
+     *
+     * @return the cycle duration
+     */
     public final Duration getCycleDuration() {
         return cycleDuration.get();
     }
 
+    /**
+     * Sets the cycle duration.
+     *
+     * @param value the cycle duration
+     */
     public final void setCycleDuration(Duration value) {
         cycleDuration.set(value);
     }
@@ -397,12 +454,38 @@ public class RXDotPulse extends Control {
         return amplitude;
     }
 
+    /**
+     * Returns the amplitude.
+     *
+     * @return the amplitude
+     */
     public final double getAmplitude() {
         return amplitude.get();
     }
 
+    /**
+     * Sets the amplitude.
+     *
+     * @param value the amplitude
+     */
     public final void setAmplitude(double value) {
         amplitude.set(value);
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>{@code INDETERMINATE} is always {@code true}: the control shows that work
+     * is in progress, never how much of it is done.</p>
+     */
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute == AccessibleAttribute.INDETERMINATE) {
+            return Boolean.TRUE;
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
     }
 
     // ==================== CSS Metadata ====================
@@ -509,7 +592,7 @@ public class RXDotPulse extends Control {
 
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
-                    new ArrayList<>(Region.getClassCssMetaData());
+                    new ArrayList<>(Control.getClassCssMetaData());
             Collections.addAll(styleables,
                     ANIMATION_MODE,
                     DOT_COUNT,
@@ -530,6 +613,7 @@ public class RXDotPulse extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

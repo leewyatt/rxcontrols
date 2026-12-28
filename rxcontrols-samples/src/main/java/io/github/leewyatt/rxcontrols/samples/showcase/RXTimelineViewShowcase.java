@@ -19,7 +19,6 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Showcase application for {@link RXTimelineView}.
@@ -28,17 +27,16 @@ import java.util.Locale;
  * five semantic {@code type} levels and a wrapping description, with each row's
  * timestamp carried in the {@code oppositeContent} column. The right panel
  * drives every public knob: {@code reverse}, {@code orientation},
- * {@code position}, and the view-wide {@code showOppositeContent} switch (on by
+ * {@code position}, and the view-wide {@code oppositeContentVisible} switch (on by
  * default here, so the centered axis with the timestamp column is visible); the
  * {@code dotSize} / {@code lineWidth} / {@code itemSpacing} / {@code axisSpacing}
  * styleable sizes (dot size reaches negative values and all reach the {@code 0}
- * boundary so non-negative sanitizing is observable); the view-level looked-up
- * colors {@code -rx-dot-fill} / {@code -rx-line-fill} via inline style; and
+ * boundary so non-negative sanitizing is observable); and
  * per-item {@code type}, {@code dotFill}, {@code dotGraphic}
  * (a {@code ProgressIndicator} loading marker), custom {@code content}, and
- * {@code disable} (muted, non-clickable) on a selected row. A width slider
- * verifies wrapped-height layout, and the data section toggles the empty state
- * with and without a placeholder.
+ * {@code disable} (muted, non-clickable) on a selected row. The data section
+ * toggles the empty state with and without a placeholder. Narrowing the window
+ * wraps the vertical timeline's text taller.
  *
  * <p>For a minimal "few lines of code" example see {@link RXTimelineViewDemo}.
  */
@@ -48,9 +46,6 @@ public class RXTimelineViewShowcase extends RXShowcaseApplication {
 
     private RXTimelineView timeline;
     private RXTimelineItem[] items;
-
-    private Color viewDotFill = Color.web("#409eff");
-    private Color viewLineFill = Color.web("#c0c4cc");
 
     private ChoiceBox<Integer> indexBox;
     private ChoiceBox<String> typeBox;
@@ -112,9 +107,7 @@ public class RXTimelineViewShowcase extends RXShowcaseApplication {
         return List.of(
                 section("Display order", buildDisplayGrid()),
                 section("Metrics", buildMetricsGrid()),
-                section("View colors", buildViewColorsGrid()),
                 section("Selected item", buildSelectedItemGrid()),
-                section("Layout", buildLayoutGrid()),
                 section("Data", buildDataGrid()));
     }
 
@@ -141,7 +134,7 @@ public class RXTimelineViewShowcase extends RXShowcaseApplication {
         // axis stays aligned across rows. Enabled by default here to show the centered look.
         CheckBox oppositeBox = new CheckBox("Show opposite content");
         oppositeBox.setSelected(true);
-        timeline.showOppositeContentProperty().bind(oppositeBox.selectedProperty());
+        timeline.oppositeContentVisibleProperty().bind(oppositeBox.selectedProperty());
 
         return createGrid(
                 row(reverseBox),
@@ -177,26 +170,6 @@ public class RXTimelineViewShowcase extends RXShowcaseApplication {
                 row("Item spacing", itemSpacing, itemSpacingValue),
                 row("Axis spacing", axisSpacing, axisSpacingValue),
                 row("Connector gap", connectorGap, connectorGapValue));
-    }
-
-    private Node buildViewColorsGrid() {
-        ColorPicker dotFill = new ColorPicker(viewDotFill);
-        dotFill.setMaxWidth(Double.MAX_VALUE);
-        dotFill.valueProperty().addListener((obs, oldV, newV) -> {
-            viewDotFill = newV;
-            applyViewColors();
-        });
-
-        ColorPicker lineFill = new ColorPicker(viewLineFill);
-        lineFill.setMaxWidth(Double.MAX_VALUE);
-        lineFill.valueProperty().addListener((obs, oldV, newV) -> {
-            viewLineFill = newV;
-            applyViewColors();
-        });
-
-        return createGrid(
-                row("Dot fill", dotFill),
-                row("Line fill", lineFill));
     }
 
     private Node buildSelectedItemGrid() {
@@ -275,13 +248,6 @@ public class RXTimelineViewShowcase extends RXShowcaseApplication {
                 row(disableToggle));
     }
 
-    private Node buildLayoutGrid() {
-        Slider widthSlider = createSlider(220.0, 1000.0, 1000.0);
-        timeline.maxWidthProperty().bind(widthSlider.valueProperty());
-        Label widthValue = createValueLabel(widthSlider, "%.0f px");
-        return createGrid(row("Max width", widthSlider, widthValue));
-    }
-
     private Node buildDataGrid() {
         Button clear = new Button("Clear items");
         clear.setMaxWidth(Double.MAX_VALUE);
@@ -302,11 +268,6 @@ public class RXTimelineViewShowcase extends RXShowcaseApplication {
     }
 
     // ==================== Helpers ====================
-
-    private void applyViewColors() {
-        timeline.setStyle("-rx-dot-fill: " + toCss(viewDotFill)
-                + "; -rx-line-fill: " + toCss(viewLineFill) + ";");
-    }
 
     private void applyItemDotColor() {
         if (syncing) {
@@ -349,7 +310,7 @@ public class RXTimelineViewShowcase extends RXShowcaseApplication {
         RXTimelineItem timelineItem = new RXTimelineItem(title);
         timelineItem.setDescription(description);
         timelineItem.setType(type);
-        // The timestamp lives in the opposite column (shown when showOppositeContent is on).
+        // The timestamp lives in the opposite column (shown when oppositeContentVisible is on).
         // An empty timestamp leaves oppositeContent null, demonstrating mixed support.
         if (!timestamp.isEmpty()) {
             timelineItem.setOppositeContent(new Label(timestamp));
@@ -379,14 +340,6 @@ public class RXTimelineViewShowcase extends RXShowcaseApplication {
         heading.setStyle("-fx-font-weight: bold;");
         Label body = new Label("Any Node via content.");
         return new VBox(4.0, heading, body);
-    }
-
-    private static String toCss(Color color) {
-        return String.format(Locale.ROOT, "rgba(%d, %d, %d, %.3f)",
-                (int) Math.round(color.getRed() * 255.0),
-                (int) Math.round(color.getGreen() * 255.0),
-                (int) Math.round(color.getBlue() * 255.0),
-                color.getOpacity());
     }
 
     /**

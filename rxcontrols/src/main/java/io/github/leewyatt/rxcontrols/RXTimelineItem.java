@@ -232,7 +232,7 @@ public class RXTimelineItem {
     /**
      * A node rendered on the far side of the axis from {@link #contentProperty()
      * content} — typically a timestamp or short label. It is shown only when the
-     * view's {@link RXTimelineView#showOppositeContentProperty() showOppositeContent}
+     * view's {@link RXTimelineView#oppositeContentVisibleProperty() oppositeContentVisible}
      * is enabled; that view-wide switch (not this per-item value) decides whether
      * the axis is centered. A {@code null} value is fine: the row still reserves an
      * empty opposite column so the axis stays aligned with its neighbors.

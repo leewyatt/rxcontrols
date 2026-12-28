@@ -103,6 +103,7 @@ public class AnimPinwheel extends PageAnimationBase {
         this.bladeCount = Math.max(2, bladeCount);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -137,6 +138,10 @@ public class AnimPinwheel extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.setClip(null);
                 currentPage.setVisible(false);
@@ -148,9 +153,6 @@ public class AnimPinwheel extends PageAnimationBase {
             clipGroup = null;
         };
         setFinishAction(finish);
-
-        context.fireClosing(context.getCurrentIndex());
-        context.fireOpening(context.getNextIndex());
 
         if (progressListener != null) {
             progress.removeListener(progressListener);
@@ -168,11 +170,7 @@ public class AnimPinwheel extends PageAnimationBase {
                 new KeyFrame(duration, new KeyValue(progress, 1, interpolator))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
@@ -205,10 +203,13 @@ public class AnimPinwheel extends PageAnimationBase {
         double cy = h / 2.0;
         double radius = Math.sqrt(cx * cx + cy * cy) + 1;
 
-        double sectorWidth = 360.0 / bladeCount;
+        // The blades were created for this transition; a new blade count
+        // takes effect from the next one.
+        int blades = clipArcs.length;
+        double sectorWidth = 360.0 / blades;
         double unsweptWidth = (1.0 - p) * sectorWidth;
 
-        for (int i = 0; i < bladeCount; i++) {
+        for (int i = 0; i < blades; i++) {
             Arc arc = clipArcs[i];
             arc.setCenterX(cx);
             arc.setCenterY(cy);
@@ -235,6 +236,7 @@ public class AnimPinwheel extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -250,6 +252,7 @@ public class AnimPinwheel extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

@@ -1,8 +1,9 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
-import io.github.leewyatt.rxcontrols.internal.RXDialogLayer;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.DialogAccess;
+import io.github.leewyatt.rxcontrols.internal.DialogLayer;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXDialogSkin;
 
 import javafx.animation.Interpolator;
@@ -14,6 +15,7 @@ import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.WritableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
@@ -34,7 +36,6 @@ import javafx.scene.Node;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.util.Callback;
 import javafx.util.Duration;
@@ -46,36 +47,34 @@ import java.util.function.Consumer;
 
 /**
  * An in-scene, modal-by-default overlay dialog. {@code RXDialog} is not added to
- * the scene graph by the application; it is shown through {@link #show(Node)} /
- * {@link #showIn(Pane)}, which attach it — via a per-scene
- * {@link RXDialogLayer overlay layer} — over the target's scene as a centered card
- * on a dimmed scrim. Showing state is the read-only source of truth
- * {@link #showingProperty() showing}, driven by {@code show*} / {@code close*}.
+ * the scene graph by the application; it is shown through {@link #show(Node)},
+ * which puts it into the nearest {@link RXOverlayPane} above the given node, as a
+ * centered card on a dimmed backdrop that covers that pane. Showing state is the
+ * read-only source of truth {@link #showingProperty() showing}, driven by
+ * {@code show*} / {@code close*}.
  *
  * <p>The card hosts the {@link #contentProperty() content} node (often an
  * {@link RXDialogContent}, or any bare {@code Node}) above an action bar the skin
  * builds from {@link #getButtonTypes() buttonTypes}. Clicking an action button,
- * pressing ESC, clicking the scrim, or clicking the optional
- * {@link #showCloseButtonProperty() close (X) button} all flow
+ * pressing ESC, clicking the backdrop, or pressing the optional
+ * {@link #closeButtonVisibleProperty() close (X) button} all flow
  * through one vetoable gate: a {@code CLOSE_REQUEST}
  * {@link RXDialogEvent} fires first (consume it to keep the dialog open); if not
  * vetoed, the {@link #resultProperty() result} is computed from the candidate
  * {@link ButtonType} via {@link #resultConverterProperty() resultConverter}, a
  * {@code HIDING} event fires, the close transition plays, and only after
- * {@code HIDDEN} is the result delivered to {@link #onResultProperty() onResult}.</p>
+ * {@code HIDDEN} is the result delivered to {@link #resultHandlerProperty() resultHandler}.</p>
  *
  * <pre>{@code
  * RXDialog<ButtonType> dialog = new RXDialog<>();
  * dialog.setContent(new RXDialogContent("Delete file?", "This cannot be undone."));
  * dialog.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
- * dialog.setOnResult(result -> { if (result == ButtonType.OK) delete(); });
+ * dialog.setResultHandler(result -> { if (result == ButtonType.OK) delete(); });
  * dialog.show(anyNodeInTheScene);
  * }</pre>
  *
- * <p>The result is delivered asynchronously through {@code onResult} rather than a
- * blocking {@code showAndWait()}: an in-scene overlay animates, and a blocking
- * nested event loop cannot run during animation. A future {@code RXStageDialog}
- * may offer the blocking, cross-window variant.</p>
+ * <p>The result is delivered asynchronously through {@code resultHandler}; there is
+ * no blocking {@code showAndWait()}.</p>
  *
  * @param <R> the result type produced by {@link #resultConverterProperty() resultConverter}
  */
@@ -102,18 +101,19 @@ public class RXDialog<R> extends Control {
          * The user pressed ESC. The candidate button type is the cancel-type button
          * in {@code buttonTypes}, if any, else {@code null}.
          */
-        ESC,
+        ESCAPE,
 
         /**
-         * The user clicked the dimmed scrim outside the card. The candidate button
+         * The user clicked the dimmed backdrop outside the card. The candidate button
          * type is the cancel-type button in {@code buttonTypes}, if any, else
          * {@code null}.
          */
-        SCRIM,
+        BACKDROP,
 
         /**
-         * The user clicked the card's close (X) button. The candidate button type is
-         * the cancel-type button in {@code buttonTypes}, if any, else {@code null}.
+         * The user pressed the card's close (X) button, with the mouse, the keyboard or
+         * assistive technology. The candidate button type is the cancel-type button in
+         * {@code buttonTypes}, if any, else {@code null}.
          */
         CLOSE_BUTTON,
 
@@ -124,17 +124,77 @@ public class RXDialog<R> extends Control {
         PROGRAMMATIC
     }
 
+    // ==================== Nested Types ====================
+
+    /**
+     * How the dialog lays out the action buttons it builds from its
+     * {@code buttonTypes}.
+     */
+    public enum ActionsLayout {
+
+        /**
+         * A plain {@link io.github.leewyatt.rxcontrols.layout.RXBox RXBox} row of buttons in
+         * {@code buttonTypes} order, fully styled by CSS on the {@code .actions}
+         * sub-structure: alignment ({@code -fx-alignment}), spacing ({@code -fx-spacing}),
+         * and axis ({@code -fx-orientation}, e.g. a vertical full-width stack). For
+         * equal-width buttons, give them an explicit {@code -fx-pref-width} in CSS. The
+         * default; the theme aligns it to the trailing edge.
+         */
+        BOX,
+
+        /**
+         * Native {@code ButtonBar}: buttons are ordered per the OS convention
+         * (e.g. Windows {@code OK|Cancel}, macOS {@code Cancel|OK}) and aligned to the
+         * trailing edge.
+         */
+        PLATFORM
+    }
+
+    /**
+     * Where the dialog card appears from when it opens; closing plays the same motion
+     * in reverse. {@link #CENTER} scales the card up from a slightly smaller size, and
+     * the four edge values slide it in from that edge. Every origin also fades the card.
+     */
+    public enum TransitionOrigin {
+
+        /**
+         * The card scales up from a slightly smaller size while fading in (and the
+         * reverse on close). The default.
+         */
+        CENTER,
+
+        /**
+         * The card slides in from the left edge (by its own width) while fading in.
+         */
+        LEFT,
+
+        /**
+         * The card slides in from the right edge (by its own width) while fading in.
+         */
+        RIGHT,
+
+        /**
+         * The card slides in from the top edge (by its own height) while fading in.
+         */
+        TOP,
+
+        /**
+         * The card slides in from the bottom edge (by its own height) while fading in.
+         */
+        BOTTOM
+    }
+
     // ==================== Constants ====================
 
     /**
-     * Default transition style (centered scale + fade).
+     * Default transition origin: the card scales and fades in from the center.
      */
-    public static final DialogTransition DEFAULT_TRANSITION = DialogTransition.CENTER;
+    public static final TransitionOrigin DEFAULT_TRANSITION_ORIGIN = TransitionOrigin.CENTER;
 
     /**
      * Default action-button layout (a CSS-styled {@code RXBox} row).
      */
-    public static final DialogActionsLayout DEFAULT_ACTIONS_LAYOUT = DialogActionsLayout.BOX;
+    public static final ActionsLayout DEFAULT_ACTIONS_LAYOUT = ActionsLayout.BOX;
 
     /**
      * Default show/hide animation enabled state.
@@ -152,34 +212,45 @@ public class RXDialog<R> extends Control {
     public static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
 
     private static final boolean DEFAULT_MODAL = true;
-    private static final boolean DEFAULT_CLOSE_ON_ESC = true;
-    private static final boolean DEFAULT_CLOSE_ON_SCRIM_CLICK = true;
-    private static final boolean DEFAULT_SHOW_CLOSE_BUTTON = false;
-    private static final boolean DEFAULT_ENABLE_RESIZABLE = false;
-    private static final boolean DEFAULT_ENABLE_DRAGGABLE = false;
+    private static final boolean DEFAULT_CLOSE_ON_ESCAPE = true;
+    private static final boolean DEFAULT_CLOSE_ON_BACKDROP_CLICK = true;
+    private static final boolean DEFAULT_CLOSE_BUTTON_VISIBLE = false;
+    private static final boolean DEFAULT_RESIZE_ENABLED = false;
+    private static final boolean DEFAULT_DRAG_ENABLED = false;
 
     /**
      * Default card minimum width (the lower bound of a width resize). A fixed floor —
      * wrapped content reflows horizontally, so this prevents a sliver-narrow card without
      * risking overflow.
      */
-    public static final double DEFAULT_CARD_MIN_WIDTH = 280.0;
+    public static final double DEFAULT_MIN_CARD_WIDTH = 280.0;
     private static final boolean DEFAULT_SHOWING = false;
 
     private static final String DEFAULT_STYLE_CLASS = "rx-dialog";
 
     private static final PseudoClass SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("showing");
+    private static final PseudoClass HAS_CLOSE_BUTTON_PSEUDO_CLASS = PseudoClass.getPseudoClass("has-close-button");
+
+    static {
+        DialogAccess.install(new DialogAccess.Bridge() {
+            @Override
+            public void hideCompleted(RXDialog<?> dialog) {
+                dialog.hideCompleted();
+            }
+        });
+    }
 
     // ==================== Close gate context ====================
 
     // Captured when a non-vetoed close starts (requestClose) and replayed once the
     // close transition completes (hideCompleted), so HIDDEN carries the same payload
-    // and onResult receives the result computed at close time.
+    // and resultHandler receives the result computed at close time.
     private ButtonType pendingButtonType;
     private CloseReason pendingCloseReason;
     private R pendingResult;
-    // True between a non-vetoed requestClose and the matching hideCompleted, so a
-    // stray external hideCompleted() cannot deliver a result / detach out of band.
+    // True between a non-vetoed requestClose and the matching hideCompleted: a
+    // second close request in between is ignored, and hideCompleted acts only on
+    // a close in flight.
     private boolean hideInProgress;
     // True while a requestClose pass is on the stack, so a re-entrant close()/requestClose()
     // from a CLOSE_REQUEST / HIDING handler or a result listener is a no-op (no recursion,
@@ -193,12 +264,15 @@ public class RXDialog<R> extends Control {
      */
     public RXDialog() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // The card takes the focus, not the dialog.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
         setAccessibleRole(AccessibleRole.DIALOG);
         // Region's constructor flips pickOnBounds to TRUE (unlike Node's false), so
         // this scene-filling control would swallow every mouse event even when
         // non-modal. With it off, picking falls back to geometry — the control
         // paints no background, so blocking is owned by the parts that should own
-        // it: the scrim (mouse-transparent unless modal + top-most) and the card.
+        // it: the backdrop (mouse-transparent unless the top-most modal dialog's) and the card.
         setPickOnBounds(false);
     }
 
@@ -215,7 +289,18 @@ public class RXDialog<R> extends Control {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The card takes the focus, not the dialog, so the dialog is not focus
+     * traversable.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     // ==================== Content ====================
@@ -259,8 +344,10 @@ public class RXDialog<R> extends Control {
 
     /**
      * The card's main content node — an {@link RXDialogContent} or any bare
-     * {@code Node}. The skin renders it above the action bar built from
-     * {@link #getButtonTypes() buttonTypes}. May be {@code null} for an empty card.
+     * {@code Node}. May be {@code null} for an empty card. The skin renders
+     * the content above the action bar built from {@link #getButtonTypes() buttonTypes}.
+     * {@code RXDialogContent} supplies standard padding and leaves room for
+     * the optional close button. A bare node controls its own spacing.
      *
      * <p>If the content implements {@link RXDialogAware} (as {@link RXDialogContent}
      * does), this dialog injects itself into it while it is the content, so the
@@ -299,7 +386,7 @@ public class RXDialog<R> extends Control {
      * {@link ButtonType} via {@link #resultConverterProperty() resultConverter}, or
      * pre-set by the application. Unlike the native {@code Dialog}, setting it does
      * <strong>not</strong> close the dialog — closing is always explicit (an action
-     * button, ESC, scrim, close button, or {@code close*}).
+     * button, ESC, backdrop, close button, or {@code close*}).
      *
      * @return the result property
      */
@@ -334,7 +421,7 @@ public class RXDialog<R> extends Control {
      * Maps the candidate {@link ButtonType} of a close to the dialog's result. When
      * {@code null}, the candidate button type is used as the result directly (an
      * unchecked cast, valid when {@code R} is {@code ButtonType} / {@code Object}).
-     * The candidate may be {@code null} (ESC / scrim / programmatic close with no
+     * The candidate may be {@code null} (ESC / backdrop / programmatic close with no
      * cancel button), in which case the converter receives {@code null}.
      *
      * @return the result converter property
@@ -363,35 +450,35 @@ public class RXDialog<R> extends Control {
 
     // ==================== On Result ====================
 
-    private final ObjectProperty<Consumer<R>> onResult = new SimpleObjectProperty<>(this, "onResult");
+    private final ObjectProperty<Consumer<R>> resultHandler = new SimpleObjectProperty<>(this, "resultHandler");
 
     /**
      * Called once with the result after the dialog has fully hidden ({@code HIDDEN}
      * has fired). Never called for a vetoed close. This is the asynchronous
      * replacement for a blocking {@code showAndWait()}.
      *
-     * @return the on-result property
+     * @return the result-handler property
      */
-    public final ObjectProperty<Consumer<R>> onResultProperty() {
-        return onResult;
+    public final ObjectProperty<Consumer<R>> resultHandlerProperty() {
+        return resultHandler;
     }
 
     /**
-     * Returns the on-result callback.
+     * Returns the result handler.
      *
-     * @return the on-result callback, or {@code null}
+     * @return the result handler, or {@code null}
      */
-    public final Consumer<R> getOnResult() {
-        return onResult.get();
+    public final Consumer<R> getResultHandler() {
+        return resultHandler.get();
     }
 
     /**
-     * Sets the on-result callback.
+     * Sets the result handler.
      *
-     * @param value the on-result callback, or {@code null}
+     * @param value the result handler, or {@code null}
      */
-    public final void setOnResult(Consumer<R> value) {
-        onResult.set(value);
+    public final void setResultHandler(Consumer<R> value) {
+        resultHandler.set(value);
     }
 
     // ==================== Button Types ====================
@@ -412,10 +499,10 @@ public class RXDialog<R> extends Control {
 
     // ==================== Actions Layout ====================
 
-    private final ObjectProperty<DialogActionsLayout> actionsLayout =
+    private final ObjectProperty<ActionsLayout> actionsLayout =
             new StyleableObjectProperty<>(DEFAULT_ACTIONS_LAYOUT) {
                 @Override
-                public CssMetaData<? extends Styleable, DialogActionsLayout> getCssMetaData() {
+                public CssMetaData<? extends Styleable, ActionsLayout> getCssMetaData() {
                     return StyleableProperties.ACTIONS_LAYOUT;
                 }
 
@@ -432,14 +519,14 @@ public class RXDialog<R> extends Control {
 
     /**
      * How the action buttons built from {@link #getButtonTypes() buttonTypes} are laid
-     * out. {@link DialogActionsLayout#BOX} (default) is a CSS-styled {@code RXBox} row
-     * in {@code buttonTypes} order; {@link DialogActionsLayout#PLATFORM} uses the native
+     * out. {@link ActionsLayout#BOX} (default) is a CSS-styled {@code RXBox} row
+     * in {@code buttonTypes} order; {@link ActionsLayout#PLATFORM} uses the native
      * {@code ButtonBar} (OS order, trailing-aligned). A {@code null} value resolves to
      * {@link #DEFAULT_ACTIONS_LAYOUT} at the use site.
      *
      * @return the actions-layout property
      */
-    public final ObjectProperty<DialogActionsLayout> actionsLayoutProperty() {
+    public final ObjectProperty<ActionsLayout> actionsLayoutProperty() {
         return actionsLayout;
     }
 
@@ -448,7 +535,7 @@ public class RXDialog<R> extends Control {
      *
      * @return the action-button layout
      */
-    public final DialogActionsLayout getActionsLayout() {
+    public final ActionsLayout getActionsLayout() {
         return actionsLayout.get();
     }
 
@@ -457,7 +544,7 @@ public class RXDialog<R> extends Control {
      *
      * @param value the action-button layout, or {@code null} to fall back to the default
      */
-    public final void setActionsLayout(DialogActionsLayout value) {
+    public final void setActionsLayout(ActionsLayout value) {
         actionsLayout.set(value);
     }
 
@@ -497,9 +584,9 @@ public class RXDialog<R> extends Control {
     private final ObjectProperty<Node> owner = new SimpleObjectProperty<>(this, "owner");
 
     /**
-     * The node whose scene the dialog attaches to when shown. Set automatically by
-     * {@link #show(Node)}; may also be set ahead of a no-arg {@link #show()}. Not used
-     * when the dialog is shown with an explicit container via {@link #showIn(Pane)}.
+     * The node the dialog is shown for: it shows in the nearest {@link RXOverlayPane}
+     * above this node. Set automatically by {@link #show(Node)}; may also be set ahead
+     * of a no-arg {@link #show()}.
      *
      * @return the owner property
      */
@@ -531,8 +618,22 @@ public class RXDialog<R> extends Control {
 
     /**
      * Whether the dialog is modal. A modal dialog shows the dimmed, input-blocking
-     * scrim, traps focus, and steals focus on show / restores it on hide. A
-     * non-modal dialog shows no scrim and leaves the rest of the scene interactive.
+     * backdrop, traps focus, and steals focus on show / restores it on hide; focus that
+     * has moved outside the dialog's {@link RXOverlayPane} by then stays where it is,
+     * unless it went into a {@code SubScene}. A non-modal dialog shows no backdrop and
+     * leaves the content below it interactive.
+     *
+     * <p>Among dialogs stacked in one pane, only the top-most modal dialog shows the
+     * backdrop. A non-modal dialog shown above a modal one floats over that backdrop: it
+     * takes focus on show and gives it back on hide, and Tab stays in whichever card holds
+     * focus.</p>
+     *
+     * <p>When a modal dialog contains another {@code RXOverlayPane} with its own
+     * modal dialog, Tab and Shift+Tab stay in the inner card while it has focus.
+     * From the outer card, traversal skips controls behind the inner backdrop
+     * and can enter the foreground card. These guarantees apply only when the
+     * focused node and both dialogs are connected by ordinary parent links
+     * without an intervening {@code SubScene}.</p>
      *
      * @return the modal property
      */
@@ -558,18 +659,31 @@ public class RXDialog<R> extends Control {
         modal.set(value);
     }
 
-    // ==================== Close On Esc ====================
+    // ==================== Close On Escape ====================
 
-    private final BooleanProperty closeOnEsc =
-            new SimpleBooleanProperty(this, "closeOnEsc", DEFAULT_CLOSE_ON_ESC);
+    private final BooleanProperty closeOnEscape =
+            new SimpleBooleanProperty(this, "closeOnEscape", DEFAULT_CLOSE_ON_ESCAPE);
 
     /**
-     * Whether pressing ESC while the dialog is shown requests a close.
+     * Whether pressing ESC while the dialog is shown requests a close
+     * ({@link CloseReason#ESCAPE}). The focused control comes first: an ESC it
+     * uses, for example to close its open drop-down or to clear a text
+     * selection, does not close the dialog. In a text field with a
+     * {@code TextFormatter}, ESC first closes the field's own drop-down, such as
+     * autocomplete suggestions, then restores the committed text; when there is
+     * neither, it requests the close, before the field's own event filters see
+     * it. A list or tree, an editable table, and a menu button whose
+     * menu is closed are treated the same way. While a cell is edited, ESC first
+     * cancels the edit, also from a formatted text field in the cell.
      *
-     * @return the close-on-esc property
+     * <p>When several dialogs are on the focused node's parent chain, only the
+     * innermost one can close on ESC. Disabling ESC there leaves the enclosing
+     * dialogs open. This lookup stops at a {@code SubScene} boundary.</p>
+     *
+     * @return the close-on-escape property
      */
-    public final BooleanProperty closeOnEscProperty() {
-        return closeOnEsc;
+    public final BooleanProperty closeOnEscapeProperty() {
+        return closeOnEscape;
     }
 
     /**
@@ -577,8 +691,8 @@ public class RXDialog<R> extends Control {
      *
      * @return whether ESC closes the dialog
      */
-    public final boolean isCloseOnEsc() {
-        return closeOnEsc.get();
+    public final boolean isCloseOnEscape() {
+        return closeOnEscape.get();
     }
 
     /**
@@ -586,49 +700,55 @@ public class RXDialog<R> extends Control {
      *
      * @param value whether ESC closes the dialog
      */
-    public final void setCloseOnEsc(boolean value) {
-        closeOnEsc.set(value);
+    public final void setCloseOnEscape(boolean value) {
+        closeOnEscape.set(value);
     }
 
-    // ==================== Close On Scrim Click ====================
+    // ==================== Close On Backdrop Click ====================
 
-    private final BooleanProperty closeOnScrimClick =
-            new SimpleBooleanProperty(this, "closeOnScrimClick", DEFAULT_CLOSE_ON_SCRIM_CLICK);
-
-    /**
-     * Whether clicking the scrim (the dimmed area outside the card) requests a
-     * close. Only effective while modal (a non-modal dialog has no scrim).
-     *
-     * @return the close-on-scrim-click property
-     */
-    public final BooleanProperty closeOnScrimClickProperty() {
-        return closeOnScrimClick;
-    }
+    private final BooleanProperty closeOnBackdropClick =
+            new SimpleBooleanProperty(this, "closeOnBackdropClick", DEFAULT_CLOSE_ON_BACKDROP_CLICK);
 
     /**
-     * Returns whether a scrim click requests a close.
+     * Whether clicking the backdrop (the dimmed area outside the card) requests a
+     * close. Only effective while modal (a non-modal dialog has no backdrop). With stacked
+     * dialogs, the setting of the dialog that shows the backdrop decides.
      *
-     * @return whether a scrim click closes the dialog
+     * @return the close-on-backdrop-click property
      */
-    public final boolean isCloseOnScrimClick() {
-        return closeOnScrimClick.get();
+    public final BooleanProperty closeOnBackdropClickProperty() {
+        return closeOnBackdropClick;
     }
 
     /**
-     * Sets whether a scrim click requests a close.
+     * Returns whether a backdrop click requests a close.
      *
-     * @param value whether a scrim click closes the dialog
+     * @return whether a backdrop click closes the dialog
      */
-    public final void setCloseOnScrimClick(boolean value) {
-        closeOnScrimClick.set(value);
+    public final boolean isCloseOnBackdropClick() {
+        return closeOnBackdropClick.get();
     }
 
-    // ==================== Show Close Button ====================
+    /**
+     * Sets whether a backdrop click requests a close.
+     *
+     * @param value whether a backdrop click closes the dialog
+     */
+    public final void setCloseOnBackdropClick(boolean value) {
+        closeOnBackdropClick.set(value);
+    }
 
-    private final BooleanProperty showCloseButton = new StyleableBooleanProperty(DEFAULT_SHOW_CLOSE_BUTTON) {
+    // ==================== Close Button Visible ====================
+
+    private final BooleanProperty closeButtonVisible = new StyleableBooleanProperty(DEFAULT_CLOSE_BUTTON_VISIBLE) {
+        @Override
+        protected void invalidated() {
+            pseudoClassStateChanged(HAS_CLOSE_BUTTON_PSEUDO_CLASS, get());
+        }
+
         @Override
         public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
-            return StyleableProperties.SHOW_CLOSE_BUTTON;
+            return StyleableProperties.CLOSE_BUTTON_VISIBLE;
         }
 
         @Override
@@ -638,7 +758,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public String getName() {
-            return "showCloseButton";
+            return "closeButtonVisible";
         }
     };
 
@@ -646,14 +766,16 @@ public class RXDialog<R> extends Control {
      * Whether the skin overlays a close (X) button at the card's trailing top corner.
      * Default {@code false}. The button is dialog chrome — it works over any content
      * (a bare node or an {@link RXDialogContent}) and closes the dialog through the
-     * vetoable gate (reason {@link CloseReason#CLOSE_BUTTON}). For a custom close
+     * vetoable gate (reason {@link CloseReason#CLOSE_BUTTON}). It is a regular button:
+     * Tab reaches it after the content and before the action buttons, and it never takes
+     * the initial focus when the dialog opens. For a custom close
      * affordance, hide this and place your own node in a content's trailing slot (for
      * example {@link RXDialogContent#headerTrailingProperty() RXDialogContent.headerTrailing}).
      *
-     * @return the show-close-button property
+     * @return the close-button-visible property
      */
-    public final BooleanProperty showCloseButtonProperty() {
-        return showCloseButton;
+    public final BooleanProperty closeButtonVisibleProperty() {
+        return closeButtonVisible;
     }
 
     /**
@@ -661,8 +783,8 @@ public class RXDialog<R> extends Control {
      *
      * @return whether the close button is shown
      */
-    public final boolean isShowCloseButton() {
-        return showCloseButton.get();
+    public final boolean isCloseButtonVisible() {
+        return closeButtonVisible.get();
     }
 
     /**
@@ -670,37 +792,34 @@ public class RXDialog<R> extends Control {
      *
      * @param value whether the close button is shown
      */
-    public final void setShowCloseButton(boolean value) {
-        showCloseButton.set(value);
+    public final void setCloseButtonVisible(boolean value) {
+        closeButtonVisible.set(value);
     }
 
-    // ==================== Enable Resizable ====================
+    // ==================== Resize Enabled ====================
 
-    // Named enableResizable, not resizable: Node.isResizable() is an existing layout-contract
-    // method (Region returns true so the RXDialogLayer can stretch this control to fill the
-    // scene). Overriding it with a user-gesture flag would collapse the scrim, so the
+    // Named resizeEnabled, not resizable: Node.isResizable() is an existing layout-contract
+    // method (Region returns true so the DialogLayer can stretch this control to fill the
+    // overlay pane). Overriding it with a user-gesture flag would collapse the backdrop, so the
     // end-user-resize capability gets its own name.
-    private final BooleanProperty enableResizable =
-            new SimpleBooleanProperty(this, "enableResizable", DEFAULT_ENABLE_RESIZABLE);
+    private final BooleanProperty resizeEnabled =
+            new SimpleBooleanProperty(this, "resizeEnabled", DEFAULT_RESIZE_ENABLED);
 
     /**
      * Whether the user can resize the card by dragging its edges and corners
      * ({@code false} by default). The skin shows the eight resize cursors over the
      * border zones and grows / shrinks the card within its
-     * {@link #cardMinWidthProperty() card size bounds} ({@code cardMinWidth} /
-     * {@code cardMaxWidth} / {@code cardMinHeight} / {@code cardMaxHeight}) and the
+     * {@link #minCardWidthProperty() card size bounds} ({@code minCardWidth} /
+     * {@code maxCardWidth} / {@code minCardHeight} / {@code maxCardHeight}) and the
      * available scene; the elevation shadow is never clipped. Only effective while the
      * dialog is shown and not animating. Turning it
      * off cancels an in-progress resize and stops new ones, but keeps the card at its
      * current size; the size resets to automatic only when the dialog has fully hidden.
      *
-     * <p>Named {@code enableResizable} (not {@code resizable}) so it does not override
-     * {@link javafx.scene.Node#isResizable()}, the unrelated layout-contract method.</p>
-     *
      * @return the user-resizable property
      */
-    public final BooleanProperty enableResizableProperty() {
-        return enableResizable;
+    public final BooleanProperty resizeEnabledProperty() {
+        return resizeEnabled;
     }
 
     /**
@@ -708,8 +827,8 @@ public class RXDialog<R> extends Control {
      *
      * @return whether the card is user-resizable
      */
-    public final boolean isEnableResizable() {
-        return enableResizable.get();
+    public final boolean isResizeEnabled() {
+        return resizeEnabled.get();
     }
 
     /**
@@ -717,21 +836,19 @@ public class RXDialog<R> extends Control {
      *
      * @param value whether the card is user-resizable
      */
-    public final void setEnableResizable(boolean value) {
-        enableResizable.set(value);
+    public final void setResizeEnabled(boolean value) {
+        resizeEnabled.set(value);
     }
 
-    // ==================== Enable Draggable ====================
+    // ==================== Drag Enabled ====================
 
-    // Named enableDraggable for symmetry with enableResizable (both are end-user mouse
-    // gestures); Node has no draggable member, so the name is otherwise free.
-    private final BooleanProperty enableDraggable =
-            new SimpleBooleanProperty(this, "enableDraggable", DEFAULT_ENABLE_DRAGGABLE);
+    private final BooleanProperty dragEnabled =
+            new SimpleBooleanProperty(this, "dragEnabled", DEFAULT_DRAG_ENABLED);
 
     /**
      * Whether the user can move the card by dragging its top (title) band
      * ({@code false} by default). The skin clamps the card so it always stays within
-     * the scene; presses on the close (X) button or other interactive header nodes
+     * the overlay pane; presses on the close (X) button or other interactive header nodes
      * are excluded so they keep working. Only effective while the dialog is shown and
      * not animating. Turning it off cancels an in-progress drag and stops new ones,
      * but keeps the card at its current position; the position recenters only when the
@@ -739,8 +856,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the user-draggable property
      */
-    public final BooleanProperty enableDraggableProperty() {
-        return enableDraggable;
+    public final BooleanProperty dragEnabledProperty() {
+        return dragEnabled;
     }
 
     /**
@@ -748,8 +865,8 @@ public class RXDialog<R> extends Control {
      *
      * @return whether the card is user-draggable
      */
-    public final boolean isEnableDraggable() {
-        return enableDraggable.get();
+    public final boolean isDragEnabled() {
+        return dragEnabled.get();
     }
 
     /**
@@ -757,8 +874,8 @@ public class RXDialog<R> extends Control {
      *
      * @param value whether the card is user-draggable
      */
-    public final void setEnableDraggable(boolean value) {
-        enableDraggable.set(value);
+    public final void setDragEnabled(boolean value) {
+        dragEnabled.set(value);
     }
 
     // ==================== Card size bounds ====================
@@ -766,12 +883,12 @@ public class RXDialog<R> extends Control {
     // These six properties drive the dialog card's own min / pref / max width and height
     // (the skin binds the card's size properties to them), so they bound an interactive
     // resize and set the card's initial size. They are the card's bounds, deliberately NOT
-    // the control's Region min/max (the control fills the scene to back the scrim). A value
+    // the control's Region min/max (the control fills its overlay pane to back the backdrop). A value
     // of USE_COMPUTED_SIZE (-1) means "compute from content" (pref) / "no bound" (max); the
     // skin clamps with the same boundedSize contract used for layout, so an inverted
     // min > max never throws (min wins).
 
-    private final DoubleProperty cardMinWidth = new StyleableDoubleProperty(DEFAULT_CARD_MIN_WIDTH) {
+    private final DoubleProperty minCardWidth = new StyleableDoubleProperty(DEFAULT_MIN_CARD_WIDTH) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -779,7 +896,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.CARD_MIN_WIDTH;
+            return StyleableProperties.MIN_CARD_WIDTH;
         }
 
         @Override
@@ -789,19 +906,19 @@ public class RXDialog<R> extends Control {
 
         @Override
         public String getName() {
-            return "cardMinWidth";
+            return "minCardWidth";
         }
     };
 
     /**
      * The card's minimum width — the lower bound when the user shrinks the card by
-     * dragging. Defaults to {@link #DEFAULT_CARD_MIN_WIDTH}. {@code USE_COMPUTED_SIZE}
+     * dragging. Defaults to {@link #DEFAULT_MIN_CARD_WIDTH}. {@code USE_COMPUTED_SIZE}
      * ({@code -1}) lets the content drive the minimum.
      *
      * @return the card minimum-width property
      */
-    public final DoubleProperty cardMinWidthProperty() {
-        return cardMinWidth;
+    public final DoubleProperty minCardWidthProperty() {
+        return minCardWidth;
     }
 
     /**
@@ -809,8 +926,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card minimum width
      */
-    public final double getCardMinWidth() {
-        return cardMinWidth.get();
+    public final double getMinCardWidth() {
+        return minCardWidth.get();
     }
 
     /**
@@ -818,11 +935,11 @@ public class RXDialog<R> extends Control {
      *
      * @param value the card minimum width, or {@code USE_COMPUTED_SIZE} to compute from content
      */
-    public final void setCardMinWidth(double value) {
-        cardMinWidth.set(value);
+    public final void setMinCardWidth(double value) {
+        minCardWidth.set(value);
     }
 
-    private final DoubleProperty cardPrefWidth = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
+    private final DoubleProperty prefCardWidth = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -830,7 +947,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.CARD_PREF_WIDTH;
+            return StyleableProperties.PREF_CARD_WIDTH;
         }
 
         @Override
@@ -840,7 +957,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public String getName() {
-            return "cardPrefWidth";
+            return "prefCardWidth";
         }
     };
 
@@ -850,8 +967,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card preferred-width property
      */
-    public final DoubleProperty cardPrefWidthProperty() {
-        return cardPrefWidth;
+    public final DoubleProperty prefCardWidthProperty() {
+        return prefCardWidth;
     }
 
     /**
@@ -859,8 +976,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card preferred width
      */
-    public final double getCardPrefWidth() {
-        return cardPrefWidth.get();
+    public final double getPrefCardWidth() {
+        return prefCardWidth.get();
     }
 
     /**
@@ -868,11 +985,11 @@ public class RXDialog<R> extends Control {
      *
      * @param value the card preferred width, or {@code USE_COMPUTED_SIZE} to size to content
      */
-    public final void setCardPrefWidth(double value) {
-        cardPrefWidth.set(value);
+    public final void setPrefCardWidth(double value) {
+        prefCardWidth.set(value);
     }
 
-    private final DoubleProperty cardMaxWidth = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
+    private final DoubleProperty maxCardWidth = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -880,7 +997,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.CARD_MAX_WIDTH;
+            return StyleableProperties.MAX_CARD_WIDTH;
         }
 
         @Override
@@ -890,7 +1007,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public String getName() {
-            return "cardMaxWidth";
+            return "maxCardWidth";
         }
     };
 
@@ -901,8 +1018,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card maximum-width property
      */
-    public final DoubleProperty cardMaxWidthProperty() {
-        return cardMaxWidth;
+    public final DoubleProperty maxCardWidthProperty() {
+        return maxCardWidth;
     }
 
     /**
@@ -910,8 +1027,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card maximum width
      */
-    public final double getCardMaxWidth() {
-        return cardMaxWidth.get();
+    public final double getMaxCardWidth() {
+        return maxCardWidth.get();
     }
 
     /**
@@ -919,11 +1036,11 @@ public class RXDialog<R> extends Control {
      *
      * @param value the card maximum width, or {@code USE_COMPUTED_SIZE} for no bound
      */
-    public final void setCardMaxWidth(double value) {
-        cardMaxWidth.set(value);
+    public final void setMaxCardWidth(double value) {
+        maxCardWidth.set(value);
     }
 
-    private final DoubleProperty cardMinHeight = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
+    private final DoubleProperty minCardHeight = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -931,7 +1048,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.CARD_MIN_HEIGHT;
+            return StyleableProperties.MIN_CARD_HEIGHT;
         }
 
         @Override
@@ -941,7 +1058,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public String getName() {
-            return "cardMinHeight";
+            return "minCardHeight";
         }
     };
 
@@ -954,8 +1071,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card minimum-height property
      */
-    public final DoubleProperty cardMinHeightProperty() {
-        return cardMinHeight;
+    public final DoubleProperty minCardHeightProperty() {
+        return minCardHeight;
     }
 
     /**
@@ -963,8 +1080,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card minimum height
      */
-    public final double getCardMinHeight() {
-        return cardMinHeight.get();
+    public final double getMinCardHeight() {
+        return minCardHeight.get();
     }
 
     /**
@@ -972,11 +1089,11 @@ public class RXDialog<R> extends Control {
      *
      * @param value the card minimum height, or {@code USE_COMPUTED_SIZE} to compute from content
      */
-    public final void setCardMinHeight(double value) {
-        cardMinHeight.set(value);
+    public final void setMinCardHeight(double value) {
+        minCardHeight.set(value);
     }
 
-    private final DoubleProperty cardPrefHeight = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
+    private final DoubleProperty prefCardHeight = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -984,7 +1101,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.CARD_PREF_HEIGHT;
+            return StyleableProperties.PREF_CARD_HEIGHT;
         }
 
         @Override
@@ -994,7 +1111,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public String getName() {
-            return "cardPrefHeight";
+            return "prefCardHeight";
         }
     };
 
@@ -1004,8 +1121,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card preferred-height property
      */
-    public final DoubleProperty cardPrefHeightProperty() {
-        return cardPrefHeight;
+    public final DoubleProperty prefCardHeightProperty() {
+        return prefCardHeight;
     }
 
     /**
@@ -1013,8 +1130,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card preferred height
      */
-    public final double getCardPrefHeight() {
-        return cardPrefHeight.get();
+    public final double getPrefCardHeight() {
+        return prefCardHeight.get();
     }
 
     /**
@@ -1022,11 +1139,11 @@ public class RXDialog<R> extends Control {
      *
      * @param value the card preferred height, or {@code USE_COMPUTED_SIZE} to size to content
      */
-    public final void setCardPrefHeight(double value) {
-        cardPrefHeight.set(value);
+    public final void setPrefCardHeight(double value) {
+        prefCardHeight.set(value);
     }
 
-    private final DoubleProperty cardMaxHeight = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
+    private final DoubleProperty maxCardHeight = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -1034,7 +1151,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.CARD_MAX_HEIGHT;
+            return StyleableProperties.MAX_CARD_HEIGHT;
         }
 
         @Override
@@ -1044,7 +1161,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public String getName() {
-            return "cardMaxHeight";
+            return "maxCardHeight";
         }
     };
 
@@ -1055,8 +1172,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card maximum-height property
      */
-    public final DoubleProperty cardMaxHeightProperty() {
-        return cardMaxHeight;
+    public final DoubleProperty maxCardHeightProperty() {
+        return maxCardHeight;
     }
 
     /**
@@ -1064,8 +1181,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card maximum height
      */
-    public final double getCardMaxHeight() {
-        return cardMaxHeight.get();
+    public final double getMaxCardHeight() {
+        return maxCardHeight.get();
     }
 
     /**
@@ -1073,17 +1190,17 @@ public class RXDialog<R> extends Control {
      *
      * @param value the card maximum height, or {@code USE_COMPUTED_SIZE} for no bound
      */
-    public final void setCardMaxHeight(double value) {
-        cardMaxHeight.set(value);
+    public final void setMaxCardHeight(double value) {
+        maxCardHeight.set(value);
     }
 
-    // ==================== Transition ====================
+    // ==================== Transition Origin ====================
 
-    private final ObjectProperty<DialogTransition> transition =
-            new StyleableObjectProperty<>(DEFAULT_TRANSITION) {
+    private final ObjectProperty<TransitionOrigin> transitionOrigin =
+            new StyleableObjectProperty<>(DEFAULT_TRANSITION_ORIGIN) {
                 @Override
-                public CssMetaData<? extends Styleable, DialogTransition> getCssMetaData() {
-                    return StyleableProperties.TRANSITION;
+                public CssMetaData<? extends Styleable, TransitionOrigin> getCssMetaData() {
+                    return StyleableProperties.TRANSITION_ORIGIN;
                 }
 
                 @Override
@@ -1093,37 +1210,42 @@ public class RXDialog<R> extends Control {
 
                 @Override
                 public String getName() {
-                    return "transition";
+                    return "transitionOrigin";
                 }
             };
 
     /**
-     * The enter / exit transition style. A {@code null} value is not rejected; it
-     * resolves to {@link #DEFAULT_TRANSITION} at the use site. Read when a
-     * transition starts, so a change applies to the next show / hide.
+     * Where the card appears from when the dialog opens, and leaves to when it
+     * closes. A {@code null} value is not rejected; it resolves to
+     * {@link #DEFAULT_TRANSITION_ORIGIN} at the use site. Read when the card starts
+     * moving from rest. A close that interrupts an opening retraces its path with the
+     * origin in use; a show during a closing first completes that close (HIDDEN fires and
+     * the result is delivered) and then opens from rest with the current origin. A change
+     * made mid-transition therefore applies from the next show / close that starts at
+     * rest.
      *
-     * @return the transition property
+     * @return the transition origin property
      */
-    public final ObjectProperty<DialogTransition> transitionProperty() {
-        return transition;
+    public final ObjectProperty<TransitionOrigin> transitionOriginProperty() {
+        return transitionOrigin;
     }
 
     /**
-     * Returns the transition style.
+     * Returns the transition origin.
      *
-     * @return the transition style
+     * @return the transition origin
      */
-    public final DialogTransition getTransition() {
-        return transition.get();
+    public final TransitionOrigin getTransitionOrigin() {
+        return transitionOrigin.get();
     }
 
     /**
-     * Sets the transition style.
+     * Sets the transition origin.
      *
-     * @param value the transition style, or {@code null} to fall back to the default
+     * @param value the transition origin, or {@code null} to fall back to the default
      */
-    public final void setTransition(DialogTransition value) {
-        transition.set(value);
+    public final void setTransitionOrigin(TransitionOrigin value) {
+        transitionOrigin.set(value);
     }
 
     // ==================== Animated ====================
@@ -1256,29 +1378,58 @@ public class RXDialog<R> extends Control {
         animationInterpolator.set(value);
     }
 
+    // ==================== Stacking ====================
+
+    /**
+     * Moves this dialog to the front, keeping its validation hints directly above it.
+     */
+    @Override
+    public void toFront() {
+        if (getParent() instanceof DialogLayer layer && layer.moveWithHints(this, true)) {
+            return;
+        }
+        super.toFront();
+    }
+
+    /**
+     * Moves this dialog to the back, keeping its validation hints directly above it.
+     */
+    @Override
+    public void toBack() {
+        if (getParent() instanceof DialogLayer layer && layer.moveWithHints(this, false)) {
+            return;
+        }
+        super.toBack();
+    }
+
     // ==================== Show ====================
 
     /**
-     * Shows the dialog over the previously set {@link #ownerProperty() owner}'s scene
-     * (as a full-scene overlay). A no-op when already shown.
+     * Shows the dialog in the nearest {@link RXOverlayPane} above the previously set
+     * {@link #ownerProperty() owner}, covering that pane. A no-op when already shown.
+     * Called during the close transition, it first completes that close (HIDDEN fires
+     * and the result is delivered), then opens from rest.
      *
-     * @throws IllegalStateException if no owner is set, or the resolved owner is not in
-     *                               a scene
+     * @throws IllegalStateException if no owner is set, there is no overlay pane above
+     *                               the owner, or that pane is not in a scene
      */
     public final void show() {
         if (isShowing()) {
             return;
         }
-        doShow(null);
+        doShow();
     }
 
     /**
-     * Sets the owner and shows the dialog over the owner's scene (as a full-scene
-     * overlay). A no-op when already shown.
+     * Sets the owner and shows the dialog in the nearest {@link RXOverlayPane} above
+     * it, covering that pane. A no-op when already shown. Called during the close
+     * transition, it first completes that close (HIDDEN fires and the result is
+     * delivered), then opens from rest.
      *
-     * @param owner a node already in the target scene; if {@code null}, the current
-     *              owner is used instead
-     * @throws IllegalStateException if no owner resolves to a scene
+     * @param owner a node inside the target overlay pane, or the pane itself; if
+     *              {@code null}, the current owner is used instead
+     * @throws IllegalStateException if no owner is set, there is no overlay pane above
+     *                               the owner, or that pane is not in a scene
      */
     public final void show(Node owner) {
         if (isShowing()) {
@@ -1287,36 +1438,14 @@ public class RXDialog<R> extends Control {
         if (owner != null) {
             setOwner(owner);
         }
-        doShow(null);
+        doShow();
     }
 
-    /**
-     * Shows the dialog mounted into an explicit container pane, instead of as a
-     * full-scene overlay over an owner's scene root. A no-op when already shown.
-     *
-     * <p>All dialogs shown over one scene share a single overlay layer (so they stack,
-     * share a single scrim, and trap focus together), so the container is honored only
-     * by the dialog that first installs that layer. Showing a later, still overlapping
-     * dialog with a <em>different</em> container over the same scene throws rather than
-     * silently ignoring it; once the earlier dialogs close and the layer uninstalls, a
-     * fresh container is honored again.</p>
-     *
-     * @param container the pane to mount the dialog overlay into
-     * @throws IllegalStateException if {@code container} is {@code null} and not in a
-     *                               scene, or the scene already has an overlay layer
-     *                               mounted elsewhere
-     */
-    public final void showIn(Pane container) {
-        if (isShowing()) {
-            return;
-        }
-        doShow(container);
-    }
-
-    private void doShow(Pane container) {
-        // Attach to the per-scene overlay layer first, then force a CSS pass so the
-        // skin exists and observes the showing flip below (which plays the transition).
-        RXDialogLayer.attach(this, container);
+    private void doShow() {
+        // Resolve the pane before touching anything, so a failed show changes nothing.
+        // Then attach to its dialog layer and force a CSS pass so the skin exists and
+        // observes the showing flip below (which plays the transition).
+        resolveOverlayPane().ensureDialogLayer().attach(this);
         applyCss();
         // A fresh show supersedes any close still being bookkept (e.g. re-show during a
         // close transition), so the hideInProgress guard stays honest.
@@ -1324,11 +1453,34 @@ public class RXDialog<R> extends Control {
         showing.set(true);
     }
 
+    private RXOverlayPane resolveOverlayPane() {
+        Node node = getOwner();
+        if (node == null) {
+            throw new IllegalStateException("RXDialog.show requires an owner node");
+        }
+        RXOverlayPane pane = RXOverlayPane.nearest(node, true);
+        if (pane == null) {
+            throw new IllegalStateException(node.getScene() == null
+                    ? "RXDialog.show requires an owner already attached to a Scene"
+                    : RXOverlayPane.missingPaneMessage("RXDialog.show", "owner"));
+        }
+        if (pane.getScene() == null) {
+            throw new IllegalStateException(
+                    "RXDialog.show: the RXOverlayPane above the owner node is not in a Scene");
+        }
+        return pane;
+    }
+
     // ==================== Close ====================
 
     /**
      * Requests a programmatic close with no candidate button type. Flows through the
      * {@code CLOSE_REQUEST} veto. A no-op when already hidden.
+     *
+     * <p>A focused editor can still receive input while the dialog closes.
+     * Removing the editor or its containing form during the closing transition
+     * is unsupported. Register an {@link #onHiddenProperty() onHidden} handler
+     * before requesting the close and remove the nodes in that handler.</p>
      */
     public final void close() {
         requestClose(null, CloseReason.PROGRAMMATIC);
@@ -1337,7 +1489,7 @@ public class RXDialog<R> extends Control {
     /**
      * Requests a programmatic close attributing the given button type as the result
      * candidate. Flows through the {@code CLOSE_REQUEST} veto. A no-op when already
-     * hidden.
+     * hidden. See {@link #close()} for when to remove a focused editor.
      *
      * @param buttonType the candidate button type, or {@code null}
      */
@@ -1349,10 +1501,10 @@ public class RXDialog<R> extends Control {
      * The single close gate every dismissal path flows through. Resolves the
      * candidate button type, fires a vetoable {@code CLOSE_REQUEST}, and — if not
      * vetoed — computes and sets the result, fires {@code HIDING}, and starts the
-     * hide transition (the result is delivered to {@code onResult} only after the
+     * hide transition (the result is delivered to {@code resultHandler} only after the
      * dialog has fully hidden). A no-op when already hidden.
      *
-     * <p>For ESC / scrim / close-button reasons with a {@code null} candidate, the
+     * <p>For ESC / backdrop / close-button reasons with a {@code null} candidate, the
      * cancel-type button in {@link #getButtonTypes() buttonTypes} (if any) becomes
      * the candidate. Used by the skin to attribute each dismissal path; applications
      * normally call {@link #close()} / {@link #close(ButtonType)} instead.</p>
@@ -1396,15 +1548,10 @@ public class RXDialog<R> extends Control {
         }
     }
 
-    /**
-     * Invoked by the skin when the hide transition has fully completed: fires
-     * {@code HIDDEN} with the close payload, delivers the result to
-     * {@code onResult}, and detaches the dialog from its overlay layer. Not intended
-     * to be called by applications.
-     */
-    public final void hideCompleted() {
-        // Guard the public hook: only act when a real close is in flight, so a stray
-        // external call cannot deliver a result or detach out of band.
+    // Called by the skin when the hide transition has fully completed: fires HIDDEN
+    // with the close payload, delivers the result to resultHandler, and detaches the
+    // dialog from its overlay layer.
+    private void hideCompleted() {
         if (!hideInProgress) {
             return;
         }
@@ -1414,11 +1561,11 @@ public class RXDialog<R> extends Control {
         clearPendingClose();
 
         // Detach (fully commit the close) BEFORE notifying, so a re-show triggered
-        // from a HIDDEN handler or the onResult callback (dialog chaining) re-attaches
+        // from a HIDDEN handler or the resultHandler callback (dialog chaining) re-attaches
         // cleanly and is not undone by a trailing detach.
-        RXDialogLayer.detach(this);
+        DialogLayer.detach(this);
         fireEvent(new RXDialogEvent(RXDialogEvent.HIDDEN, this, bt, reason));
-        Consumer<R> callback = getOnResult();
+        Consumer<R> callback = getResultHandler();
         if (callback != null) {
             callback.accept(delivered);
         }
@@ -1432,7 +1579,7 @@ public class RXDialog<R> extends Control {
     }
 
     private static boolean isDismissReason(CloseReason reason) {
-        return reason == CloseReason.ESC || reason == CloseReason.SCRIM || reason == CloseReason.CLOSE_BUTTON;
+        return reason == CloseReason.ESCAPE || reason == CloseReason.BACKDROP || reason == CloseReason.CLOSE_BUTTON;
     }
 
     private ButtonType findCancelButtonType() {
@@ -1590,7 +1737,7 @@ public class RXDialog<R> extends Control {
 
     /**
      * Handler called when a close transition has fully completed, just before the
-     * result is delivered to {@link #onResultProperty() onResult}.
+     * result is delivered to {@link #resultHandlerProperty() resultHandler}.
      *
      * @return the onHidden property
      */
@@ -1643,24 +1790,24 @@ public class RXDialog<R> extends Control {
 
     private static class StyleableProperties {
 
-        private static final CssMetaData<RXDialog<?>, DialogTransition> TRANSITION =
-                new CssMetaData<>("-rx-transition",
-                        new EnumConverter<>(DialogTransition.class), DEFAULT_TRANSITION) {
+        private static final CssMetaData<RXDialog<?>, TransitionOrigin> TRANSITION_ORIGIN =
+                new CssMetaData<>("-rx-transition-origin",
+                        new EnumConverter<>(TransitionOrigin.class), DEFAULT_TRANSITION_ORIGIN) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.transition.isBound();
+                        return !node.transitionOrigin.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<DialogTransition> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<DialogTransition>) node.transitionProperty();
+                    public StyleableProperty<TransitionOrigin> getStyleableProperty(RXDialog<?> node) {
+                        return (StyleableProperty<TransitionOrigin>) node.transitionOriginProperty();
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, DialogActionsLayout> ACTIONS_LAYOUT =
+        private static final CssMetaData<RXDialog<?>, ActionsLayout> ACTIONS_LAYOUT =
                 new CssMetaData<>("-rx-actions-layout",
-                        new EnumConverter<>(DialogActionsLayout.class), DEFAULT_ACTIONS_LAYOUT) {
+                        new EnumConverter<>(ActionsLayout.class), DEFAULT_ACTIONS_LAYOUT) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
                         return !node.actionsLayout.isBound();
@@ -1668,13 +1815,13 @@ public class RXDialog<R> extends Control {
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<DialogActionsLayout> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<DialogActionsLayout>) node.actionsLayoutProperty();
+                    public StyleableProperty<ActionsLayout> getStyleableProperty(RXDialog<?> node) {
+                        return (StyleableProperty<ActionsLayout>) node.actionsLayoutProperty();
                     }
                 };
 
         private static final CssMetaData<RXDialog<?>, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
                         return !node.animated.isBound();
@@ -1687,18 +1834,18 @@ public class RXDialog<R> extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, Boolean> SHOW_CLOSE_BUTTON =
-                new CssMetaData<>("-rx-show-close-button",
-                        BooleanConverter.getInstance(), DEFAULT_SHOW_CLOSE_BUTTON) {
+        private static final CssMetaData<RXDialog<?>, Boolean> CLOSE_BUTTON_VISIBLE =
+                new CssMetaData<>("-rx-close-button-visible",
+                        BooleanConverter.getInstance(), DEFAULT_CLOSE_BUTTON_VISIBLE) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.showCloseButton.isBound();
+                        return !node.closeButtonVisible.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Boolean> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<Boolean>) node.showCloseButtonProperty();
+                        return (StyleableProperty<Boolean>) node.closeButtonVisibleProperty();
                     }
                 };
 
@@ -1717,87 +1864,87 @@ public class RXDialog<R> extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, Number> CARD_MIN_WIDTH =
-                new CssMetaData<>("-rx-card-min-width", SizeConverter.getInstance(), DEFAULT_CARD_MIN_WIDTH) {
+        private static final CssMetaData<RXDialog<?>, Number> MIN_CARD_WIDTH =
+                new CssMetaData<>("-rx-min-card-width", SizeConverter.getInstance(), DEFAULT_MIN_CARD_WIDTH) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.cardMinWidth.isBound();
+                        return !node.minCardWidth.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<Number>) node.cardMinWidthProperty();
+                        return (StyleableProperty<Number>) node.minCardWidthProperty();
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, Number> CARD_PREF_WIDTH =
-                new CssMetaData<>("-rx-card-pref-width", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
+        private static final CssMetaData<RXDialog<?>, Number> PREF_CARD_WIDTH =
+                new CssMetaData<>("-rx-pref-card-width", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.cardPrefWidth.isBound();
+                        return !node.prefCardWidth.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<Number>) node.cardPrefWidthProperty();
+                        return (StyleableProperty<Number>) node.prefCardWidthProperty();
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, Number> CARD_MAX_WIDTH =
-                new CssMetaData<>("-rx-card-max-width", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
+        private static final CssMetaData<RXDialog<?>, Number> MAX_CARD_WIDTH =
+                new CssMetaData<>("-rx-max-card-width", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.cardMaxWidth.isBound();
+                        return !node.maxCardWidth.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<Number>) node.cardMaxWidthProperty();
+                        return (StyleableProperty<Number>) node.maxCardWidthProperty();
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, Number> CARD_MIN_HEIGHT =
-                new CssMetaData<>("-rx-card-min-height", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
+        private static final CssMetaData<RXDialog<?>, Number> MIN_CARD_HEIGHT =
+                new CssMetaData<>("-rx-min-card-height", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.cardMinHeight.isBound();
+                        return !node.minCardHeight.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<Number>) node.cardMinHeightProperty();
+                        return (StyleableProperty<Number>) node.minCardHeightProperty();
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, Number> CARD_PREF_HEIGHT =
-                new CssMetaData<>("-rx-card-pref-height", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
+        private static final CssMetaData<RXDialog<?>, Number> PREF_CARD_HEIGHT =
+                new CssMetaData<>("-rx-pref-card-height", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.cardPrefHeight.isBound();
+                        return !node.prefCardHeight.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<Number>) node.cardPrefHeightProperty();
+                        return (StyleableProperty<Number>) node.prefCardHeightProperty();
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, Number> CARD_MAX_HEIGHT =
-                new CssMetaData<>("-rx-card-max-height", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
+        private static final CssMetaData<RXDialog<?>, Number> MAX_CARD_HEIGHT =
+                new CssMetaData<>("-rx-max-card-height", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.cardMaxHeight.isBound();
+                        return !node.maxCardHeight.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<Number>) node.cardMaxHeightProperty();
+                        return (StyleableProperty<Number>) node.maxCardHeightProperty();
                     }
                 };
 
@@ -1806,17 +1953,17 @@ public class RXDialog<R> extends Control {
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Control.getClassCssMetaData());
-            styleables.add(TRANSITION);
+            styleables.add(TRANSITION_ORIGIN);
             styleables.add(ACTIONS_LAYOUT);
             styleables.add(ANIMATED);
-            styleables.add(SHOW_CLOSE_BUTTON);
+            styleables.add(CLOSE_BUTTON_VISIBLE);
             styleables.add(ANIMATION_DURATION);
-            styleables.add(CARD_MIN_WIDTH);
-            styleables.add(CARD_PREF_WIDTH);
-            styleables.add(CARD_MAX_WIDTH);
-            styleables.add(CARD_MIN_HEIGHT);
-            styleables.add(CARD_PREF_HEIGHT);
-            styleables.add(CARD_MAX_HEIGHT);
+            styleables.add(MIN_CARD_WIDTH);
+            styleables.add(PREF_CARD_WIDTH);
+            styleables.add(MAX_CARD_WIDTH);
+            styleables.add(MIN_CARD_HEIGHT);
+            styleables.add(PREF_CARD_HEIGHT);
+            styleables.add(MAX_CARD_HEIGHT);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }

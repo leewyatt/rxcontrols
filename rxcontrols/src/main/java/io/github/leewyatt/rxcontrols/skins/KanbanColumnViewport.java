@@ -3,12 +3,14 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXKanbanCardCell;
 import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Interpolator;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.collections.WeakListChangeListener;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
@@ -16,16 +18,14 @@ import javafx.util.Callback;
 import javafx.util.Duration;
 
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * Self-built virtualizing viewport for one kanban column: a single column of
- * uniform, fixed-height cards. It is the {@link RXVirtualViewportBase} family
+ * uniform, fixed-height cards. It is the {@link VirtualViewportBase} family
  * member for {@link RXKanbanView}, adding two DnD-aware hooks whose layout belongs
  * to the viewport (the skin cannot reach into the fill loop):
  *
@@ -44,14 +44,19 @@ import java.util.Set;
  * for the reorder settle glide.
  *
  * <p>Settle glide: on any non-scroll pass where a card that a cell rendered last
- * pass now lands in a different slot (a drop gap opening / closing, a card added /
- * removed, a lift), the same node glides from its old position to the new one via
- * {@link ViewportReorderAnimator} (FLIP). Scroll passes snap. Cells mid-glide are
- * pinned so the recycler leaves them alone until they land.
+ * pass now lands in a different slot (a card added / removed / reordered, a drop
+ * gap opening / closing, a lift), the same node glides from its old position to
+ * the new one via {@link ViewportReorderAnimator} (FLIP). The carry-over map is
+ * keyed by card identity, so the glide follows the card even when a mutation
+ * shifts every index; continuity therefore requires distinct, non-{@code null}
+ * card instances — a {@code null} card or a duplicate occurrence of the same
+ * instance settles with a pop instead. Scroll passes snap. Cells mid-glide are
+ * pinned: a same-card re-placement keeps the glide running, while any rebind to a
+ * different card or a park cancels the glide first.
  *
  * @param <T> the card type
  */
-final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCardCell<T>> {
+final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardCell<T>> {
 
     private final RXKanbanView<T> control;
     private final RXKanbanColumn<T> column;
@@ -63,8 +68,9 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
     // system) so a dragged card has somewhere to land. -1 means none.
     private int dropGapIndex = -1;
 
-    private final ViewportReorderAnimator reorderAnimator = new ViewportReorderAnimator();
-    // Cells mid-glide, pinned so the recycler skips them until they land.
+    private final ViewportReorderAnimator reorderAnimator = new ViewportReorderAnimator(this::animationEnabled);
+    // Cells mid-glide, pinned: a same-card re-placement keeps the glide running,
+    // while any rebind to a different card or a park cancels the glide first.
     private final Set<RXKanbanCardCell<T>> animating = Collections.newSetFromMap(new IdentityHashMap<>());
     private boolean reorderPass;
     // One-shot glide trigger: set only when the slot arrangement actually changed (a
@@ -72,35 +78,30 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
     // reorder pass so a plain relayout (or the requestLayout a finished glide fires)
     // does not itself keep re-triggering glides.
     private boolean settleDirty;
+    // A screen reader asked for the focus item while the focused card had no cell (a
+    // keyboard move scrolls it into view only on the next layout pass); that pass tells
+    // it again.
+    private boolean focusItemUnrealized;
 
+    // The cards list may outlive the board (an application-held list); a strong listener
+    // would keep this viewport, the board and its scene reachable from it.
     private final ListChangeListener<T> cardsListener = change -> {
         settleDirty = true;
         requestLayout();
     };
+    private final WeakListChangeListener<T> weakCardsListener = new WeakListChangeListener<>(cardsListener);
 
     KanbanColumnViewport(RXKanbanView<T> control, RXKanbanColumn<T> column) {
         this.control = control;
         this.column = column;
-        // The base already adds "viewport"; "content" scopes it as the column's card
-        // area for CSS (.rx-kanban-view > .columns > .column > .content).
-        getStyleClass().add("content");
         // Each column's card area is an honest virtualized list to assistive tech; the
         // board root is the PARENT, the cards are LIST_ITEMs.
         setAccessibleRole(AccessibleRole.LIST_VIEW);
         setAccessibleText(column.getTitle());
-        column.getCards().addListener(cardsListener);
+        column.getCards().addListener(weakCardsListener);
     }
 
     // ==================== Skin-facing API ====================
-
-    /**
-     * The column this viewport renders.
-     *
-     * @return the column model
-     */
-    RXKanbanColumn<T> getColumn() {
-        return column;
-    }
 
     /**
      * Collapses the slot of a card lifted out of this column by a drag, or restores
@@ -128,13 +129,6 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
             settleDirty = true;
             requestLayout();
         }
-    }
-
-    /**
-     * @return the current drop-gap index, or {@code -1} when no gap is open
-     */
-    int getDropGap() {
-        return dropGapIndex;
     }
 
     /**
@@ -193,7 +187,7 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
      * @param index     a card index
      * @param alignment where the target card should land
      */
-    void scrollToCard(int index, ScrollAlignment alignment) {
+    void scrollToCard(int index, RXScrollAlignment alignment) {
         double h = getHeight();
         int count = column.getCards().size();
         if (h <= 0.0 || index < 0 || index >= count) {
@@ -201,8 +195,7 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
         }
         double target = targetScrollFor(index * rowStride(), rowHeight(), h, alignment);
         stopSmoothScrolling();
-        setVerticalScrollOffset(RXMath.clamp(target, 0.0, cachedMaxScroll),
-                ScrollOffsetWriteReason.PROGRAMMATIC_JUMP);
+        setVerticalScrollOffset(RXMath.clamp(target, 0.0, cachedMaxScroll));
         requestLayout();
     }
 
@@ -221,6 +214,16 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
 
     @Override
     protected void layoutChildren() {
+        layoutCards();
+        if (focusItemUnrealized) {
+            focusItemUnrealized = false;
+            if (control.getFocusedColumn() == column && realizedCell(control.getFocusedCardIndex()) != null) {
+                control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+            }
+        }
+    }
+
+    private void layoutCards() {
         double w = getWidth();
         double h = getHeight();
         syncViewportClip(w, h);
@@ -278,45 +281,73 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
             lastSlot = firstSlot;
         }
 
-        // On a reorder pass, snapshot which cell rendered each item BEFORE rebinding,
-        // so the same node can be re-found for its item and glide to the new slot.
-        Map<Integer, RXKanbanCardCell<T>> priorItemToCell = null;
+        // On a reorder pass, snapshot which cell rendered each card BEFORE rebinding,
+        // keyed by card identity: a reorder pass here is usually a cards mutation
+        // (indices shift under the cells), and the settle glide must follow the
+        // card, not the index, or another card's motion would be carried over.
+        Map<T, RXKanbanCardCell<T>> priorCardToCell = null;
         Set<RXKanbanCardCell<T>> usedThisPass = null;
+        Set<RXKanbanCardCell<T>> reservedThisPass = null;
         if (reorderPass) {
-            priorItemToCell = new HashMap<>();
+            priorCardToCell = new IdentityHashMap<>();
             for (RXKanbanCardCell<T> cell : cellPool) {
-                if (cell.getIndex() >= 0) {
-                    priorItemToCell.put(cell.getIndex(), cell);
+                if (cell.getIndex() >= 0 && cell.getItem() != null) {
+                    priorCardToCell.put(cell.getItem(), cell);
                 }
             }
             usedThisPass = new HashSet<>();
+            // Reserve every visible card's prior cell up front: an entering card
+            // (no prior) fills earlier slots first, and its fallback must not
+            // steal a displaced card's node — that would cascade every later
+            // carry-over into a pop.
+            reservedThisPass = new HashSet<>();
+            for (int slot = firstSlot; slot <= lastSlot; slot++) {
+                int itemIndex = itemIndexForSlot(slot, gapIndex, lifted, effectiveCount);
+                if (itemIndex < 0 || itemIndex >= cards.size()) {
+                    continue;
+                }
+                T card = cards.get(itemIndex);
+                RXKanbanCardCell<T> prior = card != null ? priorCardToCell.get(card) : null;
+                if (prior != null) {
+                    reservedThisPass.add(prior);
+                }
+            }
         }
 
         int cellCursor = 0;
         int firstItem = -1;
         int lastItem = -1;
         for (int slot = firstSlot; slot <= lastSlot; slot++) {
-            if (slot == gapIndex) {
+            int itemIndex = itemIndexForSlot(slot, gapIndex, lifted, effectiveCount);
+            if (itemIndex < 0) {
                 continue;
             }
-            int effectiveIndex = gapIndex < 0 || slot < gapIndex ? slot : slot - 1;
-            if (effectiveIndex < 0 || effectiveIndex >= effectiveCount) {
-                continue;
-            }
-            int itemIndex = lifted < 0 || effectiveIndex < lifted ? effectiveIndex : effectiveIndex + 1;
             double rowTop = snapPositionY(slot * stride - scrollY);
-            RXKanbanCardCell<T> prior = reorderPass ? priorItemToCell.get(itemIndex) : null;
+            T card = itemIndex < cards.size() ? cards.get(itemIndex) : null;
+            RXKanbanCardCell<T> prior =
+                    reorderPass && card != null ? priorCardToCell.get(card) : null;
             RXKanbanCardCell<T> cell = reorderPass
-                    ? acquireCellForItem(itemIndex, priorItemToCell, usedThisPass)
+                    ? acquireCellForItem(prior, usedThisPass, reservedThisPass)
                     : acquireCell(cellCursor++);
+            // A carry-over is the node that rendered this card last pass (the prior
+            // map is card-keyed, so this holds across index-shifting mutations).
+            boolean carryOver = reorderPass && cell == prior;
+            // Rebinding a gliding cell to a different card invalidates its glide:
+            // the tween belongs to the old card's move and would carry that motion
+            // onto the new card. Same-card re-placement keeps the glide running
+            // (true carry-overs are re-aimed by placeCell instead).
+            boolean keepsGlide = reorderPass ? carryOver : cell.getIndex() == itemIndex;
+            if (!keepsGlide && animating.remove(cell)) {
+                reorderAnimator.cancel(cell);
+            }
             String oldStyle = cell.getStyle();
             cell.updateIndex(itemIndex);
             cell.setVisible(true);
             applyCellState(cell, itemIndex);
             applyCssAfterCellUpdate(cell, oldStyle);
-            // Only a carry-over cell (the one that rendered this item last pass) glides;
-            // a freshly repurposed or entering cell pops in at its slot.
-            placeCell(cell, rowTop, contentWidth, rowH, cell == prior);
+            // Only a true carry-over glides; a freshly repurposed or entering cell
+            // pops in at its slot.
+            placeCell(cell, rowTop, contentWidth, rowH, carryOver);
             if (firstItem < 0) {
                 firstItem = itemIndex;
             }
@@ -333,24 +364,39 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
 
     // ==================== Cell pool ====================
 
-    // Reorder pass: reuse the node that rendered this item last pass so the SAME node
-    // glides to its new slot; otherwise take a free, non-gliding pool cell.
-    private RXKanbanCardCell<T> acquireCellForItem(int itemIndex, Map<Integer, RXKanbanCardCell<T>> prior,
-                                                   Set<RXKanbanCardCell<T>> used) {
-        RXKanbanCardCell<T> cell = prior.get(itemIndex);
-        if (cell != null && !used.contains(cell)) {
-            used.add(cell);
-            return cell;
+    // Maps a visual slot to its card index, folding out the drop gap and the
+    // lifted card; -1 for the gap slot itself or an out-of-range slot.
+    private static int itemIndexForSlot(int slot, int gapIndex, int lifted, int effectiveCount) {
+        if (slot == gapIndex) {
+            return -1;
+        }
+        int effectiveIndex = gapIndex < 0 || slot < gapIndex ? slot : slot - 1;
+        if (effectiveIndex < 0 || effectiveIndex >= effectiveCount) {
+            return -1;
+        }
+        return lifted < 0 || effectiveIndex < lifted ? effectiveIndex : effectiveIndex + 1;
+    }
+
+    // Reorder pass: reuse the node that rendered this card last pass so the SAME node
+    // glides to its new slot; otherwise take a free pool cell that is neither
+    // gliding nor reserved as another visible card's carry-over.
+    private RXKanbanCardCell<T> acquireCellForItem(RXKanbanCardCell<T> prior,
+                                                   Set<RXKanbanCardCell<T>> used,
+                                                   Set<RXKanbanCardCell<T>> reserved) {
+        if (prior != null && !used.contains(prior)) {
+            used.add(prior);
+            return prior;
         }
         for (RXKanbanCardCell<T> candidate : cellPool) {
-            if (!used.contains(candidate) && !animating.contains(candidate)) {
+            if (!used.contains(candidate) && !reserved.contains(candidate)
+                    && !animating.contains(candidate)) {
                 used.add(candidate);
                 return candidate;
             }
         }
         RXKanbanCardCell<T> created = createCell();
         cellPool.add(created);
-        contentLayer.getChildren().add(created);
+        content.getChildren().add(created);
         used.add(created);
         return created;
     }
@@ -385,11 +431,22 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
 
     private void parkUnusedCells(Set<RXKanbanCardCell<T>> used) {
         for (RXKanbanCardCell<T> cell : cellPool) {
-            if (used.contains(cell) || animating.contains(cell)) {
+            if (used.contains(cell)) {
                 continue;
+            }
+            // A gliding cell the pass no longer shows must not stay visible on a
+            // stale item; cancel its glide so it parks like any other unused cell.
+            if (animating.contains(cell)) {
+                cancelGlide(cell);
             }
             parkCell(cell);
         }
+    }
+
+    @Override
+    protected void cancelGlide(RXKanbanCardCell<T> cell) {
+        reorderAnimator.cancel(cell);
+        animating.remove(cell);
     }
 
     private void snapAllGlides() {
@@ -411,7 +468,7 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
 
     private Interpolator interpolatorOrDefault() {
         Interpolator value = control.getAnimationInterpolator();
-        return value == null ? Interpolator.EASE_BOTH : value;
+        return value == null ? RXKanbanView.DEFAULT_ANIMATION_INTERPOLATOR : value;
     }
 
     // ==================== Accessibility ====================
@@ -428,38 +485,39 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
 
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
-        // The virtual-list attributes project the board-level position-key model onto
+        // The virtual-list attributes project the board-level selection and focus onto
         // this column's subset (this column only answers for its own cards).
         return switch (attribute) {
             case ITEM_COUNT -> column.getCards().size();
             case ITEM_AT_INDEX -> {
                 int index = parameters != null && parameters.length > 0 && parameters[0] instanceof Integer i ? i : -1;
-                yield cellForIndex(index);
+                yield realizedCell(index);
             }
-            case FOCUS_ITEM -> control.getFocusedColumn() == column
-                    ? cellForIndex(control.getFocusedCardIndex()) : null;
+            case FOCUS_ITEM -> focusedCell();
             case SELECTED_ITEMS -> {
+                // Both platforms read this as an ObservableList.
                 Node selected = control.getSelectedColumn() == column
-                        ? cellForIndex(control.getSelectedCardIndex()) : null;
-                yield selected == null ? List.of() : List.of(selected);
+                        ? realizedCell(control.getSelectedCardIndex()) : null;
+                yield selected == null ? FXCollections.observableArrayList()
+                        : FXCollections.observableArrayList(selected);
             }
             case MULTIPLE_SELECTION -> false;
             default -> super.queryAccessibleAttribute(attribute, parameters);
         };
     }
 
-    // The realized cell rendering the given card index, or null when the index is not
-    // currently virtualized into view (honest for a virtual list).
-    private Node cellForIndex(int index) {
-        if (index < 0) {
+    // The focused card's cell, or null when the focus is in another column or the card
+    // has no cell (outside the realized window).
+    private Node focusedCell() {
+        int index = control.getFocusedCardIndex();
+        if (control.getFocusedColumn() != column || index < 0) {
             return null;
         }
-        for (RXKanbanCardCell<T> cell : cellPool) {
-            if (cell.isVisible() && cell.getIndex() == index) {
-                return cell;
-            }
+        RXKanbanCardCell<T> cell = realizedCell(index);
+        if (cell == null) {
+            focusItemUnrealized = true;
         }
-        return null;
+        return cell;
     }
 
     // ==================== Geometry hooks ====================
@@ -475,8 +533,13 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
     }
 
     @Override
-    protected SmoothScrollMode smoothScrollMode() {
+    protected RXSmoothScrollMode smoothScrollMode() {
         return control.getSmoothScrollMode();
+    }
+
+    @Override
+    protected double wheelMultiplier() {
+        return control.getWheelMultiplier();
     }
 
     @Override
@@ -506,7 +569,7 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
     protected void recreateCells() {
         // Snap any in-flight settle glide before the pool is torn down, so no Timeline
         // is left tweening a cell removed from the scene (base contract for animated
-        // viewports; mirrors RXTileViewport / RXMasonryViewport).
+        // viewports; mirrors TileViewport / MasonryViewport).
         snapAllGlides();
         super.recreateCells();
     }
@@ -514,17 +577,34 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
     @Override
     protected RXKanbanCardCell<T> createCell() {
         Callback<RXKanbanView<T>, RXKanbanCardCell<T>> factory = control.getCardCellFactory();
-        RXKanbanCardCell<T> cell = factory != null ? factory.call(control) : new RXKanbanCardCell<>();
+        RXKanbanCardCell<T> cell = factory != null ? factory.call(control) : createDefaultCell();
         cell.updateColumn(column);
         cell.updateKanbanView(control);
         cell.setManaged(false);
         return cell;
     }
 
+    private RXKanbanCardCell<T> createDefaultCell() {
+        // The default rendering lives in the default factory (mirroring the list
+        // viewport), not in the RXKanbanCardCell base class: a bare cell renders nothing.
+        return new RXKanbanCardCell<>() {
+            @Override
+            protected void updateItem(T item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    setText(primaryText(item));
+                }
+            }
+        };
+    }
+
     @Override
     protected void dispose() {
         snapAllGlides();
-        column.getCards().removeListener(cardsListener);
+        column.getCards().removeListener(weakCardsListener);
         super.dispose();
     }
 }

@@ -1,15 +1,23 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.MasonryViewAccess;
+import io.github.leewyatt.rxcontrols.skins.RXMasonryViewSkin;
+import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.EventType;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.SelectionMode;
@@ -18,15 +26,26 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
+import javafx.stage.Stage;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -142,7 +161,7 @@ public class RXMasonryViewSkinTest {
             view.scrollTo(180);
             pump(root);
             assertNotNull(cellByIndex(view, 180), "scrollTo realizes the target item");
-            assertFalse(view.hasPendingScroll(), "the pending scroll was consumed");
+            assertFalse(MasonryViewAccess.hasPendingScroll(view), "the pending scroll was consumed");
         });
     }
 
@@ -270,6 +289,227 @@ public class RXMasonryViewSkinTest {
         });
     }
 
+    // An application that keeps the current card in the middle.
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    public void scrollRequestedWhileAKeyMovesTheCursorWins(boolean selecting) throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = gallery(300);
+            view.setColumnCount(3);
+            if (!selecting) {
+                view.setSelectionModel(null);
+            }
+            StackPane root = host(view, 340, 300);
+            pump(root);
+            view.scrollTo(150, RXScrollAlignment.CENTER);
+            pump(root);
+            fireCellPress(cellByIndex(view, 150), false, false);
+            ReadOnlyIntegerProperty current = selecting
+                    ? view.getSelectionModel().selectedIndexProperty() : view.focusedIndexProperty();
+            current.addListener((observable, old, index) ->
+                    view.scrollTo(index.intValue(), RXScrollAlignment.CENTER));
+            fireKey(view, KeyCode.DOWN, false, false);
+            pump(root);
+            assertTrue(current.get() > 150);
+            RXMasonryCell<?> cell = cellByIndex(view, current.get());
+            assertEquals(149.0, cell.getLayoutY() + cell.getHeight() / 2.0, 1.0, "in the middle, as requested");
+        });
+    }
+
+    @Test
+    public void keyReplacesAnEarlierScrollRequest() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(300);
+            view.setColumnCount(3);
+            StackPane root = host(view, 340, 300);
+            pump(root);
+            fireCellPress(cellByIndex(view, 0), false, false);
+            view.scrollTo(200, RXScrollAlignment.START);
+            fireKey(view, KeyCode.DOWN, false, false);
+            pump(root);
+            assertEquals(3, view.getSelectionModel().getSelectedIndex());
+            assertEquals(0, view.getFirstVisibleIndex(), "the card was visible already");
+        });
+    }
+
+    /**
+     * Verifies a secondary-button press on an unselected item selects and focuses it, as
+     * a primary press does (ListView's behavior, so a context menu acts on that item).
+     */
+    @Test
+    public void secondaryPressOnAnUnselectedItemSelectsIt() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(60);
+            view.setColumnCount(3);
+            pump(host(view, 340, 400));
+            view.getSelectionModel().select(1);
+            fireSecondaryPress(cellByIndex(view, 4));
+            assertEquals(List.of(4), view.getSelectionModel().getSelectedIndices());
+            assertEquals(4, view.getFocusedIndex());
+        });
+    }
+
+    /**
+     * Verifies a secondary-button press on a selected item keeps the selection and the
+     * focus, as ListView does.
+     */
+    @Test
+    public void secondaryPressOnASelectedItemKeepsTheSelection() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(60);
+            view.setColumnCount(3);
+            view.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            pump(host(view, 340, 400));
+            fireCellPress(cellByIndex(view, 2), false, false);
+            fireCellPress(cellByIndex(view, 5), false, true);
+            fireSecondaryPress(cellByIndex(view, 2));
+            assertEquals(List.of(2, 5), view.getSelectionModel().getSelectedIndices());
+            assertEquals(5, view.getFocusedIndex());
+        });
+    }
+
+    /**
+     * Verifies the view reports its focused item, item count and realized items to
+     * assistive technologies, as ListView does. An item without a realized cell reports
+     * none.
+     */
+    @Test
+    public void reportsFocusItemItemCountAndRealizedItems() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(60);
+            view.setColumnCount(3);
+            view.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 340, 400);
+            pump(root);
+            assertSame(cellByIndex(view, 0), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM),
+                    "without a focused item the first item stands in, as in ListView");
+            fireCellPress(cellByIndex(view, 3), false, false);
+            assertSame(cellByIndex(view, 3), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+            fireKey(view, KeyCode.RIGHT, false, false);
+            pump(root);
+            assertSame(cellByIndex(view, 4), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+
+            assertEquals(60, view.queryAccessibleAttribute(AccessibleAttribute.ITEM_COUNT));
+            assertSame(cellByIndex(view, 2), view.queryAccessibleAttribute(AccessibleAttribute.ITEM_AT_INDEX, 2));
+            assertNull(view.queryAccessibleAttribute(AccessibleAttribute.ITEM_AT_INDEX, 55),
+                    "an item outside the window has no cell");
+
+            view.getSelectionModel().selectIndices(2, 55);
+            List<?> selected = (List<?>) view.queryAccessibleAttribute(AccessibleAttribute.SELECTED_ITEMS);
+            assertEquals(Set.of(cellByIndex(view, 2), cellByIndex(view, 4)), new HashSet<>(selected),
+                    "the selected items with a realized cell");
+        });
+    }
+
+    @Test
+    public void firstItemsUseTheDisplayedPlaceholder() throws Exception {
+        onFx(() -> {
+            RXMasonryView<String> view = new RXMasonryView<>();
+            Button retry = new Button("Retry");
+            Node placeholder = new StackPane(retry);
+            view.placeholderProperty().bind(Bindings.when(Bindings.isEmpty(view.getItems()))
+                    .then(placeholder).otherwise((Node) null));
+            StackPane root = host(view, 400, 300);
+            pump(root);
+            retry.requestFocus();
+            assertSame(retry, root.getScene().getFocusOwner());
+
+            view.getItems().add("First");
+            assertNull(view.getPlaceholder());
+            assertSame(view, root.getScene().getFocusOwner());
+            assertEquals(-1, view.getFocusedIndex());
+            assertEquals(-1, view.getSelectionModel().getSelectedIndex());
+        });
+    }
+
+    @Test
+    public void firstItemsTakeFocusFromRetryWithoutSelecting() throws Exception {
+        onFx(() -> {
+            RXMasonryView<String> view = new RXMasonryView<>();
+            Button retry = new Button("Retry");
+            view.setPlaceholder(retry);
+            StackPane root = host(view, 340, 400);
+            pump(root);
+            retry.requestFocus();
+            assertSame(retry, root.getScene().getFocusOwner());
+
+            view.getItems().add("First");
+            pump(root);
+            assertSame(view, root.getScene().getFocusOwner());
+            assertEquals(-1, view.getFocusedIndex());
+            assertEquals(-1, view.getSelectionModel().getSelectedIndex());
+
+            fireKey(view, KeyCode.DOWN, false, false);
+            assertEquals(0, view.getFocusedIndex());
+            assertEquals(0, view.getSelectionModel().getSelectedIndex());
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    public void boundPlaceholderKeepsSelectionRestoredOnFocus(boolean enableSelectionLater) throws Exception {
+        onFx(() -> {
+            RXMasonryView<String> view = new RXMasonryView<>();
+            view.setColumnCount(1);
+            if (enableSelectionLater) {
+                view.setSelectionModel(null);
+            }
+            Button retry = new Button("Retry");
+            view.placeholderProperty().bind(Bindings.when(Bindings.isEmpty(view.getItems()))
+                    .then(retry).otherwise((Button) null));
+            StackPane root = host(view, 340, 400);
+            pump(root);
+            if (enableSelectionLater) {
+                view.setSelectionModel(new RXIndexedSelectionModel<>(view.itemsProperty()));
+            }
+            retry.requestFocus();
+            root.getScene().focusOwnerProperty().addListener((obs, previous, current) -> {
+                if (current == view) {
+                    view.getSelectionModel().select("C");
+                }
+            });
+
+            view.getItems().setAll("A", "B", "C", "D");
+            pump(root);
+            assertSame(view, root.getScene().getFocusOwner());
+            assertEquals(2, view.getSelectionModel().getSelectedIndex());
+            assertEquals(2, view.getFocusedIndex());
+            fireKey(view, KeyCode.DOWN, false, false);
+            assertEquals("D", view.getSelectionModel().getSelectedItem());
+        });
+    }
+
+    @Test
+    public void firstItemsLeaveOutsideFocusAlone() throws Exception {
+        onFx(() -> {
+            RXMasonryView<String> view = new RXMasonryView<>();
+            view.setPlaceholder(new Button("Retry"));
+            Button outside = new Button("Search");
+            StackPane root = host(view, 340, 400);
+            root.getChildren().add(outside);
+            pump(root);
+            outside.requestFocus();
+
+            view.getItems().add("First");
+            assertSame(outside, root.getScene().getFocusOwner());
+        });
+    }
+
+    /**
+     * Verifies an empty view reports its placeholder as the focus item, as ListView does.
+     */
+    @Test
+    public void emptyViewReportsThePlaceholderAsTheFocusItem() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = new RXMasonryView<>();
+            Region placeholder = new Region();
+            view.setPlaceholder(placeholder);
+            pump(host(view, 340, 400));
+            assertSame(placeholder, view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+            assertEquals(0, view.queryAccessibleAttribute(AccessibleAttribute.ITEM_COUNT));
+        });
+    }
+
     @Test
     public void leftRightStepBySourceIndexAndHomeEndJump() throws Exception {
         onFx(() -> {
@@ -317,6 +557,32 @@ public class RXMasonryViewSkinTest {
     }
 
     @Test
+    public void shiftArrowExtendsRangeAfterAnchorReset() throws Exception {
+        // Regression: the anchor must be captured from the current focus BEFORE the
+        // arrow moves it, and the fallback anchor must be persisted, so Shift-extend
+        // works (and keeps one origin) after an item mutation resets the anchor.
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(60);
+            view.setColumnCount(3);
+            StackPane root = host(view, 340, 600);
+            pump(root);
+            MultipleSelectionModel<Integer> sm = view.getSelectionModel();
+            sm.setSelectionMode(SelectionMode.MULTIPLE);
+
+            fireCellPress(cellByIndex(view, 2), false, false); // focus=2, anchor stored
+            pump(root);
+            view.getItems().add(0, 999); // mutation: focus shifts to 3, the anchor resets
+            pump(root);
+            fireKey(view, KeyCode.DOWN, true, false); // shift + geometric down -> range 3..6
+            assertEquals(List.of(3, 4, 5, 6), List.copyOf(sm.getSelectedIndices()),
+                    "Shift extends from the (shifted) focus, not collapsing to the target");
+            fireKey(view, KeyCode.DOWN, true, false); // -> range 3..9
+            assertEquals(List.of(3, 4, 5, 6, 7, 8, 9), List.copyOf(sm.getSelectedIndices()),
+                    "consecutive Shift-extends keep growing from the same origin");
+        });
+    }
+
+    @Test
     public void shortcutArrowMovesFocusOnlyWithoutChangingSelection() throws Exception {
         onFx(() -> {
             RXMasonryView<Integer> view = uniformGallery(60);
@@ -345,6 +611,128 @@ public class RXMasonryViewSkinTest {
             fireKey(view, KeyCode.DOWN, false, false); // focus 0
             fireKey(view, KeyCode.ENTER, false, false);
             assertEquals(0, fired.get());
+        });
+    }
+
+    @Test
+    public void spaceKeepsSelectionInSingleMode() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(30);
+            view.setColumnCount(3);
+            StackPane root = host(view, 340, 300);
+            pump(root);
+            fireKey(view, KeyCode.DOWN, false, false); // focus + select 0 (SINGLE default)
+            assertTrue(view.getSelectionModel().isSelected(0));
+            fireKey(view, KeyCode.SPACE, false, false);
+            assertTrue(view.getSelectionModel().isSelected(0),
+                    "Space on the selected item never empties SINGLE mode");
+        });
+    }
+
+    @Test
+    public void horizontalArrowsFollowTheMirroredColumnsInRightToLeft() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(60);
+            view.setColumnCount(3);
+            view.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            StackPane root = host(view, 340, 400);
+            pump(root);
+            MultipleSelectionModel<Integer> sm = view.getSelectionModel();
+            fireCellPress(cellByIndex(view, 1), false, false);
+            fireKey(view, KeyCode.LEFT, false, false);
+            assertEquals(2, sm.getSelectedIndex(), "LEFT moves to the item drawn on the left");
+            fireKey(view, KeyCode.RIGHT, false, false);
+            fireKey(view, KeyCode.RIGHT, false, false);
+            assertEquals(0, sm.getSelectedIndex(), "RIGHT moves back");
+        });
+    }
+
+    @Test
+    public void programmaticSelectionMovesKeyboardFocus() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(60);
+            view.setColumnCount(3);
+            StackPane root = host(view, 340, 400);
+            pump(root);
+            MultipleSelectionModel<Integer> sm = view.getSelectionModel();
+            fireCellPress(cellByIndex(view, 3), false, false);
+            assertTrue(hasFocusRing(cellByIndex(view, 3)));
+
+            sm.clearAndSelect(0);
+            pump(root);
+            assertTrue(hasFocusRing(cellByIndex(view, 0)), "programmatic selection moves the keyboard focus");
+            assertFalse(hasFocusRing(cellByIndex(view, 3)));
+            fireKey(view, KeyCode.RIGHT, false, false);
+            assertEquals(1, sm.getSelectedIndex(), "the next arrow continues from the selected item");
+        });
+    }
+
+    @Test
+    public void nullSelectionModelKeepsNavigationAndActivationAlive() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(30);
+            view.setColumnCount(3);
+            view.setSelectionModel(null);
+            StackPane root = host(view, 340, 300);
+            pump(root);
+            AtomicReference<Integer> activated = new AtomicReference<>();
+            view.setOnAction(e -> activated.set(e.getIndex()));
+            fireKey(view, KeyCode.RIGHT, false, false);
+            fireKey(view, KeyCode.RIGHT, false, false);
+            assertEquals(1, view.getFocusedIndex(), "arrows move the focus cursor without a model");
+            fireKey(view, KeyCode.ENTER, false, false);
+            assertEquals(1, activated.get(), "Enter activates the focused item without a model");
+            fireCellPress(cellByIndex(view, 4), false, false);
+            assertEquals(4, view.getFocusedIndex(), "a click moves the focus cursor without a model");
+            fireKey(view, KeyCode.ENTER, false, false);
+            assertEquals(4, activated.get(), "Enter then activates the clicked item");
+        });
+    }
+
+    @Test
+    public void scrollByMovesTheViewportAndClears() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(200);
+            view.setColumnCount(3);
+            view.setSmoothScrolling(false);
+            StackPane root = host(view, 340, 300);
+            pump(root);
+            assertEquals(0, view.getFirstVisibleIndex());
+            view.scrollBy(600.0);
+            pump(root);
+            assertFalse(MasonryViewAccess.hasPendingScroll(view), "the delta is consumed on the layout pass");
+            assertTrue(view.getFirstVisibleIndex() > 0, "the viewport scrolled down");
+            view.scrollBy(-10_000.0); // clamps at the top
+            pump(root);
+            assertFalse(MasonryViewAccess.hasPendingScroll(view), "an edge-clamped delta is still consumed");
+            assertEquals(0, view.getFirstVisibleIndex());
+        });
+    }
+
+    @Test
+    public void visibleBoundsRecordIsConsistentWithTheIntProperties() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(200);
+            view.setColumnCount(3);
+            view.setSmoothScrolling(false);
+            StackPane root = host(view, 340, 300);
+            pump(root);
+            List<String> torn = new ArrayList<>();
+            // The record is published before the int properties, so a listener on
+            // either int already sees the new consistent pair through the record.
+            view.firstVisibleIndexProperty().addListener((obs, old, value) -> {
+                RXMasonryView.VisibleBounds bounds = view.getVisibleBounds();
+                if (bounds.firstIndex() != value.intValue()) {
+                    torn.add("record lags first=" + value + " bounds=" + bounds);
+                }
+            });
+            view.scrollBy(600.0);
+            pump(root);
+            assertTrue(torn.isEmpty(), torn.toString());
+            RXMasonryView.VisibleBounds bounds = view.getVisibleBounds();
+            assertFalse(bounds.isEmpty());
+            assertEquals(view.getFirstVisibleIndex(), bounds.firstIndex());
+            assertEquals(view.getLastVisibleIndex(), bounds.lastIndex());
         });
     }
 
@@ -386,6 +774,32 @@ public class RXMasonryViewSkinTest {
             fireCellPress(cellByIndex(view, 2), false, false); // anchor 2
             fireCellPress(cellByIndex(view, 6), true, false);  // shift -> range 2..6
             assertEquals(List.of(2, 3, 4, 5, 6), List.copyOf(sm.getSelectedIndices()));
+        });
+    }
+
+    @Test
+    public void shiftClickSelectsRangeAfterAnchorReset() throws Exception {
+        // Mouse-path variant of shiftArrowExtendsRangeAfterAnchorReset.
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(60);
+            view.setColumnCount(3);
+            StackPane root = host(view, 340, 600);
+            pump(root);
+            MultipleSelectionModel<Integer> sm = view.getSelectionModel();
+            sm.setSelectionMode(SelectionMode.MULTIPLE);
+
+            fireCellPress(cellByIndex(view, 2), false, false); // focus=2, anchor stored
+            pump(root);
+            view.getItems().add(0, 999); // mutation: focus shifts to 3, the anchor resets
+            pump(root);
+            fireCellPress(cellByIndex(view, 6), true, false); // shift-click, no stored anchor
+            pump(root);
+            assertEquals(List.of(3, 4, 5, 6), List.copyOf(sm.getSelectedIndices()),
+                    "Shift-click extends from the (shifted) focus, not collapsing to the clicked cell");
+            fireCellPress(cellByIndex(view, 8), true, false); // the fallback anchor was persisted
+            pump(root);
+            assertEquals(List.of(3, 4, 5, 6, 7, 8), List.copyOf(sm.getSelectedIndices()),
+                    "consecutive Shift-clicks keep growing from the same origin");
         });
     }
 
@@ -494,6 +908,85 @@ public class RXMasonryViewSkinTest {
             List<Node> children = ((Parent) viewport).getChildrenUnmodifiable();
             assertTrue(children.indexOf(overlay) < children.indexOf(vbar),
                     "the scroll bar is rendered above the marquee overlay");
+        });
+    }
+
+    @Test
+    public void marqueeAutoScrollRepacksTheCellsItMeasures() throws Exception {
+        AtomicReference<RXMasonryView<Integer>> viewRef = new AtomicReference<>();
+        AtomicReference<StackPane> rootRef = new AtomicReference<>();
+        onFx(() -> {
+            RXMasonryView<Integer> view = estimatedGallery(120);
+            view.setPadding(new Insets(0.0, 0.0, 0.0, 30.0));
+            view.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 370, 400);
+            assertTrue(pumpUntilStable(root, 60));
+            viewRef.set(view);
+            rootRef.set(root);
+            // From the left padding (blank space) down to the bottom edge, which auto-scrolls.
+            Node viewport = view.lookup(".viewport");
+            double x = viewport.getLayoutX() - 10.0;
+            fireMouse(view, MouseEvent.MOUSE_PRESSED, x, viewport.getLayoutY() + 20.0, true);
+            fireMouse(view, MouseEvent.MOUSE_DRAGGED, x + 200.0,
+                    viewport.getLayoutY() + viewport.getLayoutBounds().getHeight() - 2.0, true);
+        });
+        waitForFx(400);
+        onFx(() -> {
+            RXMasonryView<Integer> view = viewRef.get();
+            Node viewport = view.lookup(".viewport");
+            fireMouse(view, MouseEvent.MOUSE_RELEASED, viewport.getLayoutX() + 190.0,
+                    viewport.getLayoutY() + viewport.getLayoutBounds().getHeight() - 2.0, false);
+            assertTrue(pumpUntilStable(rootRef.get(), 60));
+            assertTrue(verticalBar(view).getValue() > 0.0, "setup: the marquee scrolled the view");
+            int checked = 0;
+            for (Node node : view.lookupAll(".rx-masonry-cell")) {
+                if (node instanceof RXMasonryCell<?> cell && node.isVisible() && !cell.isEmpty()
+                        && cell.getIndex() >= 0) {
+                    assertEquals(measuredHeightOf(cell.getIndex()), cell.getHeight(), 0.5,
+                            "item " + cell.getIndex() + " takes its measured height");
+                    checked++;
+                }
+            }
+            assertTrue(checked > 0, "setup: cells in view");
+        });
+    }
+
+    @Test
+    public void pageAppendedFromVisibleBoundsListenerIsLaidOut() throws Exception {
+        ObservableList<Integer> items = FXCollections.observableArrayList();
+        for (int i = 0; i < 30; i++) {
+            items.add(i);
+        }
+        AtomicReference<RXMasonryView<Integer>> viewRef = new AtomicReference<>();
+        onFx(() -> {
+            RXMasonryView<Integer> view = new RXMasonryView<>(items);
+            view.setCellHeightProvider(context -> 100.0);
+            view.setColumnCount(3);
+            // Infinite scrolling: the next page loads once the last item is in view.
+            view.visibleBoundsProperty().addListener((obs, oldBounds, bounds) -> {
+                if (bounds.lastIndex() == items.size() - 1 && items.size() < 60) {
+                    List<Integer> page = new ArrayList<>();
+                    for (int i = items.size(); i < 60; i++) {
+                        page.add(i);
+                    }
+                    items.addAll(page);
+                }
+            });
+            // Left showing: hiding the last window would end the toolkit for the tests after it.
+            Stage stage = new Stage();
+            stage.setScene(new Scene(new StackPane(view), 340, 300));
+            stage.show();
+            viewRef.set(view);
+        });
+        waitForFx(100);
+        onFx(() -> viewRef.get().scrollTo(29));
+        waitForFx(400);
+        onFx(() -> {
+            RXMasonryView<Integer> view = viewRef.get();
+            assertEquals(60, items.size(), "setup: the listener loaded the next page");
+            ScrollBar bar = verticalBar(view);
+            // Twenty rows of 100 px plus the gaps, less the 300 px viewport.
+            assertTrue(bar.getMax() > 1500.0, "the scroll range covers the new page: " + bar.getMax());
         });
     }
 
@@ -645,6 +1138,75 @@ public class RXMasonryViewSkinTest {
         });
     }
 
+    /**
+     * Verifies scrolling while a reorder glide is in flight neither rebinds a
+     * gliding cell with its leftover translate nor leaves a gliding cell visible
+     * on a stale item.
+     */
+    @Test
+    public void scrollMidGlideDoesNotRebindGlidingCells() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(200);
+            view.setColumnCount(3);
+            view.setAnimationDuration(Duration.seconds(30.0)); // freeze the mid-glide state
+            StackPane root = host(view, 340, 400);
+            pump(root);
+
+            view.setColumnCount(2); // column change -> reorder glide in flight
+            layoutOnce(root);
+            RXMasonryCell<?> gliding = cellByIndex(view, 2);
+            assertTrue(Math.abs(gliding.getTranslateX()) + Math.abs(gliding.getTranslateY()) > 0.5,
+                    "setup: a reorder glide is in flight");
+
+            view.scrollTo(120);
+            layoutOnce(root);
+            for (Node node : view.lookupAll(".rx-masonry-cell")) {
+                if (!(node instanceof RXMasonryCell<?> cell) || !cell.isVisible() || cell.getIndex() < 0) {
+                    continue;
+                }
+                assertEquals(0.0, Math.abs(cell.getTranslateX()) + Math.abs(cell.getTranslateY()), 0.5,
+                        "no rebound cell carries glide residue: index " + cell.getIndex());
+                // A ghost from the pre-jump window would still show one of the
+                // first items; everything visible must belong to the jump target.
+                assertTrue(cell.getIndex() >= 50,
+                        "no visible cell lingers on the pre-jump window: " + cell.getIndex());
+            }
+        });
+    }
+
+    /**
+     * Verifies an items mutation while a reorder glide is in flight snaps every
+     * glide: no cell lingers on a removed item and no translate residue survives.
+     */
+    @Test
+    public void itemsMutationMidGlideSnapsAndLeavesNoGhosts() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(30);
+            view.setColumnCount(3);
+            view.setAnimationDuration(Duration.seconds(30.0)); // freeze the mid-glide state
+            StackPane root = host(view, 340, 400);
+            pump(root);
+
+            view.setColumnCount(2);
+            layoutOnce(root);
+            RXMasonryCell<?> gliding = cellByIndex(view, 2);
+            assertTrue(Math.abs(gliding.getTranslateX()) + Math.abs(gliding.getTranslateY()) > 0.5,
+                    "setup: a reorder glide is in flight");
+
+            view.getItems().remove(2, 30); // shrink mid-glide
+            layoutOnce(root);
+            for (Node node : view.lookupAll(".rx-masonry-cell")) {
+                if (!(node instanceof RXMasonryCell<?> cell) || !cell.isVisible()) {
+                    continue;
+                }
+                assertTrue(cell.getIndex() >= 0 && cell.getIndex() < view.getItems().size(),
+                        "no ghost cell shows a removed item: " + cell.getIndex());
+                assertEquals(0.0, Math.abs(cell.getTranslateX()) + Math.abs(cell.getTranslateY()), 0.001,
+                        "the items change snapped every glide: index " + cell.getIndex());
+            }
+        });
+    }
+
     @Test
     public void estimatedColumnChangeSnapsGlideInsteadOfFightingTheRepack() throws Exception {
         onFx(() -> {
@@ -668,6 +1230,360 @@ public class RXMasonryViewSkinTest {
     }
 
     // ==================== Placement cache ====================
+
+    @Test
+    public void filledColumnsStayInsideTheClip() throws Exception {
+        onFx(() -> assertFilledRowsInsideClip(uniformGallery(40), "single-column items", true));
+    }
+
+    @Test
+    public void filledSpanningItemsStayInsideTheClip() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(40);
+            // Spans 2 from a middle column, the full row, and singles mixed.
+            view.setColumnSpanFactory(item -> item % 7 == 3 ? 99 : item % 3 == 1 ? 2 : 1);
+            // A span may not fit the columns left in a row, so rows need not fill here.
+            assertFilledRowsInsideClip(view, "mixed spans", false);
+        });
+    }
+
+    @Test
+    public void filledColumnsFollowARenderScaleOrSnapChange() throws Exception {
+        onFx(() -> {
+            // Few enough items for no scroll bar: the size inputs stay put across the grid
+            // change, so only the snap scale tells the cached placement it is stale.
+            RXMasonryView<Integer> view = uniformGallery(12);
+            view.setColumnWidth(60);
+            view.setHgap(10);
+            StackPane root = host(view, 300, 400);
+            Stage stage = new Stage();
+            stage.setScene(root.getScene());
+            for (double width = 300.0; width <= 420.0; width += 0.25) {
+                stage.setRenderScaleX(1.0);
+                root.resize(width, 400);
+                view.requestLayout();
+                pump(root);
+                stage.setRenderScaleX(2.0);
+                view.requestLayout();
+                pump(root);
+                assertFirstRowFills(view, 2.0, "2x after 1x at width " + width);
+            }
+            // A render scale change requests no layout (JavaFX Region behaves the same), so
+            // the sweep above asks for one; a snapToPixel change needs no help.
+            view.setSnapToPixel(false);
+            pump(root);
+            assertFirstRowFills(view, 0.0, "unsnapped");
+            view.setSnapToPixel(true);
+            pump(root);
+            assertFirstRowFills(view, 2.0, "snapped again");
+        });
+    }
+
+    // The first row of equal-height single-column items: every track is the viewport
+    // width share floored to the device grid (scale 0: unsnapped), every x lies on that
+    // grid, and the row ends within one device pixel of the viewport's right edge.
+    private static void assertFirstRowFills(RXMasonryView<?> view, double scale, String at) {
+        double layoutWidth = ((Region) view.lookup(".viewport")).getWidth();
+        ScrollBar bar = verticalBar(view);
+        assertTrue(bar == null || !bar.isVisible(), at + ": fixture stays without a scroll bar");
+        int columns = view.getActualColumnCount();
+        double share = (layoutWidth - (columns - 1) * view.getHgap()) / columns;
+        double expectedTrack = scale > 0.0 ? Math.floor(share * scale + 1e-14) / scale : share;
+        double top = Double.MAX_VALUE;
+        for (Node node : view.lookupAll(".rx-masonry-cell")) {
+            if (node instanceof RXMasonryCell<?> cell && cell.isVisible() && !cell.isEmpty()) {
+                top = Math.min(top, cell.getLayoutY());
+            }
+        }
+        double edge = 0.0;
+        for (Node node : view.lookupAll(".rx-masonry-cell")) {
+            if (node instanceof RXMasonryCell<?> cell && cell.isVisible() && !cell.isEmpty()
+                    && cell.getLayoutY() == top) {
+                assertEquals(expectedTrack, cell.getWidth(), 1e-9, at + ": track width");
+                if (scale > 0.0) {
+                    double scaled = cell.getLayoutX() * scale;
+                    assertEquals(Math.rint(scaled), scaled, 1e-6, at + ": x " + cell.getLayoutX() + " on the grid");
+                }
+                edge = Math.max(edge, cell.getLayoutX() + cell.getWidth());
+            }
+        }
+        double tolerance = scale > 0.0 ? 1.0 / scale : 1e-9;
+        assertTrue(edge <= layoutWidth + 1e-9, at + ": edge " + edge + " > layout width " + layoutWidth);
+        assertTrue(edge >= layoutWidth - tolerance, at + ": edge " + edge + " stops short of " + layoutWidth);
+    }
+
+    @Test
+    public void cellHeightContextWidthMatchesTheLaidOutWidth() throws Exception {
+        onFx(() -> {
+            ObservableList<Integer> items = FXCollections.observableArrayList();
+            for (int i = 0; i < 30; i++) {
+                items.add(i);
+            }
+            RXMasonryView<Integer> view = new RXMasonryView<>(items);
+            view.setColumnWidth(60);
+            view.setHgap(10);
+            view.setColumnSpanFactory(item -> item % 3 == 1 ? 2 : 1);
+            Map<Integer, Double> asked = new HashMap<>();
+            view.setCellHeightProvider(context -> {
+                asked.put(context.index(), context.cellWidth());
+                return 40.0;
+            });
+            StackPane root = host(view, 300, 400);
+            Stage stage = new Stage();
+            stage.setScene(root.getScene());
+            for (double scale : new double[] {1.0, 1.25, 1.5, 1.75, 2.0}) {
+                stage.setRenderScaleX(scale);
+                for (double width = 300.0; width <= 500.0; width += 0.5) {
+                    root.resize(width, 400);
+                    view.requestLayout();
+                    pump(root);
+                    for (Node node : view.lookupAll(".rx-masonry-cell")) {
+                        if (node instanceof RXMasonryCell<?> cell && cell.isVisible() && !cell.isEmpty()) {
+                            assertEquals(asked.get(cell.getIndex()), cell.getWidth(), 1e-9,
+                                    "item " + cell.getIndex() + " at scale " + scale + ", width " + width);
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    /**
+     * Verifies a view at its own preferred width shows its preferred column count at
+     * every render scale while the vertical scroll bar shows; at 1.25 the 10 px gap
+     * snaps to 10.4 and the column division used to come out just below four.
+     */
+    @Test
+    public void preferredWidthShowsThePreferredColumnsAtEveryScale() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(200);
+            view.setColumnWidth(60);
+            view.setHgap(10);
+            view.setPrefColumns(4);
+            StackPane root = host(view, 600, 200);
+            Stage stage = new Stage();
+            stage.setScene(root.getScene());
+            pump(root);
+            for (double scale : new double[] {1.0, 1.25, 1.5, 1.75, 2.0}) {
+                stage.setRenderScaleX(scale);
+                double width = view.prefWidth(-1);
+                root.resize(width, 200);
+                view.requestLayout();
+                pump(root);
+                assertEquals(4, view.getActualColumnCount(), "scale " + scale + ", width " + width);
+            }
+        });
+    }
+
+    /**
+     * Verifies a parent laying the view out at its preferred width gets a fresh one after
+     * snapToPixel or the render scale changes: Region re-lays out only the parent on the
+     * first and nothing on the second, while the preferred width adds up snapped sizes.
+     * A 9 px gap snaps to 8.8 at 1.25, so a stale preferred width loses a column.
+     */
+    @Test
+    public void preferredWidthFollowsSnappingAndRenderScale() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> snapped = scaledGallery(4);
+            HBox snappedRoot = new HBox(snapped);
+            Stage snappedStage = new Stage();
+            snappedStage.setScene(new Scene(snappedRoot, 900, 300));
+            snappedStage.setRenderScaleX(1.25);
+            settle(snappedRoot, 300);
+            snapped.setSnapToPixel(false);
+            settle(snappedRoot, 280);
+            assertEquals(4, snapped.getActualColumnCount(), "snapToPixel off at 1.25");
+
+            RXMasonryView<Integer> rescaled = scaledGallery(8);
+            HBox rescaledRoot = new HBox(rescaled);
+            Stage rescaledStage = new Stage();
+            rescaledStage.setScene(new Scene(rescaledRoot, 900, 300));
+            rescaledStage.setRenderScaleX(1.25);
+            settle(rescaledRoot, 300);
+            rescaledStage.setRenderScaleX(1.0);
+            settle(rescaledRoot, 280);
+            assertEquals(8, rescaled.getActualColumnCount(), "from 1.25 to 1.0");
+        });
+    }
+
+    /**
+     * Verifies a disposed skin no longer watches the render scale or snapToPixel: the
+     * view, still reachable, does not keep it. The view is taken out of its scene first,
+     * as JavaFX keeps a parent's removed children until its next render sync, which a
+     * scene that is not shown never runs.
+     */
+    @Test
+    public void disposedSkinStopsWatchingTheRenderScale() throws Exception {
+        List<WeakReference<Object>> disposed = new ArrayList<>();
+        List<Object> kept = new ArrayList<>();
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(20);
+            StackPane root = new StackPane(view);
+            Stage stage = new Stage();
+            stage.setScene(new Scene(root, 300, 200));
+            stage.setRenderScaleX(1.25);
+            pump(root);
+            disposed.add(new WeakReference<>(view.getSkin()));
+            view.setSkin(null);
+            pump(root);
+            root.getChildren().remove(view);
+            kept.add(view);
+        });
+        for (int i = 0; i < 50 && disposed.get(0).get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(disposed.get(0).get(), "the disposed skin is not kept by the view");
+        assertEquals(1, kept.size(), "the view itself is still reachable");
+    }
+
+    /**
+     * Verifies a long-lived items list, still reachable, does not keep a view that was
+     * laid out in a scene and then dropped.
+     */
+    @Test
+    public void longLivedItemsListDoesNotKeepTheView() throws Exception {
+        ObservableList<Integer> shared = FXCollections.observableArrayList();
+        for (int i = 0; i < 50; i++) {
+            shared.add(i);
+        }
+        List<WeakReference<Object>> dropped = new ArrayList<>();
+        onFx(() -> {
+            RXMasonryView<Integer> view = new RXMasonryView<>(shared);
+            pump(host(view, 400, 300));
+            dropped.add(new WeakReference<>(view));
+        });
+        for (int i = 0; i < 50 && dropped.get(0).get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(dropped.get(0).get(), "the items list does not keep the view");
+        assertEquals(50, shared.size(), "the items list itself is still reachable");
+    }
+
+    /**
+     * Verifies the skin's items listener moves with an items-list swap: the swapped-in
+     * list drives the view and the swapped-out one no longer does.
+     */
+    @Test
+    public void itemsListenerMovesToTheSwappedInList() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(5);
+            ObservableList<Integer> previous = view.getItems();
+            StackPane root = host(view, 400, 600);
+            pump(root);
+            ObservableList<Integer> replacement = FXCollections.observableArrayList(0, 1, 2);
+            view.setItems(replacement);
+            pump(root);
+            assertFalse(root.isNeedsLayout(), "setup: the layout has settled");
+            previous.add(99);
+            assertFalse(root.isNeedsLayout(), "the swapped-out list no longer drives the view");
+            replacement.add(3);
+            assertTrue(root.isNeedsLayout(), "the swapped-in list drives the view");
+            pump(root);
+            assertNotNull(cellByIndex(view, 3), "the added item is shown");
+        });
+    }
+
+    /**
+     * Verifies a view switched to a new render scale lays out like one built at that scale
+     * within the same fixed width. The scroll bar measured at 1.25 reports 14.4 px, which
+     * snaps to 15 at 1.0 and takes the pixel the eighth column needs, unless the switch
+     * has the bar measure itself again.
+     */
+    @Test
+    public void scaleSwitchMeasuresTheScrollBarAgain() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> fresh = scaledGallery(8);
+            StackPane freshRoot = new StackPane(fresh);
+            Stage freshStage = new Stage();
+            freshStage.setScene(new Scene(freshRoot, 900, 180));
+            freshStage.setRenderScaleX(1.0);
+            pump(freshRoot);
+            double width = fresh.prefWidth(-1);
+            freshRoot.resize(width, 180);
+            pump(freshRoot);
+
+            RXMasonryView<Integer> switched = scaledGallery(8);
+            StackPane root = new StackPane(switched);
+            Stage stage = new Stage();
+            stage.setScene(new Scene(root, 900, 180));
+            stage.setRenderScaleX(1.25);
+            stage.setRenderScaleY(1.25);
+            root.resize(width, 180);
+            pump(root);
+            stage.setRenderScaleX(1.0);
+            stage.setRenderScaleY(1.0);
+            pump(root);
+            assertEquals(8, fresh.getActualColumnCount(), "setup: a view built at 1.0 fits eight columns");
+            assertEquals(scrollBarWidth(fresh), scrollBarWidth(switched), 1e-9, "the scroll bar breadth");
+            assertEquals(8, switched.getActualColumnCount(), "the switched view fits eight columns too");
+        });
+    }
+
+    private static double scrollBarWidth(Region view) {
+        return ((Region) view.lookup(".scroll-bar")).getWidth();
+    }
+
+    private static RXMasonryView<Integer> scaledGallery(int columns) {
+        RXMasonryView<Integer> view = uniformGallery(200);
+        view.setColumnWidth(60);
+        view.setHgap(9);
+        view.setPrefColumns(columns);
+        return view;
+    }
+
+    // A new height makes the parent lay the view out again without touching the view's
+    // cached preferred width.
+    private static void settle(Region root, double height) {
+        root.resize(900, height);
+        pump(root);
+    }
+
+    // Sweeps the view width (half pixels included) with fillWidth on, checking every
+    // row of equal-height items against the content clip and the configured hgap.
+    private static void assertFilledRowsInsideClip(RXMasonryView<Integer> view, String fixture,
+                                                   boolean firstRowFills) {
+        view.setColumnWidth(60);
+        view.setHgap(10);
+        StackPane root = host(view, 300, 400);
+        for (double width = 300.0; width <= 700.0; width += 0.5) {
+            root.resize(width, 400);
+            pump(root);
+            Rectangle clip = (Rectangle) view.lookup(".viewport > .content").getClip();
+            double clipRight = clip.getX() + clip.getWidth();
+            Map<Double, List<Region>> rows = new TreeMap<>();
+            for (Node node : view.lookupAll(".rx-masonry-cell")) {
+                if (node instanceof RXMasonryCell<?> cell && cell.isVisible() && !cell.isEmpty()) {
+                    rows.computeIfAbsent(cell.getLayoutY(), y -> new ArrayList<>()).add(cell);
+                }
+            }
+            String at = fixture + " at width " + width;
+            assertFalse(rows.isEmpty(), at + ": cells are laid out");
+            for (List<Region> row : rows.values()) {
+                row.sort(Comparator.comparingDouble(Region::getLayoutX));
+                for (int i = 0; i < row.size(); i++) {
+                    Region cell = row.get(i);
+                    assertTrue(cell.getLayoutX() + cell.getWidth() <= clipRight + 1e-9,
+                            at + ": cell edge " + (cell.getLayoutX() + cell.getWidth()) + " > clip " + clipRight);
+                    if (i > 0) {
+                        Region previous = row.get(i - 1);
+                        double gap = cell.getLayoutX() - (previous.getLayoutX() + previous.getWidth());
+                        assertTrue(gap >= 10.0 - 1e-9, at + ": gap " + gap + " < hgap");
+                    }
+                }
+            }
+            if (!firstRowFills) {
+                continue;
+            }
+            // The first row of single-column, equal-height items spans the clip edge to edge.
+            List<Region> first = rows.values().iterator().next();
+            Region last = first.get(first.size() - 1);
+            assertEquals(0.0, first.get(0).getLayoutX(), 1e-9, at + ": first column at the leading edge");
+            assertTrue(last.getLayoutX() + last.getWidth() >= clipRight - 1.0,
+                    at + ": columns fill the clip, ending at " + (last.getLayoutX() + last.getWidth()));
+        }
+    }
 
     private static RXMasonryView<Integer> countingProviderView(AtomicInteger calls) {
         ObservableList<Integer> items = FXCollections.observableArrayList();
@@ -742,6 +1658,291 @@ public class RXMasonryViewSkinTest {
             }
         }
         return null;
+    }
+
+    // ==================== Without snapping ====================
+
+    /**
+     * Verifies a view that does not snap to pixels lays its cells out as it placed them,
+     * unsnapped: in each column a cell starts where the one above ends, and each column
+     * ends before the next begins, whether snapping was off from the start or turned off
+     * later. The viewport used to snap the heights on its own: at 1.25, cells of 40.3 px
+     * were drawn 40.8 px high at rounded positions and overlapped by up to 0.8 px.
+     */
+    @Test
+    public void unsnappedCellsMeetWithoutOverlapping() throws Exception {
+        onFx(() -> {
+            for (double scale : new double[] {1.0, 1.25, 1.5, 1.75, 2.0}) {
+                for (boolean turnedOff : new boolean[] {false, true}) {
+                    String at = "scale " + scale + (turnedOff ? ", turned off after a layout" : ", off from the start");
+                    RXMasonryView<Integer> view = gallery(200);
+                    view.setCellHeightProvider(context -> 40.3 + (context.index() % 4) * 6.7);
+                    view.setColumnWidth(60.1);
+                    view.setHgap(9.4);
+                    view.setVgap(0.0);
+                    view.setAnimated(false);
+                    view.setSnapToPixel(turnedOff);
+                    StackPane root = new StackPane(view);
+                    Stage stage = new Stage();
+                    stage.setScene(new Scene(root, 520, 260));
+                    stage.setRenderScaleX(scale);
+                    stage.setRenderScaleY(scale);
+                    root.resize(520, 260);
+                    pump(root);
+                    view.setSnapToPixel(false);
+                    pump(root);
+                    verticalBar(view).setValue(37.7);
+                    pump(root);
+
+                    Map<Double, List<RXMasonryCell<?>>> columns = new TreeMap<>();
+                    for (Node node : view.lookupAll(".rx-masonry-cell")) {
+                        if (node instanceof RXMasonryCell<?> cell && cell.isVisible() && !cell.isEmpty()) {
+                            columns.computeIfAbsent(cell.getLayoutX(), x -> new ArrayList<>()).add(cell);
+                        }
+                    }
+                    assertTrue(columns.size() >= 2, at + ": setup: several columns");
+                    List<Double> lefts = new ArrayList<>(columns.keySet());
+                    for (int c = 0; c < lefts.size(); c++) {
+                        List<RXMasonryCell<?>> column = columns.get(lefts.get(c));
+                        column.sort(Comparator.comparingDouble(Node::getLayoutY));
+                        assertTrue(column.size() >= 3, at + ": setup: cells in column " + c);
+                        for (int i = 1; i < column.size(); i++) {
+                            RXMasonryCell<?> above = column.get(i - 1);
+                            RXMasonryCell<?> below = column.get(i);
+                            assertEquals(40.3 + (above.getIndex() % 4) * 6.7, above.getHeight(), 1e-9,
+                                    at + ": the height of cell " + above.getIndex());
+                            assertEquals(above.getLayoutY() + above.getHeight(), below.getLayoutY(), 1e-9,
+                                    at + ": cell " + below.getIndex() + " starts where the one above ends");
+                        }
+                        if (c > 0) {
+                            RXMasonryCell<?> left = columns.get(lefts.get(c - 1)).get(0);
+                            assertTrue(left.getLayoutX() + left.getWidth() <= lefts.get(c) + 1e-9,
+                                    at + ": column " + c + " starts after the one before it ends");
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // ==================== Heights as placed ====================
+
+    /**
+     * Verifies cells are as high as the placement has them, each starting where the one
+     * above ends, for a height JavaFX 17 moves a device pixel further when it is snapped
+     * twice: at 1.75, 128.5 snaps to 225 device pixels and 225 to 226. The viewport snapped
+     * the placed heights again, and each cell lay a device pixel over the next. Heights from
+     * a provider and measured heights.
+     */
+    @Test
+    public void placedHeightsAreNotSnappedAgain() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> provided = gallery(60);
+            provided.setCellHeightProvider(context -> 128.5);
+            RXMasonryView<Integer> measured = gallery(60);
+            measured.setCellHeightProvider(null);
+            measured.setEstimatedCellHeight(60.0);
+            measured.setCellFactory(v -> new RXMasonryCell<>() {
+                @Override
+                protected void updateItem(Integer item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setPrefHeight(empty || item == null ? Region.USE_COMPUTED_SIZE : 128.5);
+                }
+            });
+            String[] names = {"provided heights", "measured heights"};
+            RXMasonryView<?>[] views = {provided, measured};
+            for (int v = 0; v < views.length; v++) {
+                RXMasonryView<?> view = views[v];
+                view.setColumnWidth(120.0);
+                view.setVgap(0.0);
+                view.setAnimated(false);
+                StackPane root = new StackPane(view);
+                Stage stage = new Stage();
+                stage.setScene(new Scene(root, 520, 700));
+                stage.setRenderScaleX(1.75);
+                stage.setRenderScaleY(1.75);
+                root.resize(520, 700);
+                pump(root);
+                Map<Double, List<RXMasonryCell<?>>> columns = new TreeMap<>();
+                for (Node node : view.lookupAll(".rx-masonry-cell")) {
+                    if (node instanceof RXMasonryCell<?> cell && cell.isVisible() && !cell.isEmpty()) {
+                        assertEquals(225.0, cell.getHeight() * 1.75, 1e-6,
+                                names[v] + ": the height of cell " + cell.getIndex() + " in device pixels");
+                        columns.computeIfAbsent(cell.getLayoutX(), x -> new ArrayList<>()).add(cell);
+                    }
+                }
+                assertTrue(columns.size() >= 2, names[v] + ": setup: several columns");
+                for (List<RXMasonryCell<?>> column : columns.values()) {
+                    column.sort(Comparator.comparingDouble(Node::getLayoutY));
+                    assertTrue(column.size() >= 3, names[v] + ": setup: cells in a column");
+                    for (int i = 1; i < column.size(); i++) {
+                        RXMasonryCell<?> above = column.get(i - 1);
+                        assertEquals(above.getLayoutY() + above.getHeight(), column.get(i).getLayoutY(), 1e-9,
+                                names[v] + ": cell " + column.get(i).getIndex() + " starts where the one above ends");
+                    }
+                }
+            }
+        });
+    }
+
+    // ==================== Measured heights on a new grid ====================
+
+    /**
+     * Verifies measured cells take the height their content asks for on the pixel grid
+     * after the grid changes: a new render scale, or snapping turned off or on. A height
+     * kept as measured on the old grid stayed there, as a correction under half a pixel is
+     * skipped: at 1.25, a cell of 20.3 px stayed 20.8 px high after snapping was turned off.
+     */
+    @Test
+    public void measuredCellsTakeTheirHeightOnANewGrid() throws Exception {
+        onFx(() -> {
+            double[] scales = {1.0, 1.25, 1.5, 1.75, 2.0};
+            for (double from : scales) {
+                for (double to : scales) {
+                    if (from == to) {
+                        continue;
+                    }
+                    RXMasonryView<Integer> view = fractionalHeightGallery(200);
+                    Stage stage = scaledStage(view, from);
+                    stage.setRenderScaleX(to);
+                    stage.setRenderScaleY(to);
+                    pump((Region) view.getParent());
+                    assertCellsTakeTheirHeight(view, "from " + from + " to " + to);
+                }
+                for (boolean on : new boolean[] {false, true}) {
+                    RXMasonryView<Integer> view = fractionalHeightGallery(200);
+                    view.setSnapToPixel(!on);
+                    scaledStage(view, from);
+                    view.setSnapToPixel(on);
+                    pump((Region) view.getParent());
+                    assertCellsTakeTheirHeight(view, "scale " + from + ", snapping turned " + (on ? "on" : "off"));
+                }
+            }
+        });
+    }
+
+    /**
+     * Verifies a measured cell takes the height its content asks for when a narrower
+     * column makes it ask for a little more: 20.9 px wide, 21.2 px narrow, which snap a
+     * device pixel apart at scales 1, 1.75, 2 and 3. The cache once compared the two
+     * unsnapped, found them within half a pixel and kept the cell a device pixel short; at
+     * 2 and 3 the viewport skipped the change as well, a device pixel there being half a
+     * pixel or less.
+     */
+    @Test
+    public void measuredCellTakesASmallChangeAcrossAPixel() throws Exception {
+        onFx(() -> {
+            for (double scale : new double[] {1.0, 1.75, 2.0, 3.0}) {
+                ObservableList<Integer> items = FXCollections.observableArrayList();
+                for (int i = 0; i < 200; i++) {
+                    items.add(i);
+                }
+                RXMasonryView<Integer> view = new RXMasonryView<>(items);
+                view.setColumnCount(3);
+                view.setVgap(0.0);
+                view.setAnimated(false);
+                view.setEstimatedCellHeight(60.0);
+                view.setCellFactory(v -> new RXMasonryCell<>() {
+                    @Override
+                    protected double computePrefHeight(double width) {
+                        return width >= 0.0 && width < 145.0 ? 21.2 : 20.9;
+                    }
+                });
+                StackPane root = new StackPane(view);
+                Stage stage = new Stage();
+                stage.setScene(new Scene(root, 520, 300));
+                stage.setRenderScaleX(scale);
+                stage.setRenderScaleY(scale);
+                root.resize(520, 300);
+                pump(root);
+                assertEquals(view.snapSizeY(20.9), cellByIndex(view, 0).getHeight(), 1e-9,
+                        "scale " + scale + ": setup: the wide height");
+
+                root.resize(400, 300);
+                pump(root);
+
+                Map<Double, List<RXMasonryCell<?>>> columns = new TreeMap<>();
+                for (Node node : view.lookupAll(".rx-masonry-cell")) {
+                    if (node instanceof RXMasonryCell<?> cell && cell.isVisible() && !cell.isEmpty()) {
+                        assertEquals(view.snapSizeY(21.2), cell.getHeight(), 1e-9,
+                                "scale " + scale + ": the height of cell " + cell.getIndex());
+                        columns.computeIfAbsent(cell.getLayoutX(), x -> new ArrayList<>()).add(cell);
+                    }
+                }
+                assertEquals(3, columns.size(), "scale " + scale + ": setup: three columns");
+                for (List<RXMasonryCell<?>> column : columns.values()) {
+                    column.sort(Comparator.comparingDouble(Node::getLayoutY));
+                    for (int i = 1; i < column.size(); i++) {
+                        RXMasonryCell<?> above = column.get(i - 1);
+                        assertEquals(above.getLayoutY() + above.getHeight(), column.get(i).getLayoutY(), 1e-9,
+                                "scale " + scale + ": cell " + column.get(i).getIndex()
+                                        + " starts where the one above ends");
+                    }
+                }
+            }
+        });
+    }
+
+    // Every cell in view is as high as its content on the view's grid; in each column a
+    // cell starts where the one above ends (the gallery has no vertical gap).
+    private static void assertCellsTakeTheirHeight(RXMasonryView<?> view, String at) {
+        Map<Double, List<RXMasonryCell<?>>> columns = new TreeMap<>();
+        for (Node node : view.lookupAll(".rx-masonry-cell")) {
+            if (node instanceof RXMasonryCell<?> cell && cell.isVisible() && !cell.isEmpty()) {
+                assertEquals(view.snapSizeY(fractionalHeightOf(cell.getIndex())), cell.getHeight(), 1e-9,
+                        at + ": the height of cell " + cell.getIndex());
+                columns.computeIfAbsent(cell.getLayoutX(), x -> new ArrayList<>()).add(cell);
+            }
+        }
+        assertTrue(columns.size() >= 2, at + ": setup: several columns");
+        for (List<RXMasonryCell<?>> column : columns.values()) {
+            column.sort(Comparator.comparingDouble(Node::getLayoutY));
+            assertTrue(column.size() >= 3, at + ": setup: cells in a column");
+            for (int i = 1; i < column.size(); i++) {
+                RXMasonryCell<?> above = column.get(i - 1);
+                assertEquals(above.getLayoutY() + above.getHeight(), column.get(i).getLayoutY(), 1e-9,
+                        at + ": cell " + column.get(i).getIndex() + " starts where the one above ends");
+            }
+        }
+    }
+
+    private static double fractionalHeightOf(int item) {
+        return 20.3 + (item % 3) * 7.1;
+    }
+
+    // Measured cells (no height provider) that ask for heights off the pixel grid at every
+    // fractional scale, all well away from the estimate.
+    private static RXMasonryView<Integer> fractionalHeightGallery(int count) {
+        ObservableList<Integer> items = FXCollections.observableArrayList();
+        for (int i = 0; i < count; i++) {
+            items.add(i);
+        }
+        RXMasonryView<Integer> view = new RXMasonryView<>(items);
+        view.setColumnWidth(60.0);
+        view.setVgap(0.0);
+        view.setAnimated(false);
+        view.setEstimatedCellHeight(60.0);
+        view.setCellFactory(v -> new RXMasonryCell<>() {
+            @Override
+            protected void updateItem(Integer item, boolean empty) {
+                super.updateItem(item, empty);
+                setPrefHeight(empty || item == null ? Region.USE_COMPUTED_SIZE : fractionalHeightOf(item));
+            }
+        });
+        return view;
+    }
+
+    // Lays the view out in a stage of the given render scale. The stage is never shown:
+    // it only supplies the scale.
+    private static Stage scaledStage(RXMasonryView<?> view, double scale) {
+        StackPane root = new StackPane(view);
+        Stage stage = new Stage();
+        stage.setScene(new Scene(root, 520, 260));
+        stage.setRenderScaleX(scale);
+        stage.setRenderScaleY(scale);
+        root.resize(520, 260);
+        pump(root);
+        return stage;
     }
 
     // ==================== Estimated path: measure-time re-pack ====================
@@ -854,6 +2055,36 @@ public class RXMasonryViewSkinTest {
         });
     }
 
+    /**
+     * Verifies sorting keeps every measured height with its item: right after the sort the
+     * layout already matches the one reached by measuring every item again.
+     */
+    @Test
+    public void sortKeepsMeasuredHeightsWithTheirItems() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = estimatedGallery(60);
+            StackPane root = host(view, 340, 300);
+            pumpUntilStable(root, 60);
+            ScrollBar bar = verticalBar(view);
+            measureEveryItem(root, bar);
+
+            view.getItems().sort(Comparator.reverseOrder());
+            pumpUntilStable(root, 60);
+            double afterSort = bar.getMax();
+            measureEveryItem(root, bar);
+            assertEquals(bar.getMax(), afterSort, 1.0, "no height was dropped by the sort");
+        });
+    }
+
+    private static void measureEveryItem(Region root, ScrollBar bar) {
+        for (double value = 0.0; value < bar.getMax(); value += 100.0) {
+            bar.setValue(value);
+            pumpUntilStable(root, 60);
+        }
+        bar.setValue(bar.getMax());
+        pumpUntilStable(root, 60);
+    }
+
     @Test
     public void estimatedPathSettlesAtScrollBarBoundary() throws Exception {
         onFx(() -> {
@@ -899,6 +2130,67 @@ public class RXMasonryViewSkinTest {
         });
     }
 
+    /**
+     * Verifies a forced column count drives the preferred width, mirroring the
+     * layout-time priority over prefColumns and the RXMasonryPane contract.
+     */
+    @Test
+    public void forcedColumnCountDrivesPrefWidth() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(4);
+            view.setColumnWidth(100.0);
+            view.setHgap(10.0);
+            StackPane root = host(view, 340, 300);
+            pump(root);
+            double base = view.prefWidth(-1.0); // prefColumns = 3 -> 3 * 100 + 2 * 10 content
+            view.setColumnCount(6);
+            assertEquals(base + 3 * 110.0, view.prefWidth(-1.0), 0.5,
+                    "a forced columnCount drives the preferred width (mirrors RXMasonryPane)");
+            view.setMaxColumns(4);
+            assertEquals(base + 110.0, view.prefWidth(-1.0), 0.5,
+                    "maxColumns still caps the forced count in the pref math");
+        });
+    }
+
+    @Test
+    public void replacedSkinTakesItsNodesAlong() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = gallery(30);
+            StackPane root = host(view, 400, 300);
+            pump(root);
+            // Another skin class: JavaFX ignores setSkin with a skin of the same class.
+            view.setSkin(new RXMasonryViewSkin<>(view) {
+            });
+            pump(root);
+            assertEquals(2, view.getChildrenUnmodifiable().size(), "only the new viewport and placeholder");
+            assertEquals(1, view.lookupAll(".viewport").size());
+        });
+    }
+
+    @Test
+    public void cellFactoryChangeEmptiesDiscardedCells() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = gallery(40);
+            StackPane root = host(view, 400, 300);
+            pump(root);
+            List<RXMasonryCell<?>> discarded = new ArrayList<>();
+            for (Node node : view.lookupAll(".rx-masonry-cell")) {
+                if (node instanceof RXMasonryCell<?> cell && !cell.isEmpty()) {
+                    discarded.add(cell);
+                }
+            }
+            assertFalse(discarded.isEmpty());
+
+            view.setCellFactory(v -> new RXMasonryCell<>());
+            pump(root);
+
+            for (RXMasonryCell<?> cell : discarded) {
+                assertEquals(-1, cell.getIndex(), "discarded cell is parked");
+                assertTrue(cell.isEmpty(), "discarded cell received the empty update");
+            }
+        });
+    }
+
     // ==================== Helpers ====================
 
     // An image-gallery-style view: each item's height comes from its index, so the
@@ -931,6 +2223,12 @@ public class RXMasonryViewSkinTest {
     private static void fireCellPress(Node cell, boolean shift, boolean shortcut) {
         cell.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
                 shift, shortcut, false, shortcut, true, false, false, false, false, true,
+                new PickResult(cell, 0, 0)));
+    }
+
+    private static void fireSecondaryPress(Node cell) {
+        cell.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0, MouseButton.SECONDARY, 1,
+                false, false, false, false, false, false, true, false, true, true,
                 new PickResult(cell, 0, 0)));
     }
 
@@ -1034,6 +2332,18 @@ public class RXMasonryViewSkinTest {
             }
         }
         return false;
+    }
+
+    private static void waitForFx(double millis) throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        Platform.runLater(() -> {
+            PauseTransition pause = new PauseTransition(Duration.millis(millis));
+            pause.setOnFinished(event -> latch.countDown());
+            pause.play();
+        });
+        if (!latch.await(5, TimeUnit.SECONDS)) {
+            throw new AssertionError("Timed out waiting for JavaFX pulse");
+        }
     }
 
     private static void onFx(Runnable body) throws Exception {

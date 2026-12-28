@@ -8,11 +8,19 @@ import javafx.scene.shape.Rectangle;
  */
 public final class FillAnimBottomToTop implements FillAnimation {
 
+    /**
+     * Creates a bottom-to-top fill sweep.
+     */
+    public FillAnimBottomToTop() {
+    }
+
+    /** {@inheritDoc} */
     @Override
     public Node createClip() {
         return new Rectangle();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void update(Node clip, double progress, double width, double height) {
         Rectangle rect = (Rectangle) clip;

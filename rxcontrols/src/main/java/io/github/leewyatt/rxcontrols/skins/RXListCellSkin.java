@@ -1,19 +1,36 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
-import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
-import javafx.geometry.Point2D;
+import io.github.leewyatt.rxcontrols.RXListView;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
+import javafx.geometry.HPos;
+import javafx.geometry.VPos;
 import javafx.scene.Node;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.skin.CellSkinBase;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 
 /**
- * Skin for {@link RXListCell}: the standard {@link CellSkinBase} plus an embedded
- * {@link RippleDecoration} placed below the cell content. The cell owns its
- * three-segment content container (set as the cell graphic); this skin places the
- * ripple layer behind it, stretches the container to fill the row, supplies the
- * pointer-press ripple trigger and clears the ripple when the cell is recycled.
+ * Skin for {@link RXListCell}: the standard {@link CellSkinBase} (Labeled
+ * text + graphic rendering) plus two skin-owned layers, following the
+ * {@code CheckBoxSkin} extension pattern — a leading <em>selection indicator</em>
+ * (checkbox / checkmark, chosen from the owning list view's effective selection
+ * visual mode) that shifts the label content area right, and an embedded
+ * ripple layer placed below everything. Width and height
+ * computations compensate for the indicator; its reserved width itself is
+ * CSS-driven (collapsed to zero in ROW mode via the view's
+ * {@code :selection-row} pseudo-class).
+ *
+ * <p>One deliberate deviation from plain {@code LabeledSkinBase} layout: a
+ * <em>resizable</em> graphic under {@link ContentDisplay#GRAPHIC_ONLY} is
+ * resized to fill the content area (min/max respected), so full-row custom
+ * content needs no manual width binding; pref-locked icons and non-resizable
+ * shapes are unaffected.
  *
  * <p>Selection toggling is handled centrally by {@code RXListViewSkin}; the
  * checkbox / checkmark are mouse-transparent display indicators, so a press
@@ -21,87 +38,165 @@ import javafx.scene.input.MouseEvent;
  *
  * @param <T> the item type
  */
-public class RXListCellSkin<T> extends CellSkinBase<RXListCell<T>> {
+public class RXListCellSkin<T> extends RippleCellSkinBase<RXListCell<T>> {
 
-    private final SkinDisposer disposer = new SkinDisposer();
-    private final RippleDecoration ripple;
+    private final StackPane selectionIndicator = new StackPane();
+    private final CheckBox checkBox = new CheckBox();
+    private final Region check = new Region();
+
+    // The effective visual mode depends on view.selectionVisualMode and the selection
+    // model's selectionMode (AUTO resolution); both owners outlive this cell (the
+    // viewport discards cell pools without disposing skins on a factory change), so
+    // the view/model registrations are weak — the skin island stays collectable —
+    // with the real listeners held strongly here. Tracked owners because both are
+    // swappable and RXSkinDisposer has no per-item unregister.
+    private final InvalidationListener indicatorRefreshListener = obs -> refreshSelectionIndicator();
+    private final InvalidationListener selectionModelChangedListener = obs -> rebindSelectionModel();
+    private final WeakInvalidationListener weakIndicatorRefreshListener =
+            new WeakInvalidationListener(indicatorRefreshListener);
+    private final WeakInvalidationListener weakSelectionModelChangedListener =
+            new WeakInvalidationListener(selectionModelChangedListener);
+    private RXListView<T> observedView;
+    private MultipleSelectionModel<T> observedModel;
 
     /**
-     * Creates the skin and wires the ripple.
+     * Creates the skin and wires the selection indicator and the ripple.
      *
      * @param cell the cell this skin is attached to
      */
     public RXListCellSkin(RXListCell<T> cell) {
-        super(cell);
-        ripple = new RippleDecoration(cell, cell.rippleEnabledProperty(),
-                cell.stateOverlayEnabledProperty(), cell.rippleFillProperty(),
-                cell::getRippleOpacity, null, null);
+        super(cell, cell.rippleEnabledProperty(), cell.stateOverlayEnabledProperty(),
+                cell.rippleFillProperty(), cell::getRippleOpacity);
 
-        disposer.registerEventHandler(cell, MouseEvent.MOUSE_PRESSED, this::onPressed);
-        disposer.registerEventHandler(cell, MouseEvent.MOUSE_RELEASED, event -> ripple.release());
-        // Drop any in-flight ripple AND cancel a held press when the cell is recycled
-        // so neither bleeds onto the next item: the index changes on every recycle
-        // (covering a new item even at a duplicate object reference) and on parking
-        // (index -> -1); the item listener additionally covers an in-place replace at
-        // the same index. cancelInteraction (not clear) also resets the pressed flag,
-        // so a cell recycled mid-press does not re-derive a pressed overlay on the new
-        // item at the next layout pass; pointer-inside is kept so hover still follows.
-        disposer.registerListener(cell.indexProperty(), ripple::cancelInteraction);
-        disposer.registerListener(cell.itemProperty(), ripple::cancelInteraction);
+        selectionIndicator.getStyleClass().add("selection-indicator");
+        // The checkbox / checkmark are pure visual + a11y indicators of the single
+        // selection state; all pointer toggling is handled centrally by the list
+        // view's skin, so they never independently react to the mouse or take
+        // keyboard focus. The checkbox simply mirrors the cell's selected state
+        // (one-way bind; never user-driven), and the checkmark's visibility follows
+        // the :selected pseudo-class via CSS.
+        checkBox.setFocusTraversable(false);
+        checkBox.setMouseTransparent(true);
+        checkBox.setAllowIndeterminate(false);
+        check.getStyleClass().add("check");
+        RXSizing.lockToPrefSize(check);
+        check.setMouseTransparent(true);
+        disposer.registerBinding(checkBox.selectedProperty(), cell.selectedProperty());
 
+        disposer.registerListener(cell.listViewProperty(), this::rebindView);
+        disposer.registerListener(cell.emptyProperty(), this::refreshSelectionIndicator);
+        rebindView();
+
+        // The base constructor's updateChildren() pass ran before this class's
+        // fields were initialized; re-run it now to attach the selection indicator.
         updateChildren();
     }
 
     @Override
-    protected void updateChildren() {
-        super.updateChildren();
-        // The first call comes from the LabeledSkinBase constructor, before this
-        // skin's fields are initialized.
-        if (ripple != null) {
-            getChildren().add(0, ripple.getLayer());
+    void appendSkinChildren() {
+        // Null guard: the first call comes from the LabeledSkinBase constructor,
+        // before this class's fields are initialized.
+        if (selectionIndicator != null) {
+            getChildren().add(selectionIndicator);
         }
+    }
+
+    // ==================== Selection indicator ====================
+
+    @Override
+    double layoutLeadingSlot(double x, double y, double h) {
+        double indicatorWidth = snapSizeX(selectionIndicator.prefWidth(-1));
+        layoutInArea(selectionIndicator, x, y, indicatorWidth, h, 0, HPos.CENTER, VPos.CENTER);
+        return indicatorWidth;
     }
 
     @Override
-    protected void layoutChildren(double x, double y, double w, double h) {
-        super.layoutChildren(x, y, w, h);
-        // Force the content container (the cell's graphic) to fill the content box so
-        // the selection slot, content and ripple span the full row width.
-        Node graphic = getSkinnable().getGraphic();
-        if (graphic != null) {
-            graphic.resizeRelocate(x, y, w, h);
-        }
-        ripple.layout(getSkinnable().getWidth(), getSkinnable().getHeight());
+    double leadingSlotMinWidth() {
+        return selectionIndicator.minWidth(-1);
     }
 
-    /**
-     * Stops ripple animations, removes the ripple layer and unregisters all ripple
-     * listeners before the standard {@link CellSkinBase} cleanup runs.
-     */
     @Override
-    public void dispose() {
-        if (getSkinnable() == null) {
-            return;
-        }
-        SkinDisposer.disposeInOrder(this::disposeRipple, disposer::dispose, super::dispose);
+    double leadingSlotPrefWidth() {
+        return selectionIndicator.prefWidth(-1);
     }
 
-    // ==================== Ripple trigger ====================
+    @Override
+    double leadingSlotMinHeight() {
+        return selectionIndicator.minHeight(-1);
+    }
 
-    private void onPressed(MouseEvent event) {
+    @Override
+    double leadingSlotPrefHeight() {
+        return selectionIndicator.prefHeight(-1);
+    }
+
+    private void rebindView() {
+        if (observedView != null) {
+            observedView.selectionVisualModeProperty().removeListener(weakIndicatorRefreshListener);
+            observedView.selectionModelProperty().removeListener(weakSelectionModelChangedListener);
+        }
+        observedView = getSkinnable().getListView();
+        if (observedView != null) {
+            observedView.selectionVisualModeProperty().addListener(weakIndicatorRefreshListener);
+            observedView.selectionModelProperty().addListener(weakSelectionModelChangedListener);
+        }
+        rebindSelectionModel();
+    }
+
+    private void rebindSelectionModel() {
+        if (observedModel != null) {
+            observedModel.selectionModeProperty().removeListener(weakIndicatorRefreshListener);
+        }
+        observedModel = observedView == null ? null : observedView.getSelectionModel();
+        if (observedModel != null) {
+            observedModel.selectionModeProperty().addListener(weakIndicatorRefreshListener);
+        }
+        refreshSelectionIndicator();
+    }
+
+    private void refreshSelectionIndicator() {
         RXListCell<T> cell = getSkinnable();
-        if (event.getButton() != MouseButton.PRIMARY
-                || !cell.isRippleEnabled() || cell.isDisabled() || cell.isEmpty()) {
-            return;
+        RXListView.SelectionVisualMode mode = effectiveVisualMode();
+        if (cell.isEmpty() || mode == RXListView.SelectionVisualMode.ROW) {
+            // ROW / empty rows show no mark; the indicator stays managed so its
+            // (CSS-driven, ROW-collapsed) reserved width keeps applying.
+            setIndicatorChild(null);
+            selectionIndicator.setVisible(false);
+        } else {
+            setIndicatorChild(mode == RXListView.SelectionVisualMode.CHECKBOX ? checkBox : check);
+            selectionIndicator.setVisible(true);
         }
-        // A press anywhere on the row — including over the display-only checkbox /
-        // checkmark — is one row click, so it always ripples.
-        Point2D local = cell.sceneToLocal(event.getSceneX(), event.getSceneY());
-        ripple.press(local.getX(), local.getY(), false);
     }
 
-    private void disposeRipple() {
-        ripple.dispose();
-        getChildren().remove(ripple.getLayer());
+    private void setIndicatorChild(Node child) {
+        if (child == null) {
+            selectionIndicator.getChildren().clear();
+        } else if (selectionIndicator.getChildren().size() != 1 || selectionIndicator.getChildren().get(0) != child) {
+            selectionIndicator.getChildren().setAll(child);
+        }
+    }
+
+    private RXListView.SelectionVisualMode effectiveVisualMode() {
+        RXListView<T> view = getSkinnable().getListView();
+        if (view == null) {
+            return RXListView.SelectionVisualMode.ROW;
+        }
+        return RXListView.SelectionVisualMode.resolve(view.getSelectionVisualMode(), view.getSelectionMode());
+    }
+
+    // ==================== Dispose ====================
+
+    @Override
+    void disposeSkinExtras() {
+        if (observedModel != null) {
+            observedModel.selectionModeProperty().removeListener(weakIndicatorRefreshListener);
+            observedModel = null;
+        }
+        if (observedView != null) {
+            observedView.selectionVisualModeProperty().removeListener(weakIndicatorRefreshListener);
+            observedView.selectionModelProperty().removeListener(weakSelectionModelChangedListener);
+            observedView = null;
+        }
+        getChildren().remove(selectionIndicator);
     }
 }

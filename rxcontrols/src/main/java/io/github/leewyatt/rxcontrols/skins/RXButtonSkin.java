@@ -7,9 +7,9 @@ import javafx.scene.control.skin.ButtonSkin;
 
 /**
  * Skin for {@link RXButton}: the standard {@link ButtonSkin} plus a
- * {@link RippleDecoration} placed above the button background and below the
- * label. The decoration owns the ripple layer, hover overlay and shared
- * lifecycle; this skin only supplies the armed-driven trigger.
+ * ripple layer ({@code .ripple-layer}) and a hover / focus state overlay
+ * ({@code .state-overlay}) placed above the button background and below the
+ * label.
  *
  * <p>The ripple lifecycle is driven by {@code armedProperty}, which already
  * covers every start/stop path of {@code ButtonBehavior} (valid primary
@@ -19,7 +19,7 @@ import javafx.scene.control.skin.ButtonSkin;
  */
 public class RXButtonSkin extends ButtonSkin {
 
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
     private final RippleDecoration ripple;
     private final ArmedRippleTrigger rippleTrigger;
 
@@ -45,6 +45,7 @@ public class RXButtonSkin extends ButtonSkin {
         updateChildren();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();
@@ -55,6 +56,7 @@ public class RXButtonSkin extends ButtonSkin {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         super.layoutChildren(x, y, w, h);
@@ -70,7 +72,7 @@ public class RXButtonSkin extends ButtonSkin {
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(this::disposeRipple, disposer::dispose, super::dispose);
+        RXSkinDisposer.disposeInOrder(this::disposeRipple, disposer::dispose, super::dispose);
     }
 
     // ==================== Ripple Trigger ====================

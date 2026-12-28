@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 
+import javafx.animation.Interpolator;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.geometry.HPos;
@@ -15,9 +16,11 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
+import javafx.util.StringConverter;
 
 import java.util.List;
 
@@ -156,9 +159,20 @@ public class RXFlowPaneShowcase extends RXShowcaseApplication {
         Slider vgapSlider = createSlider(0.0, 40.0, flow.getVgap());
         flow.vgapProperty().bind(vgapSlider.valueProperty());
 
+        Slider wrapLengthSlider = createSlider(100.0, 1000.0, flow.getPrefWrapLength());
+        flow.prefWrapLengthProperty().bind(wrapLengthSlider.valueProperty());
+
+        Label wrapNote = new Label(
+                "Pref wrap length only drives the pane's preferred size; the actual "
+                        + "wrapping follows the width the parent gives it.");
+        wrapNote.getStyleClass().add("note-label");
+        wrapNote.setWrapText(true);
+
         return createGrid(
                 row("Hgap", hgapSlider, createValueLabel(hgapSlider, "%.0f px")),
-                row("Vgap", vgapSlider, createValueLabel(vgapSlider, "%.0f px")));
+                row("Vgap", vgapSlider, createValueLabel(vgapSlider, "%.0f px")),
+                row("Pref wrap length", wrapLengthSlider, createValueLabel(wrapLengthSlider, "%.0f px")),
+                row(wrapNote));
     }
 
     private Node buildAnimationGrid() {
@@ -170,33 +184,93 @@ public class RXFlowPaneShowcase extends RXShowcaseApplication {
         flow.animationDurationProperty().bind(Bindings.createObjectBinding(
                 () -> Duration.millis(durationSlider.getValue()), durationSlider.valueProperty()));
 
+        ComboBox<Interpolator> interpolatorBox = new ComboBox<>(FXCollections.observableArrayList(
+                Interpolator.EASE_BOTH, Interpolator.EASE_OUT, Interpolator.EASE_IN, Interpolator.LINEAR));
+        interpolatorBox.setValue(flow.getAnimationInterpolator());
+        interpolatorBox.setMaxWidth(Double.MAX_VALUE);
+        interpolatorBox.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Interpolator interpolator) {
+                return interpolatorName(interpolator);
+            }
+
+            @Override
+            public Interpolator fromString(String string) {
+                return null;
+            }
+        });
+        flow.animationInterpolatorProperty().bind(interpolatorBox.valueProperty());
+
         Label note = new Label(
-                "Turn on, then change the alignment / gaps / wrap length or add a chip — the "
-                        + "existing chips glide to their new positions while a newly added chip "
-                        + "snaps in. Off by default.");
+                "Existing chips glide when their positions change. The Add button uses addAnimated "
+                        + "to fade in a new chip. Turn animation off to place all chips directly.");
         note.getStyleClass().add("note-label");
         note.setWrapText(true);
 
         return createGrid(
                 row(animate),
                 row("Duration", durationSlider, createValueLabel(durationSlider, "%.0f ms")),
+                row("Interpolator", interpolatorBox, new Label()),
                 row(note));
+    }
+
+    private String interpolatorName(Interpolator interpolator) {
+        if (interpolator == Interpolator.EASE_BOTH) {
+            return "EASE_BOTH";
+        }
+        if (interpolator == Interpolator.EASE_OUT) {
+            return "EASE_OUT";
+        }
+        if (interpolator == Interpolator.EASE_IN) {
+            return "EASE_IN";
+        }
+        if (interpolator == Interpolator.LINEAR) {
+            return "LINEAR";
+        }
+        return String.valueOf(interpolator);
     }
 
     private Node buildContentGrid() {
         Button addButton = new Button("Add chip");
-        addButton.setOnAction(e -> flow.getChildren().add(createChip(nextChipIndex++)));
+        addButton.setOnAction(e -> flow.addAnimated(createChip(nextChipIndex++)));
 
-        Button removeButton = new Button("Remove last");
-        removeButton.setOnAction(e -> {
-            if (!flow.getChildren().isEmpty()) {
-                flow.getChildren().remove(flow.getChildren().size() - 1);
+        // Removing the first chip shifts every other chip, so its glide shows the removal reflow.
+        Button removeFirstButton = new Button("Remove first");
+        removeFirstButton.setOnAction(e -> {
+            Node first = managedChild(flow.getChildren(), false);
+            if (first != null) {
+                flow.removeAnimated(first);
             }
         });
 
+        Button removeButton = new Button("Remove last");
+        removeButton.setOnAction(e -> {
+            Node last = managedChild(flow.getChildren(), true);
+            if (last != null) {
+                flow.removeAnimated(last);
+            }
+        });
+
+        Button clearButton = new Button("Clear");
+        clearButton.setOnAction(e -> flow.clearAnimated());
+
         return createGrid(
-                row("Chips", addButton, removeButton));
+                row("Chips", new HBox(8.0, addButton, removeFirstButton, removeButton, clearButton)));
     }
+
+    // A child fading out stays in the children list until its exit ends, so the buttons
+    // pick among the managed children: rapid clicks then fade out one more each time
+    // rather than the one already leaving.
+    private static Node managedChild(List<Node> children, boolean last) {
+        for (int i = 0; i < children.size(); i++) {
+            Node child = children.get(last ? children.size() - 1 - i : i);
+            if (child.isManaged()) {
+                return child;
+            }
+        }
+        return null;
+    }
+
 
     // ==================== Helpers ====================
 

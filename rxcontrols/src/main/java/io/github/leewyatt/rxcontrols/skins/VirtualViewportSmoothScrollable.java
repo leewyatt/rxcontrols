@@ -1,29 +1,24 @@
 package io.github.leewyatt.rxcontrols.skins;
 
-import io.github.leewyatt.rxcontrols.internal.smooth.RXSmoothScrollable;
-import javafx.scene.Node;
+import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollable;
 
 /**
- * Smooth-scroll adapter for the vertical-only Rx virtual viewport shell.
+ * Smooth-scroll adapter for the Rx virtual viewport shell. The vertical axis is the
+ * shell's own offset; the horizontal axis goes through the shell's horizontal hooks,
+ * which do nothing unless a subclass scrolls sideways.
  */
-final class VirtualViewportSmoothScrollable implements RXSmoothScrollable {
+final class VirtualViewportSmoothScrollable implements SmoothScrollable {
 
-    private final RXVirtualViewportBase<?, ?> viewport;
+    private final VirtualViewportBase<?, ?> viewport;
 
-    VirtualViewportSmoothScrollable(RXVirtualViewportBase<?, ?> viewport) {
+    VirtualViewportSmoothScrollable(VirtualViewportBase<?, ?> viewport) {
         this.viewport = viewport;
     }
 
     /** {@inheritDoc} */
     @Override
-    public Node eventNode() {
-        return viewport;
-    }
-
-    /** {@inheritDoc} */
-    @Override
     public double getOffsetX() {
-        return 0.0;
+        return viewport.horizontalScrollOffset();
     }
 
     /** {@inheritDoc} */
@@ -35,31 +30,25 @@ final class VirtualViewportSmoothScrollable implements RXSmoothScrollable {
     /** {@inheritDoc} */
     @Override
     public void setOffsetX(double value, boolean smoothFrame) {
+        viewport.setHorizontalScrollOffset(value);
     }
 
     /** {@inheritDoc} */
     @Override
     public void setOffsetY(double value, boolean smoothFrame) {
-        viewport.setVerticalScrollOffset(value,
-                smoothFrame ? ScrollOffsetWriteReason.SMOOTH_FRAME : ScrollOffsetWriteReason.DIRECT_WHEEL);
+        viewport.setVerticalScrollOffset(value);
     }
 
     /** {@inheritDoc} */
     @Override
     public double getMaxOffsetX() {
-        return 0.0;
+        return Math.max(0.0, viewport.maxHorizontalScrollOffset());
     }
 
     /** {@inheritDoc} */
     @Override
     public double getMaxOffsetY() {
         return viewport.maxVerticalScrollOffset();
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    public double getViewportWidth() {
-        return viewport.getWidth();
     }
 
     /** {@inheritDoc} */
@@ -71,7 +60,7 @@ final class VirtualViewportSmoothScrollable implements RXSmoothScrollable {
     /** {@inheritDoc} */
     @Override
     public double getHorizontalUnitIncrement() {
-        return 0.0;
+        return viewport.horizontalUnitIncrement();
     }
 
     /** {@inheritDoc} */
@@ -83,7 +72,7 @@ final class VirtualViewportSmoothScrollable implements RXSmoothScrollable {
     /** {@inheritDoc} */
     @Override
     public boolean isHorizontalWritable() {
-        return false;
+        return viewport.maxHorizontalScrollOffset() > 0.0;
     }
 
     /** {@inheritDoc} */

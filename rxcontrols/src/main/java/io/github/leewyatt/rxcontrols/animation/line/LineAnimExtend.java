@@ -52,11 +52,13 @@ public final class LineAnimExtend implements LineAnimation {
         return origin;
     }
 
+    /** {@inheritDoc} */
     @Override
     public int barCount() {
         return sides.length * (origin == LineOrigin.EDGES ? 2 : 1);
     }
 
+    /** {@inheritDoc} */
     @Override
     public void update(List<? extends Region> bars, double progress,
                        Bounds reference, double thickness, double gap) {

@@ -2,10 +2,15 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXSnackbarEvent;
 import javafx.application.Platform;
+import javafx.css.PseudoClass;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Paint;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -13,15 +18,18 @@ import org.junit.jupiter.api.Test;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -30,9 +38,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Headless tests for snackbar scheduling beyond plain FIFO — the REPLACE
  * strategy with its action protection, same-key in-place updates (displayed and
  * queued) with the fixed event order, duplicate prevention by key and by
- * message, severity style classes on the bar, and the {@code RXSnackbars}
- * facade (owner-scene resolution, no-scene settlement, host caching, and the
- * {@code installInto} escape hatch).
+ * message, severity style classes on the bar, the {@code -rx-position}
+ * CSS hook, and the {@code RXSnackbars} facade (the host of the nearest
+ * {@link RXOverlayPane}, a host configured up front, a request from a node
+ * that is in no scene, and a pane that left its scene).
  */
 public class RXSnackbarSchedulingTest {
 
@@ -84,6 +93,34 @@ public class RXSnackbarSchedulingTest {
     }
 
     @Test
+    public void replaceDuringAnExitReplacesTheNextRequestAsWithoutAnimation() throws Exception {
+        List<String> log = new ArrayList<>();
+        AtomicReference<RXSnackbarHost> hostRef = new AtomicReference<>();
+        RXSnackbarRequest a = request("a", log);
+        RXSnackbarRequest b = request("b", log);
+        RXSnackbarRequest c = request("c", log);
+        runOnFx(() -> {
+            RXSnackbarHost host = skinnedHost();
+            host.setAnimated(true);
+            host.setAnimationDuration(Duration.millis(150.0));
+            host.setStrategy(RXSnackbarStrategy.REPLACE);
+            hostRef.set(host);
+            host.show(a);
+            host.show(b);
+            assertNull(host.getCurrentRequest(), "precondition: a's exit is playing");
+            host.show(c);
+            assertEquals(List.of("cb:b:REPLACED"), log, "c takes the place b was waiting in");
+        });
+        for (int i = 0; i < 60 && onFx(() -> hostRef.get().getCurrentRequest()) == null; i++) {
+            Thread.sleep(50);
+        }
+        runOnFx(() -> {
+            assertSame(c, hostRef.get().getCurrentRequest(), "the latest request displays after the exit");
+            assertEquals(List.of("cb:b:REPLACED", "cb:a:REPLACED"), log);
+        });
+    }
+
+    @Test
     public void replaceDoesNotPreemptActionableAutoHidingBar() throws Exception {
         runOnFx(() -> {
             RXSnackbarHost host = new RXSnackbarHost();
@@ -111,7 +148,7 @@ public class RXSnackbarSchedulingTest {
                     .duration(Duration.INDEFINITE)
                     .action("Retry", () -> {
                     })
-                    .onDismissed((request, reason) -> log.add("stuck:" + reason))
+                    .dismissHandler((request, reason) -> log.add("stuck:" + reason))
                     .build();
             RXSnackbarRequest late = RXSnackbarRequest.builder("late").build();
             host.show(persistent);
@@ -155,7 +192,7 @@ public class RXSnackbarSchedulingTest {
             host.setAnimated(true);
             host.setAnimationDuration(Duration.minutes(10.0));
             host.show(RXSnackbarRequest.builder("loading").key("job").build());
-            javafx.scene.Node bar = host.lookup(".snackbar");
+            Node bar = host.lookup(".snackbar");
             assertTrue(bar.getOpacity() < 1.0, "the enter is still animating");
 
             RXSnackbarRequest done = RXSnackbarRequest.builder("done").key("job").build();
@@ -177,7 +214,7 @@ public class RXSnackbarSchedulingTest {
             List<String> log = new ArrayList<>();
             RXSnackbarRequest a = RXSnackbarRequest.builder("a").build();
             RXSnackbarRequest oldQueued = RXSnackbarRequest.builder("old").key("job")
-                    .onDismissed((request, reason) -> log.add("old:" + reason)).build();
+                    .dismissHandler((request, reason) -> log.add("old:" + reason)).build();
             RXSnackbarRequest newQueued = RXSnackbarRequest.builder("new").key("job").build();
             host.show(a);
             host.show(oldQueued);
@@ -198,7 +235,7 @@ public class RXSnackbarSchedulingTest {
             AtomicInteger callbackRuns = new AtomicInteger();
             RXSnackbarRequest b2 = RXSnackbarRequest.builder("b2").key("job").build();
             RXSnackbarRequest a = RXSnackbarRequest.builder("a").key("job")
-                    .onDismissed((request, reason) -> {
+                    .dismissHandler((request, reason) -> {
                         callbackRuns.incrementAndGet();
                         // Re-enter with the same key while A is being settled: it
                         // must queue up, never match A again.
@@ -222,7 +259,7 @@ public class RXSnackbarSchedulingTest {
             RXSnackbarRequest b2 = RXSnackbarRequest.builder("b2")
                     .strategy(RXSnackbarStrategy.REPLACE).build();
             RXSnackbarRequest a = RXSnackbarRequest.builder("a").key("job")
-                    .onDismissed((request, reason) -> host.show(b2)).build();
+                    .dismissHandler((request, reason) -> host.show(b2)).build();
             RXSnackbarRequest b = RXSnackbarRequest.builder("b").key("job").build();
             host.show(a);
             host.show(b);
@@ -244,7 +281,7 @@ public class RXSnackbarSchedulingTest {
             List<String> log = new ArrayList<>();
             RXSnackbarRequest first = RXSnackbarRequest.builder("saved").build();
             RXSnackbarRequest dup = RXSnackbarRequest.builder("saved")
-                    .onDismissed((request, reason) -> log.add("dup:" + reason)).build();
+                    .dismissHandler((request, reason) -> log.add("dup:" + reason)).build();
             host.show(first);
             host.show(dup);
             assertEquals(List.of("dup:DUPLICATE"), log, "the newcomer is rejected, never displayed");
@@ -252,7 +289,7 @@ public class RXSnackbarSchedulingTest {
 
             RXSnackbarRequest queued = RXSnackbarRequest.builder("pending").build();
             RXSnackbarRequest queuedDup = RXSnackbarRequest.builder("pending")
-                    .onDismissed((request, reason) -> log.add("qdup:" + reason)).build();
+                    .dismissHandler((request, reason) -> log.add("qdup:" + reason)).build();
             host.show(queued);
             host.show(queuedDup);
             assertEquals(List.of("dup:DUPLICATE", "qdup:DUPLICATE"), log,
@@ -292,46 +329,69 @@ public class RXSnackbarSchedulingTest {
     // ==================== Severity style hook ====================
 
     @Test
-    public void severityAddsStyleClassAndPseudoClassOnlyWhenNotNone() throws Exception {
+    public void severitySetsOnlyItsPseudoClassAndTheThemeTintsIt() throws Exception {
         runOnFx(() -> {
             RXSnackbarHost host = skinnedHost();
             host.show(RXSnackbarRequest.builder("plain").build());
-            javafx.scene.Node bar = host.lookup(".snackbar");
+            Region bar = (Region) host.lookup(".snackbar");
             assertNotNull(bar);
-            assertTrue(bar.getStyleClass().stream().noneMatch(c -> c.startsWith("rx-snackbar-")),
-                    "NONE adds no severity class");
+            host.applyCss();
+            Paint neutralFill = bar.getBackground().getFills().get(0).getFill();
+            assertEquals(Set.of(), severityPseudoClasses(bar), "NONE sets no severity pseudo-class");
 
             host.clear();
             host.show(RXSnackbarRequest.builder("err").severity(RXSnackbarSeverity.ERROR).build());
-            assertTrue(bar.getStyleClass().contains("rx-snackbar-error"));
-            assertTrue(bar.getPseudoClassStates().stream()
-                    .anyMatch(p -> "error".equals(p.getPseudoClassName())));
+            host.applyCss();
+            assertEquals(Set.of("error"), severityPseudoClasses(bar));
+            assertNotEquals(neutralFill, bar.getBackground().getFills().get(0).getFill(),
+                    "the theme tints the bar through the pseudo-class");
 
             host.clear();
             host.show(RXSnackbarRequest.builder("ok").severity(RXSnackbarSeverity.SUCCESS).build());
-            assertTrue(bar.getStyleClass().contains("rx-snackbar-success"));
-            assertFalse(bar.getStyleClass().contains("rx-snackbar-error"), "severity classes swap cleanly");
+            assertEquals(Set.of("success"), severityPseudoClasses(bar), "severity pseudo-classes swap cleanly");
+            assertEquals(List.of("snackbar"), bar.getStyleClass(), "severity adds no style class");
+        });
+    }
+
+    private static Set<String> severityPseudoClasses(Node bar) {
+        Set<String> severities = Set.of("info", "success", "warning", "error");
+        return bar.getPseudoClassStates().stream()
+                .map(PseudoClass::getPseudoClassName)
+                .filter(severities::contains)
+                .collect(Collectors.toSet());
+    }
+
+    // ==================== CSS ====================
+
+    @Test
+    public void cssAppliesSnackbarPosition() throws Exception {
+        runOnFx(() -> {
+            RXSnackbarHost host = skinnedHost();
+            assertEquals(RXSnackbarHost.DEFAULT_POSITION, host.getPosition());
+            host.setStyle("-rx-position: top-center;");
+            host.applyCss();
+            assertEquals(Pos.TOP_CENTER, host.getPosition());
         });
     }
 
     // ==================== RXSnackbars facade ====================
 
     @Test
-    public void facadeResolvesAndCachesPerSceneHost() throws Exception {
+    public void facadeCreatesTheHostOfThePaneOnFirstUse() throws Exception {
         runOnFx(() -> {
-            StackPane root = new StackPane();
-            Scene scene = new Scene(root, 400.0, 300.0);
             Label owner = new Label("owner");
-            root.getChildren().add(owner);
+            RXOverlayPane pane = new RXOverlayPane(new StackPane(owner));
+            Scene scene = new Scene(pane, 400.0, 300.0);
 
             assertTrue(RXSnackbars.hostFor(owner).isEmpty(), "no host before first use");
             RXSnackbars.show(owner, "first");
             RXSnackbarHost host = RXSnackbars.hostFor(owner).orElseThrow();
             assertTrue(host.isShowing());
             assertSame(scene, host.getScene(), "the host lives in the owner's scene");
+            assertSame(pane, host.getParent(), "the host belongs to the pane");
 
             RXSnackbars.show(owner, "second");
-            assertSame(host, RXSnackbars.hostFor(owner).orElseThrow(), "one host per scene");
+            assertSame(host, RXSnackbars.hostFor(owner).orElseThrow(), "one host per pane");
         });
     }
 
@@ -344,7 +404,7 @@ public class RXSnackbarSchedulingTest {
 
             List<String> log = new ArrayList<>();
             RXSnackbars.show(detached, RXSnackbarRequest.builder("observed")
-                    .onDismissed((request, reason) -> log.add("cb:" + reason)).build());
+                    .dismissHandler((request, reason) -> log.add("cb:" + reason)).build());
             assertEquals(List.of("cb:DISCARDED"), log,
                     "a never-accepted request settles its callback immediately");
             assertFalse(RXSnackbars.dismiss(detached, "any"));
@@ -352,13 +412,11 @@ public class RXSnackbarSchedulingTest {
     }
 
     @Test
-    public void facadeDismissByKeyRoutesToTheSceneHost() throws Exception {
+    public void facadeDismissByKeyRoutesToThePaneHost() throws Exception {
         runOnFx(() -> {
-            StackPane root = new StackPane();
-            new Scene(root, 400.0, 300.0);
             Label owner = new Label("owner");
-            root.getChildren().add(owner);
-            assertFalse(RXSnackbars.dismiss(owner, "job"), "no host installed yet");
+            new Scene(new RXOverlayPane(new StackPane(owner)), 400.0, 300.0);
+            assertFalse(RXSnackbars.dismiss(owner, "job"), "no host created yet");
             RXSnackbars.show(owner, RXSnackbarRequest.builder("working").key("job").build());
             assertTrue(RXSnackbars.dismiss(owner, "job"));
             assertFalse(RXSnackbars.hostFor(owner).orElseThrow().isShowing());
@@ -366,78 +424,77 @@ public class RXSnackbarSchedulingTest {
     }
 
     @Test
-    public void installIntoIsIdempotentPerContainerAndOutsideTheSceneCache() throws Exception {
+    public void aHostConfiguredUpFrontIsTheOneTheFacadeUses() throws Exception {
         runOnFx(() -> {
-            Pane container = new Pane();
-            RXSnackbarHost installed = RXSnackbars.installInto(container);
-            assertSame(installed, RXSnackbars.installInto(container), "idempotent per container");
-            assertSame(container, installed.getParent());
-
-            StackPane root = new StackPane(container);
-            new Scene(root, 400.0, 300.0);
             Label owner = new Label("owner");
-            root.getChildren().add(owner);
-            RXSnackbars.show(owner, "scene level");
-            RXSnackbarHost sceneHost = RXSnackbars.hostFor(owner).orElseThrow();
-            assertNotSame(installed, sceneHost, "the facade never routes to an installInto host");
+            RXOverlayPane pane = new RXOverlayPane(new StackPane(owner));
+            new Scene(pane, 400.0, 300.0);
 
-            container.getChildren().remove(installed);
-            RXSnackbarHost reinstalled = RXSnackbars.installInto(container);
-            assertNotSame(installed, reinstalled, "a caller-removed host is not resurrected");
-            assertSame(container, reinstalled.getParent());
+            RXSnackbarHost host = pane.getOrCreateSnackbarHost();
+            host.setPosition(Pos.TOP_CENTER);
+            assertSame(host, pane.getOrCreateSnackbarHost(), "one host per pane");
+
+            RXSnackbars.show(owner, "routed");
+            assertSame(host, RXSnackbars.hostFor(owner).orElseThrow(),
+                    "the facade routes to the host created up front");
+            assertTrue(host.isShowing());
+            assertEquals(Pos.TOP_CENTER, host.getPosition(), "up-front configuration survives the first show");
         });
     }
 
     @Test
-    public void rootSwapReleasesTheOrphanedLayerAndHost() throws Exception {
+    public void facadeRoutesToTheNearestEnclosingPane() throws Exception {
+        runOnFx(() -> {
+            Label deepest = new Label("deepest");
+            RXOverlayPane inner = new RXOverlayPane(deepest);
+            Label inside = new Label("inside");
+            RXOverlayPane region = new RXOverlayPane(new Pane(inside, inner));
+            Label sibling = new Label("sibling");
+            RXOverlayPane root = new RXOverlayPane(new StackPane(region, sibling));
+            new Scene(root, 400.0, 300.0);
+
+            RXSnackbarRequest deep = RXSnackbarRequest.builder("deep").build();
+            RXSnackbars.show(inside, deep);
+            RXSnackbarHost regionHost = RXSnackbars.hostFor(inside).orElseThrow();
+            assertSame(region, regionHost.getParent(), "a descendant owner routes to the pane around it");
+            assertSame(deep, regionHost.getCurrentRequest());
+
+            regionHost.clear();
+            RXSnackbarRequest self = RXSnackbarRequest.builder("self").build();
+            RXSnackbars.show(region, self);
+            assertSame(self, regionHost.getCurrentRequest(), "the walk includes the owner itself");
+
+            regionHost.clear();
+            RXSnackbars.show(inside, RXSnackbarRequest.builder("keyed").key("job").build());
+            assertTrue(RXSnackbars.dismiss(inside, "job"), "dismiss resolves the same pane");
+
+            RXSnackbarRequest nested = RXSnackbarRequest.builder("nested").build();
+            RXSnackbars.show(deepest, nested);
+            RXSnackbarHost innerHost = RXSnackbars.hostFor(deepest).orElseThrow();
+            assertSame(inner, innerHost.getParent(), "the nearest enclosing pane wins");
+            assertSame(nested, innerHost.getCurrentRequest());
+
+            assertTrue(RXSnackbars.hostFor(sibling).isEmpty(),
+                    "requests in the inner panes never create the host of the outer one");
+            RXSnackbars.show(sibling, "outside");
+            assertSame(root, RXSnackbars.hostFor(sibling).orElseThrow().getParent(),
+                    "an owner outside the inner panes routes to the outer one");
+        });
+    }
+
+    @Test
+    public void aPaneThatLeftTheSceneIsNotKeptByIt() throws Exception {
         AtomicReference<WeakReference<RXSnackbarHost>> probe = new AtomicReference<>();
         AtomicReference<Scene> liveScene = new AtomicReference<>();
         runOnFx(() -> {
-            StackPane oldRoot = new StackPane();
-            Scene scene = new Scene(oldRoot, 400.0, 300.0);
-            liveScene.set(scene);
             Label owner = new Label("owner");
-            oldRoot.getChildren().add(owner);
-            RXSnackbars.show(owner, "about to be orphaned");
+            Scene scene = new Scene(new RXOverlayPane(new StackPane(owner)), 400.0, 300.0);
+            liveScene.set(scene);
+            RXSnackbars.show(owner, "about to leave");
             probe.set(new WeakReference<>(RXSnackbars.hostFor(owner).orElseThrow()));
-            // The old root (carrying the overlay layer) leaves the scene; the layer
-            // must uninstall itself so the still-live scene's property map does not
-            // pin the old root tree and the host.
             scene.setRoot(new StackPane());
         });
-        assertReclaimable(probe.get(), "the orphaned host must be collectable while the scene lives");
-    }
-
-    @Test
-    public void reparentedInstallIntoHostReleasesTheOldContainer() throws Exception {
-        AtomicReference<WeakReference<Pane>> probe = new AtomicReference<>();
-        AtomicReference<RXSnackbarHost> liveHost = new AtomicReference<>();
-        runOnFx(() -> {
-            Pane oldContainer = new Pane();
-            RXSnackbarHost host = RXSnackbars.installInto(oldContainer);
-            liveHost.set(host);
-            probe.set(new WeakReference<>(oldContainer));
-            // Reparent: the host stays alive in the new container; the one-shot
-            // cleanup listener must not keep pinning the old container tree.
-            new StackPane().getChildren().add(host);
-        });
-        assertReclaimable(probe.get(), "a reparented host must not pin its old container");
-    }
-
-    @Test
-    public void removedInstallIntoHostIsReleased() throws Exception {
-        AtomicReference<WeakReference<RXSnackbarHost>> probe = new AtomicReference<>();
-        AtomicReference<Pane> liveContainer = new AtomicReference<>();
-        runOnFx(() -> {
-            Pane container = new Pane();
-            liveContainer.set(container);
-            RXSnackbarHost host = RXSnackbars.installInto(container);
-            probe.set(new WeakReference<>(host));
-            // The caller owns the lifecycle: removal must evict the idempotence
-            // cache and the size bindings, not leave the container pinning the host.
-            container.getChildren().remove(host);
-        });
-        assertReclaimable(probe.get(), "a caller-removed host must be collectable while the container lives");
+        assertReclaimable(probe.get(), "the host of a pane that left must be collectable while the scene lives");
     }
 
     private static void assertReclaimable(WeakReference<?> reference, String message) throws InterruptedException {
@@ -464,8 +521,14 @@ public class RXSnackbarSchedulingTest {
 
     private static RXSnackbarRequest request(String message, List<String> log) {
         return RXSnackbarRequest.builder(message)
-                .onDismissed((request, reason) -> log.add("cb:" + message + ":" + reason))
+                .dismissHandler((request, reason) -> log.add("cb:" + message + ":" + reason))
                 .build();
+    }
+
+    private static <T> T onFx(Supplier<T> action) throws Exception {
+        AtomicReference<T> result = new AtomicReference<>();
+        runOnFx(() -> result.set(action.get()));
+        return result.get();
     }
 
     private static void runOnFx(Runnable action) throws Exception {

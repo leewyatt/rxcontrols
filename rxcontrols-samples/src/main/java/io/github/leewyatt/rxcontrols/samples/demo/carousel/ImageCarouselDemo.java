@@ -62,14 +62,14 @@ public class ImageCarouselDemo extends Application {
                 new AnimDissolve(), new AnimShatter(), new AnimRipple(5), new AnimCube(), new AnimBox(), new AnimLouver()));
 
         carousel.setAutoPlay(true);
-        carousel.setHoverPause(false);
+        carousel.setPauseOnHover(false);
         carousel.setAnimationDuration(Duration.seconds(2));
         carousel.setAutoPlayInterval(Duration.seconds(1));
         carousel.setStyle("-fx-background-color: black;");
 
         Scene scene = new Scene(carousel, 650, 350);
         scene.setCamera(new PerspectiveCamera());
-        stage.setTitle("CarouselFX - Image Carousel Demo");
+        stage.setTitle("RXCarousel Image Pages Demo");
         stage.setScene(scene);
         stage.show();
     }

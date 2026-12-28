@@ -12,7 +12,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.VBox;
-import javafx.util.Callback;
+import java.util.function.Function;
 
 import java.util.List;
 
@@ -25,7 +25,7 @@ import java.util.List;
  * scenario rather than a field-display property.
  *
  * <p>The value type is a {@link CascaderOption} record carrying id + label; the
- * visible node text comes from {@code setItemTextFactory(CascaderOption::label)}.
+ * visible node text comes from the {@code converter} ({@code CascaderOption::label}).
  *
  * <p>For a minimal "few lines of code" example see {@link RXCascaderDemo}. For
  * the lazy-loading scenario see {@link RXCascaderLazyShowcase}.
@@ -66,9 +66,10 @@ public class RXCascaderShowcase extends RXShowcaseApplication {
     @Override
     protected Node createPreview() {
         cascader = new RXCascader<>();
+        cascader.setMaxWidth(Double.MAX_VALUE);
         cascader.setPromptText("Choose a location");
         cascader.setClearable(true);
-        cascader.setItemTextFactory(CascaderOption::label);
+        cascader.setConverter(CascaderShowcaseSupport.displayConverter(CascaderOption::label));
         cascader.setPathTextFactory(pathFactory(PathFormat.FULL_PATH));
         cascader.getRootItems().setAll(CascaderShowcaseSupport.sampleOptions());
 
@@ -110,17 +111,25 @@ public class RXCascaderShowcase extends RXShowcaseApplication {
         customCell.selectedProperty().addListener((obs, was, on) ->
                 cascader.setCellFactory(on ? CascaderShowcaseSupport.DotCell::new : null));
 
-        Label hint = new Label("\"Disabled City\" under Asia / China is a locked "
-                + "leaf. In multiple mode it keeps China and Asia indeterminate "
-                + "even when every enabled sibling is checked.");
+        Label hint = new Label("\"Seattle (full)\" under North America / United States is "
+                + "a locked leaf. In multiple mode it keeps both levels above it "
+                + "indeterminate even when every enabled sibling is checked.");
         hint.getStyleClass().add("hint");
         hint.setWrapText(true);
+
+        Label keysHint = new Label("Keyboard: Space / F4 / Alt+Down opens the popup; "
+                + "arrows then navigate the columns (Right expands, Left steps back, "
+                + "disabled rows are skipped), Enter picks the focused item, Escape "
+                + "closes.");
+        keysHint.getStyleClass().add("hint");
+        keysHint.setWrapText(true);
 
         return createGrid(
                 row("Mode", modeBox),
                 row(clearableBox),
                 row(customCell),
-                row(hint));
+                row(hint),
+                row(keysHint));
     }
 
     private Node buildDisplayGrid() {
@@ -134,8 +143,8 @@ public class RXCascaderShowcase extends RXShowcaseApplication {
         return createGrid(row("Path text", formatBox));
     }
 
-    private Callback<RXCascaderPath<CascaderOption>, String> pathFactory(PathFormat format) {
-        return path -> format.format(CascaderShowcaseSupport.pathTexts(cascader.getItemTextFactory(), path));
+    private Function<RXCascaderPath<CascaderOption>, String> pathFactory(PathFormat format) {
+        return path -> format.format(CascaderShowcaseSupport.pathTexts(cascader.getConverter(), path));
     }
 
     private Node buildDimensionGrid() {
@@ -144,15 +153,15 @@ public class RXCascaderShowcase extends RXShowcaseApplication {
                 cascader.setVisibleRowCount((int) Math.round(newV.doubleValue())));
         Label visibleValue = createValueLabel(visibleRows, "%.0f");
 
-        Slider columnWidth = createSlider(MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, cascader.getColumnWidth());
-        columnWidth.valueProperty().addListener((obs, oldV, newV) ->
-                cascader.setColumnWidth(newV.doubleValue()));
-        Label columnValue = createValueLabel(columnWidth, "%.0f px");
+        Slider prefColumnWidth = createSlider(MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, cascader.getPrefColumnWidth());
+        prefColumnWidth.valueProperty().addListener((obs, oldV, newV) ->
+                cascader.setPrefColumnWidth(newV.doubleValue()));
+        Label columnValue = createValueLabel(prefColumnWidth, "%.0f px");
 
-        Slider rowHeight = createSlider(MIN_ROW_HEIGHT, MAX_ROW_HEIGHT, cascader.getRowHeight());
-        rowHeight.valueProperty().addListener((obs, oldV, newV) ->
-                cascader.setRowHeight(newV.doubleValue()));
-        Label rowValue = createValueLabel(rowHeight, "%.0f px");
+        Slider fixedCellSize = createSlider(MIN_ROW_HEIGHT, MAX_ROW_HEIGHT, cascader.getFixedCellSize());
+        fixedCellSize.valueProperty().addListener((obs, oldV, newV) ->
+                cascader.setFixedCellSize(newV.doubleValue()));
+        Label rowValue = createValueLabel(fixedCellSize, "%.0f px");
 
         Label hint = new Label("Column width and row height are forwarded to the "
                 + "embedded popup view; authors can also style popup columns with CSS.");
@@ -161,8 +170,8 @@ public class RXCascaderShowcase extends RXShowcaseApplication {
 
         return createGrid(
                 row("Visible rows", visibleRows, visibleValue),
-                row("Column width", columnWidth, columnValue),
-                row("Row height", rowHeight, rowValue),
+                row("Pref column width", prefColumnWidth, columnValue),
+                row("Fixed cell size", fixedCellSize, rowValue),
                 row(hint));
     }
 

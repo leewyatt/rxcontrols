@@ -156,6 +156,7 @@ public final class RXColSpec {
         return hidden;
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean equals(Object obj) {
         if (this == obj) {
@@ -170,11 +171,13 @@ public final class RXColSpec {
                 && Objects.equals(hidden, other.hidden);
     }
 
+    /** {@inheritDoc} */
     @Override
     public int hashCode() {
         return Objects.hash(span, offset, order, hidden);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String toString() {
         return "RXColSpec[span=" + span

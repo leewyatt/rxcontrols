@@ -24,7 +24,7 @@ import java.util.Map;
  *
  * <p>Exposes the tri-state {@code selected} / {@code indeterminate} /
  * {@code allowIndeterminate} and {@code disabled} state, the styleable
- * {@code boxSide} and {@code animationDuration}, and the plain
+ * {@code boxPosition} and {@code animationDuration}, and the plain
  * {@code animationInterpolator}. For a minimal example see
  * {@link RXCheckBoxDemo}.</p>
  */
@@ -105,12 +105,12 @@ public class RXCheckBoxShowcase extends RXShowcaseApplication {
     }
 
     private Node buildLayoutGrid() {
-        ComboBox<HorizontalDirection> boxSide = new ComboBox<>();
-        boxSide.getItems().setAll(HorizontalDirection.LEFT, HorizontalDirection.RIGHT);
-        boxSide.setMaxWidth(Double.MAX_VALUE);
-        boxSide.valueProperty().bindBidirectional(checkBox.boxSideProperty());
+        ComboBox<HorizontalDirection> boxPosition = new ComboBox<>();
+        boxPosition.getItems().setAll(HorizontalDirection.LEFT, HorizontalDirection.RIGHT);
+        boxPosition.setMaxWidth(Double.MAX_VALUE);
+        boxPosition.valueProperty().bindBidirectional(checkBox.boxPositionProperty());
 
-        return createGrid(row("Box side", boxSide));
+        return createGrid(row("Box side", boxPosition));
     }
 
     private Node buildAnimationGrid() {

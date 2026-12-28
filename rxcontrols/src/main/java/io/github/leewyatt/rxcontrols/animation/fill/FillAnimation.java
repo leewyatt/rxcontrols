@@ -5,14 +5,15 @@ import javafx.scene.Node;
 import java.util.Locale;
 
 /**
- * Strategy for the fill sweep geometry of {@code RXFillButton}.
+ * Strategy for the fill sweep geometry of the fill decoration of
+ * {@code RXFillButton} and {@code RXFillLabel}.
  *
  * <p>Implementations are immutable geometry providers: {@link #createClip()}
  * builds a clip node for one skin instance, and
  * {@link #update(Node, double, double, double)} reshapes it as a pure
  * function of progress and size. The timing machinery (single reversible
- * timeline, trigger, duration) lives in the button skin and is shared by all
- * fill animations.</p>
+ * timeline, trigger, duration) lives in the shared decoration layer and is
+ * shared by all fill animations.</p>
  *
  * <p>The built-in presets are exposed as constants and selectable from CSS
  * via {@code -rx-fill-animation} keywords; parameterized or custom variants

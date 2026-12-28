@@ -33,7 +33,7 @@ import javafx.util.Duration;
  * <p>This animation is resize-safe: it reads the content pane
  * dimensions on every frame.</p>
  */
-public class AnimGallery extends PageAnimationBase {
+public class AnimGallery extends CachingPageAnimationBase {
 
     private double sideScale;
     private Interpolator interpolator = Interpolator.EASE_BOTH;
@@ -96,6 +96,7 @@ public class AnimGallery extends PageAnimationBase {
         this.sideScale = Math.max(0.1, sideScale);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -113,7 +114,14 @@ public class AnimGallery extends PageAnimationBase {
             currentPage.setVisible(true);
         }
 
+        beginPageCache(currentPage, nextPage);
+
         Runnable finish = () -> {
+            endPageCache();
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 resetNode(currentPage);
                 currentPage.setVisible(false);
@@ -124,9 +132,6 @@ public class AnimGallery extends PageAnimationBase {
             }
         };
         setFinishAction(finish);
-
-        context.fireClosing(context.getCurrentIndex());
-        context.fireOpening(context.getNextIndex());
 
         if (progressListener != null) {
             progress.removeListener(progressListener);
@@ -149,11 +154,7 @@ public class AnimGallery extends PageAnimationBase {
                         new KeyValue(progress, 1, interpolator))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
@@ -198,6 +199,7 @@ public class AnimGallery extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -211,6 +213,7 @@ public class AnimGallery extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

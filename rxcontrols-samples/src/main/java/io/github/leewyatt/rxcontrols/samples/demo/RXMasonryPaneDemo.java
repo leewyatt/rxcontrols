@@ -79,7 +79,7 @@ public class RXMasonryPaneDemo extends Application {
             new Note("TIP", "Smooth removals",
                     "Removing a card fades it out while the survivors slide up to fill "
                             + "the gap — no jarring jump."),
-            new Note("LAYOUT", "Pinterest, natively",
+            new Note("LAYOUT", "Waterfall walls, natively",
                     "The waterfall look popularised on the web finally feels native on "
                             + "the desktop, with proper sizing and animation."),
             new Note("PERF", "Scales further",

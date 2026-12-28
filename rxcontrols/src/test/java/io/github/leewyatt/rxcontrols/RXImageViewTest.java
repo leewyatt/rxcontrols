@@ -34,7 +34,7 @@ public class RXImageViewTest {
 
         assertTrue(view.getStyleClass().contains("rx-image-view"));
         assertNull(view.getImage());
-        assertSame(ImageFit.COVER, view.getImageFit());
+        assertSame(RXImageFit.COVER, view.getImageFit());
         assertSame(Insets.EMPTY, view.getImageInsets());
         assertClose(0.0, view.getImageRadius(), "image radius");
 
@@ -52,7 +52,7 @@ public class RXImageViewTest {
     @Test
     public void imageFitNullDegradesToDefault() {
         RXImageView view = new RXImageView(new WritableImage(200, 100));
-        view.setImageFit(ImageFit.CONTAIN);
+        view.setImageFit(RXImageFit.CONTAIN);
 
         view.setImageFit(null);
 
@@ -179,7 +179,7 @@ public class RXImageViewTest {
     @Test
     public void containCentersWholeImage() {
         RXImageView view = new RXImageView(new WritableImage(200, 100));
-        view.setImageFit(ImageFit.CONTAIN);
+        view.setImageFit(RXImageFit.CONTAIN);
         view.setImageRadius(8.0);
 
         layout(view, 100.0, 100.0);
@@ -204,7 +204,7 @@ public class RXImageViewTest {
     @Test
     public void containUsesImageInsetsBeforeCentering() {
         RXImageView view = new RXImageView(new WritableImage(200, 100));
-        view.setImageFit(ImageFit.CONTAIN);
+        view.setImageFit(RXImageFit.CONTAIN);
         view.setImageInsets(new Insets(10.0, 20.0, 30.0, 40.0));
 
         layout(view, 100.0, 100.0);
@@ -224,7 +224,7 @@ public class RXImageViewTest {
     @Test
     public void positiveImageInsetsShrinkAllocationArea() {
         RXImageView view = new RXImageView(new WritableImage(200, 100));
-        view.setImageFit(ImageFit.STRETCH);
+        view.setImageFit(RXImageFit.STRETCH);
         view.setImageInsets(new Insets(10.0, 20.0, 30.0, 40.0));
         view.setImageRadius(4.0);
 
@@ -247,7 +247,7 @@ public class RXImageViewTest {
     @Test
     public void negativeImageInsetsExpandAllocationArea() {
         RXImageView view = new RXImageView(new WritableImage(200, 100));
-        view.setImageFit(ImageFit.STRETCH);
+        view.setImageFit(RXImageFit.STRETCH);
         view.setImageInsets(new Insets(-5.0, -10.0, -15.0, -20.0));
 
         layout(view, 100.0, 100.0);

@@ -15,11 +15,19 @@ public final class FillAnimCornersIn implements FillAnimation {
      */
     private static final double SEAM_OVERLAP = 0.5;
 
+    /**
+     * Creates a fill closing in from the four corners.
+     */
+    public FillAnimCornersIn() {
+    }
+
+    /** {@inheritDoc} */
     @Override
     public Node createClip() {
         return new Group(new Rectangle(), new Rectangle(), new Rectangle(), new Rectangle());
     }
 
+    /** {@inheritDoc} */
     @Override
     public void update(Node clip, double progress, double width, double height) {
         Group group = (Group) clip;

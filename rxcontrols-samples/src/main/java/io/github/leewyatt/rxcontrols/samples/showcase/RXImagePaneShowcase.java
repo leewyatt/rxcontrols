@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXImagePane;
-import io.github.leewyatt.rxcontrols.ImageFit;
+import io.github.leewyatt.rxcontrols.RXImageFit;
 import io.github.leewyatt.rxcontrols.samples.demo.RXImagePaneDemo;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.beans.binding.Bindings;
@@ -32,7 +32,6 @@ public class RXImagePaneShowcase extends RXShowcaseApplication {
     private static final double PREVIEW_HEIGHT = 260.0;
 
     private RXImagePane imagePane;
-    private Region scrim;
     private VBox titleOverlay;
     private Label badgeOverlay;
     private HBox actionOverlay;
@@ -85,10 +84,6 @@ public class RXImagePaneShowcase extends RXShowcaseApplication {
         imagePane.setPrefSize(PREVIEW_WIDTH, PREVIEW_HEIGHT);
         imagePane.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
-        scrim = new Region();
-        scrim.getStyleClass().add("image-scrim");
-        scrim.setMouseTransparent(true);
-
         titleOverlay = createTitleOverlay();
         badgeOverlay = createBadgeOverlay();
         actionOverlay = createActionOverlay();
@@ -136,9 +131,9 @@ public class RXImagePaneShowcase extends RXShowcaseApplication {
     }
 
     private Node buildFitGrid() {
-        ComboBox<ImageFit> fitBox = new ComboBox<>();
-        fitBox.getItems().setAll(ImageFit.values());
-        fitBox.setValue(ImageFit.COVER);
+        ComboBox<RXImageFit> fitBox = new ComboBox<>();
+        fitBox.getItems().setAll(RXImageFit.values());
+        fitBox.setValue(RXImageFit.COVER);
         fitBox.setMaxWidth(Double.MAX_VALUE);
         imagePane.imageFitProperty().bind(fitBox.valueProperty());
 
@@ -314,7 +309,7 @@ public class RXImagePaneShowcase extends RXShowcaseApplication {
                 break;
             case EDITORIAL:
             default:
-                imagePane.getOverlayChildren().addAll(scrim, titleOverlay);
+                imagePane.getOverlayChildren().add(titleOverlay);
                 alignedOverlay = titleOverlay;
                 break;
         }
@@ -334,11 +329,11 @@ public class RXImagePaneShowcase extends RXShowcaseApplication {
     private enum ImageChoice {
 
         NONE("None", null, false),
-        IMAGE_1("Image 1", "/scenery/1.png", false),
-        IMAGE_2("Image 2", "/scenery/2.png", false),
-        IMAGE_3("Image 3", "/scenery/3.png", false),
-        IMAGE_4("Image 4", "/scenery/4.png", false),
-        BACKGROUND("Background load", "/scenery/4.png", true);
+        IMAGE_1("Image 1", "/images/scenery/1.png", false),
+        IMAGE_2("Image 2", "/images/scenery/2.png", false),
+        IMAGE_3("Image 3", "/images/scenery/3.png", false),
+        IMAGE_4("Image 4", "/images/scenery/4.png", false),
+        BACKGROUND("Background load", "/images/scenery/4.png", true);
 
         private final String label;
         private final String resourcePath;

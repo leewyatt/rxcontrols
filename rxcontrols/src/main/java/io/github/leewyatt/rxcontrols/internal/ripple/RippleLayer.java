@@ -19,12 +19,12 @@ import java.util.List;
 
 /**
  * Unmanaged overlay layer that hosts bounded ripple circles plus a composed
- * {@link StateLayer} for the steady-state hover / pressed tint.
+ * {@link StateOverlay} for the steady-state hover / pressed tint.
  *
  * <p>The bounded clip follows the host region's shape or background geometry
  * via {@link BoundedClipSupport}; see that class for the exact clip contract.
  * The same clip trims both the ripple circles and the embedded state overlay,
- * so the overlay runs in {@link StateLayer.ClipMode#NONE} (it does not install
+ * so the overlay runs in {@link StateOverlay.ClipMode#NONE} (it does not install
  * a clip of its own). The state overlay is attached only while shown, so an
  * idle layer holds only ripple circles.</p>
  */
@@ -40,7 +40,7 @@ public final class RippleLayer extends Region {
     public static final double AUTO_RIPPLE_RADIUS = -1.0;
 
     private final BoundedClipSupport boundedClip = new BoundedClipSupport(this);
-    private final StateLayer stateOverlay = new StateLayer();
+    private final StateOverlay stateOverlay = new StateOverlay();
 
     private Insets bleed = Insets.EMPTY;
 
@@ -81,20 +81,6 @@ public final class RippleLayer extends Region {
     }
 
     /**
-     * Updates the bounded clip with extra insets and resizes the state overlay
-     * so it always covers the clip region, letting the inset clip shape it.
-     *
-     * @param host   the host region providing shape and background geometry
-     * @param width  the local clip width
-     * @param height the local clip height
-     * @param insets extra insets applied to the clip geometry (may be
-     *               negative), or {@code null} to follow the host border edge
-     */
-    public void updateClipFor(Region host, double width, double height, Insets insets) {
-        updateClipFor(host, width, height, insets, null);
-    }
-
-    /**
      * Updates the bounded clip with extra insets and explicit corner radii, and
      * resizes the state overlay so it always covers the clip region, letting the
      * inset clip shape it. The overlay is expanded outward to match any
@@ -129,6 +115,14 @@ public final class RippleLayer extends Region {
     public void clearClip() {
         boundedClip.clearClip();
         bleed = Insets.EMPTY;
+        resetOverlay();
+    }
+
+    /**
+     * Snaps the state overlay to hidden and detaches it, keeping the bounded
+     * clip, for a host whose painted geometry is unchanged.
+     */
+    public void resetOverlay() {
         stateOverlay.reset();
         getChildren().remove(stateOverlay);
     }

@@ -1,0 +1,4 @@
+.rx-table-cell.numeric,
+.summary-cell.numeric {
+    -fx-alignment: center-right;
+}

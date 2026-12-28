@@ -101,8 +101,8 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
     };
     private final Runnable scaleInvalidationAction =
             () -> snapEmphasis(getSkinnable().getCurrentLineIndex());
-    private final Runnable manualBrowseEnabledInvalidationAction = () -> {
-        if (!getSkinnable().isManualBrowseEnabled()) {
+    private final Runnable dragBrowseEnabledInvalidationAction = () -> {
+        if (!getSkinnable().isDragBrowseEnabled()) {
             stopDraggingAndRecover();
         }
     };
@@ -145,7 +145,7 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
         disposer.registerListener(control.lineSpacingProperty(), metricsInvalidationAction);
         disposer.registerListener(control.currentLinePositionProperty(), metricsInvalidationAction);
         disposer.registerListener(control.currentLineScaleProperty(), scaleInvalidationAction);
-        disposer.registerListener(control.manualBrowseEnabledProperty(), manualBrowseEnabledInvalidationAction);
+        disposer.registerListener(control.dragBrowseEnabledProperty(), dragBrowseEnabledInvalidationAction);
         disposer.registerListener(autoTranslateY, translateInvalidationAction);
         disposer.registerListener(manualOffsetY, translateInvalidationAction);
         disposer.registerEventHandler(content, MouseEvent.MOUSE_CLICKED, lineClickHandler);
@@ -359,6 +359,7 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
             scrollAnim.stop();
             reboundAnim.stop();
             recoverAnim.stop();
+            shiftDragStart(autoTranslateY.get() - target);
             autoTranslateY.set(target);
             manualOffsetY.set(displayedTranslate - target);
             if (reboundRunning) {
@@ -526,6 +527,9 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
 
         double displayedTranslate = displayTranslateY();
         double target = targetTranslateY(getSkinnable().getCurrentLineIndex(), viewport.getHeight());
+        if (manualBrowsing) {
+            shiftDragStart(autoTranslateY.get() - target);
+        }
         autoTranslateY.set(target);
         if (manualBrowsing) {
             double preservedManualOffset = displayedTranslate - target;
@@ -537,6 +541,13 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
         } else {
             manualOffsetY.set(0.0);
         }
+    }
+
+    // The manual offset absorbs a change of the automatic translate so the
+    // lyrics stay put; a drag in progress measures from the same shifted start,
+    // or its next event would jump by that change.
+    private void shiftDragStart(double autoTranslateChange) {
+        dragStartManualOffsetY += autoTranslateChange;
     }
 
     private void applyDisplayTranslate() {
@@ -594,8 +605,8 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
 
     private void applyScroll(boolean snap, double target) {
         stopManualAnimations();
+        // A press that has not moved yet is left as it is: it still browses once it drags.
         manualBrowsing = false;
-        dragging = false;
         manualOffsetY.set(0.0);
         scrollAnim.stop();
         if (snap) {
@@ -768,7 +779,7 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
     // ==================== Events ====================
 
     private void onBrowseMousePressed(MouseEvent event) {
-        if (!getSkinnable().isManualBrowseEnabled()) {
+        if (!getSkinnable().isDragBrowseEnabled()) {
             return;
         }
         stopManualAnimations();
@@ -779,7 +790,7 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
     }
 
     private void onBrowseMouseDragged(MouseEvent event) {
-        if (!dragging || !getSkinnable().isManualBrowseEnabled()) {
+        if (!dragging || !getSkinnable().isDragBrowseEnabled()) {
             return;
         }
         scrollAnim.stop();
@@ -814,13 +825,28 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
     }
 
     private void onBrowseScroll(ScrollEvent event) {
-        if (!getSkinnable().isMouseWheelBrowseEnabled() || isDocumentEmpty()) {
+        if (!getSkinnable().isWheelBrowseEnabled() || isDocumentEmpty()) {
             return;
         }
-        stopAllAnimations();
+        // Like ScrollPane, use only input that can still move the lyrics: at the first or
+        // last line the event is left for an enclosing scroll container. The wheel stops
+        // at the boundary; the rubber band stays a drag-only effect. A relayout re-derives
+        // the offset with rounding, so a hair inside a boundary still counts as on it.
+        double deltaY = event.getDeltaY();
+        double offset = manualOffsetY.get();
+        double max = maxManualOffset();
+        double min = minManualOffset();
+        if (!(deltaY > 0.0 && offset < max - GEOMETRY_EPSILON)
+                && !(deltaY < 0.0 && offset > min + GEOMETRY_EPSILON)) {
+            return;
+        }
+        // As with a drag, browsing takes over the scroll only; a line emphasis still
+        // running from the last line change is left to finish.
+        scrollAnim.stop();
+        stopManualAnimations();
         dragging = false;
         manualBrowsing = true;
-        manualOffsetY.set(applyBoundaryResistance(manualOffsetY.get() + event.getDeltaY()));
+        manualOffsetY.set(deltaY > 0.0 ? Math.min(offset + deltaY, max) : Math.max(offset + deltaY, min));
         startReboundThenRecover();
         event.consume();
     }
@@ -890,7 +916,6 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
         private LineNode(LrcLine line) {
             this.line = line;
             getStyleClass().add("line");
-            text.getStyleClass().add("text");
             text.setText(line.text());
             text.setWrapText(true);
             getChildren().add(text);

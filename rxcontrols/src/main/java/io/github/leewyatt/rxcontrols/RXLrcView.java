@@ -1,7 +1,8 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXLrcLineEvent;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.lrc.LrcDocument;
 import io.github.leewyatt.rxcontrols.lrc.LrcLine;
 import io.github.leewyatt.rxcontrols.lrc.LrcParser;
@@ -73,12 +74,12 @@ public class RXLrcView extends Control {
     /**
      * Default setting for mouse drag lyric browsing.
      */
-    private static final boolean DEFAULT_MANUAL_BROWSE_ENABLED = true;
+    private static final boolean DEFAULT_DRAG_BROWSE_ENABLED = true;
 
     /**
-     * Default setting for mouse wheel lyric browsing.
+     * Default setting for wheel lyric browsing.
      */
-    private static final boolean DEFAULT_MOUSE_WHEEL_BROWSE_ENABLED = true;
+    private static final boolean DEFAULT_WHEEL_BROWSE_ENABLED = true;
 
     /**
      * Default delay before manual browsing recovers to automatic following.
@@ -150,7 +151,9 @@ public class RXLrcView extends Control {
             };
 
     /**
-     * Playback time used to locate the current lyric line.
+     * Playback time used to locate the current lyric line. While it is
+     * {@code null}, unknown, indefinite or otherwise not finite, there is no current
+     * line.
      *
      * @return the current time property
      */
@@ -188,6 +191,7 @@ public class RXLrcView extends Control {
 
     /**
      * Runtime lyric timing adjustment. Positive values make lyrics appear earlier.
+     * {@code null} is treated as zero.
      *
      * @return the time offset property
      */
@@ -298,7 +302,8 @@ public class RXLrcView extends Control {
                     this, "animationDuration", DEFAULT_ANIMATION_DURATION);
 
     /**
-     * Duration of the current-line scroll animation.
+     * Duration of the current-line scroll animation. {@code null}, unknown,
+     * indefinite or non-positive values scroll without animation.
      *
      * @return the animation duration property
      */
@@ -335,7 +340,8 @@ public class RXLrcView extends Control {
      *
      * <p>A value of {@code 0.0} places the current line center at the top edge;
      * {@code 0.5} centers it; {@code 1.0} places the center at the bottom edge.
-     * At {@code 0.0} or {@code 1.0}, part of the current line may be clipped.</p>
+     * At {@code 0.0} or {@code 1.0}, part of the current line may be clipped. Values
+     * outside {@code [0, 1]} are clamped; non-finite values are treated as {@code 0.0}.</p>
      *
      * @return the current line position property
      */
@@ -368,7 +374,7 @@ public class RXLrcView extends Control {
                     this, "lineSpacing", DEFAULT_LINE_SPACING);
 
     /**
-     * Spacing between lyric lines.
+     * Spacing between lyric lines. Negative values are treated as {@code 0}.
      *
      * @return the line spacing property
      */
@@ -401,7 +407,8 @@ public class RXLrcView extends Control {
                     this, "currentLineScale", DEFAULT_CURRENT_LINE_SCALE);
 
     /**
-     * Scale applied to the current line by the skin.
+     * Scale applied to the current line by the skin. Non-positive or non-finite
+     * values are treated as {@code 1}.
      *
      * @return the current line scale property
      */
@@ -427,18 +434,18 @@ public class RXLrcView extends Control {
         currentLineScale.set(value);
     }
 
-    // ==================== Manual Browse Enabled ====================
+    // ==================== Drag Browse Enabled ====================
 
-    private final BooleanProperty manualBrowseEnabled =
-            new SimpleBooleanProperty(this, "manualBrowseEnabled", DEFAULT_MANUAL_BROWSE_ENABLED);
+    private final BooleanProperty dragBrowseEnabled =
+            new SimpleBooleanProperty(this, "dragBrowseEnabled", DEFAULT_DRAG_BROWSE_ENABLED);
 
     /**
      * Whether mouse drag browsing is enabled.
      *
-     * @return the manual browse enabled property
+     * @return the drag-browse-enabled property
      */
-    public final BooleanProperty manualBrowseEnabledProperty() {
-        return manualBrowseEnabled;
+    public final BooleanProperty dragBrowseEnabledProperty() {
+        return dragBrowseEnabled;
     }
 
     /**
@@ -446,8 +453,8 @@ public class RXLrcView extends Control {
      *
      * @return {@code true} if mouse drag browsing is enabled
      */
-    public final boolean isManualBrowseEnabled() {
-        return manualBrowseEnabled.get();
+    public final boolean isDragBrowseEnabled() {
+        return dragBrowseEnabled.get();
     }
 
     /**
@@ -455,40 +462,44 @@ public class RXLrcView extends Control {
      *
      * @param value {@code true} to enable mouse drag browsing
      */
-    public final void setManualBrowseEnabled(boolean value) {
-        manualBrowseEnabled.set(value);
+    public final void setDragBrowseEnabled(boolean value) {
+        dragBrowseEnabled.set(value);
     }
 
-    // ==================== Mouse Wheel Browse Enabled ====================
+    // ==================== Wheel Browse Enabled ====================
 
-    private final BooleanProperty mouseWheelBrowseEnabled =
-            new SimpleBooleanProperty(this, "mouseWheelBrowseEnabled", DEFAULT_MOUSE_WHEEL_BROWSE_ENABLED);
-
-    /**
-     * Whether mouse wheel browsing is enabled.
-     *
-     * @return the mouse wheel browse enabled property
-     */
-    public final BooleanProperty mouseWheelBrowseEnabledProperty() {
-        return mouseWheelBrowseEnabled;
-    }
+    private final BooleanProperty wheelBrowseEnabled =
+            new SimpleBooleanProperty(this, "wheelBrowseEnabled", DEFAULT_WHEEL_BROWSE_ENABLED);
 
     /**
-     * Returns whether mouse wheel browsing is enabled.
+     * Whether wheel browsing is enabled. Like {@code ScrollPane}, the view only
+     * consumes wheel input that can still move the lyrics: once the first or last line
+     * has been reached, further input in that direction is left to an enclosing scroll
+     * container. To keep all wheel input inside the view, consume
+     * {@code ScrollEvent.SCROLL} in an event handler added to it.
      *
-     * @return {@code true} if mouse wheel browsing is enabled
+     * @return the wheel-browse-enabled property
      */
-    public final boolean isMouseWheelBrowseEnabled() {
-        return mouseWheelBrowseEnabled.get();
+    public final BooleanProperty wheelBrowseEnabledProperty() {
+        return wheelBrowseEnabled;
     }
 
     /**
-     * Sets whether mouse wheel browsing is enabled.
+     * Returns whether wheel browsing is enabled.
      *
-     * @param value {@code true} to enable mouse wheel browsing
+     * @return {@code true} if wheel browsing is enabled
      */
-    public final void setMouseWheelBrowseEnabled(boolean value) {
-        mouseWheelBrowseEnabled.set(value);
+    public final boolean isWheelBrowseEnabled() {
+        return wheelBrowseEnabled.get();
+    }
+
+    /**
+     * Sets whether wheel browsing is enabled.
+     *
+     * @param value {@code true} to enable wheel browsing
+     */
+    public final void setWheelBrowseEnabled(boolean value) {
+        wheelBrowseEnabled.set(value);
     }
 
     // ==================== Browse Recover Delay ====================
@@ -533,7 +544,9 @@ public class RXLrcView extends Control {
             new SimpleObjectProperty<>(this, "placeholder", createDefaultPlaceholder());
 
     /**
-     * Node shown when the document is empty or absent.
+     * Node shown when the document is empty or absent. The initial value is a
+     * label reading {@code "No lyrics available"}, translated for the default
+     * locale when the view is created.
      *
      * @return the placeholder property
      */
@@ -601,8 +614,12 @@ public class RXLrcView extends Control {
     /**
      * Creates an empty LRC view.
      */
+    @SuppressWarnings("unchecked")
     public RXLrcView() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // Display-only control: initialize focusTraversable to false with a
+        // null StyleOrigin so CSS can still override it, mirroring Label.
+        ((StyleableProperty<Boolean>) focusTraversableProperty()).applyStyle(null, Boolean.FALSE);
         updateEmptyPseudoClass();
         updateCurrentLine();
     }
@@ -622,7 +639,7 @@ public class RXLrcView extends Control {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     /**
@@ -643,9 +660,9 @@ public class RXLrcView extends Control {
     }
 
     private static Node createDefaultPlaceholder() {
-        Label label = new Label("No lyrics available");
-        label.getStyleClass().add("placeholder");
-        return label;
+        Label placeholder = new Label(Translations.text("RXLrcView.placeholder"));
+        placeholder.getStyleClass().add("placeholder");
+        return placeholder;
     }
 
     private void updateCurrentLine() {

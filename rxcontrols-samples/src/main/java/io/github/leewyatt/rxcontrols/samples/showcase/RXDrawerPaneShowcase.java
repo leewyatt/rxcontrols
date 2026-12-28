@@ -21,6 +21,7 @@ import javafx.scene.control.Slider;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
@@ -32,7 +33,7 @@ import java.util.function.Consumer;
  *
  * <p>Hosts a drawer with placeholder content and a composed drawer content tree,
  * and a control panel that drives every configurable property: side, mode,
- * backdrop group, animation, and drawer thickness, plus open/close/toggle
+ * backdrop group, animation, and drawer thickness, plus show/close/toggle
  * buttons and a live read-out of {@code showing} and the last
  * {@link RXDrawerEvent}.</p>
  */
@@ -70,7 +71,11 @@ public class RXDrawerPaneShowcase extends RXShowcaseApplication {
         drawer.setDrawerContent(createDrawerContent());
         drawer.addEventHandler(RXDrawerEvent.ANY, e -> lastEvent.set(
                 e.getEventType().getName()));
-        return drawer;
+        // The frame stands in for the application window the drawer pane would fill,
+        // so its edges stay visible inside the larger preview area.
+        StackPane frame = new StackPane(drawer);
+        frame.getStyleClass().add("drawer-frame");
+        return frame;
     }
 
     private Region createMainContent() {
@@ -83,7 +88,7 @@ public class RXDrawerPaneShowcase extends RXShowcaseApplication {
 
         Button open = new Button("Open drawer");
         open.getStyleClass().add("preview-action");
-        open.setOnAction(e -> drawer.open());
+        open.setOnAction(e -> drawer.show());
 
         VBox box = new VBox(14.0, heading, hint, open);
         box.getStyleClass().add("preview-content");
@@ -156,7 +161,7 @@ public class RXDrawerPaneShowcase extends RXShowcaseApplication {
                 drawer::setBackdropVisible);
         CheckBox click = checkBox("Close on backdrop click", drawer.isCloseOnBackdropClick(),
                 drawer::setCloseOnBackdropClick);
-        CheckBox esc = checkBox("Close on ESC", drawer.isCloseOnEsc(), drawer::setCloseOnEsc);
+        CheckBox esc = checkBox("Close on ESC", drawer.isCloseOnEscape(), drawer::setCloseOnEscape);
 
         return createGrid(
                 row(visible),
@@ -194,13 +199,13 @@ public class RXDrawerPaneShowcase extends RXShowcaseApplication {
     }
 
     private Node actionsBox() {
-        Button open = new Button("open()");
-        open.setOnAction(e -> drawer.open());
+        Button show = new Button("show()");
+        show.setOnAction(e -> drawer.show());
         Button close = new Button("close()");
         close.setOnAction(e -> drawer.close());
         Button toggle = new Button("toggle()");
         toggle.setOnAction(e -> drawer.toggle());
-        HBox buttons = new HBox(8.0, toggle, open, close);
+        HBox buttons = new HBox(8.0, toggle, show, close);
 
         Label showing = new Label();
         showing.getStyleClass().add("value-label");

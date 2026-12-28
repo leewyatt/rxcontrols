@@ -3,13 +3,18 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXChip;
 import io.github.leewyatt.rxcontrols.RXChipInput;
 import io.github.leewyatt.rxcontrols.event.RXChipEvent;
+import io.github.leewyatt.rxcontrols.internal.ChipInputAccess;
 import io.github.leewyatt.rxcontrols.internal.chip.ChipEditor;
 import io.github.leewyatt.rxcontrols.internal.chip.ChipFlowLayout;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
-import io.github.leewyatt.rxcontrols.internal.popup.RXSuggestionPopup;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
+import io.github.leewyatt.rxcontrols.internal.popup.SuggestionListView;
 import javafx.animation.PauseTransition;
+import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.collections.ListChangeListener;
+import javafx.css.PseudoClass;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.Node;
@@ -32,13 +37,13 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
- * Default skin for {@link RXChipInput}: it owns the tamed {@link ChipEditor}, the
- * {@link ChipFlowLayout} that wraps the chips and fills the row remainder with the
- * editor, and the index-aligned mapping from the control's chip items to chip nodes.
+ * Default skin for {@link RXChipInput}: it owns the text editor, the flow layout
+ * that wraps the chips and fills the row remainder with the editor, and the
+ * index-aligned mapping from the control's chip items to chip nodes.
  *
  * <p>The control owns the model and the commit decision; this skin renders it and
  * orchestrates removal. Removing a chip (close click, Backspace on an empty editor,
- * or {@code removeChip}) fires the vetoable {@link RXChipEvent#REMOVE} on the chip
+ * or {@code removeChip}) fires the vetoable {@link RXChipEvent#REMOVE_REQUEST} on the chip
  * node; if not consumed the skin removes the item at that node's index, and the
  * chip-list listener detaches the node and fires {@link RXChipEvent#REMOVED}. Because
  * the mapping is by index (not {@code equals}), duplicate items are removed exactly.</p>
@@ -48,15 +53,21 @@ import java.util.function.Predicate;
 public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
 
     private static final String CONTENT_STYLE_CLASS = "content";
-    private static final String SCROLL_STYLE_CLASS = "chip-scroll-pane";
     private static final Duration FILTER_DEBOUNCE = Duration.millis(150);
     private static final double POPUP_GAP = 4.0;
+    // Named after the pseudo-class JavaFX 19 sets on its own; JavaFX 17 has none.
+    private static final PseudoClass FOCUS_WITHIN = PseudoClass.getPseudoClass("focus-within");
 
     private final ChipEditor editor;
-    private final ChipFlowLayout flowLayout;
+    private final ChipFlowLayout content;
     private final List<RXChip> chipNodes = new ArrayList<>();
-    private final RXSuggestionPopup<T> popup = new RXSuggestionPopup<>();
+    private final SuggestionListView<T> suggestionListView = new SuggestionListView<>();
+    private final PopupSupport popup = new PopupSupport(suggestionListView);
     private final PauseTransition filterDebounce = new PauseTransition(FILTER_DEBOUNCE);
+
+    // Direction hint for the refocus after a keyboard chip removal: +1 (Delete) focuses
+    // the next chip, -1 (Backspace) the previous; 0 (close-click) uses the default rule.
+    private int pendingRemoveFocusDir;
 
     // Set while a chosen suggestion is written back, so the resulting editor-text
     // change does not immediately re-open the just-dismissed popup.
@@ -64,6 +75,13 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
 
     private ScrollPane scrollPane;
     private Region currentContent;
+
+    // The field shows focus while the editor or one of its chips holds it: the scene's
+    // focus owner is tracked, and the owner's own focused state (false while the
+    // window is inactive, as for any focused control).
+    private final InvalidationListener focusWithinListener = observable -> updateFocusWithin();
+    private Scene observedScene;
+    private Node observedOwner;
 
     /**
      * Creates a skin for the given chip input.
@@ -73,9 +91,21 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     public RXChipInputSkin(RXChipInput<T> control) {
         super(control);
 
-        editor = new ChipEditor(control::getEditorMinWidth);
-        flowLayout = new ChipFlowLayout(editor, control::getEditorMinWidth);
-        flowLayout.getStyleClass().add(CONTENT_STYLE_CLASS);
+        editor = new ChipEditor(control::getMinEditorWidth);
+        content = new ChipFlowLayout(editor, control::getMinEditorWidth, control::getHgap, control::getVgap);
+        content.getStyleClass().add(CONTENT_STYLE_CLASS);
+
+        // The control itself is no Tab stop, but code may focus it, such as a form that
+        // sends the user to its first problem. A control that was just added can have the
+        // focus before the editor is in the scene: the editor comes with this skin or, with
+        // maxRows, with the skin of the scroll pane.
+        Runnable forwardFocus = () -> {
+            if (control.isFocused()) {
+                editor.requestFocus();
+            }
+        };
+        disposer.registerListener(control.focusedProperty(), forwardFocus);
+        disposer.registerListener(editor.sceneProperty(), forwardFocus);
 
         // Editor <-> control wiring.
         editor.textProperty().bindBidirectional(control.editorTextProperty());
@@ -89,14 +119,15 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
 
         disposer.registerEventFilter(editor, KeyEvent.KEY_PRESSED, this::onEditorKeyPressed);
         disposer.registerEventFilter(editor, KeyEvent.KEY_TYPED, this::onEditorKeyTyped);
-        // Chip-cursor navigation: keys bubbling from a focused chip node.
-        disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onChipNavKeyPressed);
+        // Chip-focus navigation. A capturing filter so Delete / Backspace on a focused chip
+        // are steered here (with a focus direction) before the chip removes itself.
+        disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::onChipNavKey);
 
-        // Removal veto flow: a REMOVE bubbling from a chip node removes its item.
-        disposer.registerEventHandler(control, RXChipEvent.REMOVE, this::onChipRemoveRequested);
+        // Removal veto flow: a REMOVE_REQUEST bubbling from a chip node removes its item.
+        disposer.registerEventHandler(control, RXChipEvent.REMOVE_REQUEST, this::onChipRemoveRequested);
 
-        // Click anywhere that is not a chip or the editor focuses the editor, so the
-        // whole field behaves like a text input, not just the sliver after the last chip.
+        // A press on empty space focuses the editor, so the whole field behaves like a text
+        // input; a press on a chip body is handled by the chip itself (which takes focus).
         disposer.registerEventHandler(control, MouseEvent.MOUSE_PRESSED, this::onContentMousePressed);
 
         // Chip model -> nodes, kept index-aligned.
@@ -106,50 +137,122 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         disposer.registerDisposeTask(() -> control.getChips().removeListener(chipsListener));
 
         disposer.registerListener(control.maxRowsProperty(), this::updateContentStructure);
-        disposer.registerListener(control.editorMinWidthProperty(), flowLayout::requestLayout);
+        disposer.registerListener(control.minEditorWidthProperty(), content::requestLayout);
+        disposer.registerListener(control.hgapProperty(), content::requestLayout);
+        disposer.registerListener(control.vgapProperty(), content::requestLayout);
 
-        // Suggestion popup wiring (reuses the shared RXSuggestionPopup).
-        popup.setSuggestions(control.getSuggestions());
-        popup.setConverter(control.getConverter());
-        popup.setCellFactory(control.getSuggestionCellFactory());
-        popup.setMaxVisibleRows(control.getVisibleRowCount());
-        popup.setHideOnSelect(control.isHideOnSelect());
-        popup.setAnimated(control.isAnimated());
+        // Suggestion popup wiring.
+        suggestionListView.observeSuggestions(control.getSuggestions());
+        suggestionListView.setConverter(control.getConverter());
+        suggestionListView.setApplicationCellFactory(control.getSuggestionCellFactory());
+        suggestionListView.setVisibleRowCount(control.getVisibleRowCount());
+        popup.setPopupStyleClass(SuggestionListView.POPUP_STYLE_CLASS);
+        // The popup's own Escape close does not consume the key, so it would go on
+        // to a dialog's cancel button. Escape is left to the editor's key handling,
+        // which closes the popup and consumes the event.
+        popup.setHideOnEscape(false);
         popup.setOffset(0, POPUP_GAP);
         // Anchor to the editor (which rides the caret row) at content width, so the
         // list opens next to what is being typed rather than under the whole field.
-        popup.setWidthMode(RXPopupWidthMode.PREF_CONTENT);
+        popup.setWidthMode(PopupWidthMode.PREF_CONTENT);
         // Already-chosen options are shown greyed and non-selectable when they cannot be
         // added again (duplicates off); allowDuplicates on leaves them selectable.
-        popup.setDisabledPredicate(item -> !control.isAllowDuplicates() && control.getChips().contains(item));
-        popup.setOnSuggestionSelected(this::commitSuggestion);
+        suggestionListView.setDisabledPredicate(item -> isSuggestionDisabled(control, item));
+        suggestionListView.setAutoHighlightFirst(control.isAutoSelectFirstSuggestion(), false);
+        suggestionListView.setOnSuggestionSelected(this::commitSuggestion);
         popup.setOnHidden(filterDebounce::stop);
         filterDebounce.setOnFinished(event -> applyFilterAndMaybeShow(false));
 
         disposer.registerListener(editor.textProperty(), this::onEditorTextChanged);
         disposer.registerListener(editor.focusedProperty(), this::onEditorFocusChanged);
-        disposer.registerListener(control.filterFunctionProperty(), this::onEditorTextChanged);
+        // The editor moves inside the scrolled rows when chips are added or removed or
+        // it wraps; a manual scroll moves the rows, not the editor, so it is kept.
+        disposer.registerListener(editor.boundsInParentProperty(), this::revealEditor);
+        disposer.registerListener(control.filterFactoryProperty(), this::onEditorTextChanged);
         disposer.registerListener(control.filterSelectedOptionsProperty(), this::refilterOpenPopup);
         disposer.registerListener(control.allowDuplicatesProperty(), this::refilterOpenPopup);
-        disposer.registerListener(control.converterProperty(),
-                () -> popup.setConverter(control.getConverter()));
+        disposer.registerListener(control.autoSelectFirstSuggestionProperty(),
+                () -> suggestionListView.setAutoHighlightFirst(
+                        control.isAutoSelectFirstSuggestion(), popup.isShowing()));
+        disposer.registerListener(control.converterProperty(), () -> {
+            suggestionListView.setConverter(control.getConverter());
+            rebuildChipNodesKeepingFocus();
+        });
+        disposer.registerListener(control.chipFactoryProperty(), this::rebuildChipNodesKeepingFocus);
         disposer.registerListener(control.suggestionCellFactoryProperty(),
-                () -> popup.setCellFactory(control.getSuggestionCellFactory()));
+                () -> suggestionListView.setApplicationCellFactory(control.getSuggestionCellFactory()));
         disposer.registerListener(control.visibleRowCountProperty(),
-                () -> popup.setMaxVisibleRows(control.getVisibleRowCount()));
-        disposer.registerListener(control.hideOnSelectProperty(),
-                () -> popup.setHideOnSelect(control.isHideOnSelect()));
-        disposer.registerListener(control.animatedProperty(),
-                () -> popup.setAnimated(control.isAnimated()));
-        disposer.registerListener(popup.showingProperty(),
-                () -> control.setPopupShowing(popup.isShowing()));
+                () -> suggestionListView.setVisibleRowCount(control.getVisibleRowCount()));
+        disposer.registerListener(popup.showingProperty(), () -> {
+            updateSuggestionHighlight(true);
+            ChipInputAccess.setPopupShowing(control, popup.isShowing());
+        });
+        disposer.registerListener(suggestionListView.getFilteredSuggestions(), this::onFilteredSuggestionsChanged);
         disposer.registerDisposeTask(filterDebounce::stop);
-        disposer.registerDisposeTask(popup::dispose);
-        // RXPopupSupport.dispose() hides without flipping its logical showing state, so
-        // clear the mirrored control state explicitly, else :popup-showing stays stuck.
-        disposer.registerDisposeTask(() -> control.setPopupShowing(false));
+        // Registered after the showing listener, so it runs before that listener is
+        // removed: closing the popup still reaches the control's popupShowing.
+        disposer.registerDisposeTask(() -> {
+            suggestionListView.dispose();
+            popup.dispose();
+        });
 
         updateContentStructure();
+
+        disposer.registerListener(control.sceneProperty(), this::observeScene);
+        disposer.registerDisposeTask(() -> {
+            observeOwner(null);
+            if (observedScene != null) {
+                observedScene.focusOwnerProperty().removeListener(focusWithinListener);
+                observedScene = null;
+            }
+            control.pseudoClassStateChanged(FOCUS_WITHIN, false);
+        });
+        observeScene();
+    }
+
+    // ==================== Focus within ====================
+
+    private void observeScene() {
+        Scene scene = getSkinnable().getScene();
+        if (scene != observedScene) {
+            if (observedScene != null) {
+                observedScene.focusOwnerProperty().removeListener(focusWithinListener);
+            }
+            observedScene = scene;
+            if (scene != null) {
+                scene.focusOwnerProperty().addListener(focusWithinListener);
+            }
+        }
+        updateFocusWithin();
+    }
+
+    private void updateFocusWithin() {
+        RXChipInput<T> control = getSkinnable();
+        Node owner = observedScene == null ? null : observedScene.getFocusOwner();
+        observeOwner(owner);
+        boolean within = false;
+        if (owner != null && owner.isFocused()) {
+            for (Node node = owner; node != null; node = node.getParent()) {
+                if (node == control) {
+                    within = true;
+                    break;
+                }
+            }
+        }
+        control.pseudoClassStateChanged(FOCUS_WITHIN, within);
+    }
+
+    private void observeOwner(Node owner) {
+        if (owner == observedOwner) {
+            return;
+        }
+        if (observedOwner != null) {
+            observedOwner.focusedProperty().removeListener(focusWithinListener);
+        }
+        observedOwner = owner;
+        if (owner != null) {
+            owner.focusedProperty().addListener(focusWithinListener);
+        }
     }
 
     // ==================== Chip node mapping ====================
@@ -159,7 +262,23 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         for (T item : getSkinnable().getChips()) {
             chipNodes.add(createChipNode(item));
         }
-        flowLayout.setChipNodes(chipNodes);
+        content.setChipNodes(chipNodes);
+    }
+
+    // A new converter or chip factory changes how every chip looks, so the existing chips
+    // are created again; a focused chip hands its focus to the chip rebuilt at its index.
+    private void rebuildChipNodesKeepingFocus() {
+        Scene scene = getSkinnable().getScene();
+        int focusedIndex = scene == null ? -1 : chipNodes.indexOf(scene.getFocusOwner());
+        rebuildAllChipNodes();
+        if (focusedIndex >= 0) {
+            RXChip chip = chipNodes.get(focusedIndex);
+            if (!chip.isDisabled() && chip.isVisible()) {
+                chip.requestFocus();
+            } else {
+                editor.requestFocus();
+            }
+        }
     }
 
     private void onChipsChanged(ListChangeListener.Change<? extends T> change) {
@@ -194,7 +313,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
                 }
             }
         }
-        flowLayout.setChipNodes(chipNodes);
+        content.setChipNodes(chipNodes);
         RXChipInput<T> control = getSkinnable();
         for (RXChipEvent event : removedEvents) {
             control.fireEvent(event);
@@ -217,7 +336,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         if (factory != null) {
             return factory.call(item);
         }
-        RXChip chip = new RXChip(textFor(item), RXChip.ChipType.INPUT);
+        RXChip chip = new RXChip(textFor(item));
         chip.setRemovable(true);
         return chip;
     }
@@ -232,23 +351,39 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     private void onChipRemoveRequested(RXChipEvent event) {
         RXChip chip = event.getChip();
         int index = chipNodes.indexOf(chip);
-        if (index >= 0) {
-            boolean wasFocused = isChipFocused(chip);
-            getSkinnable().getChips().remove(index);
-            event.consume();
-            if (wasFocused) {
-                // Keep keyboard focus in the input: the nearest focusable chip at or
-                // after the removed slot, else before it, else the editor.
-                int target = nextFocusableChip(index - 1, 1);
-                if (target < 0) {
-                    target = nextFocusableChip(index, -1);
-                }
-                if (target >= 0) {
-                    chipNodes.get(target).requestFocus();
-                } else {
-                    editor.requestFocus();
-                }
+        if (index < 0) {
+            return;
+        }
+        boolean wasFocused = isChipFocused(chip);
+        int dir = pendingRemoveFocusDir;
+        getSkinnable().getChips().remove(index);
+        event.consume();
+        if (wasFocused) {
+            // Keep keyboard focus in the input rather than losing it with the removed node.
+            refocusAfterRemoval(index, dir);
+        }
+    }
+
+    // Moves focus after a removal at removedIndex: Backspace (dir < 0) prefers the previous
+    // chip, Delete / close-click (dir >= 0) the chip that shifted into the slot; the editor
+    // when no chip remains to take focus.
+    private void refocusAfterRemoval(int removedIndex, int dir) {
+        int target;
+        if (dir < 0) {
+            target = nextFocusableChip(removedIndex, -1);
+            if (target < 0) {
+                target = nextFocusableChip(removedIndex - 1, 1);
             }
+        } else {
+            target = nextFocusableChip(removedIndex - 1, 1);
+            if (target < 0) {
+                target = nextFocusableChip(removedIndex, -1);
+            }
+        }
+        if (target >= 0) {
+            chipNodes.get(target).requestFocus();
+        } else {
+            editor.requestFocus();
         }
     }
 
@@ -322,8 +457,9 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         }
     }
 
-    // Entering chip-cursor mode from the editor: LEFT (RIGHT under RTL) with an empty
-    // editor moves focus to the last chip; HOME jumps to the first chip.
+    // Entering chip-focus mode from the editor: LEFT (RIGHT under RTL) with an empty editor
+    // moves focus to the last chip; HOME jumps to the first chip. With text in the editor
+    // the keys fall through so the TextField moves its own text caret.
     private void handleEditorCursorInto(KeyEvent event, boolean rightKey) {
         if (!editor.getText().isEmpty() || chipNodes.isEmpty()) {
             return;
@@ -363,9 +499,80 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         return characters;
     }
 
-    // ==================== Chip-cursor navigation ====================
+    private static boolean hasModifier(KeyEvent event) {
+        return event.isShiftDown() || event.isControlDown() || event.isAltDown() || event.isMetaDown();
+    }
 
-    private void onChipNavKeyPressed(KeyEvent event) {
+    private void handleEnter(KeyEvent event) {
+        // A highlighted suggestion commits first, regardless of policy.
+        if (popup.isShowing() && suggestionListView.highlightedItem() != null) {
+            suggestionListView.selectHighlighted();
+            event.consume();
+            return;
+        }
+        RXChipInput<T> control = getSkinnable();
+        String text = control.getEditorText();
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+        control.commitInput();
+        // FREE / CREATE consume the Enter; a rejected STRICT commit keeps the text and
+        // lets it bubble.
+        if (control.getCustomInputPolicy() != RXChipInput.CustomInputPolicy.STRICT
+                || !text.equals(control.getEditorText())) {
+            event.consume();
+        }
+    }
+
+    private void handleDown(KeyEvent event) {
+        // Navigating now: cancel any pending re-filter that would clear the highlight.
+        filterDebounce.stop();
+        if (popup.isShowing()) {
+            suggestionListView.moveHighlight(1);
+        } else {
+            applyFilterAndMaybeShow(true);
+            // Do not advance past the first selectable row if opening already highlighted it.
+            if (popup.isShowing() && suggestionListView.highlightedItem() == null) {
+                suggestionListView.moveHighlight(1);
+            }
+        }
+        event.consume();
+    }
+
+    private void handleUp(KeyEvent event) {
+        if (popup.isShowing()) {
+            filterDebounce.stop();
+            suggestionListView.moveHighlight(-1);
+            event.consume();
+        }
+    }
+
+    private void handleEscape(KeyEvent event) {
+        if (popup.isShowing()) {
+            hidePopup();
+            event.consume();
+        } else {
+            filterDebounce.stop();
+        }
+    }
+
+    private void handleBackspace(KeyEvent event) {
+        // Backspace on an empty editor removes the last chip (fast trailing delete),
+        // only when the user could remove it with Delete or its close button too.
+        if (editor.getText().isEmpty() && !chipNodes.isEmpty()) {
+            RXChip last = chipNodes.get(chipNodes.size() - 1);
+            if (last.isRemovable()) {
+                last.remove();
+                event.consume();
+            }
+        }
+    }
+
+    // ==================== Chip-focus navigation ====================
+
+    // Keys while a chip is focused. Registered as a capturing filter so Delete / Backspace
+    // are handled here (with a focus direction) before the chip's own removal handler.
+    private void onChipNavKey(KeyEvent event) {
         Scene scene = getSkinnable().getScene();
         if (scene == null) {
             return;
@@ -390,8 +597,9 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
                 editor.requestFocus();
                 event.consume();
             }
+            case DELETE -> removeFocusedChip(current, 1, event);
+            case BACK_SPACE -> removeFocusedChip(current, -1, event);
             default -> {
-                // DELETE / BACK_SPACE are handled by the chip's own skin.
             }
         }
     }
@@ -410,64 +618,19 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         // so platform traversal can move out of the input.
     }
 
-    private static boolean hasModifier(KeyEvent event) {
-        return event.isShiftDown() || event.isControlDown() || event.isAltDown() || event.isMetaDown();
-    }
-
-    private void handleEnter(KeyEvent event) {
-        // A highlighted suggestion commits first, regardless of policy.
-        if (popup.isShowing() && popup.highlightedItem() != null) {
-            popup.selectHighlighted();
-            event.consume();
+    // Removes the focused chip and records which way focus should move afterwards: Delete
+    // (dir +1) toward the next chip, Backspace (dir -1) toward the previous.
+    private void removeFocusedChip(int index, int dir, KeyEvent event) {
+        RXChip chip = chipNodes.get(index);
+        if (!chip.isRemovable()) {
             return;
-        }
-        RXChipInput<T> control = getSkinnable();
-        String text = control.getEditorText();
-        if (text == null || text.isEmpty()) {
-            return;
-        }
-        control.commitInput();
-        // FREE / CREATE consume the Enter; STRICT keeps the text and lets it bubble.
-        if (control.getCustomInputPolicy() != RXChipInput.CustomInputPolicy.STRICT) {
-            event.consume();
-        }
-    }
-
-    private void handleDown(KeyEvent event) {
-        // Navigating now: cancel any pending re-filter that would clear the highlight.
-        filterDebounce.stop();
-        if (popup.isShowing()) {
-            popup.moveHighlight(1);
-        } else {
-            applyFilterAndMaybeShow(true);
-            if (popup.isShowing()) {
-                popup.moveHighlight(1);
-            }
         }
         event.consume();
-    }
-
-    private void handleUp(KeyEvent event) {
-        if (popup.isShowing()) {
-            filterDebounce.stop();
-            popup.moveHighlight(-1);
-            event.consume();
-        }
-    }
-
-    private void handleEscape(KeyEvent event) {
-        if (popup.isShowing()) {
-            hidePopup();
-            event.consume();
-        } else {
-            filterDebounce.stop();
-        }
-    }
-
-    private void handleBackspace(KeyEvent event) {
-        if (editor.getText().isEmpty() && !chipNodes.isEmpty()) {
-            chipNodes.get(chipNodes.size() - 1).remove();
-            event.consume();
+        pendingRemoveFocusDir = dir;
+        try {
+            chip.remove();
+        } finally {
+            pendingRemoveFocusDir = 0;
         }
     }
 
@@ -481,7 +644,18 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     }
 
     private void onEditorFocusChanged() {
-        if (!editor.isFocused()) {
+        if (editor.isFocused()) {
+            revealEditor();
+        } else {
+            hidePopup();
+        }
+    }
+
+    // One-way close-on-empty: an open dropdown whose matches vanish (a live
+    // suggestions mutation) hides; re-opening stays typing / Down / showSuggestions
+    // driven, so an empty popup never lingers and data arrival never pops it open.
+    private void onFilteredSuggestionsChanged() {
+        if (popup.isShowing() && suggestionListView.getFilteredSuggestions().isEmpty()) {
             hidePopup();
         }
     }
@@ -493,9 +667,9 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
 
     private void applyFilterAndMaybeShow(boolean openOnEmptyText) {
         String query = editor.getText() == null ? "" : editor.getText();
-        popup.setFilterPredicate(buildPredicate(query));
+        suggestionListView.applyFilter(buildPredicate(query));
         boolean shouldShow = editor.isFocused()
-                && !popup.getFilteredSuggestions().isEmpty()
+                && !suggestionListView.getFilteredSuggestions().isEmpty()
                 && (openOnEmptyText || !query.isEmpty());
         if (shouldShow) {
             popup.show(editor);
@@ -506,7 +680,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
 
     private Predicate<T> buildPredicate(String query) {
         RXChipInput<T> control = getSkinnable();
-        Function<String, Predicate<T>> function = control.getFilterFunction();
+        Function<String, Predicate<T>> function = control.getFilterFactory();
         Predicate<T> base = function != null ? function.apply(query) : defaultPredicate(query);
         // Hiding already-chosen options is opt-in via filterSelectedOptions. Otherwise
         // they stay in the list, shown disabled when they cannot be added again — see the
@@ -517,18 +691,36 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         return base;
     }
 
-    // Re-applies the current query's filter to an OPEN popup and closes it when nothing
-    // is left — used when the chip set, allowDuplicates or filterSelectedOptions change.
+    // Re-applies the current query's filter to an OPEN popup — used when the chip set,
+    // allowDuplicates or filterSelectedOptions change. An emptied list closes the popup
+    // via the filtered-suggestions listener (single close-on-empty funnel).
     private void refilterOpenPopup() {
         if (!popup.isShowing()) {
             return;
         }
         String query = editor.getText() == null ? "" : editor.getText();
-        popup.setFilterPredicate(buildPredicate(query));
+        suggestionListView.applyFilter(buildPredicate(query));
         // Chip set / allowDuplicates changed, so an item's selectable state may have too.
-        popup.refreshDisabledState();
-        if (popup.getFilteredSuggestions().isEmpty()) {
-            hidePopup();
+        suggestionListView.refreshDisabledState();
+        updateSuggestionHighlight(false);
+    }
+
+    private static <T> boolean isSuggestionDisabled(RXChipInput<T> control, T item) {
+        return !control.isAllowDuplicates() && control.getChips().contains(item);
+    }
+
+    // The same predicate preserves the old highlight even when row availability changes.
+    private void updateSuggestionHighlight(boolean visibilityChanged) {
+        if (!popup.isShowing()) {
+            return;
+        }
+        RXChipInput<T> control = getSkinnable();
+        T highlighted = suggestionListView.highlightedItem();
+        boolean disabled = highlighted != null && isSuggestionDisabled(control, highlighted);
+        if (control.isAutoSelectFirstSuggestion() && (visibilityChanged || highlighted == null || disabled)) {
+            suggestionListView.highlightFirstSelectable();
+        } else if (disabled) {
+            suggestionListView.getSelectionModel().clearSelection();
         }
     }
 
@@ -543,9 +735,13 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     private void commitSuggestion(T item) {
         filterDebounce.stop();
         RXChipInput<T> control = getSkinnable();
+        // Close before the chip is added; kept open for multi-tagging otherwise.
+        if (control.isHideOnSelect()) {
+            popup.hide();
+        }
         suppressAutoShow = true;
         try {
-            if (control.isAllowDuplicates() || !control.getChips().contains(item)) {
+            if (!isSuggestionDisabled(control, item)) {
                 control.getChips().add(item);
             }
             control.clearInput();
@@ -564,7 +760,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
             return;
         }
         if (event.getTarget() instanceof Node target && isInChipOrEditor(target)) {
-            // A chip or the editor itself will handle its own press.
+            // A chip (which takes focus) or the editor itself handles its own press.
             return;
         }
         editor.requestFocus();
@@ -597,6 +793,35 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
 
     // ==================== Content structure (maxRows) ====================
 
+    // With maxRows the rows scroll; keep the editor's row in view while it owns focus,
+    // scrolling only as far as needed and only while it is cut off.
+    private void revealEditor() {
+        // Read first, on every path: the invalidation listener on these bounds fires
+        // again only after they have been read.
+        Bounds bounds = editor.getBoundsInParent();
+        Scene scene = editor.getScene();
+        if (currentContent != scrollPane || scene == null || scene.getFocusOwner() != editor) {
+            return;
+        }
+        double viewportHeight = scrollPane.getViewportBounds().getHeight();
+        double scrollable = content.getLayoutBounds().getHeight() - viewportHeight;
+        double range = scrollPane.getVmax() - scrollPane.getVmin();
+        if (viewportHeight <= 0 || scrollable <= 0 || range <= 0) {
+            return;
+        }
+        double top = (scrollPane.getVvalue() - scrollPane.getVmin()) / range * scrollable;
+        double target;
+        if (bounds.getMinY() < top) {
+            target = bounds.getMinY();
+        } else if (bounds.getMaxY() > top + viewportHeight) {
+            target = bounds.getMaxY() - viewportHeight;
+        } else {
+            return;
+        }
+        double fraction = Math.min(1.0, Math.max(0.0, target / scrollable));
+        scrollPane.setVvalue(scrollPane.getVmin() + fraction * range);
+    }
+
     private void updateContentStructure() {
         boolean wantScroll = getSkinnable().getMaxRows() > 0;
         if (scrollPane != null) {
@@ -609,12 +834,11 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
                 scrollPane.setFitToWidth(true);
                 scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
                 scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-                scrollPane.getStyleClass().add(SCROLL_STYLE_CLASS);
             }
-            scrollPane.setContent(flowLayout);
+            scrollPane.setContent(content);
             currentContent = scrollPane;
         } else {
-            currentContent = flowLayout;
+            currentContent = content;
         }
         getChildren().add(currentContent);
         getSkinnable().requestLayout();
@@ -622,47 +846,53 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY,
                                   double contentWidth, double contentHeight) {
         currentContent.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
-        return leftInset + flowLayout.minWidth(-1) + rightInset;
+        return leftInset + content.minWidth(-1) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        return leftInset + flowLayout.prefWidth(-1) + rightInset;
+        return leftInset + content.prefWidth(-1) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + cappedContentHeight(innerWidth(width, leftInset, rightInset), true) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return topInset + cappedContentHeight(innerWidth(width, leftInset, rightInset), false) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        // An input sizes to its content (like a text field), not to whatever vertical
-        // space a parent offers; SkinBase's default max of Double.MAX_VALUE would let a
-        // VBox/StackPane stretch the field into a tall empty box.
-        return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
+        // As in TextFieldSkin: the field's own preferred height, so a parent cannot stretch
+        // it into a tall empty box (SkinBase's default max is Double.MAX_VALUE), while a
+        // height set on the field in code or CSS still sizes it.
+        return getSkinnable().prefHeight(width);
     }
 
     private double cappedContentHeight(double innerWidth, boolean min) {
-        double natural = min ? flowLayout.minHeight(innerWidth) : flowLayout.prefHeight(innerWidth);
+        double natural = min ? content.minHeight(innerWidth) : content.prefHeight(innerWidth);
         int maxRows = getSkinnable().getMaxRows();
         if (maxRows > 0) {
             return Math.min(natural, maxRowsHeight(maxRows));
@@ -671,13 +901,13 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     }
 
     private double maxRowsHeight(int maxRows) {
-        double rowHeight = flowLayout.singleRowHeight();
+        double rowHeight = content.singleRowHeight();
         if (rowHeight <= 0) {
             rowHeight = editor.prefHeight(-1);
         }
-        Insets flowInsets = flowLayout.getInsets();
+        Insets flowInsets = content.getInsets();
         return flowInsets.getTop() + flowInsets.getBottom()
-                + maxRows * rowHeight + Math.max(0, maxRows - 1) * flowLayout.rowGap();
+                + maxRows * rowHeight + Math.max(0, maxRows - 1) * content.rowGap();
     }
 
     private static double innerWidth(double width, double leftInset, double rightInset) {

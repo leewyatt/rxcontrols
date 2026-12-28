@@ -32,6 +32,9 @@ public class RXChipSetSkin extends RXSkinBase<RXChipSet> {
     public RXChipSetSkin(RXChipSet control) {
         super(control);
 
+        // RXChipSet has no animation setting, so chips snap into place regardless
+        // of the flow pane's own animated default.
+        flowPane.setAnimated(false);
         disposer.registerBinding(flowPane.hgapProperty(), control.hgapProperty());
         disposer.registerBinding(flowPane.vgapProperty(), control.vgapProperty());
         disposer.registerBinding(flowPane.alignmentProperty(), control.alignmentProperty());
@@ -40,33 +43,103 @@ public class RXChipSetSkin extends RXSkinBase<RXChipSet> {
         disposer.registerListener(control.getChips(), this::syncChips);
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
 
+        disposer.registerListener(control.focusedProperty(), this::forwardFocus);
+
         getChildren().setAll(flowPane);
+        // A control that was just added can have the focus before it has a skin.
+        forwardFocus();
+    }
+
+    // The control itself is no Tab stop, but code may focus it, such as a form that
+    // sends the user to its first problem.
+    private void forwardFocus() {
+        if (!getSkinnable().isFocused()) {
+            return;
+        }
+        List<RXChip> chips = getSkinnable().getChips();
+        int first = nextFocusable(chips, -1, 1);
+        if (first >= 0) {
+            chips.get(first).requestFocus();
+        }
     }
 
     private void syncChips() {
-        flowPane.getChildren().setAll(getSkinnable().getChips());
+        // Reconcile the flow pane's children against the set's chips in place rather than
+        // rebuilding them with setAll: chips already in position are left attached, so their
+        // skins (and the ripple clip a chip skin installs on layout) are not torn down and
+        // rebuilt — and their hover / press state and in-flight ripple are not reset — on
+        // every add or remove.
+        List<Node> children = flowPane.getChildren();
+        List<RXChip> chips = getSkinnable().getChips();
+        int refocusIndex = removedFocusOwnerIndex(children, chips);
+        children.removeIf(node -> !chips.contains(node));
+        for (int i = 0; i < chips.size(); i++) {
+            RXChip chip = chips.get(i);
+            if (i >= children.size() || children.get(i) != chip) {
+                children.remove(chip);
+                children.add(i, chip);
+            }
+        }
+        if (refocusIndex >= 0) {
+            // Removing the focused chip would otherwise leave the focus to the scene,
+            // which moves it to the first control of the window.
+            int target = nextFocusable(chips, refocusIndex - 1, 1);
+            if (target < 0) {
+                target = nextFocusable(chips, refocusIndex, -1);
+            }
+            if (target >= 0) {
+                chips.get(target).requestFocus();
+            }
+        }
+    }
+
+    /**
+     * Where the focused chip stood among the chips that remain, when the focus owner
+     * is a chip leaving the set; {@code -1} otherwise.
+     */
+    private int removedFocusOwnerIndex(List<Node> children, List<RXChip> chips) {
+        Scene scene = getSkinnable().getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        if (owner == null || chips.contains(owner)) {
+            return -1;
+        }
+        int oldIndex = children.indexOf(owner);
+        if (oldIndex < 0) {
+            return -1;
+        }
+        int remaining = 0;
+        for (int i = 0; i < oldIndex; i++) {
+            if (chips.contains(children.get(i))) {
+                remaining++;
+            }
+        }
+        return remaining;
     }
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY,
                                   double contentWidth, double contentHeight) {
         flowPane.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + flowPane.minWidth(-1) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + flowPane.prefWidth(-1) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -74,6 +147,7 @@ public class RXChipSetSkin extends RXSkinBase<RXChipSet> {
         return topInset + flowPane.minHeight(innerWidth(width, leftInset, rightInset)) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {

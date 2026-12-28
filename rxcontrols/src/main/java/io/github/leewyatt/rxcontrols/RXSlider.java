@@ -1,8 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXSliderSkin;
-import javafx.beans.NamedArg;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.css.CssMetaData;
@@ -28,11 +27,12 @@ import java.util.List;
  * Material thumb state-layer, an in-skin value indicator bubble, and a
  * self-rendered tick scale (no {@code NumberAxis}).
  *
- * <p>The control keeps the inherited interaction contract: {@code valueChanging}
- * is {@code true} only while the thumb is dragged with the pointer and
- * {@code false} on release (track clicks and the keyboard commit discretely and
- * do not flip it), so a consumer can mirror external state while not changing
- * and commit on the {@code true -> false} transition.</p>
+ * <p>{@code valueChanging} is {@code true} only while the thumb is dragged with
+ * the pointer. When a drag ends the value is snapped first and the flag cleared
+ * after, so its {@code true -> false} transition already sees the final value.
+ * Track presses, drags that start on the track, and the keyboard change the value
+ * without flipping it, as in {@link Slider}: pressing on the track and dragging
+ * changes the value at every step while the flag stays {@code false}.</p>
  *
  * <p>The default style class is {@code rx-slider}; the inherited {@code slider}
  * class is intentionally dropped so the modena {@code .slider} visuals do not
@@ -51,14 +51,14 @@ public class RXSlider extends Slider {
             RXSliderIndicatorDisplay.DRAGGING;
 
     /**
-     * Default value indicator position relative to the track.
+     * Default value indicator position: the start side across the track (above a
+     * horizontal track, left of a vertical one).
      */
     public static final RXSliderIndicatorPosition DEFAULT_INDICATOR_POSITION =
-            RXSliderIndicatorPosition.ABOVE;
+            RXSliderIndicatorPosition.START;
 
     /**
-     * Default for whether interaction feedback and indicator transitions are
-     * animated.
+     * Default for whether the value indicator show / hide transition is animated.
      */
     public static final boolean DEFAULT_ANIMATED = true;
 
@@ -80,9 +80,7 @@ public class RXSlider extends Slider {
      * @param max   the range maximum
      * @param value the initial value
      */
-    public RXSlider(@NamedArg("min") double min,
-                    @NamedArg("max") double max,
-                    @NamedArg("value") double value) {
+    public RXSlider(double min, double max, double value) {
         super(min, max, value);
         getStyleClass().setAll(DEFAULT_STYLE_CLASS);
     }
@@ -96,7 +94,7 @@ public class RXSlider extends Slider {
     /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Indicator Display ====================
@@ -179,9 +177,11 @@ public class RXSlider extends Slider {
             };
 
     /**
-     * Side of the track on which the value indicator bubble is placed. Initial
-     * value is {@link #DEFAULT_INDICATOR_POSITION}; the skin reads {@code null}
-     * as the default.
+     * Side of the track, across it, on which the value indicator bubble is placed:
+     * {@code START} is above a horizontal track and left of a vertical one,
+     * {@code END} below and right (mirrored in a right-to-left orientation).
+     * Initial value is {@link #DEFAULT_INDICATOR_POSITION}; the skin reads
+     * {@code null} as the default.
      *
      * @return the indicator position property
      */
@@ -262,7 +262,7 @@ public class RXSlider extends Slider {
             new StyleableBooleanProperty(RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                 @Override
                 public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
-                    return StyleableProperties.RIPPLE_STATE_OVERLAY_ENABLED;
+                    return StyleableProperties.STATE_OVERLAY_ENABLED;
                 }
 
                 @Override
@@ -388,18 +388,18 @@ public class RXSlider extends Slider {
     }
 
     /**
-     * Returns whether interaction feedback is animated.
+     * Returns whether the value indicator show / hide transition is animated.
      *
-     * @return whether interaction feedback is animated
+     * @return whether the value indicator transition is animated
      */
     public final boolean isAnimated() {
         return animated.get();
     }
 
     /**
-     * Sets whether interaction feedback is animated.
+     * Sets whether the value indicator show / hide transition is animated.
      *
-     * @param value {@code true} to animate interaction feedback
+     * @param value {@code true} to animate the value indicator transition
      */
     public final void setAnimated(boolean value) {
         animated.set(value);
@@ -454,8 +454,8 @@ public class RXSlider extends Slider {
                     }
                 };
 
-        private static final CssMetaData<RXSlider, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
-                new CssMetaData<>("-rx-ripple-state-overlay-enabled",
+        private static final CssMetaData<RXSlider, Boolean> STATE_OVERLAY_ENABLED =
+                new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
                     public boolean isSettable(RXSlider slider) {
@@ -485,7 +485,7 @@ public class RXSlider extends Slider {
                 };
 
         private static final CssMetaData<RXSlider, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated",
+                new CssMetaData<>("-fx-animated",
                         BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXSlider slider) {
@@ -507,7 +507,7 @@ public class RXSlider extends Slider {
             styleables.add(INDICATOR_DISPLAY);
             styleables.add(INDICATOR_POSITION);
             styleables.add(RIPPLE_ENABLED);
-            styleables.add(RIPPLE_STATE_OVERLAY_ENABLED);
+            styleables.add(STATE_OVERLAY_ENABLED);
             styleables.add(RIPPLE_FILL);
             styleables.add(ANIMATED);
             STYLEABLES = Collections.unmodifiableList(styleables);

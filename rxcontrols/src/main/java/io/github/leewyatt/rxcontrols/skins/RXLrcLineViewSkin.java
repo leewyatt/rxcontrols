@@ -11,6 +11,7 @@ import javafx.geometry.HPos;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.Skin;
 import javafx.util.Duration;
 
 /**
@@ -18,8 +19,7 @@ import javafx.util.Duration;
  *
  * <p>Two page wrappers are reused for all line transitions: the current page
  * shows (or is animating in) the current line, the spare page is the off-stage
- * node reused for the next transition. The double-page surface and transition
- * glue live in the shared {@link TransitionPages}.</p>
+ * node reused for the next transition.</p>
  */
 public class RXLrcLineViewSkin extends RXSkinBase<RXLrcLineView> {
 
@@ -60,7 +60,7 @@ public class RXLrcLineViewSkin extends RXSkinBase<RXLrcLineView> {
 
         pages.getPageA().getChildren().add(labelA);
         pages.getPageB().getChildren().add(labelB);
-        getChildren().add(pages.getContentPane());
+        getChildren().add(pages);
         installPlaceholder(control.getPlaceholder());
 
         shownDocument = control.getDocument();
@@ -80,7 +80,7 @@ public class RXLrcLineViewSkin extends RXSkinBase<RXLrcLineView> {
      */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
-        pages.layout(x, y, w, h);
+        pages.resizeRelocate(x, y, w, h);
         layoutPlaceholder(x, y, Math.max(0.0, w), Math.max(0.0, h));
     }
 
@@ -250,7 +250,7 @@ public class RXLrcLineViewSkin extends RXSkinBase<RXLrcLineView> {
             placeholder.setVisible(empty);
             placeholder.setManaged(empty);
         }
-        pages.getContentPane().setVisible(!empty);
+        pages.setVisible(!empty);
     }
 
     private void layoutPlaceholder(double x, double y, double width, double height) {
@@ -275,6 +275,18 @@ public class RXLrcLineViewSkin extends RXSkinBase<RXLrcLineView> {
     protected void disposeSkin() {
         RXLrcLineView control = getSkinnable();
         pages.dispose(control == null ? null : control.getAnimation());
-        getChildren().clear();
+        // A replacement skin is constructed before this one is disposed and has
+        // already added its nodes: remove only our own. The placeholder is the
+        // control's node, shared by both skins: a replacement of this class
+        // found it in place and did not add it again, so it stays for that one.
+        getChildren().remove(pages);
+        if (control != null) {
+            Node placeholder = control.getPlaceholder();
+            Skin<?> replacement = control.getSkin();
+            boolean keptByReplacement = replacement != this && replacement instanceof RXLrcLineViewSkin;
+            if (placeholder != null && !keptByReplacement) {
+                getChildren().remove(placeholder);
+            }
+        }
     }
 }

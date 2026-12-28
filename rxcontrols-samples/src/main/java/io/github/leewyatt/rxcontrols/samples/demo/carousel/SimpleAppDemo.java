@@ -1,7 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.demo.carousel;
 
 import io.github.leewyatt.rxcontrols.RXCarousel;
-import io.github.leewyatt.rxcontrols.DisplayMode;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
 import io.github.leewyatt.rxcontrols.animation.page.AnimSlide;
 import javafx.application.Application;
@@ -45,7 +44,7 @@ public class SimpleAppDemo extends Application {
         RXCarousel mainCarousel = new RXCarousel();
         mainCarousel.setAnimation(new AnimSlide(Orientation.VERTICAL));
         mainCarousel.setAnimationDuration(Duration.millis(400));
-        mainCarousel.setArrowDisplayMode(DisplayMode.HIDE);
+        mainCarousel.setArrowDisplayMode(RXCarousel.DisplayMode.NEVER);
         mainCarousel.setNavigator(null);
 
         mainCarousel.setPages(
@@ -63,7 +62,7 @@ public class SimpleAppDemo extends Application {
         root.setCenter(mainCarousel);
 
         Scene scene = new Scene(root, 700, 450);
-        stage.setTitle("CarouselFX - Simple App");
+        stage.setTitle("RXCarousel Simple App Demo");
         stage.setScene(scene);
         stage.show();
     }
@@ -113,9 +112,9 @@ public class SimpleAppDemo extends Application {
         homeCarousel = new RXCarousel();
         homeCarousel.setAnimation(new AnimFade());
         homeCarousel.setAnimationDuration(Duration.millis(300));
-        homeCarousel.setArrowDisplayMode(DisplayMode.HIDE);
+        homeCarousel.setArrowDisplayMode(RXCarousel.DisplayMode.NEVER);
         homeCarousel.setNavigator(null);
-        homeCarousel.setCircular(false);
+        homeCarousel.setWrapAround(false);
 
         // Page 0: front page with banner + feature buttons
         // Pages 1..3: sub-pages

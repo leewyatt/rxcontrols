@@ -3,8 +3,12 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXSnackbarEvent;
 import io.github.leewyatt.rxcontrols.RXSnackbarHost.DismissReason;
 import javafx.application.Platform;
+import javafx.event.EventType;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -32,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Headless tests for the snackbar bar's content structure and interactive
  * dismissals: the action button (handler-then-dismiss contract, including a
- * throwing handler), the focusable close icon (mouse and keyboard), the
+ * throwing handler), the focusable close button (mouse and keyboard), the
  * persistent-bar close guard rendering an unrequested icon, per-request
  * show / hide of graphic / action / close, and custom content keeping
  * host-managed action / close alongside. Ripple, hover and pressed visuals are
@@ -64,7 +68,7 @@ public class RXSnackbarBarContentTest {
             host.show(RXSnackbarRequest.builder("saved")
                     .action("Undo", () -> order.add("handler"))
                     .build());
-            RXButton action = (RXButton) host.lookup(".action");
+            RXButton action = (RXButton) host.lookup(".action-button");
             assertNotNull(action, "the action renders as an RXButton");
             assertEquals("Undo", action.getText());
             action.fire();
@@ -83,9 +87,9 @@ public class RXSnackbarBarContentTest {
                     .action("Explode", () -> {
                         throw new IllegalStateException("handler failure");
                     })
-                    .onDismissed((request, reason) -> reasons.add(reason))
+                    .dismissHandler((request, reason) -> reasons.add(reason))
                     .build());
-            RXButton action = (RXButton) host.lookup(".action");
+            RXButton action = (RXButton) host.lookup(".action-button");
             assertThrows(IllegalStateException.class, action::fire,
                     "the handler exception propagates, not swallowed");
             assertEquals(List.of(DismissReason.ACTION), reasons, "the bar still dismisses exactly once");
@@ -98,12 +102,12 @@ public class RXSnackbarBarContentTest {
         runOnFx(() -> {
             RXSnackbarHost host = skinnedHost();
             host.show(RXSnackbarRequest.builder("plain").build());
-            assertNull(host.lookup(".action"), "no action, no button node");
+            assertNull(host.lookup(".action-button"), "no action, no button node");
         });
     }
 
     @Test
-    public void hasTrailingPseudoClassTracksActionAndCloseIcon() throws Exception {
+    public void hasTrailingPseudoClassTracksActionAndCloseButton() throws Exception {
         runOnFx(() -> {
             RXSnackbarHost host = skinnedHost();
             host.show(RXSnackbarRequest.builder("plain").build());
@@ -116,8 +120,8 @@ public class RXSnackbarBarContentTest {
             assertTrue(hasPseudoClass(bar, "has-trailing"), "an action is a trailing control");
 
             host.clear();
-            host.show(RXSnackbarRequest.builder("closable").showCloseIcon(true).build());
-            assertTrue(hasPseudoClass(bar, "has-trailing"), "a close icon is a trailing control");
+            host.show(RXSnackbarRequest.builder("closable").closeButtonVisible(true).build());
+            assertTrue(hasPseudoClass(bar, "has-trailing"), "a close button is a trailing control");
 
             host.clear();
             host.show(RXSnackbarRequest.builder("plain again").build());
@@ -130,62 +134,89 @@ public class RXSnackbarBarContentTest {
                 .anyMatch(pseudoClass -> name.equals(pseudoClass.getPseudoClassName()));
     }
 
-    // ==================== Close icon ====================
+    // ==================== Close button ====================
 
     @Test
-    public void closeIconClickDismissesWithCloseIconReason() throws Exception {
+    public void closeButtonClickDismissesWithCloseButtonReason() throws Exception {
         runOnFx(() -> {
             RXSnackbarHost host = skinnedHost();
             List<DismissReason> reasons = new ArrayList<>();
-            host.show(RXSnackbarRequest.builder("closable").showCloseIcon(true)
-                    .onDismissed((request, reason) -> reasons.add(reason))
+            host.show(RXSnackbarRequest.builder("closable").closeButtonVisible(true)
+                    .dismissHandler((request, reason) -> reasons.add(reason))
                     .build());
+            // The button handles keys and the mouse once it has its skin.
+            host.applyCss();
             Node close = host.lookup(".close-button");
-            assertNotNull(close, "showCloseIcon renders the close node");
-            close.fireEvent(mouseClick());
-            assertEquals(List.of(DismissReason.CLOSE_ICON), reasons);
+            assertNotNull(close, "closeButtonVisible renders the close node");
+            close.fireEvent(mouse(MouseEvent.MOUSE_PRESSED));
+            assertTrue(reasons.isEmpty(), "a press only arms the button");
+            close.fireEvent(mouse(MouseEvent.MOUSE_RELEASED));
+            assertEquals(List.of(DismissReason.CLOSE_BUTTON), reasons);
             assertFalse(host.isShowing());
         });
     }
 
+    // Space presses it as any JavaFX button: armed on press, fired on release (Enter
+    // too, except on macOS). Assistive technology presses it with its FIRE action.
     @Test
-    public void closeIconIsKeyboardActivatable() throws Exception {
+    public void closeButtonIsKeyboardAndAssistiveTechnologyActivatable() throws Exception {
         runOnFx(() -> {
             RXSnackbarHost host = skinnedHost();
             List<DismissReason> reasons = new ArrayList<>();
-            host.show(RXSnackbarRequest.builder("closable").showCloseIcon(true)
-                    .onDismissed((request, reason) -> reasons.add(reason))
+            host.show(RXSnackbarRequest.builder("closable").closeButtonVisible(true)
+                    .dismissHandler((request, reason) -> reasons.add(reason))
                     .build());
+            // The button handles keys and the mouse once it has its skin.
+            host.applyCss();
             Node close = host.lookup(".close-button");
-            assertTrue(close.isFocusTraversable(), "the close icon is a Tab stop");
-            close.fireEvent(keyPress(KeyCode.ENTER));
-            assertEquals(List.of(DismissReason.CLOSE_ICON), reasons);
+            assertTrue(close.isFocusTraversable(), "the close button is a Tab stop");
+            assertEquals(AccessibleRole.BUTTON, close.getAccessibleRole());
+            close.fireEvent(key(KeyEvent.KEY_PRESSED, KeyCode.SPACE));
+            assertTrue(reasons.isEmpty(), "a press only arms the button");
+            close.fireEvent(key(KeyEvent.KEY_RELEASED, KeyCode.SPACE));
+            assertEquals(List.of(DismissReason.CLOSE_BUTTON), reasons);
 
             reasons.clear();
-            host.show(RXSnackbarRequest.builder("again").showCloseIcon(true)
-                    .onDismissed((request, reason) -> reasons.add(reason))
+            host.show(RXSnackbarRequest.builder("again").closeButtonVisible(true)
+                    .dismissHandler((request, reason) -> reasons.add(reason))
                     .build());
-            Node closeAgain = host.lookup(".close-button");
-            closeAgain.fireEvent(keyPress(KeyCode.SPACE));
-            assertEquals(List.of(DismissReason.CLOSE_ICON), reasons);
+            host.lookup(".close-button").executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(List.of(DismissReason.CLOSE_BUTTON), reasons);
+        });
+    }
+
+    // Lying in a row of the bar, a button with no text would be as tall as a line of
+    // text; the stylesheet keeps it round, at a size that follows the font.
+    @Test
+    public void closeButtonIsAsTallAsItIsWide() throws Exception {
+        runOnFx(() -> {
+            RXSnackbarHost host = skinnedHost();
+            host.show(RXSnackbarRequest.builder("closable").closeButtonVisible(true).build());
+            host.applyCss();
+            host.layout();
+            Button close = (Button) host.lookup(".close-button");
+            // 2.166667em: 26 px at a 12 px font, up to the pixel snapping of the layout.
+            double size = 2.166667 * close.getFont().getSize();
+            assertEquals(close.getWidth(), close.getHeight(), 0.01);
+            assertEquals(size, close.getWidth(), 1.0);
         });
     }
 
     @Test
-    public void persistentBarWithoutAffordanceRendersForcedCloseIcon() throws Exception {
+    public void persistentBarWithoutAffordanceRendersForcedCloseButton() throws Exception {
         runOnFx(() -> {
             RXSnackbarHost host = skinnedHost();
             RXSnackbarRequest persistent = RXSnackbarRequest.builder("stuck")
                     .duration(Duration.INDEFINITE).build();
             host.show(persistent);
             assertNotNull(host.lookup(".close-button"),
-                    "a persistent bar with no action gets a forced close icon");
-            assertFalse(persistent.isShowCloseIcon(), "the request value is never rewritten");
+                    "a persistent bar with no action gets a forced close button");
+            assertFalse(persistent.isCloseButtonVisible(), "the request value is never rewritten");
         });
     }
 
     @Test
-    public void ordinaryBarRendersNoCloseIcon() throws Exception {
+    public void ordinaryBarRendersNoCloseButton() throws Exception {
         runOnFx(() -> {
             RXSnackbarHost host = skinnedHost();
             host.show(RXSnackbarRequest.builder("plain").build());
@@ -219,13 +250,13 @@ public class RXSnackbarBarContentTest {
                     .content(custom)
                     .action("OK", () -> {
                     })
-                    .showCloseIcon(true)
-                    .onDismissed((request, reason) -> reasons.add(reason))
+                    .closeButtonVisible(true)
+                    .dismissHandler((request, reason) -> reasons.add(reason))
                     .build());
             assertSame(host, ancestorHost(custom), "custom content is mounted");
             assertNull(host.lookup(".message"), "the default message area is replaced");
             assertNotNull(host.lookup(".close-button"), "close stays host-managed around custom content");
-            RXButton action = (RXButton) host.lookup(".action");
+            RXButton action = (RXButton) host.lookup(".action-button");
             assertNotNull(action, "the action stays host-managed around custom content");
             action.fire();
             assertEquals(List.of(DismissReason.ACTION), reasons);
@@ -273,11 +304,11 @@ public class RXSnackbarBarContentTest {
         runOnFx(() -> {
             RXSnackbarHost host = skinnedHost();
             List<DismissReason> reasons = new ArrayList<>();
-            host.show(RXSnackbarRequest.builder("esc").showCloseIcon(true)
-                    .onDismissed((request, reason) -> reasons.add(reason))
+            host.show(RXSnackbarRequest.builder("esc").closeButtonVisible(true)
+                    .dismissHandler((request, reason) -> reasons.add(reason))
                     .build());
-            // ESC bubbling from a focused descendant (the close icon) reaches the bar.
-            host.lookup(".close-button").fireEvent(keyPress(KeyCode.ESCAPE));
+            // ESC bubbling from a focused descendant (the close button) reaches the bar.
+            host.lookup(".close-button").fireEvent(key(KeyEvent.KEY_PRESSED, KeyCode.ESCAPE));
             assertEquals(List.of(DismissReason.PROGRAMMATIC), reasons);
         });
     }
@@ -304,14 +335,14 @@ public class RXSnackbarBarContentTest {
         return (RXSnackbarHost) current;
     }
 
-    private static MouseEvent mouseClick() {
-        return new MouseEvent(MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0,
+    private static MouseEvent mouse(EventType<MouseEvent> type) {
+        return new MouseEvent(type, 0, 0, 0, 0,
                 MouseButton.PRIMARY, 1, false, false, false, false, true, false, false,
                 false, false, false, null);
     }
 
-    private static KeyEvent keyPress(KeyCode code) {
-        return new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false);
+    private static KeyEvent key(EventType<KeyEvent> type, KeyCode code) {
+        return new KeyEvent(type, "", "", code, false, false, false, false);
     }
 
     private static void runOnFx(Runnable action) throws Exception {

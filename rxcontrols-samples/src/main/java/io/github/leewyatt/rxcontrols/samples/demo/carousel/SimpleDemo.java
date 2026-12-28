@@ -10,7 +10,7 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
 /**
- * Minimal CarouselFX demo — the simplest possible usage.
+ * Minimal RXCarousel demo — the simplest possible usage.
  *
  * <p>Uses {@link RXCarousel#setPages(Node...)} for the most concise setup.</p>
  */
@@ -39,7 +39,7 @@ public class SimpleDemo extends Application {
 
         Scene scene = new Scene(carousel, 800, 500);
         scene.setCamera(new PerspectiveCamera());
-        stage.setTitle("CarouselFX - Simple Demo");
+        stage.setTitle("RXCarousel Simple Demo");
         stage.setScene(scene);
         stage.show();
     }

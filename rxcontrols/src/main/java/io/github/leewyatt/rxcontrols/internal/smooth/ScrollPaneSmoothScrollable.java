@@ -4,13 +4,13 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.ScrollPane.ScrollBarPolicy;
 
 /**
  * {@link ScrollPane} adapter that maps engine pixel offsets to
- * {@code hvalue}/{@code vvalue}.
+ * {@code hvalue}/{@code vvalue}. As in {@code ScrollPaneSkin}, a scroll bar policy
+ * only shows or hides a bar: an axis whose bar is never shown still scrolls.
  */
-public final class ScrollPaneSmoothScrollable implements RXSmoothScrollable {
+public final class ScrollPaneSmoothScrollable implements SmoothScrollable {
 
     // ==================== State ====================
 
@@ -40,8 +40,11 @@ public final class ScrollPaneSmoothScrollable implements RXSmoothScrollable {
 
     // ==================== Event node ====================
 
-    /** {@inheritDoc} */
-    @Override
+    /**
+     * Returns the content parent that receives wheel events.
+     *
+     * @return the event node, or {@code null} until the content has a parent
+     */
     public Node eventNode() {
         Node content = scrollPane.getContent();
         return content == null ? null : content.getParent();
@@ -118,23 +121,20 @@ public final class ScrollPaneSmoothScrollable implements RXSmoothScrollable {
     /** {@inheritDoc} */
     @Override
     public double getMaxOffsetX() {
-        if (scrollPane.getHbarPolicy() == ScrollBarPolicy.NEVER) {
-            return 0.0;
-        }
         return Math.max(0.0, effectiveContentWidth() - getViewportWidth());
     }
 
     /** {@inheritDoc} */
     @Override
     public double getMaxOffsetY() {
-        if (scrollPane.getVbarPolicy() == ScrollBarPolicy.NEVER) {
-            return 0.0;
-        }
         return Math.max(0.0, effectiveContentHeight() - getViewportHeight());
     }
 
-    /** {@inheritDoc} */
-    @Override
+    /**
+     * Returns the width of the scroll pane's viewport.
+     *
+     * @return the non-negative viewport width in pixels
+     */
     public double getViewportWidth() {
         return Math.max(0.0, scrollPane.getViewportBounds().getWidth());
     }
@@ -160,8 +160,7 @@ public final class ScrollPaneSmoothScrollable implements RXSmoothScrollable {
     /** {@inheritDoc} */
     @Override
     public boolean isHorizontalWritable() {
-        return scrollPane.getHbarPolicy() != ScrollBarPolicy.NEVER
-                && !scrollPane.hvalueProperty().isBound()
+        return !scrollPane.hvalueProperty().isBound()
                 && horizontalRange() > 0.0
                 && getMaxOffsetX() > 0.0;
     }
@@ -169,8 +168,7 @@ public final class ScrollPaneSmoothScrollable implements RXSmoothScrollable {
     /** {@inheritDoc} */
     @Override
     public boolean isVerticalWritable() {
-        return scrollPane.getVbarPolicy() != ScrollBarPolicy.NEVER
-                && !scrollPane.vvalueProperty().isBound()
+        return !scrollPane.vvalueProperty().isBound()
                 && verticalRange() > 0.0
                 && getMaxOffsetY() > 0.0;
     }

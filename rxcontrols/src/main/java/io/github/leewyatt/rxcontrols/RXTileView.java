@@ -1,7 +1,9 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXTileViewActionEvent;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.TileViewAccess;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXTileViewSkin;
 import javafx.animation.Interpolator;
 import javafx.beans.property.BooleanProperty;
@@ -33,10 +35,12 @@ import javafx.css.converter.DurationConverter;
 import javafx.css.converter.EnumConverter;
 import javafx.css.converter.SizeConverter;
 import javafx.event.EventHandler;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
 import javafx.scene.control.MultipleSelectionModel;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Skin;
 import javafx.util.Callback;
 import javafx.util.Duration;
@@ -53,7 +57,8 @@ import java.util.Objects;
  *
  * <p>{@code RXTileView} lays a flat {@link #itemsProperty() items} list out in a
  * uniform grid: it derives the column count from {@link #prefTileWidthProperty()
- * prefTileWidth} and the available width, wraps items into rows, and virtualizes by
+ * prefTileWidth} and the available width, wraps items into horizontal rows only
+ * (there is no {@code orientation} axis, unlike {@code TilePane}), and virtualizes by
  * row so only the visible rows hold live cells. Each item is
  * rendered by a {@link RXTileCell} produced by the
  * {@link #cellFactoryProperty() cellFactory}; a {@code null} item is a legal
@@ -62,7 +67,7 @@ import java.util.Objects;
  * <p>When a {@link #sectionKeyFactoryProperty() sectionKeyFactory} is set, runs
  * of adjacent items sharing the same key form sections (the items are not
  * reordered — pass a {@code SortedList} to aggregate), each introduced by a
- * {@link RXTileSectionCell} header. With no factory the view is flat.
+ * {@link RXTileSectionHeaderCell} header. With no factory the view is flat.
  *
  * <p>Within a row, cells target {@code prefTileWidth}, separated by
  * {@link #hgapProperty() hgap} and rows by {@link #vgapProperty() vgap}; spare
@@ -85,10 +90,13 @@ import java.util.Objects;
  * with the arrow keys, {@code Home}/{@code End} and {@code Page Up}/{@code Down}
  * (item-by-item, so section headers are skipped), extends a range with
  * {@code Shift}, moves focus without selecting with {@code Shortcut}, toggles with
- * {@code Space}, selects all with {@code Shortcut+A}, and activates the focused
- * item — firing {@link #onActionProperty() onAction} — with {@code Enter} or a
- * double-click. There is no property to switch this off; to disable a key (or all
- * of them), add a consuming filter, e.g.
+ * {@code Space} (in multiple-selection mode; in single selection {@code Space}
+ * re-selects and never empties), selects all with {@code Shortcut+A} (in
+ * multiple-selection mode), and activates the focused item — firing {@link #onActionProperty() onAction} —
+ * with {@code Enter} or a double-click. In multiple-selection mode, dragging from
+ * blank space draws a marquee that selects the intersected cells; {@code Escape}
+ * ends it, keeping the cells selected so far. There is no property to switch the
+ * keyboard handling off; to disable a key (or all of them), add a consuming filter, e.g.
  * {@code tileView.addEventFilter(KeyEvent.KEY_PRESSED, KeyEvent::consume)}.
  *
  * @param <T> the item type
@@ -97,24 +105,104 @@ public class RXTileView<T> extends Control {
 
     // ==================== Constants ====================
 
-    private static final double DEFAULT_PREF_TILE_WIDTH = 100.0;
-    private static final double DEFAULT_PREF_TILE_HEIGHT = 100.0;
+    /**
+     * Default preferred tile width, in pixels.
+     */
+    public static final double DEFAULT_PREF_TILE_WIDTH = 100.0;
+
+    /**
+     * Default preferred tile height, in pixels.
+     */
+    public static final double DEFAULT_PREF_TILE_HEIGHT = 100.0;
+
+    /**
+     * Default section-header row height, in pixels.
+     */
+    public static final double DEFAULT_SECTION_HEADER_HEIGHT = 32.0;
+
+    /**
+     * Default distribution of a row's tiles, {@code START}.
+     */
+    public static final RXItemsJustify DEFAULT_ITEMS_JUSTIFY = RXItemsJustify.START;
+
+    /**
+     * Default interpolator of the layout animation, {@code EASE_BOTH}.
+     */
+    public static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
+
     private static final double DEFAULT_HGAP = 10.0;
     private static final double DEFAULT_VGAP = 10.0;
-    private static final double DEFAULT_SECTION_HEADER_HEIGHT = 32.0;
     private static final double DEFAULT_SECTION_SPACING = 0.0;
     private static final double DEFAULT_MAX_TILE_WIDTH = 0.0;
+    private static final int DEFAULT_PREF_COLUMNS = 3;
     private static final int DEFAULT_MAX_COLUMNS = 0;
-    private static final ItemsJustify DEFAULT_ITEMS_JUSTIFY = ItemsJustify.START;
-    private static final boolean DEFAULT_SHOW_SECTION_HEADERS = true;
-    private static final boolean DEFAULT_STICKY_SECTION_HEADER = false;
+    private static final boolean DEFAULT_SECTION_HEADERS_VISIBLE = true;
+    private static final boolean DEFAULT_STICKY_SECTION_HEADER = true;
     private static final boolean DEFAULT_SMOOTH_SCROLLING = true;
-    private static final SmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
-    private static final boolean DEFAULT_ANIMATED = false;
+    private static final RXSmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
+    private static final boolean DEFAULT_ANIMATED = true;
     private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(200.0);
-    private static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
 
     private static final String DEFAULT_STYLE_CLASS = "rx-tile-view";
+
+    static {
+        TileViewAccess.install(new TileViewAccess.Bridge() {
+            @Override
+            public void setActualColumnCount(RXTileView<?> view, int count) {
+                view.setActualColumnCount(count);
+            }
+
+            @Override
+            public void setFocusedIndex(RXTileView<?> view, int index) {
+                view.setFocusedIndex(index);
+            }
+
+            @Override
+            public void setRowCount(RXTileView<?> view, int count) {
+                view.setRowCount(count);
+            }
+
+            @Override
+            public void setVisibleRange(RXTileView<?> view, VisibleRange range) {
+                view.setVisibleRange(range);
+            }
+
+            @Override
+            public void setVisibleSection(RXTileView<?> view, RXTileSection section) {
+                view.setVisibleSection(section);
+            }
+
+            @Override
+            public boolean hasPendingScroll(RXTileView<?> view) {
+                return view.pendingScroll;
+            }
+
+            @Override
+            public int pendingScrollIndexOf(RXTileView<?> view) {
+                return view.pendingScrollIndex;
+            }
+
+            @Override
+            public int pendingScrollSectionIndexOf(RXTileView<?> view) {
+                return view.pendingScrollSectionIndex;
+            }
+
+            @Override
+            public double pendingScrollDeltaOf(RXTileView<?> view) {
+                return view.pendingScrollDelta;
+            }
+
+            @Override
+            public RXScrollAlignment pendingScrollAlignmentOf(RXTileView<?> view) {
+                return view.pendingScrollAlignment;
+            }
+
+            @Override
+            public void clearPendingScroll(RXTileView<?> view) {
+                view.clearPendingScroll();
+            }
+        });
+    }
 
     // ==================== Constructors ====================
 
@@ -123,8 +211,8 @@ public class RXTileView<T> extends Control {
      */
     public RXTileView() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
-        setAccessibleRole(AccessibleRole.PARENT);
-        setAccessibleRoleDescription("tile view");
+        setAccessibleRole(AccessibleRole.LIST_VIEW);
+        setAccessibleRoleDescription(Translations.text("RXTileView.roleDescription"));
         // The control is a single Tab stop; cells are not focus-traversable.
         setFocusTraversable(true);
         // The field initializer installs the default items list without firing the
@@ -145,19 +233,86 @@ public class RXTileView<T> extends Control {
         setItems(items);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXTileViewSkin<>(this);
     }
 
+    /**
+     * Reports whether this view allows multiple selection to assistive technologies
+     * (mirroring {@code ListView}); other attributes defer to the superclass. The
+     * per-item index and selected state are reported by {@link RXTileCell}.
+     *
+     * @param attribute  the requested accessible attribute
+     * @param parameters optional attribute parameters
+     * @return the attribute value
+     */
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        return switch (attribute) {
+            case MULTIPLE_SELECTION -> getSelectionMode() == SelectionMode.MULTIPLE;
+            default -> super.queryAccessibleAttribute(attribute, parameters);
+        };
+    }
+
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    // ==================== Nested Types ====================
+
+    /**
+     * Immutable snapshot of the item and row range currently realized in a
+     * {@link RXTileView} viewport, published through
+     * {@link RXTileView#visibleRangeProperty()} when the realized range changes.
+     *
+     * <p>Indices are inclusive and refer to item positions in
+     * {@link RXTileView#getItems()}; rows are data rows (section header rows are not
+     * counted here, unlike {@link RXTileView#rowCountProperty() rowCount}, which
+     * counts visual rows). {@link #EMPTY} represents "nothing visible"
+     * (no items, or not yet laid out) and reports {@link #isEmpty()} {@code true}
+     * with a {@link #size()} of {@code 0}.
+     *
+     * <p>This object is immutable and replaced when the realized range changes, so
+     * a listener always sees a consistent pair of bounds and never a torn read.
+     *
+     * @param firstIndex  index of the first visible item, or {@code -1} when empty
+     * @param lastIndex   index of the last visible item, or {@code -1} when empty
+     * @param firstRow    index of the first visible data row, or {@code -1} when empty
+     * @param lastRow     index of the last visible data row, or {@code -1} when empty
+     * @param columnCount number of columns the range was computed with
+     */
+    public record VisibleRange(int firstIndex, int lastIndex,
+                               int firstRow, int lastRow, int columnCount) {
+
+        /** The empty range: nothing visible. */
+        public static final VisibleRange EMPTY = new VisibleRange(-1, -1, -1, -1, 0);
+
+        /**
+         * Whether the range contains no items.
+         *
+         * @return {@code true} if nothing is visible
+         */
+        public boolean isEmpty() {
+            return firstIndex < 0;
+        }
+
+        /**
+         * Number of items in the range.
+         *
+         * @return the inclusive item count, or {@code 0} when empty
+         */
+        public int size() {
+            return isEmpty() ? 0 : lastIndex - firstIndex + 1;
+        }
     }
 
     // ==================== Items ====================
 
-    // Section derivation is width-independent (api §4.6), so it lives on the
+    // Section derivation is width-independent, so it lives on the
     // control, not the skin. The control observes its items list directly; the
     // listener is re-pointed on every list swap (detach old, attach new).
     private final ListChangeListener<T> itemsSectionListener = change -> recomputeSections();
@@ -282,7 +437,7 @@ public class RXTileView<T> extends Control {
 
     // ==================== Section Header Factory ====================
 
-    private final ObjectProperty<Callback<RXTileView<T>, RXTileSectionCell>> sectionHeaderFactory =
+    private final ObjectProperty<Callback<RXTileView<T>, RXTileSectionHeaderCell>> sectionHeaderFactory =
             new SimpleObjectProperty<>(this, "sectionHeaderFactory");
 
     /**
@@ -291,7 +446,7 @@ public class RXTileView<T> extends Control {
      *
      * @return the section-header-factory property
      */
-    public final ObjectProperty<Callback<RXTileView<T>, RXTileSectionCell>> sectionHeaderFactoryProperty() {
+    public final ObjectProperty<Callback<RXTileView<T>, RXTileSectionHeaderCell>> sectionHeaderFactoryProperty() {
         return sectionHeaderFactory;
     }
 
@@ -300,7 +455,7 @@ public class RXTileView<T> extends Control {
      *
      * @return the section-header factory, or {@code null} for the default
      */
-    public final Callback<RXTileView<T>, RXTileSectionCell> getSectionHeaderFactory() {
+    public final Callback<RXTileView<T>, RXTileSectionHeaderCell> getSectionHeaderFactory() {
         return sectionHeaderFactory.get();
     }
 
@@ -309,7 +464,7 @@ public class RXTileView<T> extends Control {
      *
      * @param value the section-header factory, or {@code null} for the default
      */
-    public final void setSectionHeaderFactory(Callback<RXTileView<T>, RXTileSectionCell> value) {
+    public final void setSectionHeaderFactory(Callback<RXTileView<T>, RXTileSectionHeaderCell> value) {
         sectionHeaderFactory.set(value);
     }
 
@@ -437,7 +592,7 @@ public class RXTileView<T> extends Control {
     /**
      * Upper bound on how wide a tile may grow when
      * {@link #itemsJustifyProperty() itemsJustify} is
-     * {@link ItemsJustify#STRETCH}. {@code 0} (the default) or any non-positive
+     * {@link RXItemsJustify#STRETCH}. {@code 0} (the default) or any non-positive
      * value means unbounded. Has no effect in the other justification modes,
      * where cells normally keep the target {@link #prefTileWidthProperty() prefTileWidth}
      * while space permits.
@@ -455,7 +610,7 @@ public class RXTileView<T> extends Control {
     }
 
     /**
-     * Returns the maximum tile width used in {@link ItemsJustify#STRETCH} mode.
+     * Returns the maximum tile width used in {@link RXItemsJustify#STRETCH} mode.
      *
      * @return the maximum tile width, or {@code 0} for unbounded
      */
@@ -464,7 +619,7 @@ public class RXTileView<T> extends Control {
     }
 
     /**
-     * Sets the maximum tile width used in {@link ItemsJustify#STRETCH} mode.
+     * Sets the maximum tile width used in {@link RXItemsJustify#STRETCH} mode.
      *
      * @param value a positive cap, or {@code 0} (or any non-positive value) for
      *              unbounded
@@ -669,6 +824,53 @@ public class RXTileView<T> extends Control {
         sectionSpacing.set(value);
     }
 
+    // ==================== Pref Columns ====================
+
+    private final IntegerProperty prefColumns = new StyleableIntegerProperty(DEFAULT_PREF_COLUMNS) {
+        @Override
+        public CssMetaData<RXTileView<?>, Number> getCssMetaData() {
+            return StyleableProperties.PREF_COLUMNS;
+        }
+
+        @Override
+        public Object getBean() {
+            return RXTileView.this;
+        }
+
+        @Override
+        public String getName() {
+            return "prefColumns";
+        }
+    };
+
+    /**
+     * Preferred number of columns, used only to compute the preferred width when the
+     * view has no width constraint.
+     *
+     * @return the pref-columns property
+     */
+    public final IntegerProperty prefColumnsProperty() {
+        return prefColumns;
+    }
+
+    /**
+     * Returns the preferred column count.
+     *
+     * @return the preferred column count
+     */
+    public final int getPrefColumns() {
+        return prefColumns.get();
+    }
+
+    /**
+     * Sets the preferred column count.
+     *
+     * @param value the preferred column count
+     */
+    public final void setPrefColumns(int value) {
+        prefColumns.set(value);
+    }
+
     // ==================== Max Columns ====================
 
     private final IntegerProperty maxColumns = new StyleableIntegerProperty(DEFAULT_MAX_COLUMNS) {
@@ -718,10 +920,10 @@ public class RXTileView<T> extends Control {
 
     // ==================== Items Justify ====================
 
-    private final ObjectProperty<ItemsJustify> itemsJustify =
+    private final ObjectProperty<RXItemsJustify> itemsJustify =
             new StyleableObjectProperty<>(DEFAULT_ITEMS_JUSTIFY) {
                 @Override
-                public CssMetaData<RXTileView<?>, ItemsJustify> getCssMetaData() {
+                public CssMetaData<RXTileView<?>, RXItemsJustify> getCssMetaData() {
                     return StyleableProperties.ITEMS_JUSTIFY;
                 }
 
@@ -740,16 +942,16 @@ public class RXTileView<T> extends Control {
      * How a row uses its spare horizontal width: position the target-width block
      * ({@code START} / {@code CENTER} / {@code END}), grow the gaps
      * ({@code SPACE_BETWEEN} / {@code SPACE_AROUND} / {@code SPACE_EVENLY}) or
-     * grow the cells ({@link ItemsJustify#STRETCH}, capped by
+     * grow the cells ({@link RXItemsJustify#STRETCH}, capped by
      * {@link #maxTileWidthProperty() maxTileWidth}). A {@code null} value is
-     * treated as {@link ItemsJustify#START}. {@code prefTileWidth} is the target
+     * treated as {@link RXItemsJustify#START}. {@code prefTileWidth} is the target
      * track width used for deriving columns and preferred size. When the row is
      * narrower than its target width, all modes shrink cells for that layout
      * pass; when the row has spare width, only {@code STRETCH} grows cells.
      *
      * @return the items-justify property
      */
-    public final ObjectProperty<ItemsJustify> itemsJustifyProperty() {
+    public final ObjectProperty<RXItemsJustify> itemsJustifyProperty() {
         return itemsJustify;
     }
 
@@ -758,7 +960,7 @@ public class RXTileView<T> extends Control {
      *
      * @return the row justification, possibly {@code null}
      */
-    public final ItemsJustify getItemsJustify() {
+    public final RXItemsJustify getItemsJustify() {
         return itemsJustify.get();
     }
 
@@ -767,7 +969,7 @@ public class RXTileView<T> extends Control {
      *
      * @param value the row justification, or {@code null} for the default
      */
-    public final void setItemsJustify(ItemsJustify value) {
+    public final void setItemsJustify(RXItemsJustify value) {
         itemsJustify.set(value);
     }
 
@@ -802,10 +1004,10 @@ public class RXTileView<T> extends Control {
         placeholder.set(value);
     }
 
-    // ==================== Show Section Headers ====================
+    // ==================== Section Headers Visible ====================
 
-    private final BooleanProperty showSectionHeaders =
-            new SimpleBooleanProperty(this, "showSectionHeaders", DEFAULT_SHOW_SECTION_HEADERS);
+    private final BooleanProperty sectionHeadersVisible =
+            new SimpleBooleanProperty(this, "sectionHeadersVisible", DEFAULT_SECTION_HEADERS_VISIBLE);
 
     /**
      * Whether section headers are shown. Three-state when combined with
@@ -815,10 +1017,10 @@ public class RXTileView<T> extends Control {
      * still computed (so {@code scrollToSection} / {@code visibleSection} work)
      * but no header rows are rendered.
      *
-     * @return the show-section-headers property
+     * @return the section-headers-visible property
      */
-    public final BooleanProperty showSectionHeadersProperty() {
-        return showSectionHeaders;
+    public final BooleanProperty sectionHeadersVisibleProperty() {
+        return sectionHeadersVisible;
     }
 
     /**
@@ -826,8 +1028,8 @@ public class RXTileView<T> extends Control {
      *
      * @return whether section headers are shown
      */
-    public final boolean isShowSectionHeaders() {
-        return showSectionHeaders.get();
+    public final boolean isSectionHeadersVisible() {
+        return sectionHeadersVisible.get();
     }
 
     /**
@@ -835,8 +1037,8 @@ public class RXTileView<T> extends Control {
      *
      * @param value whether section headers are shown
      */
-    public final void setShowSectionHeaders(boolean value) {
-        showSectionHeaders.set(value);
+    public final void setSectionHeadersVisible(boolean value) {
+        sectionHeadersVisible.set(value);
     }
 
     // ==================== Sticky Section Header ====================
@@ -861,10 +1063,10 @@ public class RXTileView<T> extends Control {
     /**
      * Whether the header of the section currently at the top of the viewport sticks
      * there while that section scrolls, sliding up only as the next section's header
-     * arrives to replace it (the iOS / MUI "sticky subheader" effect). Off by
-     * default. Only has a visible effect when a
+     * arrives to replace it (a "sticky subheader"). On by
+     * default, like the whole view family. Only has a visible effect when a
      * {@link #sectionKeyFactoryProperty() sectionKeyFactory} is set,
-     * {@link #showSectionHeadersProperty() showSectionHeaders} is {@code true} and
+     * {@link #sectionHeadersVisibleProperty() sectionHeadersVisible} is {@code true} and
      * at least one section exists. While disabled it adds no extra node.
      *
      * @return the sticky-section-header property
@@ -893,13 +1095,31 @@ public class RXTileView<T> extends Control {
 
     // ==================== Smooth Scrolling ====================
 
-    private final BooleanProperty smoothScrolling =
-            new SimpleBooleanProperty(this, "smoothScrolling", DEFAULT_SMOOTH_SCROLLING);
+    private final BooleanProperty smoothScrolling = new StyleableBooleanProperty(DEFAULT_SMOOTH_SCROLLING) {
+        @Override
+        public CssMetaData<RXTileView<?>, Boolean> getCssMetaData() {
+            return StyleableProperties.SMOOTH_SCROLLING;
+        }
+
+        @Override
+        public Object getBean() {
+            return RXTileView.this;
+        }
+
+        @Override
+        public String getName() {
+            return "smoothScrolling";
+        }
+    };
 
     /**
-     * Whether indirect wheel input scrolls with a short smooth animation. When
-     * disabled, wheel input is applied immediately while keeping the same boundary
-     * chaining behavior.
+     * Whether indirect wheel input scrolls with a smooth animation. When disabled,
+     * wheel input is applied immediately while keeping the same boundary chaining
+     * behavior; inertia that the platform sends after a trackpad flick still
+     * scrolls. {@link #smoothScrollModeProperty() smoothScrollMode} chooses how the
+     * animation moves and {@link #wheelMultiplierProperty() wheelMultiplier} how far
+     * each scroll goes. Styleable via {@code -rx-smooth-scrolling}, so a stylesheet
+     * can turn it off, for example to reduce motion.
      *
      * @return the smooth-scrolling property
      */
@@ -927,16 +1147,35 @@ public class RXTileView<T> extends Control {
 
     // ==================== Smooth Scroll Mode ====================
 
-    private final ObjectProperty<SmoothScrollMode> smoothScrollMode =
-            new SimpleObjectProperty<>(this, "smoothScrollMode", DEFAULT_SMOOTH_SCROLL_MODE);
+    private final ObjectProperty<RXSmoothScrollMode> smoothScrollMode =
+            new StyleableObjectProperty<>(DEFAULT_SMOOTH_SCROLL_MODE) {
+                @Override
+                public CssMetaData<RXTileView<?>, RXSmoothScrollMode> getCssMetaData() {
+                    return StyleableProperties.SMOOTH_SCROLL_MODE;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXTileView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "smoothScrollMode";
+                }
+            };
 
     /**
-     * Smooth animation mode used while smooth scrolling is enabled. A
-     * {@code null} value is treated as {@link RXSmoothScrollOptions#DEFAULT_MODE}.
+     * Smooth animation mode used while smooth scrolling is enabled.
+     * {@link RXSmoothScrollMode#MOMENTUM MOMENTUM}, the default, turns wheel input
+     * into velocity that decays; {@link RXSmoothScrollMode#TARGET TARGET} animates to
+     * the target offset over {@code 200ms} with {@code EASE_OUT}. A {@code null} value
+     * is treated as {@link RXSmoothScrollOptions#DEFAULT_MODE}. Styleable via
+     * {@code -rx-smooth-scroll-mode} ({@code momentum} or {@code target}).
      *
      * @return the smooth-scroll mode property
      */
-    public final ObjectProperty<SmoothScrollMode> smoothScrollModeProperty() {
+    public final ObjectProperty<RXSmoothScrollMode> smoothScrollModeProperty() {
         return smoothScrollMode;
     }
 
@@ -945,7 +1184,7 @@ public class RXTileView<T> extends Control {
      *
      * @return the smooth scroll mode, possibly {@code null}
      */
-    public final SmoothScrollMode getSmoothScrollMode() {
+    public final RXSmoothScrollMode getSmoothScrollMode() {
         return smoothScrollMode.get();
     }
 
@@ -954,8 +1193,61 @@ public class RXTileView<T> extends Control {
      *
      * @param value the mode, or {@code null} for the default
      */
-    public final void setSmoothScrollMode(SmoothScrollMode value) {
+    public final void setSmoothScrollMode(RXSmoothScrollMode value) {
         smoothScrollMode.set(value);
+    }
+
+    // ==================== Wheel Multiplier ====================
+
+    private final DoubleProperty wheelMultiplier =
+            new StyleableDoubleProperty(RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER) {
+                @Override
+                public CssMetaData<RXTileView<?>, Number> getCssMetaData() {
+                    return StyleableProperties.WHEEL_MULTIPLIER;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXTileView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "wheelMultiplier";
+                }
+            };
+
+    /**
+     * Multiplier applied to the distance of each wheel or trackpad scroll:
+     * {@code 2} scrolls twice as far, {@code 0.5} half as far. It applies with smooth
+     * scrolling on or off, from the next scroll on; a scroll already moving keeps its
+     * distance. A touch-screen drag is not scaled, so the content stays under the
+     * finger. A non-finite value is treated as
+     * {@link RXSmoothScrollOptions#DEFAULT_WHEEL_MULTIPLIER}. Styleable via
+     * {@code -rx-wheel-multiplier}; write a plain number such as {@code 1.5}.
+     *
+     * @return the wheel-multiplier property
+     */
+    public final DoubleProperty wheelMultiplierProperty() {
+        return wheelMultiplier;
+    }
+
+    /**
+     * Returns the wheel multiplier.
+     *
+     * @return the wheel multiplier
+     */
+    public final double getWheelMultiplier() {
+        return wheelMultiplier.get();
+    }
+
+    /**
+     * Sets the wheel multiplier.
+     *
+     * @param value the wheel multiplier
+     */
+    public final void setWheelMultiplier(double value) {
+        wheelMultiplier.set(value);
     }
 
     // ==================== Animated ====================
@@ -979,8 +1271,10 @@ public class RXTileView<T> extends Control {
 
     /**
      * Whether cells and section headers glide to their new positions when a change
-     * in the column count reflows the grid. Off by default; turning it off while a
-     * reorder is in flight snaps every cell to its final position.
+     * in the column count reflows the grid. On by default; turning it off while a
+     * reorder is in flight snaps every cell to its final position. While a glide
+     * runs, the skin drives the affected cells' {@code translateX} /
+     * {@code translateY}.
      *
      * @return the animated property
      */
@@ -1146,7 +1440,7 @@ public class RXTileView<T> extends Control {
     /**
      * The selection model. Defaults to a non-null {@link RXIndexedSelectionModel} in
      * single-selection mode; switch to multiple selection via
-     * {@code getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE)}.
+     * {@link #setSelectionMode(SelectionMode) setSelectionMode(SelectionMode.MULTIPLE)}.
      *
      * @return the selection-model property
      */
@@ -1167,9 +1461,38 @@ public class RXTileView<T> extends Control {
      * Sets the selection model.
      *
      * @param value the selection model, or {@code null} to disable selection
+     *              (keyboard navigation, Enter activation and double-click
+     *              activation stay live; only selection updates stop)
      */
     public final void setSelectionModel(MultipleSelectionModel<T> value) {
         selectionModel.set(value);
+    }
+
+    // ==================== Selection cardinality (delegating, no own property) ====================
+
+    /**
+     * Convenience pass-through to the current selection model's selection mode;
+     * the cardinality axis lives solely on the selection model (no control-level
+     * property), mirroring the native {@code ListView} idiom.
+     *
+     * @return the current selection mode, or {@code null} if there is no model
+     */
+    public final SelectionMode getSelectionMode() {
+        MultipleSelectionModel<T> sm = getSelectionModel();
+        return sm == null ? null : sm.getSelectionMode();
+    }
+
+    /**
+     * Convenience pass-through to the current selection model's selection mode.
+     * Does nothing when there is no selection model.
+     *
+     * @param value the selection mode to set
+     */
+    public final void setSelectionMode(SelectionMode value) {
+        MultipleSelectionModel<T> sm = getSelectionModel();
+        if (sm != null) {
+            sm.setSelectionMode(value);
+        }
     }
 
     // ==================== Actual Column Count (read-only) ====================
@@ -1195,13 +1518,36 @@ public class RXTileView<T> extends Control {
         return actualColumnCount.get();
     }
 
-    /**
-     * Updates the resolved column count. Intended for skins / behaviors.
-     *
-     * @param value the resolved column count
-     */
-    public final void setActualColumnCount(int value) {
+    private void setActualColumnCount(int value) {
         actualColumnCount.set(value);
+    }
+
+    // ==================== Focused Index (read-only) ====================
+
+    private final ReadOnlyIntegerWrapper focusedIndex = new ReadOnlyIntegerWrapper(this, "focusedIndex", -1);
+
+    /**
+     * The index of the item holding the keyboard focus cursor (the item the arrow
+     * keys move and {@code Enter} activates), or {@code -1} when none. The cursor
+     * is skin-driven and read-only here; it resets when the skin is replaced.
+     *
+     * @return the read-only focused-index property
+     */
+    public final ReadOnlyIntegerProperty focusedIndexProperty() {
+        return focusedIndex.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the index of the item holding the keyboard focus cursor.
+     *
+     * @return the focused index, or {@code -1} when none
+     */
+    public final int getFocusedIndex() {
+        return focusedIndex.get();
+    }
+
+    private void setFocusedIndex(int value) {
+        focusedIndex.set(value);
     }
 
     // ==================== Row Count (read-only) ====================
@@ -1227,18 +1573,13 @@ public class RXTileView<T> extends Control {
         return rowCount.get();
     }
 
-    /**
-     * Updates the resolved row count. Intended for skins / behaviors.
-     *
-     * @param value the resolved row count
-     */
-    public final void setRowCount(int value) {
+    private void setRowCount(int value) {
         rowCount.set(value);
     }
 
     // ==================== Sections (read-only, control-derived) ====================
 
-    // Mutated only by the control's section derivation (PR3). The wrapper holds an
+    // Mutated only by the control's section derivation. The wrapper holds an
     // unmodifiable view of it, so neither getSections() nor sectionsProperty().get()
     // can leak a writable handle to the derived state.
     private final ObservableList<RXTileSection> sectionsBacking = FXCollections.observableArrayList();
@@ -1302,8 +1643,8 @@ public class RXTileView<T> extends Control {
 
     // ==================== Visible Range (read-only) ====================
 
-    private final ReadOnlyObjectWrapper<RXTileVisibleRange> visibleRange =
-            new ReadOnlyObjectWrapper<>(this, "visibleRange", RXTileVisibleRange.EMPTY);
+    private final ReadOnlyObjectWrapper<VisibleRange> visibleRange =
+            new ReadOnlyObjectWrapper<>(this, "visibleRange", VisibleRange.EMPTY);
 
     /**
      * The item / row range currently realized in the viewport, refreshed when
@@ -1312,7 +1653,7 @@ public class RXTileView<T> extends Control {
      *
      * @return the read-only visible-range property
      */
-    public final ReadOnlyObjectProperty<RXTileVisibleRange> visibleRangeProperty() {
+    public final ReadOnlyObjectProperty<VisibleRange> visibleRangeProperty() {
         return visibleRange.getReadOnlyProperty();
     }
 
@@ -1321,18 +1662,12 @@ public class RXTileView<T> extends Control {
      *
      * @return the visible range, never {@code null}
      */
-    public final RXTileVisibleRange getVisibleRange() {
+    public final VisibleRange getVisibleRange() {
         return visibleRange.get();
     }
 
-    /**
-     * Updates the visible range. Intended for skins / behaviors.
-     *
-     * @param value the visible range; {@code null} is coerced to
-     *              {@link RXTileVisibleRange#EMPTY}
-     */
-    public final void setVisibleRange(RXTileVisibleRange value) {
-        visibleRange.set(value == null ? RXTileVisibleRange.EMPTY : value);
+    private void setVisibleRange(VisibleRange value) {
+        visibleRange.set(value);
     }
 
     // ==================== Visible Section (read-only) ====================
@@ -1359,29 +1694,30 @@ public class RXTileView<T> extends Control {
         return visibleSection.get();
     }
 
-    /**
-     * Updates the visible section. Intended for skins / behaviors.
-     *
-     * @param value the visible section, or {@code null} for none
-     */
-    public final void setVisibleSection(RXTileSection value) {
+    private void setVisibleSection(RXTileSection value) {
         visibleSection.set(value);
     }
 
     // ==================== Scrolling ====================
 
     private boolean pendingScroll;
-    private int pendingScrollIndex;
+    // >= 0 : scroll the row of the item at this index per pendingScrollAlignment.
+    // -1   : relative scroll by pendingScrollDelta pixels.
+    private int pendingScrollIndex = -1;
+    // >= 0 : the pending request targets this section (takes priority over the index).
     private int pendingScrollSectionIndex = -1;
-    private ScrollAlignment pendingScrollAlignment = ScrollAlignment.START;
+    private double pendingScrollDelta;
+    private RXScrollAlignment pendingScrollAlignment = RXScrollAlignment.NEAREST;
 
     /**
-     * Scrolls so the item at {@code index} is visible at the top of the viewport.
+     * Scrolls the minimum distance needed so the item at {@code index} is visible
+     * ({@link RXScrollAlignment#NEAREST}); does nothing if it is already fully
+     * visible. Pass {@link RXScrollAlignment#START} to pin the row to the top.
      *
      * @param index the item index; out-of-range values are clamped during layout
      */
     public final void scrollTo(int index) {
-        scrollTo(index, ScrollAlignment.START);
+        scrollTo(index, RXScrollAlignment.NEAREST);
     }
 
     /**
@@ -1390,24 +1726,28 @@ public class RXTileView<T> extends Control {
      *
      * @param index     the item index; out-of-range values are clamped during layout
      * @param alignment where the target row should land; {@code null} is treated
-     *                  as {@link ScrollAlignment#START}
+     *                  as {@link RXScrollAlignment#NEAREST}, matching the
+     *                  single-argument overload
      */
-    public final void scrollTo(int index, ScrollAlignment alignment) {
+    public final void scrollTo(int index, RXScrollAlignment alignment) {
         pendingScroll = true;
-        pendingScrollIndex = index;
+        // Clamp negatives at entry: -1 is the relative-delta sentinel, not a target.
+        pendingScrollIndex = Math.max(0, index);
         pendingScrollSectionIndex = -1;
-        pendingScrollAlignment = alignment == null ? ScrollAlignment.START : alignment;
+        pendingScrollDelta = 0.0;
+        pendingScrollAlignment = alignment == null ? RXScrollAlignment.NEAREST : alignment;
         requestLayout();
     }
 
     /**
-     * Scrolls so the given item is visible at the top of the viewport. Does
-     * nothing if the item is not in the list.
+     * Scrolls the minimum distance needed so the given item is visible
+     * ({@link RXScrollAlignment#NEAREST}). Does nothing if the item is not in the
+     * list or already fully visible.
      *
      * @param item the item to scroll to
      */
     public final void scrollTo(T item) {
-        scrollTo(item, ScrollAlignment.START);
+        scrollTo(item, RXScrollAlignment.NEAREST);
     }
 
     /**
@@ -1416,9 +1756,10 @@ public class RXTileView<T> extends Control {
      *
      * @param item      the item to scroll to
      * @param alignment where the target row should land; {@code null} is treated
-     *                  as {@link ScrollAlignment#START}
+     *                  as {@link RXScrollAlignment#NEAREST}, matching the
+     *                  single-argument overload
      */
-    public final void scrollTo(T item, ScrollAlignment alignment) {
+    public final void scrollTo(T item, RXScrollAlignment alignment) {
         ObservableList<T> list = getItems();
         if (list == null) {
             return;
@@ -1437,7 +1778,7 @@ public class RXTileView<T> extends Control {
      *                   {@link Objects#equals(Object, Object)}
      */
     public final void scrollToSection(Object sectionKey) {
-        scrollToSection(sectionKey, ScrollAlignment.START);
+        scrollToSection(sectionKey, RXScrollAlignment.START);
     }
 
     /**
@@ -1447,9 +1788,9 @@ public class RXTileView<T> extends Control {
      * @param sectionKey the section key to scroll to, matched by
      *                   {@link Objects#equals(Object, Object)}
      * @param alignment  where the target should land; {@code null} is treated as
-     *                   {@link ScrollAlignment#START}
+     *                   {@link RXScrollAlignment#START}
      */
-    public final void scrollToSection(Object sectionKey, ScrollAlignment alignment) {
+    public final void scrollToSection(Object sectionKey, RXScrollAlignment alignment) {
         for (RXTileSection section : getSections()) {
             if (Objects.equals(section.key(), sectionKey)) {
                 requestSectionScroll(section, alignment);
@@ -1466,7 +1807,7 @@ public class RXTileView<T> extends Control {
      * @param sectionIndex the section index in {@link #getSections()}
      */
     public final void scrollToSectionIndex(int sectionIndex) {
-        scrollToSectionIndex(sectionIndex, ScrollAlignment.START);
+        scrollToSectionIndex(sectionIndex, RXScrollAlignment.START);
     }
 
     /**
@@ -1475,70 +1816,49 @@ public class RXTileView<T> extends Control {
      *
      * @param sectionIndex the section index in {@link #getSections()}
      * @param alignment    where the target should land; {@code null} is treated
-     *                     as {@link ScrollAlignment#START}
+     *                     as {@link RXScrollAlignment#START}
      */
-    public final void scrollToSectionIndex(int sectionIndex, ScrollAlignment alignment) {
+    public final void scrollToSectionIndex(int sectionIndex, RXScrollAlignment alignment) {
         List<RXTileSection> list = getSections();
         if (sectionIndex >= 0 && sectionIndex < list.size()) {
             requestSectionScroll(list.get(sectionIndex), alignment);
         }
     }
 
-    private void requestSectionScroll(RXTileSection section, ScrollAlignment alignment) {
+    private void requestSectionScroll(RXTileSection section, RXScrollAlignment alignment) {
         pendingScroll = true;
         pendingScrollIndex = section.firstItemIndex();
         pendingScrollSectionIndex = section.sectionIndex();
-        pendingScrollAlignment = alignment == null ? ScrollAlignment.START : alignment;
+        pendingScrollDelta = 0.0;
+        pendingScrollAlignment = alignment == null ? RXScrollAlignment.START : alignment;
         requestLayout();
     }
 
     /**
-     * Whether a scroll request is waiting to be applied. Intended for skins /
-     * behaviors.
+     * Scrolls the viewport by a relative pixel delta (positive scrolls down,
+     * negative up), clamped to the scrollable range on the next layout pass.
+     * Multiple calls before a layout pass accumulate.
      *
-     * @return {@code true} if a scroll request is pending
+     * @param deltaY the signed pixel delta
      */
-    public final boolean hasPendingScroll() {
-        return pendingScroll;
-    }
-
-    /**
-     * The item index of the pending scroll request. Only meaningful when
-     * {@link #hasPendingScroll()} is {@code true}. Intended for skins / behaviors.
-     *
-     * @return the pending scroll item index
-     */
-    public final int getPendingScrollIndex() {
-        return pendingScrollIndex;
-    }
-
-    /**
-     * The section index of the pending scroll request, or {@code -1} when the
-     * request targets a data item. Intended for skins / behaviors.
-     *
-     * @return the pending section index, or {@code -1}
-     */
-    public final int getPendingScrollSectionIndex() {
-        return pendingScrollSectionIndex;
-    }
-
-    /**
-     * The alignment of the pending scroll request. Intended for skins /
-     * behaviors.
-     *
-     * @return the pending scroll alignment, never {@code null}
-     */
-    public final ScrollAlignment getPendingScrollAlignment() {
-        return pendingScrollAlignment;
-    }
-
-    /**
-     * Clears the pending scroll request after it has been applied. Intended for
-     * skins / behaviors.
-     */
-    public final void clearPendingScroll() {
-        pendingScroll = false;
+    public final void scrollBy(double deltaY) {
+        if (!Double.isFinite(deltaY)) {
+            // A NaN / infinite delta would poison the accumulated request and, once
+            // applied, the scroll offset itself; drop it (lenient policy).
+            return;
+        }
+        pendingScroll = true;
+        pendingScrollIndex = -1;
         pendingScrollSectionIndex = -1;
+        pendingScrollDelta += deltaY;
+        requestLayout();
+    }
+
+    private void clearPendingScroll() {
+        pendingScroll = false;
+        pendingScrollIndex = -1;
+        pendingScrollSectionIndex = -1;
+        pendingScrollDelta = 0.0;
     }
 
     // ==================== CSS Metadata ====================
@@ -1587,6 +1907,20 @@ public class RXTileView<T> extends Control {
                     }
                 };
 
+        private static final CssMetaData<RXTileView<?>, Number> PREF_COLUMNS =
+                new CssMetaData<>("-fx-pref-columns", SizeConverter.getInstance(), DEFAULT_PREF_COLUMNS) {
+                    @Override
+                    public boolean isSettable(RXTileView<?> node) {
+                        return !node.prefColumns.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Number> getStyleableProperty(RXTileView<?> node) {
+                        return (StyleableProperty<Number>) node.prefColumnsProperty();
+                    }
+                };
+
         private static final CssMetaData<RXTileView<?>, Number> MAX_COLUMNS =
                 new CssMetaData<>("-rx-max-columns", SizeConverter.getInstance(), DEFAULT_MAX_COLUMNS) {
                     @Override
@@ -1602,7 +1936,7 @@ public class RXTileView<T> extends Control {
                 };
 
         private static final CssMetaData<RXTileView<?>, Number> HGAP =
-                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
                     @Override
                     public boolean isSettable(RXTileView<?> node) {
                         return !node.hgap.isBound();
@@ -1616,7 +1950,7 @@ public class RXTileView<T> extends Control {
                 };
 
         private static final CssMetaData<RXTileView<?>, Number> VGAP =
-                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
                     @Override
                     public boolean isSettable(RXTileView<?> node) {
                         return !node.vgap.isBound();
@@ -1658,9 +1992,9 @@ public class RXTileView<T> extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXTileView<?>, ItemsJustify> ITEMS_JUSTIFY =
+        private static final CssMetaData<RXTileView<?>, RXItemsJustify> ITEMS_JUSTIFY =
                 new CssMetaData<>("-rx-items-justify",
-                        new EnumConverter<>(ItemsJustify.class), DEFAULT_ITEMS_JUSTIFY) {
+                        new EnumConverter<>(RXItemsJustify.class), DEFAULT_ITEMS_JUSTIFY) {
                     @Override
                     public boolean isSettable(RXTileView<?> node) {
                         return !node.itemsJustify.isBound();
@@ -1668,8 +2002,8 @@ public class RXTileView<T> extends Control {
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<ItemsJustify> getStyleableProperty(RXTileView<?> node) {
-                        return (StyleableProperty<ItemsJustify>) node.itemsJustifyProperty();
+                    public StyleableProperty<RXItemsJustify> getStyleableProperty(RXTileView<?> node) {
+                        return (StyleableProperty<RXItemsJustify>) node.itemsJustifyProperty();
                     }
                 };
 
@@ -1689,7 +2023,7 @@ public class RXTileView<T> extends Control {
                 };
 
         private static final CssMetaData<RXTileView<?>, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXTileView<?> node) {
                         return !node.animated.isBound();
@@ -1717,14 +2051,60 @@ public class RXTileView<T> extends Control {
                     }
                 };
 
+        private static final CssMetaData<RXTileView<?>, Boolean> SMOOTH_SCROLLING =
+                new CssMetaData<>("-rx-smooth-scrolling", BooleanConverter.getInstance(),
+                        DEFAULT_SMOOTH_SCROLLING) {
+                    @Override
+                    public boolean isSettable(RXTileView<?> node) {
+                        return !node.smoothScrolling.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Boolean> getStyleableProperty(RXTileView<?> node) {
+                        return (StyleableProperty<Boolean>) node.smoothScrollingProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXTileView<?>, RXSmoothScrollMode> SMOOTH_SCROLL_MODE =
+                new CssMetaData<>("-rx-smooth-scroll-mode", new EnumConverter<>(RXSmoothScrollMode.class),
+                        DEFAULT_SMOOTH_SCROLL_MODE) {
+                    @Override
+                    public boolean isSettable(RXTileView<?> node) {
+                        return !node.smoothScrollMode.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<RXSmoothScrollMode> getStyleableProperty(RXTileView<?> node) {
+                        return (StyleableProperty<RXSmoothScrollMode>) node.smoothScrollModeProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXTileView<?>, Number> WHEEL_MULTIPLIER =
+                new CssMetaData<>("-rx-wheel-multiplier", SizeConverter.getInstance(),
+                        RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER) {
+                    @Override
+                    public boolean isSettable(RXTileView<?> node) {
+                        return !node.wheelMultiplier.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Number> getStyleableProperty(RXTileView<?> node) {
+                        return (StyleableProperty<Number>) node.wheelMultiplierProperty();
+                    }
+                };
+
         private static final List<CssMetaData<? extends Styleable, ?>> STYLEABLES;
 
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Control.getClassCssMetaData());
-            Collections.addAll(styleables, PREF_TILE_WIDTH, PREF_TILE_HEIGHT, MAX_TILE_WIDTH, MAX_COLUMNS, HGAP, VGAP,
-                    SECTION_HEADER_HEIGHT, SECTION_SPACING, ITEMS_JUSTIFY, STICKY_SECTION_HEADER, ANIMATED,
-                    ANIMATION_DURATION);
+            Collections.addAll(styleables, PREF_TILE_WIDTH, PREF_TILE_HEIGHT, MAX_TILE_WIDTH, PREF_COLUMNS,
+                    MAX_COLUMNS, HGAP, VGAP, SECTION_HEADER_HEIGHT, SECTION_SPACING, ITEMS_JUSTIFY,
+                    STICKY_SECTION_HEADER, ANIMATED, ANIMATION_DURATION, SMOOTH_SCROLLING,
+                    SMOOTH_SCROLL_MODE, WHEEL_MULTIPLIER);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }
@@ -1738,6 +2118,7 @@ public class RXTileView<T> extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

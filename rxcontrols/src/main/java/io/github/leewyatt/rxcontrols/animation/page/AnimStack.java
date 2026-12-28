@@ -21,7 +21,7 @@ import javafx.util.Duration;
  *
  * <p>Works in both horizontal and vertical orientations.</p>
  */
-public class AnimStack extends PageAnimationBase {
+public class AnimStack extends CachingPageAnimationBase {
 
     private final Orientation orientation;
     private Interpolator interpolator = Interpolator.EASE_BOTH;
@@ -82,6 +82,7 @@ public class AnimStack extends PageAnimationBase {
         this.offsetRatio = RXMath.clamp(offsetRatio, 0.0, 1.0);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -100,7 +101,14 @@ public class AnimStack extends PageAnimationBase {
             currentPage.toFront();
         }
 
+        beginPageCache(nextPage);
+
         Runnable finish = () -> {
+            endPageCache();
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.setVisible(false);
                 currentPage.setTranslateX(0);
@@ -115,9 +123,6 @@ public class AnimStack extends PageAnimationBase {
             }
         };
         setFinishAction(finish);
-
-        context.fireClosing(context.getCurrentIndex());
-        context.fireOpening(context.getNextIndex());
 
         // Remove old listener if present
         if (progressListener != null) {
@@ -205,16 +210,13 @@ public class AnimStack extends PageAnimationBase {
                 new KeyFrame(duration, new KeyValue(progress, 1, interpolator))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -230,6 +232,7 @@ public class AnimStack extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

@@ -3,7 +3,13 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXSnackbarEvent;
 import io.github.leewyatt.rxcontrols.skins.RXSnackbarHostSkin;
 import javafx.application.Platform;
+import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
@@ -29,9 +35,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * real skin transitions — synchronous snap paths (animated off / degenerate
  * duration), asynchronous animated paths, mid-flight reversal settling exactly
  * once, the auto-hide timer staying gated while the tree is not showing, scene
- * detach cleanup, and settling a transition orphaned by a skin swap. Animation
- * look, slide direction, hover / focus / minimize pause feel, and timer expiry in
- * a focused window are real-device checks.
+ * detach cleanup, settling a transition orphaned by a skin swap, and where the
+ * bar is placed. Animation look, slide direction, hover / focus / minimize pause
+ * feel, and timer expiry in a focused window are real-device checks.
  */
 public class RXSnackbarHostSkinTest {
 
@@ -169,9 +175,9 @@ public class RXSnackbarHostSkinTest {
             assertNotNull(host.getSkin());
             List<String> log = new ArrayList<>();
             host.show(RXSnackbarRequest.builder("a")
-                    .onDismissed((request, reason) -> log.add("a:" + reason)).build());
+                    .dismissHandler((request, reason) -> log.add("a:" + reason)).build());
             host.show(RXSnackbarRequest.builder("b")
-                    .onDismissed((request, reason) -> log.add("b:" + reason)).build());
+                    .dismissHandler((request, reason) -> log.add("b:" + reason)).build());
             root.getChildren().remove(host);
             assertEquals(List.of("b:DISCARDED", "a:PROGRAMMATIC"), log);
             assertFalse(host.isShowing());
@@ -186,22 +192,69 @@ public class RXSnackbarHostSkinTest {
         runOnFx(() -> {
             host.setAnimated(false);
             host.show(RXSnackbarRequest.builder("a")
-                    .onDismissed((request, reason) -> dismissals.incrementAndGet()).build());
+                    .dismissHandler((request, reason) -> dismissals.incrementAndGet()).build());
             host.setAnimated(true);
             host.setAnimationDuration(Duration.minutes(10.0));
-            // Start an exit that will never finish, then kill its skin mid-flight.
+            // Start an exit that will never finish, then remove its skin mid-flight.
+            // A same-class setSkin is skipped by JavaFX, so go through null.
             host.dismiss();
             assertEquals(0, dismissals.get(), "the exit is still animating");
-            RXSnackbarHostSkin old = (RXSnackbarHostSkin) host.getSkin();
-            old.dispose();
-            // A replacement skin settles the orphaned exit on construction.
-            host.setSkin(new RXSnackbarHostSkin(host));
-            assertEquals(1, dismissals.get());
+            host.setSkin(null);
+            RXSnackbarHostSkin replacement = new RXSnackbarHostSkin(host);
+            host.setSkin(replacement);
+            assertSame(replacement, host.getSkin());
+            assertEquals(1, dismissals.get(), "the orphaned exit settles exactly once");
             assertFalse(host.isShowing());
+            assertEquals(1, host.getChildrenUnmodifiable().stream()
+                    .filter(node -> node.getStyleClass().contains("snackbar")).count());
+        });
+    }
+
+    // ==================== Bar placement ====================
+
+    /** The bar keeps the host margin from the edge it is placed at, and sits in the middle when centered. */
+    @Test
+    public void barKeepsTheMarginAtTheEdgeItIsPlacedAt() throws Exception {
+        runOnFx(() -> {
+            RXSnackbarHost host = skinnedHost();
+            host.setAnimated(false);
+            host.setMargin(new Insets(12.0));
+            host.show(RXSnackbarRequest.builder("a").build());
+
+            assertEquals(12.0, barBounds(host, Pos.TOP_CENTER).getMinY(), 0.5);
+            assertEquals(host.getHeight() - 12.0, barBounds(host, Pos.BOTTOM_CENTER).getMaxY(), 0.5);
+            assertEquals(host.getHeight() / 2.0, barBounds(host, Pos.CENTER).getCenterY(), 0.5);
+        });
+    }
+
+    // ==================== Skin switch ====================
+
+    /** Switching to a skin of another class takes the old bar, and the request's graphic, out of the host. */
+    @Test
+    public void switchingToAnotherSkinClassRemovesTheOldBar() throws Exception {
+        runOnFx(() -> {
+            RXSnackbarHost host = skinnedHost();
+            host.setAnimated(false);
+            Label graphic = new Label("graphic");
+            host.show(RXSnackbarRequest.builder("a").graphic(graphic).build());
+            assertNotNull(graphic.getParent());
+
+            ReplacementSkin.install(host).assertOldSkinCleanedUp();
+            assertNull(graphic.getParent(), "the request's graphic is released");
         });
     }
 
     // ==================== Helpers ====================
+
+    private static Bounds barBounds(RXSnackbarHost host, Pos position) {
+        host.setPosition(position);
+        Parent root = host.getParent();
+        root.applyCss();
+        root.layout();
+        // Layout bounds: the bounds in the parent would include the bar's shadow.
+        Node bar = host.lookup(".snackbar");
+        return bar.localToParent(bar.getLayoutBounds());
+    }
 
     private static RXSnackbarHost skinnedHost() {
         RXSnackbarHost host = new RXSnackbarHost();

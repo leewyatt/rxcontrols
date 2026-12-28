@@ -5,6 +5,8 @@ import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXPlaceholder;
 import io.github.leewyatt.rxcontrols.RXStatePane;
 import io.github.leewyatt.rxcontrols.RXStatePane.State;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
@@ -28,31 +30,29 @@ import javafx.util.Duration;
 
 /**
  * Skin for {@link RXStatePane}. Stacks three layers over the content area: the
- * managed {@code baseLayer} holding the current base view (which drives the
+ * managed {@code base} holding the current base view (which drives the
  * pane's preferred size), the {@code RXBackdrop} dim scrim, and the
- * {@code overlayLayer} hosting the loading indicator box. The base view is
+ * {@code overlay} hosting the {@code loading} indicator box. The base view is
  * swapped atomically so exactly one of content / emptyContent / errorContent
  * (or its default placeholder) is in the scene graph at any instant.
  *
  * <p>Animation runs on three independent channels: the backdrop manages its own
- * fade, while this skin owns two separate {@link Timeline} fields —
- * {@link #overlayFade} for the overlay axis and {@link #stateFade} for the
- * replacement-axis sequential fade-through (which only tweens the skin-owned
- * {@code baseLayer} opacity, never a user node). The two axes never share a
- * timeline, so a transition on one can never cancel the other; each channel is
- * built end-KeyValue-only (resuming from the current value) and every
- * termination path converges on a settle method.</p>
+ * fade, while this skin runs one fade for the overlay and a separate sequential
+ * fade-through when the base view is replaced (it only fades the skin-owned
+ * {@code base}, never an application node). The channels never share a timeline,
+ * so a transition on one never cancels another, and each resumes from the current
+ * value when interrupted.</p>
  */
 public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
 
     private static final PseudoClass LOADING_PSEUDO_CLASS = PseudoClass.getPseudoClass("loading");
     private static final PseudoClass BLOCKING_PSEUDO_CLASS = PseudoClass.getPseudoClass("blocking");
 
-    private final StackPane baseLayer = new StackPane();
+    private final StackPane base = new StackPane();
     private final RXBackdrop backdrop = new RXBackdrop();
-    private final StackPane overlayLayer = new StackPane();
-    private final VBox loadingBox = new VBox();
-    private final Label loadingTextLabel = new Label();
+    private final StackPane overlay = new StackPane();
+    private final VBox loading = new VBox();
+    private final Label message = new Label();
     private final Rectangle clipRect = new Rectangle();
 
     // Overlay-axis fade; rebuilt per transition, stopped explicitly in
@@ -97,20 +97,20 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
     public RXStatePaneSkin(RXStatePane control) {
         super(control);
 
-        backdrop.getStyleClass().add("backdrop");
+        base.getStyleClass().add("base");
         backdrop.setManaged(false);
 
-        overlayLayer.getStyleClass().add("overlay");
-        overlayLayer.setManaged(false);
-        overlayLayer.setFocusTraversable(false);
+        overlay.getStyleClass().add("overlay");
+        overlay.setManaged(false);
+        overlay.setFocusTraversable(false);
 
-        loadingBox.getStyleClass().add("loading-box");
-        loadingBox.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        loadingTextLabel.getStyleClass().add("loading-text");
-        overlayLayer.getChildren().setAll(loadingBox);
+        loading.getStyleClass().add("loading");
+        loading.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        message.getStyleClass().add("message");
+        overlay.getChildren().setAll(loading);
 
         // z-order: base view (bottom) → dim scrim → loading overlay (top).
-        getChildren().setAll(baseLayer, backdrop, overlayLayer);
+        getChildren().setAll(base, backdrop, overlay);
         presentedState = stateOrDefault();
         updateBaseView();
         updateLoadingGraphic();
@@ -118,7 +118,12 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
         settleOverlay(false);
 
         control.setClip(clipRect);
-        disposer.registerDisposeTask(() -> control.setClip(null));
+        // A replacement skin may already have installed its own clip.
+        disposer.registerDisposeTask(() -> {
+            if (control.getClip() == clipRect) {
+                control.setClip(null);
+            }
+        });
 
         disposer.registerListener(control.stateProperty(), this::onStateChanged);
         disposer.registerListener(control.contentProperty(), this::onSlotChanged);
@@ -146,10 +151,19 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
 
     private void updateBaseView() {
         Node target = effectiveBaseView();
+        Node owner = focusOwnerIn(base);
         if (target == null) {
-            baseLayer.getChildren().clear();
-        } else if (baseLayer.getChildren().size() != 1 || baseLayer.getChildren().get(0) != target) {
-            baseLayer.getChildren().setAll(target);
+            base.getChildren().clear();
+        } else if (base.getChildren().size() != 1 || base.getChildren().get(0) != target) {
+            base.getChildren().setAll(target);
+        }
+        refocusIfRemoved(owner, getSkinnable());
+    }
+
+    private void releaseDepartingBase() {
+        Node owner = focusOwnerIn(base);
+        if (owner != null && !isInSubtree(effectiveBaseView(), owner)) {
+            getSkinnable().requestFocus();
         }
     }
 
@@ -169,6 +183,7 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
     // boundary — every termination path re-reads the newest slot value.
     private void onSlotChanged() {
         if (stateFade != null) {
+            releaseDepartingBase();
             return;
         }
         updateBaseView();
@@ -188,8 +203,8 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
         }
     }
 
-    // Sequential fade-through: fade the skin-owned baseLayer to zero, swap the
-    // base view atomically at the midpoint, fade back in. Only the baseLayer
+    // Sequential fade-through: fade the skin-owned base to zero, swap the
+    // base view atomically at the midpoint, fade back in. Only the base
     // opacity is tweened — never a user node's. A retarget mid-flight rebuilds
     // the timeline from the current opacity (latest-wins) and the midpoint
     // handler re-reads the newest target.
@@ -199,9 +214,9 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
         Interpolator interpolator = interpolatorOrDefault();
         Timeline timeline = new Timeline(
                 new KeyFrame(duration.divide(2.0), event -> updateBaseView(),
-                        new KeyValue(baseLayer.opacityProperty(), 0.0, interpolator)),
+                        new KeyValue(base.opacityProperty(), 0.0, interpolator)),
                 new KeyFrame(duration,
-                        new KeyValue(baseLayer.opacityProperty(), 1.0, interpolator)));
+                        new KeyValue(base.opacityProperty(), 1.0, interpolator)));
         timeline.setOnFinished(event -> {
             if (stateFade == timeline) {
                 stateFade = null;
@@ -210,12 +225,14 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
         });
         stateFade = timeline;
         timeline.play();
+        // A focus listener can redirect the fade, so start it before handing off focus.
+        releaseDepartingBase();
     }
 
     private void settleStateFade() {
         stopStateFade();
         updateBaseView();
-        baseLayer.setOpacity(1.0);
+        base.setOpacity(1.0);
     }
 
     private void stopStateFade() {
@@ -227,19 +244,29 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
 
     private RXPlaceholder defaultEmptyPlaceholder() {
         if (defaultEmptyPlaceholder == null) {
-            defaultEmptyPlaceholder = new RXPlaceholder(RXPlaceholder.Status.EMPTY, "No data");
+            defaultEmptyPlaceholder = new RXPlaceholder(Translations.text("RXStatePane.emptyTitle"),
+                    defaultIcon("empty-icon"));
         }
         return defaultEmptyPlaceholder;
     }
 
     private RXPlaceholder defaultErrorPlaceholder() {
         if (defaultErrorPlaceholder == null) {
-            defaultErrorPlaceholder = new RXPlaceholder(RXPlaceholder.Status.ERROR, "Something went wrong");
+            defaultErrorPlaceholder = new RXPlaceholder(Translations.text("RXStatePane.errorTitle"),
+                    defaultIcon("error-icon"));
             if (getSkinnable().getOnRetry() != null) {
                 defaultErrorPlaceholder.getActions().add(defaultRetryButton());
             }
         }
         return defaultErrorPlaceholder;
+    }
+
+    // Shape, color and size come from CSS under the pane's base layer.
+    private static Region defaultIcon(String styleClass) {
+        Region icon = new Region();
+        icon.getStyleClass().add(styleClass);
+        RXSizing.lockToPrefSize(icon);
+        return icon;
     }
 
     // ==================== Loading presentation (overlay axis) ====================
@@ -355,6 +382,9 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
         presentationActive = false;
         getSkinnable().pseudoClassStateChanged(LOADING_PSEUDO_CLASS, false);
         applyBlocking(false);
+        if (presentationActive || getSkinnable() == null) {
+            return;
+        }
         boolean animate = shouldAnimate();
         syncBackdropAnimationConfig();
         backdrop.hide(animate);
@@ -386,8 +416,10 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
     private void updateLoadingGraphic() {
         Node graphic = getSkinnable().getLoadingGraphic();
         Node effective = graphic != null ? graphic : defaultLoadingIndicator();
-        if (loadingBox.getChildren().size() != 2 || loadingBox.getChildren().get(0) != effective) {
-            loadingBox.getChildren().setAll(effective, loadingTextLabel);
+        if (loading.getChildren().size() != 2 || loading.getChildren().get(0) != effective) {
+            Node owner = focusOwnerIn(loading);
+            loading.getChildren().setAll(effective, message);
+            refocusIfRemoved(owner, overlay);
         }
         if (presentationActive) {
             getSkinnable().requestLayout();
@@ -399,10 +431,10 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
     private void updateLoadingText() {
         String text = getSkinnable().getLoadingText();
         boolean present = text != null && !text.isEmpty();
-        loadingTextLabel.setText(text);
-        loadingTextLabel.setVisible(present);
-        loadingTextLabel.setManaged(present);
-        overlayLayer.setAccessibleText(present ? text : null);
+        message.setText(text);
+        message.setVisible(present);
+        message.setManaged(present);
+        overlay.setAccessibleText(present ? text : null);
         if (presentationActive) {
             getSkinnable().requestLayout();
         }
@@ -431,13 +463,15 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
         if (wanted && !defaultErrorPlaceholder.getActions().contains(defaultRetryButton())) {
             defaultErrorPlaceholder.getActions().add(defaultRetryButton());
         } else if (!wanted && retryButton != null) {
+            Node owner = focusOwnerIn(retryButton);
             defaultErrorPlaceholder.getActions().remove(retryButton);
+            refocusIfRemoved(owner, getSkinnable());
         }
     }
 
     private Button defaultRetryButton() {
         if (retryButton == null) {
-            retryButton = new Button("Retry");
+            retryButton = new Button(Translations.text("RXStatePane.retryButton"));
             retryButton.addEventHandler(ActionEvent.ACTION,
                     event -> getSkinnable().fireEvent(new Event(RXStatePane.RETRY)));
         }
@@ -451,10 +485,12 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
     // focus eligibility, and Tab traversal in both directions; the overlay
     // layer handles the mouse per the truth table.
     private void applyBlocking(boolean on) {
+        getSkinnable().pseudoClassStateChanged(BLOCKING_PSEUDO_CLASS, on);
+        updateOverlayMouseTransparent();
         if (on) {
             Node owner = currentFocusOwner();
             boolean ownerWasEligible = owner != null && !owner.isDisabled();
-            baseLayer.setDisable(true);
+            base.setDisable(true);
             // The owner is governed by the base layer's disable exactly when
             // this flip just made it ineligible — which also covers content
             // embedded in a SubScene, unreachable by a parent walk. Disable
@@ -467,43 +503,53 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
             // flow never stops on the sink.
             if (ownerWasEligible && owner.isDisabled()) {
                 prevFocusOwner = owner;
-                overlayLayer.requestFocus();
+                overlay.requestFocus();
             }
         } else {
-            baseLayer.setDisable(false);
-            restoreFocusConditionally();
+            releaseBlocking();
+            if (!presentationActive) {
+                releaseOverlayFocus();
+            }
         }
-        getSkinnable().pseudoClassStateChanged(BLOCKING_PSEUDO_CLASS, on);
-        updateOverlayMouseTransparent();
     }
 
-    // Restore only when focus still sits inside the withdrawing presentation
-    // (the sink or a focusable node in a custom loadingGraphic) or nowhere: if
-    // the user moved focus elsewhere during the block, never steal it back.
-    // Stricter than the drawer's some-scene check: the saved owner must still
-    // be in THIS pane's scene, so a reparented node cannot pull focus across
-    // windows.
-    private void restoreFocusConditionally() {
+    private void releaseBlocking() {
         Node saved = prevFocusOwner;
         prevFocusOwner = null;
-        if (saved == null) {
-            return;
-        }
-        Scene scene = getSkinnable().getScene();
-        if (scene == null) {
+        // Membership through a SubScene is observable through disable propagation,
+        // even though its root has no parent link back to the base.
+        boolean wasDisabled = saved != null && saved.isDisabled();
+        base.setDisable(false);
+        Scene scene = base.getScene();
+        if (!wasDisabled || saved.isDisabled() || scene == null || saved.getScene() != scene
+                || base.getChildren().isEmpty() || base.getChildren().get(0) != effectiveBaseView()) {
             return;
         }
         Node owner = scene.getFocusOwner();
-        if (owner != null && !isInSubtree(overlayLayer, owner)) {
-            return;
-        }
-        if (saved.getScene() == scene) {
+        if (owner == null || isInSubtree(overlay, owner)) {
             saved.requestFocus();
         }
     }
 
+    private void releaseOverlayFocus() {
+        if (isInSubtree(overlay, currentFocusOwner())) {
+            getSkinnable().requestFocus();
+        }
+    }
+
+    private void refocusIfRemoved(Node owner, Node target) {
+        if (owner != null && owner == currentFocusOwner() && owner.getScene() == null) {
+            target.requestFocus();
+        }
+    }
+
+    private Node focusOwnerIn(Node root) {
+        Node owner = currentFocusOwner();
+        return isInSubtree(root, owner) ? owner : null;
+    }
+
     private Node currentFocusOwner() {
-        Scene scene = getSkinnable().getScene();
+        Scene scene = base.getScene();
         return scene == null ? null : scene.getFocusOwner();
     }
 
@@ -527,10 +573,10 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
             return;
         }
         if (showing) {
-            overlayLayer.setVisible(true);
+            overlay.setVisible(true);
         }
         Timeline timeline = new Timeline(new KeyFrame(getSkinnable().getAnimationDuration(),
-                new KeyValue(overlayLayer.opacityProperty(), showing ? 1.0 : 0.0,
+                new KeyValue(overlay.opacityProperty(), showing ? 1.0 : 0.0,
                         interpolatorOrDefault())));
         timeline.setOnFinished(event -> {
             if (overlayFade == timeline) {
@@ -546,9 +592,12 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
     // and mouse-transparent (the RXBackdrop.applyRest contract) or the
     // full-area layer would swallow every click.
     private void settleOverlay(boolean showing) {
-        overlayLayer.setOpacity(showing ? 1.0 : 0.0);
-        overlayLayer.setVisible(showing);
+        overlay.setOpacity(showing ? 1.0 : 0.0);
+        overlay.setVisible(showing);
         updateOverlayMouseTransparent();
+        if (!showing) {
+            releaseOverlayFocus();
+        }
     }
 
     private void stopOverlayFade() {
@@ -562,7 +611,7 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
     // defaults to true, so a bare !blocking would make the resting or
     // delay-window overlay swallow every click.
     private void updateOverlayMouseTransparent() {
-        overlayLayer.setMouseTransparent(!(presentationActive && blockingEnabled()));
+        overlay.setMouseTransparent(!(presentationActive && blockingEnabled()));
     }
 
     /**
@@ -653,12 +702,12 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
         clipRect.setWidth(getSkinnable().getWidth());
         clipRect.setHeight(getSkinnable().getHeight());
 
-        layoutInArea(baseLayer, contentX, contentY, contentWidth, contentHeight,
+        layoutInArea(base, contentX, contentY, contentWidth, contentHeight,
                 -1, HPos.CENTER, VPos.CENTER);
         // One-shot positioning of the unmanaged layers; per-frame animation only
         // ever touches opacity (a relocate would dirty ancestors every frame).
         backdrop.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
-        overlayLayer.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
+        overlay.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
     }
 
     /**
@@ -668,7 +717,7 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         double inner = (height == -1) ? -1 : Math.max(0, height - topInset - bottomInset);
-        return leftInset + baseLayer.prefWidth(inner) + rightInset;
+        return leftInset + base.prefWidth(inner) + rightInset;
     }
 
     /**
@@ -678,12 +727,12 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         double inner = (width == -1) ? -1 : Math.max(0, width - leftInset - rightInset);
-        return topInset + baseLayer.prefHeight(inner) + bottomInset;
+        return topInset + base.prefHeight(inner) + bottomInset;
     }
 
     // Min follows the base view; the active overlay's min is folded in only in
     // the degenerate loading-only case (no base view at all) — anything wider
-    // would pulse the pane's min on every refresh cycle (see the design's §1.5).
+    // would pulse the pane's min on every refresh cycle.
 
     /**
      * {@inheritDoc}
@@ -693,8 +742,8 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
                                      double bottomInset, double leftInset) {
         double inner = (height == -1) ? -1 : Math.max(0, height - topInset - bottomInset);
         double overlayMin = (loadingPresentationActive() && baseViewAbsent())
-                ? overlayLayer.minWidth(inner) : 0;
-        return leftInset + Math.max(baseLayer.minWidth(inner), overlayMin) + rightInset;
+                ? overlay.minWidth(inner) : 0;
+        return leftInset + Math.max(base.minWidth(inner), overlayMin) + rightInset;
     }
 
     /**
@@ -705,8 +754,8 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
                                       double bottomInset, double leftInset) {
         double inner = (width == -1) ? -1 : Math.max(0, width - leftInset - rightInset);
         double overlayMin = (loadingPresentationActive() && baseViewAbsent())
-                ? overlayLayer.minHeight(inner) : 0;
-        return topInset + Math.max(baseLayer.minHeight(inner), overlayMin) + bottomInset;
+                ? overlay.minHeight(inner) : 0;
+        return topInset + Math.max(base.minHeight(inner), overlayMin) + bottomInset;
     }
 
     /**
@@ -749,17 +798,24 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
         stopMinDurationHold();
         stopOverlayFade();
         stopStateFade();
-        getSkinnable().pseudoClassStateChanged(LOADING_PSEUDO_CLASS, false);
-        getSkinnable().pseudoClassStateChanged(BLOCKING_PSEUDO_CLASS, false);
-        baseLayer.setDisable(false);
-        // An evacuated owner is handed back (under the usual conditions), not
-        // abandoned on the sink of a dead skin.
-        restoreFocusConditionally();
+        // A replacement skin is built, and sets these states, before this one is
+        // disposed; clear them only when no other skin has taken over.
+        RXStatePane control = getSkinnable();
+        if (control.getSkin() == null || control.getSkin() == this) {
+            control.pseudoClassStateChanged(LOADING_PSEUDO_CLASS, false);
+            control.pseudoClassStateChanged(BLOCKING_PSEUDO_CLASS, false);
+        }
+        releaseBlocking();
         if (defaultLoadingIndicator != null) {
             // The bound default indicator would otherwise keep the control's
             // progress property referencing this skin's node.
             defaultLoadingIndicator.progressProperty().unbind();
         }
         backdrop.hide(false);
+        base.getChildren().clear();
+        loading.getChildren().clear();
+        // A replacement skin is constructed before this one is disposed and has
+        // already added its nodes: remove only our own.
+        getChildren().removeAll(base, backdrop, overlay);
     }
 }

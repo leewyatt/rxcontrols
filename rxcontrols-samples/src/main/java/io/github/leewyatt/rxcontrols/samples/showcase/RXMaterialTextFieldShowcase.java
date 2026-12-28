@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXMaterialTextField;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
@@ -17,8 +18,8 @@ import java.util.List;
  * Showcase for {@link RXMaterialTextField}.
  *
  * <p>Exercises the text-field styleable + runtime properties: floating label +
- * scale, animation toggle + duration, invalid / helper / error supporting text,
- * a leading node, and the built-in clear button. The theme bar (Modena / dark /
+ * scale, animation toggle + duration, leading / trailing nodes, a label graphic on either side of the label text,
+ * and the built-in clear button. The theme bar (Modena /
  * AtlantaFX) shows the role-token theming. The password sibling has its own
  * {@link RXMaterialPasswordFieldShowcase}.</p>
  */
@@ -35,7 +36,7 @@ public class RXMaterialTextFieldShowcase extends RXShowcaseApplication {
 
     @Override
     protected String subtitle() {
-        return "Floating label, activation line, supporting text, clear button";
+        return "Floating label, activation line, clear button";
     }
 
     @Override
@@ -52,7 +53,6 @@ public class RXMaterialTextFieldShowcase extends RXShowcaseApplication {
     protected Node createPreview() {
         field = new RXMaterialTextField();
         field.setLabelText("Full name");
-        field.setHelperText("As it appears on your ID");
         field.setPrefColumnCount(18);
 
         VBox preview = new VBox(22.0, field);
@@ -76,19 +76,7 @@ public class RXMaterialTextFieldShowcase extends RXShowcaseApplication {
         labelBox.setMaxWidth(Double.MAX_VALUE);
         field.labelTextProperty().bind(labelBox.textProperty());
 
-        TextField helperBox = new TextField(field.getHelperText());
-        helperBox.setMaxWidth(Double.MAX_VALUE);
-        field.helperTextProperty().bind(helperBox.textProperty());
-
-        TextField errorBox = new TextField();
-        errorBox.setMaxWidth(Double.MAX_VALUE);
-        errorBox.setPromptText("shown when invalid");
-        field.errorTextProperty().bind(errorBox.textProperty());
-
-        return createGrid(
-                row("Label", labelBox),
-                row("Helper", helperBox),
-                row("Error", errorBox));
+        return createGrid(row("Label", labelBox));
     }
 
     private Node buildStateGrid() {
@@ -96,16 +84,31 @@ public class RXMaterialTextFieldShowcase extends RXShowcaseApplication {
         floatingBox.setSelected(field.isFloatingLabel());
         field.floatingLabelProperty().bind(floatingBox.selectedProperty());
 
-        CheckBox invalidBox = new CheckBox();
-        field.invalidProperty().bind(invalidBox.selectedProperty());
-
         CheckBox clearBox = new CheckBox();
-        clearBox.setSelected(field.isShowClearButton());
-        field.showClearButtonProperty().bind(clearBox.selectedProperty());
+        clearBox.setSelected(field.isClearable());
+        field.clearableProperty().bind(clearBox.selectedProperty());
 
         CheckBox leadingBox = new CheckBox();
         leadingBox.selectedProperty().addListener((obs, oldV, newV) ->
-                field.setLeadingNode(newV ? icon("person-icon") : null));
+                field.setLeading(newV ? icon("person-icon") : null));
+
+        CheckBox trailingBox = new CheckBox();
+        trailingBox.selectedProperty().addListener((obs, oldV, newV) ->
+                field.setTrailing(newV ? icon("person-icon") : null));
+
+        CheckBox labelGraphicBox = new CheckBox();
+        labelGraphicBox.selectedProperty().addListener((obs, oldV, newV) ->
+                field.setLabelGraphic(newV ? icon("label-icon") : null));
+
+        CheckBox graphicAfterBox = new CheckBox();
+        graphicAfterBox.disableProperty().bind(labelGraphicBox.selectedProperty().not());
+        graphicAfterBox.selectedProperty().addListener((obs, oldV, newV) -> {
+            if (newV) {
+                field.getStyleClass().add("graphic-after-label");
+            } else {
+                field.getStyleClass().remove("graphic-after-label");
+            }
+        });
 
         CheckBox editableBox = new CheckBox();
         editableBox.setSelected(field.isEditable());
@@ -116,9 +119,11 @@ public class RXMaterialTextFieldShowcase extends RXShowcaseApplication {
 
         return createGrid(
                 row("Floating label", floatingBox),
-                row("Invalid", invalidBox),
                 row("Clear button", clearBox),
                 row("Leading icon", leadingBox),
+                row("Trailing icon", trailingBox),
+                row("Label graphic", labelGraphicBox),
+                row("Graphic after text", graphicAfterBox),
                 row("Editable", editableBox),
                 row("Disabled", disableBox));
     }
@@ -136,10 +141,15 @@ public class RXMaterialTextFieldShowcase extends RXShowcaseApplication {
         scaleSlider.valueProperty().addListener((obs, oldV, newV) ->
                 field.setLabelFloatScale(newV.doubleValue()));
 
+        Slider labelGapSlider = createSlider(0.0, 16.0, field.getLabelGap());
+        labelGapSlider.valueProperty().addListener((obs, oldV, newV) ->
+                field.setLabelGap(newV.doubleValue()));
+
         return createGrid(
                 row("Animated", animatedBox),
                 row("Duration", durationSlider, createValueLabel(durationSlider, "%.0f ms")),
-                row("Label scale", scaleSlider, createValueLabel(scaleSlider, "%.2f")));
+                row("Label scale", scaleSlider, createValueLabel(scaleSlider, "%.2f")),
+                row("Label gap", labelGapSlider, createValueLabel(labelGapSlider, "%.0f px")));
     }
 
     // ==================== Helpers ====================
@@ -147,7 +157,7 @@ public class RXMaterialTextFieldShowcase extends RXShowcaseApplication {
     private static Region icon(String styleClass) {
         Region region = new Region();
         region.getStyleClass().add(styleClass);
-        region.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        RXSizing.lockToPrefSize(region);
         return region;
     }
 

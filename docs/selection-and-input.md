@@ -1,0 +1,20 @@
+# Selection and text input
+
+[← Back to README](../README.md#guides) · English | [中文](zh/selection-and-input.md)
+
+## Restoring choices in RXSelectBox
+
+To restore saved choices in [`RXSelectBox`](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXSelectBoxSamples.java), load the options first. `clearAndSelectItems` replaces the selection and ignores missing values.
+
+```java
+RXSelectBox<String> workModes = new RXSelectBox<>();
+workModes.setSelectionMode(SelectionMode.MULTIPLE);
+workModes.getItems().setAll("Remote", "Hybrid", "On site");
+workModes.clearAndSelectItems(List.of("Remote", "Hybrid"));
+```
+
+With the default model, removing the last selected option clears the selection. Replacing the entire list retains at most the lead item. To keep multiple selections, copy `getSelectedItems()` before replacing the list and pass the copy to `clearAndSelectItems` afterwards.
+
+## RXFilterField or RXSearchField
+
+Use `RXFilterField` when the results are on the page (a list, table or tree the application narrows as the text changes) and must stay visible while the user types, or when Enter should behave as in a plain text field. Nothing pops up while typing; the search icon or Down lists the earlier filters. Use `RXSearchField<T>` when the field should show suggestions in a popup under it, or when the user picks an application object from them; it reports each search once through `RXSearchEvent.SUBMITTED`.

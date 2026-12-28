@@ -37,7 +37,7 @@ public class SegmentedProgressNavigator implements CarouselNavigator {
     private double horizontalInset = DEFAULT_HORIZONTAL_INSET;
 
     private RXCarousel carousel;
-    private StackPane container;
+    private StackPane navigator;
     private RXSegmentedStepIndicator indicator;
 
     private final ChangeListener<Number> autoPlayProgressListener =
@@ -46,7 +46,7 @@ public class SegmentedProgressNavigator implements CarouselNavigator {
             (obs, oldValue, newValue) -> updateProgress();
     private final ChangeListener<Boolean> circularListener =
             (obs, oldValue, newValue) -> updateProgress();
-    private final ChangeListener<Boolean> pageTransitioningListener =
+    private final ChangeListener<Boolean> transitioningListener =
             (obs, oldValue, newValue) -> updateProgress();
     private final EventHandler<RXSegmentInteractionEvent> segmentClickedHandler = this::handleSegmentClicked;
     private final EventHandler<RXSegmentInteractionEvent> segmentEnteredHandler = this::handleSegmentEntered;
@@ -89,7 +89,7 @@ public class SegmentedProgressNavigator implements CarouselNavigator {
     /**
      * Sets whether hovering over a segment navigates to the corresponding page.
      *
-     * <p>This works best with {@link RXCarousel#setHoverPause(boolean)} set to
+     * <p>This works best with {@link RXCarousel#setPauseOnHover(boolean)} set to
      * false; otherwise the carousel's whole-control hover pause will freeze
      * auto-play while the pointer is over the navigator.</p>
      *
@@ -156,29 +156,29 @@ public class SegmentedProgressNavigator implements CarouselNavigator {
         indicator.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         indicator.setMinWidth(0.0);
 
-        container = new StackPane(indicator);
-        container.getStyleClass().addAll("carousel-navigator", "segmented-progress-navigator");
-        container.setMinWidth(0.0);
-        container.setPickOnBounds(false);
+        navigator = new StackPane(indicator);
+        navigator.getStyleClass().addAll("carousel-navigator", "segmented-progress-navigator");
+        navigator.setMinWidth(0.0);
+        navigator.setPickOnBounds(false);
         bindContainerWidth();
 
         carousel.autoPlayProgressProperty().addListener(autoPlayProgressListener);
         carousel.autoPlayProperty().addListener(autoPlayListener);
-        carousel.circularProperty().addListener(circularListener);
-        carousel.pageTransitioningProperty().addListener(pageTransitioningListener);
+        carousel.wrapAroundProperty().addListener(circularListener);
+        carousel.transitioningProperty().addListener(transitioningListener);
 
         updateClickHandler();
         updateHoverHandler();
         updateCursor();
         updateProgress();
-        return container;
+        return navigator;
     }
 
     /**
-     * Updates the navigator after the carousel selected page changes.
+     * Updates the navigator after the carousel's selected page or pages change.
      *
-     * @param oldIndex  the previous page index, or -1 if no previous page
-     * @param newIndex  the new page index
+     * @param oldIndex  the page left, or -1 when the pages may have changed
+     * @param newIndex  the selected page index
      * @param pageCount the total number of pages
      */
     @Override
@@ -194,29 +194,29 @@ public class SegmentedProgressNavigator implements CarouselNavigator {
         if (carousel != null) {
             carousel.autoPlayProgressProperty().removeListener(autoPlayProgressListener);
             carousel.autoPlayProperty().removeListener(autoPlayListener);
-            carousel.circularProperty().removeListener(circularListener);
-            carousel.pageTransitioningProperty().removeListener(pageTransitioningListener);
+            carousel.wrapAroundProperty().removeListener(circularListener);
+            carousel.transitioningProperty().removeListener(transitioningListener);
         }
         if (indicator != null) {
             indicator.setOnSegmentClicked(null);
             indicator.setOnSegmentEntered(null);
         }
-        if (container != null) {
-            container.prefWidthProperty().unbind();
-            container.getChildren().clear();
+        if (navigator != null) {
+            navigator.prefWidthProperty().unbind();
+            navigator.getChildren().clear();
         }
 
         carousel = null;
-        container = null;
+        navigator = null;
         indicator = null;
     }
 
     private void bindContainerWidth() {
-        if (container == null || carousel == null) {
+        if (navigator == null || carousel == null) {
             return;
         }
-        container.prefWidthProperty().unbind();
-        container.prefWidthProperty().bind(Bindings.createDoubleBinding(
+        navigator.prefWidthProperty().unbind();
+        navigator.prefWidthProperty().bind(Bindings.createDoubleBinding(
                 () -> Math.max(0.0, carousel.getWidth() - horizontalInset * 2.0),
                 carousel.widthProperty()));
     }
@@ -243,10 +243,10 @@ public class SegmentedProgressNavigator implements CarouselNavigator {
 
         int selectedIndex = RXMath.clamp(carousel.getSelectedIndex(), 0, pageCount - 1);
         double pageProgress;
-        if (carousel.isPageTransitioning()) {
+        if (carousel.isTransitioning()) {
             pageProgress = 0.0;
         } else if (!carousel.isAutoPlay()
-                || (!carousel.isCircular() && selectedIndex >= pageCount - 1)) {
+                || (!carousel.isWrapAround() && selectedIndex >= pageCount - 1)) {
             pageProgress = 1.0;
         } else {
             pageProgress = RXMath.clamp0To1(carousel.getAutoPlayProgress());

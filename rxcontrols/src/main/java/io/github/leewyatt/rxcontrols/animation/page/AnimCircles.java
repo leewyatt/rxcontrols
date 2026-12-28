@@ -114,6 +114,7 @@ public class AnimCircles extends PageAnimationBase {
         this.maxRadius = maxRadius;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -147,6 +148,10 @@ public class AnimCircles extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.clipProperty().unbind();
                 currentPage.setClip(null);
@@ -159,9 +164,6 @@ public class AnimCircles extends PageAnimationBase {
             }
         };
         setFinishAction(finish);
-
-        context.fireClosing(context.getCurrentIndex());
-        context.fireOpening(context.getNextIndex());
 
         // Remove old listener
         if (progressListener != null) {
@@ -179,16 +181,13 @@ public class AnimCircles extends PageAnimationBase {
                 new KeyFrame(duration, new KeyValue(progress, 1, interpolator))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -202,17 +201,12 @@ public class AnimCircles extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {
             progress.removeListener(progressListener);
             progressListener = null;
-        }
-        for (Circle circle : circles) {
-            circle.radiusProperty().unbind();
-        }
-        if (clipBinding != null) {
-            clipBinding.dispose();
         }
         super.dispose();
     }

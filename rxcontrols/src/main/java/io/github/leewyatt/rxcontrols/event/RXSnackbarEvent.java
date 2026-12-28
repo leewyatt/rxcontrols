@@ -44,7 +44,7 @@ public class RXSnackbarEvent extends Event {
 
     /**
      * Fired exactly once when a request is removed — displayed or not — just after
-     * the request's own {@code onDismissed} callback.
+     * the request's own {@code dismissHandler} callback.
      */
     public static final EventType<RXSnackbarEvent> DISMISSED = new EventType<>(ANY, "RX_SNACKBAR_DISMISSED");
 

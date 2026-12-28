@@ -20,8 +20,9 @@ import javafx.util.Duration;
  * {@link #getSparePage()} as the incoming page; fixed-face hosts address
  * {@link #getPageA()}/{@link #getPageB()} directly.</p>
  *
- * <p>The owning skin adds {@link #getContentPane()} to its children, calls
- * {@link #layout} from {@code layoutChildren} and {@link #dispose} from its
+ * <p>The surface is itself the clipped content pane: the owning skin adds it to
+ * its children, places it from {@code layoutChildren} like any child, and calls
+ * {@link #dispose} from its
  * dispose chain. Mirror state belongs in the {@code onStarted} callback
  * (zero-duration animations complete synchronously inside {@code play}).</p>
  *
@@ -36,11 +37,10 @@ import javafx.util.Duration;
  * scene stylesheet, so its CSS-driven size is measured correctly before any
  * flip.</p>
  */
-public final class TransitionPages {
+public class TransitionPages extends StackPane {
 
-    private static final String CONTENT_PANE_STYLE_CLASS = "content-pane";
+    private static final String PAGES_STYLE_CLASS = "pages";
 
-    private final StackPane contentPane = new StackPane();
     private final Rectangle clip = new Rectangle();
     private final StackPane pageA;
     private final StackPane pageB;
@@ -48,6 +48,7 @@ public final class TransitionPages {
     private final boolean keepBothAttached;
 
     private StackPane currentPage;
+    private int generation;
 
     /**
      * Creates the surface with two empty pages in detach mode (only the current
@@ -75,14 +76,17 @@ public final class TransitionPages {
         this.keepBothAttached = keepBothAttached;
         pageA = createPage(pageStyleClass);
         pageB = createPage(pageStyleClass);
-        contentPane.getStyleClass().add(CONTENT_PANE_STYLE_CLASS);
-        contentPane.setClip(clip);
+        getStyleClass().add(PAGES_STYLE_CLASS);
+        // The viewport clip follows the surface's own size.
+        clip.widthProperty().bind(widthProperty());
+        clip.heightProperty().bind(heightProperty());
+        setClip(clip);
         currentPage = pageA;
         if (keepBothAttached) {
             pageB.setVisible(false);
-            contentPane.getChildren().addAll(pageA, pageB);
+            getChildren().addAll(pageA, pageB);
         } else {
-            contentPane.getChildren().add(currentPage);
+            getChildren().add(currentPage);
         }
     }
 
@@ -93,16 +97,6 @@ public final class TransitionPages {
     }
 
     // ==================== Structure ====================
-
-    /**
-     * Returns the clipped pane holding the page wrappers; the owning skin
-     * adds it to its children.
-     *
-     * @return the content pane
-     */
-    public StackPane getContentPane() {
-        return contentPane;
-    }
 
     /**
      * Returns the first page wrapper (fixed-face addressing).
@@ -143,19 +137,15 @@ public final class TransitionPages {
     // ==================== Layout ====================
 
     /**
-     * Positions the content pane and resizes its viewport clip.
+     * Resizes the surface, taking a negative size (a host whose insets exceed its
+     * size) as zero.
      *
-     * @param x      the content x
-     * @param y      the content y
-     * @param width  the content width
-     * @param height the content height
+     * @param width  the width
+     * @param height the height
      */
-    public void layout(double x, double y, double width, double height) {
-        double w = Math.max(0.0, width);
-        double h = Math.max(0.0, height);
-        contentPane.resizeRelocate(x, y, w, h);
-        clip.setWidth(w);
-        clip.setHeight(h);
+    @Override
+    public void resize(double width, double height) {
+        super.resize(Math.max(0.0, width), Math.max(0.0, height));
     }
 
     // ==================== Transitions ====================
@@ -192,6 +182,20 @@ public final class TransitionPages {
     }
 
     /**
+     * Hides the page and makes sure it is parented to the content pane, so its
+     * content is part of the scene graph before a later
+     * {@link #transitionTo} plays it in.
+     *
+     * @param page the page to attach hidden
+     */
+    public void attachHidden(StackPane page) {
+        page.setVisible(false);
+        if (!getChildren().contains(page)) {
+            getChildren().add(page);
+        }
+    }
+
+    /**
      * Shows the target page with a direct cut: it becomes the current page,
      * is made visible, and every other page is hidden ({@code setVisible(false)}
      * in keep-both mode, removed from the content pane in detach mode). In
@@ -201,6 +205,7 @@ public final class TransitionPages {
      * @param target the page to show
      */
     public void directCutTo(StackPane target) {
+        generation++;
         currentPage = target;
         target.setVisible(true);
         hideNonCurrentPages();
@@ -215,8 +220,10 @@ public final class TransitionPages {
      * @param animation      the animation to play
      * @param direction      the transition direction
      * @param duration       the transition duration
-     * @param onStarted      runs right before the animation starts (mirror state), may be {@code null}
-     * @param onSettled      runs after natural completion, before off-stage pages are removed, may be {@code null}
+     * @param onStarted      runs once the animation is playing (mirror state), may be {@code null}
+     * @param onSettled      runs after natural completion, before off-stage pages are removed;
+     *                       if it starts another transition or cut, the pages are left to
+     *                       that one; may be {@code null}
      * @param onExternalStop runs after an external stop, may be {@code null}
      */
     public void transitionTo(StackPane target, PageAnimation animation,
@@ -226,18 +233,23 @@ public final class TransitionPages {
         currentPage = target;
 
         outgoing.setVisible(true);
-        if (!contentPane.getChildren().contains(target)) {
+        if (!getChildren().contains(target)) {
             target.setVisible(false);
-            contentPane.getChildren().add(target);
+            getChildren().add(target);
         }
 
+        int playing = ++generation;
         TransitionContext context = buildContext(outgoing, target, direction, duration);
         engine.play(animation, context, onStarted,
                 () -> {
                     if (onSettled != null) {
                         onSettled.run();
                     }
-                    hideNonCurrentPages();
+                    // onSettled runs host and user code, which may already have
+                    // started the next transition; its outgoing page must stay.
+                    if (generation == playing) {
+                        hideNonCurrentPages();
+                    }
                 },
                 onExternalStop);
     }
@@ -250,13 +262,13 @@ public final class TransitionPages {
     // actions restore visual state.
     private void hideNonCurrentPages() {
         if (keepBothAttached) {
-            for (Node child : contentPane.getChildren()) {
+            for (Node child : getChildren()) {
                 if (child != currentPage) {
                     child.setVisible(false);
                 }
             }
         } else {
-            contentPane.getChildren().removeIf(child -> child != currentPage);
+            getChildren().removeIf(child -> child != currentPage);
         }
     }
 
@@ -266,9 +278,8 @@ public final class TransitionPages {
                 outgoing, incoming,
                 0, 1, 2,
                 direction, duration,
-                contentPane,
-                index -> index == 0 ? outgoing : incoming,
-                TransitionContext.LifecycleCallback.NOOP);
+                this,
+                index -> index == 0 ? outgoing : incoming);
     }
 
     // ==================== Dispose ====================
@@ -280,7 +291,7 @@ public final class TransitionPages {
      */
     public void dispose(PageAnimation configuredAnimation) {
         engine.dispose(configuredAnimation);
-        contentPane.setClip(null);
-        contentPane.getChildren().clear();
+        setClip(null);
+        getChildren().clear();
     }
 }

@@ -29,7 +29,7 @@ public final class RippleBehavior {
     // keeps the overlap smooth; it stays small so runaway input cannot
     // accumulate ripple nodes and timelines without bound. Not a Material rule.
     private static final int MAX_RIPPLE_COUNT = 5;
-    // Press ripple timing favours a desktop M2 / JFoenix feel: a slow, clearly
+    // Press ripple timing favours a desktop M2 feel: a slow, clearly
     // visible grow rather than M3's near-instant subtle state layer.
     private static final Duration ENTER_DURATION = Duration.millis(500.0);
     private static final Duration EXIT_DURATION = Duration.millis(375.0);
@@ -91,7 +91,7 @@ public final class RippleBehavior {
         double centerY = centered ? height / 2.0 : RXMath.clamp(y, 0.0, height);
         // The layer carries the radius knob: AUTO falls back to the hypot
         // center-to-bled-corner radius; an explicit value (small thumb controls)
-        // is used directly. The (layer, fill, opacity) ctor stays unchanged.
+        // is used directly.
         double explicitRadius = layer.getRippleRadius();
         double radius = explicitRadius >= 0.0 && Double.isFinite(explicitRadius)
                 ? explicitRadius
@@ -101,32 +101,32 @@ public final class RippleBehavior {
             return;
         }
 
-        Circle circle = new Circle(centerX, centerY, radius);
-        circle.getStyleClass().add(RIPPLE_STYLE_CLASS);
-        circle.setManaged(false);
-        circle.setFill(fillSupplier.get());
-        circle.setOpacity(0.0);
-        circle.setScaleX(0.0);
-        circle.setScaleY(0.0);
+        Circle ripple = new Circle(centerX, centerY, radius);
+        ripple.getStyleClass().add(RIPPLE_STYLE_CLASS);
+        ripple.setManaged(false);
+        ripple.setFill(fillSupplier.get());
+        ripple.setOpacity(0.0);
+        ripple.setScaleX(0.0);
+        ripple.setScaleY(0.0);
 
-        RippleHandle handle = new RippleHandle(circle, System.nanoTime());
+        RippleHandle handle = new RippleHandle(ripple, System.nanoTime());
         ripples.addLast(handle);
-        layer.addRipple(circle);
+        layer.addRipple(ripple);
         trimToLimit();
         activeRipple = handle;
 
         double targetOpacity = RXMath.clamp0To1(opacitySupplier.getAsDouble());
         handle.enterTimeline = new Timeline(
                 new KeyFrame(Duration.ZERO,
-                        new KeyValue(circle.scaleXProperty(), 0.0),
-                        new KeyValue(circle.scaleYProperty(), 0.0),
-                        new KeyValue(circle.opacityProperty(), 0.0)),
+                        new KeyValue(ripple.scaleXProperty(), 0.0),
+                        new KeyValue(ripple.scaleYProperty(), 0.0),
+                        new KeyValue(ripple.opacityProperty(), 0.0)),
                 new KeyFrame(OPACITY_RAMP_DURATION,
-                        new KeyValue(circle.opacityProperty(), targetOpacity, Interpolator.EASE_OUT)),
+                        new KeyValue(ripple.opacityProperty(), targetOpacity, Interpolator.EASE_OUT)),
                 new KeyFrame(ENTER_DURATION,
-                        new KeyValue(circle.scaleXProperty(), 1.0, GROW_INTERPOLATOR),
-                        new KeyValue(circle.scaleYProperty(), 1.0, GROW_INTERPOLATOR),
-                        new KeyValue(circle.opacityProperty(), targetOpacity)));
+                        new KeyValue(ripple.scaleXProperty(), 1.0, GROW_INTERPOLATOR),
+                        new KeyValue(ripple.scaleYProperty(), 1.0, GROW_INTERPOLATOR),
+                        new KeyValue(ripple.opacityProperty(), targetOpacity)));
         handle.enterTimeline.play();
     }
 

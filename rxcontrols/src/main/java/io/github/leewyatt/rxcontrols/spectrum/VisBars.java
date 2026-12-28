@@ -18,6 +18,13 @@ public class VisBars extends SpectrumVisualizationBase {
 
     private Paint fill;
 
+    /**
+     * Creates a bar visualization.
+     */
+    public VisBars() {
+    }
+
+    /** {@inheritDoc} */
     @Override
     protected void rebuildGeometry(SpectrumContext context) {
         int n = context.bandCount();
@@ -29,6 +36,7 @@ public class VisBars extends SpectrumVisualizationBase {
         fill = absoluteGradient(context.barFill(), 0.0, context.height(), 0.0, 0.0);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void draw(SpectrumContext context) {
         GraphicsContext gc = context.graphicsContext();
@@ -41,7 +49,7 @@ public class VisBars extends SpectrumVisualizationBase {
             gc.fillRect(barX[i], height - barHeight, barWidth[i], barHeight);
         }
 
-        if (context.showPeaks()) {
+        if (context.peaksVisible()) {
             gc.setFill(context.peakFill());
             for (int i = 0; i < n; i++) {
                 double peakHeight = context.peak(i) * height;
@@ -55,6 +63,7 @@ public class VisBars extends SpectrumVisualizationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         super.dispose();

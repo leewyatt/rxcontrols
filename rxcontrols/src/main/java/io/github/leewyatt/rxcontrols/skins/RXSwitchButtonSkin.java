@@ -1,10 +1,14 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXSwitchButton;
+import io.github.leewyatt.rxcontrols.internal.feedback.ClickBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
+import io.github.leewyatt.rxcontrols.utils.RXMouse;
+import io.github.leewyatt.rxcontrols.utils.RXOS;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -17,10 +21,10 @@ import javafx.event.ActionEvent;
 import javafx.geometry.HorizontalDirection;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.skin.LabeledSkinBase;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.layout.Background;
@@ -29,8 +33,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Circle;
 import javafx.util.Duration;
-
-import java.util.Locale;
 
 /**
  * Default skin for {@link RXSwitchButton}.
@@ -64,18 +66,17 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
     private static final double DRAG_THRESHOLD = 4.0;
 
     /** ENTER activates the switch everywhere except macOS (matching ButtonBehavior). */
-    private static final boolean MAC =
-            System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
+    private static final boolean MAC = RXOS.isMacOS();
 
     /** Peak opacity of the press ripple ink. */
     private static final double RIPPLE_PEAK_OPACITY = 0.18;
 
     // ==================== Fields ====================
 
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
 
     private final StackPane track = new StackPane();
-    private final StateLayer stateLayer = new StateLayer();
+    private final StateOverlay stateOverlay = new StateOverlay();
     private final RippleLayer rippleLayer = new RippleLayer();
     private final StackPane thumb = new StackPane();
     private final Region thumbIcon = new Region();
@@ -109,11 +110,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
      */
     private boolean pointerOnSwitch;
 
-    /**
-     * True when the current focus arrived via a pointer press, so the focus halo
-     * is suppressed — a JFX17 stand-in for {@code :focus-visible} (added in JFX19),
-     * which shows the focus state only for keyboard focus.
-     */
+    /** True when the focus the control currently holds arrived via a pointer press. */
     private boolean mouseFocus;
 
     // ==================== Constructor ====================
@@ -137,7 +134,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
         thumb.getStyleClass().add("thumb");
         thumb.setManaged(false);
         thumbIcon.getStyleClass().add("icon");
-        thumbIcon.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        RXSizing.lockToPrefSize(thumbIcon);
         thumbIcon.setMouseTransparent(true);
         // Opt the directional check glyph out of the RTL auto-mirror (as CheckBoxSkin
         // does for its mark) so the check stays upright in right-to-left layouts.
@@ -145,7 +142,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
         thumb.getChildren().setAll(thumbIcon);
         // z-order: halo (steady tint) and ripple (press ink) below the opaque thumb,
         // both circular and synced to the thumb's translateX.
-        track.getChildren().setAll(stateLayer, rippleLayer, thumb);
+        track.getChildren().setAll(stateOverlay, rippleLayer, thumb);
 
         updateChildren();
 
@@ -159,7 +156,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
         disposer.registerListener(control.focusedProperty(), this::handleFocusChanged);
         disposer.registerListener(control.armedProperty(), this::handleArmedChanged);
         // The ripple ink shares the halo's CSS-resolved colour.
-        disposer.registerListener(stateLayer.backgroundProperty(), this::syncRippleFill);
+        disposer.registerListener(stateOverlay.backgroundProperty(), this::syncRippleFill);
         syncRippleFill();
 
         installInteraction();
@@ -168,6 +165,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
 
     // ==================== Children ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();
@@ -180,6 +178,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         RXSwitchButton control = getSkinnable();
@@ -226,11 +225,11 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
         // Halo + ripple share one geometry: centered on the thumb at rest
         // (track-local), moving with the thumb via translateX. Both are unmanaged +
         // mouseTransparent, so they never enter layout.
-        double haloW = snapSizeX(stateLayer.prefWidth(-1));
-        double haloH = snapSizeY(stateLayer.prefHeight(-1));
+        double haloW = snapSizeX(stateOverlay.prefWidth(-1));
+        double haloH = snapSizeY(stateOverlay.prefHeight(-1));
         double haloX = snapPositionX(thumbLocalX + (thumbW - haloW) / 2.0);
         double haloY = snapPositionY((trackH - haloH) / 2.0);
-        stateLayer.resizeRelocate(haloX, haloY, haloW, haloH);
+        stateOverlay.resizeRelocate(haloX, haloY, haloW, haloH);
 
         rippleLayer.resizeRelocate(haloX, haloY, haloW, haloH);
         // Circular clip matching the layer so the press ink stays round.
@@ -249,10 +248,11 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
     private void applyThumbTranslate() {
         double tx = thumbTravel * thumbPosition.get();
         thumb.setTranslateX(tx);
-        stateLayer.setTranslateX(tx);
+        stateOverlay.setTranslateX(tx);
         rippleLayer.setTranslateX(tx);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -260,6 +260,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
                 + snapSizeX(computeSwitchWidth());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -268,6 +269,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
                 topInset + snapSizeY(computeSwitchHeight()) + bottomInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -275,12 +277,26 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
                 + snapSizeX(computeSwitchWidth());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return Math.max(
                 super.computePrefHeight(width - computeSwitchWidth(), topInset, rightInset, bottomInset, leftInset),
                 topInset + snapSizeY(computeSwitchHeight()) + bottomInset);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public double computeBaselineOffset(double topInset, double rightInset, double bottomInset,
+                                        double leftInset) {
+        // LabeledSkinBase gives the baseline of a label at the top of the area, but the
+        // label is aligned in the taller area the switch sets.
+        double areaHeight = getSkinnable().prefHeight(-1) - topInset - bottomInset;
+        double labelHeight = super.computePrefHeight(-1.0, topInset, rightInset, bottomInset, leftInset)
+                - topInset - bottomInset;
+        return super.computeBaselineOffset(topInset, rightInset, bottomInset, leftInset)
+                + Baselines.labelShift(getSkinnable().getAlignment(), areaHeight - labelHeight);
     }
 
     private double computeSwitchWidth() {
@@ -302,8 +318,8 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
         if (!isAnimatable(duration)) {
             // Non-positive / unusable duration: snap to the target rather than
             // feeding the Timeline a degenerate duration. A short one-shot tween
-            // needs no tree-showing gate (AGENTS §3.1): an off-screen toggle just
-            // completes invisibly, leaving the same end state.
+            // needs no tree-showing gate: an off-screen toggle just completes
+            // invisibly, leaving the same end state.
             if (timeline != null) {
                 timeline.stop();
             }
@@ -344,7 +360,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
 
     private void stopThumbAnimation() {
         // Rebuilt across toggles; the disposer would hold a stale reference, so
-        // stop the live field directly (AGENTS §2.8).
+        // stop the live field directly.
         if (timeline != null) {
             timeline.stop();
             timeline = null;
@@ -355,13 +371,14 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
 
     private void updateHaloState() {
         RXSwitchButton control = getSkinnable();
-        // Focus-visible stand-in: show the focus tier only for keyboard focus, not
-        // pointer focus (JFX17 lacks the :focus-visible pseudo-class added in JFX19).
-        boolean focusVisible = control.isFocused() && !mouseFocus;
+        // Show the focus tier unless the focus arrived from a pointer press. Focus a
+        // window hands out when it opens still shows it, which is wider than the
+        // platform :focus-visible rule.
+        boolean showFocusTier = control.isFocused() && !mouseFocus;
         // Hover / pressed / dragged feedback is scoped to the switch block (track +
         // thumb), so hovering or clicking the label does not light up the thumb.
         boolean pressed = (control.isArmed() && pointerOnSwitch) || keyDown;
-        stateLayer.setState(track.isHover(), focusVisible, pressed, dragging && pointerOnSwitch);
+        stateOverlay.setState(track.isHover(), showFocusTier, pressed, dragging && pointerOnSwitch);
     }
 
     private void handleArmedChanged() {
@@ -380,7 +397,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
     }
 
     private void syncRippleFill() {
-        Background background = stateLayer.getBackground();
+        Background background = stateOverlay.getBackground();
         if (background != null && !background.getFills().isEmpty()) {
             rippleFill.set(background.getFills().get(0).getFill());
         }
@@ -389,8 +406,12 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
     private void handleFocusChanged() {
         RXSwitchButton control = getSkinnable();
         if (!control.isFocused()) {
-            // Reset pointer-focus tracking so the next keyboard Tab is focus-visible.
-            mouseFocus = false;
+            // Reset pointer-focus tracking once focus really leaves, so the next focus
+            // shows the tier again. A deactivating window keeps the scene's focus owner
+            // and only clears focused; the click still holds when the window returns.
+            if (!isFocusOwner()) {
+                mouseFocus = false;
+            }
             // Losing focus while a key is held would otherwise strand the control armed
             // (the KEY_RELEASED goes to the new focus owner); matches ButtonBehavior.
             if (keyDown) {
@@ -399,6 +420,11 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
             }
         }
         updateHaloState();
+    }
+
+    private boolean isFocusOwner() {
+        Scene scene = getSkinnable().getScene();
+        return scene != null && scene.getFocusOwner() == getSkinnable();
     }
 
     // ==================== Interaction ====================
@@ -418,12 +444,12 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
         RXSwitchButton control = getSkinnable();
         // Record that focus (if gained or already held) is now pointer-driven, so the
         // focus halo stays suppressed; set before requestFocus so the focus listener
-        // sees it. Cleared on focus loss, so a later keyboard Tab is focus-visible.
+        // sees it. Cleared on focus loss, so a later Tab shows the tier again.
         mouseFocus = true;
         if (control.isFocusTraversable() && !control.isFocused()) {
             control.requestFocus();
         }
-        if (validPrimaryPress(event) && !control.isArmed()) {
+        if (RXMouse.isPlainPrimaryPress(event) && !control.isArmed()) {
             // Scope the halo + ripple to the switch block: a press on the track / thumb
             // lights them up, a press on the label only toggles. Set before arm() so
             // the armed listener sees it.
@@ -511,7 +537,8 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
 
     private void onKeyPressed(KeyEvent event) {
         RXSwitchButton control = getSkinnable();
-        if (isActivationKey(event.getCode())) {
+        // A chord belongs to accelerators: no arm, no consume, as ButtonBehavior.
+        if (isActivationKey(event.getCode()) && !ClickBehavior.hasModifier(event)) {
             if (!control.isPressed() && !control.isArmed()) {
                 keyDown = true;
                 control.arm();
@@ -538,13 +565,6 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
         return code == KeyCode.SPACE || (!MAC && code == KeyCode.ENTER);
     }
 
-    private static boolean validPrimaryPress(MouseEvent event) {
-        return event.getButton() == MouseButton.PRIMARY
-                && !(event.isMiddleButtonDown() || event.isSecondaryButtonDown()
-                || event.isShiftDown() || event.isControlDown()
-                || event.isAltDown() || event.isMetaDown());
-    }
-
     // ==================== Dispose ====================
 
     /**
@@ -557,7 +577,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(this::stopThumbAnimation, rippleBehavior::clear,
-                stateLayer::dispose, disposer::dispose, super::dispose);
+        RXSkinDisposer.disposeInOrder(this::stopThumbAnimation, rippleBehavior::clear,
+                stateOverlay::dispose, disposer::dispose, super::dispose);
     }
 }

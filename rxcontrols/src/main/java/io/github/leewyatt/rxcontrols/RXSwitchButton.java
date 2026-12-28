@@ -1,9 +1,9 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXSwitchButtonSkin;
 import javafx.animation.Interpolator;
-import javafx.beans.NamedArg;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.BooleanPropertyBase;
 import javafx.beans.property.ObjectProperty;
@@ -62,23 +62,18 @@ public class RXSwitchButton extends ButtonBase {
     private static final String DEFAULT_STYLE_CLASS = "rx-switch-button";
 
     /**
-     * Default switch position (switch block on the trailing edge, label leading).
-     * Public because the skin reads it to default a {@code null}
-     * {@link #switchPositionProperty() switchPosition}.
+     * Default switch position, {@code RIGHT}: the switch block on the trailing
+     * edge, the label leading.
      */
     public static final HorizontalDirection DEFAULT_SWITCH_POSITION = HorizontalDirection.RIGHT;
 
     /**
-     * Default thumb slide duration. Public because the skin reads it through
-     * {@code RXSwitchButton.DEFAULT_ANIMATION_DURATION} to default a {@code null}
-     * {@link #animationDurationProperty() animationDuration} (AGENTS &sect;2.3:
-     * a default shared across Control and Skin lives on the Control).
+     * Default thumb slide duration, 150 ms.
      */
     public static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(150.0);
 
     /**
-     * Default thumb slide interpolator. Public because the skin reads it to
-     * default a {@code null} {@link #animationInterpolatorProperty() animationInterpolator}.
+     * Default thumb slide interpolator, {@link Interpolator#EASE_BOTH}.
      */
     public static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
 
@@ -100,7 +95,7 @@ public class RXSwitchButton extends ButtonBase {
      *
      * @param text the text caption, or {@code null}
      */
-    public RXSwitchButton(@NamedArg("text") String text) {
+    public RXSwitchButton(String text) {
         this(text, null);
     }
 
@@ -110,7 +105,7 @@ public class RXSwitchButton extends ButtonBase {
      * @param text    the text caption, or {@code null}
      * @param graphic the graphic node, or {@code null}
      */
-    public RXSwitchButton(@NamedArg("text") String text, @NamedArg("graphic") Node graphic) {
+    public RXSwitchButton(String text, Node graphic) {
         getStyleClass().setAll(DEFAULT_STYLE_CLASS);
         setText(text);
         setGraphic(graphic);
@@ -120,7 +115,7 @@ public class RXSwitchButton extends ButtonBase {
         // same TEXT / SELECTED attributes and FIRE action a switch needs, and the
         // role description makes a screen reader announce "switch", not "toggle button".
         setAccessibleRole(AccessibleRole.TOGGLE_BUTTON);
-        setAccessibleRoleDescription("switch");
+        setAccessibleRoleDescription(Translations.text("RXSwitchButton.roleDescription"));
         // invalidated() only fires on a change; sync the initial position pseudo-class
         // explicitly so .rx-switch-button:right styling applies for the default value.
         boolean left = getSwitchPosition() == HorizontalDirection.LEFT;
@@ -189,7 +184,7 @@ public class RXSwitchButton extends ButtonBase {
      * {@link #DEFAULT_ANIMATION_DURATION} (the initial value, 150ms); a
      * non-positive ({@code <= 0}) duration makes the skin skip the animation and
      * snap to the target. Settable from CSS via
-     * {@code -rx-thumb-animation-duration}.
+     * {@code -rx-animation-duration}.
      *
      * @return the animation duration property
      */
@@ -327,7 +322,7 @@ public class RXSwitchButton extends ButtonBase {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     /**
@@ -361,7 +356,7 @@ public class RXSwitchButton extends ButtonBase {
                 };
 
         private static final CssMetaData<RXSwitchButton, Duration> ANIMATION_DURATION =
-                new CssMetaData<>("-rx-thumb-animation-duration",
+                new CssMetaData<>("-rx-animation-duration",
                         DurationConverter.getInstance(), DEFAULT_ANIMATION_DURATION) {
                     @Override
                     public boolean isSettable(RXSwitchButton control) {

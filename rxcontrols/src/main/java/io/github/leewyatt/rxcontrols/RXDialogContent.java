@@ -1,12 +1,12 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 
-import javafx.beans.NamedArg;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.css.PseudoClass;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
@@ -35,13 +35,14 @@ import javafx.scene.layout.VBox;
  * <p>The header shows {@link #headerProperty() header} (a node) or, as a
  * convenience, {@link #headerTextProperty() headerText} (a string); likewise the
  * body shows {@link #contentProperty() content} or {@link #contentTextProperty()
- * contentText}. Heading and body padding are styled with standard {@code -fx-padding}
- * on the {@code .heading} / {@code .body} sub-structures.</p>
+ * contentText}. The default message aligns with the heading when one is present.
+ * Heading and body padding are styled with standard {@code -fx-padding} on the
+ * {@code .heading} / {@code .body} sub-structures.</p>
  *
  * <p>The header's trailing slot ({@link #headerTrailingProperty() headerTrailing}) takes
  * a custom node such as a menu or a bespoke close button — wire it through
  * {@link #getDialog()}. The default close (X) is dialog chrome, toggled with
- * {@link RXDialog#showCloseButtonProperty()}.</p>
+ * {@link RXDialog#closeButtonVisibleProperty()}.</p>
  *
  * <pre>{@code
  * RXDialogContent layout = new RXDialogContent("Delete file?", "This cannot be undone.");
@@ -51,12 +52,14 @@ import javafx.scene.layout.VBox;
 public class RXDialogContent extends RXDialogContentBase {
 
     private static final String DEFAULT_STYLE_CLASS = "rx-dialog-content";
+    private static final PseudoClass HEADER_ONLY = PseudoClass.getPseudoClass("header-only");
+    private static final PseudoClass BODY_ONLY = PseudoClass.getPseudoClass("body-only");
 
     private final VBox container = new VBox();
     private final HBox heading = new HBox();
-    private final Label titleLabel = new Label();
+    private final Label title = new Label();
     private final StackPane body = new StackPane();
-    private final Label contentLabel = new Label();
+    private final Label message = new Label();
 
     // ==================== Constructors ====================
 
@@ -73,21 +76,20 @@ public class RXDialogContent extends RXDialogContentBase {
      * @param headerText  the header text, or {@code null}
      * @param contentText the body text, or {@code null}
      */
-    public RXDialogContent(@NamedArg("headerText") String headerText,
-                          @NamedArg("contentText") String contentText) {
+    public RXDialogContent(String headerText, String contentText) {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
 
         container.getStyleClass().add("container");
-        titleLabel.getStyleClass().add("title-text");
-        contentLabel.getStyleClass().add("content-text");
-        contentLabel.setWrapText(true);
+        title.getStyleClass().add("title");
+        message.getStyleClass().add("message");
+        message.setWrapText(true);
         heading.getStyleClass().add("heading");
         heading.setAlignment(Pos.CENTER_LEFT);
         body.getStyleClass().add("body");
 
-        // The title's icon rides inside titleLabel as its graphic, so its position relative to
+        // The title's icon rides inside the title label as its graphic, so its position relative to
         // the text is just the label's content display — no separate graphic slot / wrapper.
-        titleLabel.graphicProperty().bind(graphicProperty());
+        title.graphicProperty().bind(graphicProperty());
 
         VBox.setVgrow(body, Priority.ALWAYS);
         container.getChildren().setAll(heading, body);
@@ -104,7 +106,7 @@ public class RXDialogContent extends RXDialogContentBase {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Graphic ====================
@@ -119,7 +121,7 @@ public class RXDialogContent extends RXDialogContentBase {
     /**
      * An optional graphic for the title. It is rendered as the title label's graphic, so its
      * position relative to the text is the label's content display — leading by default; set
-     * {@code -fx-content-display: right / top / bottom} on {@code .title-text} to move it after /
+     * {@code -fx-content-display: right / top / bottom} on {@code .title} to move it after /
      * above / below the title. A custom {@link #headerProperty() header} node replaces the title
      * label, so the graphic is not shown then. May be {@code null}.
      *
@@ -198,7 +200,7 @@ public class RXDialogContent extends RXDialogContentBase {
      * in left-to-right, mirrored under RTL). Use it for header controls such as a custom
      * close button or a menu; a node placed here can reach the hosting dialog through
      * {@link #getDialog()}. May be {@code null}. The default close (X) is dialog chrome,
-     * toggled separately with {@link RXDialog#showCloseButtonProperty()}.
+     * toggled separately with {@link RXDialog#closeButtonVisibleProperty()}.
      *
      * @return the header-trailing property
      */
@@ -341,12 +343,12 @@ public class RXDialogContent extends RXDialogContentBase {
         Node headerNode = getHeader();
         String text = getHeaderText();
         boolean hasText = text != null && !text.isEmpty();
-        titleLabel.setText(text == null ? "" : text);
+        title.setText(text == null ? "" : text);
         Node trailing = getHeaderTrailing();
 
         // The lead grows to fill the row (left-aligning the title and pushing any trailing node
-        // to the end); the title's graphic rides inside titleLabel. A custom header replaces it.
-        Node lead = headerNode != null ? headerNode : titleLabel;
+        // to the end); the title's graphic rides inside the title label. A custom header replaces it.
+        Node lead = headerNode != null ? headerNode : title;
         HBox.setHgrow(lead, Priority.ALWAYS);
         heading.getChildren().clear();
         heading.getChildren().add(lead);
@@ -357,15 +359,17 @@ public class RXDialogContent extends RXDialogContentBase {
         boolean visible = headerNode != null || hasText || getGraphic() != null || trailing != null;
         heading.setVisible(visible);
         heading.setManaged(visible);
+        StackPane.setAlignment(message, visible ? Pos.CENTER_LEFT : null);
+        updateSlotPseudoClasses();
     }
 
     private void updateBody() {
         Node contentNode = getContent();
         String text = getContentText();
         boolean hasText = text != null && !text.isEmpty();
-        contentLabel.setText(text == null ? "" : text);
+        message.setText(text == null ? "" : text);
 
-        Node bodyChild = contentNode != null ? contentNode : (hasText ? contentLabel : null);
+        Node bodyChild = contentNode != null ? contentNode : (hasText ? message : null);
         if (bodyChild == null) {
             body.getChildren().clear();
         } else {
@@ -374,6 +378,12 @@ public class RXDialogContent extends RXDialogContentBase {
         boolean visible = bodyChild != null;
         body.setVisible(visible);
         body.setManaged(visible);
+        updateSlotPseudoClasses();
+    }
+
+    private void updateSlotPseudoClasses() {
+        pseudoClassStateChanged(HEADER_ONLY, heading.isManaged() && !body.isManaged());
+        pseudoClassStateChanged(BODY_ONLY, body.isManaged() && !heading.isManaged());
     }
 
     // ==================== Layout ====================

@@ -1,7 +1,8 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXChipEvent;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.ChipInputAccess;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXChipInputSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.BooleanPropertyBase;
@@ -16,6 +17,7 @@ import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.beans.value.WritableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -52,9 +54,20 @@ import java.util.function.Predicate;
  *
  * <p>A {@link Control}; its skin owns a custom chip-flow-editor layout (the editor
  * fills the remainder of the current row and wraps to a fresh row when the remainder
- * drops below {@code -rx-editor-min-width}), the index-aligned chip-node mapping and
- * the suggestion popup. This control owns the model and the commit decision, so
+ * drops below {@code -rx-min-editor-width}), the index-aligned chip-node mapping and
+ * the suggestion popup. Every row is one line tall, the editor's height, and the
+ * default stylesheet draws the chips compact enough to fit in it, so the input keeps
+ * its height when the first chip is added. This control owns the model and the commit decision, so
  * {@link #commitInput()} and the {@code :error} state work without a skin attached.</p>
+ *
+ * <p>The default skin sets the {@code :focus-within} pseudo-class while the editor or
+ * one of the chips holds the focus, so the field can show focus like a text field.
+ * Requesting focus for the input focuses its editor.</p>
+ *
+ * <p>To veto a removal, consume {@link RXChipEvent#REMOVE_REQUEST} in an event filter
+ * on the input, or in a handler on a chip returned by the
+ * {@link #chipFactoryProperty() chipFactory}; a handler on the input itself runs
+ * alongside the skin's and cannot veto.</p>
  *
  * @param <T> the chip item type
  */
@@ -64,8 +77,17 @@ public class RXChipInput<T> extends Control {
 
     private static final String DEFAULT_STYLE_CLASS = "rx-chip-input";
 
-    /** Default {@link #editorMinWidthProperty() editor min width}, in pixels. */
-    public static final double DEFAULT_EDITOR_MIN_WIDTH = 60.0;
+    /** Default {@link #minEditorWidthProperty() editor min width}, in pixels. */
+    public static final double DEFAULT_MIN_EDITOR_WIDTH = 60.0;
+
+    /** Default {@link #hgapProperty() horizontal chip gap}, in pixels. */
+    public static final double DEFAULT_HGAP = 6.0;
+
+    /**
+     * Default {@link #vgapProperty() vertical gap} between rows, in pixels: none, since
+     * every row is already one text line tall and its chips are shorter.
+     */
+    public static final double DEFAULT_VGAP = 0.0;
 
     /** Default {@link #maxRowsProperty() maxRows}: unlimited. */
     public static final int DEFAULT_MAX_ROWS = -1;
@@ -78,13 +100,26 @@ public class RXChipInput<T> extends Control {
     private static final PseudoClass EMPTY_PSEUDO_CLASS = PseudoClass.getPseudoClass("empty");
     private static final PseudoClass POPUP_SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("popup-showing");
 
+    static {
+        ChipInputAccess.install(new ChipInputAccess.Bridge() {
+            @Override
+            public void setPopupShowing(RXChipInput<?> input, boolean showing) {
+                input.setPopupShowing(showing);
+            }
+        });
+    }
+
     // ==================== Custom Input Policy ====================
 
     /**
      * How the editor's text is committed when it does not match a suggestion.
      */
     public enum CustomInputPolicy {
-        /** Unmatched text is rejected: the text is kept and {@code :error} is flashed. */
+        /**
+         * Unmatched text is rejected: the text is kept and {@code :error} is flashed.
+         * Text equal to the shown text of a suggestion (case-sensitive) commits that
+         * suggestion.
+         */
         STRICT,
         /** Unmatched text becomes a new chip (not added to the suggestion source). */
         FREE,
@@ -105,6 +140,9 @@ public class RXChipInput<T> extends Control {
      */
     public RXChipInput() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // The editor and the chips take the focus, not the input.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
         chips.addListener((ListChangeListener<T>) change -> updateChipStatePseudoClasses());
         updateChipStatePseudoClasses();
     }
@@ -158,7 +196,8 @@ public class RXChipInput<T> extends Control {
     /**
      * The item/text converter: {@code toString} renders a chip's text, {@code
      * fromString} parses committed text into an item. When {@code null}, the text is
-     * used directly (the item type is treated as {@code String}).
+     * used directly (the item type is treated as {@code String}). Changing it
+     * rebuilds the chips already shown.
      *
      * @return the converter property
      */
@@ -184,19 +223,19 @@ public class RXChipInput<T> extends Control {
         converter.set(value);
     }
 
-    // ==================== On Create Item ====================
+    // ==================== Item Factory ====================
 
-    private final ObjectProperty<Function<String, T>> onCreateItem =
-            new SimpleObjectProperty<>(this, "onCreateItem");
+    private final ObjectProperty<Function<String, T>> itemFactory =
+            new SimpleObjectProperty<>(this, "itemFactory");
 
     /**
      * A creation hook that overrides {@code converter.fromString} when committing
      * unmatched text; returning {@code null} rejects the text ({@code :error}).
      *
-     * @return the on-create-item property
+     * @return the item-factory property
      */
-    public final ObjectProperty<Function<String, T>> onCreateItemProperty() {
-        return onCreateItem;
+    public final ObjectProperty<Function<String, T>> itemFactoryProperty() {
+        return itemFactory;
     }
 
     /**
@@ -204,8 +243,8 @@ public class RXChipInput<T> extends Control {
      *
      * @return the create hook, or {@code null}
      */
-    public final Function<String, T> getOnCreateItem() {
-        return onCreateItem.get();
+    public final Function<String, T> getItemFactory() {
+        return itemFactory.get();
     }
 
     /**
@@ -213,8 +252,8 @@ public class RXChipInput<T> extends Control {
      *
      * @param value the create hook, or {@code null}
      */
-    public final void setOnCreateItem(Function<String, T> value) {
-        onCreateItem.set(value);
+    public final void setItemFactory(Function<String, T> value) {
+        itemFactory.set(value);
     }
 
     // ==================== Custom Input Policy ====================
@@ -297,6 +336,51 @@ public class RXChipInput<T> extends Control {
         allowDuplicates.set(value);
     }
 
+    // ==================== Auto-select first suggestion ====================
+
+    private final BooleanProperty autoSelectFirstSuggestion = new BooleanPropertyBase(false) {
+        @Override
+        public Object getBean() {
+            return RXChipInput.this;
+        }
+
+        @Override
+        public String getName() {
+            return "autoSelectFirstSuggestion";
+        }
+    };
+
+    /**
+     * Whether the suggestion popup automatically highlights its first selectable
+     * (non-disabled) row as soon as it opens or refilters, so pressing {@code Enter}
+     * commits that suggestion instead of the raw typed text. Default {@code false}:
+     * {@code Enter} commits the typed text unless a row was highlighted with the arrow
+     * keys, the usual desktop-autocomplete default.
+     *
+     * @return the auto-select-first-suggestion property
+     */
+    public final BooleanProperty autoSelectFirstSuggestionProperty() {
+        return autoSelectFirstSuggestion;
+    }
+
+    /**
+     * Returns whether the first selectable suggestion is auto-highlighted.
+     *
+     * @return whether the first selectable suggestion is auto-highlighted
+     */
+    public final boolean isAutoSelectFirstSuggestion() {
+        return autoSelectFirstSuggestion.get();
+    }
+
+    /**
+     * Sets whether the first selectable suggestion is auto-highlighted.
+     *
+     * @param value {@code true} to auto-highlight the first selectable suggestion
+     */
+    public final void setAutoSelectFirstSuggestion(boolean value) {
+        autoSelectFirstSuggestion.set(value);
+    }
+
     // ==================== Editable ====================
 
     private final BooleanProperty editable = new BooleanPropertyBase(true) {
@@ -377,8 +461,11 @@ public class RXChipInput<T> extends Control {
 
     /**
      * An optional factory for the chip node of an item. When {@code null} a default
-     * removable input chip labelled by the converter is used. The skin binds the
-     * item to its node and installs the close handler.
+     * removable input chip labelled by the converter is used. The returned chip is
+     * removable by the user (its close button, Delete / Backspace) only if it is
+     * {@link RXChip#removableProperty() removable}; the skin removes the item when
+     * the chip's removal is not vetoed. Changing the factory rebuilds the chips
+     * already shown.
      *
      * @return the chip-factory property
      */
@@ -444,19 +531,19 @@ public class RXChipInput<T> extends Control {
         editorText.set(value);
     }
 
-    // ==================== Editor Min Width (styleable) ====================
+    // ==================== Min Editor Width (styleable) ====================
 
-    private final DoubleProperty editorMinWidth = new SimpleStyleableDoubleProperty(
-            StyleableProperties.EDITOR_MIN_WIDTH, this, "editorMinWidth", DEFAULT_EDITOR_MIN_WIDTH);
+    private final DoubleProperty minEditorWidth = new SimpleStyleableDoubleProperty(
+            StyleableProperties.MIN_EDITOR_WIDTH, this, "minEditorWidth", DEFAULT_MIN_EDITOR_WIDTH);
 
     /**
      * The editor's minimum usable width in pixels. Settable from CSS via
-     * {@code -rx-editor-min-width}. Below this remainder the editor wraps to a new row.
+     * {@code -rx-min-editor-width}. Below this remainder the editor wraps to a new row.
      *
-     * @return the editor-min-width property
+     * @return the min-editor-width property
      */
-    public final DoubleProperty editorMinWidthProperty() {
-        return editorMinWidth;
+    public final DoubleProperty minEditorWidthProperty() {
+        return minEditorWidth;
     }
 
     /**
@@ -464,8 +551,8 @@ public class RXChipInput<T> extends Control {
      *
      * @return the editor minimum width
      */
-    public final double getEditorMinWidth() {
-        return editorMinWidth.get();
+    public final double getMinEditorWidth() {
+        return minEditorWidth.get();
     }
 
     /**
@@ -473,8 +560,76 @@ public class RXChipInput<T> extends Control {
      *
      * @param value the editor minimum width
      */
-    public final void setEditorMinWidth(double value) {
-        editorMinWidth.set(value);
+    public final void setMinEditorWidth(double value) {
+        minEditorWidth.set(value);
+    }
+
+    // ==================== Chip gaps (styleable) ====================
+
+    private final DoubleProperty hgap = new SimpleStyleableDoubleProperty(
+            StyleableProperties.HGAP, this, "hgap", DEFAULT_HGAP);
+
+    private final DoubleProperty vgap = new SimpleStyleableDoubleProperty(
+            StyleableProperties.VGAP, this, "vgap", DEFAULT_VGAP);
+
+    /**
+     * The horizontal gap between chips (and between a chip and the editor caret), in
+     * pixels. Settable from CSS via {@code -fx-hgap}. Non-positive values are not
+     * rejected here; the layout clamps the rendered gap to at least one pixel so the
+     * caret always has room.
+     *
+     * @return the horizontal-gap property
+     */
+    public final DoubleProperty hgapProperty() {
+        return hgap;
+    }
+
+    /**
+     * Returns the horizontal chip gap.
+     *
+     * @return the horizontal chip gap in pixels
+     */
+    public final double getHgap() {
+        return hgap.get();
+    }
+
+    /**
+     * Sets the horizontal chip gap.
+     *
+     * @param value the horizontal chip gap in pixels
+     */
+    public final void setHgap(double value) {
+        hgap.set(value);
+    }
+
+    /**
+     * The vertical gap between wrapped chip rows, in pixels. Every row is at least one
+     * text line tall (the editor's height), so chips in neighboring rows are already
+     * apart with no gap. Settable from CSS via {@code -fx-vgap}. Negative values are not
+     * rejected here; the layout clamps the rendered gap to zero.
+     *
+     * @return the vertical-gap property
+     */
+    public final DoubleProperty vgapProperty() {
+        return vgap;
+    }
+
+    /**
+     * Returns the vertical chip-row gap.
+     *
+     * @return the vertical chip-row gap in pixels
+     */
+    public final double getVgap() {
+        return vgap.get();
+    }
+
+    /**
+     * Sets the vertical chip-row gap.
+     *
+     * @param value the vertical chip-row gap in pixels
+     */
+    public final void setVgap(double value) {
+        vgap.set(value);
     }
 
     // ==================== Max Rows (styleable) ====================
@@ -485,7 +640,9 @@ public class RXChipInput<T> extends Control {
     /**
      * The maximum number of visible chip rows before the content scrolls vertically.
      * Default {@code -1} (unlimited: the input grows with the row count). Settable
-     * from CSS via {@code -rx-max-rows}.
+     * from CSS via {@code -rx-max-rows}. While the editor has the focus, the skin
+     * scrolls just far enough to keep the editor's row in view when chips are added
+     * or removed or the editor wraps; a scroll away from it is kept until then.
      *
      * @return the max-rows property
      */
@@ -513,36 +670,36 @@ public class RXChipInput<T> extends Control {
 
     // ==================== Suggestions / popup ====================
 
-    private final ObjectProperty<Function<String, Predicate<T>>> filterFunction =
-            new SimpleObjectProperty<>(this, "filterFunction");
+    private final ObjectProperty<Function<String, Predicate<T>>> filterFactory =
+            new SimpleObjectProperty<>(this, "filterFactory");
 
     /**
      * Maps the current query text to a predicate that filters {@link #getSuggestions()}.
      * When {@code null} the skin uses a case-insensitive contains match on the
      * converter's text.
      *
-     * @return the filter-function property
+     * @return the filter-factory property
      */
-    public final ObjectProperty<Function<String, Predicate<T>>> filterFunctionProperty() {
-        return filterFunction;
+    public final ObjectProperty<Function<String, Predicate<T>>> filterFactoryProperty() {
+        return filterFactory;
     }
 
     /**
-     * Returns the filter function.
+     * Returns the filter factory.
      *
-     * @return the filter function, or {@code null}
+     * @return the filter factory, or {@code null}
      */
-    public final Function<String, Predicate<T>> getFilterFunction() {
-        return filterFunction.get();
+    public final Function<String, Predicate<T>> getFilterFactory() {
+        return filterFactory.get();
     }
 
     /**
-     * Sets the filter function.
+     * Sets the filter factory.
      *
-     * @param value the filter function, or {@code null} for the default
+     * @param value the filter factory, or {@code null} for the default
      */
-    public final void setFilterFunction(Function<String, Predicate<T>> value) {
-        filterFunction.set(value);
+    public final void setFilterFactory(Function<String, Predicate<T>> value) {
+        filterFactory.set(value);
     }
 
     private final BooleanProperty filterSelectedOptions =
@@ -611,7 +768,7 @@ public class RXChipInput<T> extends Control {
 
     /**
      * The maximum number of visible suggestion rows in the popup. Default
-     * {@value #DEFAULT_VISIBLE_ROW_COUNT}.
+     * {@value #DEFAULT_VISIBLE_ROW_COUNT}. Values below 1 are rendered as 1.
      *
      * @return the visible-row-count property
      */
@@ -667,35 +824,6 @@ public class RXChipInput<T> extends Control {
         hideOnSelect.set(value);
     }
 
-    private final BooleanProperty animated = new SimpleBooleanProperty(this, "animated", true);
-
-    /**
-     * Whether the suggestion popup animates its entrance. Default {@code true}.
-     *
-     * @return the animated property
-     */
-    public final BooleanProperty animatedProperty() {
-        return animated;
-    }
-
-    /**
-     * Returns whether the popup is animated.
-     *
-     * @return whether the popup is animated
-     */
-    public final boolean isAnimated() {
-        return animated.get();
-    }
-
-    /**
-     * Sets whether the popup is animated.
-     *
-     * @param value {@code true} to animate the popup entrance
-     */
-    public final void setAnimated(boolean value) {
-        animated.set(value);
-    }
-
     private final ReadOnlyBooleanWrapper popupShowing =
             new ReadOnlyBooleanWrapper(this, "popupShowing", false) {
                 @Override
@@ -723,13 +851,7 @@ public class RXChipInput<T> extends Control {
         return popupShowing.get();
     }
 
-    /**
-     * Sets the popup-showing state. Intended for skin / behavior implementors, which
-     * mirror the popup here; not for general use.
-     *
-     * @param value whether the popup is showing
-     */
-    public final void setPopupShowing(boolean value) {
+    private void setPopupShowing(boolean value) {
         popupShowing.set(value);
     }
 
@@ -755,6 +877,8 @@ public class RXChipInput<T> extends Control {
 
     /**
      * The handler invoked after a chip is added (the {@link RXChipEvent#ADDED} event).
+     * The event is fired by the skin; chips added while no skin is attached fire
+     * nothing.
      *
      * @return the on-chip-added property
      */
@@ -800,7 +924,8 @@ public class RXChipInput<T> extends Control {
 
     /**
      * The handler invoked after a chip is removed (the {@link RXChipEvent#REMOVED}
-     * event).
+     * event). The event is fired by the skin; chips removed while no skin is
+     * attached fire nothing.
      *
      * @return the on-chip-removed property
      */
@@ -831,23 +956,34 @@ public class RXChipInput<T> extends Control {
     /**
      * Commits the current editor text as a chip, following {@link
      * #customInputPolicyProperty() customInputPolicy} (as if Enter were pressed).
-     * Empty text is a no-op.
+     * Under {@link CustomInputPolicy#STRICT} the text commits the suggestion whose
+     * shown text (the converter's {@code toString}) equals it exactly. Empty text is
+     * a no-op.
      */
     public final void commitInput() {
         String text = getEditorText();
         if (text == null || text.isEmpty()) {
             return;
         }
-        T created = createFromText(text);
         switch (customInputPolicyOrDefault()) {
-            case STRICT -> setErrorState(true);
+            case STRICT -> {
+                T match = suggestionShownAs(text);
+                if (match == null) {
+                    setErrorState(true);
+                } else if (acceptCreated(match)) {
+                    getChips().add(match);
+                    clearInput();
+                }
+            }
             case FREE -> {
+                T created = createFromText(text);
                 if (acceptCreated(created)) {
                     getChips().add(created);
                     clearInput();
                 }
             }
             case CREATE -> {
+                T created = createFromText(text);
                 if (acceptCreated(created)) {
                     getChips().add(created);
                     if (!getSuggestions().contains(created)) {
@@ -867,11 +1003,12 @@ public class RXChipInput<T> extends Control {
     }
 
     /**
-     * Removes the first chip equal to {@code item} (by {@code T.equals}). When a skin
-     * is attached the removal runs through the vetoable {@link RXChipEvent#REMOVE}
-     * flow on the chip node and fires {@link RXChipEvent#REMOVED} on success; without
-     * a skin the item is removed directly and no {@code REMOVED} event is fired (that
-     * event originates in the skin).
+     * Removes the first chip equal to {@code item} (by {@code T.equals}). With
+     * {@link RXChipInputSkin} or a subclass of it, the removal runs through the vetoable
+     * {@link RXChipEvent#REMOVE_REQUEST} flow on the chip node and fires
+     * {@link RXChipEvent#REMOVED} on success; with no skin or another skin, the item is
+     * removed directly and no {@code REMOVED} event is fired (that event originates in
+     * the skin).
      *
      * @param item the item to remove
      * @return {@code true} if a chip was removed
@@ -889,8 +1026,9 @@ public class RXChipInput<T> extends Control {
     }
 
     /**
-     * Opens the suggestion popup (as if the user pressed the open shortcut). No-op
-     * when no skin is attached.
+     * Opens the suggestion popup (as if the user pressed the open shortcut). Works
+     * with {@link RXChipInputSkin} or a subclass of it; does nothing with no skin or
+     * another skin.
      */
     public final void showSuggestions() {
         if (getSkin() instanceof RXChipInputSkin<?> skin) {
@@ -899,7 +1037,8 @@ public class RXChipInput<T> extends Control {
     }
 
     /**
-     * Closes the suggestion popup. No-op when no skin is attached.
+     * Closes the suggestion popup. Works with {@link RXChipInputSkin} or a subclass of
+     * it; does nothing with no skin or another skin.
      */
     public final void hideSuggestions() {
         if (getSkin() instanceof RXChipInputSkin<?> skin) {
@@ -911,7 +1050,7 @@ public class RXChipInput<T> extends Control {
 
     @SuppressWarnings("unchecked")
     private T createFromText(String text) {
-        Function<String, T> creator = getOnCreateItem();
+        Function<String, T> creator = getItemFactory();
         if (creator != null) {
             return creator.apply(text);
         }
@@ -924,6 +1063,19 @@ public class RXChipInput<T> extends Control {
             }
         }
         return (T) text;
+    }
+
+    // The first suggestion whose shown text (the converter's, as in the popup) equals the
+    // typed text exactly, case included.
+    private T suggestionShownAs(String text) {
+        StringConverter<T> converter = getConverter();
+        for (T suggestion : getSuggestions()) {
+            String shown = converter != null ? converter.toString(suggestion) : String.valueOf(suggestion);
+            if (text.equals(shown)) {
+                return suggestion;
+            }
+        }
+        return null;
     }
 
     private boolean acceptCreated(T created) {
@@ -948,6 +1100,7 @@ public class RXChipInput<T> extends Control {
 
     // ==================== Control ====================
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXChipInputSkin<>(this);
@@ -960,7 +1113,18 @@ public class RXChipInput<T> extends Control {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The editor and the chips take the focus, not the input, so the input is not
+     * focus traversable.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     /**
@@ -978,17 +1142,45 @@ public class RXChipInput<T> extends Control {
 
     private static class StyleableProperties {
 
-        private static final CssMetaData<RXChipInput<?>, Number> EDITOR_MIN_WIDTH =
-                new CssMetaData<>("-rx-editor-min-width", SizeConverter.getInstance(), DEFAULT_EDITOR_MIN_WIDTH) {
+        private static final CssMetaData<RXChipInput<?>, Number> MIN_EDITOR_WIDTH =
+                new CssMetaData<>("-rx-min-editor-width", SizeConverter.getInstance(), DEFAULT_MIN_EDITOR_WIDTH) {
                     @Override
                     public boolean isSettable(RXChipInput<?> input) {
-                        return !input.editorMinWidth.isBound();
+                        return !input.minEditorWidth.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXChipInput<?> input) {
-                        return (StyleableProperty<Number>) input.editorMinWidthProperty();
+                        return (StyleableProperty<Number>) input.minEditorWidthProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXChipInput<?>, Number> HGAP =
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
+                    @Override
+                    public boolean isSettable(RXChipInput<?> input) {
+                        return !input.hgap.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Number> getStyleableProperty(RXChipInput<?> input) {
+                        return (StyleableProperty<Number>) input.hgapProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXChipInput<?>, Number> VGAP =
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
+                    @Override
+                    public boolean isSettable(RXChipInput<?> input) {
+                        return !input.vgap.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Number> getStyleableProperty(RXChipInput<?> input) {
+                        return (StyleableProperty<Number>) input.vgapProperty();
                     }
                 };
 
@@ -1011,7 +1203,9 @@ public class RXChipInput<T> extends Control {
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Control.getClassCssMetaData());
-            styleables.add(EDITOR_MIN_WIDTH);
+            styleables.add(MIN_EDITOR_WIDTH);
+            styleables.add(HGAP);
+            styleables.add(VGAP);
             styleables.add(MAX_ROWS);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }

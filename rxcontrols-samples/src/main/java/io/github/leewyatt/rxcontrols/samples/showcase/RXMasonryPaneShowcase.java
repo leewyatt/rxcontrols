@@ -66,7 +66,7 @@ public class RXMasonryPaneShowcase extends RXShowcaseApplication {
 
     @Override
     protected String subtitle() {
-        return "Responsive shortest-column waterfall layout (V1)";
+        return "Responsive shortest-column waterfall layout";
     }
 
     @Override
@@ -134,6 +134,10 @@ public class RXMasonryPaneShowcase extends RXShowcaseApplication {
         maxColumnsSlider.valueProperty().addListener((obs, oldV, newV) ->
                 masonry.setMaxColumns((int) Math.round(newV.doubleValue())));
 
+        Slider prefColumnsSlider = integerSlider(1.0, 8.0, masonry.getPrefColumns());
+        prefColumnsSlider.valueProperty().addListener((obs, oldV, newV) ->
+                masonry.setPrefColumns((int) Math.round(newV.doubleValue())));
+
         CheckBox fillWidthBox = new CheckBox("Stretch columns to fill the width");
         fillWidthBox.setSelected(masonry.isFillWidth());
         masonry.fillWidthProperty().bind(fillWidthBox.selectedProperty());
@@ -142,6 +146,8 @@ public class RXMasonryPaneShowcase extends RXShowcaseApplication {
                 row("Column width", columnWidthSlider, createValueLabel(columnWidthSlider, "%.0f px")),
                 row("Column count", columnCountSlider, createValueLabel(columnCountSlider, "%.0f")),
                 row("Max columns", maxColumnsSlider, createValueLabel(maxColumnsSlider, "%.0f")),
+                row("Pref columns (pref size only)", prefColumnsSlider,
+                        createValueLabel(prefColumnsSlider, "%.0f")),
                 row(fillWidthBox));
     }
 
@@ -159,7 +165,7 @@ public class RXMasonryPaneShowcase extends RXShowcaseApplication {
 
     private Node buildResponsiveGrid() {
         ComboBox<RXBreakpointProfile> profileBox = new ComboBox<>(FXCollections.observableArrayList(
-                RXBreakpointProfile.ANT_DESIGN, RXBreakpointProfile.ELEMENT, RXBreakpointProfile.BOOTSTRAP));
+                RXBreakpointProfile.GRID_24_XXXL, RXBreakpointProfile.GRID_24_XL, RXBreakpointProfile.GRID_12_XXL));
         profileBox.setValue(masonry.getBreakpointProfile());
         profileBox.setMaxWidth(Double.MAX_VALUE);
         profileBox.setConverter(new StringConverter<>() {
@@ -218,14 +224,14 @@ public class RXMasonryPaneShowcase extends RXShowcaseApplication {
     }
 
     private String profileName(RXBreakpointProfile profile) {
-        if (profile == RXBreakpointProfile.ANT_DESIGN) {
-            return "ANT DESIGN (xs..xxxl)";
+        if (profile == RXBreakpointProfile.GRID_24_XXXL) {
+            return "GRID_24_XXXL";
         }
-        if (profile == RXBreakpointProfile.ELEMENT) {
-            return "ELEMENT (xs..xl)";
+        if (profile == RXBreakpointProfile.GRID_24_XL) {
+            return "GRID_24_XL";
         }
-        if (profile == RXBreakpointProfile.BOOTSTRAP) {
-            return "BOOTSTRAP (xs..xxl)";
+        if (profile == RXBreakpointProfile.GRID_12_XXL) {
+            return "GRID_12_XXL";
         }
         return String.valueOf(profile);
     }
@@ -275,12 +281,13 @@ public class RXMasonryPaneShowcase extends RXShowcaseApplication {
         masonry.alignmentProperty().bind(alignmentBox.valueProperty());
 
         Button addButton = new Button("Add card");
-        addButton.setOnAction(e -> masonry.getChildren().add(createCard(nextCardIndex++)));
+        addButton.setOnAction(e -> masonry.addAnimated(createCard(nextCardIndex++)));
 
         Button removeButton = new Button("Remove last");
         removeButton.setOnAction(e -> {
-            if (!masonry.getChildren().isEmpty()) {
-                masonry.removeAnimated(masonry.getChildren().get(masonry.getChildren().size() - 1));
+            Node last = lastManagedChild(masonry.getChildren());
+            if (last != null) {
+                masonry.removeAnimated(last);
             }
         });
 
@@ -350,5 +357,17 @@ public class RXMasonryPaneShowcase extends RXShowcaseApplication {
      */
     public static void main(String[] args) {
         launch(args);
+    }
+
+    // A card fading out stays in the children list until its exit ends, so the button
+    // picks the last managed card: rapid clicks then fade out one more each time rather
+    // than the one already leaving.
+    private static Node lastManagedChild(List<Node> children) {
+        for (int i = children.size() - 1; i >= 0; i--) {
+            if (children.get(i).isManaged()) {
+                return children.get(i);
+            }
+        }
+        return null;
     }
 }

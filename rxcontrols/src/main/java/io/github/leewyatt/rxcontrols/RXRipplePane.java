@@ -2,10 +2,9 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.CoercedStyleableProperty;
 import io.github.leewyatt.rxcontrols.internal.CornerRadiiCoercion;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import javafx.beans.DefaultProperty;
-import javafx.beans.NamedArg;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
@@ -53,11 +52,13 @@ import java.util.List;
  * exit fade the active ripple out. Existing fading ripples may coexist with a
  * new press, with an internal cap to prevent buildup.</p>
  *
- * <p>The single {@linkplain #contentProperty() content} node is laid out within
- * the pane's padded area: a resizable node is sized to fill that area (clamped
- * to its own maximum size), and any node that does not fill the area is then
- * positioned by {@link #alignmentProperty() alignment}, which defaults to
- * {@link #DEFAULT_ALIGNMENT centered}.</p>
+ * <p>The single managed {@linkplain #contentProperty() content} node is laid
+ * out within the pane's padded area: a resizable node is sized to fill that
+ * area (clamped to its own maximum size), and any node that does not fill the
+ * area is then positioned by {@link #alignmentProperty() alignment}, which
+ * defaults to {@link #DEFAULT_ALIGNMENT centered}. Unmanaged content remains
+ * attached but is ignored by measurement and layout, matching JavaFX pane
+ * semantics.</p>
  *
  * <p>The pane listens for bubbling mouse events on itself; if the content
  * consumes {@code MOUSE_PRESSED}, no ripple starts. A ripple's radius is fixed
@@ -132,7 +133,7 @@ public class RXRipplePane extends Region {
      *
      * @param content the content node, or {@code null}
      */
-    public RXRipplePane(@NamedArg("content") Node content) {
+    public RXRipplePane(Node content) {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
 
         ripple = new RippleDecoration(this, rippleEnabledProperty(),
@@ -166,7 +167,7 @@ public class RXRipplePane extends Region {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Programmatic Playback ====================
@@ -372,7 +373,7 @@ public class RXRipplePane extends Region {
             new StyleableBooleanProperty(DEFAULT_STATE_OVERLAY_ENABLED) {
                 @Override
                 public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
-                    return StyleableProperties.RIPPLE_STATE_OVERLAY_ENABLED;
+                    return StyleableProperties.STATE_OVERLAY_ENABLED;
                 }
 
                 @Override
@@ -493,7 +494,8 @@ public class RXRipplePane extends Region {
      * The default {@code null} follows the inner edge of the pane's real border
      * automatically. Only the ripple clip is inset; the layer keeps full bounds,
      * so press location and radius are unaffected and the state overlay shares
-     * the same inset region. Shape-based clips ignore these insets.
+     * the same inset region. A clip that follows a plain filled {@code shape}
+     * ignores these insets.
      *
      * @return the ripple insets property
      */
@@ -543,11 +545,16 @@ public class RXRipplePane extends Region {
      * the {@link #rippleInsetsProperty() rippleInsets} box), ignoring the pane
      * background layers entirely — the escape hatch for stateful multi-layer
      * backgrounds such as focus rings. The default {@code null} mirrors the
-     * pane's painted background geometry. From CSS,
+     * pane's painted background geometry; while {@link #rippleInsetsProperty()
+     * rippleInsets} is also {@code null}, each absolute radius is reduced by the
+     * border inset on its side (explicit insets keep the background radii). Set
+     * explicit radii when the border is rounded differently from the background
+     * or has several strokes. From CSS,
      * {@code -rx-ripple-corner-radius} accepts 1 to 4 sizes in
      * {@code border-radius} order (top-left, top-right, bottom-right,
      * bottom-left); a negative value selects automatic mirroring. Ignored when
-     * the pane uses a {@code shape}.
+     * the pane uses a plain filled {@code shape} (no stroke, no transforms, not
+     * part of a scene graph); the clip then follows that shape.
      *
      * @return the ripple corner radius property
      */
@@ -632,58 +639,66 @@ public class RXRipplePane extends Region {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     public Orientation getContentBias() {
-        Node node = getContent();
+        Node node = managedContent();
         return node == null ? null : node.getContentBias();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         double top = snappedTopInset();
         double bottom = snappedBottomInset();
         double contentHeight = height == -1.0 ? -1.0 : Math.max(0.0, height - top - bottom);
-        Node node = getContent();
-        return snappedLeftInset() + (node == null ? 0.0 : snapSizeX(node.minWidth(contentHeight))) + snappedRightInset();
+        Node node = managedContent();
+        return snappedLeftInset() + (node == null ? 0.0 : childMinWidth(node, contentHeight)) + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         double left = snappedLeftInset();
         double right = snappedRightInset();
         double contentWidth = width == -1.0 ? -1.0 : Math.max(0.0, width - left - right);
-        Node node = getContent();
-        return snappedTopInset() + (node == null ? 0.0 : snapSizeY(node.minHeight(contentWidth))) + snappedBottomInset();
+        Node node = managedContent();
+        return snappedTopInset() + (node == null ? 0.0 : childMinHeight(node, contentWidth)) + snappedBottomInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         double top = snappedTopInset();
         double bottom = snappedBottomInset();
         double contentHeight = height == -1.0 ? -1.0 : Math.max(0.0, height - top - bottom);
-        Node node = getContent();
-        return snappedLeftInset() + (node == null ? 0.0 : snapSizeX(node.prefWidth(contentHeight))) + snappedRightInset();
+        Node node = managedContent();
+        return snappedLeftInset() + (node == null ? 0.0 : childPrefWidth(node, contentHeight)) + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         double left = snappedLeftInset();
         double right = snappedRightInset();
         double contentWidth = width == -1.0 ? -1.0 : Math.max(0.0, width - left - right);
-        Node node = getContent();
-        return snappedTopInset() + (node == null ? 0.0 : snapSizeY(node.prefHeight(contentWidth))) + snappedBottomInset();
+        Node node = managedContent();
+        return snappedTopInset() + (node == null ? 0.0 : childPrefHeight(node, contentWidth)) + snappedBottomInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         double width = getWidth();
@@ -695,7 +710,7 @@ public class RXRipplePane extends Region {
         boolean valid = width > 0.0 && height > 0.0
                 && Double.isFinite(width) && Double.isFinite(height);
 
-        Node node = getContent();
+        Node node = managedContent();
         if (node != null) {
             double contentW = valid ? Math.max(0.0, width - left - right) : 0.0;
             double contentH = valid ? Math.max(0.0, height - top - bottom) : 0.0;
@@ -737,6 +752,55 @@ public class RXRipplePane extends Region {
             getChildren().setAll(next, ripple.getLayer());
         }
         requestLayout();
+    }
+
+    private Node managedContent() {
+        Node node = getContent();
+        return node == null || !node.isManaged() ? null : node;
+    }
+
+    private double childMinWidth(Node node, double height) {
+        double alt = -1.0;
+        if (height != -1.0 && node.isResizable()
+                && node.getContentBias() == Orientation.VERTICAL) {
+            alt = snapSizeY(boundedSize(node.minHeight(-1.0), height, node.maxHeight(-1.0)));
+        }
+        return snapSizeX(node.minWidth(alt));
+    }
+
+    private double childMinHeight(Node node, double width) {
+        double alt = -1.0;
+        if (node.isResizable() && node.getContentBias() == Orientation.HORIZONTAL) {
+            alt = snapSizeX(width == -1.0
+                    ? node.maxWidth(-1.0)
+                    : boundedSize(node.minWidth(-1.0), width, node.maxWidth(-1.0)));
+        }
+        return snapSizeY(node.minHeight(alt));
+    }
+
+    private double childPrefWidth(Node node, double height) {
+        double alt = -1.0;
+        if (height != -1.0 && node.isResizable()
+                && node.getContentBias() == Orientation.VERTICAL) {
+            alt = snapSizeY(boundedSize(node.minHeight(-1.0), height, node.maxHeight(-1.0)));
+        }
+        return snapSizeX(boundedSize(node.minWidth(alt), node.prefWidth(alt), node.maxWidth(alt)));
+    }
+
+    private double childPrefHeight(Node node, double width) {
+        double alt = -1.0;
+        if (node.isResizable() && node.getContentBias() == Orientation.HORIZONTAL) {
+            alt = snapSizeX(boundedSize(node.minWidth(-1.0),
+                    width == -1.0 ? node.prefWidth(-1.0) : width,
+                    node.maxWidth(-1.0)));
+        }
+        return snapSizeY(boundedSize(node.minHeight(alt), node.prefHeight(alt), node.maxHeight(alt)));
+    }
+
+    private static double boundedSize(double min, double pref, double max) {
+        double lowerBounded = pref >= min ? pref : min;
+        double effectiveMax = min >= max ? min : max;
+        return lowerBounded <= effectiveMax ? lowerBounded : effectiveMax;
     }
 
     // ==================== CSS Metadata ====================
@@ -788,8 +852,8 @@ public class RXRipplePane extends Region {
                     }
                 };
 
-        private static final CssMetaData<RXRipplePane, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
-                new CssMetaData<>("-rx-ripple-state-overlay-enabled",
+        private static final CssMetaData<RXRipplePane, Boolean> STATE_OVERLAY_ENABLED =
+                new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
                     public boolean isSettable(RXRipplePane pane) {
@@ -870,7 +934,7 @@ public class RXRipplePane extends Region {
             styleables.add(RIPPLE_FILL);
             styleables.add(RIPPLE_OPACITY);
             styleables.add(RIPPLE_ENABLED);
-            styleables.add(RIPPLE_STATE_OVERLAY_ENABLED);
+            styleables.add(STATE_OVERLAY_ENABLED);
             styleables.add(RIPPLE_CENTERED);
             styleables.add(RIPPLE_INSETS);
             styleables.add(RIPPLE_CORNER_RADIUS);

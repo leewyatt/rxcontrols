@@ -2,9 +2,13 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXCheckBox;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
+import io.github.leewyatt.rxcontrols.internal.feedback.ClickBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
+import io.github.leewyatt.rxcontrols.utils.RXMouse;
+import io.github.leewyatt.rxcontrols.utils.RXOS;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -15,10 +19,10 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.HorizontalDirection;
 import javafx.geometry.NodeOrientation;
+import javafx.scene.Scene;
 import javafx.scene.control.skin.LabeledSkinBase;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
@@ -26,8 +30,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.Circle;
 import javafx.util.Duration;
-
-import java.util.Locale;
 
 /**
  * Default skin for {@link RXCheckBox}.
@@ -46,8 +48,11 @@ import java.util.Locale;
  * <p>The state layer is <em>scoped to the box</em>: its hover / pressed feedback
  * follows the box's own pointer state, not the whole control, so hovering or
  * clicking the label toggles the control without lighting up a circle on the box.
- * Keyboard focus shows the focus tier (the focus indicator), while a pointer press
- * suppresses it (a JFX17 stand-in for {@code :focus-visible}).</p>
+ * Focus shows the focus tier (the focus indicator) unless the focus arrived from a
+ * pointer press, since a user who just clicked the control already knows where focus
+ * is. Focus a window hands out when it opens still shows the tier: this is deliberately
+ * wider than the platform {@code :focus-visible} rule, which counts only focus that a
+ * traversal key brought in.</p>
  *
  * <p>Mouse and keyboard interaction is installed directly (not via the internal
  * {@code com.sun} {@code ButtonBehavior}), matching the standard
@@ -65,14 +70,13 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
     // ==================== Constants ====================
 
     /** ENTER activates the check box everywhere except macOS (matching ButtonBehavior). */
-    private static final boolean MAC =
-            System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
+    private static final boolean MAC = RXOS.isMacOS();
 
     // ==================== Fields ====================
 
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
 
-    private final StateLayer stateLayer = new StateLayer();
+    private final StateOverlay stateOverlay = new StateOverlay();
     private final RippleLayer rippleLayer = new RippleLayer();
     private final StackPane box = new StackPane();
     private final Region mark = new Region();
@@ -94,11 +98,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
     /** True while armed via the keyboard; gates the mouse fire path and arms focus-loss disarm. */
     private boolean keyDown;
 
-    /**
-     * True when the current focus arrived via a pointer press, so the focus halo is
-     * suppressed — a JFX17 stand-in for {@code :focus-visible} (added in JFX19),
-     * which shows the focus state only for keyboard focus.
-     */
+    /** True when the focus the control currently holds arrived via a pointer press. */
     private boolean mouseFocus;
 
     // ==================== Constructor ====================
@@ -113,7 +113,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
 
         box.getStyleClass().add("box");
         mark.getStyleClass().add("mark");
-        mark.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        RXSizing.lockToPrefSize(mark);
         mark.setMouseTransparent(true);
         // Opt the check / dash mark out of the RTL auto-mirror (as CheckBoxSkin does
         // for its mark) so it stays upright in right-to-left layouts.
@@ -137,12 +137,12 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         disposer.registerListener(markScale, this::applyMarkScale);
         disposer.registerListener(control.selectedProperty(), this::handleMarkStateChanged);
         disposer.registerListener(control.indeterminateProperty(), this::handleMarkStateChanged);
-        disposer.registerListener(control.boxSideProperty(), control::requestLayout);
+        disposer.registerListener(control.boxPositionProperty(), control::requestLayout);
         // Hover feedback follows the box, not the whole control (no circle on label hover).
         disposer.registerListener(box.hoverProperty(), this::updateHaloState);
         disposer.registerListener(control.focusedProperty(), this::handleFocusChanged);
         // The ripple ink shares the halo's CSS-resolved colour.
-        disposer.registerListener(stateLayer.backgroundProperty(), this::syncRippleFill);
+        disposer.registerListener(stateOverlay.backgroundProperty(), this::syncRippleFill);
         syncRippleFill();
 
         installInteraction();
@@ -151,13 +151,14 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
 
     // ==================== Children ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();
         // The first call comes from the LabeledSkinBase constructor, before this
         // skin's fields are initialized. Halo + ripple first (z-order below), box after.
         if (box != null) {
-            getChildren().add(stateLayer);
+            getChildren().add(stateOverlay);
             getChildren().add(rippleLayer);
             getChildren().add(box);
         }
@@ -165,6 +166,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         RXCheckBox control = getSkinnable();
@@ -173,7 +175,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         double boxH = snapSizeY(box.prefHeight(-1));
 
         double labelW = Math.max(0.0, w - boxW);
-        boolean boxOnLeft = boxSideOrDefault() != HorizontalDirection.RIGHT;
+        boolean boxOnLeft = boxPositionOrDefault() != HorizontalDirection.RIGHT;
         double boxX = snapPositionX(boxOnLeft ? x : x + labelW);
         double labelX = boxOnLeft ? x + boxW : x;
 
@@ -189,11 +191,11 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         // never moves), drawn below it. Both unmanaged + mouseTransparent, so they
         // never enter layout. They are larger than the box, so they read as a ring /
         // expanding ink around it — the Material check-box state layer.
-        double haloW = snapSizeX(stateLayer.prefWidth(-1));
-        double haloH = snapSizeY(stateLayer.prefHeight(-1));
+        double haloW = snapSizeX(stateOverlay.prefWidth(-1));
+        double haloH = snapSizeY(stateOverlay.prefHeight(-1));
         double haloX = snapPositionX(boxX + (boxW - haloW) / 2.0);
         double haloY = snapPositionY(boxY + (boxH - haloH) / 2.0);
-        stateLayer.resizeRelocate(haloX, haloY, haloW, haloH);
+        stateOverlay.resizeRelocate(haloX, haloY, haloW, haloH);
         rippleLayer.resizeRelocate(haloX, haloY, haloW, haloH);
 
         // Circular clip matching the layer so the press ink stays round.
@@ -207,6 +209,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         clip.setRadius(Math.min(haloW, haloH) / 2.0);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -214,6 +217,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
                 + snapSizeX(box.minWidth(-1));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -222,6 +226,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
                 topInset + snapSizeY(box.minHeight(-1)) + bottomInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -229,12 +234,26 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
                 + snapSizeX(box.prefWidth(-1));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return Math.max(
                 super.computePrefHeight(width - box.prefWidth(-1), topInset, rightInset, bottomInset, leftInset),
                 topInset + snapSizeY(box.prefHeight(-1)) + bottomInset);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public double computeBaselineOffset(double topInset, double rightInset, double bottomInset,
+                                        double leftInset) {
+        // LabeledSkinBase gives the baseline of a label at the top of the area, but the
+        // label is aligned in the taller area the box sets.
+        double areaHeight = getSkinnable().prefHeight(-1) - topInset - bottomInset;
+        double labelHeight = super.computePrefHeight(-1.0, topInset, rightInset, bottomInset, leftInset)
+                - topInset - bottomInset;
+        return super.computeBaselineOffset(topInset, rightInset, bottomInset, leftInset)
+                + Baselines.labelShift(getSkinnable().getAlignment(), areaHeight - labelHeight);
     }
 
     // ==================== Mark animation ====================
@@ -251,8 +270,8 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         if (!isAnimatable(duration)) {
             // Non-positive / unusable duration: snap to the target rather than
             // feeding the Timeline a degenerate duration. A short one-shot tween
-            // needs no tree-showing gate (AGENTS §3.1): an off-screen toggle just
-            // completes invisibly, leaving the same end state.
+            // needs no tree-showing gate: an off-screen toggle just completes
+            // invisibly, leaving the same end state.
             if (timeline != null) {
                 timeline.stop();
             }
@@ -287,9 +306,9 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         return value == null ? RXCheckBox.DEFAULT_ANIMATION_INTERPOLATOR : value;
     }
 
-    private HorizontalDirection boxSideOrDefault() {
-        HorizontalDirection value = getSkinnable().getBoxSide();
-        return value == null ? RXCheckBox.DEFAULT_BOX_SIDE : value;
+    private HorizontalDirection boxPositionOrDefault() {
+        HorizontalDirection value = getSkinnable().getBoxPosition();
+        return value == null ? RXCheckBox.DEFAULT_BOX_POSITION : value;
     }
 
     private static boolean isAnimatable(Duration duration) {
@@ -299,7 +318,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
 
     private void stopMarkAnimation() {
         // Rebuilt across toggles; the disposer would hold a stale reference, so
-        // stop the live field directly (AGENTS §2.8).
+        // stop the live field directly.
         if (timeline != null) {
             timeline.stop();
             timeline = null;
@@ -310,14 +329,13 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
 
     private void updateHaloState() {
         // Hover / pressed feedback is scoped to the box, not the whole control, so
-        // the label does not light up the box. Focus shows for keyboard focus only
-        // (mouseFocus suppresses pointer focus). A check box is never dragged.
-        boolean focusVisible = getSkinnable().isFocused() && !mouseFocus;
-        stateLayer.setState(box.isHover(), focusVisible, boxPressed || keyDown, false);
+        // the label does not light up the box. A check box is never dragged.
+        boolean showFocusTier = getSkinnable().isFocused() && !mouseFocus;
+        stateOverlay.setState(box.isHover(), showFocusTier, boxPressed || keyDown, false);
     }
 
     private void syncRippleFill() {
-        Background background = stateLayer.getBackground();
+        Background background = stateOverlay.getBackground();
         if (background != null && !background.getFills().isEmpty()) {
             rippleFill.set(background.getFills().get(0).getFill());
         }
@@ -326,8 +344,12 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
     private void handleFocusChanged() {
         RXCheckBox control = getSkinnable();
         if (!control.isFocused()) {
-            // Reset pointer-focus tracking so the next keyboard Tab is focus-visible.
-            mouseFocus = false;
+            // Reset pointer-focus tracking once focus really leaves, so the next focus
+            // shows the tier again. A deactivating window keeps the scene's focus owner
+            // and only clears focused; the click still holds when the window returns.
+            if (!isFocusOwner()) {
+                mouseFocus = false;
+            }
             // Losing focus while a key is held would otherwise strand the control armed
             // (the KEY_RELEASED goes to the new focus owner); matches ButtonBehavior.
             if (keyDown) {
@@ -337,6 +359,11 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
             }
         }
         updateHaloState();
+    }
+
+    private boolean isFocusOwner() {
+        Scene scene = getSkinnable().getScene();
+        return scene != null && scene.getFocusOwner() == getSkinnable();
     }
 
     // ==================== Interaction ====================
@@ -360,12 +387,12 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
     private void onMousePressed(MouseEvent event) {
         RXCheckBox control = getSkinnable();
         // Record that focus (if gained or already held) is now pointer-driven, so the
-        // focus halo stays suppressed; cleared on focus loss so a later Tab is visible.
+        // focus halo stays suppressed; cleared on focus loss so a later Tab shows it.
         mouseFocus = true;
         if (control.isFocusTraversable() && !control.isFocused()) {
             control.requestFocus();
         }
-        if (validPrimaryPress(event) && !control.isArmed()) {
+        if (RXMouse.isPlainPrimaryPress(event) && !control.isArmed()) {
             control.arm();
         }
     }
@@ -396,7 +423,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
     }
 
     private void onBoxPressed(MouseEvent event) {
-        if (validPrimaryPress(event) && !boxPressed) {
+        if (RXMouse.isPlainPrimaryPress(event) && !boxPressed) {
             boxPressed = true;
             // Centered press ink in the circular state-layer region, behind the box.
             rippleBehavior.press(0.0, 0.0, true);
@@ -422,7 +449,8 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
 
     private void onKeyPressed(KeyEvent event) {
         RXCheckBox control = getSkinnable();
-        if (isActivationKey(event.getCode())) {
+        // A chord belongs to accelerators: no arm, no consume, as ButtonBehavior.
+        if (isActivationKey(event.getCode()) && !ClickBehavior.hasModifier(event)) {
             if (!control.isPressed() && !control.isArmed()) {
                 keyDown = true;
                 control.arm();
@@ -454,13 +482,6 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         return code == KeyCode.SPACE || (!MAC && code == KeyCode.ENTER);
     }
 
-    private static boolean validPrimaryPress(MouseEvent event) {
-        return event.getButton() == MouseButton.PRIMARY
-                && !(event.isMiddleButtonDown() || event.isSecondaryButtonDown()
-                || event.isShiftDown() || event.isControlDown()
-                || event.isAltDown() || event.isMetaDown());
-    }
-
     // ==================== Dispose ====================
 
     /**
@@ -473,7 +494,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(this::stopMarkAnimation, rippleBehavior::clear,
-                stateLayer::dispose, disposer::dispose, super::dispose);
+        RXSkinDisposer.disposeInOrder(this::stopMarkAnimation, rippleBehavior::clear,
+                stateOverlay::dispose, disposer::dispose, super::dispose);
     }
 }

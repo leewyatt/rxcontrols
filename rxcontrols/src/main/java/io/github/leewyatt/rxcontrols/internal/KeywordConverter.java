@@ -9,8 +9,8 @@ import java.util.function.Function;
 
 /**
  * Maps CSS keyword identifiers to built-in preset instances, e.g.
- * {@code -rx-fill-animation: zigzag}. Unknown keywords resolve to
- * {@code null}, which use-sites treat as "fall back to default".
+ * {@code -rx-fill-animation: zigzag}. What an unknown keyword resolves to is
+ * up to the resolver.
  *
  * @param <T> the preset type
  */

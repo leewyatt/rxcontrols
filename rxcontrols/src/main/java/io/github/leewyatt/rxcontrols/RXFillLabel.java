@@ -5,7 +5,6 @@ import io.github.leewyatt.rxcontrols.internal.CoercedStyleableProperty;
 import io.github.leewyatt.rxcontrols.internal.CornerRadiiCoercion;
 import io.github.leewyatt.rxcontrols.internal.KeywordConverter;
 import io.github.leewyatt.rxcontrols.skins.RXFillLabelSkin;
-import javafx.beans.NamedArg;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.CssMetaData;
@@ -67,7 +66,7 @@ public class RXFillLabel extends RXAnimatedLabel {
      *
      * @param text the text caption, or {@code null}
      */
-    public RXFillLabel(@NamedArg("text") String text) {
+    public RXFillLabel(String text) {
         super(text);
         initialize();
     }
@@ -78,7 +77,7 @@ public class RXFillLabel extends RXAnimatedLabel {
      * @param text    the text caption, or {@code null}
      * @param graphic the graphic node, or {@code null}
      */
-    public RXFillLabel(@NamedArg("text") String text, @NamedArg("graphic") Node graphic) {
+    public RXFillLabel(String text, Node graphic) {
         super(text, graphic);
         initialize();
     }
@@ -123,7 +122,7 @@ public class RXFillLabel extends RXAnimatedLabel {
      * {@code new FillAnimZigzag(6)}, or a custom implementation. From CSS,
      * {@code -rx-fill-animation} selects presets by keyword. A {@code null}
      * or unknown-keyword value falls back to
-     * {@link #DEFAULT_FILL_ANIMATION} at render time.
+     * {@link FillAnimation#LEFT_TO_RIGHT} at render time.
      *
      * @return the fill animation property
      */
@@ -222,11 +221,16 @@ public class RXFillLabel extends RXAnimatedLabel {
      * to a single rounded rectangle with these radii (and the
      * {@link #fillInsetsProperty() fillInsets} box), ignoring the host
      * background layers entirely. The default {@code null} mirrors the
-     * label's painted background geometry. From CSS,
+     * label's painted background geometry; while {@link #fillInsetsProperty()
+     * fillInsets} is also {@code null}, each absolute radius is reduced by the
+     * border inset on its side (explicit insets keep the background radii). Set
+     * explicit radii when the border is rounded differently from the background
+     * or has several strokes. From CSS,
      * {@code -rx-fill-corner-radius} accepts 1 to 4 sizes in
      * {@code border-radius} order (top-left, top-right, bottom-right,
      * bottom-left); a negative value selects automatic mirroring. Ignored when
-     * the label uses a {@code shape}.
+     * the label uses a plain filled {@code shape} (no stroke, no transforms, not
+     * part of a scene graph); the clip then follows that shape.
      *
      * @return the fill corner radius property
      */

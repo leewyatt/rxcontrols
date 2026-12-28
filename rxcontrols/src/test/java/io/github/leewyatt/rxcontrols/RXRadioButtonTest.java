@@ -1,8 +1,9 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import io.github.leewyatt.rxcontrols.skins.RXRadioButtonSkin;
+import io.github.leewyatt.rxcontrols.utils.RXOS;
 import javafx.animation.Interpolator;
 import javafx.application.Platform;
 import javafx.css.CssMetaData;
@@ -30,7 +31,6 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -50,7 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * exclusion / fire contract, mouse and keyboard activation through the inherited
  * {@code ToggleButtonBehavior}, {@code RADIO_BUTTON} accessibility, the self-drawn
  * ring / dot / halo sub-structure, the indicator-scoped state-layer halo, the
- * ring / label layout, and the Should-have features — {@code radioPosition} (pseudo
+ * ring / label layout, and the optional features — {@code radioPosition} (pseudo
  * classes, placement and metadata), the dot scale animation (snap / animate /
  * reversal) and the animation interpolator. The smooth dot animation feel, the
  * focus / pressed halo feel, the RTL mirror and the theme palettes are verified on
@@ -253,7 +253,7 @@ public class RXRadioButtonTest {
     @Test
     public void enterSelectsExceptOnMac() throws Exception {
         runOnFx(() -> {
-            boolean mac = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
+            boolean mac = RXOS.isMacOS();
             RXRadioButton control = attach(new RXRadioButton("OK"));
 
             control.fireEvent(key(KeyEvent.KEY_PRESSED, KeyCode.ENTER));
@@ -419,7 +419,7 @@ public class RXRadioButtonTest {
         });
     }
 
-    // ==================== Should: radio position / metadata ====================
+    // ==================== Radio position / metadata ====================
 
     /**
      * Verifies the default radio position drives the {@code :left} pseudo-class,
@@ -447,7 +447,7 @@ public class RXRadioButtonTest {
                 .map(CssMetaData::getProperty)
                 .collect(Collectors.toSet());
         assertTrue(properties.contains("-rx-radio-position"));
-        assertTrue(properties.contains("-rx-radio-animation-duration"));
+        assertTrue(properties.contains("-rx-animation-duration"));
         assertTrue(properties.contains("-fx-font"), "the inherited Labeled styleables are kept");
     }
 
@@ -507,7 +507,7 @@ public class RXRadioButtonTest {
     public void haloPaintsUnmanagedSizedToTouchTarget() throws Exception {
         runOnFx(() -> {
             RXRadioButton control = attach(new RXRadioButton("OK"));
-            StateLayer halo = (StateLayer) control.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
             Region ring = ring(control);
             assertNotNull(halo);
             assertFalse(halo.isManaged(), "unmanaged, so it never inflates layout bounds");
@@ -534,7 +534,7 @@ public class RXRadioButtonTest {
     public void pressHaloScopedToRingAndGatedByDisabled() throws Exception {
         runOnFx(() -> {
             RXRadioButton control = attach(new RXRadioButton("Credit card"));
-            StateLayer halo = (StateLayer) control.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
             Region ring = ring(control);
             assertEquals(0.0, halo.getTargetOpacity(), EPSILON);
 
@@ -560,12 +560,12 @@ public class RXRadioButtonTest {
     public void ringPressRaisesPressedHaloAndExitDropsIt() throws Exception {
         runOnFx(() -> {
             RXRadioButton control = attach(new RXRadioButton("OK"));
-            StateLayer halo = (StateLayer) control.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
             Region ring = ring(control);
             assertEquals(0.0, halo.getTargetOpacity(), EPSILON);
 
             ring.fireEvent(mouse(ring, MouseEvent.MOUSE_PRESSED, 9.0, 9.0, true));
-            assertEquals(StateLayer.DEFAULT_PRESSED_OPACITY, halo.getTargetOpacity(), EPSILON,
+            assertEquals(StateOverlay.DEFAULT_PRESSED_OPACITY, halo.getTargetOpacity(), EPSILON,
                     "a primary press on the ring raises the pressed tier");
 
             ring.fireEvent(mouse(ring, MouseEvent.MOUSE_EXITED, -5.0, 9.0, false));
@@ -574,7 +574,7 @@ public class RXRadioButtonTest {
         });
     }
 
-    // ==================== Optional: M2 press ink ====================
+    // ==================== Press ink ====================
 
     /**
      * Verifies a primary press on the ring creates one expanding ripple ink circle, and
@@ -617,7 +617,7 @@ public class RXRadioButtonTest {
 
     /**
      * Verifies the press-ink colour is derived from the halo's CSS-resolved background
-     * (Pattern B: the ink follows {@code -rx-state-overlay-color}, no Control property).
+     * (the ink follows {@code -rx-state-overlay-color}; there is no Control property for it).
      *
      * @throws Exception if the FX-thread assertion fails
      */
@@ -626,7 +626,7 @@ public class RXRadioButtonTest {
         runOnFx(() -> {
             RXRadioButton control = attach(new RXRadioButton("OK"));
             RippleLayer ripple = (RippleLayer) control.lookup(".ripple-layer");
-            StateLayer halo = (StateLayer) control.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
             Region ring = ring(control);
             assertNotNull(ripple);
             assertNotNull(halo);
@@ -654,13 +654,13 @@ public class RXRadioButtonTest {
         runOnFx(() -> {
             RXRadioButton control = attach(new RXRadioButton("OK"));
             RippleLayer ripple = (RippleLayer) control.lookup(".ripple-layer");
-            StateLayer halo = (StateLayer) control.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
             assertEquals(0, rippleInkCount(ripple), "no ink at rest");
             assertEquals(0.0, halo.getTargetOpacity(), EPSILON);
 
             control.fireEvent(key(KeyEvent.KEY_PRESSED, KeyCode.SPACE));
             assertEquals(1, rippleInkCount(ripple), "a SPACE press creates one centred ink");
-            assertEquals(StateLayer.DEFAULT_PRESSED_OPACITY, halo.getTargetOpacity(), EPSILON,
+            assertEquals(StateOverlay.DEFAULT_PRESSED_OPACITY, halo.getTargetOpacity(), EPSILON,
                     "keyboard activation deepens the halo to the pressed tier");
 
             control.fireEvent(key(KeyEvent.KEY_RELEASED, KeyCode.SPACE));
@@ -686,6 +686,17 @@ public class RXRadioButtonTest {
             assertTrue(ring.getWidth() > 0.0);
             assertTrue(ring.getLayoutX() < control.getWidth() / 2.0, "the ring leads the label");
         });
+    }
+
+    /**
+     * Verifies the label shares the baseline of a label beside it in a baseline-aligned row.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void labelSitsOnTheBaselineOfTextBesideIt() throws Exception {
+        runOnFx(() -> assertEquals(0.0,
+                BaselineTestSupport.textOffsetFromLabel(new RXRadioButton("Agy")), 0.5));
     }
 
     // ==================== Lifecycle ====================
@@ -715,6 +726,80 @@ public class RXRadioButtonTest {
     // smooth mid-flight reversal; the hover / focus / pressed halo feel and fade timing;
     // arrow-key group traversal and single-tab-stop focus; the right-to-left mirror; and
     // the dark and AtlantaFX (light/dark) theme palettes.
+
+        // ==================== Font-relative sizes ====================
+
+    /** Verifies the ring target, dot and halo are sized in em, so they follow the font size. */
+    @Test
+    public void indicatorSizesFollowTheFontSize() throws Exception {
+        runOnFx(() -> {
+            RXRadioButton control = new RXRadioButton("Label");
+            StackPane root = new StackPane(control);
+            root.setStyle("-fx-font-size: 24px;");
+            new Scene(root);
+            root.applyCss();
+            final double font = 24.0;
+            assertEmSize(control.lookup(".radio"), 3.0 * font, 3.0 * font);
+            assertEmSize(control.lookup(".dot"), 0.75 * font, 0.75 * font);
+            assertEmSize(control.lookup(".state-overlay"), 3.0 * font, 3.0 * font);
+        });
+    }
+
+    private static void assertEmSize(Node node, double width, double height) {
+        Region region = (Region) node;
+        assertEquals(width, region.prefWidth(-1), 1.0);
+        assertEquals(height, region.prefHeight(-1), 1.0);
+    }
+
+// ==================== Modifier keys and window focus ====================
+
+    @Test
+    public void modifiedActivationKeyIsLeftToTheApplication() throws Exception {
+        runOnFx(() -> {
+            RXRadioButton control = attach(new RXRadioButton("OK"));
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
+            AtomicInteger reachedParent = new AtomicInteger();
+            control.getParent().addEventHandler(KeyEvent.KEY_PRESSED, event -> reachedParent.incrementAndGet());
+
+            control.fireEvent(chord(KeyEvent.KEY_PRESSED, KeyCode.SPACE));
+            assertFalse(control.isArmed());
+            assertEquals(0.0, halo.getTargetOpacity(), EPSILON, "no pressed feedback for a chord");
+            control.fireEvent(chord(KeyEvent.KEY_RELEASED, KeyCode.SPACE));
+
+            assertFalse(control.isSelected());
+            assertEquals(1, reachedParent.get(), "Ctrl+SPACE is not consumed");
+        });
+    }
+
+    @Test
+    public void windowRoundTripKeepsAClickedHaloHidden() throws Exception {
+        runOnFx(() -> {
+            Focusable control = new Focusable();
+            RXRadioButton other = new RXRadioButton("Other");
+            control.setSkin(new RXRadioButtonSkin(control));
+            StackPane root = new StackPane(control, other);
+            new Scene(root, 240.0, 120.0);
+            root.applyCss();
+            root.layout();
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
+
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 1.0, 1.0, true));
+            control.focus(true);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 1.0, 1.0, false));
+            assertEquals(0.0, halo.getTargetOpacity(), EPSILON, "a click shows no focus halo");
+
+            // A deactivating window keeps the scene's focus owner and only clears focused.
+            control.focus(false);
+            control.focus(true);
+            assertEquals(0.0, halo.getTargetOpacity(), EPSILON, "returning to the window keeps it hidden");
+
+            other.requestFocus();
+            control.focus(false);
+            control.requestFocus();
+            control.focus(true);
+            assertTrue(halo.getTargetOpacity() > 0.0, "focus that did not come from a press shows the halo");
+        });
+    }
 
     // ==================== Helpers ====================
 
@@ -748,6 +833,21 @@ public class RXRadioButtonTest {
                 primaryDown, false, false,
                 false, false, true,
                 new PickResult(target, x, y));
+    }
+
+    private static KeyEvent chord(EventType<KeyEvent> type, KeyCode code) {
+        return new KeyEvent(type, "", "", code, false, true, false, false);
+    }
+
+    private static final class Focusable extends RXRadioButton {
+
+        Focusable() {
+            super("OK");
+        }
+
+        void focus(boolean value) {
+            setFocused(value);
+        }
     }
 
     private static KeyEvent key(EventType<KeyEvent> type, KeyCode code) {

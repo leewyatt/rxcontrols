@@ -1,8 +1,8 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXAnimationEvent;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
-import javafx.beans.NamedArg;
+import io.github.leewyatt.rxcontrols.internal.DecorationProgress;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import javafx.beans.property.ObjectProperty;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
@@ -37,14 +37,14 @@ public abstract class RXAnimatedLabel extends Label {
     // ==================== Constants ====================
 
     /**
-     * Default animation trigger.
+     * Default animation trigger, {@code HOVER}.
      */
-    private static final AnimationTrigger DEFAULT_ANIMATION_TRIGGER = AnimationTrigger.HOVER;
+    private static final RXAnimationTrigger DEFAULT_ANIMATION_TRIGGER = DecorationProgress.DEFAULT_TRIGGER;
 
     /**
-     * Default animation duration.
+     * Default animation duration, 200 ms.
      */
-    private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(200.0);
+    private static final Duration DEFAULT_ANIMATION_DURATION = DecorationProgress.DEFAULT_DURATION;
 
     // ==================== Constructors ====================
 
@@ -60,7 +60,7 @@ public abstract class RXAnimatedLabel extends Label {
      *
      * @param text the text caption, or {@code null}
      */
-    protected RXAnimatedLabel(@NamedArg("text") String text) {
+    protected RXAnimatedLabel(String text) {
         super(text);
         initialize();
     }
@@ -71,7 +71,7 @@ public abstract class RXAnimatedLabel extends Label {
      * @param text    the text caption, or {@code null}
      * @param graphic the graphic node, or {@code null}
      */
-    protected RXAnimatedLabel(@NamedArg("text") String text, @NamedArg("graphic") Node graphic) {
+    protected RXAnimatedLabel(String text, Node graphic) {
         super(text, graphic);
         initialize();
     }
@@ -87,7 +87,7 @@ public abstract class RXAnimatedLabel extends Label {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Programmatic Playback ====================
@@ -104,10 +104,10 @@ public abstract class RXAnimatedLabel extends Label {
 
     // ==================== Animation Trigger ====================
 
-    private final ObjectProperty<AnimationTrigger> animationTrigger =
+    private final ObjectProperty<RXAnimationTrigger> animationTrigger =
             new StyleableObjectProperty<>(DEFAULT_ANIMATION_TRIGGER) {
                 @Override
-                public CssMetaData<? extends Styleable, AnimationTrigger> getCssMetaData() {
+                public CssMetaData<? extends Styleable, RXAnimationTrigger> getCssMetaData() {
                     return StyleableProperties.ANIMATION_TRIGGER;
                 }
 
@@ -124,13 +124,13 @@ public abstract class RXAnimatedLabel extends Label {
 
     /**
      * State source driving the decoration animation. A {@code null} value
-     * falls back to {@link #DEFAULT_ANIMATION_TRIGGER} at render time, while
-     * {@link AnimationTrigger#NONE} explicitly disables automatic
+     * falls back to {@link RXAnimationTrigger#HOVER} at render time, while
+     * {@link RXAnimationTrigger#NONE} explicitly disables automatic
      * triggering so the decoration moves only via {@link #playAnimation()}.
      *
      * @return the animation trigger property
      */
-    public final ObjectProperty<AnimationTrigger> animationTriggerProperty() {
+    public final ObjectProperty<RXAnimationTrigger> animationTriggerProperty() {
         return animationTrigger;
     }
 
@@ -139,7 +139,7 @@ public abstract class RXAnimatedLabel extends Label {
      *
      * @return the animation trigger
      */
-    public final AnimationTrigger getAnimationTrigger() {
+    public final RXAnimationTrigger getAnimationTrigger() {
         return animationTrigger.get();
     }
 
@@ -148,7 +148,7 @@ public abstract class RXAnimatedLabel extends Label {
      *
      * @param value the animation trigger
      */
-    public final void setAnimationTrigger(AnimationTrigger value) {
+    public final void setAnimationTrigger(RXAnimationTrigger value) {
         animationTrigger.set(value);
     }
 
@@ -176,7 +176,7 @@ public abstract class RXAnimatedLabel extends Label {
      * Duration of a full decoration run. {@code Duration.ZERO} disables the
      * animation (the decoration snaps to the trigger state); {@code null},
      * negative or otherwise unusable values fall back to
-     * {@link #DEFAULT_ANIMATION_DURATION} at render time.
+     * 200 ms at render time.
      *
      * @return the animation duration property
      */
@@ -206,9 +206,9 @@ public abstract class RXAnimatedLabel extends Label {
 
     private static class StyleableProperties {
 
-        private static final CssMetaData<RXAnimatedLabel, AnimationTrigger> ANIMATION_TRIGGER =
+        private static final CssMetaData<RXAnimatedLabel, RXAnimationTrigger> ANIMATION_TRIGGER =
                 new CssMetaData<>("-rx-animation-trigger",
-                        new EnumConverter<>(AnimationTrigger.class), DEFAULT_ANIMATION_TRIGGER) {
+                        new EnumConverter<>(RXAnimationTrigger.class), DEFAULT_ANIMATION_TRIGGER) {
                     @Override
                     public boolean isSettable(RXAnimatedLabel label) {
                         return !label.animationTrigger.isBound();
@@ -216,8 +216,8 @@ public abstract class RXAnimatedLabel extends Label {
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<AnimationTrigger> getStyleableProperty(RXAnimatedLabel label) {
-                        return (StyleableProperty<AnimationTrigger>) label.animationTriggerProperty();
+                    public StyleableProperty<RXAnimationTrigger> getStyleableProperty(RXAnimatedLabel label) {
+                        return (StyleableProperty<RXAnimationTrigger>) label.animationTriggerProperty();
                     }
                 };
 

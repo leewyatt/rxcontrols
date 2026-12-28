@@ -1,10 +1,10 @@
 package io.github.leewyatt.rxcontrols.internal.ripple;
 
 import io.github.leewyatt.rxcontrols.event.RXAnimationEvent;
-import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
+import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
+import io.github.leewyatt.rxcontrols.utils.RXMouse;
 import javafx.geometry.Point2D;
 import javafx.scene.control.ButtonBase;
-import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 
 import java.util.Objects;
@@ -14,9 +14,8 @@ import java.util.function.BooleanSupplier;
  * Shared armed-driven ripple trigger for {@link ButtonBase} ripple hosts whose
  * skins extend different base classes ({@code ButtonSkin}, {@code ToggleButtonSkin},
  * {@code RXSkinBase}) and therefore cannot inherit it. It owns the pointer-press
- * bookkeeping and the {@code armed} reaction that were otherwise copied verbatim
- * across {@code RXButtonSkin}, {@code RXToggleButtonSkin} and
- * {@code RXTransitionButtonSkin}.
+ * bookkeeping and the {@code armed} reaction for {@code RXButtonSkin},
+ * {@code RXToggleButtonSkin} and {@code RXTransitionButtonSkin}.
  *
  * <p>The host's {@code armed} property already covers every start/stop path of the
  * standard button behavior (valid primary press, SPACE/ENTER activation, drag-exit
@@ -64,7 +63,7 @@ public final class ArmedRippleTrigger {
      *
      * @param disposer the skin disposer that owns the registrations
      */
-    public void installPointerTracking(SkinDisposer disposer) {
+    public void installPointerTracking(RXSkinDisposer disposer) {
         disposer.registerEventFilter(control, MouseEvent.MOUSE_PRESSED, this::recordPointerPress);
         disposer.registerEventFilter(control, MouseEvent.MOUSE_RELEASED,
                 event -> pointerCoordsFresh = false);
@@ -101,7 +100,7 @@ public final class ArmedRippleTrigger {
      *
      * @param disposer the skin disposer that owns the registration
      */
-    public void installPlayRipple(SkinDisposer disposer) {
+    public void installPlayRipple(RXSkinDisposer disposer) {
         disposer.registerEventHandler(control, RXAnimationEvent.PLAY_RIPPLE, event -> {
             // Reject events bubbling up from a nested ripple host.
             if (event.getTarget() != control) {
@@ -116,12 +115,9 @@ public final class ArmedRippleTrigger {
     }
 
     private void recordPointerPress(MouseEvent event) {
-        // Mirrors the "valid" arming condition of ButtonBehavior.mousePressed, so
-        // stale coordinates are never left behind by presses that never arm.
-        if (event.getButton() != MouseButton.PRIMARY
-                || event.isMiddleButtonDown() || event.isSecondaryButtonDown()
-                || event.isShiftDown() || event.isControlDown()
-                || event.isAltDown() || event.isMetaDown()) {
+        // Only a plain primary press arms; a chorded / modified press must not leave
+        // stale coordinates behind (matches the RXMouse / ButtonBehavior condition).
+        if (!RXMouse.isPlainPrimaryPress(event)) {
             return;
         }
         Point2D local = control.sceneToLocal(event.getSceneX(), event.getSceneY());

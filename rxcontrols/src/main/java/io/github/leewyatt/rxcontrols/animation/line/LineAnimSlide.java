@@ -61,11 +61,13 @@ public final class LineAnimSlide implements LineAnimation {
         return offset;
     }
 
+    /** {@inheritDoc} */
     @Override
     public int barCount() {
         return sides.length;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void update(List<? extends Region> bars, double progress,
                        Bounds reference, double thickness, double gap) {

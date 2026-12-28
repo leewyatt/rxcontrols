@@ -1,26 +1,26 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXFillLabel;
-import io.github.leewyatt.rxcontrols.internal.fill.FillDecoration;
+import io.github.leewyatt.rxcontrols.internal.fill.FillLayer;
 import javafx.scene.control.skin.LabelSkin;
 
 /**
- * Skin for {@link RXFillLabel}: the standard {@link LabelSkin} plus a
- * {@link FillDecoration} layer below the text. See the decoration for the
- * progress model, triggers and the {@code :filling} pseudo-class contract.
+ * Skin for {@link RXFillLabel}: the standard {@link LabelSkin} plus a fill layer
+ * ({@code .fill-layer}) below the text. The {@code :filling} pseudo-class is
+ * active on the label while any fill is visible.
  */
 public class RXFillLabelSkin extends LabelSkin {
 
-    private final FillDecoration fill;
+    private final FillLayer fillLayer;
 
     /**
-     * Creates the skin and wires the fill decoration layer.
+     * Creates the skin and wires the fill layer.
      *
      * @param label the label this skin is attached to
      */
     public RXFillLabelSkin(RXFillLabel label) {
         super(label);
-        fill = new FillDecoration(label,
+        fillLayer = new FillLayer(label,
                 label.fillAnimationProperty(),
                 label.animationTriggerProperty(),
                 label.animationDurationProperty(),
@@ -29,20 +29,22 @@ public class RXFillLabelSkin extends LabelSkin {
         updateChildren();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();
         // The first call comes from the LabeledSkinBase constructor, before
         // this skin's fields are initialized.
-        if (fill != null) {
-            getChildren().add(0, fill.getLayer());
+        if (fillLayer != null) {
+            getChildren().add(0, fillLayer);
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         super.layoutChildren(x, y, w, h);
-        fill.layout(getSkinnable().getWidth(), getSkinnable().getHeight());
+        fillLayer.layoutOverHost(getSkinnable().getWidth(), getSkinnable().getHeight());
     }
 
     /**
@@ -54,11 +56,11 @@ public class RXFillLabelSkin extends LabelSkin {
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(this::disposeFill, super::dispose);
+        RXSkinDisposer.disposeInOrder(this::disposeFill, super::dispose);
     }
 
     private void disposeFill() {
-        fill.dispose();
-        getChildren().remove(fill.getLayer());
+        fillLayer.dispose();
+        getChildren().remove(fillLayer);
     }
 }

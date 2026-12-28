@@ -1,27 +1,33 @@
 package io.github.leewyatt.rxcontrols.skins;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.RXKanbanCardCell;
 import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollOptions;
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
-import io.github.leewyatt.rxcontrols.ScrollAxis;
-import io.github.leewyatt.rxcontrols.ScrollBoundaryPolicy;
-import io.github.leewyatt.rxcontrols.event.RXCardActionEvent;
-import io.github.leewyatt.rxcontrols.internal.smooth.RXSmoothScrollEngine;
-import io.github.leewyatt.rxcontrols.internal.smooth.RXSmoothScrollable;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXScrollAxis;
+import io.github.leewyatt.rxcontrols.RXScrollBoundaryPolicy;
+import io.github.leewyatt.rxcontrols.event.RXKanbanCardActionEvent;
+import io.github.leewyatt.rxcontrols.internal.PixelGrid;
+import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
+import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollEngine;
+import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollable;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Interpolator;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.WeakListChangeListener;
 import javafx.event.EventTarget;
 import javafx.geometry.Bounds;
+import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.ScrollBar;
-import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -37,40 +43,35 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Default skin for {@link RXKanbanView}. It orchestrates the horizontal row of
- * columns, the board-level horizontal scroll chrome, the board placeholder and
- * (in later phases) the board-top drag overlay and the board-level position-key
- * selection / focus — all built here, because the shared virtualizing viewport
- * base has no horizontal or board-level concepts.
+ * Default skin for {@link RXKanbanView}. It orchestrates the row of columns, the
+ * board-level horizontal scrolling, the board placeholder, the drag overlay and the
+ * board-level selection and focus.
  *
- * <p>Each column is a {@link KanbanColumnBox} holding a {@link KanbanColumnViewport}
- * (independent vertical scroll + fixed-height virtualization). The columns are laid
- * out left to right at {@link RXKanbanView#getPrefColumnWidth() prefColumnWidth}
- * inside the clipped {@code .columns} host; horizontal overflow is scrolled by
- * offsetting the boxes against a board-level horizontal {@link ScrollBar}.
+ * <p>Each {@code .column} virtualizes its cards with its own vertical scrolling. The
+ * columns are laid out left to right inside the clipped {@code .columns} host, sized
+ * from {@code prefColumnWidth}, {@code minColumnWidth}, {@code maxColumnWidth} and
+ * {@code columnsJustify}; horizontal overflow is scrolled with a board-level
+ * horizontal {@link ScrollBar}.
  *
  * @param <T> the card type
  */
 public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
 
-    // Fallback sizing defaults (mirror RXKanbanView's private property defaults),
-    // applied when a styleable size is non-positive / non-finite at layout time.
-    private static final double DEFAULT_PREF_CARD_HEIGHT = 96.0;
-    private static final double DEFAULT_CARD_SPACING = 8.0;
-    private static final double DEFAULT_PREF_COLUMN_WIDTH = 280.0;
-    private static final double DEFAULT_COLUMN_SPACING = 12.0;
+    // Cards per column a board shows at its preferred height, when it is given no
+    // height of its own (a VBox without vgrow, a ScrollPane).
+    private static final int DEFAULT_VISIBLE_CARD_COUNT = 4;
 
     private static final double SCROLL_BAR_SYNC_EPSILON = 1.0e-4;
 
-    private final Pane columnsBox = new Pane();
+    private final Pane columns = new Pane();
     private final Rectangle columnsClip = new Rectangle();
-    private final StackPane placeholderHost = new StackPane();
+    private final StackPane placeholderRegion = new StackPane();
     private final ScrollBar hbar = new ScrollBar();
 
     private final List<KanbanColumnBox<T>> boxes = new ArrayList<>();
     private final KanbanCardDragSupport<T> dragSupport;
-    private final RXSmoothScrollEngine boardSmoothScrollEngine =
-            new RXSmoothScrollEngine(new BoardSmoothScrollable());
+    private final SmoothScrollEngine boardSmoothScrollEngine =
+            new SmoothScrollEngine(new BoardSmoothScrollable());
 
     private double boardScrollX;
     private double cachedMaxBoardScrollX;
@@ -92,7 +93,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
     // Column reorder: FLIP the boxes from their pre-reorder visual x to the new layout
     // x. Populated by the column drag support on commit, consumed by the next layout.
     private final Map<KanbanColumnBox<T>, Double> pendingColumnFlipFromX = new IdentityHashMap<>();
-    private final ViewportReorderAnimator columnAnimator = new ViewportReorderAnimator();
+    private final ViewportReorderAnimator columnAnimator = new ViewportReorderAnimator(this::animationEnabled);
     private final KanbanColumnDragSupport<T> columnDragSupport;
 
     // Live make-way preview while a column header is being dragged: the dragged column
@@ -113,13 +114,12 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
      */
     public RXKanbanViewSkin(RXKanbanView<T> control) {
         super(control);
-        columnsBox.getStyleClass().add("columns");
-        columnsBox.setManaged(false);
-        columnsBox.setClip(columnsClip);
-        placeholderHost.getStyleClass().add("placeholder");
-        placeholderHost.setManaged(false);
-        placeholderHost.setVisible(false);
-        hbar.getStyleClass().add("scroll-bar");
+        columns.getStyleClass().add("columns");
+        columns.setManaged(false);
+        columns.setClip(columnsClip);
+        placeholderRegion.getStyleClass().add("placeholder");
+        placeholderRegion.setManaged(false);
+        placeholderRegion.setVisible(false);
         hbar.setOrientation(Orientation.HORIZONTAL);
         hbar.setManaged(false);
         hbar.setVisible(false);
@@ -128,7 +128,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         columnDragSupport = new KanbanColumnDragSupport<>(this, control);
         // The drag overlay sits above every column (and their clips) so the ghost is
         // never clipped by a column.
-        getChildren().addAll(columnsBox, placeholderHost, hbar, dragSupport.getOverlay());
+        getChildren().addAll(columns, placeholderRegion, hbar, dragSupport.getOverlay());
 
         disposer.registerListener(hbar.valueProperty(), this::onHbarValue);
 
@@ -139,6 +139,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         disposer.registerListener(control.columnFooterFactoryProperty(), this::onFooterFactoryChanged);
         disposer.registerListener(control.emptyColumnPlaceholderFactoryProperty(), this::onPlaceholderFactoryChanged);
         disposer.registerListener(control.cardCellFactoryProperty(), this::onCardCellFactoryChanged);
+        disposer.registerListener(control.converterProperty(), this::onConverterChanged);
         disposer.registerListener(control.prefColumnWidthProperty(), this::requestLayout);
         disposer.registerListener(control.minColumnWidthProperty(), this::requestLayout);
         disposer.registerListener(control.maxColumnWidthProperty(), this::requestLayout);
@@ -146,11 +147,21 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         disposer.registerListener(control.columnSpacingProperty(), this::requestLayout);
         disposer.registerListener(control.prefCardHeightProperty(), this::onCardMetricsChanged);
         disposer.registerListener(control.cardSpacingProperty(), this::onCardMetricsChanged);
+        disposer.registerListener(control.columnContentPaddingProperty(), this::onColumnContentPaddingChanged);
         disposer.registerListener(control.animatedProperty(), this::onAnimationSettingsChanged);
         disposer.registerListener(control.animationDurationProperty(), this::onAnimationSettingsChanged);
         disposer.registerListener(control.smoothScrollingProperty(), this::stopSmoothScrolling);
         disposer.registerListener(control.smoothScrollModeProperty(), this::resetSmoothScrolling);
+        // The cards show the selection and focus however they change: by the user, by the
+        // application through select / focus, or by following their card.
+        ChangeListener<Object> cellStateListener = (obs, oldValue, newValue) -> refreshCellStates();
+        disposer.registerListener(control.selectedColumnProperty(), cellStateListener);
+        disposer.registerListener(control.selectedCardIndexProperty(), cellStateListener);
+        disposer.registerListener(control.focusedColumnProperty(), cellStateListener);
+        disposer.registerListener(control.focusedCardIndexProperty(), cellStateListener);
         disposer.registerEventFilter(control, ScrollEvent.SCROLL, this::onBoardScrollFilter);
+        // The columns hold their own scrolls still on a press; this holds the board's.
+        disposer.registerEventFilter(control, MouseEvent.MOUSE_PRESSED, event -> boardSmoothScrollEngine.holdStill());
         disposer.registerEventHandler(control, ScrollEvent.SCROLL, this::onBoardScroll);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_PRESSED, this::onMousePressed);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_PRESSED, dragSupport::onMousePressed);
@@ -162,6 +173,10 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         disposer.registerEventHandler(control, MouseEvent.MOUSE_CLICKED, this::onMouseClicked);
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
         disposer.registerDisposeTask(this::detachColumns);
+        // Region lays nothing out when the render scale changes: the scroll bars would keep
+        // the breadth they measured at the old one, and the columns its pixel grid.
+        RenderScaleWatch scaleWatch = new RenderScaleWatch(control, this::onRenderScaleChanged);
+        disposer.registerDisposeTask(scaleWatch::dispose);
 
         onPlaceholderChanged();
         reconcileColumns();
@@ -182,29 +197,81 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         getSkinnable().requestLayout();
     }
 
+    // Cards take their converter text when a column viewport binds them in its layout pass,
+    // which the pulse skips while the viewport's size is unchanged.
+    private void onConverterChanged() {
+        for (KanbanColumnBox<T> box : boxes) {
+            box.getViewport().requestLayout();
+        }
+    }
+
+    // The content area is placed by each column box's layoutChildren, which the pulse skips
+    // while the box's own size is unchanged; dirty every box so the new padding applies.
+    private void onColumnContentPaddingChanged() {
+        for (KanbanColumnBox<T> box : boxes) {
+            box.requestLayout();
+        }
+        getSkinnable().requestLayout();
+    }
+
+    // A column box and its viewport are skipped by the pulse while their own size does
+    // not change, so each is asked to lay out again along with the board.
+    private void onRenderScaleChanged() {
+        VirtualViewportBase.requestLayoutBranch(hbar);
+        for (KanbanColumnBox<T> box : boxes) {
+            box.getViewport().remeasureScrollBar();
+            box.getViewport().requestLayout();
+            box.requestLayout();
+        }
+        getSkinnable().requestLayout();
+    }
+
     // ==================== Sizing helpers ====================
 
     static double prefCardHeightOrDefault(RXKanbanView<?> control) {
-        return finitePositiveOrDefault(control.getPrefCardHeight(), DEFAULT_PREF_CARD_HEIGHT);
+        return finitePositiveOrDefault(control.getPrefCardHeight(), RXKanbanView.DEFAULT_PREF_CARD_HEIGHT);
     }
 
     static double cardSpacingOrDefault(RXKanbanView<?> control) {
         double value = control.getCardSpacing();
-        return Double.isFinite(value) ? Math.max(0.0, value) : DEFAULT_CARD_SPACING;
+        return Double.isFinite(value) ? Math.max(0.0, value) : RXKanbanView.DEFAULT_CARD_SPACING;
+    }
+
+    static Insets columnContentPaddingOrDefault(RXKanbanView<?> control) {
+        Insets value = control.getColumnContentPadding();
+        if (value == null) {
+            return RXKanbanView.DEFAULT_COLUMN_CONTENT_PADDING;
+        }
+        // Runs on every column layout pass (scroll, drag, hide animation): reuse a valid
+        // value instead of allocating a sanitized copy.
+        if (isFiniteNonNegative(value.getTop()) && isFiniteNonNegative(value.getRight())
+                && isFiniteNonNegative(value.getBottom()) && isFiniteNonNegative(value.getLeft())) {
+            return value;
+        }
+        return new Insets(finiteNonNegative(value.getTop()), finiteNonNegative(value.getRight()),
+                finiteNonNegative(value.getBottom()), finiteNonNegative(value.getLeft()));
+    }
+
+    private static boolean isFiniteNonNegative(double value) {
+        return Double.isFinite(value) && value >= 0.0;
+    }
+
+    private static double finiteNonNegative(double value) {
+        return Double.isFinite(value) ? Math.max(0.0, value) : 0.0;
     }
 
     static double prefColumnWidthOrDefault(RXKanbanView<?> control) {
-        return finitePositiveOrDefault(control.getPrefColumnWidth(), DEFAULT_PREF_COLUMN_WIDTH);
+        return finitePositiveOrDefault(control.getPrefColumnWidth(), RXKanbanView.DEFAULT_PREF_COLUMN_WIDTH);
     }
 
     static double columnSpacingOrDefault(RXKanbanView<?> control) {
         double value = control.getColumnSpacing();
-        return Double.isFinite(value) ? Math.max(0.0, value) : DEFAULT_COLUMN_SPACING;
+        return Double.isFinite(value) ? Math.max(0.0, value) : RXKanbanView.DEFAULT_COLUMN_SPACING;
     }
 
-    static ItemsJustify justifyOrDefault(RXKanbanView<?> control) {
-        ItemsJustify value = control.getColumnsJustify();
-        return value != null ? value : ItemsJustify.START;
+    static RXItemsJustify justifyOrDefault(RXKanbanView<?> control) {
+        RXItemsJustify value = control.getColumnsJustify();
+        return value != null ? value : RXKanbanView.DEFAULT_COLUMNS_JUSTIFY;
     }
 
     // Shrink floor: a negative value (USE_COMPUTED_SIZE) or a non-finite value disables
@@ -241,10 +308,10 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         reconcileColumns();
     }
 
-    private void attachColumns(ObservableList<RXKanbanColumn<T>> columns) {
-        observedColumns = columns;
-        if (columns != null) {
-            columns.addListener(weakColumnsListListener);
+    private void attachColumns(ObservableList<RXKanbanColumn<T>> modelColumns) {
+        observedColumns = modelColumns;
+        if (modelColumns != null) {
+            modelColumns.addListener(weakColumnsListListener);
         }
     }
 
@@ -261,9 +328,9 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
             existing.put(box.getColumn(), box);
         }
         List<KanbanColumnBox<T>> rebuilt = new ArrayList<>();
-        ObservableList<RXKanbanColumn<T>> columns = getSkinnable().getColumns();
-        if (columns != null) {
-            for (RXKanbanColumn<T> column : columns) {
+        ObservableList<RXKanbanColumn<T>> modelColumns = getSkinnable().getColumns();
+        if (modelColumns != null) {
+            for (RXKanbanColumn<T> column : modelColumns) {
                 KanbanColumnBox<T> box = existing.remove(column);
                 if (box == null) {
                     box = new KanbanColumnBox<>(getSkinnable(), column);
@@ -277,10 +344,10 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         boxes.clear();
         boxes.addAll(rebuilt);
         for (KanbanColumnBox<T> box : rebuilt) {
-            box.setModelListener(this::reconcileSelectionFocus);
+            box.setCardsChangeHandler(change -> onCardsChanged(box.getColumn(), change));
             box.setBoardRelayout(this::requestLayout);
         }
-        columnsBox.getChildren().setAll(rebuilt);
+        columns.getChildren().setAll(rebuilt);
         reconcileSelectionFocus();
         updatePlaceholderVisibility();
         getSkinnable().requestLayout();
@@ -318,9 +385,9 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
     private void onPlaceholderChanged() {
         Node placeholder = getSkinnable().getPlaceholder();
         if (placeholder == null) {
-            placeholderHost.getChildren().clear();
-        } else if (placeholderHost.getChildren().size() != 1 || placeholderHost.getChildren().get(0) != placeholder) {
-            placeholderHost.getChildren().setAll(placeholder);
+            placeholderRegion.getChildren().clear();
+        } else if (placeholderRegion.getChildren().size() != 1 || placeholderRegion.getChildren().get(0) != placeholder) {
+            placeholderRegion.getChildren().setAll(placeholder);
         }
         updatePlaceholderVisibility();
     }
@@ -331,8 +398,8 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
 
     private void updatePlaceholderVisibility() {
         boolean showPlaceholder = isBoardEmpty() && getSkinnable().getPlaceholder() != null;
-        placeholderHost.setVisible(showPlaceholder);
-        columnsBox.setVisible(!isBoardEmpty());
+        placeholderRegion.setVisible(showPlaceholder);
+        columns.setVisible(!isBoardEmpty());
     }
 
     // ==================== Horizontal scroll ====================
@@ -356,10 +423,12 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
             return;
         }
         RXKanbanView<T> control = getSkinnable();
-        boolean consume = boardSmoothScrollEngine.handleScroll(event, ScrollAxis.HORIZONTAL,
+        // A touch drag follows the finger; only wheel and trackpad distances are scaled.
+        double multiplier = event.isDirect() ? 1.0 : control.getWheelMultiplier();
+        boolean consume = boardSmoothScrollEngine.handleScroll(event, RXScrollAxis.HORIZONTAL,
                 RXSmoothScrollOptions.DEFAULT_DURATION, RXSmoothScrollOptions.DEFAULT_INTERPOLATOR,
-                RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER, control.getSmoothScrollMode(),
-                ScrollBoundaryPolicy.CHAIN, true, false,
+                multiplier, control.getSmoothScrollMode(),
+                RXScrollBoundaryPolicy.CHAIN, true, false,
                 control.isSmoothScrolling() && !event.isDirect(), true);
         if (consume) {
             event.consume();
@@ -395,13 +464,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         }
     }
 
-    private final class BoardSmoothScrollable implements RXSmoothScrollable {
-
-        /** {@inheritDoc} */
-        @Override
-        public Node eventNode() {
-            return getSkinnable();
-        }
+    private final class BoardSmoothScrollable implements SmoothScrollable {
 
         /** {@inheritDoc} */
         @Override
@@ -440,12 +503,6 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
 
         /** {@inheritDoc} */
         @Override
-        public double getViewportWidth() {
-            return cachedBoardWidth;
-        }
-
-        /** {@inheritDoc} */
-        @Override
         public double getViewportHeight() {
             return getSkinnable().getHeight();
         }
@@ -479,7 +536,9 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
     // ==================== Selection / focus ====================
 
     private void onMousePressed(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY) {
+        // A secondary press made while the primary button is held belongs to that gesture.
+        boolean secondary = event.getButton() == MouseButton.SECONDARY && !event.isPrimaryButtonDown();
+        if (event.getButton() != MouseButton.PRIMARY && !secondary) {
             return;
         }
         RXKanbanView<T> control = getSkinnable();
@@ -487,9 +546,16 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
             control.requestFocus();
         }
         RXKanbanCardCell<T> cell = cardCellAt(event.getTarget());
-        if (cell != null) {
-            selectAndFocus(cell.getColumn(), cell.getIndex());
+        if (cell == null) {
+            return;
         }
+        // As in ListView, a secondary press on the selected card keeps the selection and
+        // focus, so a context menu acts on it; on any other card it is a plain press.
+        if (secondary && control.getSelectedColumn() == cell.getColumn()
+                && control.getSelectedCardIndex() == cell.getIndex()) {
+            return;
+        }
+        selectAndFocus(cell.getColumn(), cell.getIndex());
     }
 
     private void onMouseClicked(MouseEvent event) {
@@ -507,8 +573,9 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         switch (event.getCode()) {
             case UP -> moveFocusInColumn(-1);
             case DOWN -> moveFocusInColumn(1);
-            case LEFT -> moveFocusToAdjacentColumn(-1);
-            case RIGHT -> moveFocusToAdjacentColumn(1);
+            // The arrows follow what the user sees: right-to-left mirrors the columns.
+            case LEFT -> moveFocusToAdjacentColumn(isRightToLeft() ? 1 : -1);
+            case RIGHT -> moveFocusToAdjacentColumn(isRightToLeft() ? -1 : 1);
             case HOME -> focusEdgeOfColumn(true);
             case END -> focusEdgeOfColumn(false);
             case PAGE_UP -> pageFocus(-1);
@@ -531,10 +598,13 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         }
     }
 
+    private boolean isRightToLeft() {
+        return getSkinnable().getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
+    }
+
     private void selectAndFocus(RXKanbanColumn<T> column, int index) {
-        getSkinnable().updateSelection(column, index);
-        getSkinnable().updateFocus(column, index);
-        refreshCellStates();
+        getSkinnable().select(column, index);
+        getSkinnable().focus(column, index);
     }
 
     private void selectFocused() {
@@ -543,8 +613,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         if (column == null || !column.isVisible()) {
             return;
         }
-        control.updateSelection(column, control.getFocusedCardIndex());
-        refreshCellStates();
+        control.select(column, control.getFocusedCardIndex());
     }
 
     private void moveFocusInColumn(int delta) {
@@ -562,8 +631,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         }
         int idx = control.getFocusedCardIndex();
         int newIdx = idx < 0 ? (delta > 0 ? 0 : size - 1) : RXMath.clamp(idx + delta, 0, size - 1);
-        control.updateFocus(column, newIdx);
-        refreshCellStates();
+        control.focus(column, newIdx);
         scrollFocusedIntoView();
     }
 
@@ -578,8 +646,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         if (size == 0) {
             return;
         }
-        control.updateFocus(column, first ? 0 : size - 1);
-        refreshCellStates();
+        control.focus(column, first ? 0 : size - 1);
         scrollFocusedIntoView();
     }
 
@@ -598,41 +665,40 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
 
     private void moveFocusToAdjacentColumn(int direction) {
         RXKanbanView<T> control = getSkinnable();
-        ObservableList<RXKanbanColumn<T>> columns = control.getColumns();
-        if (columns == null || columns.isEmpty()) {
+        ObservableList<RXKanbanColumn<T>> modelColumns = control.getColumns();
+        if (modelColumns == null || modelColumns.isEmpty()) {
             return;
         }
         RXKanbanColumn<T> column = control.getFocusedColumn();
-        int columnIndex = column == null ? -1 : columns.indexOf(column);
+        int columnIndex = column == null ? -1 : modelColumns.indexOf(column);
         if (columnIndex < 0) {
             focusFirstAvailable();
             return;
         }
         int targetIndex = columnIndex + direction;
-        while (targetIndex >= 0 && targetIndex < columns.size() && !columns.get(targetIndex).isVisible()) {
+        while (targetIndex >= 0 && targetIndex < modelColumns.size() && !modelColumns.get(targetIndex).isVisible()) {
             // Skip hidden columns: they have no on-board presence, so focus jumps over them.
             targetIndex += direction;
         }
-        if (targetIndex < 0 || targetIndex >= columns.size()) {
+        if (targetIndex < 0 || targetIndex >= modelColumns.size()) {
             return;
         }
-        RXKanbanColumn<T> target = columns.get(targetIndex);
+        RXKanbanColumn<T> target = modelColumns.get(targetIndex);
         int size = target.getCards().size();
         int newIdx = size == 0 ? -1 : RXMath.clamp(control.getFocusedCardIndex(), 0, size - 1);
-        control.updateFocus(target, newIdx);
-        refreshCellStates();
+        control.focus(target, newIdx);
         scrollFocusedIntoView();
         scrollColumnIntoView(targetIndex);
     }
 
     private void focusFirstAvailable() {
         RXKanbanView<T> control = getSkinnable();
-        ObservableList<RXKanbanColumn<T>> columns = control.getColumns();
-        if (columns == null || columns.isEmpty()) {
+        ObservableList<RXKanbanColumn<T>> modelColumns = control.getColumns();
+        if (modelColumns == null || modelColumns.isEmpty()) {
             return;
         }
         RXKanbanColumn<T> firstVisible = null;
-        for (RXKanbanColumn<T> column : columns) {
+        for (RXKanbanColumn<T> column : modelColumns) {
             if (!column.isVisible()) {
                 continue;
             }
@@ -640,15 +706,13 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
                 firstVisible = column;
             }
             if (!column.getCards().isEmpty()) {
-                control.updateFocus(column, 0);
-                refreshCellStates();
+                control.focus(column, 0);
                 scrollFocusedIntoView();
                 return;
             }
         }
         if (firstVisible != null) {
-            control.updateFocus(firstVisible, -1);
-            refreshCellStates();
+            control.focus(firstVisible, -1);
         }
     }
 
@@ -657,36 +721,83 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
             return;
         }
         T card = column.getCards().get(index);
-        getSkinnable().fireEvent(new RXCardActionEvent<>(getSkinnable(), column, card, index));
+        getSkinnable().fireEvent(new RXKanbanCardActionEvent<>(getSkinnable(), column, card, index));
+    }
+
+    // As in ListView, the selection and the focus stay on their card when cards are added,
+    // removed or reordered in its column; a removed card hands them to the card before it
+    // (the first card when it was first). A replace that puts the same card back (setAll with
+    // the cards in a new order) follows it to its new index; a card replaced by another
+    // keeps the index.
+    private void onCardsChanged(RXKanbanColumn<T> column, ListChangeListener.Change<? extends T> change) {
+        RXKanbanView<T> control = getSkinnable();
+        int size = column.getCards().size();
+        if (control.getSelectedColumn() == column) {
+            control.select(column, followCard(control.getSelectedCardIndex(), change, size));
+        }
+        if (control.getFocusedColumn() == column) {
+            change.reset();
+            control.focus(column, followCard(control.getFocusedCardIndex(), change, size));
+        }
+    }
+
+    private static int followCard(int index, ListChangeListener.Change<?> change, int size) {
+        if (index < 0) {
+            return index;
+        }
+        while (change.next()) {
+            int from = change.getFrom();
+            if (change.wasPermutated()) {
+                if (index >= from && index < change.getTo()) {
+                    index = change.getPermutation(index);
+                }
+            } else if (!change.wasUpdated()) {
+                int removed = change.getRemovedSize();
+                if (index >= from + removed) {
+                    index += change.getAddedSize() - removed;
+                } else if (index >= from && change.getAddedSize() == 0) {
+                    index = Math.max(from - 1, 0);
+                } else if (index >= from) {
+                    Object card = change.getRemoved().get(index - from);
+                    List<?> added = change.getAddedSubList();
+                    for (int i = 0; i < added.size(); i++) {
+                        if (added.get(i) == card) {
+                            index = from + i;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        return size == 0 ? -1 : Math.min(index, size - 1);
     }
 
     private void reconcileSelectionFocus() {
         RXKanbanView<T> control = getSkinnable();
-        ObservableList<RXKanbanColumn<T>> columns = control.getColumns();
+        ObservableList<RXKanbanColumn<T>> modelColumns = control.getColumns();
         RXKanbanColumn<T> focused = control.getFocusedColumn();
         if (focused != null) {
-            if (columns == null || !columns.contains(focused)) {
-                control.updateFocus(null, -1);
+            if (modelColumns == null || !modelColumns.contains(focused)) {
+                control.focus(null, -1);
             } else {
                 int size = focused.getCards().size();
                 int idx = control.getFocusedCardIndex();
-                control.updateFocus(focused, idx >= size ? size - 1 : idx);
+                control.focus(focused, idx >= size ? size - 1 : idx);
             }
         }
         RXKanbanColumn<T> selected = control.getSelectedColumn();
         if (selected != null) {
-            if (columns == null || !columns.contains(selected)) {
-                control.updateSelection(null, -1);
+            if (modelColumns == null || !modelColumns.contains(selected)) {
+                control.select(null, -1);
             } else {
                 int size = selected.getCards().size();
                 int idx = control.getSelectedCardIndex();
-                control.updateSelection(selected, idx >= size ? size - 1 : idx);
+                control.select(selected, idx >= size ? size - 1 : idx);
             }
         }
-        refreshCellStates();
     }
 
-    void refreshCellStates() {
+    private void refreshCellStates() {
         for (KanbanColumnBox<T> box : boxes) {
             box.getViewport().refreshSelectionAndFocus();
         }
@@ -694,6 +805,22 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
 
     List<KanbanColumnBox<T>> columnBoxes() {
         return boxes;
+    }
+
+    // Center x of a column's slot in the model-order layout, in the columns host's
+    // coordinates, or NaN before a layout has sized it. The reorder preview glides the
+    // boxes but never moves these slots.
+    double columnSlotCenterX(int index) {
+        if (index < 0 || index >= cachedColumnX.length) {
+            return Double.NaN;
+        }
+        return cachedColumnX[index] + cachedColumnW[index] / 2.0 - boardScrollX;
+    }
+
+    // Stops a column's reorder glide and resets its translate, so a drag that grabs it
+    // mid-glide is the only writer of that translate.
+    void stopColumnGlide(KanbanColumnBox<T> box) {
+        columnAnimator.cancel(box);
     }
 
     // The column box whose header contains the target, when column reordering is
@@ -729,7 +856,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
     // independent of children / clip / drag translation — the correct board rectangle for
     // drop hit-testing and auto-scroll edge detection.
     Bounds getColumnsAreaBounds() {
-        return columnsBox.localToScene(columnsBox.getLayoutBounds());
+        return columns.localToScene(columns.getLayoutBounds());
     }
 
     private void onAnimationSettingsChanged() {
@@ -752,7 +879,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         KanbanColumnBox<T> box = boxFor(control.getFocusedColumn());
         int idx = control.getFocusedCardIndex();
         if (box != null && idx >= 0) {
-            box.getViewport().scrollToCard(idx, ScrollAlignment.NEAREST);
+            box.getViewport().scrollToCard(idx, RXScrollAlignment.NEAREST);
         }
     }
 
@@ -799,21 +926,67 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         return null;
     }
 
+    // ==================== Preferred size ====================
+
+    // The shown columns side by side at their preferred width; an empty board is as wide
+    // as one column, so its placeholder has room.
+    /** {@inheritDoc} */
+    @Override
+    protected double computePrefWidth(double height, double topInset, double rightInset,
+                                      double bottomInset, double leftInset) {
+        RXKanbanView<T> control = getSkinnable();
+        int shown = Math.max(1, shownColumnCount());
+        double columnsWidth = shown * snapSizeX(prefColumnWidthOrDefault(control))
+                + (shown - 1) * snapSizeX(columnSpacingOrDefault(control));
+        return leftInset + columnsWidth + rightInset;
+    }
+
+    // The tallest column chrome plus a card area that shows a few cards.
+    /** {@inheritDoc} */
+    @Override
+    protected double computePrefHeight(double width, double topInset, double rightInset,
+                                       double bottomInset, double leftInset) {
+        RXKanbanView<T> control = getSkinnable();
+        double columnWidth = snapSizeX(prefColumnWidthOrDefault(control));
+        double chrome = 0.0;
+        for (KanbanColumnBox<T> box : boxes) {
+            if (box.getColumn().isVisible()) {
+                chrome = Math.max(chrome, box.chromeHeight(columnWidth));
+            }
+        }
+        Insets padding = columnContentPaddingOrDefault(control);
+        double cards = DEFAULT_VISIBLE_CARD_COUNT * snapSizeY(prefCardHeightOrDefault(control))
+                + (DEFAULT_VISIBLE_CARD_COUNT - 1) * snapSizeY(cardSpacingOrDefault(control));
+        return topInset + chrome + snapSpaceY(padding.getTop()) + cards + snapSpaceY(padding.getBottom())
+                + bottomInset;
+    }
+
+    private int shownColumnCount() {
+        int count = 0;
+        for (KanbanColumnBox<T> box : boxes) {
+            if (box.getColumn().isVisible()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY, double contentWidth, double contentHeight) {
-        placeholderHost.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
+        placeholderRegion.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
         dragSupport.layoutOverlay(contentX, contentY, contentWidth, contentHeight);
         if (isBoardEmpty()) {
-            columnsBox.setVisible(false);
+            columns.setVisible(false);
             hbar.setVisible(false);
             stopBoardSmoothScrolling();
             boardScrollX = 0.0;
             cachedMaxBoardScrollX = 0.0;
             return;
         }
-        columnsBox.setVisible(true);
+        columns.setVisible(true);
 
         double pref = snapSizeX(prefColumnWidthOrDefault(getSkinnable()));
         double baseGap = snapSizeX(columnSpacingOrDefault(getSkinnable()));
@@ -839,12 +1012,12 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         // hiding column shrinks its width AND its trailing gap toward zero, so a fully
         // hidden column leaves no footprint and the board reflows to fill the gap.
         double sumWeight = 0.0;      // sum of (1 - hideProgress): the effective column count
-        double sumGapWeight = 0.0;   // sum of weight_i * shownAfter[i]: the effective gap count
+        double sumGapWeight = 0.0;   // sum of gapWeight(weight_i, shownAfter[i]): the effective gap count
         int shownCount = 0;          // columns not fully hidden — justify denominators
         for (int i = 0; i < columnCount; i++) {
             double weight = 1.0 - boxes.get(i).getHideProgress();
             sumWeight += weight;
-            sumGapWeight += weight * shownAfter[i];
+            sumGapWeight += gapWeight(weight, shownAfter[i]);
             if (weight > 0.0) {
                 shownCount++;
             }
@@ -853,29 +1026,50 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         // Responsive base width: grow to fill spare width (STRETCH, capped by
         // maxColumnWidth) or, when the board is too narrow, shrink toward
         // minColumnWidth; columnsJustify positions or spreads any remaining spare width.
-        ItemsJustify justify = justifyOrDefault(getSkinnable());
+        RXItemsJustify justify = justifyOrDefault(getSkinnable());
         double minWidth = minColumnWidthOrPref(getSkinnable(), pref);
         double maxCap = maxColumnWidthOrUnbounded(getSkinnable(), pref);
         double baseWidth = pref;
         double startX = 0.0;
         double extraGap = 0.0;
         boolean overflow = false;
+        boolean capped = false;
         if (sumWeight > 0.0) {
             double fill = (contentWidth - baseGap * sumGapWeight) / sumWeight;
             if (fill >= pref) {
-                if (justify == ItemsJustify.STRETCH) {
-                    baseWidth = (maxCap > 0.0 && fill > maxCap) ? maxCap : Math.max(0.0, fill);
+                if (justify == RXItemsJustify.STRETCH) {
+                    capped = maxCap > 0.0 && fill > maxCap;
+                    baseWidth = capped ? maxCap : Math.max(0.0, fill);
                 }
             } else {
                 // Shrink to fit, no thinner than minColumnWidth; below that, scroll.
                 baseWidth = Math.max(fill, minWidth);
                 overflow = fill < minWidth - SCROLL_BAR_SYNC_EPSILON;
             }
-            baseWidth = snapSizeX(baseWidth);
-            double slack = Math.max(0.0, contentWidth - (baseWidth * sumWeight + baseGap * sumGapWeight));
-            if (justify == ItemsJustify.STRETCH) {
-                // An exact fill has no slack; a capped stretch centers the filled block.
-                startX = slack / 2.0;
+            // A width that must fit the board floors to the pixel grid: ceiling it (snapSizeX)
+            // overruns the board by up to a pixel per column, and the columns clip then cuts
+            // the last column's trailing edge. Only an overflowing (scrolling) board ceils.
+            baseWidth = overflow ? snapSizeX(baseWidth) : PixelGrid.floorX(getSkinnable(), baseWidth);
+            // The slack comes from the actual per-column widths: a column mid hide / show
+            // has a fractional weight and its width snaps on its own, so the continuous
+            // baseWidth * sumWeight would miss the pixels that snapping drops.
+            double usedWidth = 0.0;
+            for (int i = 0; i < columnCount; i++) {
+                double weight = 1.0 - boxes.get(i).getHideProgress();
+                double width = overflow ? snapSizeX(baseWidth * weight) : PixelGrid.floorX(getSkinnable(), baseWidth * weight);
+                cachedColumnW[i] = width;
+                usedWidth += width;
+            }
+            double slack = Math.max(0.0, contentWidth - (usedWidth + baseGap * sumGapWeight));
+            if (justify == RXItemsJustify.STRETCH) {
+                if (capped) {
+                    // A capped stretch centers the filled block.
+                    startX = slack / 2.0;
+                } else if (sumGapWeight > 0.0) {
+                    // The floored width leaves a few spare pixels; they go into the gaps,
+                    // so the columns stay equal and still fill the board edge to edge.
+                    extraGap = slack / sumGapWeight;
+                }
             } else {
                 switch (justify) {
                     case CENTER -> startX = slack / 2.0;
@@ -900,20 +1094,24 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         double cursorX = startX;
         for (int i = 0; i < columnCount; i++) {
             double weight = 1.0 - boxes.get(i).getHideProgress();
-            double width = snapSizeX(baseWidth * weight);
+            // Widths were snapped per column above; with every column hidden there are none.
+            double width = sumWeight > 0.0 ? cachedColumnW[i] : 0.0;
             cachedColumnX[i] = cursorX;
             cachedColumnW[i] = width;
             cursorX += width;
             // The trailing gap fades with this column AND collapses once nothing later
             // is shown (shownAfter[last] == 0), so the last visible column hugs the edge.
-            cursorX += effectiveGap * weight * shownAfter[i];
+            cursorX += effectiveGap * gapWeight(weight, shownAfter[i]);
         }
         layoutColumnStartX = startX;
         layoutColumnGap = effectiveGap;
 
-        // Only genuine overflow (columns cannot fit even at minColumnWidth) scrolls; the
-        // packed extent (base gaps, no justify spread) drives the scrollbar range.
-        double packedWidth = baseWidth * sumWeight + baseGap * sumGapWeight;
+        // Only genuine overflow (columns cannot fit even at minColumnWidth) scrolls. The
+        // scroll range comes from the laid-out extent (an overflowing board has no justify
+        // start or spread), not the continuous width * weight sum, which falls short of
+        // the per-column snapped widths. At full scroll the last column then sits at
+        // contentWidth - its width, on the pixel grid, so it ends exactly at the clip.
+        double packedWidth = cursorX;
         boolean needHbar = overflow;
         double hbarBreadth = needHbar ? snapSizeY(hbar.prefHeight(-1)) : 0.0;
         double columnsAreaHeight = Math.max(0.0, contentHeight - hbarBreadth);
@@ -927,7 +1125,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         }
         cachedBoardWidth = contentWidth;
 
-        columnsBox.resizeRelocate(contentX, contentY, contentWidth, columnsAreaHeight);
+        columns.resizeRelocate(contentX, contentY, contentWidth, columnsAreaHeight);
         columnsClip.setX(0.0);
         columnsClip.setY(0.0);
         columnsClip.setWidth(contentWidth);
@@ -942,7 +1140,9 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         if (needHbar) {
             adjustingHbar = true;
             hbar.setMax(cachedMaxBoardScrollX);
-            hbar.setVisibleAmount(contentWidth);
+            // The visible share of the board scaled to the scroll range, as the
+            // thumb spans visibleAmount / (max - min) of the track.
+            hbar.setVisibleAmount(cachedMaxBoardScrollX * contentWidth / (contentWidth + cachedMaxBoardScrollX));
             hbar.setUnitIncrement(pref + baseGap);
             hbar.setBlockIncrement(contentWidth);
             if (Math.abs(hbar.getValue() - boardScrollX) > SCROLL_BAR_SYNC_EPSILON) {
@@ -966,7 +1166,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         }
         Interpolator interpolator = getSkinnable().getAnimationInterpolator();
         columnAnimator.animate(box, fromX - newLayoutX, 0.0, getSkinnable().getAnimationDuration(),
-                interpolator == null ? Interpolator.EASE_BOTH : interpolator, node -> { });
+                interpolator == null ? RXKanbanView.DEFAULT_ANIMATION_INTERPOLATOR : interpolator, node -> { });
     }
 
     // Column glides are enabled only when the control opts in, is attached to a scene
@@ -1004,43 +1204,81 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         }
     }
 
+    // The share of a column's trailing gap: it fades with the column and collapses once
+    // nothing later is shown. min (not the product) keeps the total over a row equal to
+    // sum(weights) - max(weight) in ANY order, so a reorder preview spans the same width
+    // as the normal layout even while several columns hide or show at once.
+    private static double gapWeight(double weight, double shownAfter) {
+        return Math.min(weight, shownAfter);
+    }
+
     // Live reorder preview: the dragged column stays at its natural slot (its translate
     // follows the pointer) while every other visible column is repositioned to open a
-    // column-wide gap at the hover index, so neighbours glide aside to make way.
+    // column-wide gap at the hover index, so neighbours glide aside to make way. The
+    // preview is the normal layout of the previewed order: same widths, same weighted
+    // gaps (a column mid hide / show contributes only its shown fraction), and the gap
+    // total does not depend on the order, so it spans exactly the normal layout's extent
+    // and stays inside the board.
     private void layoutColumnsWithReorderGap(int columnCount, double height) {
         int dragged = reorderDraggedIndex;
-        double draggedWidth = cachedColumnW[dragged];
         double gap = layoutColumnGap;
         boolean flip = !pendingColumnFlipFromX.isEmpty() && animationEnabled();
-        double cursor = layoutColumnStartX;
+
+        // The other columns in model order, with the dragged one inserted before the
+        // visible column at reorderPreviewIndex (counted over visible, non-dragged columns).
+        int[] order = new int[columnCount];
+        int count = 0;
         int slot = 0;
+        boolean placed = false;
         for (int i = 0; i < columnCount; i++) {
+            if (i == dragged) {
+                continue;
+            }
+            if (boxes.get(i).getHideProgress() < 1.0) {
+                if (!placed && slot == reorderPreviewIndex) {
+                    order[count++] = dragged;
+                    placed = true;
+                }
+                slot++;
+            }
+            order[count++] = i;
+        }
+        if (!placed) {
+            order[count++] = dragged;
+        }
+
+        // A gap counts only to the degree a later column (in the previewed order) is shown.
+        double[] shownAfter = new double[columnCount];
+        double maxAfter = 0.0;
+        for (int k = columnCount - 1; k >= 0; k--) {
+            shownAfter[k] = maxAfter;
+            maxAfter = Math.max(maxAfter, 1.0 - boxes.get(order[k]).getHideProgress());
+        }
+
+        double cursor = layoutColumnStartX;
+        for (int k = 0; k < columnCount; k++) {
+            int i = order[k];
             KanbanColumnBox<T> box = boxes.get(i);
+            double weight = 1.0 - box.getHideProgress();
             if (i == dragged) {
                 // Kept at its natural slot; the drag support's translate offsets it to the
                 // pointer, so this layout x must stay fixed for that offset to hold.
                 box.setVisible(true);
                 box.resizeRelocate(snapPositionX(cachedColumnX[i] - boardScrollX), 0.0,
                         cachedColumnW[i], height);
-                continue;
-            }
-            box.setVisible(box.getHideProgress() < 1.0);
-            if (!box.isVisible()) {
-                box.resizeRelocate(snapPositionX(cursor - boardScrollX), 0.0, cachedColumnW[i], height);
-                continue;
-            }
-            if (slot == reorderPreviewIndex) {
-                cursor += draggedWidth + gap;
-            }
-            double x = snapPositionX(cursor - boardScrollX);
-            box.resizeRelocate(x, 0.0, cachedColumnW[i], height);
-            if (flip) {
-                applyColumnFlip(box, x);
             } else {
-                box.setTranslateX(0.0);
+                box.setVisible(weight > 0.0);
+                double x = snapPositionX(cursor - boardScrollX);
+                box.resizeRelocate(x, 0.0, cachedColumnW[i], height);
+                if (box.isVisible()) {
+                    if (flip) {
+                        applyColumnFlip(box, x);
+                    } else {
+                        box.setTranslateX(0.0);
+                    }
+                }
             }
-            cursor += cachedColumnW[i] + gap;
-            slot++;
+            cursor += cachedColumnW[i] + gap * gapWeight(weight, shownAfter[k]);
         }
         if (!pendingColumnFlipFromX.isEmpty()) {
             pendingColumnFlipFromX.clear();
@@ -1075,6 +1313,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         boardSmoothScrollEngine.dispose();
@@ -1087,6 +1326,28 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
             box.dispose();
         }
         boxes.clear();
-        columnsBox.getChildren().clear();
+        columns.getChildren().clear();
+        placeholderRegion.getChildren().clear();
+        // JFX does not remove a replaced SkinBase skin's nodes, and a replacement skin
+        // has already added its own: remove exactly ours, or the old columns and scroll
+        // bar stay in the board and keep showing under the new skin.
+        getChildren().removeAll(columns, placeholderRegion, hbar, dragSupport.getOverlay());
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * The board holds the keyboard focus, so its focus item is the focused card, as
+     * the focused column's card list reports it.
+     */
+    @Override
+    protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute == AccessibleAttribute.FOCUS_ITEM) {
+            KanbanColumnBox<T> box = boxFor(getSkinnable().getFocusedColumn());
+            return box == null ? null : box.getViewport().queryAccessibleAttribute(attribute, parameters);
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
     }
 }

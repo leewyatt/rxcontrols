@@ -8,11 +8,10 @@
     -fx-border-color: #c7ccd6;
     -fx-border-width: 1;
     -fx-border-style: dashed;
-    -fx-background-color: #fafbfd;
 }
 
 .live-preview .caption {
-    -fx-text-fill: #667085;
+    -fx-text-fill: -showcase-caption-color;
     -fx-font-size: 12px;
 }
 

@@ -6,5 +6,9 @@
 
 .hint {
     -fx-font-size: 11px;
-    -fx-text-fill: -rx-on-surface-secondary;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.hide-arrows .rx-list-section-header-cell > .disclosure {
+    visibility: hidden;
 }

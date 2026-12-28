@@ -15,6 +15,9 @@ public enum RXSnackbarStrategy {
      * The new request preempts the displayed one (which settles with
      * {@link DismissReason#REPLACED}). A displayed request that has an action and
      * is not persistent is protected — the new request falls back to queueing.
+     * While the displayed one's exit is still playing, the new request replaces the
+     * next pending request instead, under the same protection, so the outcome is
+     * the same as without animation.
      */
     REPLACE
 }

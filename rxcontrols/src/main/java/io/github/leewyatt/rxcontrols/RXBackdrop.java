@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
@@ -90,7 +90,7 @@ public class RXBackdrop extends Region {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Showing ====================
@@ -236,7 +236,7 @@ public class RXBackdrop extends Region {
 
     /**
      * Interpolator used by fade-in transitions. Accepts {@code null}, which is
-     * resolved to {@link #DEFAULT_FADE_INTERPOLATOR} when a fade starts.
+     * resolved to {@link Interpolator#EASE_BOTH} when a fade starts.
      *
      * @return the fade-in interpolator property
      */
@@ -268,7 +268,7 @@ public class RXBackdrop extends Region {
 
     /**
      * Interpolator used by fade-out transitions. Accepts {@code null}, which is
-     * resolved to {@link #DEFAULT_FADE_INTERPOLATOR} when a fade starts.
+     * resolved to {@link Interpolator#EASE_BOTH} when a fade starts.
      *
      * @return the fade-out interpolator property
      */

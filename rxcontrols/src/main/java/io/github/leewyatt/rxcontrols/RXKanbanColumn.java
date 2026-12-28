@@ -23,8 +23,8 @@ import javafx.collections.ObservableList;
  * view never wraps them.
  *
  * <p>{@code wipLimit} and {@code visible} are consumed by the skin for the WIP
- * count pill / {@code :over-limit} colouring and the show / hide animation
- * respectively.
+ * count ({@code count/limit}) and the {@code :over-limit} pseudo-class, and for the
+ * show / hide animation respectively.
  *
  * @param <T> the card type
  */
@@ -136,8 +136,9 @@ public class RXKanbanColumn<T> {
     /**
      * The work-in-progress limit for this column. {@code 0} (the default) means no
      * limit; any value {@code <= 0} is treated as no limit. This is a soft limit:
-     * the skin colours the column {@code :over-limit} when
-     * {@code wipLimit > 0 && cardCount > wipLimit} but never blocks a drop.
+     * the column carries the {@code :over-limit} pseudo-class when
+     * {@code wipLimit > 0 && cardCount > wipLimit}, and the count shows as
+     * {@code count/limit}; a drop is never blocked.
      *
      * @return the WIP-limit property
      */

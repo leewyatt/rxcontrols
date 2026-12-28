@@ -5,12 +5,13 @@ import javafx.event.Event;
 import javafx.event.EventType;
 
 /**
- * Event for the chip lifecycle: a chip is about to be removed, was added, or was
- * removed from a chip input, or a chip-set selection changed.
+ * Event for the chip lifecycle: a chip is about to be removed, was added to a chip
+ * input, was removed from a chip input or chip set, or a chip-set selection changed.
  *
- * <p>Removal is vetoable — a handler may {@link Event#consume() consume} the
- * {@link #REMOVE} event to cancel the removal (the chip-input equivalent of
- * {@code Stage.setOnCloseRequest}). {@link #ADDED} / {@link #REMOVED} /
+ * <p>Removal is vetoable: {@link Event#consume() consume} the {@link #REMOVE_REQUEST}
+ * event on the chip, or in an event filter on the owning chip input or chip set, to
+ * cancel the removal. A handler on the owning control runs alongside the one that
+ * performs the removal and cannot veto. {@link #ADDED} / {@link #REMOVED} /
  * {@link #SELECTION_CHANGED} are pure post-notifications.</p>
  *
  * <p>The event is not generic: {@link #getItem() item} is typed {@link Object}
@@ -25,10 +26,10 @@ public class RXChipEvent extends Event {
     public static final EventType<RXChipEvent> ANY = new EventType<>(Event.ANY, "RX_CHIP");
 
     /**
-     * Fired before a chip is removed; {@link Event#consume() consuming} it vetoes
-     * the removal.
+     * Fired before a chip is removed; {@link Event#consume() consuming} it on the chip,
+     * or in an event filter on the owning control, vetoes the removal.
      */
-    public static final EventType<RXChipEvent> REMOVE = new EventType<>(ANY, "RX_CHIP_REMOVE");
+    public static final EventType<RXChipEvent> REMOVE_REQUEST = new EventType<>(ANY, "RX_CHIP_REMOVE_REQUEST");
 
     /**
      * Fired after a chip (item) was added to a chip input.
@@ -36,7 +37,7 @@ public class RXChipEvent extends Event {
     public static final EventType<RXChipEvent> ADDED = new EventType<>(ANY, "RX_CHIP_ADDED");
 
     /**
-     * Fired after a chip (item) was removed from a chip input.
+     * Fired after a chip was removed from a chip input (its item) or a chip set.
      */
     public static final EventType<RXChipEvent> REMOVED = new EventType<>(ANY, "RX_CHIP_REMOVED");
 

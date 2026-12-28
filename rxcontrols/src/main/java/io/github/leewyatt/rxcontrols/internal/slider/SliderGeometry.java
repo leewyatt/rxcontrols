@@ -3,8 +3,8 @@ package io.github.leewyatt.rxcontrols.internal.slider;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 
 /**
- * Static geometry helpers shared by the slider skins: value-to-pixel mapping
- * and (added later) tick value sequences and snapping. Pure functions with no
+ * Static geometry helpers shared by the slider skins: value-to-pixel mapping,
+ * tick value sequences, range clamping and snapping. Pure functions with no
  * JavaFX dependency beyond {@link RXMath}.
  */
 public final class SliderGeometry {
@@ -103,9 +103,9 @@ public final class SliderGeometry {
      * Returns the low value clamped to {@code [min, max]} and, so the two values
      * keep at least {@code minGap} apart, to {@code [min, high - minGap]}. The
      * cross-clamp is applied only when the high value is itself within
-     * {@code [min, max]} — the death-loop guard that prevents an infinite
-     * re-clamp while the other value is not yet settled (e.g. during
-     * construction). A {@code minGap} of {@code 0} leaves the values free to meet.
+     * {@code [min, max]}, so an out-of-range value that is not yet settled
+     * (e.g. during construction) does not drag the other one. A {@code minGap}
+     * of {@code 0} leaves the values free to meet.
      *
      * @param low    the low value to clamp
      * @param min    the range minimum
@@ -136,7 +136,7 @@ public final class SliderGeometry {
      * Returns the high value clamped to {@code [min, max]} and, so the two values
      * keep at least {@code minGap} apart, to {@code [low + minGap, max]}. The
      * cross-clamp is applied only when the low value is itself within
-     * {@code [min, max]} (the death-loop guard).
+     * {@code [min, max]}.
      *
      * @param high   the high value to clamp
      * @param min    the range minimum

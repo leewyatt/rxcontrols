@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import javafx.application.Platform;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.scene.Group;
 import javafx.scene.Scene;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -25,8 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Layout-level tests for {@link RXTextView}'s selection rendering and selected-text
  * foreground: the selection background Path tracks the (programmatic) selection, clears on
- * deselect, and is still painted when the control is not interactively selectable (the §7
- * orthogonal semantics); the body Text carries the {@code selectedTextFill} override; and
+ * deselect, and is still painted when the control is not interactively selectable
+ * ({@code selectable} only gates user interaction, not the programmatic selection); the body Text carries the {@code selectedTextFill} override; and
  * there is no visible caret node. Needs a live toolkit and a real layout pass, so they run
  * on the FX thread.
  */
@@ -115,7 +116,7 @@ public class RXTextViewLayoutTest {
 
     @Test
     public void selectionRendersEvenWhenNotSelectable() throws Exception {
-        // §7: selectable=false disables user interaction, but the programmatic selection
+        // selectable=false disables user interaction, but the programmatic selection
         // API still works and its selection is still painted.
         AtomicReference<Integer> selected = new AtomicReference<>();
         onFx(() -> {
@@ -213,7 +214,7 @@ public class RXTextViewLayoutTest {
 
     @Test
     public void selectionShapeFillTracksControlProperty() throws Exception {
-        // §3.1: the selectionShape fill must respond to runtime changes (not a one-shot
+        // The selectionShape fill must respond to runtime changes (not a one-shot
         // setFill in the constructor). It is bound to the control's selectionFill.
         AtomicReference<Object> nodeInitial = new AtomicReference<>();
         AtomicReference<Object> controlInitial = new AtomicReference<>();
@@ -322,5 +323,51 @@ public class RXTextViewLayoutTest {
                 "selection top " + selection.getMinY() + " drifted above textFlow top " + flow.getMinY());
         assertTrue(selection.getMaxY() <= flow.getMaxY() + 1.0,
                 "selection bottom " + selection.getMaxY() + " drifted below textFlow bottom " + flow.getMaxY());
+    }
+
+    @Test
+    public void horizontalPaddingWidensPreferredWidth() throws Exception {
+        final Insets padding = new Insets(0, 10, 0, 18);
+        AtomicReference<Double> bareWidth = new AtomicReference<>();
+        AtomicReference<Double> paddedWidth = new AtomicReference<>();
+        onFx(() -> {
+            RXTextView control = new RXTextView("one line of text that should fit");
+            Group root = new Group(control);
+            new Scene(root, 600, 200);
+            root.applyCss();
+            bareWidth.set(control.prefWidth(-1));
+            control.setPadding(padding);
+            paddedWidth.set(control.prefWidth(-1));
+        });
+        assertEquals(bareWidth.get() + padding.getLeft() + padding.getRight(), paddedWidth.get(), 0.01,
+                "the preferred width must include the control's left and right padding");
+    }
+
+    @Test
+    public void singleLineStaysOnOneLineAtPreferredWidthWithPadding() throws Exception {
+        final Insets padding = new Insets(12, 14, 12, 14);
+        AtomicReference<Double> bareTextHeight = new AtomicReference<>();
+        AtomicReference<Double> paddedTextHeight = new AtomicReference<>();
+        AtomicReference<Double> bareHeight = new AtomicReference<>();
+        AtomicReference<Double> paddedHeight = new AtomicReference<>();
+        onFx(() -> {
+            RXTextView bare = new RXTextView("one line of text that should fit");
+            RXTextView padded = new RXTextView("one line of text that should fit");
+            padded.setPadding(padding);
+            // A Group sizes its children to their preferred width, and to their preferred
+            // height at that width.
+            Group root = new Group(bare, padded);
+            new Scene(root, 600, 200);
+            root.applyCss();
+            root.layout();
+            bareTextHeight.set(bare.lookup(".plain").getLayoutBounds().getHeight());
+            paddedTextHeight.set(padded.lookup(".plain").getLayoutBounds().getHeight());
+            bareHeight.set(bare.getHeight());
+            paddedHeight.set(padded.getHeight());
+        });
+        assertEquals(bareTextHeight.get(), paddedTextHeight.get(), 0.01,
+                "text that fits on one line must not wrap at the preferred width");
+        assertEquals(bareHeight.get() + padding.getTop() + padding.getBottom(), paddedHeight.get(), 0.01,
+                "the height must be one line plus the top and bottom padding");
     }
 }

@@ -1,0 +1,53 @@
+/* The world fills the window: no frame, no focus ring and no scroll bars. */
+.rpg-world > .world,
+.rpg-world > .world:focused {
+    -fx-background-color: #14161c;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-padding: 0;
+}
+
+.rpg-world > .world > .viewport > .scroll-bar {
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+    -fx-opacity: 0;
+}
+
+/* Without the room for the ring of a selected cell, the pieces of the ground have no seams. */
+.rpg-world .rx-spatial-cell {
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+
+.rpg-world .speech-bubble {
+    -fx-background-color: #2b2230, #fffdf5;
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 8, 6;
+}
+
+.rpg-world .speech-bubble > .message {
+    -fx-fill: #2b2230;
+}
+
+.rpg-world > .world-panel {
+    -fx-background-color: #14161cd0;
+    -fx-background-radius: 8;
+    -fx-padding: 8 12 8 12;
+    -fx-font-size: 13;
+    -fx-text-fill: white;
+}
+
+.rpg-world > .world-panel > .label {
+    -fx-text-fill: white;
+}
+
+.rpg-world > .world-panel .visible-area {
+    -fx-fill: transparent;
+    -fx-stroke: white;
+    -fx-stroke-width: 1.5;
+}
+
+.rpg-world > .world-panel .hero {
+    -fx-fill: #ff4d3d;
+    -fx-stroke: white;
+}

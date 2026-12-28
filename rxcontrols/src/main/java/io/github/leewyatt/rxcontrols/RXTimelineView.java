@@ -1,7 +1,8 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXTimelineItemEvent;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXTimelineViewSkin;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
@@ -40,7 +41,7 @@ import java.util.List;
  * <p>The control owns the observable item list and a few view-level knobs
  * ({@link #orientationProperty() orientation}, {@link #positionProperty()
  * position}, {@link #reverseProperty() reverse}, {@link
- * #showOppositeContentProperty() showOppositeContent}). Layout, rendering, and
+ * #oppositeContentVisibleProperty() oppositeContentVisible}). Layout, rendering, and
  * the optional item-click interaction are handled by {@link RXTimelineViewSkin}.
  * Per-item visual configuration (title, type, color, custom content) lives on
  * {@link RXTimelineItem}.
@@ -53,6 +54,12 @@ import java.util.List;
  * {@code ScrollPane}; wrap it in {@code ScrollPane} with {@code
  * setFitToWidth(true)} (vertical) or {@code setFitToHeight(true)} (horizontal)
  * when scrolling is needed.
+ *
+ * <p>The view sizes itself to its items, which never overlap: a vertical timeline
+ * may narrow, wrapping its text taller, while a horizontal one keeps its preferred
+ * size. Like a {@code Label}, its maximum is its preferred size, so a parent such
+ * as {@code StackPane} centers it instead of stretching it; call
+ * {@code setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE)} to let a parent stretch it.
  */
 public class RXTimelineView extends Control {
 
@@ -132,7 +139,7 @@ public class RXTimelineView extends Control {
     /**
      * Default opposite-content visibility.
      */
-    private static final boolean DEFAULT_SHOW_OPPOSITE_CONTENT = false;
+    private static final boolean DEFAULT_OPPOSITE_CONTENT_VISIBLE = false;
 
     private static final PseudoClass EMPTY_PSEUDO_CLASS = PseudoClass.getPseudoClass("empty");
 
@@ -248,10 +255,10 @@ public class RXTimelineView extends Control {
         orientation.set(value);
     }
 
-    // ==================== Show Opposite Content ====================
+    // ==================== Opposite Content Visible ====================
 
-    private final BooleanProperty showOppositeContent =
-            new SimpleBooleanProperty(this, "showOppositeContent", DEFAULT_SHOW_OPPOSITE_CONTENT);
+    private final BooleanProperty oppositeContentVisible =
+            new SimpleBooleanProperty(this, "oppositeContentVisible", DEFAULT_OPPOSITE_CONTENT_VISIBLE);
 
     /**
      * Whether every item reserves a column on the far side of the axis for its
@@ -271,10 +278,10 @@ public class RXTimelineView extends Control {
      * {@link Position#LEFT}, left for {@link Position#RIGHT}, alternating for
      * {@link Position#ALTERNATE}), and the opposite content fills the other half.
      *
-     * @return the show-opposite-content property
+     * @return the opposite-content-visible property
      */
-    public final BooleanProperty showOppositeContentProperty() {
-        return showOppositeContent;
+    public final BooleanProperty oppositeContentVisibleProperty() {
+        return oppositeContentVisible;
     }
 
     /**
@@ -282,8 +289,8 @@ public class RXTimelineView extends Control {
      *
      * @return {@code true} if every item reserves an opposite column
      */
-    public final boolean isShowOppositeContent() {
-        return showOppositeContent.get();
+    public final boolean isOppositeContentVisible() {
+        return oppositeContentVisible.get();
     }
 
     /**
@@ -291,8 +298,8 @@ public class RXTimelineView extends Control {
      *
      * @param value {@code true} to reserve an opposite column on every item
      */
-    public final void setShowOppositeContent(boolean value) {
-        showOppositeContent.set(value);
+    public final void setOppositeContentVisible(boolean value) {
+        oppositeContentVisible.set(value);
     }
 
     // ==================== Dot Size ====================
@@ -512,7 +519,9 @@ public class RXTimelineView extends Control {
 
     /**
      * Convenience handler for item-click events. The control is purely
-     * presentational until a handler is set.
+     * presentational until a handler is set. A click counts only when the
+     * mouse has not moved since the press, so releasing a drag does not fire
+     * it.
      *
      * @return the item-click handler property
      */
@@ -543,15 +552,19 @@ public class RXTimelineView extends Control {
     /**
      * Creates an empty timeline view.
      */
+    @SuppressWarnings("unchecked")
     public RXTimelineView() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // No keyboard behavior of its own: initialize focusTraversable to false
+        // with a null StyleOrigin so CSS can still override it, mirroring Label.
+        ((StyleableProperty<Boolean>) focusTraversableProperty()).applyStyle(null, Boolean.FALSE);
         // A plain container role: items are read as ordinary scene-graph children (each
         // exposing its composed accessibleText). LIST_VIEW/LIST_ITEM are deliberately NOT
         // used — those trigger JavaFX's virtualized row protocol (ITEM_COUNT/ITEM_AT_INDEX/
         // INDEX), which this non-virtualized control does not implement; the role
         // description still lets assistive tech announce it as a timeline.
         setAccessibleRole(AccessibleRole.PARENT);
-        setAccessibleRoleDescription("timeline");
+        setAccessibleRoleDescription(Translations.text("RXTimelineView.roleDescription"));
         items.addListener((InvalidationListener) observable -> updateEmptyPseudoClass());
         updateEmptyPseudoClass();
     }
@@ -577,7 +590,7 @@ public class RXTimelineView extends Control {
 
     /**
      * Returns the live, modifiable item list. The list is final and cannot be
-     * replaced; mutate it in place.
+     * replaced; mutate it in place. {@code null} elements are not shown.
      *
      * @return the item list
      */
@@ -600,7 +613,7 @@ public class RXTimelineView extends Control {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     /**

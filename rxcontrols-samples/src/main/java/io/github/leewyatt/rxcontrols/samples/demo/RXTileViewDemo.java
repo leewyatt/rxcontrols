@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.demo;
 
 import io.github.leewyatt.rxcontrols.RXTileCell;
 import io.github.leewyatt.rxcontrols.RXTileSection;
-import io.github.leewyatt.rxcontrols.RXTileSectionCell;
+import io.github.leewyatt.rxcontrols.RXTileSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXTileView;
 import javafx.application.Application;
 import javafx.collections.FXCollections;
@@ -56,7 +56,6 @@ public class RXTileViewDemo extends Application {
         tiles.setCellFactory(view -> new PhotoCell());
         tiles.setSectionHeaderFactory(view -> new YearHeader());
         tiles.setStickySectionHeader(true);
-        tiles.setAnimated(true);
 
         BorderPane root = new BorderPane(tiles);
         root.setTop(createHeader());
@@ -109,7 +108,7 @@ public class RXTileViewDemo extends Application {
     /**
      * A section header showing the year and its photo count.
      */
-    private static final class YearHeader extends RXTileSectionCell {
+    private static final class YearHeader extends RXTileSectionHeaderCell {
 
         @Override
         protected void updateItem(RXTileSection section, boolean empty) {

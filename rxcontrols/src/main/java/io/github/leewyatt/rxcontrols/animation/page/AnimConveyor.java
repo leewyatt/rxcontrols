@@ -28,7 +28,7 @@ import javafx.util.Duration;
  * <p>This animation is resize-safe: it reads the content pane
  * dimensions on every frame.</p>
  */
-public class AnimConveyor extends PageAnimationBase {
+public class AnimConveyor extends CachingPageAnimationBase {
 
     private static final double MIN_SCALE = 0.7;
 
@@ -73,6 +73,7 @@ public class AnimConveyor extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -91,7 +92,14 @@ public class AnimConveyor extends PageAnimationBase {
             currentPage.setVisible(true);
         }
 
+        beginPageCache(currentPage, nextPage);
+
         Runnable finish = () -> {
+            endPageCache();
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 resetNode(currentPage);
                 currentPage.setVisible(false);
@@ -102,9 +110,6 @@ public class AnimConveyor extends PageAnimationBase {
             }
         };
         setFinishAction(finish);
-
-        context.fireClosing(context.getCurrentIndex());
-        context.fireOpening(context.getNextIndex());
 
         if (progressListener != null) {
             progress.removeListener(progressListener);
@@ -127,11 +132,7 @@ public class AnimConveyor extends PageAnimationBase {
                         new KeyValue(progress, 1, interpolator))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
@@ -188,6 +189,7 @@ public class AnimConveyor extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -201,6 +203,7 @@ public class AnimConveyor extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.AudioSpectrumAccess;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXAudioSpectrumSkin;
 import io.github.leewyatt.rxcontrols.spectrum.BandLayout;
 import io.github.leewyatt.rxcontrols.spectrum.SpectrumVisualization;
@@ -75,9 +76,10 @@ public class RXAudioSpectrum extends Control {
     public static final int MIN_BAND_COUNT = 2;
 
     /**
-     * Default lower bound of the decibel window mapped to zero amplitude.
+     * Default lower bound of the decibel window mapped to zero amplitude, also
+     * the fallback for a {@code NaN} or non-negative {@code minDecibels}.
      */
-    private static final double DEFAULT_MIN_DECIBELS = -60.0;
+    public static final double DEFAULT_MIN_DECIBELS = -60.0;
 
     /**
      * Default arrangement of source bands across the display slots.
@@ -96,9 +98,10 @@ public class RXAudioSpectrum extends Control {
             new Stop(1.0, Color.web("#ff5e5e")));
 
     /**
-     * Default peak-cap paint: a brighter solid color.
+     * Default peak-cap paint: a near-white that reads clearly on dark backgrounds and
+     * leaves only a faint trace on light ones.
      */
-    public static final Paint DEFAULT_PEAK_FILL = Color.web("#ffffff", 0.85);
+    public static final Paint DEFAULT_PEAK_FILL = Color.web("#DCDCDC");
 
     /**
      * Default fraction of each band slot left empty between adjacent bars.
@@ -120,6 +123,30 @@ public class RXAudioSpectrum extends Control {
      */
     public static final double MAX_SMOOTHING = 0.98;
 
+    static {
+        AudioSpectrumAccess.install(new AudioSpectrumAccess.Bridge() {
+            @Override
+            public void setActive(RXAudioSpectrum spectrum, boolean active) {
+                spectrum.setActive(active);
+            }
+
+            @Override
+            public ReadOnlyIntegerProperty updateSequenceOf(RXAudioSpectrum spectrum) {
+                return spectrum.updateSequence.getReadOnlyProperty();
+            }
+
+            @Override
+            public int magnitudeCountOf(RXAudioSpectrum spectrum) {
+                return spectrum.magnitudeCount;
+            }
+
+            @Override
+            public int copyMagnitudes(RXAudioSpectrum spectrum, float[] dest) {
+                return spectrum.copyMagnitudesTo(dest);
+            }
+        });
+    }
+
     // ==================== Constructors ====================
 
     /**
@@ -131,14 +158,16 @@ public class RXAudioSpectrum extends Control {
         pseudoClassStateChanged(PSEUDO_CLASS_SILENT, true);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXAudioSpectrumSkin(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Visualization ====================
@@ -207,25 +236,15 @@ public class RXAudioSpectrum extends Control {
 
     // ==================== Min Decibels ====================
 
-    private final DoubleProperty minDecibels = new SimpleDoubleProperty(this, "minDecibels", DEFAULT_MIN_DECIBELS) {
-        @Override
-        protected void invalidated() {
-            double value = get();
-            if (Double.isNaN(value) || value >= 0.0) {
-                if (!isBound()) {
-                    set(DEFAULT_MIN_DECIBELS);
-                }
-                throw new IllegalArgumentException(
-                        "minDecibels must be a negative decibel value, but was " + value);
-            }
-        }
-    };
+    private final DoubleProperty minDecibels = new SimpleDoubleProperty(this, "minDecibels", DEFAULT_MIN_DECIBELS);
 
     /**
      * The lower bound of the decibel window, mapped to zero amplitude;
      * {@code 0 dB} maps to full amplitude. Matches the
      * {@code MediaPlayer.audioSpectrumThreshold} convention of non-positive
-     * decibel magnitudes.
+     * decibel magnitudes. Initial value is {@link #DEFAULT_MIN_DECIBELS}; a
+     * {@code NaN} or non-negative value is kept as set and rendered with the
+     * default window.
      *
      * @return the min-decibels property
      */
@@ -240,10 +259,8 @@ public class RXAudioSpectrum extends Control {
     /**
      * Sets the lower bound of the decibel window.
      *
-     * @param value a strictly negative decibel value
-     * @throws IllegalArgumentException if {@code value} is {@code NaN} or
-     *                                  {@code >= 0} (the property is coerced
-     *                                  to {@link #DEFAULT_MIN_DECIBELS})
+     * @param value a negative decibel value; {@code NaN} or a non-negative value
+     *              renders with {@link #DEFAULT_MIN_DECIBELS}
      */
     public final void setMinDecibels(double value) {
         minDecibels.set(value);
@@ -271,8 +288,7 @@ public class RXAudioSpectrum extends Control {
     /**
      * How source bands are arranged across the display slots. Tolerates
      * {@code null} (the skin falls back to {@link BandLayout#LINEAR}).
-     * Individual visualizations may ignore the layout if it has no meaning for
-     * their shape.
+     * The layout is applied to the band data before any visualization draws it.
      *
      * @return the band-layout property
      */
@@ -441,9 +457,9 @@ public class RXAudioSpectrum extends Control {
         smoothing.set(value);
     }
 
-    // ==================== Show Peaks ====================
+    // ==================== Peaks Visible ====================
 
-    private final BooleanProperty showPeaks = new StyleableBooleanProperty(true) {
+    private final BooleanProperty peaksVisible = new StyleableBooleanProperty(true) {
         @Override
         public Object getBean() {
             return RXAudioSpectrum.this;
@@ -451,12 +467,12 @@ public class RXAudioSpectrum extends Control {
 
         @Override
         public String getName() {
-            return "showPeaks";
+            return "peaksVisible";
         }
 
         @Override
         public CssMetaData<RXAudioSpectrum, Boolean> getCssMetaData() {
-            return StyleableProperties.SHOW_PEAKS;
+            return StyleableProperties.PEAKS_VISIBLE;
         }
     };
 
@@ -465,18 +481,18 @@ public class RXAudioSpectrum extends Control {
      * may ignore this if peak caps have no meaning for their shape (e.g. a
      * line visualization).
      *
-     * @return the show-peaks property
+     * @return the peaks-visible property
      */
-    public final BooleanProperty showPeaksProperty() {
-        return showPeaks;
+    public final BooleanProperty peaksVisibleProperty() {
+        return peaksVisible;
     }
 
-    public final boolean isShowPeaks() {
-        return showPeaks.get();
+    public final boolean isPeaksVisible() {
+        return peaksVisible.get();
     }
 
-    public final void setShowPeaks(boolean value) {
-        showPeaks.set(value);
+    public final void setPeaksVisible(boolean value) {
+        peaksVisible.set(value);
     }
 
     // ==================== Glow ====================
@@ -540,14 +556,7 @@ public class RXAudioSpectrum extends Control {
         return active.get();
     }
 
-    /**
-     * Sets the active state. This method is intended to be used by experts,
-     * primarily by those implementing new Skins or Behaviors. It is not common
-     * for developers to call this method directly.
-     *
-     * @param value the new active state
-     */
-    public final void setActive(boolean value) {
+    private void setActive(boolean value) {
         active.set(value);
     }
 
@@ -557,6 +566,7 @@ public class RXAudioSpectrum extends Control {
 
     private int magnitudeCount;
 
+    // Grows with each frame fed in; the skin observes it to pick up the frame.
     private final ReadOnlyIntegerWrapper updateSequence =
             new ReadOnlyIntegerWrapper(this, "updateSequence", 0);
 
@@ -581,38 +591,9 @@ public class RXAudioSpectrum extends Control {
         updateSequence.set(updateSequence.get() + 1);
     }
 
-    /**
-     * Increments each time {@link #updateSpectrum(float[])} is called. This
-     * property is intended to be used by experts, primarily by those
-     * implementing new Skins.
-     *
-     * @return the update-sequence property
-     */
-    public final ReadOnlyIntegerProperty updateSequenceProperty() {
-        return updateSequence.getReadOnlyProperty();
-    }
-
-    /**
-     * Returns the length of the most recent raw magnitude frame. This method
-     * is intended to be used by experts, primarily by those implementing new
-     * Skins.
-     *
-     * @return the raw magnitude count of the latest frame
-     */
-    public final int getMagnitudeCount() {
-        return magnitudeCount;
-    }
-
-    /**
-     * Copies the most recent raw magnitude frame into {@code dest} without
-     * allocating. This method is intended to be used by experts, primarily by
-     * those implementing new Skins.
-     *
-     * @param dest the destination buffer
-     * @return the number of values copied:
-     *         {@code min(dest.length, getMagnitudeCount())}
-     */
-    public final int copyMagnitudesTo(float[] dest) {
+    // Copies the latest frame into dest without allocating; returns the number of
+    // values copied, min(dest.length, magnitudeCount).
+    private int copyMagnitudesTo(float[] dest) {
         int count = Math.min(dest.length, magnitudeCount);
         System.arraycopy(rawMagnitudes, 0, dest, 0, count);
         return count;
@@ -692,17 +673,17 @@ public class RXAudioSpectrum extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXAudioSpectrum, Boolean> SHOW_PEAKS =
-                new CssMetaData<>("-rx-show-peaks", BooleanConverter.getInstance(), Boolean.TRUE) {
+        private static final CssMetaData<RXAudioSpectrum, Boolean> PEAKS_VISIBLE =
+                new CssMetaData<>("-rx-peaks-visible", BooleanConverter.getInstance(), Boolean.TRUE) {
                     @Override
                     public boolean isSettable(RXAudioSpectrum n) {
-                        return !n.showPeaks.isBound();
+                        return !n.peaksVisible.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Boolean> getStyleableProperty(RXAudioSpectrum n) {
-                        return (StyleableProperty<Boolean>) n.showPeaksProperty();
+                        return (StyleableProperty<Boolean>) n.peaksVisibleProperty();
                     }
                 };
 
@@ -731,7 +712,7 @@ public class RXAudioSpectrum extends Control {
                     PEAK_FILL,
                     BAR_GAP_RATIO,
                     SMOOTHING,
-                    SHOW_PEAKS,
+                    PEAKS_VISIBLE,
                     GLOW);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
@@ -746,6 +727,7 @@ public class RXAudioSpectrum extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

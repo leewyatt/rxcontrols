@@ -5,12 +5,14 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.PopupControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -26,12 +28,14 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Window-dependent popup behavior tests for {@link RXCascader} and its skin: the
- * display-click toggle and the suppressReopen auto-hide race, keyboard toggling,
- * and the scene-leave guard.
+ * display-click toggle, a press on the display leaving the popup open, keyboard
+ * toggling, and the scene-leave guard.
  *
  * <p>These need a real shown {@link Stage}: without a window the skin bounces
  * {@code show()} straight back to hidden, so the popup logic cannot be exercised
@@ -106,37 +110,26 @@ public class RXCascaderPopupTest {
     }
 
     /**
-     * Verifies the suppressReopen guard: a click that arrives in the same pulse
-     * as a popup auto-hide must not immediately reopen the popup, while a click
-     * after the guard resets (next pulse) reopens it normally.
+     * Verifies a press on the display, the popup's owner, does not auto-hide the
+     * popup, so the click that follows closes it and nothing reopens it.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
     @Test
-    public void popupAutoHideDoesNotInstantlyReopen() throws InterruptedException {
-        AtomicReference<RXCascader<String>> ref = new AtomicReference<>();
+    public void pressAndClickOnTheDisplayCloseTheOpenPopup() throws InterruptedException {
         runOnFx(() -> {
             RXCascader<String> cascader = newShownCascader();
-            ref.set(cascader);
+            Node display = cascader.lookup(".display");
             cascader.show();
-            assertTrue(cascader.isShowing(), "precondition: popup is open");
             PopupControl popup = findCascaderPopup();
-            assertNotNull(popup, "popup window should be present");
+            assertNotNull(popup, "precondition: popup window is present");
 
-            // Simulate the auto-hide (a press outside hides the popup window),
-            // which arms suppressReopen for the current pulse.
-            popup.hide();
-            assertFalse(cascader.isShowing(), "auto-hide closes the control");
+            firePress(display);
+            assertTrue(popup.isShowing(), "a press on the owner does not auto-hide the popup");
 
-            // The same press lands on the display: it must NOT reopen the popup.
-            fireClick(cascader.lookup(".display"));
-            assertFalse(cascader.isShowing(), "a click in the auto-hide pulse must not reopen the popup");
-        });
-        // The guard resets on the next pulse: a later display click reopens.
-        runOnFx(() -> {
-            RXCascader<String> cascader = ref.get();
-            fireClick(cascader.lookup(".display"));
-            assertTrue(cascader.isShowing(), "after the guard resets, a display click reopens the popup");
+            fireClick(display);
+            assertFalse(cascader.isShowing(), "the click closes the popup");
+            assertFalse(popup.isShowing());
         });
     }
 
@@ -258,13 +251,45 @@ public class RXCascaderPopupTest {
     }
 
     /**
+     * Verifies keyboard column navigation through the popup: after opening with
+     * the dedicated Space key, the first arrow seeds the keyboard focus, Right
+     * expands into the child column, and Enter on the focused leaf selects it
+     * and closes the popup.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void keyboardNavigationSelectsLeafInPopup() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascader<String> cascader = newShownCascader();
+            RXCascaderItem<String> branch = new RXCascaderItem<>("branch");
+            branch.getChildren().add(new RXCascaderItem<>("leaf"));
+            cascader.getRootItems().setAll(List.of(branch));
+
+            fireKey(cascader, KeyCode.SPACE);
+            assertTrue(cascader.isShowing(), "precondition: SPACE opens the popup");
+            PopupControl popup = findCascaderPopup();
+            assertNotNull(popup, "popup window should be present");
+            layoutPopupContent(popup);
+
+            fireKey(cascader, KeyCode.DOWN);   // seeds keyboard focus on the root row
+            fireKey(cascader, KeyCode.RIGHT);  // expands the branch, focus enters the child column
+            layoutPopupContent(popup);
+            fireKey(cascader, KeyCode.ENTER);  // activates the focused leaf
+
+            assertNotNull(cascader.getSelectedPath(), "Enter selects the focused leaf");
+            assertFalse(cascader.isShowing(), "selecting a leaf closes the popup");
+        });
+    }
+
+    /**
      * Verifies the popup hides when its owning control leaves the scene. This is
      * provided by the JavaFX framework rather than the skin:
      * {@code PopupWindow.show(ownerNode, ...)} tracks the owner node's
      * tree-showing and hides the popup when it leaves the scene, which then syncs
      * the control back to not-showing via {@code WINDOW_HIDDEN}. Locking the
-     * behavior in guards against a Phase 5 hardening regression (for example,
-     * switching the popup to a window owner would silently break it).
+     * behavior in guards against a skin change that would silently break it (for
+     * example, switching the popup to a window owner).
      *
      * @throws InterruptedException if the FX task is interrupted
      */
@@ -350,6 +375,54 @@ public class RXCascaderPopupTest {
         assertTrue(clamped[0], "popup is clamped within the screen's right edge");
     }
 
+    /**
+     * Verifies the embedded view never takes the popup scene's focus, so keys
+     * typed while the popup is open reach the field: Space closes the popup
+     * after a row has the keyboard highlight, and Tab moves the focus on and
+     * closes the popup.
+     *
+     * @throws InterruptedException if the FX task or the pulse wait is interrupted
+     */
+    @Test
+    public void keysReachTheFieldWhileThePopupIsOpen() throws InterruptedException {
+        AtomicReference<RXCascader<String>> cascaderRef = new AtomicReference<>();
+        AtomicReference<Button> nextRef = new AtomicReference<>();
+        runOnFx(() -> {
+            RXCascader<String> cascader = new RXCascader<>();
+            RXCascaderItem<String> branch = new RXCascaderItem<>("branch");
+            branch.getChildren().add(new RXCascaderItem<>("leaf"));
+            cascader.getRootItems().add(branch);
+            Button next = new Button("next");
+            stage = new Stage();
+            stage.setScene(new Scene(new VBox(cascader, next), 320, 200));
+            stage.show();
+            cascader.requestFocus();
+            cascader.show();
+            // The test window may lose the OS focus while waiting for pulses, which
+            // closes an auto-hiding popup; this test is about where the keys go.
+            findCascaderPopup().setAutoHide(false);
+            cascaderRef.set(cascader);
+            nextRef.set(next);
+        });
+        // Real pulses: the popup scene settles its focus owner during a pulse.
+        Thread.sleep(300);
+        runOnFx(() -> {
+            RXCascader<String> cascader = cascaderRef.get();
+            PopupControl popup = findCascaderPopup();
+            assertNotNull(popup, "popup window should be present");
+            assertNull(popup.getScene().getFocusOwner(), "nothing in the popup takes the focus");
+            fireKey(cascader, KeyCode.DOWN);
+            fireKey(cascader, KeyCode.SPACE);
+            assertFalse(cascader.isShowing(), "Space closes the popup");
+
+            cascader.show();
+            assertTrue(cascader.isShowing());
+            fireKey(cascader, KeyCode.TAB);
+            assertSame(nextRef.get(), stage.getScene().getFocusOwner(), "Tab moves the focus on");
+            assertFalse(cascader.isShowing(), "moving the focus away closes the popup");
+        });
+    }
+
     // ==================== Helpers ====================
 
     private RXCascader<String> newShownCascader() {
@@ -380,6 +453,14 @@ public class RXCascaderPopupTest {
             }
         }
         return null;
+    }
+
+    private static void firePress(Node node) {
+        node.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0,
+                MouseButton.PRIMARY, 1,
+                false, false, false, false,
+                true, false, false,
+                false, false, true, null));
     }
 
     private static void fireClick(Node node) {

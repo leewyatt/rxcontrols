@@ -2,11 +2,10 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListSection;
-import io.github.leewyatt.rxcontrols.RXListSelectionVisualMode;
+import io.github.leewyatt.rxcontrols.RXListSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXListView;
-import io.github.leewyatt.rxcontrols.RXListVisibleRange;
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
@@ -30,9 +29,11 @@ import java.util.List;
  * Showcase for {@link RXListView}. Renders a virtualized list of {@value
  * #ITEM_COUNT} rows and exposes the M1 knobs — selection mode and visual mode
  * (row / checkmark / checkbox / auto, the appearance of the single selection) and
- * fixed cell size — plus scroll-to-item / scroll-by controls and a live readout of
- * the row count, visible range and selected count, so virtualization and the
- * selection across visual modes can be exercised at scale.
+ * fixed cell size — plus scroll-to-item / scroll-by controls, clear / restore of the
+ * items (showing the placeholder), grouping with sticky and collapsible sections, an
+ * activation status line and a live readout of the row count, visible range and
+ * selected count, so virtualization and the selection across visual modes can be
+ * exercised at scale.
  */
 public class RXListViewShowcase extends RXShowcaseApplication {
 
@@ -40,6 +41,7 @@ public class RXListViewShowcase extends RXShowcaseApplication {
 
     private RXListView<Integer> list;
     private ObservableList<Integer> items;
+    private final Label actionStatus = new Label("Click to select · double-click to activate");
 
     @Override
     protected String title() {
@@ -58,7 +60,7 @@ public class RXListViewShowcase extends RXShowcaseApplication {
             items.add(i);
         }
         list = new RXListView<>(items);
-        list.setSmoothScrolling(true);
+        list.setOnAction(event -> actionStatus.setText("Activated: Item " + event.getItem()));
         list.setConverter(new StringConverter<>() {
             @Override
             public String toString(Integer value) {
@@ -79,6 +81,7 @@ public class RXListViewShowcase extends RXShowcaseApplication {
     @Override
     protected List<Section> createSections() {
         return List.of(
+                section("Items", itemsGrid()),
                 section("Selection", selectionGrid()),
                 section("Row height", cellSizeGrid()),
                 section("Sections", sectionsGrid()),
@@ -94,23 +97,41 @@ public class RXListViewShowcase extends RXShowcaseApplication {
 
     // ==================== Sections ====================
 
+    private Node itemsGrid() {
+        Button clear = new Button("Clear items");
+        clear.setOnAction(e -> items.clear());
+        Button restore = new Button("Restore items");
+        restore.setOnAction(e -> {
+            items.clear();
+            for (int i = 0; i < ITEM_COUNT; i++) {
+                items.add(i);
+            }
+        });
+        HBox box = new HBox(8.0, clear, restore);
+        box.setAlignment(Pos.CENTER_LEFT);
+        return createGrid(
+                row(box),
+                row(hint("Clearing shows the placeholder and the :empty pseudo-class.")));
+    }
+
     private Node selectionGrid() {
         ChoiceBox<SelectionMode> mode = new ChoiceBox<>(
                 FXCollections.observableArrayList(SelectionMode.SINGLE, SelectionMode.MULTIPLE));
         mode.setValue(list.getSelectionMode());
         mode.valueProperty().addListener((obs, old, value) -> list.setSelectionMode(value));
 
-        ChoiceBox<RXListSelectionVisualMode> visual = new ChoiceBox<>(
-                FXCollections.observableArrayList(RXListSelectionVisualMode.values()));
+        ChoiceBox<RXListView.SelectionVisualMode> visual = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXListView.SelectionVisualMode.values()));
         visual.setValue(list.getSelectionVisualMode());
         visual.valueProperty().addListener((obs, old, value) -> list.setSelectionVisualMode(value));
 
         return createGrid(
                 row("Mode", mode),
                 row("Visual", visual),
+                row(actionStatus),
                 row(hint("Visual mode is purely the appearance of one selection — switch it freely without losing "
-                        + "state. ROW/CHECKMARK: click replaces, Ctrl toggles, arrows select. CHECKBOX: click "
-                        + "toggles, arrows move the cursor, Space toggles. Shift extends a range; Enter or "
+                        + "state or changing what a click does. MULTIPLE: click toggles a row, arrows move the "
+                        + "cursor, Space toggles. SINGLE: click and arrows select. Shift extends a range; Enter or "
                         + "double-click activates.")));
     }
 
@@ -129,19 +150,17 @@ public class RXListViewShowcase extends RXShowcaseApplication {
         variable.selectedProperty().addListener((obs, old, on) -> {
             cellSize.setDisable(on);
             if (on) {
-                // Variable height: each row wraps its content to a different height. The
-                // label is a reused field (createContent runs on every bind), per its docs.
+                // Variable height: each row wraps its text to a different height —
+                // standard Labeled wrapText on the cell itself.
                 list.setCellFactory(view -> new RXListCell<>() {
-                    private final Label label = new Label();
-
                     {
-                        label.setWrapText(true);
+                        setWrapText(true);
                     }
 
                     @Override
-                    protected Node createContent(Integer item) {
-                        label.setText(describe(item));
-                        return label;
+                    protected void updateItem(Integer item, boolean empty) {
+                        super.updateItem(item, empty);
+                        setText(empty || item == null ? null : describe(item));
                     }
                 });
                 list.setFixedCellSize(0);
@@ -177,12 +196,43 @@ public class RXListViewShowcase extends RXShowcaseApplication {
                 list.setSectionKeyFactory(on ? value -> value / 100 : null));
 
         CheckBox headers = new CheckBox("Show headers");
-        headers.setSelected(list.isShowSectionHeaders());
-        headers.selectedProperty().addListener((obs, old, on) -> list.setShowSectionHeaders(on));
+        headers.setSelected(list.isSectionHeadersVisible());
+        headers.selectedProperty().addListener((obs, old, on) -> list.setSectionHeadersVisible(on));
 
         CheckBox sticky = new CheckBox("Sticky header");
         sticky.setSelected(list.isStickySectionHeader());
         sticky.selectedProperty().addListener((obs, old, on) -> list.setStickySectionHeader(on));
+
+        CheckBox collapsible = new CheckBox("Collapsible sections");
+        collapsible.setSelected(list.isCollapsibleSections());
+        collapsible.selectedProperty().addListener((obs, old, on) -> list.setCollapsibleSections(on));
+
+        Button expandAll = new Button("Expand all");
+        expandAll.setOnAction(e -> list.expandAllSections());
+        Button collapseAll = new Button("Collapse all");
+        collapseAll.setOnAction(e -> list.collapseAllSections());
+        HBox collapseBox = new HBox(8.0, expandAll, collapseAll);
+        collapseBox.setAlignment(Pos.CENTER_LEFT);
+
+        Label collapsedKeys = new Label();
+        collapsedKeys.textProperty().bind(Bindings.createStringBinding(
+                () -> list.getCollapsedSectionKeys().size() + " key(s) collapsed", list.getCollapsedSectionKeys()));
+
+        // A custom header renders its own content; the arrow is still added by the
+        // header's skin, and the "Hide arrows" style class shows the CSS opt-out.
+        CheckBox customHeaders = new CheckBox("Custom headers");
+        customHeaders.selectedProperty().addListener((obs, old, on) ->
+                list.setSectionHeaderFactory(on ? view -> new CountingHeader() : null));
+        CheckBox hideArrows = new CheckBox("Hide arrows");
+        hideArrows.selectedProperty().addListener((obs, old, on) -> {
+            if (on) {
+                list.getStyleClass().add("hide-arrows");
+            } else {
+                list.getStyleClass().remove("hide-arrows");
+            }
+        });
+        HBox headerBox = new HBox(12.0, customHeaders, hideArrows);
+        headerBox.setAlignment(Pos.CENTER_LEFT);
 
         Slider headerHeight = createSlider(20, 64, list.getSectionHeaderHeight());
         headerHeight.valueProperty().addListener((obs, old, value) ->
@@ -195,7 +245,9 @@ public class RXListViewShowcase extends RXShowcaseApplication {
         sectionKey.setPrefColumnCount(5);
         Button goSection = new Button("Scroll to section");
         goSection.setOnAction(e -> scrollToSection(sectionKey.getText()));
-        HBox sectionBox = new HBox(8.0, sectionKey, goSection);
+        Button toggleSection = new Button("Toggle section");
+        toggleSection.setOnAction(e -> toggleSection(sectionKey.getText()));
+        HBox sectionBox = new HBox(8.0, sectionKey, goSection, toggleSection);
         sectionBox.setAlignment(Pos.CENTER_LEFT);
 
         Label topSection = new Label();
@@ -206,13 +258,23 @@ public class RXListViewShowcase extends RXShowcaseApplication {
                 row("Grouping", grouped),
                 row("Headers", headers),
                 row("Sticky", sticky),
+                row("Collapse", collapsible),
+                row(collapseBox),
+                row("Collapsed", collapsedKeys),
+                row("Header", headerBox),
                 row("Header h", headerHeight, createValueLabel(headerHeight, "%.0f px")),
                 row("Spacing", spacing, createValueLabel(spacing, "%.0f px")),
                 row(sectionBox),
                 row("Top section", topSection),
                 row(hint("Grouping derives sections from the items (no item is moved). Headers are a separate "
-                        + "pooled row type — arrow keys skip them and they are never selected. With headers off, "
-                        + "sections are still computed so scroll-to-section keeps working.")));
+                        + "pooled row type and are never selected; arrow keys skip them unless sections are "
+                        + "collapsible. With headers off, sections are still computed so scroll-to-section keeps "
+                        + "working.")),
+                row(hint("Collapsible: click a header (or the sticky one) to collapse it; the keyboard cursor "
+                        + "then stops on headers — Space / Enter toggle, Left collapses, Right expands. Collapsed "
+                        + "state is kept per key, also while the switch is off or headers are hidden — so "
+                        + "toggling a key no section has (yet) is recorded too. Scroll to item expands a "
+                        + "collapsed target.")));
     }
 
     private Node smoothScrollGrid() {
@@ -220,21 +282,46 @@ public class RXListViewShowcase extends RXShowcaseApplication {
         enabled.setSelected(list.isSmoothScrolling());
         enabled.selectedProperty().addListener((obs, old, value) -> list.setSmoothScrolling(value));
 
-        ChoiceBox<SmoothScrollMode> mode = new ChoiceBox<>(
-                FXCollections.observableArrayList(SmoothScrollMode.values()));
+        ChoiceBox<RXSmoothScrollMode> mode = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXSmoothScrollMode.values()));
         mode.setValue(list.getSmoothScrollMode());
         mode.valueProperty().addListener((obs, old, value) -> list.setSmoothScrollMode(value));
 
+        Slider multiplier = createSlider(0.25, 4.0, list.getWheelMultiplier());
+        multiplier.valueProperty().addListener((obs, old, value) -> list.setWheelMultiplier(value.doubleValue()));
+
         return createGrid(
                 row(enabled),
-                row("Mode", mode));
+                row("Mode", mode),
+                row("Wheel multiplier", multiplier, createValueLabel(multiplier, "%.2fx")));
     }
 
     private void scrollToSection(String text) {
         try {
-            list.scrollToSection(Integer.parseInt(text.trim()), ScrollAlignment.START);
+            list.scrollToSection(Integer.parseInt(text.trim()), RXScrollAlignment.START);
         } catch (NumberFormatException ignored) {
             // Leave an unparseable key alone rather than disrupting the view.
+        }
+    }
+
+    private void toggleSection(String text) {
+        try {
+            int key = Integer.parseInt(text.trim());
+            list.setSectionExpanded(key, !list.isSectionExpanded(key));
+        } catch (NumberFormatException ignored) {
+            // Leave an unparseable key alone rather than disrupting the view.
+        }
+    }
+
+    /** A custom section header: the key plus the section's item count and state. */
+    private static final class CountingHeader extends RXListSectionHeaderCell {
+        @Override
+        protected void updateItem(RXListSection section, boolean empty) {
+            super.updateItem(section, empty);
+            if (!empty && section != null) {
+                String state = isCollapsible() && !isExpanded() ? " · collapsed" : "";
+                setText("Hundred " + section.key() + " — " + section.itemCount() + " items" + state);
+            }
         }
     }
 
@@ -245,9 +332,9 @@ public class RXListViewShowcase extends RXShowcaseApplication {
     private Node scrollGrid() {
         TextField index = new TextField("5000");
         index.setPrefColumnCount(6);
-        ChoiceBox<ScrollAlignment> alignment = new ChoiceBox<>(
-                FXCollections.observableArrayList(ScrollAlignment.values()));
-        alignment.setValue(ScrollAlignment.NEAREST);
+        ChoiceBox<RXScrollAlignment> alignment = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXScrollAlignment.values()));
+        alignment.setValue(RXScrollAlignment.NEAREST);
         Button goItem = new Button("Scroll to item");
         goItem.setOnAction(e -> scrollToItem(index.getText(), alignment.getValue()));
         HBox itemBox = new HBox(8.0, index, alignment, goItem);
@@ -263,7 +350,7 @@ public class RXListViewShowcase extends RXShowcaseApplication {
         return createGrid(row(itemBox), row(byBox));
     }
 
-    private void scrollToItem(String text, ScrollAlignment alignment) {
+    private void scrollToItem(String text, RXScrollAlignment alignment) {
         try {
             list.scrollTo(Integer.parseInt(text.trim()), alignment);
         } catch (NumberFormatException ignored) {
@@ -286,11 +373,11 @@ public class RXListViewShowcase extends RXShowcaseApplication {
                 row("Selected", selected));
     }
 
-    private static String describe(RXListVisibleRange range) {
+    private static String describe(RXListView.VisibleRange range) {
         if (range == null || range.isEmpty()) {
             return "—";
         }
-        return "items " + range.firstIndex() + ".." + range.lastIndex();
+        return "items " + range.firstIndex() + ".." + range.lastIndex() + " (" + range.size() + " visible)";
     }
 
     private void logSelectionChanges() {

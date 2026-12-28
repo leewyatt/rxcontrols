@@ -17,7 +17,7 @@ import javafx.util.Duration;
 /**
  * Swap transition. The current page and the next page exchange positions
  * along arc-shaped paths that dip downward at the midpoint, like two
- * cards being swapped by hand — inspired by the Keynote "Swap" effect.
+ * cards being swapped by hand.
  *
  * <p>Both pages scale down as they pass through the center crossing
  * point, then scale back up as they settle into their final positions.
@@ -38,7 +38,7 @@ import javafx.util.Duration;
  *
  * <p>This animation does not use snapshots and is fully resize-safe.</p>
  */
-public class AnimSwap extends PageAnimationBase {
+public class AnimSwap extends CachingPageAnimationBase {
 
     private double arcHeight;
     private double midScale;
@@ -125,6 +125,7 @@ public class AnimSwap extends PageAnimationBase {
         this.midScale = RXMath.clamp(midScale, 0.2, 1.0);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -142,7 +143,14 @@ public class AnimSwap extends PageAnimationBase {
             currentPage.setVisible(true);
         }
 
+        beginPageCache(currentPage, nextPage);
+
         Runnable finish = () -> {
+            endPageCache();
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 resetNode(currentPage);
                 currentPage.setVisible(false);
@@ -153,9 +161,6 @@ public class AnimSwap extends PageAnimationBase {
             }
         };
         setFinishAction(finish);
-
-        context.fireClosing(context.getCurrentIndex());
-        context.fireOpening(context.getNextIndex());
 
         if (progressListener != null) {
             progress.removeListener(progressListener);
@@ -178,11 +183,7 @@ public class AnimSwap extends PageAnimationBase {
                         new KeyValue(progress, 1, interpolator))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
@@ -233,6 +234,7 @@ public class AnimSwap extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -246,6 +248,7 @@ public class AnimSwap extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

@@ -1,31 +1,38 @@
 package io.github.leewyatt.rxcontrols.skins;
 
-import io.github.leewyatt.rxcontrols.CellHeightContext;
-import io.github.leewyatt.rxcontrols.CellHeightProvider;
 import io.github.leewyatt.rxcontrols.RXIndexedSelectionModel;
 import io.github.leewyatt.rxcontrols.RXMasonryCell;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.event.RXMasonryViewActionEvent;
 import io.github.leewyatt.rxcontrols.internal.MasonryColumns;
 import io.github.leewyatt.rxcontrols.internal.MasonryColumns.Resolution;
-import io.github.leewyatt.rxcontrols.internal.RXIndexedSelectionMutationGuard;
+import io.github.leewyatt.rxcontrols.internal.MasonryLayoutEngine;
+import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
+import io.github.leewyatt.rxcontrols.internal.MasonryViewAccess;
+import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpoint;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.WeakListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.EventTarget;
 import javafx.geometry.HPos;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.SelectionMode;
@@ -35,6 +42,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
+import javafx.stage.Window;
 import javafx.util.Callback;
 import javafx.util.Duration;
 
@@ -42,10 +50,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Skin for {@link RXMasonryView}. It hosts a virtualizing {@link RXMasonryViewport}
- * and a placeholder layer, builds the immutable {@link RXMasonryPlacement} each pass
- * (resolving the column count and track width, then each item's exact or estimated
- * height), publishes the read-only metrics, and owns the keyboard / mouse / marquee
+ * Skin for {@link RXMasonryView}. It hosts a virtualizing viewport and a placeholder
+ * layer, places the items into columns each pass (resolving the column count and track
+ * width, then each item's exact or estimated height), publishes the read-only metrics, and owns the keyboard / mouse / marquee
  * interaction and the internal focus model.
  *
  * <p>It distinguishes two widths so the responsive decision stays stable: the active
@@ -64,14 +71,8 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
     private static final PseudoClass EMPTY_PSEUDO_CLASS = PseudoClass.getPseudoClass("empty");
 
-    // Skin-local fallbacks coerce the control's lenient (non-positive / non-finite)
-    // sizing values at the use site; the control's own defaults stay private.
-    private static final double FALLBACK_COLUMN_WIDTH = 260.0;
-    private static final double FALLBACK_GAP = 8.0;
-    private static final double FALLBACK_ESTIMATED_CELL_HEIGHT = 200.0;
     private static final int DEFAULT_VISIBLE_ROWS = 3;
     private static final double MIN_VIEWPORT_CONTENT_WIDTH = 2.0;
-    private static final int MAX_RESOLVED_COLUMNS = 4096;
 
     private static final double MARQUEE_START_THRESHOLD = 4.0;
     private static final double MARQUEE_AUTO_SCROLL_EDGE = 32.0;
@@ -82,15 +83,17 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     // (mirrors ListView's CellBehaviorBase anchor) so it needs no new API.
     private static final String ANCHOR_KEY = "rx-masonry-view-selection-anchor";
 
-    private static final double HEIGHT_EPSILON = 0.5;
     // Safety net: cap consecutive re-pack iterations that make NO progress (no newly
     // measured item — only known heights re-flipping) so a pathological non-deterministic-
     // height cell can never spin layout forever. An iteration that measures new items
     // resets it, so a genuine multi-step convergence (a deep scrollTo cascade) is not cut
     // short.
     private static final int MAX_STALLED_REPACK_PASSES = 8;
+    // Bounds how often one layout pass lays the content out again for listeners of the
+    // published properties that keep changing the items.
+    private static final int MAX_CONTENT_LAYOUTS = 8;
 
-    private final RXMasonryViewport<T> viewport;
+    private final MasonryViewport<T> viewport;
     private final StackPane placeholderRegion;
     private final Rectangle selectionRectangle;
     private final Timeline marqueeAutoScroll;
@@ -113,18 +116,39 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     private double cachedContentWidth = -1.0;
     private double cachedContentHeight = -1.0;
     private double cachedScrollBarBreadth = -1.0;
+    // The placement holds pixel-snapped column edges, so a new device grid (a move to a
+    // screen with another render scale, or toggling snapToPixel) must rebuild it.
+    private double cachedSnapScale = -1.0;
     private boolean placementDirty = true;
 
+    // A screen reader asked for the focus item while the focused item had no cell (a
+    // keyboard move scrolls it into view only on the next layout pass); that pass tells
+    // it again.
+    private boolean focusItemUnrealized;
+
+    private final InvalidationListener itemsSwapListener = obs -> onItemsListSwapped();
+    // The items list may outlive the view (an application-held list); a strong listener
+    // would keep this skin, the control and its scene reachable from it.
     private final ListChangeListener<T> itemsContentListener = this::onItemsContentChanged;
     private final WeakListChangeListener<T> weakItemsContentListener =
             new WeakListChangeListener<>(itemsContentListener);
     private ObservableList<T> observedItems;
 
-    private final RXIndexedFocusModel<T> focusModel;
+    private final IndexedFocusModel<T> focusModel;
     private MultipleSelectionModel<T> observedSelectionModel;
     private final ListChangeListener<Integer> selectionListener = change -> onSelectionChanged();
-    private final ChangeListener<Number> selectedIndexListener = (obs, oldI, newI) -> syncFocusSelectionLead();
+    private final ChangeListener<Number> selectedIndexListener =
+            (obs, oldIndex, newIndex) -> onSelectedIndexChanged(newIndex.intValue());
+    // True while a gesture changes the selection without moving the focus (see keepingFocus).
+    private boolean keepFocus;
     private final ChangeListener<SelectionMode> selectionModeListener = (obs, oldM, newM) -> onSelectionModeChanged();
+    // Weak, because the model can belong to the application and outlive the control.
+    private final WeakListChangeListener<Integer> weakSelectionListener =
+            new WeakListChangeListener<>(selectionListener);
+    private final WeakChangeListener<Number> weakSelectedIndexListener =
+            new WeakChangeListener<>(selectedIndexListener);
+    private final WeakChangeListener<SelectionMode> weakSelectionModeListener =
+            new WeakChangeListener<>(selectionModeListener);
 
     // The content-space x to hold while moving up / down so the focus does not drift
     // sideways through items of varying width; NaN means "use the focused item's own
@@ -140,7 +164,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     private double marqueeLastX;
     private double marqueeLastY;
 
-    private record PlacementResult(RXMasonryPlacement placement, RXBreakpoint activeBreakpoint) {
+    private record PlacementResult(MasonryPlacement placement, RXBreakpoint activeBreakpoint) {
     }
 
     /**
@@ -151,7 +175,10 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     public RXMasonryViewSkin(RXMasonryView<T> control) {
         super(control);
 
-        viewport = new RXMasonryViewport<>(control);
+        viewport = new MasonryViewport<>(control);
+        // This skin places the cells and the viewport lays them out; both must snap, or
+        // not snap, alike, so the viewport follows the control's setting.
+        disposer.registerBinding(viewport.snapToPixelProperty(), control.snapToPixelProperty());
         getChildren().add(viewport);
 
         placeholderRegion = new StackPane();
@@ -172,9 +199,18 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
         // The control is the single Tab stop, so keys arrive on it; cells are not
         // focusable. The focus model reads the lead through the live selection model.
-        focusModel = new RXIndexedFocusModel<>(control.itemsProperty(), control::getSelectionModel);
+        focusModel = new IndexedFocusModel<>(control.itemsProperty(), control::getSelectionModel);
         viewport.setFocusModel(focusModel);
         viewport.setHeightSink(this::recordMeasuredHeight);
+        // Mirror the keyboard cursor into the control's read-only focusedIndex;
+        // it is skin-driven, so it resets when the skin is replaced.
+        // No initial push: the control defaults to -1, a replaced skin's dispose
+        // task resets it, and a fresh focus model always starts at -1 — pushing
+        // here would clobber live state on the same-class setSkin short-circuit
+        // (which constructs but never installs the new skin).
+        disposer.registerListener(focusModel.focusedIndexProperty(),
+                () -> MasonryViewAccess.setFocusedIndex(control, focusModel.getFocusedIndex()));
+        disposer.registerDisposeTask(() -> MasonryViewAccess.setFocusedIndex(control, -1));
 
         registerListeners(control);
         attachItems(control.getItems());
@@ -187,8 +223,9 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     }
 
     private void registerListeners(RXMasonryView<T> control) {
-        disposer.registerListener(control.itemsProperty(), this::onItemsListSwapped);
-        disposer.registerListener(control.placeholderProperty(), this::updatePlaceholder);
+        control.itemsProperty().addListener(itemsSwapListener);
+        disposer.registerDisposeTask(() -> control.itemsProperty().removeListener(itemsSwapListener));
+        disposer.registerListener(control.placeholderProperty(), this::onPlaceholderChanged);
         disposer.registerListener(control.cellFactoryProperty(), this::onCellFactoryChanged);
 
         // Every property that changes the placement geometry asks for a relayout; the
@@ -202,11 +239,18 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         disposer.registerListener(control.alignmentProperty(), this::requestRelayout);
         disposer.registerListener(control.breakpointProfileProperty(), this::requestRelayout);
         disposer.registerListener(control.estimatedCellHeightProperty(), this::requestRelayout);
+        // Region only re-lays out the parent on a snapToPixel change, and the control keeps
+        // its size, so without this the column edges would stay on the old grid.
+        disposer.registerListener(control.snapToPixelProperty(), this::requestRelayout);
+        // Nor does it lay anything out when the render scale changes, which moves the grid
+        // and the snapped sizes the preferred width adds up, the scroll bar's breadth too.
+        RenderScaleWatch scaleWatch = new RenderScaleWatch(control, this::onRenderScaleChanged);
+        disposer.registerDisposeTask(scaleWatch::dispose);
         // Switching the height source (provider <-> estimated, or a different provider)
         // makes the persistent cache stale; drop it.
         disposer.registerListener(control.cellHeightProviderProperty(), this::onHeightSourceChanged);
         disposer.registerListener(control.columnSpanFactoryProperty(), this::onSpanFactoryChanged);
-        // RXBreakpoint overrides live in an observable map, not a property, but change the
+        // Breakpoint overrides live in an observable map, not a property, but change the
         // resolved column count just the same.
         disposer.registerListener(control.getBreakpointColumnOverrides(), this::requestRelayout);
         // Reorder animation: snap any in-flight glide when it is turned off mid-flight.
@@ -222,6 +266,8 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         // on a selection-model swap; install keyboard and mouse handlers on the control.
         // Control-level mouse handling lets padding act as marquee-start whitespace.
         disposer.registerListener(focusModel.focusedIndexProperty(), this::refreshSelectionAndFocus);
+        disposer.registerListener(focusModel.focusedIndexProperty(),
+                () -> control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM));
         disposer.registerListener(control.selectionModelProperty(), this::onSelectionModelSwapped);
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_PRESSED, this::onMousePressed);
@@ -238,9 +284,13 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         viewport.requestLayout();
     }
 
-    // Drops the height cache and the column-reflow tracking together (the cache previously
-    // reset its own last-columns on clear); a column change after this re-wipes (a no-op on
-    // the now-empty cache) and re-seeds the tracking.
+    private void onRenderScaleChanged() {
+        viewport.remeasureScrollBar();
+        requestRelayout();
+    }
+
+    // Drops the height cache and the column-reflow tracking together; a column change after
+    // this re-wipes (a no-op on the now-empty cache) and re-seeds the tracking.
     private void clearHeightCache() {
         heightCache.clear();
         lastMeasuredColumns = -1;
@@ -250,6 +300,9 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
     private void onItemsListSwapped() {
         finishMarquee();
+        // An in-flight glide targets slots of the old list; snap it before the
+        // rebuild, like convergeEstimatedHeights does before re-filling.
+        viewport.snapReorderGlides();
         attachItems(getSkinnable().getItems());
         // Both anchors referred to the previous list; drop them so a later fill /
         // Shift-action starts fresh instead of off a stale origin.
@@ -264,6 +317,9 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
     private void onItemsContentChanged(ListChangeListener.Change<? extends T> change) {
         finishMarquee();
+        // An in-flight glide targets slots of the old contents; snap it so gliding
+        // cells cannot linger on removed items or drag stale translate onto new ones.
+        viewport.snapReorderGlides();
         viewport.resetAnchor();
         resetAnchor();
         resetPreferredNav();
@@ -301,9 +357,12 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         }
         double estimated = estimatedCellHeightOrDefault(getSkinnable());
         while (change.next()) {
-            if (change.wasPermutated() || change.wasUpdated()) {
-                // Reordered or changed in place: the stored heights no longer describe the
-                // range, so drop them and re-measure.
+            if (change.wasPermutated()) {
+                // Reordered (a sort): each height still describes its item, so it moves along.
+                heightCache.permute(change.getFrom(), change.getTo(), change::getPermutation);
+            } else if (change.wasUpdated()) {
+                // Changed in place: the stored heights no longer describe the range, so drop
+                // them and re-measure.
                 heightCache.invalidateRange(change.getFrom(), change.getTo(), estimated);
             } else {
                 heightCache.shift(change.getFrom(), change.getRemovedSize(), change.getAddedSize(), estimated);
@@ -332,6 +391,13 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         }
     }
 
+    private void onPlaceholderChanged() {
+        // A binding may change the placeholder before selection has processed the new items.
+        if (itemCount() == 0) {
+            updatePlaceholder();
+        }
+    }
+
     private void updatePlaceholder() {
         RXMasonryView<T> control = getSkinnable();
         boolean empty = itemCount() == 0;
@@ -339,6 +405,8 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
         Node placeholder = control.getPlaceholder();
         boolean showPlaceholder = empty && placeholder != null;
+        Node oldPlaceholder = !empty && !placeholderRegion.getChildren().isEmpty()
+                ? placeholderRegion.getChildren().get(0) : null;
         if (showPlaceholder) {
             placeholderRegion.getChildren().setAll(placeholder);
         } else {
@@ -346,6 +414,17 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         }
         placeholderRegion.setVisible(showPlaceholder);
         viewport.setVisible(!showPlaceholder);
+
+        // A detached retry button can still own focus until the next scene pulse.
+        if (oldPlaceholder != null && oldPlaceholder.getScene() == null && control.isFocusTraversable()
+                && control.getScene() != null) {
+            for (Node node = control.getScene().getFocusOwner(); node != null; node = node.getParent()) {
+                if (node == oldPlaceholder) {
+                    control.requestFocus();
+                    break;
+                }
+            }
+        }
     }
 
     private int itemCount() {
@@ -365,8 +444,29 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     }
 
     private void syncFocusSelectionLead() {
-        if (!RXIndexedSelectionMutationGuard.isActive(observedSelectionModel)) {
+        if (!IndexedSelectionMutationGuard.isActive(observedSelectionModel)) {
             focusModel.syncSelectionLeadState();
+        }
+    }
+
+    // As in JavaFX's ListView, selecting an item from code moves the keyboard focus to it,
+    // so the next arrow key continues from there. The skin's own gestures place the focus
+    // themselves, and an items change leaves it to the focus model's own repair.
+    private void onSelectedIndexChanged(int lead) {
+        if (lead >= 0 && !keepFocus && !IndexedSelectionMutationGuard.isActive(observedSelectionModel)) {
+            focusModel.focus(lead);
+        }
+        syncFocusSelectionLead();
+    }
+
+    // Runs a selection change from a gesture that leaves the focus where it is: toggling
+    // an item off or selecting everything moves the selection lead, not the focus.
+    private void keepingFocus(Runnable selectionChange) {
+        keepFocus = true;
+        try {
+            selectionChange.run();
+        } finally {
+            keepFocus = false;
         }
     }
 
@@ -374,20 +474,25 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         finishMarquee();
         resetAnchor();
         resetPreferredNav();
-        attachSelectionModel(getSkinnable().getSelectionModel());
+        RXMasonryView<T> control = getSkinnable();
+        attachSelectionModel(control.getSelectionModel());
+        // Let the new model process additions before the placeholder gives up focus, even after a list swap.
+        control.itemsProperty().removeListener(itemsSwapListener);
+        control.itemsProperty().addListener(itemsSwapListener);
+        attachItems(control.getItems());
         focusModel.moveItemsObserversToEnd();
         focusModel.syncSelectionLeadState();
         refreshSelectionAndFocus();
-        getSkinnable().requestLayout();
+        control.requestLayout();
     }
 
     private void attachSelectionModel(MultipleSelectionModel<T> model) {
         detachSelectionModel();
         observedSelectionModel = model;
         if (model != null) {
-            model.getSelectedIndices().addListener(selectionListener);
-            model.selectedIndexProperty().addListener(selectedIndexListener);
-            model.selectionModeProperty().addListener(selectionModeListener);
+            model.getSelectedIndices().addListener(weakSelectionListener);
+            model.selectedIndexProperty().addListener(weakSelectedIndexListener);
+            model.selectionModeProperty().addListener(weakSelectionModeListener);
         }
     }
 
@@ -398,9 +503,9 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
     private void detachSelectionModel() {
         if (observedSelectionModel != null) {
-            observedSelectionModel.getSelectedIndices().removeListener(selectionListener);
-            observedSelectionModel.selectedIndexProperty().removeListener(selectedIndexListener);
-            observedSelectionModel.selectionModeProperty().removeListener(selectionModeListener);
+            observedSelectionModel.getSelectedIndices().removeListener(weakSelectionListener);
+            observedSelectionModel.selectedIndexProperty().removeListener(weakSelectedIndexListener);
+            observedSelectionModel.selectionModeProperty().removeListener(weakSelectionModeListener);
             observedSelectionModel = null;
         }
     }
@@ -433,17 +538,22 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
             return;
         }
         RXMasonryView<T> control = getSkinnable();
+        // A null selection model disables selection, not the keyboard: navigation
+        // and Enter activation still run (selection updates are skipped at their
+        // use sites), mirroring the mouse side where double-click stays live.
         MultipleSelectionModel<T> sm = control.getSelectionModel();
         int itemCount = itemCount();
-        if (sm == null || itemCount == 0) {
+        if (itemCount == 0) {
             return;
         }
         int focus = focusModel.getFocusedIndex();
         boolean shift = event.isShiftDown();
         boolean shortcut = event.isShortcutDown();
+        // The arrows follow what the user sees: right-to-left mirrors the items.
+        int rightStep = isRightToLeft() ? -1 : 1;
         switch (event.getCode()) {
-            case LEFT, KP_LEFT -> consume(event, () -> horizontalArrow(focus, -1, shift, shortcut));
-            case RIGHT, KP_RIGHT -> consume(event, () -> horizontalArrow(focus, 1, shift, shortcut));
+            case LEFT, KP_LEFT -> consume(event, () -> horizontalArrow(focus, -rightStep, shift, shortcut));
+            case RIGHT, KP_RIGHT -> consume(event, () -> horizontalArrow(focus, rightStep, shift, shortcut));
             case UP, KP_UP -> consume(event, () -> verticalArrow(focus, -1, shift, shortcut));
             case DOWN, KP_DOWN -> consume(event, () -> verticalArrow(focus, 1, shift, shortcut));
             case HOME -> consume(event, () -> moveToAndResetNav(0, shift, shortcut));
@@ -464,14 +574,20 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
             }
             case A -> {
                 if (shortcut) {
-                    sm.selectAll();
-                    focusModel.syncSelectionLeadState();
+                    if (sm != null) {
+                        keepingFocus(sm::selectAll);
+                        focusModel.syncSelectionLeadState();
+                    }
                     event.consume();
                 }
             }
             default -> {
             }
         }
+    }
+
+    private boolean isRightToLeft() {
+        return getSkinnable().getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
     }
 
     private static void consume(KeyEvent event, Runnable action) {
@@ -555,22 +671,36 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
     private void moveTo(int target, boolean shift, boolean shortcut) {
         MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();
+        // Before the cursor moves: the latest request wins, and a listener may scroll in
+        // answer to the move.
+        getSkinnable().scrollTo(target, RXScrollAlignment.NEAREST);
+        // Without a selection model navigation still moves the keyboard focus and
+        // scrolls; only the selection updates are skipped.
         if (sm == null) {
+            focusModel.focus(target);
+            setAnchor(target);
             return;
         }
+        // Capture the range anchor from the CURRENT focus before moving it.
+        // getAnchor() falls back to the focused index, so reading it after
+        // focus(target) would collapse a Shift-extend to a single item whenever no
+        // explicit anchor is stored (mirrors CellBehaviorBase, which records the
+        // anchor before fm.focus).
+        int anchor = clampIndex(getAnchor(), itemCount());
         focusModel.focus(target);
         if (shortcut) {
             // Ctrl/Cmd + navigation moves focus only; selection is unchanged.
             setAnchor(target);
         } else if (shift && sm.getSelectionMode() == SelectionMode.MULTIPLE) {
-            int anchor = clampIndex(getAnchor(), itemCount());
+            // Persist the fallback anchor so consecutive Shift-extends keep growing
+            // from the same origin (mirrors ListViewBehavior.alsoSelectNextRow).
+            setAnchor(anchor);
             clearAndSelectRange(sm, anchor, target);
         } else {
             setAnchor(target);
             sm.clearAndSelect(target);
         }
         focusModel.syncSelectionLeadState();
-        getSkinnable().scrollTo(target, ScrollAlignment.NEAREST);
     }
 
     private void toggleFocused(int focus) {
@@ -583,7 +713,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         }
         if (sm.getSelectionMode() == SelectionMode.MULTIPLE) {
             if (sm.isSelected(focus)) {
-                sm.clearSelection(focus);
+                keepingFocus(() -> sm.clearSelection(focus));
             } else {
                 sm.select(focus);
             }
@@ -606,7 +736,9 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     // ==================== Mouse ====================
 
     private void onMousePressed(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY) {
+        // A secondary press made while the primary button is held belongs to that gesture.
+        boolean secondary = event.getButton() == MouseButton.SECONDARY && !event.isPrimaryButtonDown();
+        if (event.getButton() != MouseButton.PRIMARY && !secondary) {
             return;
         }
         RXMasonryView<T> control = getSkinnable();
@@ -615,10 +747,16 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         }
         MultipleSelectionModel<T> sm = control.getSelectionModel();
         RXMasonryCell<T> cell = viewport.cellAt(event.getTarget());
-        if (sm == null) {
+        // As in ListView, a secondary press on a selected item keeps the selection, so a
+        // context menu acts on all of it; on any other item it is a plain press. Off the
+        // items it starts no marquee.
+        if (secondary && (cell == null || sm != null && sm.isSelected(cell.getIndex()))) {
             return;
         }
         if (cell == null) {
+            if (sm == null) {
+                return;
+            }
             Point2D point = viewportPoint(event);
             if (canStartMarquee(event, sm, point)) {
                 armMarquee(point);
@@ -628,17 +766,25 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         }
         finishMarquee();
         int index = cell.getIndex();
+        // Capture the range anchor from the current focus before moving it (see moveTo).
+        int anchor = clampIndex(getAnchor(), itemCount());
         focusModel.focus(index);
         resetPreferredNav();
+        // Without a selection model the press still moves the focus cursor (like
+        // the keyboard path); only the selection updates are skipped.
+        if (sm == null) {
+            setAnchor(index);
+            return;
+        }
         if (event.isShortcutDown()) {
             if (sm.isSelected(index)) {
-                sm.clearSelection(index);
+                keepingFocus(() -> sm.clearSelection(index));
             } else {
                 sm.select(index);
             }
             setAnchor(index);
         } else if (event.isShiftDown() && sm.getSelectionMode() == SelectionMode.MULTIPLE) {
-            int anchor = clampIndex(getAnchor(), itemCount());
+            setAnchor(anchor);
             clearAndSelectRange(sm, anchor, index);
         } else {
             setAnchor(index);
@@ -832,6 +978,11 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
             return;
         }
         viewport.layout();
+        // Cells this fill measured are re-packed by the next layout pass, which would
+        // otherwise drop the flag on entry and reuse the placement as it is.
+        if (heightsDirty) {
+            requestRelayout();
+        }
         publishVisibleBounds();
         updateMarqueeSelection();
     }
@@ -905,23 +1056,51 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY, double contentWidth, double contentHeight) {
         RXMasonryView<T> control = getSkinnable();
         double rightInset = Math.max(0.0, control.getWidth() - contentX - contentWidth);
         double bottomInset = Math.max(0.0, control.getHeight() - contentY - contentHeight);
         viewport.setChromeInsets(contentX, contentY, rightInset, bottomInset);
+        // A listener of a published property may change the items, for example to load the
+        // next page once the last item shows. The layout that change asks for is not taken
+        // while this pass runs, so lay the content out again with the new items.
+        for (int pass = 0; pass < MAX_CONTENT_LAYOUTS; pass++) {
+            layoutContent(contentX, contentY, contentWidth, contentHeight);
+            if (!placementDirty) {
+                break;
+            }
+        }
+        layoutMarqueeRectangle();
+        if (focusItemUnrealized) {
+            focusItemUnrealized = false;
+            if (viewport.realizedCell(focusModel.getFocusedIndex()) != null) {
+                control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+            }
+        }
+    }
 
+    private void layoutContent(double contentX, double contentY, double contentWidth, double contentHeight) {
+        RXMasonryView<T> control = getSkinnable();
         double barBreadth = viewport.scrollBarBreadth();
+        double snapScale = snapScaleX();
         PlacementResult result;
         if (placementDirty || cachedPlacement == null
                 || contentWidth != cachedContentWidth || contentHeight != cachedContentHeight
-                || barBreadth != cachedScrollBarBreadth) {
+                || barBreadth != cachedScrollBarBreadth || snapScale != cachedSnapScale) {
+            if (snapScale != cachedSnapScale) {
+                // A new device grid is the one geometry input that does not route through
+                // requestRelayout, and the viewport keeps its size, so dirty it here or the
+                // cells would keep the edges of the previous grid.
+                viewport.requestLayout();
+            }
             result = buildPlacement(contentWidth, contentHeight);
             cachedPlacement = result;
             cachedContentWidth = contentWidth;
             cachedContentHeight = contentHeight;
             cachedScrollBarBreadth = barBreadth;
+            cachedSnapScale = snapScale;
             placementDirty = false;
         } else {
             // Pure scroll (geometry inputs unchanged): reuse the placement and only re-fill
@@ -935,16 +1114,15 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
             resetPreferredNav();
         }
         viewport.setPlacement(result.placement());
-        control.setActualColumnCount(newColumns);
-        control.setActiveBreakpoint(result.activeBreakpoint());
+        MasonryViewAccess.setActualColumnCount(control, newColumns);
+        MasonryViewAccess.setActiveBreakpoint(control, result.activeBreakpoint());
 
         viewport.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
         placeholderRegion.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
         consumePendingScroll();
         // Realize the cells now so the scroll request and the published bounds reflect this
         // pass. On the estimated path, also measure each realized cell; re-measuring an
-        // already-measured cell is a no-op (record() returns false within an epsilon), and
-        // unlike an up-scroll skip it never strands a never-measured item.
+        // already-measured cell is a no-op (record() returns false within an epsilon).
         viewport.setMeasureGate(estimatedPath());
         heightsDirty = false;
         viewport.layout();
@@ -952,7 +1130,6 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
             convergeEstimatedHeights(contentWidth, contentHeight);
         }
         publishVisibleBounds();
-        layoutMarqueeRectangle();
     }
 
     // A measured height differing from the placed (cached) one re-packs the layout. Rather
@@ -996,32 +1173,50 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
             cachedContentWidth = contentWidth;
             cachedContentHeight = contentHeight;
             cachedScrollBarBreadth = viewport.scrollBarBreadth();
+            cachedSnapScale = snapScaleX();
             placementDirty = false;
         }
     }
 
     private void publishVisibleBounds() {
         RXMasonryView<T> control = getSkinnable();
-        control.setFirstVisibleIndex(viewport.getVisibleFirstIndex());
-        control.setLastVisibleIndex(viewport.getVisibleLastIndex());
+        int first = viewport.getVisibleFirstIndex();
+        int last = viewport.getVisibleLastIndex();
+        // The record goes first so a listener on either int property already sees
+        // the new consistent snapshot through getVisibleBounds().
+        RXMasonryView.VisibleBounds bounds = first < 0 || last < 0
+                ? RXMasonryView.VisibleBounds.EMPTY
+                : new RXMasonryView.VisibleBounds(first, last);
+        if (!bounds.equals(control.getVisibleBounds())) {
+            MasonryViewAccess.setVisibleBounds(control, bounds);
+        }
+        MasonryViewAccess.setFirstVisibleIndex(control, first);
+        MasonryViewAccess.setLastVisibleIndex(control, last);
     }
 
     private void consumePendingScroll() {
         RXMasonryView<T> control = getSkinnable();
-        if (!control.hasPendingScroll()) {
+        if (!MasonryViewAccess.hasPendingScroll(control)) {
             return;
         }
         int itemCount = itemCount();
         if (itemCount == 0) {
-            control.clearPendingScroll();
+            MasonryViewAccess.clearPendingScroll(control);
             return;
         }
-        int index = RXMath.clamp(control.getPendingScrollIndex(), 0, itemCount - 1);
-        // Clear only when the request was actually applied. On a zero-height pass
-        // scrollToIndex cannot compute geometry and returns false; keeping the request
-        // armed lets the first sized pass honor it.
-        if (viewport.scrollToIndex(index, control.getPendingScrollAlignment())) {
-            control.clearPendingScroll();
+        int index = MasonryViewAccess.pendingScrollIndexOf(control);
+        if (index >= 0) {
+            int clamped = RXMath.clamp(index, 0, itemCount - 1);
+            // Clear only when the request was actually applied. On a zero-height pass
+            // scrollToIndex cannot compute geometry and returns false; keeping the request
+            // armed lets the first sized pass honor it.
+            if (viewport.scrollToIndex(clamped, MasonryViewAccess.pendingScrollAlignmentOf(control))) {
+                MasonryViewAccess.clearPendingScroll(control);
+            }
+            return;
+        }
+        if (viewport.applyPendingScrollDelta(MasonryViewAccess.pendingScrollDeltaOf(control))) {
+            MasonryViewAccess.clearPendingScroll(control);
         }
     }
 
@@ -1031,23 +1226,25 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     private PlacementResult buildPlacement(double breakpointWidth, double availableHeight) {
         RXMasonryView<T> control = getSkinnable();
         double snappedColumnWidth = snapSizeX(columnWidthOrDefault(control));
-        double snappedHgap = snapSpaceX(gapOrDefault(control.getHgap()));
+        double snappedHgap = snapSpaceX(gapOrDefault(control.getHgap(), RXMasonryView.DEFAULT_HGAP));
         // Clamp to zero: the per-column binary-search visibility query requires items
         // to stack monotonically, so the virtualized view does not overlap.
-        double snappedVgap = Math.max(0.0, snapSpaceY(gapOrDefault(control.getVgap())));
+        double snappedVgap = Math.max(0.0, snapSpaceY(gapOrDefault(control.getVgap(), RXMasonryView.DEFAULT_VGAP)));
         RXBreakpointProfile profile = breakpointProfileOrDefault(control);
         Map<RXBreakpoint, Integer> overrides = control.getBreakpointColumnOverrides();
 
+        double snapScale = snapScaleX();
         Resolution first = MasonryColumns.resolve(breakpointWidth, breakpointWidth, control.getColumnCount(),
-                snappedColumnWidth, snappedHgap, control.getMaxColumns(), control.isFillWidth(), profile, overrides);
+                snappedColumnWidth, snappedHgap, control.getMaxColumns(), control.isFillWidth(), profile, overrides,
+                snapScale);
         // The overflow decision needs a content height. On the estimated path that build
         // must NOT drive the cache (it is at the pre-scrollbar width and may be discarded);
         // only the chosen, settled-width placement below writes the cache.
         boolean estimated = estimatedPath();
-        RXMasonryPlacement firstPlacement = placementFor(first, breakpointWidth, snappedHgap, snappedVgap, !estimated);
+        MasonryPlacement firstPlacement = placementFor(first, breakpointWidth, snappedVgap, !estimated);
         if (firstPlacement.contentHeight() <= availableHeight) {
-            RXMasonryPlacement finalPlacement = estimated
-                    ? placementFor(first, breakpointWidth, snappedHgap, snappedVgap, true)
+            MasonryPlacement finalPlacement = estimated
+                    ? placementFor(first, breakpointWidth, snappedVgap, true)
                     : firstPlacement;
             return new PlacementResult(finalPlacement, first.activeBreakpoint());
         }
@@ -1056,8 +1253,9 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         // the narrower width. The active breakpoint is unchanged (it ignores layoutWidth).
         double layoutWidth = Math.max(0.0, breakpointWidth - viewport.scrollBarBreadth());
         Resolution second = MasonryColumns.resolve(breakpointWidth, layoutWidth, control.getColumnCount(),
-                snappedColumnWidth, snappedHgap, control.getMaxColumns(), control.isFillWidth(), profile, overrides);
-        RXMasonryPlacement secondPlacement = placementFor(second, layoutWidth, snappedHgap, snappedVgap, true);
+                snappedColumnWidth, snappedHgap, control.getMaxColumns(), control.isFillWidth(), profile, overrides,
+                snapScale);
+        MasonryPlacement secondPlacement = placementFor(second, layoutWidth, snappedVgap, true);
         return new PlacementResult(secondPlacement, second.activeBreakpoint());
     }
 
@@ -1065,43 +1263,51 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     // (commits columns, fires the geometry-change invalidation). The overflow probe
     // builds at the pre-scrollbar width with driveCache=false, so the two widths in one
     // pass do not thrash the cache and drop every measured height.
-    private RXMasonryPlacement placementFor(Resolution resolution, double layoutWidth,
-                                            double snappedHgap, double snappedVgap, boolean driveCache) {
+    private MasonryPlacement placementFor(Resolution resolution, double layoutWidth,
+                                            double snappedVgap, boolean driveCache) {
         RXMasonryView<T> control = getSkinnable();
         ObservableList<T> items = control.getItems();
         int count = items == null ? 0 : items.size();
         int columns = resolution.columns();
         double track = resolution.trackWidth();
-        double startX = horizontalAlignmentOffset(control, layoutWidth, resolution.usedWidth());
+        // Filled tracks already span the layout width, so the alignment has no slack to
+        // place; the few sub-pixel leftovers of the floored width stay at the trailing edge.
+        double startX = resolution.fillWidth()
+                ? 0.0
+                : horizontalAlignmentOffset(control, layoutWidth, resolution.usedWidth());
         double estimated = estimatedCellHeightOrDefault(control);
         Callback<T, Integer> spanFactory = control.getColumnSpanFactory();
 
         double[] heights = new double[count];
         int[] spans = new int[count];
-        CellHeightProvider<T> provider = control.getCellHeightProvider();
+        RXMasonryView.CellHeightProvider<T> provider = control.getCellHeightProvider();
 
         if (provider != null) {
             // Precise path: exact height from the provider, immutable shortest-column
             // placement rebuilt each pass. The persistent cache is never touched.
             for (int i = 0; i < count; i++) {
-                T item = items.get(i);
-                int span = resolveSpan(spanFactory, item, columns);
-                spans[i] = span;
-                double cellWidth = span * track + (span - 1) * snappedHgap;
-                double provided = provider.computeHeight(
-                        new CellHeightContext<>(item, i, cellWidth, span, track, columns));
-                heights[i] = snapSizeY(Double.isFinite(provided) && provided >= 0.0 ? provided : estimated);
+                spans[i] = resolveSpan(spanFactory, items.get(i), columns);
             }
-            return new RXMasonryPlacement(columns, track, snappedHgap, snappedVgap, startX, heights, spans);
+            // The column choice ignores the item's own height, so each height is asked
+            // once its columns are known, at the width it is laid out at; the placement
+            // below re-runs the same deterministic fold over these heights.
+            MasonryLayoutEngine.place(columns, snappedVgap, spans,
+                    (index, startColumn, span) -> {
+                        double cellWidth = resolution.spanWidth(startX, startColumn, span);
+                        double provided = provider.computeHeight(new RXMasonryView.CellHeightContext<>(
+                                items.get(index), index, cellWidth, spans[index], track, columns));
+                        heights[index] = snapSizeY(Double.isFinite(provided) && provided >= 0.0
+                                ? provided : estimated);
+                        return heights[index];
+                    });
+            return new MasonryPlacement(resolution, snappedVgap, startX, heights, spans);
         }
 
         // Estimated path: heights come from the persistent cache (measured or estimated);
         // the columns are re-derived by the same shortest-column placement as the precise
-        // path. (A frozen, commit-once assignment was tried but a fixed assignment does not
-        // balance, so the column bottoms random-walk apart over thousands of items and the
-        // shortest columns end far above the tallest — blank columns. Re-deriving each pass
-        // keeps the columns balanced; a below-fold measurement only re-routes later items,
-        // which are off-screen.)
+        // path. Columns are re-derived each pass: a fixed assignment lets the column bottoms
+        // drift apart over thousands of items. A below-fold measurement only re-routes later
+        // items, which are off-screen.
         if (driveCache) {
             // A column-count change re-widths every card, so its measured height no longer
             // applies; drop all measured heights (the cache itself is column-agnostic).
@@ -1116,7 +1322,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
             spans[i] = span;
             heights[i] = snapSizeY(heightCache.heightAt(i, estimated));
         }
-        return new RXMasonryPlacement(columns, track, snappedHgap, snappedVgap, startX, heights, spans);
+        return new MasonryPlacement(resolution, snappedVgap, startX, heights, spans);
     }
 
     // The estimated-path measure sink (installed on the viewport): a changed measured
@@ -1125,7 +1331,10 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         if (!estimatedPath() || !Double.isFinite(measuredHeight) || measuredHeight < 0.0) {
             return;
         }
-        if (heightCache.record(index, measuredHeight, HEIGHT_EPSILON)) {
+        // The viewport reports only a height that differs on the current grid from the one
+        // placed, so the cache takes it as it is: compared unsnapped with the stored height,
+        // a change that crosses a pixel boundary can be small enough to be dropped.
+        if (heightCache.record(index, measuredHeight, 0.0)) {
             heightsDirty = true;
         }
     }
@@ -1157,81 +1366,167 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         };
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         RXMasonryView<T> control = getSkinnable();
-        double columnWidth = columnWidthOrDefault(control);
-        double gap = gapOrDefault(control.getHgap());
-        int columns = capColumns(control.getPrefColumns(), control.getMaxColumns());
+        double columnWidth = snapSizeX(columnWidthOrDefault(control));
+        double gap = snapSpaceX(gapOrDefault(control.getHgap(), RXMasonryView.DEFAULT_HGAP));
+        // A forced columnCount takes priority over prefColumns, mirroring both the
+        // layout resolution and RXMasonryPane, so under a forced count the view
+        // never reports a pref width its own layout would then split into a
+        // different number of columns. (Breakpoint overrides stay out of the pref
+        // math on purpose: they are width-dependent, so folding them in would be
+        // circular.)
+        int forced = control.getColumnCount();
+        int columns = capColumns(forced >= 1 ? forced : control.getPrefColumns(), control.getMaxColumns());
         double content = columns * columnWidth + (columns - 1) * gap;
         return leftInset + content + viewport.scrollBarBreadth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         RXMasonryView<T> control = getSkinnable();
-        double slot = estimatedCellHeightOrDefault(control) + gapOrDefault(control.getVgap());
+        double slot = estimatedCellHeightOrDefault(control) + gapOrDefault(control.getVgap(), RXMasonryView.DEFAULT_VGAP);
         return topInset + DEFAULT_VISIBLE_ROWS * slot + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + MIN_VIEWPORT_CONTENT_WIDTH + viewport.scrollBarBreadth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // detachItems / detachSelectionModel run via the disposer (registerDisposeTask).
         finishMarquee();
         viewport.dispose();
         placeholderRegion.getChildren().clear();
+        // JFX does not remove a replaced SkinBase skin's nodes, and a replacement skin
+        // has already added its own: remove exactly ours, or the old viewport stays in
+        // the control and keeps laying out (and re-creating cells) under the new one.
+        getChildren().removeAll(viewport, placeholderRegion);
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Answers the list attributes as JavaFX's ListView does, except that only items with
+     * a realized cell are reported: the viewport keeps no cells outside its window, so
+     * the focus item, an item at an index or a selected item without a cell is
+     * {@code null} or left out.
+     */
+    @Override
+    protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        switch (attribute) {
+            case FOCUS_ITEM:
+                return accessibleFocusItem();
+            case ITEM_COUNT:
+                return itemCount();
+            case ITEM_AT_INDEX:
+                return parameters.length > 0 && parameters[0] instanceof Integer index
+                        ? viewport.realizedCell(index) : null;
+            case SELECTED_ITEMS: {
+                MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();
+                ObservableList<Node> selected = FXCollections.observableArrayList();
+                if (sm != null) {
+                    for (int index : sm.getSelectedIndices()) {
+                        RXMasonryCell<T> cell = viewport.realizedCell(index);
+                        if (cell != null) {
+                            selected.add(cell);
+                        }
+                    }
+                }
+                return selected;
+            }
+            default:
+                return super.queryAccessibleAttribute(attribute, parameters);
+        }
+    }
+
+    // The focused item's cell. Without a focused item, the placeholder while it shows,
+    // else the first item.
+    private Node accessibleFocusItem() {
+        int focused = focusModel.getFocusedIndex();
+        if (focused >= 0) {
+            RXMasonryCell<T> cell = viewport.realizedCell(focused);
+            if (cell == null) {
+                focusItemUnrealized = true;
+            }
+            return cell;
+        }
+        if (placeholderRegion.isVisible() && !placeholderRegion.getChildren().isEmpty()) {
+            return placeholderRegion.getChildren().get(0);
+        }
+        return viewport.realizedCell(0);
+    }
+
+    // The render scale column edges snap to: the window's, 1 before the view is in a
+    // window, or 0 when it does not snap to pixels.
+    private double snapScaleX() {
+        RXMasonryView<T> control = getSkinnable();
+        if (!control.isSnapToPixel()) {
+            return 0.0;
+        }
+        Scene scene = control.getScene();
+        Window window = scene == null ? null : scene.getWindow();
+        double scale = window == null ? 1.0 : window.getRenderScaleX();
+        return Double.isFinite(scale) && scale > 0.0 ? scale : 1.0;
     }
 
     // ==================== Lenient value helpers ====================
 
     static double columnWidthOrDefault(RXMasonryView<?> control) {
         double value = control.getColumnWidth();
-        return Double.isFinite(value) && value > 0.0 ? value : FALLBACK_COLUMN_WIDTH;
+        return Double.isFinite(value) && value > 0.0 ? value : RXMasonryView.DEFAULT_COLUMN_WIDTH;
     }
 
     static double estimatedCellHeightOrDefault(RXMasonryView<?> control) {
         double value = control.getEstimatedCellHeight();
-        return Double.isFinite(value) && value > 0.0 ? value : FALLBACK_ESTIMATED_CELL_HEIGHT;
+        return Double.isFinite(value) && value > 0.0 ? value : RXMasonryView.DEFAULT_ESTIMATED_CELL_HEIGHT;
     }
 
-    static double gapOrDefault(double value) {
-        return Double.isFinite(value) ? value : FALLBACK_GAP;
+    static double gapOrDefault(double value, double fallback) {
+        return Double.isFinite(value) ? value : fallback;
     }
 
     private static Pos alignmentOrDefault(RXMasonryView<?> control) {
         Pos value = control.getAlignment();
-        return value == null ? Pos.TOP_LEFT : value;
+        return value == null ? RXMasonryView.DEFAULT_ALIGNMENT : value;
     }
 
     private static RXBreakpointProfile breakpointProfileOrDefault(RXMasonryView<?> control) {
         RXBreakpointProfile value = control.getBreakpointProfile();
-        return value == null ? RXBreakpointProfile.ANT_DESIGN : value;
+        return value == null ? RXMasonryView.DEFAULT_BREAKPOINT_PROFILE : value;
     }
 
     private static int capColumns(int columns, int maxColumns) {
@@ -1239,6 +1534,6 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         if (maxColumns > 0 && capped > maxColumns) {
             capped = maxColumns;
         }
-        return Math.min(capped, MAX_RESOLVED_COLUMNS);
+        return Math.min(capped, MasonryColumns.MAX_RESOLVED_COLUMNS);
     }
 }

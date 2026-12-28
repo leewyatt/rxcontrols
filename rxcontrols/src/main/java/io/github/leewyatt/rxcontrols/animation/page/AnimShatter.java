@@ -97,6 +97,7 @@ public class AnimShatter extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -105,11 +106,7 @@ public class AnimShatter extends PageAnimationBase {
         TransitionDirection direction = context.getDirection();
         animContentPane = context.getContentPane();
 
-        double w = animContentPane.getWidth();
-        double h = animContentPane.getHeight();
         boolean forward = direction == TransitionDirection.FORWARD;
-
-        installResizeGuard(animContentPane);
 
         if (nextPage != null) {
             nextPage.setVisible(true);
@@ -123,6 +120,12 @@ public class AnimShatter extends PageAnimationBase {
         if (currentPage != null) {
             currentPage.setVisible(false);
         }
+
+        // Read the size and guard it only after the snapshot: taking it lays
+        // the scene out, which resizes a host that sizes to its content.
+        double w = animContentPane.getWidth();
+        double h = animContentPane.getHeight();
+        installResizeGuard(animContentPane);
 
         // Generate jittered grid points
         Random rng = new Random();
@@ -159,6 +162,10 @@ public class AnimShatter extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removeFragments();
             if (currentPage != null) {
@@ -169,9 +176,6 @@ public class AnimShatter extends PageAnimationBase {
             }
         };
         setFinishAction(finish);
-
-        context.fireClosing(context.getCurrentIndex());
-        context.fireOpening(context.getNextIndex());
 
         if (progressListener != null) {
             progress.removeListener(progressListener);
@@ -188,11 +192,7 @@ public class AnimShatter extends PageAnimationBase {
                         new KeyValue(progress, 1, Interpolator.LINEAR))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
@@ -284,7 +284,9 @@ public class AnimShatter extends PageAnimationBase {
             flightDx[i] = (dx / len) * flightDistance + directionBias;
             flightDy[i] = (dy / len) * flightDistance;
 
-            double normalizedX = forward ? cx / paneWidth : (paneWidth - cx) / paneWidth;
+            double normalizedX = paneWidth <= 0
+                    ? 0.0
+                    : forward ? cx / paneWidth : (paneWidth - cx) / paneWidth;
             delays[i] = normalizedX * 0.4;
         }
     }
@@ -327,6 +329,7 @@ public class AnimShatter extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -337,6 +340,7 @@ public class AnimShatter extends PageAnimationBase {
         removeFragments();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

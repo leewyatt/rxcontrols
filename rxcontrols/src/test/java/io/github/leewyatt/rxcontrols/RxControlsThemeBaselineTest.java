@@ -1,8 +1,9 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.layout.Region;
@@ -31,6 +32,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -65,9 +67,18 @@ public class RxControlsThemeBaselineTest {
     private static final Pattern DEFAULT_STYLE_CLASS_PATTERN =
             Pattern.compile("DEFAULT_STYLE_CLASS\\s*=\\s*\"(rx-[a-z0-9-]+)\"");
 
-    /** Matches a class selector {@code .rx-...} in the baseline selector list. */
+    /**
+     * Token roots that are not controls: the popup shell, which draws every popup
+     * card and may hang off a node with no RX control around it.
+     */
+    private static final Set<String> NON_CONTROL_ROOTS = Set.of("popup-card");
+
+    /**
+     * Matches a class selector in the baseline selector list; not only {@code .rx-...},
+     * since the internal popup shell's {@code .popup-card} is listed too.
+     */
     private static final Pattern ROOT_SELECTOR_PATTERN =
-            Pattern.compile("\\.(rx-[a-z0-9-]+)");
+            Pattern.compile("\\.([a-z][a-z0-9-]*)");
 
     /**
      * Starts the JavaFX toolkit so scenes can be built and CSS applied.
@@ -116,6 +127,7 @@ public class RxControlsThemeBaselineTest {
         missingFromBaseline.removeAll(baseline);
         Set<String> staleInBaseline = new TreeSet<>(baseline);
         staleInBaseline.removeAll(scanned);
+        staleInBaseline.removeAll(NON_CONTROL_ROOTS);
 
         assertTrue(missingFromBaseline.isEmpty(),
                 "Control roots declared in source but absent from the rx-controls.css "
@@ -180,7 +192,9 @@ public class RxControlsThemeBaselineTest {
             for (Map.Entry<String, String> entry : roots.entrySet()) {
                 try {
                     Class<?> type = Class.forName(entry.getValue());
-                    Node control = (Node) type.getDeclaredConstructor().newInstance();
+                    Node control = type == RXTransferView.class
+                            ? new RXTransferView<String, String>(Function.identity())
+                            : (Node) type.getDeclaredConstructor().newInstance();
                     host.getChildren().setAll(control);
                     host.applyCss();
                     host.layout();
@@ -205,7 +219,7 @@ public class RxControlsThemeBaselineTest {
 
     /**
      * Samples the headline brand path: an {@code RXFillButton} resolves
-     * {@code -rx-fill -> -rx-primary -> #616dff}, and an {@code RXButton}
+     * {@code -rx-fill -> -rx-primary -> #0096c9}, and an {@code RXButton}
      * resolves its ripple fill through {@code -rx-state-overlay-color -> black}.
      *
      * @throws Exception if the FX action fails
@@ -231,11 +245,39 @@ public class RxControlsThemeBaselineTest {
             rippleRef.set(plain.getRippleFill());
         });
 
-        assertEquals(Color.web("#616dff"), fillRef.get(),
-                "RXFillButton fill should resolve -rx-fill -> -rx-primary -> #616dff");
+        assertEquals(Color.web("#0096c9").toString(), fillRef.get().toString(),
+                "RXFillButton fill should resolve -rx-fill -> -rx-primary -> #0096c9");
         assertEquals(Color.BLACK, rippleRef.get(),
                 "RXButton ripple fill should resolve -rx-ripple-fill -> "
                         + "-rx-state-overlay-color -> black");
+    }
+
+    @Test
+    public void decoratedButtonRipplesFollowTheDecorationAndFilledState() throws Exception {
+        runOnFx(() -> {
+            RXFillButton fill = new RXFillButton();
+            RXLineButton line = new RXLineButton();
+            fill.setStyle("-rx-fill: #e41f67; -rx-on-primary: #fff8ea;");
+            line.setStyle("-rx-line-color: #407ace;");
+            StackPane host = new StackPane(fill, line);
+            new Scene(host);
+            host.applyCss();
+            assertEquals(Color.web("#e41f67"), fill.getRippleFill());
+            assertEquals(Color.web("#407ace"), line.getRippleFill());
+
+            PseudoClass filling = PseudoClass.getPseudoClass("filling");
+            fill.pseudoClassStateChanged(filling, true);
+            host.applyCss();
+            assertEquals(Color.web("#fff8ea"), fill.getRippleFill());
+
+            fill.pseudoClassStateChanged(filling, false);
+            host.applyCss();
+            assertEquals(Color.web("#e41f67"), fill.getRippleFill());
+
+            line.setStyle(line.getStyle() + " -rx-ripple-fill: #123456;");
+            host.applyCss();
+            assertEquals(Color.web("#123456"), line.getRippleFill());
+        });
     }
 
     // ==================== Helpers ====================
@@ -276,6 +318,11 @@ public class RxControlsThemeBaselineTest {
                 // the sole token receiver, so they are not independent control roots.
                 continue;
             }
+            if (!isNode(className)) {
+                // A styleable model object such as a table column is not in the scene
+                // graph; its style class is mirrored onto nodes under a control root.
+                continue;
+            }
             roots.put(matcher.group(1), className);
         }
     }
@@ -293,6 +340,15 @@ public class RxControlsThemeBaselineTest {
             return Modifier.isAbstract(type.getModifiers());
         } catch (Throwable notLoadable) {
             return false;
+        }
+    }
+
+    private static boolean isNode(String className) {
+        try {
+            return Node.class.isAssignableFrom(Class.forName(className, false,
+                    RxControlsThemeBaselineTest.class.getClassLoader()));
+        } catch (Throwable notLoadable) {
+            return true;
         }
     }
 
@@ -357,7 +413,7 @@ public class RxControlsThemeBaselineTest {
     }
 
     private static String readCss() {
-        try (InputStream in = RXResources.class.getResourceAsStream(CSS_RESOURCE)) {
+        try (InputStream in = Resources.class.getResourceAsStream(CSS_RESOURCE)) {
             assertNotNull(in, "rx-controls.css not found on classpath");
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException error) {

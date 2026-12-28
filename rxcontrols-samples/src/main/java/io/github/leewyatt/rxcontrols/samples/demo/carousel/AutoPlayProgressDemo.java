@@ -3,7 +3,6 @@ package io.github.leewyatt.rxcontrols.samples.demo.carousel;
 import io.github.leewyatt.rxcontrols.RXCarousel;
 import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXImagePane;
-import io.github.leewyatt.rxcontrols.DisplayMode;
 import io.github.leewyatt.rxcontrols.animation.page.AnimCheckerboard;
 import io.github.leewyatt.rxcontrols.animation.page.AnimDissolve;
 import io.github.leewyatt.rxcontrols.animation.page.AnimDomino;
@@ -42,8 +41,8 @@ public class AutoPlayProgressDemo extends Application {
         carousel.setAnimationDuration(Duration.millis(1500));
         carousel.setAutoPlay(true);
         carousel.setAutoPlayInterval(INTERVAL);
-        carousel.setHoverPause(false);
-        carousel.setArrowDisplayMode(DisplayMode.AUTO);
+        carousel.setPauseOnHover(false);
+        carousel.setArrowDisplayMode(RXCarousel.DisplayMode.AUTO);
 
         // Countdown indicator
         double totalSeconds = INTERVAL.toSeconds();
@@ -58,7 +57,7 @@ public class AutoPlayProgressDemo extends Application {
             return String.format("%.0f", Math.ceil(remaining));
         });
 
-        indicator.visibleProperty().bind(carousel.pageTransitioningProperty().not());
+        indicator.visibleProperty().bind(carousel.transitioningProperty().not());
 
         carousel.autoPlayProgressProperty().addListener((obs, oldVal, newVal) ->
                 indicator.setProgress(newVal.doubleValue()));
@@ -70,7 +69,7 @@ public class AutoPlayProgressDemo extends Application {
         Scene scene = new Scene(root, 750, 480);
         scene.getStylesheets().add(getClass().getResource("autoplay-progress-demo.css").toExternalForm());
         scene.setCamera(new PerspectiveCamera());
-        stage.setTitle("CarouselFX - AutoPlay Progress Demo");
+        stage.setTitle("RXCarousel Auto-Play Progress Demo");
         stage.setScene(scene);
         stage.show();
     }

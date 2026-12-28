@@ -27,7 +27,7 @@ import javafx.util.Duration;
  *
  * <p>This animation is resize-safe.</p>
  */
-public class AnimShrink extends PageAnimationBase {
+public class AnimShrink extends CachingPageAnimationBase {
 
     private Interpolator interpolator = Interpolator.EASE_BOTH;
     private double minScale = 0.15;
@@ -98,6 +98,7 @@ public class AnimShrink extends PageAnimationBase {
         this.fadeStart = RXMath.clamp(fadeStart, 0.0, 0.95);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -116,7 +117,14 @@ public class AnimShrink extends PageAnimationBase {
             currentPage.toFront();
         }
 
+        beginPageCache(currentPage);
+
         Runnable finish = () -> {
+            endPageCache();
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.setScaleX(1);
                 currentPage.setScaleY(1);
@@ -129,9 +137,6 @@ public class AnimShrink extends PageAnimationBase {
             animContentPane = null;
         };
         setFinishAction(finish);
-
-        context.fireClosing(context.getCurrentIndex());
-        context.fireOpening(context.getNextIndex());
 
         if (progressListener != null) {
             progress.removeListener(progressListener);
@@ -163,16 +168,13 @@ public class AnimShrink extends PageAnimationBase {
                 new KeyFrame(duration, new KeyValue(progress, 1, interpolator))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -188,6 +190,7 @@ public class AnimShrink extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

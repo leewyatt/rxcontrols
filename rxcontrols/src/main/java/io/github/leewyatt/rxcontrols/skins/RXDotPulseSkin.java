@@ -133,9 +133,17 @@ public class RXDotPulseSkin extends RXSkinBase<RXDotPulse> {
                 applyStaticRest();
             }
         });
-        disposer.registerListener(control.amplitudeProperty(), this::refreshDots);
+        disposer.registerListener(control.amplitudeProperty(), () -> {
+            refreshDots();
+            // The preferred height leaves room for the bounce, which grows with amplitude.
+            control.requestLayout();
+        });
 
-        disposer.registerListener(phase, this::updateDotStates);
+        // A Timeline stopped from another animation's callback still receives that
+        // frame's pulse and writes the phase once more; refreshDots keeps the dots at
+        // rest once no Timeline runs. A change listener always reads the value, so an
+        // ignored write does not leave the phase invalid and silence the next frames.
+        disposer.registerListener(phase, (obs, oldValue, newValue) -> refreshDots());
 
         disposer.registerListener(treeShowing, () -> {
             if (timeline == null) {
@@ -157,10 +165,10 @@ public class RXDotPulseSkin extends RXSkinBase<RXDotPulse> {
 
         dots.clear();
         for (int i = 0; i < n; i++) {
-            Region r = new Region();
-            r.getStyleClass().add("dot");
-            r.setManaged(false);
-            dots.add(r);
+            Region dot = new Region();
+            dot.getStyleClass().add("dot");
+            dot.setManaged(false);
+            dots.add(dot);
         }
         dots.get(0).pseudoClassStateChanged(FIRST, true);
         dots.get(n - 1).pseudoClassStateChanged(LAST, true);
@@ -176,7 +184,8 @@ public class RXDotPulseSkin extends RXSkinBase<RXDotPulse> {
         }
 
         Duration cycle = getSkinnable().getCycleDuration();
-        if (cycle == null || cycle.lessThanOrEqualTo(Duration.ZERO)) {
+        if (cycle == null || cycle.isUnknown() || cycle.isIndefinite()
+                || cycle.lessThanOrEqualTo(Duration.ZERO)) {
             // Caller is responsible for following up with applyStaticRest()
             // — keeping that off this method lets dotCount/mode change
             // paths share a single "stop + reset" sequence (see registerListeners).
@@ -272,6 +281,7 @@ public class RXDotPulseSkin extends RXSkinBase<RXDotPulse> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY,
                                   double contentWidth, double contentHeight) {
@@ -300,24 +310,28 @@ public class RXDotPulseSkin extends RXSkinBase<RXDotPulse> {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + computeRowWidth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + RXMath.sanitizeNonNegative(getSkinnable().getDotSize()) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + computeRowWidth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -331,12 +345,14 @@ public class RXDotPulseSkin extends RXSkinBase<RXDotPulse> {
         return topInset + Math.max(minimal, withBounce) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return getSkinnable().prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -353,6 +369,7 @@ public class RXDotPulseSkin extends RXSkinBase<RXDotPulse> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // Timelines are rebuilt many times during the skin's life; stop the

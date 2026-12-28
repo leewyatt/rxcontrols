@@ -5,7 +5,10 @@ import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXSnackbarHost;
 import io.github.leewyatt.rxcontrols.RXSnackbarRequest;
 import io.github.leewyatt.rxcontrols.RXSnackbarSeverity;
+import io.github.leewyatt.rxcontrols.internal.SnackbarHostAccess;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 
 import javafx.animation.Animation;
 import javafx.animation.Interpolator;
@@ -16,42 +19,39 @@ import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
-import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
- * Skin for {@link RXSnackbarHost}. The host fills its overlay layer; this skin
+ * Skin for {@link RXSnackbarHost}. The host fills the pane it is in; this skin
  * positions a single bar node inside it per the host's {@code position} and
  * {@code margin}, and plays the bar's enter / exit transitions.
  *
- * <p>A single scalar {@link #progress} in {@code [0, 1]} drives the transition
- * through {@link #applyPose(double)} — slide (from the nearest vertical edge) plus
- * fade. One superseded {@link Timeline} (stop-and-replace) runs at a time, like
- * {@code RXDialogSkin}. The skin observes
+ * <p>A single progress value in {@code [0, 1]} drives the transition: the bar slides
+ * in from the nearest vertical edge while fading. An interrupted transition resumes
+ * from the current pose. The skin observes
  * {@link RXSnackbarHost#currentRequestProperty() currentRequest}: {@code null → R}
  * plays the enter, {@code R → null} plays the exit, and a non-null {@code A → B}
  * switch (same-key in-place update) swaps content and restarts the auto-hide timer
- * without transitions. Transition ends report back through
- * {@link RXSnackbarHost#notifyShown()} / {@link RXSnackbarHost#notifyDismissed()}.</p>
+ * without transitions. The skin tells the host when each transition ends.</p>
  *
  * <p>The auto-hide timer lives here: it starts when a bar has fully entered and,
  * on expiry, routes through
@@ -70,7 +70,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
     private static final PseudoClass WARNING_PSEUDO_CLASS = PseudoClass.getPseudoClass("warning");
     private static final PseudoClass ERROR_PSEUDO_CLASS = PseudoClass.getPseudoClass("error");
 
-    private final HBox bar = new HBox();
+    private final HBox snackbar = new HBox();
     private final Label message = new Label();
 
     // Enter/exit transition, stop-and-replace; rebuilt per play, so it is stopped
@@ -125,23 +125,23 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
     public RXSnackbarHostSkin(RXSnackbarHost control) {
         super(control);
 
-        bar.getStyleClass().add("snackbar");
+        snackbar.getStyleClass().add("snackbar");
         // Pick by the bar's painted geometry (its opaque background), not by its
         // bounds: the drop shadow inflates boundsInLocal, and bounds picking would
         // turn the shadow ring into a dead zone over interactive scene content.
-        bar.setPickOnBounds(false);
+        snackbar.setPickOnBounds(false);
         message.getStyleClass().add("message");
         message.setWrapText(true);
         HBox.setHgrow(message, Priority.ALWAYS);
-        bar.getChildren().setAll(message);
-        getChildren().add(bar);
+        snackbar.getChildren().setAll(message);
+        getChildren().add(snackbar);
 
         disposer.registerListener(control.currentRequestProperty(),
                 (observable, oldRequest, newRequest) -> onCurrentRequestChanged(oldRequest, newRequest));
 
         // ESC while focus is inside the bar dismisses it. A bubbling handler on the
         // bar (not the scene) so the non-modal host never intercepts a global ESC.
-        disposer.registerEventHandler(bar, KeyEvent.KEY_PRESSED, event -> {
+        disposer.registerEventHandler(snackbar, KeyEvent.KEY_PRESSED, event -> {
             if (event.getCode() == KeyCode.ESCAPE && getSkinnable().getCurrentRequest() != null) {
                 getSkinnable().requestDismiss(DismissReason.PROGRAMMATIC);
                 event.consume();
@@ -150,7 +150,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
 
         // Auto-hide gates: hover and focus-within are interactive pauses (their
         // resume is floored); tree-showing and window focus / iconified are not.
-        disposer.registerListener(bar.hoverProperty(), (observable, was, is) -> onGateChanged(true));
+        disposer.registerListener(snackbar.hoverProperty(), (observable, was, is) -> onGateChanged(true));
         disposer.registerListener(controlTreeShowingProperty(), (observable, was, is) -> onGateChanged(false));
         disposer.registerListener(control.sceneProperty(),
                 (observable, oldScene, newScene) -> onSceneChanged(newScene));
@@ -159,8 +159,8 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         snapToCurrent();
         // Settle transitions orphaned by a previous skin disposed mid-flight; both
         // hooks are guarded no-ops otherwise.
-        control.notifyShown();
-        control.notifyDismissed();
+        SnackbarHostAccess.notifyShown(control);
+        SnackbarHostAccess.notifyDismissed(control);
     }
 
     // ==================== Content ====================
@@ -185,43 +185,38 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         if (request.hasAction()) {
             children.add(createActionButton(request));
         }
-        boolean showClose = getSkinnable().effectiveShowCloseIcon(request);
+        boolean showClose = getSkinnable().effectiveCloseButtonVisible(request);
         if (showClose) {
             children.add(createCloseButton());
         }
-        bar.getChildren().setAll(children);
+        snackbar.getChildren().setAll(children);
         // Trailing controls carry their own inner padding, so the bar's right
         // padding shrinks to keep the visual margin even (Material metrics); a
         // text-only bar keeps the symmetric text inset instead.
-        bar.pseudoClassStateChanged(HAS_TRAILING_PSEUDO_CLASS, request.hasAction() || showClose);
+        snackbar.pseudoClassStateChanged(HAS_TRAILING_PSEUDO_CLASS, request.hasAction() || showClose);
         applySeverity(request.getSeverity());
     }
 
-    // Severity is a pure style hook on the bar: a rx-snackbar-<severity> style
-    // class plus matching pseudo-class for non-NONE values; NONE adds nothing.
+    // Severity is a pure style hook: one pseudo-class per non-NONE value on the
+    // bar; NONE clears them all.
     private void applySeverity(RXSnackbarSeverity severity) {
-        RXSnackbarSeverity effective = severity == null ? RXSnackbarSeverity.NONE : severity;
-        bar.getStyleClass().removeIf(styleClass -> styleClass.startsWith("rx-snackbar-"));
-        if (effective != RXSnackbarSeverity.NONE) {
-            bar.getStyleClass().add("rx-snackbar-" + effective.name().toLowerCase(Locale.ROOT));
-        }
-        bar.pseudoClassStateChanged(INFO_PSEUDO_CLASS, effective == RXSnackbarSeverity.INFO);
-        bar.pseudoClassStateChanged(SUCCESS_PSEUDO_CLASS, effective == RXSnackbarSeverity.SUCCESS);
-        bar.pseudoClassStateChanged(WARNING_PSEUDO_CLASS, effective == RXSnackbarSeverity.WARNING);
-        bar.pseudoClassStateChanged(ERROR_PSEUDO_CLASS, effective == RXSnackbarSeverity.ERROR);
+        snackbar.pseudoClassStateChanged(INFO_PSEUDO_CLASS, severity == RXSnackbarSeverity.INFO);
+        snackbar.pseudoClassStateChanged(SUCCESS_PSEUDO_CLASS, severity == RXSnackbarSeverity.SUCCESS);
+        snackbar.pseudoClassStateChanged(WARNING_PSEUDO_CLASS, severity == RXSnackbarSeverity.WARNING);
+        snackbar.pseudoClassStateChanged(ERROR_PSEUDO_CLASS, severity == RXSnackbarSeverity.ERROR);
     }
 
     // The action: a dogfooded RXButton (ripple + state overlay for free), a direct
-    // bar child. The "action" class scopes author CSS to it (custom content may
-    // carry its own RXButtons); pref-height pinning keeps the bar's fillHeight
-    // from stretching it, so the bar's center-left alignment centers it. Runs the
+    // bar child. The "action-button" class scopes author CSS to it (custom content
+    // may carry its own RXButtons); capping the height at its pref keeps the bar's
+    // fillHeight from stretching it, so the bar's center-left alignment centers it. Runs the
     // request handler, then always dismisses with ACTION — a throwing handler
     // still closes the bar, and its exception propagates uncaught.
     private RXButton createActionButton(RXSnackbarRequest request) {
-        RXButton button = new RXButton(request.getActionLabel());
-        button.getStyleClass().add("action");
-        button.setMaxHeight(Region.USE_PREF_SIZE);
-        button.setOnAction(event -> {
+        RXButton actionButton = new RXButton(request.getActionLabel());
+        actionButton.getStyleClass().add("action-button");
+        actionButton.setMaxHeight(Region.USE_PREF_SIZE);
+        actionButton.setOnAction(event -> {
             try {
                 Runnable handler = request.getActionHandler();
                 if (handler != null) {
@@ -231,35 +226,24 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
                 getSkinnable().requestDismiss(DismissReason.ACTION);
             }
         });
-        return button;
+        return actionButton;
     }
 
-    // The close icon: a shape-backed Region in a transparent, pickable StackPane
-    // wrapper, pinned to its preferred size. Unlike the dialog's close (X) it is a
-    // focusable, button-like node — for a persistent bar with no action it is the
-    // keyboard user's only way out.
-    private StackPane createCloseButton() {
-        Region icon = new Region();
+    // The close button: a Button, focusable and pressable from the keyboard and by
+    // assistive technology: for a persistent bar with no action it is the keyboard
+    // user's only way out. Sized by the stylesheet: a button with no text is still as
+    // tall as a line of text.
+    private Button createCloseButton() {
+        Region icon = RXSizing.lockToPrefSize(new Region());
         icon.getStyleClass().add("icon");
-        icon.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         icon.setMouseTransparent(true);
-        StackPane button = new StackPane(icon);
-        button.getStyleClass().add("close-button");
-        button.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        button.setFocusTraversable(true);
-        button.setAccessibleRole(AccessibleRole.BUTTON);
-        button.setAccessibleText("Close");
-        button.setOnMouseClicked(event -> {
-            getSkinnable().requestDismiss(DismissReason.CLOSE_ICON);
-            event.consume();
-        });
-        button.setOnKeyPressed(event -> {
-            if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) {
-                getSkinnable().requestDismiss(DismissReason.CLOSE_ICON);
-                event.consume();
-            }
-        });
-        return button;
+        Button closeButton = RXSizing.lockToPrefSize(new Button());
+        closeButton.getStyleClass().add("close-button");
+        closeButton.setGraphic(icon);
+        closeButton.setAccessibleText(Translations.text("RXSnackbarHost.closeButton"));
+        closeButton.addEventHandler(ActionEvent.ACTION,
+                event -> getSkinnable().requestDismiss(DismissReason.CLOSE_BUTTON));
+        return closeButton;
     }
 
     // ==================== Layout ====================
@@ -274,12 +258,12 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         double availableWidth = Math.max(0.0, contentWidth - margin.getLeft() - margin.getRight());
         double availableHeight = Math.max(0.0, contentHeight - margin.getTop() - margin.getBottom());
         double widthCap = Math.min(availableWidth, effectiveMaxWidth());
-        double barWidth = RXMath.clamp(bar.prefWidth(-1), bar.minWidth(-1), widthCap);
-        double barHeight = Math.min(availableHeight, bar.prefHeight(barWidth));
+        double barWidth = RXMath.clamp(snackbar.prefWidth(-1), snackbar.minWidth(-1), widthCap);
+        double barHeight = RXMath.clamp(snackbar.prefHeight(barWidth), snackbar.minHeight(barWidth), availableHeight);
         Pos pos = positionOrDefault();
         double barX = contentX + margin.getLeft() + alignedX(pos.getHpos(), availableWidth, barWidth);
         double barY = contentY + margin.getTop() + alignedY(pos.getVpos(), availableHeight, barHeight);
-        layoutInArea(bar, barX, barY, barWidth, barHeight, 0, HPos.LEFT, VPos.TOP);
+        layoutInArea(snackbar, barX, barY, barWidth, barHeight, 0, HPos.LEFT, VPos.TOP);
     }
 
     private static double alignedX(HPos hpos, double available, double width) {
@@ -322,7 +306,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        return leftInset + bar.prefWidth(-1) + rightInset;
+        return leftInset + snackbar.prefWidth(-1) + rightInset;
     }
 
     /**
@@ -331,14 +315,15 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
-        return topInset + bar.prefHeight(-1) + bottomInset;
+        return topInset + snackbar.prefHeight(-1) + bottomInset;
     }
 
     /**
      * {@inheritDoc}
      *
-     * <p>Unbounded so the host's overlay layer (a {@code StackPane}) stretches it
-     * to fill the layer, letting the bar position itself against the scene.</p>
+     * <p>Unbounded so that a host placed in a parent such as a {@code StackPane}
+     * is stretched over the whole parent, letting the bar position itself against
+     * it.</p>
      */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
@@ -376,9 +361,9 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
     // Lenient max width: non-positive / NaN falls back to the default; positive
     // infinity is the single "no cap" entry (still bounded by the available width).
     private double effectiveMaxWidth() {
-        double value = getSkinnable().getSnackbarMaxWidth();
+        double value = getSkinnable().getMaxSnackbarWidth();
         if (Double.isNaN(value) || value <= 0.0) {
-            return RXSnackbarHost.DEFAULT_SNACKBAR_MAX_WIDTH;
+            return RXSnackbarHost.DEFAULT_MAX_SNACKBAR_WIDTH;
         }
         return value;
     }
@@ -396,8 +381,8 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
             stopAutoHide();
             openInFlight = true;
             closeInFlight = false;
-            bar.setVisible(true);
-            bar.setMouseTransparent(false);
+            snackbar.setVisible(true);
+            snackbar.setMouseTransparent(false);
             playOpen();
         } else if (oldRequest != null && newRequest == null) {
             stopAutoHide();
@@ -456,7 +441,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         if (openInFlight) {
             openInFlight = false;
             RXSnackbarRequest opened = getSkinnable().getCurrentRequest();
-            getSkinnable().notifyShown();
+            SnackbarHostAccess.notifyShown(getSkinnable());
             // A SHOWN handler may have dismissed this bar (and, synchronously, a
             // successor may already be current with its own timer running): start
             // the timer only for the request this finalize opened.
@@ -468,13 +453,13 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
 
     private void finalizeClose() {
         progress.set(0.0);
-        bar.setVisible(false);
-        bar.setMouseTransparent(true);
+        snackbar.setVisible(false);
+        snackbar.setMouseTransparent(true);
         resetBarContent();
         if (closeInFlight) {
             closeInFlight = false;
             // Last action: the host settles the request and promotes the next one.
-            getSkinnable().notifyDismissed();
+            SnackbarHostAccess.notifyDismissed(getSkinnable());
         }
     }
 
@@ -483,8 +468,8 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
     // into the last request's subtree and the idle state is self-consistent.
     private void resetBarContent() {
         message.setText(null);
-        bar.getChildren().setAll(message);
-        bar.pseudoClassStateChanged(HAS_TRAILING_PSEUDO_CLASS, false);
+        snackbar.getChildren().setAll(message);
+        snackbar.pseudoClassStateChanged(HAS_TRAILING_PSEUDO_CLASS, false);
         applySeverity(RXSnackbarSeverity.NONE);
     }
 
@@ -500,22 +485,22 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         if (current != null) {
             updateBarContent(current);
             progress.set(1.0);
-            bar.setVisible(true);
-            bar.setMouseTransparent(false);
+            snackbar.setVisible(true);
+            snackbar.setMouseTransparent(false);
             startAutoHide(current);
         } else {
             applyPose(0.0);
-            bar.setVisible(false);
-            bar.setMouseTransparent(true);
+            snackbar.setVisible(false);
+            snackbar.setMouseTransparent(true);
         }
     }
 
     private void applyPose(double rawProgress) {
         double p = RXMath.clamp0To1(rawProgress);
-        bar.setOpacity(p);
-        double distance = bar.getHeight() > 0.0 ? bar.getHeight() : bar.prefHeight(-1);
+        snackbar.setOpacity(p);
+        double distance = snackbar.getHeight() > 0.0 ? snackbar.getHeight() : snackbar.prefHeight(-1);
         double direction = positionOrDefault().getVpos() == VPos.TOP ? -1.0 : 1.0;
-        bar.setTranslateY((1.0 - p) * distance * direction);
+        snackbar.setTranslateY((1.0 - p) * distance * direction);
     }
 
     private boolean animationsActive() {
@@ -531,7 +516,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
 
     // Kept the exact complement of RXSnackbarHost#isPersistent: a duration the
     // host calls persistent is exactly one this skin starts no timer for, so the
-    // forced close icon and the missing timer can never disagree.
+    // forced close button and the missing timer can never disagree.
     private static boolean isPositiveFinite(Duration duration) {
         return duration != null && !duration.isUnknown() && !duration.isIndefinite()
                 && duration.greaterThan(Duration.ZERO);
@@ -543,7 +528,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         stopAutoHide();
         Duration total = getSkinnable().effectiveDuration(request);
         if (!isPositiveFinite(total)) {
-            // Persistent bar: no timer (the host's close-icon guard keeps it closable).
+            // Persistent bar: no timer (the host's close-button guard keeps it closable).
             return;
         }
         autoHideTotalMs = total.toMillis();
@@ -599,7 +584,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
     // message never silently expires in the background. `iconified` exists only on
     // Stage; a non-Stage window relies on the focus gate alone.
     private boolean timerGateOpen() {
-        if (bar.isHover() || focusWithin) {
+        if (snackbar.isHover() || focusWithin) {
             return false;
         }
         if (!controlTreeShowingProperty().get()) {
@@ -638,8 +623,8 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
             openInFlight = false;
             closeInFlight = false;
             applyPose(0.0);
-            bar.setVisible(false);
-            bar.setMouseTransparent(true);
+            snackbar.setVisible(false);
+            snackbar.setMouseTransparent(true);
             resetBarContent();
         }
     }
@@ -689,7 +674,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
     private boolean isInBar(Node node) {
         Node current = node;
         while (current != null) {
-            if (current == bar) {
+            if (current == snackbar) {
                 return true;
             }
             current = current.getParent();
@@ -711,5 +696,10 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         // The scene/window listener chain is manually paired (its targets change);
         // detach from whatever is currently observed.
         observeScene(null);
+        // Releases the request's graphic or custom content.
+        snackbar.getChildren().clear();
+        // A replacement skin is constructed before this one is disposed and has
+        // already added its nodes: remove only our own.
+        getChildren().remove(snackbar);
     }
 }

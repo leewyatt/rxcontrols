@@ -22,6 +22,7 @@ public class RXTimelineItemEvent extends Event {
 
     private final transient RXTimelineView timelineView;
     private final transient RXTimelineItem item;
+    /** Model index of the clicked item, unaffected by {@code reverse}. */
     private final int index;
 
     /**

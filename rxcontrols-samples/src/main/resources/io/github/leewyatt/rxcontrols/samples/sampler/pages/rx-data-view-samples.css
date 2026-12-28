@@ -1,0 +1,472 @@
+/*******************************************************************************
+ *                                                                             *
+ * Shared                                                                      *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .symbol {
+    -fx-pref-width: 18px;
+    -fx-pref-height: 18px;
+    -fx-background-color: -showcase-caption-color;
+}
+
+.example-card .name,
+.example-card .body {
+    -fx-font-size: 13px;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.example-card .name {
+    -fx-font-weight: bold;
+}
+
+.example-card .heading {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.example-card .note,
+.example-card .hint {
+    -fx-font-size: 12px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.example-card .value {
+    -fx-font-family: monospace;
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.example-card .avatar {
+    -fx-background-color: #64748b;
+    -fx-background-radius: 999px;
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.example-card .avatar.rose { -fx-background-color: #f43f5e; }
+.example-card .avatar.orange { -fx-background-color: #f97316; }
+.example-card .avatar.amber { -fx-background-color: #f59e0b; }
+.example-card .avatar.lime { -fx-background-color: #65a30d; }
+.example-card .avatar.teal { -fx-background-color: #14b8a6; }
+.example-card .avatar.sky { -fx-background-color: #0ea5e9; }
+.example-card .avatar.indigo { -fx-background-color: #6366f1; }
+.example-card .avatar.violet { -fx-background-color: #8b5cf6; }
+.example-card .avatar.pink { -fx-background-color: #ec4899; }
+
+.example-card .rx-button.solid {
+    -fx-background-color: -rx-primary;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4px;
+    -fx-text-fill: white;
+    -rx-ripple-fill: white;
+}
+
+.example-card .bell-icon {
+    -fx-shape: "M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zM0 0L0 0M24 24L24 24";
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXListView                                                                  *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .rx-list-view .letter {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-accent;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXTableView                                                                 *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .rx-table-cell.numeric,
+.example-card .summary-cell.numeric {
+    -fx-alignment: center-right;
+}
+
+/* A selected row can be dark in a light theme, so the text follows the row. */
+.example-card .rx-table-cell .name,
+.example-card .rx-table-cell .body,
+.example-card .rx-table-cell .note {
+    -fx-text-fill: -fx-text-background-color;
+}
+
+.example-card .rx-table-cell .note {
+    -fx-opacity: 0.7;
+}
+
+.example-card .avatar.square {
+    -fx-background-radius: 6px;
+}
+
+.example-card .status-tag {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2px 9px;
+    -fx-background-radius: 999px;
+}
+
+/* Opaque, and picked by the theme and not by the row: a tag looks the same on a selected row. */
+.example-card .status-tag:on-track {
+    -fx-background-color: ladder(-fx-control-inner-background, #14532d 49%, #dcfce7 50%);
+    -fx-text-fill: ladder(-fx-control-inner-background, #86efac 49%, #15803d 50%);
+}
+
+.example-card .status-tag:at-risk {
+    -fx-background-color: ladder(-fx-control-inner-background, #451a03 49%, #fef3c7 50%);
+    -fx-text-fill: ladder(-fx-control-inner-background, #fcd34d 49%, #b45309 50%);
+}
+
+.example-card .status-tag:blocked {
+    -fx-background-color: ladder(-fx-control-inner-background, #4c0519 49%, #ffe4e6 50%);
+    -fx-text-fill: ladder(-fx-control-inner-background, #fda4af 49%, #be123c 50%);
+}
+
+.example-card .status-tag:in-review {
+    -fx-background-color: ladder(-fx-control-inner-background, #312e81 49%, #e0e7ff 50%);
+    -fx-text-fill: ladder(-fx-control-inner-background, #c7d2fe 49%, #4338ca 50%);
+}
+
+.example-card .status-tag:planned {
+    -fx-background-color: ladder(-fx-control-inner-background, #334155 49%, #e2e8f0 50%);
+    -fx-text-fill: ladder(-fx-control-inner-background, #e2e8f0 49%, #475569 50%);
+}
+
+.example-card .activity-bar {
+    -fx-pref-width: 6px;
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 1.5px;
+}
+
+/* Modena fills the selected rows of a focused table with the accent color itself. */
+.example-card .rx-table-view:focused .rx-table-row:selected .activity-bar {
+    -fx-background-color: -fx-text-background-color;
+}
+
+.rx-theme-atlantafx .example-card .rx-table-view:focused .rx-table-row:selected .activity-bar {
+    -fx-background-color: -fx-accent;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXTileView                                                                  *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .rx-tile-cell.photo-tile {
+    -fx-padding: 4px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+}
+
+.example-card .photo-tile .caption {
+    -fx-padding: 3px 7px;
+    -fx-font-size: 11px;
+    -fx-text-fill: white;
+    -fx-background-color: rgba(0, 0, 0, 0.42);
+    -fx-background-radius: 0 6px 0 6px;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXMasonryView                                                               *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .rx-masonry-cell.pin-card {
+    -fx-padding: 4px;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXSpatialView                                                               *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .move-icon {
+    -fx-pref-width: 1.166667em; /* 14 */
+    -fx-pref-height: 1.166667em; /* 14 */
+    -fx-shape: "M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z";
+}
+
+.example-card .shelf-cell {
+    -fx-font-size: 12px;
+    -fx-background-color: rgba(34, 197, 94, 0.18);
+}
+
+.example-card .shelf-cell:low {
+    -fx-background-color: rgba(245, 158, 11, 0.30);
+}
+
+.example-card .shelf-cell:sold-out {
+    -fx-background-color: rgba(244, 63, 94, 0.28);
+}
+
+.example-card .machine-cell {
+    -fx-background-color: -fx-box-border, -fx-control-inner-background;
+    -fx-background-insets: 1px, 2px;
+    -fx-background-radius: 5px, 4px;
+    -fx-padding: 11px;
+}
+
+.example-card .machine-cell .light {
+    -fx-pref-width: 8px;
+    -fx-pref-height: 8px;
+    -fx-background-color: #22c55e;
+    -fx-background-radius: 999px;
+}
+
+.example-card .machine-cell:overloaded .light {
+    -fx-background-color: #ef4444;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXKanbanView                                                                *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .rx-kanban-card-cell .tag {
+    -fx-font-size: 11px;
+    -fx-padding: 1px 7px;
+    -fx-background-radius: 999px;
+    -fx-text-fill: white;
+    -fx-background-color: #64748b;
+}
+
+.example-card .tag.rose { -fx-background-color: #f43f5e; }
+.example-card .tag.orange { -fx-background-color: #f97316; }
+.example-card .tag.amber { -fx-background-color: #d97706; }
+.example-card .tag.lime { -fx-background-color: #65a30d; }
+.example-card .tag.teal { -fx-background-color: #0d9488; }
+.example-card .tag.sky { -fx-background-color: #0284c7; }
+.example-card .tag.indigo { -fx-background-color: #6366f1; }
+.example-card .tag.violet { -fx-background-color: #8b5cf6; }
+.example-card .tag.pink { -fx-background-color: #ec4899; }
+
+.example-card .avatar.small {
+    -fx-font-size: 10px;
+}
+
+.example-card .points-icon {
+    -fx-pref-width: 13px;
+    -fx-pref-height: 13px;
+    -fx-shape: "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .rx-kanban-view .add-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -showcase-caption-color;
+    -fx-alignment: center-left;
+    -fx-padding: 4px 6px;
+}
+
+.example-card .rx-kanban-view .add-button:hover {
+    -fx-background-color: -fx-hover-base;
+    -fx-background-radius: 4px;
+}
+
+.example-card .plus-icon {
+    -fx-pref-width: 12px;
+    -fx-pref-height: 12px;
+    -fx-shape: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2zM0 0L0 0M24 24L24 24";
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXTimelineView                                                              *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .rx-timeline-view .check-icon {
+    -fx-pref-width: 10px;
+    -fx-pref-height: 10px;
+    -fx-background-color: white;
+    -fx-shape: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .rx-timeline-view .bubble {
+    -fx-padding: 8px 12px;
+    -fx-background-color: -fx-background;
+    -fx-background-radius: 4px 12px 12px 12px;
+}
+
+.example-card .plain-scroll,
+.example-card .plain-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXCascader / RXCascaderView                                                 *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .pin-icon {
+    -fx-background-color: #f43f5e;
+    -fx-shape: "M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .tag-icon {
+    -fx-background-color: #f59e0b;
+    -fx-shape: "M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .globe-icon {
+    -fx-background-color: #0ea5e9;
+    -fx-shape: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .person-icon {
+    -fx-background-color: #8b5cf6;
+    -fx-shape: "M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .book-icon {
+    -fx-background-color: #14b8a6;
+    -fx-shape: "M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .home-icon {
+    -fx-background-color: #f97316;
+    -fx-shape: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .rx-cascader-view.dense .rx-cascader-cell {
+    -fx-font-size: 12px;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXTreeView                                                                  *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .rx-tree-cell > .symbol {
+    -fx-pref-width: 1.166667em; /* 14 */
+    -fx-pref-height: 1.166667em; /* 14 */
+}
+
+.example-card .rx-tree-cell:selected > .symbol {
+    -fx-background-color: -fx-text-background-color;
+}
+
+.example-card .folder-icon {
+    -fx-shape: "M2 5a1 1 0 0 1 1-1h6l2 2h10a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1ZM0 0L0 0M24 24L24 24";
+}
+
+.example-card .file-icon {
+    -fx-shape: "M5 2h8v6h6v14H5ZM14.5 2L19 6.5H14.5ZM0 0L0 0M24 24L24 24";
+}
+
+.example-card .file-preview {
+    -fx-background-color: -fx-box-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 1px;
+    -fx-padding: 1px;
+}
+
+.example-card .file-preview > .rx-breadcrumb-bar {
+    -fx-padding: 6px 10px;
+    -fx-border-color: -fx-box-border;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.example-card .file-preview .content {
+    -fx-padding: 12px 14px;
+}
+
+.example-card .file-preview .hyperlink {
+    -fx-padding: 4px 0;
+}
+
+.example-card .file-preview .hyperlink > .symbol {
+    -fx-pref-width: 1.166667em; /* 14 */
+    -fx-pref-height: 1.166667em; /* 14 */
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXHierarchyView                                                             *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .task-cell .small {
+    -fx-pref-width: 1.666667em; /* 20 */
+    -fx-pref-height: 1.666667em; /* 20 */
+    -fx-padding: 0.25em; /* 3 */
+}
+
+.example-card .delete-icon {
+    -fx-pref-width: 12px;
+    -fx-pref-height: 12px;
+    -fx-shape: "M18.5 7L17 5.5 12 10.5 7 5.5 5.5 7 10.5 12 5.5 17 7 18.5 12 13.5 17 18.5 18.5 17 13.5 12ZM0 0L0 0M24 24L24 24";
+}
+
+.example-card .player-row {
+    -fx-spacing: 8px;
+}
+
+.example-card .player-row:winner > .label {
+    -fx-font-weight: bold;
+}
+
+.example-card .trophy-icon {
+    -fx-pref-width: 16px;
+    -fx-pref-height: 16px;
+    -fx-background-color: #f59e0b;
+    -fx-shape: "M7 3h10v7a5 5 0 0 1-10 0ZM2.5 4H8V6H4.5V7A2.8 2.8 0 0 0 7.2 9.9L8 10V12H7.5A5 5 0 0 1 2.5 7ZM21.5 4V7A5 5 0 0 1 16.5 12H16V10L16.8 9.9A2.8 2.8 0 0 0 19.5 7V6H16V4ZM11 14h2v5h-2ZM8 18h8a1 1 0 0 1 1 1v2H7v-2a1 1 0 0 1 1-1ZM0 0L0 0M24 24L24 24";
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXTextView / RXHighlightTextView                                            *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .rx-text-view .plain {
+    -fx-font-size: 13.5px;
+}
+
+.example-card .rx-text-view.mono .plain {
+    -fx-font-family: monospace;
+    -fx-font-size: 12px;
+}
+
+.example-card .rx-text-view.quote .plain {
+    -fx-font-size: 18px;
+}
+
+.example-card .receipt {
+    -fx-padding: 14px 16px;
+    -fx-background-color: -fx-background;
+    -fx-background-radius: 8px;
+}
+
+.example-card .copy-icon {
+    -fx-pref-width: 14px;
+    -fx-pref-height: 14px;
+    -fx-background-color: -fx-text-base-color;
+    -fx-shape: "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .rx-highlight-text-view.teal {
+    -rx-highlight-fill: rgba(20, 184, 166, 0.30);
+}
+
+.example-card .rx-highlight-text-view.pink {
+    -rx-highlight-fill: rgba(236, 72, 153, 0.30);
+}
+
+.example-card .rx-highlight-text-view.sky {
+    -rx-highlight-fill: rgba(14, 165, 233, 0.30);
+}
+
+.example-card .search-icon {
+    -fx-pref-width: 15px;
+    -fx-pref-height: 15px;
+    -fx-shape: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .rx-tile-view.photos,
+.example-card .rx-masonry-view.pins {
+    -fx-padding: 10px;
+}

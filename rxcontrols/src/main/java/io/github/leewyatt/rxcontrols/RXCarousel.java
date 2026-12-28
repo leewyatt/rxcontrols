@@ -6,7 +6,9 @@ import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.carousel.CarouselNavigator;
 import io.github.leewyatt.rxcontrols.carousel.DefaultNavigator;
 import io.github.leewyatt.rxcontrols.carousel.RXPageLifecycleEvent;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.CarouselAccess;
+import io.github.leewyatt.rxcontrols.internal.CarouselSignals;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXCarouselSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
@@ -23,6 +25,7 @@ import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.collections.WeakListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
@@ -49,7 +52,31 @@ import java.util.List;
  * </ul>
  *
  * <p>The transition effect is controlled by the {@link #animationProperty() animation}
- * property, which accepts any {@link PageAnimation} implementation.</p>
+ * property, which accepts any {@link PageAnimation} implementation. The skin
+ * shows each page node inside a page node of its own (style class
+ * {@code page}, reached from a stylesheet as
+ * {@code .rx-carousel > .pages > .page}); animations move, fade and
+ * hide that wrapper, so a page keeps its own opacity, transforms, effect and
+ * visibility.</p>
+ *
+ * <p>Pages report their lifecycle with {@link RXPageLifecycleEvent}s, which
+ * the carousel fires at the same points of every page change whatever the
+ * animation, and which stop at the carousel. A page change requested while
+ * one is in progress, including from an event handler, is carried out once
+ * the current step has finished; a change made while a transition plays
+ * jumps it to its end first.</p>
+ *
+ * <p>While the carousel itself has keyboard focus, the Left and Right arrow keys
+ * show the previous and next page; with a right-to-left orientation they are
+ * swapped, like the arrows. Arrow keys pressed while a node inside a page
+ * has focus are left to that node and to focus traversal. When the page
+ * being left holds the focus, the focus moves to the first focusable node of
+ * the page that shows, or to the carousel. As with {@code Pagination}, mouse
+ * events on the pages do not reach the carousel's parent.</p>
+ *
+ * <p>The carousel prefers 600 × 400 pixels plus its insets, whatever its
+ * pages; its minimum size is its insets and its maximum size is unbounded.
+ * Set a preferred size, or let the parent size it.</p>
  *
  * <pre>{@code
  * // Simple: fixed pages
@@ -71,6 +98,46 @@ public class RXCarousel extends Control {
     private static final String DEFAULT_STYLE_CLASS = "rx-carousel";
 
     /**
+     * Default interval between automatic page advances, also the fallback for
+     * a {@code null} or unknown interval.
+     */
+    public static final Duration DEFAULT_AUTO_PLAY_INTERVAL = Duration.seconds(3);
+
+    /**
+     * Default display mode of the navigation arrows, also the {@code null} fallback.
+     */
+    public static final DisplayMode DEFAULT_ARROW_DISPLAY_MODE = DisplayMode.AUTO;
+
+    /**
+     * Default display mode of the navigator, also the {@code null} fallback.
+     */
+    public static final DisplayMode DEFAULT_NAVIGATOR_DISPLAY_MODE = DisplayMode.ALWAYS;
+
+    static {
+        CarouselAccess.install(new CarouselAccess.Bridge() {
+            @Override
+            public void setAutoPlayProgress(RXCarousel carousel, double progress) {
+                carousel.setAutoPlayProgress(progress);
+            }
+
+            @Override
+            public void setTransitioning(RXCarousel carousel, boolean transitioning) {
+                carousel.setTransitioning(transitioning);
+            }
+
+            @Override
+            public boolean isAnimateTransition(RXCarousel carousel) {
+                return carousel.animateTransition;
+            }
+
+            @Override
+            public TransitionDirection directionHintOf(RXCarousel carousel) {
+                return carousel.directionHint;
+            }
+        });
+    }
+
+    /**
      * Creates a new carousel with default settings.
      */
     public RXCarousel() {
@@ -81,6 +148,15 @@ public class RXCarousel extends Control {
         selectedIndex.addListener((obs, oldVal, newVal) -> updatePseudoClassStates());
         pageCount.addListener((obs, oldVal, newVal) -> updatePseudoClassStates());
         pageFactory.addListener((obs, oldVal, newVal) -> updatePseudoClassStates());
+
+        // A carousel's page events end at the carousel: the handlers of a
+        // parent, or of an enclosing carousel, never see a nested carousel's
+        // pages. Its own handlers still get them, as do filters above it.
+        addEventHandler(RXPageLifecycleEvent.ANY, event -> {
+            if (event.getTarget() == this) {
+                event.consume();
+            }
+        });
     }
 
     private void updatePseudoClassStates() {
@@ -92,14 +168,43 @@ public class RXCarousel extends Control {
         pseudoClassStateChanged(LAST_PAGE, !empty && idx == count - 1);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXCarouselSkin(this);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    // ==================== Nested Types ====================
+
+    /**
+     * Defines how an optional carousel overlay element is displayed.
+     */
+    public enum DisplayMode {
+
+        /**
+         * Always show the element.
+         */
+        ALWAYS,
+
+        /**
+         * Always hide the element.
+         */
+        NEVER,
+
+        /**
+         * Show the element while the carousel is hovered, and hide it otherwise.
+         */
+        AUTO;
     }
 
     // ==================== Page Management ====================
@@ -107,17 +212,23 @@ public class RXCarousel extends Control {
     private final IntegerProperty pageCount = new SimpleIntegerProperty(this, "pageCount", 0) {
         @Override
         protected void invalidated() {
-            if (get() < 0) {
+            int count = get();
+            if (count < 0) {
                 if (!isBound()) {
                     set(0);
                 }
                 throw new IllegalArgumentException("pageCount cannot be negative");
             }
+            // The selected page stays within the pages, with or without a skin.
+            if (getSelectedIndex() >= count) {
+                setSelectedIndex(Math.max(0, count - 1));
+            }
         }
     };
 
     /**
-     * The total number of pages in the carousel.
+     * The total number of pages in the carousel. When the count drops to or
+     * below the selected index, the selected index moves to the last page.
      *
      * @return the page count property
      */
@@ -145,7 +256,16 @@ public class RXCarousel extends Control {
     }
 
     private final ObjectProperty<Callback<Integer, Node>> pageFactory =
-            new SimpleObjectProperty<>(this, "pageFactory");
+            new SimpleObjectProperty<>(this, "pageFactory") {
+                @Override
+                protected void invalidated() {
+                    // A page list drives the pages only through its own
+                    // factory: once another is set, let go of the list.
+                    if (observablePages != null && get() != observablePagesFactory) {
+                        clearPagesListener();
+                    }
+                }
+            };
 
     /**
      * A factory that creates page nodes on demand. The factory receives a page
@@ -196,15 +316,7 @@ public class RXCarousel extends Control {
         return selectedIndex.get();
     }
 
-    /**
-     * Sets the selected index. This method is intended to be used by experts,
-     * primarily by those implementing new Skins or Behaviors. It is not common
-     * for developers to access this method directly. Prefer using
-     * {@link #goToPage(int)} for programmatic navigation.
-     *
-     * @param index the new selected index
-     */
-    public final void setSelectedIndex(int index) {
+    private void setSelectedIndex(int index) {
         selectedIndex.set(index);
     }
 
@@ -215,6 +327,8 @@ public class RXCarousel extends Control {
 
     /**
      * The animation used for page transitions.
+     * A {@code PageAnimation} instance may be reused sequentially, but must
+     * not drive concurrent transitions or be shared by multiple live hosts.
      *
      * @return the animation property
      */
@@ -303,11 +417,14 @@ public class RXCarousel extends Control {
     }
 
     private final ObjectProperty<Duration> autoPlayInterval =
-            new SimpleObjectProperty<>(this, "autoPlayInterval", Duration.seconds(3));
+            new SimpleObjectProperty<>(this, "autoPlayInterval", DEFAULT_AUTO_PLAY_INTERVAL);
 
     /**
-     * The interval between automatic page advances. The minimum accepted value
-     * is 100ms to prevent UI thread starvation.
+     * The interval between automatic page advances. Initial value is
+     * {@link #DEFAULT_AUTO_PLAY_INTERVAL}; {@code null} and
+     * {@link Duration#UNKNOWN} are treated as that default. Shorter intervals,
+     * including zero and negative ones, count down 100ms to prevent UI thread
+     * starvation. {@link Duration#INDEFINITE} never advances the page.
      *
      * @return the auto play interval property
      */
@@ -333,16 +450,16 @@ public class RXCarousel extends Control {
         autoPlayInterval.set(interval);
     }
 
-    private final BooleanProperty hoverPause =
-            new SimpleBooleanProperty(this, "hoverPause", true);
+    private final BooleanProperty pauseOnHover =
+            new SimpleBooleanProperty(this, "pauseOnHover", true);
 
     /**
      * Whether auto play pauses when the mouse hovers over the carousel.
      *
      * @return the hover pause property
      */
-    public final BooleanProperty hoverPauseProperty() {
-        return hoverPause;
+    public final BooleanProperty pauseOnHoverProperty() {
+        return pauseOnHover;
     }
 
     /**
@@ -350,8 +467,8 @@ public class RXCarousel extends Control {
      *
      * @return true if hover pause is enabled
      */
-    public final boolean isHoverPause() {
-        return hoverPause.get();
+    public final boolean isPauseOnHover() {
+        return pauseOnHover.get();
     }
 
     /**
@@ -359,51 +476,52 @@ public class RXCarousel extends Control {
      *
      * @param value true to enable hover pause
      */
-    public final void setHoverPause(boolean value) {
-        hoverPause.set(value);
+    public final void setPauseOnHover(boolean value) {
+        pauseOnHover.set(value);
     }
 
     // ==================== Behavior ====================
 
-    private final BooleanProperty circular =
-            new SimpleBooleanProperty(this, "circular", true);
+    private final BooleanProperty wrapAround =
+            new SimpleBooleanProperty(this, "wrapAround", true);
 
     /**
      * Whether the carousel wraps around from the last page to the first and vice versa.
      *
-     * @return the circular property
+     * @return the wrap-around property
      */
-    public final BooleanProperty circularProperty() {
-        return circular;
+    public final BooleanProperty wrapAroundProperty() {
+        return wrapAround;
     }
 
     /**
      * Returns whether the carousel wraps around from the last page to the first
      * and vice versa.
      *
-     * @return true if circular navigation is enabled
+     * @return true if the carousel wraps around
      */
-    public final boolean isCircular() {
-        return circular.get();
+    public final boolean isWrapAround() {
+        return wrapAround.get();
     }
 
     /**
      * Sets whether the carousel wraps around from the last page to the first
      * and vice versa.
      *
-     * @param value true to enable circular navigation
+     * @param value true to wrap around
      */
-    public final void setCircular(boolean value) {
-        circular.set(value);
+    public final void setWrapAround(boolean value) {
+        wrapAround.set(value);
     }
 
     // ==================== Navigation Arrows ====================
 
     private final ObjectProperty<DisplayMode> arrowDisplayMode =
-            new SimpleObjectProperty<>(this, "arrowDisplayMode", DisplayMode.AUTO);
+            new SimpleObjectProperty<>(this, "arrowDisplayMode", DEFAULT_ARROW_DISPLAY_MODE);
 
     /**
-     * Controls the visibility of the left/right navigation arrows.
+     * Controls the visibility of the left/right navigation arrows. Initial value
+     * is {@link #DEFAULT_ARROW_DISPLAY_MODE}; {@code null} is treated as that default.
      *
      * @return the arrow display mode property
      */
@@ -464,10 +582,11 @@ public class RXCarousel extends Control {
     }
 
     private final ObjectProperty<DisplayMode> navigatorDisplayMode =
-            new SimpleObjectProperty<>(this, "navigatorDisplayMode", DisplayMode.SHOW);
+            new SimpleObjectProperty<>(this, "navigatorDisplayMode", DEFAULT_NAVIGATOR_DISPLAY_MODE);
 
     /**
-     * Controls the visibility of the bottom navigator.
+     * Controls the visibility of the bottom navigator. Initial value is
+     * {@link #DEFAULT_NAVIGATOR_DISPLAY_MODE}; {@code null} is treated as that default.
      *
      * @return the navigator display mode property
      */
@@ -499,12 +618,19 @@ public class RXCarousel extends Control {
             new SimpleIntegerProperty(this, "cacheDistance", -1);
 
     /**
-     * The number of pages to keep cached on each side of the current page.
+     * The number of pages to keep cached on each side of the current page,
+     * applied once a page change has settled.
      * <ul>
-     *   <li>{@code -1} (default): cache all pages, never evict</li>
+     *   <li>{@code -1} (default): no eviction by distance</li>
      *   <li>{@code 0}: only keep the current page</li>
-     *   <li>{@code N}: keep the current page and N pages on each side (2N+1 total)</li>
+     *   <li>{@code N}: keep the pages at most N away from the current page,
+     *       up to 2N+1 in total; with wrap-around the distance is counted the
+     *       shorter way round, so every page stays once 2N+1 reaches the page
+     *       count</li>
      * </ul>
+     * Whatever the distance, {@link #clearPageCache()}, a new page factory and
+     * changes to the page list still evict pages, and the side pages a
+     * multi-page animation shows stay cached.
      *
      * @return the cache distance property
      */
@@ -536,7 +662,8 @@ public class RXCarousel extends Control {
             new SimpleObjectProperty<>(this, "placeholder");
 
     /**
-     * A node to display when the carousel has no pages ({@code pageCount == 0}).
+     * A node to display when the carousel has no pages: the page count is 0 or no
+     * page factory is set.
      *
      * @return the placeholder property
      */
@@ -574,7 +701,9 @@ public class RXCarousel extends Control {
      * the carousel automatically advances to the next page.
      *
      * <p>This property can be used to drive a progress bar or countdown indicator.
-     * The value is 0.0 when auto-play is disabled or during a page transition.</p>
+     * The value is 0.0 when auto-play is disabled, during a page transition,
+     * and while no next page exists: with fewer than two pages, or on the
+     * last page of a carousel that does not wrap around.</p>
      *
      * @return the auto-play progress property
      */
@@ -591,37 +720,35 @@ public class RXCarousel extends Control {
         return autoPlayProgress.get();
     }
 
-    /**
-     * Sets the auto-play progress. This method is intended to be used by experts,
-     * primarily by those implementing new Skins or Behaviors. It is not common
-     * for developers to access this method directly.
-     *
-     * @param value the progress value between 0.0 and 1.0
-     */
-    public final void setAutoPlayProgress(double value) {
+    private void setAutoPlayProgress(double value) {
         autoPlayProgress.set(value);
     }
 
-    // ==================== Page Transitioning ====================
+    // ==================== Transitioning ====================
 
-    private final ReadOnlyBooleanWrapper pageTransitioning =
-            new ReadOnlyBooleanWrapper(this, "pageTransitioning", false);
+    private final ReadOnlyBooleanWrapper transitioning =
+            new ReadOnlyBooleanWrapper(this, "transitioning", false);
 
     /**
      * Whether a page transition animation is currently playing (read-only).
      * This property is {@code true} from the moment a transition animation starts
-     * until it finishes (naturally or via interruption). It remains {@code false}
-     * during direct cuts ({@link #goToPage(int, boolean) goToPage(index, false)}).
+     * until it ends, naturally or by interruption, and turns {@code false}
+     * before the {@link RXPageLifecycleEvent#CLOSED CLOSED} and
+     * {@link RXPageLifecycleEvent#OPENED OPENED} events of that transition. An
+     * animation stopped from outside, for example by a resize guard, is
+     * completed on the next turn of the event loop, or before the next change if that
+     * comes first. It remains {@code false} during direct cuts
+     * ({@link #goToPage(int, boolean) goToPage(index, false)}).
      *
      * <p>Typical usage — disable controls while animating:</p>
      * <pre>{@code
-     * button.disableProperty().bind(carousel.pageTransitioningProperty());
+     * button.disableProperty().bind(carousel.transitioningProperty());
      * }</pre>
      *
      * @return the page transitioning property
      */
-    public final ReadOnlyBooleanProperty pageTransitioningProperty() {
-        return pageTransitioning.getReadOnlyProperty();
+    public final ReadOnlyBooleanProperty transitioningProperty() {
+        return transitioning.getReadOnlyProperty();
     }
 
     /**
@@ -629,55 +756,26 @@ public class RXCarousel extends Control {
      *
      * @return true if a page transition is in progress
      */
-    public final boolean isPageTransitioning() {
-        return pageTransitioning.get();
+    public final boolean isTransitioning() {
+        return transitioning.get();
     }
 
-    /**
-     * Sets the page transitioning state. This method is intended to be used by experts,
-     * primarily by those implementing new Skins or Behaviors. It is not common
-     * for developers to access this method directly.
-     *
-     * @param value true if a page transition is in progress
-     */
-    public final void setPageTransitioning(boolean value) {
-        pageTransitioning.set(value);
+    private void setTransitioning(boolean value) {
+        transitioning.set(value);
     }
 
     // ==================== Internal transition flags ====================
 
+    // Set for the call that changes the selected index only; the skin reads them
+    // when it handles that change. A null direction hint lets the skin derive the
+    // direction from the indices.
     private boolean animateTransition = true;
     private TransitionDirection directionHint;
-
-    /**
-     * Returns whether the current transition should be animated. This method
-     * is intended to be used by experts, primarily by those implementing new
-     * Skins or Behaviors. It is not common for developers to access this
-     * method directly.
-     *
-     * @return true if the transition should be animated
-     */
-    public boolean isAnimateTransition() {
-        return animateTransition;
-    }
-
-    /**
-     * Returns the direction hint for the current transition, or {@code null}
-     * if the skin should compute the direction from index comparison. This
-     * method is intended to be used by experts, primarily by those implementing
-     * new Skins or Behaviors. It is not common for developers to access this
-     * method directly.
-     *
-     * @return the direction hint, or null
-     */
-    public TransitionDirection getDirectionHint() {
-        return directionHint;
-    }
 
     // ==================== Public API ====================
 
     /**
-     * Advances to the next page. In non-circular mode, does nothing if already
+     * Advances to the next page. Without wrap-around, does nothing if already
      * on the last page.
      */
     public void next() {
@@ -687,7 +785,7 @@ public class RXCarousel extends Control {
         }
         int current = getSelectedIndex();
         int target;
-        if (isCircular()) {
+        if (isWrapAround()) {
             target = (current + 1) % count;
         } else if (current < count - 1) {
             target = current + 1;
@@ -703,7 +801,7 @@ public class RXCarousel extends Control {
     }
 
     /**
-     * Goes back to the previous page. In non-circular mode, does nothing if
+     * Goes back to the previous page. Without wrap-around, does nothing if
      * already on the first page.
      */
     public void previous() {
@@ -713,7 +811,7 @@ public class RXCarousel extends Control {
         }
         int current = getSelectedIndex();
         int target;
-        if (isCircular()) {
+        if (isWrapAround()) {
             target = (current - 1 + count) % count;
         } else if (current > 0) {
             target = current - 1;
@@ -761,13 +859,64 @@ public class RXCarousel extends Control {
     }
 
     private ObservableList<Node> observablePages;
-    private ListChangeListener<Node> pagesListener;
+    private Callback<Integer, Node> observablePagesFactory;
+    // Page updates in progress, a listener of one may start another; the skin
+    // holds off until the outermost one ends.
+    private int pagesUpdates;
+    // Counts setPages calls: one that a listener started inside another wins,
+    // and the outer call sets nothing more once it returns.
+    private int pagesCalls;
+
+    // Weak: a page list that outlives the carousel must not keep it reachable.
+    private final ListChangeListener<Node> pagesListener = this::onPagesChanged;
+    private final WeakListChangeListener<Node> weakPagesListener = new WeakListChangeListener<>(pagesListener);
 
     private void clearPagesListener() {
-        if (observablePages != null && pagesListener != null) {
-            observablePages.removeListener(pagesListener);
+        if (observablePages != null) {
+            observablePages.removeListener(weakPagesListener);
             observablePages = null;
-            pagesListener = null;
+            observablePagesFactory = null;
+        }
+    }
+
+    private void listenTo(ObservableList<Node> pages, Callback<Integer, Node> factory) {
+        if (observablePages == pages && observablePagesFactory == factory) {
+            return;
+        }
+        clearPagesListener();
+        observablePages = pages;
+        observablePagesFactory = factory;
+        pages.addListener(weakPagesListener);
+    }
+
+    // The list keeps driving the pages only while its factory is the
+    // carousel's. Before setPages has set the factory, setPages reads the
+    // list again itself. A list let go of while it notifies its listeners
+    // still delivers the rest of that notification, here included.
+    private void onPagesChanged(ListChangeListener.Change<? extends Node> change) {
+        if (change.getList() != observablePages || getPageFactory() != observablePagesFactory) {
+            return;
+        }
+        beginPagesUpdate();
+        try {
+            setPageCount(observablePages.size());
+            getProperties().put(CarouselSignals.PAGES_CHANGED, Boolean.TRUE);
+        } finally {
+            endPagesUpdate();
+        }
+    }
+
+    // The count, the factory and the selected index the count may move
+    // change together: the skin updates the pages once all are set.
+    private void beginPagesUpdate() {
+        if (pagesUpdates++ == 0) {
+            getProperties().put(CarouselSignals.PAGES_UPDATING, Boolean.TRUE);
+        }
+    }
+
+    private void endPagesUpdate() {
+        if (--pagesUpdates == 0) {
+            getProperties().remove(CarouselSignals.PAGES_UPDATING);
         }
     }
 
@@ -778,25 +927,55 @@ public class RXCarousel extends Control {
      * @param pages the page nodes
      */
     public void setPages(Node... pages) {
+        int call = ++pagesCalls;
         clearPagesListener();
         List<Node> list = Arrays.asList(pages);
-        setPageCount(list.size());
-        setPageFactory(list::get);
+        beginPagesUpdate();
+        try {
+            setPageCount(list.size());
+            if (call == pagesCalls) {
+                setPageFactory(list::get);
+            }
+        } finally {
+            endPagesUpdate();
+        }
     }
 
     /**
-     * Sets the carousel pages from an observable list. The page count is
-     * automatically updated when the list changes.
+     * Sets the carousel pages from an observable list. The pages follow the
+     * list: the page count changes with its size, and a page whose node the
+     * list no longer has at that index is replaced, the current one with a
+     * direct cut. The carousel keeps no strong reference from the list, so
+     * the list may outlive it. Setting another page factory, or other pages,
+     * ends this: the carousel lets go of the list.
      *
      * @param pages the observable list of page nodes
      */
     public void setPages(ObservableList<Node> pages) {
+        int call = ++pagesCalls;
         clearPagesListener();
-        observablePages = pages;
-        pagesListener = c -> setPageCount(pages.size());
-        setPageCount(pages.size());
-        setPageFactory(pages::get);
-        pages.addListener(pagesListener);
+        Callback<Integer, Node> factory = pages::get;
+        // Listening before the pages apply: the skin applies them when the
+        // update ends, and a handler of the events it fires then may already
+        // change the list.
+        listenTo(pages, factory);
+        beginPagesUpdate();
+        try {
+            setPageCount(pages.size());
+            if (call == pagesCalls) {
+                setPageFactory(factory);
+            }
+            if (call == pagesCalls) {
+                // A count listener may have set another factory, which let go
+                // of the list, or changed the list before the factory was set.
+                if (getPageFactory() == factory) {
+                    listenTo(pages, factory);
+                }
+                setPageCount(pages.size());
+            }
+        } finally {
+            endPagesUpdate();
+        }
     }
 
     // ==================== Page Lifecycle Event Handlers ====================
@@ -1111,8 +1290,9 @@ public class RXCarousel extends Control {
     // ==================== Page Cache ====================
 
     /**
-     * Clears the entire page cache. All cached page nodes will be removed and
-     * {@link RXPageLifecycleEvent#EVICTED} events will be fired.
+     * Clears the entire page cache: every cached page receives
+     * {@link RXPageLifecycleEvent#EVICTED}. The current page is closed first
+     * and then created again from the page factory and opened.
      */
     public void clearPageCache() {
         if (getSkin() instanceof RXCarouselSkin) {
@@ -1121,9 +1301,9 @@ public class RXCarousel extends Control {
     }
 
     /**
-     * Clears the cached page at the given index. A
-     * {@link RXPageLifecycleEvent#EVICTED} event will be fired if the page
-     * was cached.
+     * Clears the cached page at the given index: the page receives
+     * {@link RXPageLifecycleEvent#EVICTED} if it was cached. The current page
+     * is closed first and then created again from the page factory and opened.
      *
      * @param index the page index to clear
      */

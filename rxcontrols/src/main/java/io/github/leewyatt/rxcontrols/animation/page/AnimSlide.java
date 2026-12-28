@@ -64,6 +64,7 @@ public class AnimSlide extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -76,12 +77,14 @@ public class AnimSlide extends PageAnimationBase {
         double sign = direction == TransitionDirection.FORWARD ? 1.0 : -1.0;
 
         double initialOffset = sign * (horizontal ? contentPane.getWidth() : contentPane.getHeight());
-        if (horizontal) {
-            nextPage.setTranslateX(initialOffset);
-        } else {
-            nextPage.setTranslateY(initialOffset);
+        if (nextPage != null) {
+            if (horizontal) {
+                nextPage.setTranslateX(initialOffset);
+            } else {
+                nextPage.setTranslateY(initialOffset);
+            }
+            nextPage.setVisible(true);
         }
-        nextPage.setVisible(true);
 
         DoubleProperty progress = new SimpleDoubleProperty(0);
 
@@ -95,30 +98,34 @@ public class AnimSlide extends PageAnimationBase {
                     currentPage.setTranslateY(-sign * size * p);
                 }
             }
-            if (horizontal) {
-                nextPage.setTranslateX(sign * size * (1.0 - p));
-            } else {
-                nextPage.setTranslateY(sign * size * (1.0 - p));
+            if (nextPage != null) {
+                if (horizontal) {
+                    nextPage.setTranslateX(sign * size * (1.0 - p));
+                } else {
+                    nextPage.setTranslateY(sign * size * (1.0 - p));
+                }
             }
         };
 
+        ChangeListener<Number> progressListener = (obs, oldVal, newVal) -> updatePositions.run();
+
         Runnable finish = () -> {
+            progress.removeListener(progressListener);
             removeSizeListener();
             if (currentPage != null) {
                 currentPage.setTranslateX(0);
                 currentPage.setTranslateY(0);
                 currentPage.setVisible(false);
             }
-            nextPage.setTranslateX(0);
-            nextPage.setTranslateY(0);
-            nextPage.setVisible(true);
+            if (nextPage != null) {
+                nextPage.setTranslateX(0);
+                nextPage.setTranslateY(0);
+                nextPage.setVisible(true);
+            }
         };
         setFinishAction(finish);
 
-        context.fireClosing(context.getCurrentIndex());
-        context.fireOpening(context.getNextIndex());
-
-        progress.addListener((obs, oldVal, newVal) -> updatePositions.run());
+        progress.addListener(progressListener);
         // Apply p=0 state before first render frame to prevent nextPage flicker
         updatePositions.run();
 
@@ -135,16 +142,13 @@ public class AnimSlide extends PageAnimationBase {
                 new KeyFrame(duration, new KeyValue(progress, 1.0, interpolator))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -155,6 +159,7 @@ public class AnimSlide extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         removeSizeListener();

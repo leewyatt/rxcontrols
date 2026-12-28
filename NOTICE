@@ -1,0 +1,31 @@
+RXControls
+Copyright leewyatt
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+-------------------------------------------------------------------------------
+
+This product contains a modified version of CustomTextFieldSkin from ControlsFX,
+in io.github.leewyatt.rxcontrols.skins.RXFieldBaseSkin.
+
+  * LICENSE:
+    * licenses/LICENSE.controlsfx.txt (BSD 3-Clause License)
+  * HOMEPAGE:
+    * https://github.com/controlsfx/controlsfx
+
+This product contains the drag rules of gridstack.js 14.1.1, ported to Java,
+in io.github.leewyatt.rxcontrols.layout.DashboardDrag.
+
+  * LICENSE:
+    * licenses/LICENSE.gridstack.txt (MIT License)
+  * HOMEPAGE:
+    * https://github.com/gridstack/gridstack.js
+
+The sample application in this repository (rxcontrols-samples), which is not
+part of the published library, uses icons from Google's Material Icons in its
+demos.
+
+  * LICENSE:
+    * Apache License, Version 2.0 (see LICENSE)
+  * HOMEPAGE:
+    * https://github.com/google/material-design-icons

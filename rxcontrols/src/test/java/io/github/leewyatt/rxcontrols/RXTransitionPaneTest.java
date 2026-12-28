@@ -4,14 +4,21 @@ import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionContext;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
+import io.github.leewyatt.rxcontrols.skins.RXTransitionPaneSkin;
 import javafx.animation.Animation;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.css.CssMetaData;
+import javafx.event.Event;
+import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
@@ -289,6 +296,35 @@ public class RXTransitionPaneTest {
         }
     }
 
+    @Test
+    public void contentSetWhenTransitionSettlesKeepsNextOutgoingPage() {
+        Label a = new Label("A");
+        Label b = new Label("B");
+        Label c = new Label("C");
+        RXTransitionPane pane = laidOutPaneShowing(a);
+        pane.setAnimation(new RecordingAnimation(Duration.ZERO));
+        RecordingAnimation slow = new RecordingAnimation(Duration.seconds(30.0));
+        pane.transitioningProperty().addListener((observable, was, is) -> {
+            if (!is && pane.getContent() == b) {
+                pane.setAnimation(slow);
+                pane.setContent(c);
+            }
+        });
+
+        try {
+            pane.setContent(b);
+
+            assertTrue(pane.isTransitioning());
+            assertEquals(1, slow.contexts.size());
+            Node outgoing = slow.contexts.get(0).getCurrentPage();
+            assertSame(b, pageContent(outgoing));
+            assertSame(pane.lookup(".pages"), outgoing.getParent());
+            assertSame(c, pageContent(slow.contexts.get(0).getNextPage()));
+        } finally {
+            pane.getSkin().dispose();
+        }
+    }
+
     // ==================== Wrapper Isolation ====================
 
     @Test
@@ -333,7 +369,53 @@ public class RXTransitionPaneTest {
         assertEquals(1, recording.contexts.size());
     }
 
+    @Test
+    public void replacementSkinKeepsItsNodes() {
+        RXTransitionPane pane = laidOutPaneShowing(new Label("A"));
+
+        // A skin of the installed class is ignored by setSkin, hence the subclass.
+        pane.setSkin(new RXTransitionPaneSkin(pane) {
+        });
+
+        assertEquals(1, pane.getChildrenUnmodifiable().size());
+        pane.getSkin().dispose();
+    }
+
+    // ==================== Mouse Events ====================
+
+    @Test
+    public void mouseEventsOnTheContentReachTheParent() {
+        Label content = new Label("A");
+        RXTransitionPane pane = laidOutPaneShowing(content);
+
+        try {
+            assertTrue(clickReachesParent(pane, content));
+
+            // An ignored skin runs the SkinBase constructor, which consumes mouse events.
+            pane.setSkin(new RXTransitionPaneSkin(pane));
+
+            assertTrue(clickReachesParent(pane, content));
+        } finally {
+            pane.getSkin().dispose();
+        }
+    }
+
     // ==================== Helpers ====================
+
+    private static boolean clickReachesParent(RXTransitionPane pane, Node target) {
+        List<MouseEvent> received = new ArrayList<>();
+        EventHandler<MouseEvent> handler = received::add;
+        Parent parent = pane.getParent();
+        parent.addEventHandler(MouseEvent.MOUSE_CLICKED, handler);
+        try {
+            Event.fireEvent(target, new MouseEvent(MouseEvent.MOUSE_CLICKED, 1.0, 1.0, 1.0, 1.0,
+                    MouseButton.PRIMARY, 1, false, false, false, false, false, false, false,
+                    false, false, true, new PickResult(target, 1.0, 1.0)));
+        } finally {
+            parent.removeEventHandler(MouseEvent.MOUSE_CLICKED, handler);
+        }
+        return received.size() == 1;
+    }
 
     private static RXTransitionPane laidOutPaneShowing(Node content) {
         RXTransitionPane pane = new RXTransitionPane();
@@ -351,7 +433,7 @@ public class RXTransitionPaneTest {
     }
 
     private static Node visibleContent(RXTransitionPane pane) {
-        StackPane content = assertInstanceOf(StackPane.class, pane.lookup(".content-pane"));
+        StackPane content = assertInstanceOf(StackPane.class, pane.lookup(".pages"));
         for (Node node : content.getChildren()) {
             if (node.isVisible() && node.getStyleClass().contains("page")) {
                 StackPane page = assertInstanceOf(StackPane.class, node);

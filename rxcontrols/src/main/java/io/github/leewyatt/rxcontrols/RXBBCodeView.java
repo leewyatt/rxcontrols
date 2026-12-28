@@ -6,7 +6,7 @@ import io.github.leewyatt.rxcontrols.bbcode.RXBBCodeParser;
 import io.github.leewyatt.rxcontrols.bbcode.RXBBCodePolicy;
 import io.github.leewyatt.rxcontrols.bbcode.RXBBDocument;
 import io.github.leewyatt.rxcontrols.event.RXBBCodeLinkEvent;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXBBCodeViewSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
@@ -117,7 +117,7 @@ public class RXBBCodeView extends Control {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     /**

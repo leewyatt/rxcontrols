@@ -97,6 +97,7 @@ public class AnimSqueeze extends PageAnimationBase {
         this.squeezeSplit = RXMath.clamp(squeezeSplit, 0.1, 0.9);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -123,6 +124,10 @@ public class AnimSqueeze extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.setScaleX(1);
                 currentPage.setScaleY(1);
@@ -138,9 +143,6 @@ public class AnimSqueeze extends PageAnimationBase {
             animContentPane = null;
         };
         setFinishAction(finish);
-
-        context.fireClosing(context.getCurrentIndex());
-        context.fireOpening(context.getNextIndex());
 
         if (progressListener != null) {
             progress.removeListener(progressListener);
@@ -178,11 +180,6 @@ public class AnimSqueeze extends PageAnimationBase {
                 // Phase 2: next page expands
                 double phase2 = (p - squeezeSplit) / (1.0 - squeezeSplit);
 
-                // Current page hidden
-                if (currentPage != null) {
-                    currentPage.setVisible(false);
-                }
-
                 if (nextPage != null) {
                     if (horizontal) {
                         nextPage.setScaleY(phase2);
@@ -192,6 +189,10 @@ public class AnimSqueeze extends PageAnimationBase {
                         nextPage.setScaleY(1.0 + 0.08 * Math.sin((1.0 - phase2) * Math.PI));
                     }
                     nextPage.setOpacity(0.5 + phase2 * 0.5);
+                }
+                // Focus loss can end the transition and reset the next page synchronously.
+                if (currentPage != null) {
+                    currentPage.setVisible(false);
                 }
             }
         };
@@ -204,16 +205,13 @@ public class AnimSqueeze extends PageAnimationBase {
                 new KeyFrame(duration, new KeyValue(progress, 1, interpolator))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            context.fireClosed(context.getCurrentIndex());
-            context.fireOpened(context.getNextIndex());
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -229,6 +227,7 @@ public class AnimSqueeze extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

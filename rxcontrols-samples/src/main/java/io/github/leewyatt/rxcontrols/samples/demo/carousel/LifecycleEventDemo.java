@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.demo.carousel;
 import io.github.leewyatt.rxcontrols.RXCarousel;
 import io.github.leewyatt.rxcontrols.carousel.RXPageLifecycleEvent;
 import io.github.leewyatt.rxcontrols.animation.page.AnimWipe;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
 import javafx.animation.ParallelTransition;
@@ -52,7 +53,7 @@ public class LifecycleEventDemo extends Application {
         carousel.setAnimation(new AnimWipe());
         carousel.setAnimationDuration(Duration.millis(2000));
         carousel.setAutoPlay(true);
-        carousel.setHoverPause(false);
+        carousel.setPauseOnHover(false);
 
         carousel.setPageCount(COLORS.length);
         carousel.setPageFactory(this::createPage);
@@ -110,7 +111,7 @@ public class LifecycleEventDemo extends Application {
         Scene scene = new Scene(root, 750, 480);
         scene.getStylesheets().add(getClass().getResource("lifecycle-event-demo.css").toExternalForm());
         scene.setCamera(new PerspectiveCamera());
-        stage.setTitle("CarouselFX - Lifecycle Event Demo");
+        stage.setTitle("RXCarousel Lifecycle Event Demo");
         stage.setScene(scene);
         stage.show();
     }
@@ -129,6 +130,7 @@ public class LifecycleEventDemo extends Application {
         // Status indicator: Label with a Region graphic as the dot
         Region dot = new Region();
         dot.getStyleClass().add("status-dot");
+        RXSizing.lockToPrefSize(dot);
 
         Label statusLabel = new Label("INIT", dot);
         statusLabel.setId(STATUS_ID_PREFIX + index);

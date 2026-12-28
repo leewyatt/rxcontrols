@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.RXCascaderItem.LoadState;
+import io.github.leewyatt.rxcontrols.internal.CascaderViewAccess;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.collections.ListChangeListener;
@@ -8,9 +9,14 @@ import javafx.scene.control.SelectionMode;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -193,7 +199,7 @@ public class RXCascaderViewTest {
         RXCascaderItem<String> root = item("root");
         AtomicReference<RXCascaderItem<String>> erroredItem = new AtomicReference<>();
         AtomicReference<Throwable> erroredCause = new AtomicReference<>();
-        panel.setOnChildrenLoadError((failedItem, cause) -> {
+        panel.setChildrenLoadErrorHandler((failedItem, cause) -> {
             erroredItem.set(failedItem);
             erroredCause.set(cause);
         });
@@ -291,6 +297,34 @@ public class RXCascaderViewTest {
         panel.activate(b);
         panel.activate(b1);
         assertEquals(List.of(b, b1), panel.getSelectedPath().getItems());
+    }
+
+    /**
+     * Verifies activating a shorter leaf path trims stale deeper active branches,
+     * so columns for a previously expanded sibling branch disappear.
+     */
+    @Test
+    public void activatingShorterLeafRetargetsActivePathToAncestors() {
+        RXCascaderView<String> panel = new RXCascaderView<>();
+        RXCascaderItem<String> asia = item("Asia");
+        RXCascaderItem<String> japan = item("Japan");
+        japan.getChildren().setAll(List.of(item("Tokyo"), item("Osaka")));
+        RXCascaderItem<String> singapore = item("Singapore");
+        asia.getChildren().setAll(List.of(japan, singapore));
+        panel.getRootItems().setAll(List.of(asia));
+
+        panel.activate(asia);
+        panel.activate(japan);
+        assertEquals(List.of(asia, japan), panel.getActivePath());
+
+        int revision = CascaderViewAccess.columnsRevisionOf(panel).get();
+        panel.activate(singapore);
+
+        assertEquals(List.of(asia, singapore), panel.getSelectedPath().getItems());
+        assertEquals(List.of(asia), panel.getActivePath(),
+                "the active path must collapse to the selected leaf's ancestors");
+        assertTrue(CascaderViewAccess.columnsRevisionOf(panel).get() > revision,
+                "trimming a stale branch must signal the skin to rebuild columns");
     }
 
     /**
@@ -403,7 +437,7 @@ public class RXCascaderViewTest {
     /**
      * Verifies clearing the loader keeps the current tree and item check state
      * but recomputes the derived checked paths: a pending-checked unloaded branch
-     * becomes an eager leaf that now belongs to the checked paths (Finding 1).
+     * becomes an eager leaf that now belongs to the checked paths.
      */
     @Test
     public void clearingLoaderKeepsTreeAndRefreshesPaths() {
@@ -438,7 +472,7 @@ public class RXCascaderViewTest {
         RXCascaderView<String> panel = new RXCascaderView<>();
         RXCascaderItem<String> root = item("root");
         AtomicReference<Throwable> cause = new AtomicReference<>();
-        panel.setOnChildrenLoadError((item, error) -> cause.set(error));
+        panel.setChildrenLoadErrorHandler((item, error) -> cause.set(error));
         panel.setChildrenLoader(item -> {
             throw new IllegalStateException("boom");
         });
@@ -497,7 +531,7 @@ public class RXCascaderViewTest {
             RXCascaderView<String> panel = new RXCascaderView<>();
             RXCascaderItem<String> root = item("root");
             AtomicReference<Integer> activePathSizeAtError = new AtomicReference<>();
-            panel.setOnChildrenLoadError((item, error) ->
+            panel.setChildrenLoadErrorHandler((item, error) ->
                     activePathSizeAtError.set(panel.getActivePath().size()));
             panel.setChildrenLoader(item -> {
                 throw new IllegalStateException("boom");
@@ -906,11 +940,15 @@ public class RXCascaderViewTest {
     public void loadStateTransitions() throws InterruptedException {
         RXCascaderView<String> panel = new RXCascaderView<>();
         RXCascaderItem<String> branch = item("branch");
+        // Both attempts are held open: this test runs off the FX thread, so a retry
+        // that completed at once would reach LOADED through Platform.runLater at a
+        // moment the test does not control, racing the LOADING check below.
         CompletableFuture<List<RXCascaderItem<String>>> first = new CompletableFuture<>();
+        CompletableFuture<List<RXCascaderItem<String>>> retry = new CompletableFuture<>();
         int[] calls = {0};
         panel.setChildrenLoader(it -> {
             calls[0]++;
-            return calls[0] == 1 ? first : CompletableFuture.completedFuture(List.of(leaf("c1")));
+            return calls[0] == 1 ? first : retry;
         });
         panel.getRootItems().add(branch);
 
@@ -925,6 +963,7 @@ public class RXCascaderViewTest {
 
         panel.expand(branch);
         assertEquals(LoadState.LOADING, branch.getLoadState(), "retry re-enters LOADING from FAILED");
+        retry.complete(List.of(leaf("c1")));
         waitForFxCondition(() -> branch.getLoadState() == LoadState.LOADED);
         assertEquals(LoadState.LOADED, branch.getLoadState(), "a successful load is LOADED");
         assertEquals(1, branch.getChildren().size());
@@ -993,8 +1032,7 @@ public class RXCascaderViewTest {
     /**
      * Verifies {@code cancelInFlight} is re-entrancy-safe: a {@code loadState}
      * listener that calls {@link RXCascaderView#reload()} while in-flight loads
-     * are being cancelled must not throw and must leave a consistent state (red
-     * team D2).
+     * are being cancelled must not throw and must leave a consistent state.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
@@ -1083,7 +1121,7 @@ public class RXCascaderViewTest {
     }
 
     /**
-     * Verifies seeded checks survive a later switch to MULTIPLE (red team B#3):
+     * Verifies seeded checks survive a later switch to MULTIPLE:
      * the natural build-tree -&gt; seed -&gt; setSelectionMode(MULTIPLE) order must
      * not wipe the seed when the mode is resolved.
      */
@@ -1448,44 +1486,32 @@ public class RXCascaderViewTest {
     }
 
     /**
-     * Verifies a root-items change while a pending-checked lazy branch is in
-     * flight rolls the optimistic check back with the cancelled load, so a later
-     * expand cannot settle into a checked parent over all-unchecked children.
+     * Verifies appending an unrelated root leaves a pending-checked load in
+     * flight: the load completes and replays the check onto its children.
      *
      * @throws InterruptedException if the FX event flush is interrupted
      */
     @Test
-    public void rootChangeDuringPendingCheckRollsBackOptimisticCheck() throws InterruptedException {
+    public void appendingRootKeepsPendingCheckLoad() throws InterruptedException {
         RXCascaderView<String> panel = new RXCascaderView<>();
         panel.setSelectionMode(SelectionMode.MULTIPLE);
         RXCascaderItem<String> a = item("a");
         CompletableFuture<List<RXCascaderItem<String>>> gate = new CompletableFuture<>();
-        int[] calls = {0};
-        panel.setChildrenLoader(it -> {
-            calls[0]++;
-            return calls[0] == 1 ? gate
-                    : CompletableFuture.completedFuture(List.of(leaf("a1"), leaf("a2")));
-        });
+        panel.setChildrenLoader(it -> gate);
         panel.getRootItems().add(a);
 
         panel.setCheckedCascade(a, true);
-        assertTrue(a.isChecked(), "the optimistic check is visible while loading");
         assertTrue(loading(a));
 
         panel.getRootItems().add(item("b"));
-        assertFalse(a.isChecked(), "cancelling the pending check rolls the optimistic check back");
-        assertFalse(a.isIndeterminate());
+        assertTrue(loading(a), "an unrelated root does not cancel the load");
+        assertTrue(a.isChecked());
 
-        gate.complete(List.of(leaf("stale")));
-        flushFxEvents();
-        assertTrue(a.getChildren().isEmpty(), "the cancelled completion is dropped");
-
-        panel.expand(a);
+        gate.complete(List.of(leaf("a1"), leaf("a2")));
         waitForFxCondition(() -> loaded(a));
-        assertFalse(a.isChecked(), "no checked-parent-over-unchecked-children residue");
-        assertFalse(a.getChildren().get(0).isChecked());
-        assertFalse(a.getChildren().get(1).isChecked());
-        assertTrue(panel.getCheckedPaths().isEmpty());
+        assertTrue(a.getChildren().get(0).isChecked());
+        assertTrue(a.getChildren().get(1).isChecked());
+        assertEquals(2, panel.getCheckedPaths().size());
     }
 
     /**
@@ -1706,7 +1732,7 @@ public class RXCascaderViewTest {
                         : CompletableFuture.completedFuture(List.of(leaf("ok")));
             });
             Throwable[] captured = {null};
-            view.setOnChildrenLoadError((it, cause) -> captured[0] = cause);
+            view.setChildrenLoadErrorHandler((it, cause) -> captured[0] = cause);
             RXCascaderItem<String> branch = item("branch");
             view.getRootItems().add(branch);
 
@@ -1827,6 +1853,245 @@ public class RXCascaderViewTest {
     }
 
     /**
+     * Verifies runtime operations that drive navigation or checked state ignore
+     * items outside the current root tree.
+     */
+    @Test
+    public void runtimeOperationsIgnoreItemsOutsideTree() {
+        RXCascaderView<String> view = new RXCascaderView<>();
+        view.getRootItems().setAll(List.of(item("root")));
+        RXCascaderItem<String> strayLeaf = item("strayLeaf");
+        RXCascaderItem<String> strayBranch = item("strayBranch");
+        strayBranch.getChildren().setAll(List.of(item("child")));
+
+        view.activate(strayLeaf);
+        view.expand(strayBranch);
+
+        assertNull(view.getSelectedPath(), "activating a detached leaf must not select it");
+        assertTrue(view.getActivePath().isEmpty(), "expanding a detached branch must not navigate");
+
+        view.setSelectionMode(SelectionMode.MULTIPLE);
+        view.setCheckedCascade(strayLeaf, true);
+        view.toggleCheck(strayLeaf);
+
+        assertFalse(strayLeaf.isChecked(), "runtime checking must ignore detached items");
+        assertTrue(view.getCheckedPaths().isEmpty());
+    }
+
+    /**
+     * Verifies loading a detached branch does not invoke the view-owned loader.
+     */
+    @Test
+    public void loadChildrenIgnoresItemsOutsideTree() {
+        RXCascaderView<String> view = new RXCascaderView<>();
+        view.getRootItems().setAll(List.of(item("root")));
+        int[] calls = {0};
+        view.setChildrenLoader(item -> {
+            calls[0]++;
+            return CompletableFuture.completedFuture(List.of(leaf("child")));
+        });
+
+        RXCascaderItem<String> strayBranch = item("strayBranch");
+        view.loadChildren(strayBranch);
+
+        assertEquals(0, calls[0], "detached items must not trigger the loader");
+        assertEquals(LoadState.EAGER, strayBranch.getLoadState());
+    }
+
+    /**
+     * Verifies a detached lazy seed can pre-mark the item, but does not load until
+     * the item is reachable and operated on.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void seedCheckedDetachedLazyBranchDefersLoadingUntilReachable() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascaderView<String> view = new RXCascaderView<>();
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            int[] calls = {0};
+            view.setChildrenLoader(item -> {
+                calls[0]++;
+                return CompletableFuture.completedFuture(List.of(leaf("child")));
+            });
+            RXCascaderItem<String> strayBranch = item("strayBranch");
+
+            view.seedChecked(List.of(strayBranch));
+
+            assertTrue(strayBranch.isChecked());
+            assertEquals(0, calls[0], "detached seed must not trigger loading");
+            assertTrue(view.getCheckedPaths().isEmpty());
+
+            view.getRootItems().setAll(strayBranch);
+            view.expand(strayBranch);
+
+            assertEquals(1, calls[0]);
+            assertTrue(loaded(strayBranch));
+            assertEquals(1, view.getCheckedPaths().size());
+            assertSame(strayBranch.getChildren().get(0), view.getCheckedPaths().get(0).getLeaf());
+        });
+    }
+
+    /**
+     * Verifies clearing selection drops pending check intent that came from a
+     * detached seed after the item becomes reachable.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void clearSelectionDropsPendingCheckFromReachableDetachedSeed() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascaderView<String> view = new RXCascaderView<>();
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            int[] calls = {0};
+            view.setChildrenLoader(item -> {
+                calls[0]++;
+                return CompletableFuture.completedFuture(List.of(leaf("child")));
+            });
+            RXCascaderItem<String> strayBranch = item("strayBranch");
+
+            view.seedChecked(List.of(strayBranch));
+            view.getRootItems().setAll(strayBranch);
+            view.clearSelection();
+            view.expand(strayBranch);
+
+            assertEquals(1, calls[0]);
+            assertTrue(loaded(strayBranch));
+            assertFalse(strayBranch.isChecked());
+            assertTrue(view.getCheckedPaths().isEmpty());
+            assertFalse(strayBranch.getChildren().get(0).isChecked());
+        });
+    }
+
+    /**
+     * Verifies clearing selection drops a detached seed before that item is
+     * attached to the current roots.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void clearSelectionDropsDetachedSeedBeforeItBecomesReachable() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascaderView<String> view = new RXCascaderView<>();
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            int[] calls = {0};
+            view.setChildrenLoader(item -> {
+                calls[0]++;
+                return CompletableFuture.completedFuture(List.of(leaf("child")));
+            });
+            RXCascaderItem<String> strayBranch = item("strayBranch");
+
+            view.seedChecked(List.of(strayBranch));
+            view.clearSelection();
+            view.getRootItems().setAll(strayBranch);
+            view.expand(strayBranch);
+
+            assertEquals(1, calls[0]);
+            assertTrue(loaded(strayBranch));
+            assertFalse(strayBranch.isChecked());
+            assertTrue(view.getCheckedPaths().isEmpty());
+            assertFalse(strayBranch.getChildren().get(0).isChecked());
+        });
+    }
+
+    /**
+     * Verifies clearing selection still drops a detached seed after the item was
+     * temporarily reachable and then removed from the roots again.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void clearSelectionDropsDetachedSeedAfterReachableItemIsDetachedAgain() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascaderView<String> view = new RXCascaderView<>();
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            int[] calls = {0};
+            view.setChildrenLoader(item -> {
+                calls[0]++;
+                return CompletableFuture.completedFuture(List.of(leaf("child")));
+            });
+            RXCascaderItem<String> strayBranch = item("strayBranch");
+
+            view.seedChecked(List.of(strayBranch));
+            view.getRootItems().setAll(strayBranch);
+            view.getRootItems().clear();
+            view.clearSelection();
+            view.getRootItems().setAll(strayBranch);
+            view.expand(strayBranch);
+
+            assertEquals(1, calls[0]);
+            assertTrue(loaded(strayBranch));
+            assertFalse(strayBranch.isChecked());
+            assertTrue(view.getCheckedPaths().isEmpty());
+            assertFalse(strayBranch.getChildren().get(0).isChecked());
+        });
+    }
+
+    /**
+     * Verifies an explicit cascade uncheck releases a detached seed reference once
+     * that subtree no longer carries pending or checked state.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void setCheckedCascadeFalsePrunesClearedDetachedSeedReference() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascaderView<String> view = new RXCascaderView<>();
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            int[] calls = {0};
+            view.setChildrenLoader(item -> {
+                calls[0]++;
+                return CompletableFuture.completedFuture(List.of(leaf("child")));
+            });
+            RXCascaderItem<String> strayBranch = item("strayBranch");
+
+            view.seedChecked(List.of(strayBranch));
+            view.getRootItems().setAll(strayBranch);
+            view.expand(strayBranch);
+            view.setCheckedCascade(strayBranch, false);
+            view.getRootItems().clear();
+
+            assertEquals(1, calls[0]);
+            assertTrue(loaded(strayBranch));
+            assertFalse(strayBranch.isChecked());
+            assertTrue(view.getCheckedPaths().isEmpty());
+            assertEquals(0, detachedSeedItemCount(view));
+        });
+    }
+
+    /**
+     * Verifies a failed lazy load releases a detached seed reference once the
+     * pending optimistic check has been rolled back.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void failedLoadPrunesClearedDetachedSeedReference() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascaderView<String> view = new RXCascaderView<>();
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            int[] calls = {0};
+            view.setChildrenLoader(item -> {
+                calls[0]++;
+                return CompletableFuture.failedFuture(new IllegalStateException("boom"));
+            });
+            RXCascaderItem<String> strayBranch = item("strayBranch");
+
+            view.seedChecked(List.of(strayBranch));
+            view.getRootItems().setAll(strayBranch);
+            view.expand(strayBranch);
+            view.getRootItems().clear();
+
+            assertEquals(1, calls[0]);
+            assertEquals(LoadState.FAILED, strayBranch.getLoadState());
+            assertFalse(strayBranch.isChecked());
+            assertFalse(strayBranch.isIndeterminate());
+            assertTrue(view.getCheckedPaths().isEmpty());
+            assertEquals(0, detachedSeedItemCount(view));
+        });
+    }
+
+    /**
      * Verifies a forced branch ({@code leafHint=false}) that loads to zero
      * children under a pending check does not become a checked non-leaf: the
      * rollup rule that an empty branch cannot be checked applies to the replay
@@ -1865,7 +2130,7 @@ public class RXCascaderViewTest {
         RXCascaderView<String> panel = new RXCascaderView<>();
         RXCascaderItem<String> branch = item("branch");
         int[] errors = {0};
-        panel.setOnChildrenLoadError((it, cause) -> errors[0]++);
+        panel.setChildrenLoadErrorHandler((it, cause) -> errors[0]++);
         panel.setChildrenLoader(it -> null);
         panel.getRootItems().add(branch);
 
@@ -1890,7 +2155,7 @@ public class RXCascaderViewTest {
         panel.setSelectionMode(SelectionMode.MULTIPLE);
         RXCascaderItem<String> branch = item("branch");
         int[] errors = {0};
-        panel.setOnChildrenLoadError((it, cause) -> errors[0]++);
+        panel.setChildrenLoadErrorHandler((it, cause) -> errors[0]++);
         CompletableFuture<List<RXCascaderItem<String>>> gate = new CompletableFuture<>();
         panel.setChildrenLoader(it -> gate);
         panel.getRootItems().add(branch);
@@ -1903,6 +2168,232 @@ public class RXCascaderViewTest {
         assertTrue(branch.isChecked(), "the pending check settles the empty-loaded branch as a checked leaf");
         assertEquals(1, panel.getCheckedPaths().size());
         assertEquals(0, errors[0]);
+    }
+
+    /**
+     * Verifies an uncheck that resolves while a branch is loading does not
+     * cascade loads into the freshly loaded children: replaying {@code false}
+     * onto never-checked unresolved branches is a no-op, not a recursive
+     * subtree prefetch.
+     *
+     * @throws InterruptedException if the FX event flush is interrupted
+     */
+    @Test
+    public void uncheckReplayDoesNotRecursivelyLoadSubtree() throws InterruptedException {
+        RXCascaderView<String> panel = new RXCascaderView<>();
+        panel.setSelectionMode(SelectionMode.MULTIPLE);
+        RXCascaderItem<String> root = item("root");
+        // No leafHint: once loaded these children read as unresolved branches,
+        // the shape that used to amplify the replay into recursive loads.
+        RXCascaderItem<String> childA = item("childA");
+        RXCascaderItem<String> childB = item("childB");
+        CompletableFuture<List<RXCascaderItem<String>>> gate = new CompletableFuture<>();
+        ConcurrentHashMap<RXCascaderItem<String>, Integer> loaderCalls = new ConcurrentHashMap<>();
+        panel.setChildrenLoader(it -> {
+            loaderCalls.merge(it, 1, Integer::sum);
+            return it == root ? gate : new CompletableFuture<>();
+        });
+        panel.getRootItems().add(root);
+
+        panel.setCheckedCascade(root, true);
+        panel.setCheckedCascade(root, false);
+        gate.complete(List.of(childA, childB));
+        waitForFxCondition(() -> loaded(root));
+
+        assertEquals(1, loaderCalls.getOrDefault(root, 0));
+        assertEquals(0, loaderCalls.getOrDefault(childA, 0),
+                "replaying an uncheck must not load a never-checked fresh child");
+        assertEquals(0, loaderCalls.getOrDefault(childB, 0));
+        assertFalse(root.isChecked());
+        assertFalse(childA.isChecked());
+        assertTrue(panel.getCheckedPaths().isEmpty());
+    }
+
+    /**
+     * Pins the intended deep resolve on check: checking an unloaded branch
+     * loads it and, through the replay, also loads its not-yet-resolved branch
+     * children until the checked paths resolve to leaves.
+     *
+     * @throws InterruptedException if the FX event flush is interrupted
+     */
+    @Test
+    public void checkReplayResolvesBranchChildrenRecursively() throws InterruptedException {
+        RXCascaderView<String> panel = new RXCascaderView<>();
+        panel.setSelectionMode(SelectionMode.MULTIPLE);
+        RXCascaderItem<String> root = item("root");
+        RXCascaderItem<String> branchChild = item("branch");
+        RXCascaderItem<String> leafGrandchild = leaf("grandLeaf");
+        panel.setChildrenLoader(it -> it == root
+                ? CompletableFuture.completedFuture(List.of(branchChild))
+                : CompletableFuture.completedFuture(List.of(leafGrandchild)));
+        panel.getRootItems().add(root);
+
+        panel.setCheckedCascade(root, true);
+        waitForFxCondition(() -> loaded(branchChild) && panel.getCheckedPaths().size() == 1);
+
+        assertTrue(leafGrandchild.isChecked());
+        assertTrue(branchChild.isChecked());
+        assertTrue(root.isChecked());
+        assertFalse(root.isIndeterminate());
+        assertSame(leafGrandchild, panel.getCheckedPaths().get(0).getLeaf());
+    }
+
+    /**
+     * Verifies a stage failure delivered as a {@code CompletionException} (the
+     * standard wrapper for a throwing async supplier) surfaces the cause, not
+     * the wrapper, to the error callback.
+     *
+     * @throws InterruptedException if the FX event flush is interrupted
+     */
+    @Test
+    public void loadErrorCallbackUnwrapsCompletionException() throws InterruptedException {
+        RXCascaderView<String> panel = new RXCascaderView<>();
+        AtomicReference<Throwable> erroredCause = new AtomicReference<>();
+        panel.setChildrenLoadErrorHandler((failedItem, cause) -> erroredCause.set(cause));
+        panel.setChildrenLoader(it -> CompletableFuture.failedFuture(
+                new CompletionException(new IllegalStateException("boom"))));
+        RXCascaderItem<String> root = item("root");
+        panel.getRootItems().add(root);
+
+        panel.expand(root);
+        waitForFxCondition(() -> erroredCause.get() != null);
+
+        assertTrue(erroredCause.get() instanceof IllegalStateException,
+                "callback should receive the cause, got " + erroredCause.get());
+        assertEquals("boom", erroredCause.get().getMessage());
+    }
+
+    /**
+     * Verifies derived checked-path refreshes fire no full-replace event when
+     * the resolved path set is unchanged.
+     */
+    @Test
+    public void unchangedCheckedPathsFireNoListChange() {
+        RXCascaderView<String> panel = new RXCascaderView<>();
+        panel.setSelectionMode(SelectionMode.MULTIPLE);
+        RXCascaderItem<String> branch = item("branch");
+        RXCascaderItem<String> leafA = item("leafA");
+        RXCascaderItem<String> leafB = item("leafB");
+        branch.getChildren().setAll(List.of(leafA, leafB));
+        panel.getRootItems().add(branch);
+        panel.setCheckedCascade(leafA, true);
+
+        int[] changes = {0};
+        panel.getCheckedPaths().addListener(
+                (ListChangeListener<RXCascaderPath<String>>) change -> changes[0]++);
+
+        panel.setCheckedCascade(leafA, true);
+        assertEquals(0, changes[0], "re-deriving an identical path set must not fire");
+
+        panel.setCheckedCascade(leafB, true);
+        assertTrue(changes[0] > 0, "a real path-set change still fires");
+    }
+
+    /**
+     * Verifies appending a root keeps the single selection and the expanded
+     * columns: only state rooted in a removed root is reset.
+     */
+    @Test
+    public void appendingRootKeepsSelectionAndNavigation() {
+        RXCascaderView<String> panel = new RXCascaderView<>();
+        RXCascaderItem<String> a = item("a");
+        RXCascaderItem<String> b = item("b");
+        RXCascaderItem<String> c = item("c");
+        a.getChildren().add(b);
+        b.getChildren().add(c);
+        panel.getRootItems().add(a);
+        panel.activate(a);
+        panel.activate(b);
+        panel.activate(c);
+        assertSame(c, panel.getSelectedPath().getLeaf());
+
+        panel.getRootItems().add(item("x"));
+
+        assertNotNull(panel.getSelectedPath(), "an appended root must not clear the selection");
+        assertSame(c, panel.getSelectedPath().getLeaf());
+        assertEquals(List.of(a, b), panel.getActivePath());
+    }
+
+    /**
+     * Verifies sorting the roots keeps the selection, fires one change, and
+     * sorting a child list keeps every child's parent.
+     */
+    @Test
+    public void sortingRootsKeepsSelectionAndParents() {
+        RXCascaderView<String> panel = new RXCascaderView<>();
+        RXCascaderItem<String> b = item("b");
+        RXCascaderItem<String> a = item("a");
+        RXCascaderItem<String> z = item("z");
+        RXCascaderItem<String> y = item("y");
+        a.getChildren().setAll(List.of(z, y));
+        panel.getRootItems().setAll(List.of(b, a));
+        panel.activate(a);
+        panel.activate(y);
+        int[] changes = {0};
+        panel.getRootItems().addListener(
+                (ListChangeListener<RXCascaderItem<String>>) change -> changes[0]++);
+
+        panel.getRootItems().sort(Comparator.comparing((RXCascaderItem<String> it) -> it.getValue()));
+        a.getChildren().sort(Comparator.comparing((RXCascaderItem<String> it) -> it.getValue()));
+
+        assertEquals(List.of(a, b), panel.getRootItems());
+        assertEquals(1, changes[0], "sorting fires one change");
+        assertNotNull(panel.getSelectedPath(), "reordering roots must not clear the selection");
+        assertSame(y, panel.getSelectedPath().getLeaf());
+        assertEquals(List.of(y, z), a.getChildren());
+        assertSame(a, y.getParent());
+        assertSame(a, z.getParent());
+    }
+
+    /**
+     * Verifies removing the root that holds the selection and the expanded
+     * columns clears both.
+     */
+    @Test
+    public void removingSelectedRootClearsSelectionAndNavigation() {
+        RXCascaderView<String> panel = new RXCascaderView<>();
+        RXCascaderItem<String> a = item("a");
+        RXCascaderItem<String> a1 = item("a1");
+        a.getChildren().add(a1);
+        RXCascaderItem<String> b = item("b");
+        panel.getRootItems().setAll(List.of(a, b));
+        panel.activate(a);
+        panel.activate(a1);
+
+        panel.getRootItems().remove(b);
+        assertNotNull(panel.getSelectedPath(), "removing another root keeps the selection");
+        assertEquals(List.of(a), panel.getActivePath());
+
+        panel.getRootItems().remove(a);
+        assertNull(panel.getSelectedPath());
+        assertTrue(panel.getActivePath().isEmpty());
+    }
+
+    /**
+     * Verifies setting a loader when none was set keeps the children the
+     * application already placed under the roots, so the result does not depend
+     * on whether the roots or the loader were set first.
+     *
+     * @throws InterruptedException if the FX event flush is interrupted
+     */
+    @Test
+    public void settingFirstLoaderKeepsPresetChildren() throws InterruptedException {
+        RXCascaderView<String> panel = new RXCascaderView<>();
+        RXCascaderItem<String> province = item("province");
+        RXCascaderItem<String> city = item("city");
+        province.getChildren().add(city);
+        panel.getRootItems().add(province);
+        panel.activate(province);
+
+        panel.setChildrenLoader(it -> CompletableFuture.completedFuture(List.of(leaf("district"))));
+
+        assertEquals(List.of(city), province.getChildren(), "preset children survive the first loader");
+        assertEquals(List.of(province), panel.getActivePath());
+        assertFalse(panel.isLeaf(city), "a childless item becomes a lazy branch");
+
+        panel.expand(city);
+        waitForFxCondition(() -> loaded(city));
+        assertEquals(1, city.getChildren().size());
     }
 
     private static RXCascaderItem<String> item(String text) {
@@ -1921,6 +2412,16 @@ public class RXCascaderViewTest {
 
     private static boolean loading(RXCascaderItem<?> item) {
         return item.getLoadState() == LoadState.LOADING;
+    }
+
+    private static int detachedSeedItemCount(RXCascaderView<?> view) {
+        try {
+            Field field = RXCascaderView.class.getDeclaredField("detachedSeedItems");
+            field.setAccessible(true);
+            return ((Set<?>) field.get(view)).size();
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 
     private static void runOnFx(Runnable action) throws InterruptedException {

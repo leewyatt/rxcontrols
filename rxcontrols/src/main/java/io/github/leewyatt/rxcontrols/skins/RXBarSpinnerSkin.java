@@ -39,9 +39,9 @@ import java.util.List;
  *       through {@link AnimationMode#WAVE} ({@code sin}) or {@link AnimationMode#BOUNCE}
  *       (tent) to a value in {@code [0, 1]}, then lerped from
  *       {@code minHeight} to {@code peakHeight}.</li>
- *   <li>{@code cycleDuration ≤ 0} or {@code null} disables the timeline per
- *       AGENTS.md §3.6 and snaps every bar to its minimum height so a stale
- *       frame cannot linger (§1.8).</li>
+ *   <li>{@code cycleDuration ≤ 0} or {@code null} disables the timeline and
+ *       snaps every bar to its minimum height so a stale frame cannot
+ *       linger.</li>
  *   <li>Bars are bottom-anchored so the row reads as growing upward, which is
  *       the conventional equalizer / spectrum-analyser metaphor.</li>
  *   <li>Height is animated with a {@code scaleY} + {@code translateY} transform,
@@ -50,9 +50,9 @@ import java.util.List;
  *       (both {@code Region.heightChanged} and {@code Node.layoutX} escalate, even
  *       for an unmanaged child) and drag the whole ancestor chain into a relayout
  *       each frame. {@code layoutChildren} fixes each bar's box at peak height; the
- *       frame loop only writes transforms. Since {@code .bar} uses
- *       {@code -fx-background-radius: 50%} (an ellipse), a vertical scale is
- *       pixel-identical to a shorter ellipse.</li>
+ *       frame loop only writes transforms. The scale applies to the bar as drawn
+ *       at peak height, so a shorter bar's rounded ends are flattened rather than
+ *       redrawn as a shorter capsule.</li>
  * </ul>
  */
 public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
@@ -133,7 +133,7 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
         rebuildTimeline();
         if (timeline == null) {
             // Animation disabled at construction (e.g. cycleDuration <= 0) —
-            // §1.8: still snap the bars to a deterministic rest pose so the
+            // still snap the bars to a deterministic rest pose so the
             // first frame is not whatever defaults Region was initialised
             // to. Layout will overwrite once dimensions are known; this only
             // matters for the brief window before the first layout pass.
@@ -166,7 +166,11 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
             }
         });
 
-        disposer.registerListener(phase, this::updateBarHeights);
+        // A Timeline stopped from another animation's callback still receives that
+        // frame's pulse and writes the phase once more; refreshBars keeps the bars at
+        // rest once no Timeline runs. A change listener always reads the value, so an
+        // ignored write does not leave the phase invalid and silence the next frames.
+        disposer.registerListener(phase, (obs, oldValue, newValue) -> refreshBars());
 
         disposer.registerListener(treeShowing, () -> {
             if (timeline == null) {
@@ -187,13 +191,13 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
 
         bars.clear();
         for (int i = 0; i < n; i++) {
-            Region r = new Region();
-            r.getStyleClass().add("bar");
-            r.setManaged(false);
-            r.setMouseTransparent(true);
-            r.pseudoClassStateChanged(FIRST, i == 0);
-            r.pseudoClassStateChanged(LAST, i == n - 1);
-            bars.add(r);
+            Region bar = new Region();
+            bar.getStyleClass().add("bar");
+            bar.setManaged(false);
+            bar.setMouseTransparent(true);
+            bar.pseudoClassStateChanged(FIRST, i == 0);
+            bar.pseudoClassStateChanged(LAST, i == n - 1);
+            bars.add(bar);
         }
         getChildren().setAll(bars);
     }
@@ -207,7 +211,8 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
         }
 
         Duration cycle = getSkinnable().getCycleDuration();
-        if (renderedBarCount() == 0 || cycle == null || cycle.lessThanOrEqualTo(Duration.ZERO)) {
+        if (renderedBarCount() == 0 || cycle == null || cycle.isUnknown()
+                || cycle.isIndefinite() || cycle.lessThanOrEqualTo(Duration.ZERO)) {
             // Caller is responsible for following up with applyStaticRest()
             // — keeping that off this method lets barCount / duration change
             // paths share a single "stop + reset" sequence (see registerListeners).
@@ -339,6 +344,7 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY,
                                   double contentWidth, double contentHeight) {
@@ -384,12 +390,14 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
         refreshBars();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + computeRowWidth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -400,12 +408,14 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
         return topInset + RXMath.sanitizeNonNegative(getSkinnable().getBarHeight()) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + computeRowWidth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -416,12 +426,14 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
         return topInset + RXMath.sanitizeNonNegative(getSkinnable().getBarHeight()) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return getSkinnable().prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -441,6 +453,7 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // Timelines are rebuilt many times during the skin's life; stop the

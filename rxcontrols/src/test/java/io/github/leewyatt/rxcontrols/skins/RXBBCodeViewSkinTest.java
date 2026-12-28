@@ -904,7 +904,7 @@ public class RXBBCodeViewSkinTest {
         });
 
         assertNotNull(resolved[0], "link fill must resolve");
-        assertEquals(Color.web("#616dff"), resolved[0], "link fill is the -rx-primary token");
+        assertEquals(Color.web("#0096c9"), resolved[0], "link fill is -rx-primary, Modena's -fx-accent");
         assertNotNull(resolved[1], "quote border colour must resolve (-rx-outline)");
         assertNotNull(resolved[2], "code-block background must resolve (-rx-surface-variant)");
         // The renderer leaves underline unset on a plain link so the CSS rule can apply;

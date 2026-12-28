@@ -1,9 +1,8 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXWaveProgressIndicatorSkin;
 import io.github.leewyatt.rxcontrols.utils.RXFormat;
-import javafx.beans.NamedArg;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -20,12 +19,12 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.Skin;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
-import javafx.util.Callback;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * Circular wave-fill progress indicator. The control draws a round container
@@ -37,15 +36,15 @@ import java.util.List;
  *
  * <p>Visual structure (driven by the default skin):
  * <ul>
- *   <li>circular container — drawn by {@link javafx.scene.layout.Region}'s standard
- *       background ({@code -fx-background-color} / {@code -fx-background-radius})</li>
+ *   <li>{@code .wave-container} — the inner container that draws the circle and
+ *       its outer ring with its {@code -fx-background-*} and {@code -fx-border-*}
+ *       properties; style them on
+ *       {@code .rx-wave-progress-indicator > .wave-container}, not on the control
+ *       itself</li>
  *   <li>{@code .back-wave} — rear wave layer (shares the front wave's wavelength
  *       and speed; smaller amplitude and a small phase offset give a parallax
  *       depth effect)</li>
  *   <li>{@code .front-wave} — front wave layer (full amplitude)</li>
- *   <li>optional outer ring — use {@code -fx-border-color} / {@code -fx-border-width}
- *       / {@code -fx-border-radius} / {@code -fx-padding} via CSS or
- *       {@link javafx.scene.layout.Region#setBorder(javafx.scene.layout.Border) setBorder}</li>
  *   <li>{@code .progress-label} — renders the converted progress text;
  *       water-line dual-colour rendering uses a hidden mirror label clipped to
  *       the front-wave surface ({@code .progress-label.below-water})</li>
@@ -117,7 +116,7 @@ public class RXWaveProgressIndicator extends ProgressIndicator {
     /**
      * Default text factory used by the skin when {@link #textFactoryProperty()} is {@code null}.
      */
-    public static final Callback<Double, String> DEFAULT_TEXT_FACTORY = progress -> {
+    public static final Function<Double, String> DEFAULT_TEXT_FACTORY = progress -> {
         if (progress == null || progress < 0.0) {
             return "";
         }
@@ -138,21 +137,23 @@ public class RXWaveProgressIndicator extends ProgressIndicator {
      *
      * @param progress initial progress in {@code [0,1]}, or {@code -1} for indeterminate
      */
-    public RXWaveProgressIndicator(@NamedArg("progress") double progress) {
+    public RXWaveProgressIndicator(double progress) {
         super(progress);
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         progressProperty().addListener(obs -> updateProgressPseudoClasses());
         updateProgressPseudoClasses();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXWaveProgressIndicatorSkin(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     private void updateProgressPseudoClasses() {
@@ -163,7 +164,7 @@ public class RXWaveProgressIndicator extends ProgressIndicator {
 
     // ==================== Text Factory ====================
 
-    private final ObjectProperty<Callback<Double, String>> textFactory =
+    private final ObjectProperty<Function<Double, String>> textFactory =
             new SimpleObjectProperty<>(this, "textFactory", DEFAULT_TEXT_FACTORY);
 
     /**
@@ -172,15 +173,15 @@ public class RXWaveProgressIndicator extends ProgressIndicator {
      *
      * @return the textFactory property
      */
-    public final ObjectProperty<Callback<Double, String>> textFactoryProperty() {
+    public final ObjectProperty<Function<Double, String>> textFactoryProperty() {
         return textFactory;
     }
 
-    public final Callback<Double, String> getTextFactory() {
+    public final Function<Double, String> getTextFactory() {
         return textFactory.get();
     }
 
-    public final void setTextFactory(Callback<Double, String> value) {
+    public final void setTextFactory(Function<Double, String> value) {
         textFactory.set(value);
     }
 
@@ -402,9 +403,11 @@ public class RXWaveProgressIndicator extends ProgressIndicator {
     };
 
     /**
-     * Paint used to fill the front wave. Initial value is
-     * {@link #DEFAULT_FRONT_WAVE_FILL}; setting {@code null} renders no fill
-     * (transparent), per the JavaFX {@code Shape.setFill} convention.
+     * Paint used to fill the front wave. The library stylesheet sets it to the
+     * theme primary color ({@code -rx-primary}); without that stylesheet, its
+     * initial value is opaque blue ({@code #1E90FF}). Setting {@code null}
+     * renders no fill (transparent), per the JavaFX {@code Shape.setFill}
+     * convention.
      *
      * @return the front-wave-fill property
      */
@@ -440,8 +443,8 @@ public class RXWaveProgressIndicator extends ProgressIndicator {
     };
 
     /**
-     * Paint used to fill the back wave. Initial value is
-     * {@link #DEFAULT_BACK_WAVE_FILL}; setting {@code null} renders no fill
+     * Paint used to fill the back wave. Initial value is transparent; setting
+     * {@code null} renders no fill
      * (transparent), per the JavaFX {@code Shape.setFill} convention.
      *
      * @return the back-wave-fill property
@@ -592,6 +595,7 @@ public class RXWaveProgressIndicator extends ProgressIndicator {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

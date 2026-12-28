@@ -51,7 +51,7 @@ public class RXHighlightTextViewTest {
     @Test
     public void controlCssMetaDataInheritsTextViewColors() {
         Set<String> names = cssPropertyNames(new RXHighlightTextView());
-        assertTrue(names.contains("-rx-text-fill"));
+        assertTrue(names.contains("-fx-text-fill"));
         assertTrue(names.contains("-rx-selection-fill"));
         assertTrue(names.contains("-rx-selected-text-fill"));
     }
@@ -59,6 +59,13 @@ public class RXHighlightTextViewTest {
     @Test
     public void controlCssMetaDataHasNoHighlightTextFill() {
         assertFalse(cssPropertyNames(new RXHighlightTextView()).contains("-rx-highlight-text-fill"));
+    }
+
+    @Test
+    public void notSelectableAndNoTabStopByDefault() {
+        RXHighlightTextView control = new RXHighlightTextView("hello");
+        assertFalse(control.isSelectable());
+        assertFalse(control.isFocusTraversable());
     }
 
     @Test

@@ -7,6 +7,7 @@ import javafx.event.Event;
 import javafx.geometry.Side;
 import javafx.scene.Scene;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -22,8 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for the PR2 surface of {@link RXDrawerPane}: the {@link RXDrawerEvent}
- * lifecycle (OPENING/OPENED/CLOSING/CLOSED), the vetoable {@code CLOSE_REQUEST}
+ * Tests for the event surface of {@link RXDrawerPane}: the {@link RXDrawerEvent}
+ * lifecycle (SHOWING/SHOWN/HIDING/HIDDEN), the vetoable {@code CLOSE_REQUEST}
  * across all close paths, and the {@code onXxx} handler properties.
  */
 public class DrawerEventTest {
@@ -60,12 +61,12 @@ public class DrawerEventTest {
             List<String> log = recordEvents(pane);
             attach(pane);
 
-            pane.open();
+            pane.show();
             pane.close();
 
             assertEquals(List.of(
-                    "RX_DRAWER_OPENING", "RX_DRAWER_OPENED",
-                    "RX_DRAWER_CLOSE_REQUEST", "RX_DRAWER_CLOSING", "RX_DRAWER_CLOSED"), log);
+                    "RX_DRAWER_SHOWING", "RX_DRAWER_SHOWN",
+                    "RX_DRAWER_CLOSE_REQUEST", "RX_DRAWER_HIDING", "RX_DRAWER_HIDDEN"), log);
         });
     }
 
@@ -77,21 +78,21 @@ public class DrawerEventTest {
             attach(pane);
 
             List<String> calls = new ArrayList<>();
-            pane.setOnOpening(e -> calls.add("opening"));
-            pane.setOnOpened(e -> calls.add("opened"));
+            pane.setOnShowing(e -> calls.add("showing"));
+            pane.setOnShown(e -> calls.add("shown"));
             pane.setOnCloseRequest(e -> calls.add("request"));
-            pane.setOnClosing(e -> calls.add("closing"));
-            pane.setOnClosed(e -> calls.add("closed"));
+            pane.setOnHiding(e -> calls.add("hiding"));
+            pane.setOnHidden(e -> calls.add("hidden"));
 
-            pane.open();
+            pane.show();
             pane.close();
 
-            assertEquals(List.of("opening", "opened", "request", "closing", "closed"), calls);
+            assertEquals(List.of("showing", "shown", "request", "hiding", "hidden"), calls);
         });
     }
 
     @Test
-    public void animatedOpenFiresOpeningImmediatelyThenOpened() throws Exception {
+    public void animatedShowFiresShowingImmediatelyThenShown() throws Exception {
         List<String> log = Collections.synchronizedList(new ArrayList<>());
         CountDownLatch opened = new CountDownLatch(1);
         runOnFx(() -> {
@@ -100,14 +101,14 @@ public class DrawerEventTest {
             pane.setAnimationDuration(Duration.millis(60.0));
             pane.addEventHandler(RXDrawerEvent.ANY, e -> log.add(e.getEventType().getName()));
             attach(pane);
-            pane.addEventHandler(RXDrawerEvent.OPENED, e -> opened.countDown());
+            pane.addEventHandler(RXDrawerEvent.SHOWN, e -> opened.countDown());
 
-            pane.open();
-            // OPENING fires the instant the slide starts; OPENED waits for the Timeline.
-            assertEquals(List.of("RX_DRAWER_OPENING"), List.copyOf(log));
+            pane.show();
+            // SHOWING fires the instant the slide starts; SHOWN waits for the Timeline.
+            assertEquals(List.of("RX_DRAWER_SHOWING"), List.copyOf(log));
         });
-        assertTrue(opened.await(3, TimeUnit.SECONDS), "animated open reaches OPENED");
-        runOnFx(() -> assertEquals(List.of("RX_DRAWER_OPENING", "RX_DRAWER_OPENED"), List.copyOf(log)));
+        assertTrue(opened.await(3, TimeUnit.SECONDS), "animated open reaches SHOWN");
+        runOnFx(() -> assertEquals(List.of("RX_DRAWER_SHOWING", "RX_DRAWER_SHOWN"), List.copyOf(log)));
     }
 
     // ==================== CLOSE_REQUEST veto ====================
@@ -119,14 +120,32 @@ public class DrawerEventTest {
             pane.setAnimated(false);
             List<String> log = recordEvents(pane);
             attach(pane);
-            pane.open();
+            pane.show();
             pane.setOnCloseRequest(Event::consume);
             log.clear();
 
             pane.close();
 
             assertTrue(pane.isShowing(), "vetoed close stays open");
-            assertEquals(List.of("RX_DRAWER_CLOSE_REQUEST"), log, "no CLOSING/CLOSED after veto");
+            assertEquals(List.of("RX_DRAWER_CLOSE_REQUEST"), log, "no HIDING/HIDDEN after veto");
+        });
+    }
+
+    @Test
+    public void closeRequestConsumedOnAParentKeepsOpen() throws Exception {
+        // JavaFX hands a parent's handler a copy of the event; consuming the copy vetoes too.
+        runOnFx(() -> {
+            RXDrawerPane pane = new RXDrawerPane();
+            pane.setAnimated(false);
+            StackPane parent = new StackPane(pane);
+            new Scene(parent, WIDTH, HEIGHT);
+            parent.applyCss();
+            parent.layout();
+            parent.addEventHandler(RXDrawerEvent.CLOSE_REQUEST, Event::consume);
+            pane.show();
+
+            pane.close();
+            assertTrue(pane.isShowing(), "a parent's veto keeps the drawer open");
         });
     }
 
@@ -136,7 +155,7 @@ public class DrawerEventTest {
             RXDrawerPane pane = new RXDrawerPane();
             pane.setAnimated(false);
             attach(pane);
-            pane.open();
+            pane.show();
             pane.setOnCloseRequest(Event::consume);
 
             pane.toggle();
@@ -168,7 +187,7 @@ public class DrawerEventTest {
             pane.applyCss();
             pane.layout();
 
-            pane.open();
+            pane.show();
             log.clear();
             // Already OPEN (no transition in flight): settling on detach is silent.
             scene.setRoot(new Region());
@@ -188,12 +207,12 @@ public class DrawerEventTest {
             pane.applyCss();
             pane.layout();
 
-            pane.open();
-            assertEquals(List.of("RX_DRAWER_OPENING"), log, "OPENING while the slide is animating");
+            pane.show();
+            assertEquals(List.of("RX_DRAWER_SHOWING"), log, "SHOWING while the slide is animating");
             // A side change mid-slide settles the open exactly once; it must not leave a
-            // stale inFlight flag that a later detach would fire as a spurious OPENED.
+            // stale inFlight flag that a later detach would fire as a spurious SHOWN.
             pane.setSide(Side.LEFT);
-            assertEquals(List.of("RX_DRAWER_OPENING", "RX_DRAWER_OPENED"), log, "side change settles the open");
+            assertEquals(List.of("RX_DRAWER_SHOWING", "RX_DRAWER_SHOWN"), log, "side change settles the open");
             log.clear();
             scene.setRoot(new Region());
             assertTrue(log.isEmpty(), "no spurious event on detach after a side change");

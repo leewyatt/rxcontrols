@@ -13,36 +13,38 @@ public final class RXSmoothScrollOptions {
     // ==================== Defaults ====================
 
     /**
-     * Default smooth wheel duration.
+     * Default duration for scroll commands and target-mode wheel animations.
      */
     public static final Duration DEFAULT_DURATION = Duration.millis(200.0);
 
     /**
-     * Default smooth wheel interpolator.
+     * Default interpolator for scroll commands and target-mode wheel animations.
      */
     public static final Interpolator DEFAULT_INTERPOLATOR = Interpolator.EASE_OUT;
 
     /**
-     * Default wheel multiplier.
+     * Default wheel multiplier: a wheel step moves the content by the event's pixel
+     * delta, in either {@link RXSmoothScrollMode} (with the exceptions described for
+     * {@link RXSmoothScrollMode#MOMENTUM}).
      */
     public static final double DEFAULT_WHEEL_MULTIPLIER = 1.0;
 
     /**
      * Default smooth wheel animation mode.
      */
-    public static final SmoothScrollMode DEFAULT_MODE = SmoothScrollMode.MOMENTUM;
+    public static final RXSmoothScrollMode DEFAULT_MODE = RXSmoothScrollMode.MOMENTUM;
 
     private static final RXSmoothScrollOptions DEFAULTS = builder().build();
 
     // ==================== Fields ====================
 
     private final boolean enabled;
-    private final ScrollAxis axis;
+    private final RXScrollAxis axis;
     private final Duration duration;
     private final Interpolator interpolator;
     private final double wheelMultiplier;
-    private final SmoothScrollMode mode;
-    private final ScrollBoundaryPolicy boundaryPolicy;
+    private final RXSmoothScrollMode mode;
+    private final RXScrollBoundaryPolicy boundaryPolicy;
     private final boolean shiftWheelHorizontal;
     private final boolean reducedMotion;
 
@@ -96,7 +98,7 @@ public final class RXSmoothScrollOptions {
      *
      * @return the scroll axes
      */
-    public ScrollAxis getAxis() {
+    public RXScrollAxis getAxis() {
         return axis;
     }
 
@@ -132,7 +134,7 @@ public final class RXSmoothScrollOptions {
      *
      * @return the smooth scroll mode
      */
-    public SmoothScrollMode getMode() {
+    public RXSmoothScrollMode getMode() {
         return mode;
     }
 
@@ -141,7 +143,7 @@ public final class RXSmoothScrollOptions {
      *
      * @return the boundary policy
      */
-    public ScrollBoundaryPolicy getBoundaryPolicy() {
+    public RXScrollBoundaryPolicy getBoundaryPolicy() {
         return boundaryPolicy;
     }
 
@@ -171,12 +173,12 @@ public final class RXSmoothScrollOptions {
     public static final class Builder {
 
         private boolean enabled = true;
-        private ScrollAxis axis = ScrollAxis.BOTH;
+        private RXScrollAxis axis = RXScrollAxis.BOTH;
         private Duration duration = DEFAULT_DURATION;
         private Interpolator interpolator = DEFAULT_INTERPOLATOR;
         private double wheelMultiplier = DEFAULT_WHEEL_MULTIPLIER;
-        private SmoothScrollMode mode = DEFAULT_MODE;
-        private ScrollBoundaryPolicy boundaryPolicy = ScrollBoundaryPolicy.CHAIN;
+        private RXSmoothScrollMode mode = DEFAULT_MODE;
+        private RXScrollBoundaryPolicy boundaryPolicy = RXScrollBoundaryPolicy.CHAIN;
         private boolean shiftWheelHorizontal = true;
         private boolean reducedMotion;
 
@@ -200,15 +202,16 @@ public final class RXSmoothScrollOptions {
          * @param value the axes, or {@code null} to use the default
          * @return this builder
          */
-        public Builder axis(ScrollAxis value) {
-            axis = value == null ? ScrollAxis.BOTH : value;
+        public Builder axis(RXScrollAxis value) {
+            axis = value == null ? RXScrollAxis.BOTH : value;
             return this;
         }
 
         /**
-         * Sets the smooth wheel duration.
+         * Sets the duration for scroll commands and target-mode wheel animations.
          *
-         * @param value the duration; invalid values are handled by the scroller
+         * @param value the duration, with {@code null}, non-positive, unknown or
+         *        indefinite values disabling animation
          * @return this builder
          */
         public Builder duration(Duration value) {
@@ -228,7 +231,8 @@ public final class RXSmoothScrollOptions {
         }
 
         /**
-         * Sets the wheel delta multiplier.
+         * Sets the wheel delta multiplier: {@code 2} scrolls twice as far per wheel
+         * step, {@code 0.5} half as far.
          *
          * @param value the multiplier
          * @return this builder
@@ -239,12 +243,12 @@ public final class RXSmoothScrollOptions {
         }
 
         /**
-         * Sets the smooth scroll animation mode.
+         * Sets the wheel animation mode. Scroll commands always use a target.
          *
          * @param value the mode, or {@code null} to use the default
          * @return this builder
          */
-        public Builder mode(SmoothScrollMode value) {
+        public Builder mode(RXSmoothScrollMode value) {
             mode = value == null ? DEFAULT_MODE : value;
             return this;
         }
@@ -255,8 +259,8 @@ public final class RXSmoothScrollOptions {
          * @param value the policy, or {@code null} to use the default
          * @return this builder
          */
-        public Builder boundaryPolicy(ScrollBoundaryPolicy value) {
-            boundaryPolicy = value == null ? ScrollBoundaryPolicy.CHAIN : value;
+        public Builder boundaryPolicy(RXScrollBoundaryPolicy value) {
+            boundaryPolicy = value == null ? RXScrollBoundaryPolicy.CHAIN : value;
             return this;
         }
 

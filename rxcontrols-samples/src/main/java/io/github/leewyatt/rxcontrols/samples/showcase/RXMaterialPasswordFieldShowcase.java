@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXMaterialPasswordField;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
@@ -18,9 +19,9 @@ import java.util.List;
  * Showcase for {@link RXMaterialPasswordField}.
  *
  * <p>Exercises the shared Material properties (floating label + scale,
- * animation, invalid / helper / error, leading node, clear button) plus the
+ * animation, toggleable leading / trailing nodes, clear button) plus the
  * password-specific reveal-button switch and echo character; reveal itself is
- * toggled via the in-pane eye button. The theme bar (Modena / dark / AtlantaFX)
+ * toggled via the in-pane eye button. The theme bar (Modena / AtlantaFX)
  * shows the role-token theming; the text sibling has its own
  * {@link RXMaterialTextFieldShowcase}.</p>
  */
@@ -37,7 +38,7 @@ public class RXMaterialPasswordFieldShowcase extends RXShowcaseApplication {
 
     @Override
     protected String subtitle() {
-        return "Floating label, mask / reveal, supporting text, clear button";
+        return "Floating label, mask / reveal, clear button";
     }
 
     @Override
@@ -54,8 +55,7 @@ public class RXMaterialPasswordFieldShowcase extends RXShowcaseApplication {
     protected Node createPreview() {
         field = new RXMaterialPasswordField("s3cr3t-pw");
         field.setLabelText("Password");
-        field.setHelperText("At least 8 characters");
-        field.setLeadingNode(icon("lock-icon"));
+        field.setLeading(icon("lock-icon"));
         field.setPrefColumnCount(18);
 
         VBox preview = new VBox(22.0, field);
@@ -80,19 +80,7 @@ public class RXMaterialPasswordFieldShowcase extends RXShowcaseApplication {
         labelBox.setMaxWidth(Double.MAX_VALUE);
         field.labelTextProperty().bind(labelBox.textProperty());
 
-        TextField helperBox = new TextField(field.getHelperText());
-        helperBox.setMaxWidth(Double.MAX_VALUE);
-        field.helperTextProperty().bind(helperBox.textProperty());
-
-        TextField errorBox = new TextField();
-        errorBox.setMaxWidth(Double.MAX_VALUE);
-        errorBox.setPromptText("shown when invalid");
-        field.errorTextProperty().bind(errorBox.textProperty());
-
-        return createGrid(
-                row("Label", labelBox),
-                row("Helper", helperBox),
-                row("Error", errorBox));
+        return createGrid(row("Label", labelBox));
     }
 
     private Node buildStateGrid() {
@@ -100,12 +88,18 @@ public class RXMaterialPasswordFieldShowcase extends RXShowcaseApplication {
         floatingBox.setSelected(field.isFloatingLabel());
         field.floatingLabelProperty().bind(floatingBox.selectedProperty());
 
-        CheckBox invalidBox = new CheckBox();
-        field.invalidProperty().bind(invalidBox.selectedProperty());
-
         CheckBox clearBox = new CheckBox();
-        clearBox.setSelected(field.isShowClearButton());
-        field.showClearButtonProperty().bind(clearBox.selectedProperty());
+        clearBox.setSelected(field.isClearable());
+        field.clearableProperty().bind(clearBox.selectedProperty());
+
+        CheckBox leadingBox = new CheckBox();
+        leadingBox.setSelected(field.getLeading() != null);
+        leadingBox.selectedProperty().addListener((obs, oldV, newV) ->
+                field.setLeading(newV ? icon("lock-icon") : null));
+
+        CheckBox trailingBox = new CheckBox();
+        trailingBox.selectedProperty().addListener((obs, oldV, newV) ->
+                field.setTrailing(newV ? icon("lock-icon") : null));
 
         CheckBox editableBox = new CheckBox();
         editableBox.setSelected(field.isEditable());
@@ -116,8 +110,9 @@ public class RXMaterialPasswordFieldShowcase extends RXShowcaseApplication {
 
         return createGrid(
                 row("Floating label", floatingBox),
-                row("Invalid", invalidBox),
                 row("Clear button", clearBox),
+                row("Leading icon", leadingBox),
+                row("Trailing icon", trailingBox),
                 row("Editable", editableBox),
                 row("Disabled", disableBox));
     }
@@ -135,17 +130,22 @@ public class RXMaterialPasswordFieldShowcase extends RXShowcaseApplication {
         scaleSlider.valueProperty().addListener((obs, oldV, newV) ->
                 field.setLabelFloatScale(newV.doubleValue()));
 
+        Slider labelGapSlider = createSlider(0.0, 16.0, field.getLabelGap());
+        labelGapSlider.valueProperty().addListener((obs, oldV, newV) ->
+                field.setLabelGap(newV.doubleValue()));
+
         return createGrid(
                 row("Animated", animatedBox),
                 row("Duration", durationSlider, createValueLabel(durationSlider, "%.0f ms")),
-                row("Label scale", scaleSlider, createValueLabel(scaleSlider, "%.2f")));
+                row("Label scale", scaleSlider, createValueLabel(scaleSlider, "%.2f")),
+                row("Label gap", labelGapSlider, createValueLabel(labelGapSlider, "%.0f px")));
     }
 
     private Node buildPasswordGrid() {
 
         CheckBox revealButtonBox = new CheckBox();
-        revealButtonBox.setSelected(field.isShowRevealButton());
-        field.showRevealButtonProperty().bind(revealButtonBox.selectedProperty());
+        revealButtonBox.setSelected(field.isRevealButtonVisible());
+        field.revealButtonVisibleProperty().bind(revealButtonBox.selectedProperty());
 
         ComboBox<Character> echoBox = new ComboBox<>();
         echoBox.getItems().setAll('●', '•', '*', '✱');
@@ -163,7 +163,7 @@ public class RXMaterialPasswordFieldShowcase extends RXShowcaseApplication {
     private static Region icon(String styleClass) {
         Region region = new Region();
         region.getStyleClass().add(styleClass);
-        region.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        RXSizing.lockToPrefSize(region);
         return region;
     }
 

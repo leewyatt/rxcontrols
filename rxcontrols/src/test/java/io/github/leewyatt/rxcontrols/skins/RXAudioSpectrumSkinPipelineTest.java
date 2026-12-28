@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Tests for the pure data-pipeline functions of {@link RXAudioSpectrumSkin}:
  * max-per-bucket resampling (downscale, upscale, equal length, remainder
  * buckets) and dB normalization (regular values, NaN/Infinity resilience,
- * and the divisor guard at the minDecibels boundary).
+ * and the default window for a non-negative or NaN minDecibels).
  */
 public class RXAudioSpectrumSkinPipelineTest {
 
@@ -71,14 +71,14 @@ public class RXAudioSpectrumSkinPipelineTest {
         assertEquals(0.0, RXAudioSpectrumSkin.normalizedLevel(Double.NaN, -60.0), EPSILON);
         assertEquals(0.0, RXAudioSpectrumSkin.normalizedLevel(Double.POSITIVE_INFINITY, -60.0), EPSILON);
         assertEquals(0.0, RXAudioSpectrumSkin.normalizedLevel(Double.NEGATIVE_INFINITY, -60.0), EPSILON);
-        assertEquals(0.0, RXAudioSpectrumSkin.normalizedLevel(-30.0, Double.NaN), EPSILON);
     }
 
     @Test
-    public void normalizedLevelGuardsTheDivisorAtTheBoundary() {
-        // minDecibels >= 0 is rejected by the control, but a bound property
-        // can hold it transiently; the epsilon range keeps the result finite.
-        assertEquals(0.0, RXAudioSpectrumSkin.normalizedLevel(-30.0, 0.0), EPSILON);
-        assertEquals(1.0, RXAudioSpectrumSkin.normalizedLevel(30.0, 0.0), EPSILON);
+    public void normalizedLevelUsesTheDefaultWindowForNonNegativeOrNanMinDecibels() {
+        // The default window is -60 dB, so -30 dB sits halfway.
+        assertEquals(0.5, RXAudioSpectrumSkin.normalizedLevel(-30.0, 0.0), EPSILON);
+        assertEquals(0.5, RXAudioSpectrumSkin.normalizedLevel(-30.0, -0.0), EPSILON);
+        assertEquals(0.5, RXAudioSpectrumSkin.normalizedLevel(-30.0, 12.0), EPSILON);
+        assertEquals(0.5, RXAudioSpectrumSkin.normalizedLevel(-30.0, Double.NaN), EPSILON);
     }
 }

@@ -15,6 +15,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Font;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -107,13 +108,13 @@ public class RXStatePaneTest {
             assertEquals(1, baseLayer.getChildren().size());
             assertTrue(baseLayer.getChildren().get(0) instanceof RXPlaceholder);
             RXPlaceholder empty = (RXPlaceholder) baseLayer.getChildren().get(0);
-            assertEquals(RXPlaceholder.Status.EMPTY, empty.getStatus());
+            assertTrue(empty.getGraphic().getStyleClass().contains("empty-icon"));
             assertEquals("No data", empty.getTitle());
 
             pane.setState(State.ERROR);
             assertEquals(1, baseLayer.getChildren().size());
             RXPlaceholder error = (RXPlaceholder) baseLayer.getChildren().get(0);
-            assertEquals(RXPlaceholder.Status.ERROR, error.getStatus());
+            assertTrue(error.getGraphic().getStyleClass().contains("error-icon"));
             assertEquals("Something went wrong", error.getTitle());
 
             pane.setState(State.CONTENT);
@@ -238,6 +239,40 @@ public class RXStatePaneTest {
         });
     }
 
+    @Test
+    public void switchingToAnotherSkinClassRemovesOnlyTheOldSkinsNodesAndState() throws Exception {
+        runOnFx(() -> {
+            RXStatePane pane = new RXStatePane();
+            Label content = new Label("content");
+            Label loadingGraphic = new Label("loading");
+            pane.setContent(content);
+            pane.setLoadingGraphic(loadingGraphic);
+            pane.setLoading(true);
+            attach(pane);
+            assertTrue(pane.getPseudoClassStates().contains(PseudoClass.getPseudoClass("loading")));
+
+            ReplacementSkin.install(pane, PseudoClass.getPseudoClass("loading"),
+                    PseudoClass.getPseudoClass("blocking")).assertOldSkinCleanedUp();
+            assertNull(content.getParent(), "the content is released");
+            assertNull(loadingGraphic.getParent(), "the loading graphic is released");
+        });
+    }
+
+    @Test
+    public void removingTheSkinClearsTheLoadingPseudoClasses() throws Exception {
+        runOnFx(() -> {
+            RXStatePane pane = new RXStatePane();
+            pane.setLoading(true);
+            attach(pane);
+            assertTrue(pane.getPseudoClassStates().contains(PseudoClass.getPseudoClass("blocking")));
+
+            pane.setSkin(null);
+            assertNull(pane.getClip());
+            assertFalse(pane.getPseudoClassStates().contains(PseudoClass.getPseudoClass("loading")));
+            assertFalse(pane.getPseudoClassStates().contains(PseudoClass.getPseudoClass("blocking")));
+        });
+    }
+
     // ==================== Attach with preset values ====================
 
     @Test
@@ -250,8 +285,35 @@ public class RXStatePaneTest {
 
             Node placeholder = pane.lookup(".rx-placeholder");
             assertNotNull(placeholder, "preset EMPTY presented after attach");
-            assertEquals(RXPlaceholder.Status.EMPTY, ((RXPlaceholder) placeholder).getStatus());
+            assertEquals("No data", ((RXPlaceholder) placeholder).getTitle());
         });
+    }
+
+    /** Verifies the default placeholder icons take their shape, size and fill from the stylesheet. */
+    @Test
+    public void defaultIconsAreStyled() throws Exception {
+        runOnFx(() -> {
+            RXStatePane pane = new RXStatePane();
+            pane.setAnimated(false);
+            pane.setState(State.EMPTY);
+            attach(pane);
+            assertStyledIcon((Region) pane.lookup(".empty-icon"));
+
+            pane.setState(State.ERROR);
+            pane.applyCss();
+            assertStyledIcon((Region) pane.lookup(".error-icon"));
+        });
+    }
+
+    private static void assertStyledIcon(Region icon) {
+        assertNotNull(icon);
+        assertNotNull(icon.getShape(), "shape");
+        // 4em: 48px at the 12px base; em follows the default font, up to pixel snapping.
+        double size = 4.0 * Font.getDefault().getSize();
+        assertEquals(size, icon.prefWidth(-1), 1.0);
+        assertEquals(size, icon.prefHeight(-1), 1.0);
+        assertNotNull(icon.getBackground(), "fill");
+        assertFalse(icon.getBackground().getFills().isEmpty(), "fill");
     }
 
     // ==================== Static input reachability ====================
@@ -268,7 +330,7 @@ public class RXStatePaneTest {
             assertFalse(overlay.isVisible());
             assertTrue(overlay.isMouseTransparent());
 
-            Node backdrop = pane.lookup(".backdrop");
+            Node backdrop = pane.lookup(".rx-state-pane > .rx-backdrop");
             assertNotNull(backdrop);
             assertFalse(backdrop.isVisible());
             assertTrue(backdrop.isMouseTransparent());
@@ -285,7 +347,7 @@ public class RXStatePaneTest {
             pane.setContent(new Region());
             attach(pane);
             Node overlay = pane.lookup(".overlay");
-            Node backdrop = pane.lookup(".backdrop");
+            Node backdrop = pane.lookup(".rx-state-pane > .rx-backdrop");
 
             pane.setLoading(true);
             assertTrue(pane.getPseudoClassStates().contains(PseudoClass.getPseudoClass("loading")));
@@ -327,18 +389,18 @@ public class RXStatePaneTest {
             RXStatePane pane = new RXStatePane();
             pane.setAnimated(false);
             attach(pane);
-            Pane loadingBox = (Pane) pane.lookup(".loading-box");
+            Pane loading = (Pane) pane.lookup(".overlay > .loading");
 
             assertNull(pane.getLoadingGraphic(), "getter stays pass-through");
-            assertEquals(2, loadingBox.getChildren().size(), "indicator slot + text label");
-            assertTrue(loadingBox.getChildren().get(0) instanceof RXCircularProgressIndicator);
+            assertEquals(2, loading.getChildren().size(), "indicator slot + text label");
+            assertTrue(loading.getChildren().get(0) instanceof RXCircularProgressIndicator);
 
             Region custom = new Region();
             pane.setLoadingGraphic(custom);
-            assertSame(custom, loadingBox.getChildren().get(0));
+            assertSame(custom, loading.getChildren().get(0));
 
             pane.setLoadingGraphic(null);
-            assertTrue(loadingBox.getChildren().get(0) instanceof RXCircularProgressIndicator);
+            assertTrue(loading.getChildren().get(0) instanceof RXCircularProgressIndicator);
         });
     }
 
@@ -349,7 +411,7 @@ public class RXStatePaneTest {
             pane.setAnimated(false);
             pane.setDimmed(false);
             attach(pane);
-            Node backdrop = pane.lookup(".backdrop");
+            Node backdrop = pane.lookup(".rx-state-pane > .rx-backdrop");
 
             pane.setLoading(true);
             assertFalse(backdrop.isVisible(), "dimmed=false keeps the scrim hidden");
@@ -486,6 +548,74 @@ public class RXStatePaneTest {
             assertTrue(inner.isDisabled(), "toggling blocking back on is live");
             assertFalse(overlay.isMouseTransparent());
             assertTrue(pane.getPseudoClassStates().contains(PseudoClass.getPseudoClass("blocking")));
+        });
+    }
+
+    @Test
+    public void aDepartingBaseLosesFocusWhenTheFadeStartsUnlessItIsReused() throws Exception {
+        runOnFx(() -> {
+            RXStatePane pane = new RXStatePane();
+            Button editor = new Button();
+            pane.setContent(editor);
+            pane.setEmptyContent(editor);
+            Scene scene = attachWithNeighbor(pane, new Button());
+            editor.requestFocus();
+            pane.setState(State.EMPTY);
+            assertSame(editor, scene.getFocusOwner());
+            pane.setEmptyContent(new Label("Empty"));
+            assertSame(pane, scene.getFocusOwner());
+            assertFalse(pane.isFocusTraversable());
+        });
+    }
+
+    @Test
+    public void unblockingDuringAFadeDoesNotRestoreTheDepartingBase() throws Exception {
+        runOnFx(() -> {
+            RXStatePane pane = new RXStatePane();
+            Button editor = new Button();
+            pane.setContent(editor);
+            Scene scene = attachWithNeighbor(pane, new Button());
+            editor.requestFocus();
+            pane.setLoading(true);
+            pane.setState(State.ERROR);
+            pane.setBlocking(false);
+            assertSame(pane.lookup(".overlay"), scene.getFocusOwner());
+            pane.setLoading(false);
+            assertSame(pane, scene.getFocusOwner());
+        });
+    }
+
+    @Test
+    public void restoringFocusRequiresTheSavedFieldToRemainInTheBase() throws Exception {
+        runOnFx(() -> {
+            RXStatePane pane = new RXStatePane();
+            pane.setAnimated(false);
+            Button editor = new Button();
+            pane.setContent(new StackPane(editor));
+            StackPane outside = new StackPane();
+            Scene scene = attachWithNeighbor(pane, outside);
+            editor.requestFocus();
+            pane.setLoading(true);
+            outside.getChildren().add(editor);
+            pane.setLoading(false);
+            assertSame(pane, scene.getFocusOwner());
+        });
+    }
+
+    @Test
+    public void replacingTheFocusedLoadingGraphicKeepsFocusUntilWithdrawal() throws Exception {
+        runOnFx(() -> {
+            RXStatePane pane = new RXStatePane();
+            pane.setAnimated(false);
+            Button cancel = new Button();
+            pane.setLoadingGraphic(cancel);
+            Scene scene = attachWithNeighbor(pane, new Button());
+            pane.setLoading(true);
+            cancel.requestFocus();
+            pane.setLoadingGraphic(null);
+            assertSame(pane.lookup(".overlay"), scene.getFocusOwner());
+            pane.setLoading(false);
+            assertSame(pane, scene.getFocusOwner());
         });
     }
 
@@ -663,8 +793,8 @@ public class RXStatePaneTest {
             RXStatePane pane = new RXStatePane();
             pane.setAnimated(false);
             attach(pane);
-            Pane loadingBox = (Pane) pane.lookup(".loading-box");
-            RXCircularProgressIndicator built = (RXCircularProgressIndicator) loadingBox.getChildren().get(0);
+            Pane loading = (Pane) pane.lookup(".overlay > .loading");
+            RXCircularProgressIndicator built = (RXCircularProgressIndicator) loading.getChildren().get(0);
 
             assertEquals(-1.0, built.getProgress(), EPSILON);
             pane.setProgress(0.5);
@@ -678,7 +808,7 @@ public class RXStatePaneTest {
 
             // Clearing the slot restores the automatic drive.
             pane.setLoadingGraphic(null);
-            RXCircularProgressIndicator restored = (RXCircularProgressIndicator) loadingBox.getChildren().get(0);
+            RXCircularProgressIndicator restored = (RXCircularProgressIndicator) loading.getChildren().get(0);
             assertEquals(0.7, restored.getProgress(), EPSILON, "drive resumes on the default");
         });
     }
@@ -689,7 +819,7 @@ public class RXStatePaneTest {
             RXStatePane pane = new RXStatePane();
             pane.setAnimated(false);
             attach(pane);
-            Label text = (Label) pane.lookup(".loading-text");
+            Label text = (Label) pane.lookup(".loading > .message");
 
             assertFalse(text.isVisible(), "empty text collapses");
             pane.setLoadingText("Loading data...");
@@ -737,7 +867,9 @@ public class RXStatePaneTest {
             assertEquals(1, handled.get(), "onRetry received the RETRY event");
             assertEquals(1, listened.get(), "addEventHandler also received it");
 
+            retry.requestFocus();
             pane.setOnRetry(null);
+            assertSame(pane, pane.getScene().getFocusOwner());
             assertTrue(actions.getChildren().isEmpty(), "clearing onRetry removes the button");
             assertFalse(actions.isVisible(), "no ghost footer");
         });

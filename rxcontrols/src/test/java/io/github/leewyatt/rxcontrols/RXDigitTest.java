@@ -117,6 +117,21 @@ public class RXDigitTest {
     }
 
     /**
+     * Verifies a null unlitFill leaves unlit segments transparent rather than deriving from litFill.
+     */
+    @Test
+    public void nullUnlitFillRendersTransparent() {
+        RXDigit digit = withSkin();
+        digit.setDigit(1);
+        digit.setLitFill(Color.RED);
+        digit.setUnlitFill(null);
+        layout(digit, 50.0, 100.0);
+
+        assertEquals(Color.RED, segments(digit).get(4).getFill(), "upper-right is lit");
+        assertNull(segments(digit).get(0).getFill(), "top is unlit");
+    }
+
+    /**
      * Verifies the default intrinsic preferred size.
      */
     @Test
@@ -209,6 +224,16 @@ public class RXDigitTest {
 
         digit.setLitFill(Color.RED);
         assertSame(before, captured.get(0).getFill());
+    }
+
+    /**
+     * Verifies switching to a skin of another class leaves only the new skin's node.
+     */
+    @Test
+    public void switchingToAnotherSkinClassRemovesTheOldGlyph() {
+        RXDigit digit = rendered(8);
+
+        ReplacementSkin.install(digit).assertOldSkinCleanedUp();
     }
 
     // ==================== Helpers ====================

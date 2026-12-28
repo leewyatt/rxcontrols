@@ -1,5 +1,5 @@
 .control-pane .showcase-page-label {
-    -fx-text-fill: #333333;
+    -fx-text-fill: -fx-text-base-color;
     -fx-font-size: 13px;
     -fx-font-weight: bold;
 }
@@ -7,6 +7,11 @@
 .control-pane .anim-button {
     -fx-padding: 3px 8px;
     -fx-background-radius: 3px;
+}
+
+.control-pane .hint-label {
+    -fx-text-fill: -showcase-caption-color;
+    -fx-font-size: 12px;
 }
 
 .color-page-label {

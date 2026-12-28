@@ -2,7 +2,8 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.lrc.LrcDocument;
 import io.github.leewyatt.rxcontrols.lrc.LrcLine;
 import io.github.leewyatt.rxcontrols.lrc.LrcParser;
@@ -125,7 +126,9 @@ public class RXLrcLineView extends Control {
             };
 
     /**
-     * Playback time used to locate the current lyric line.
+     * Playback time used to locate the current lyric line. While it is
+     * {@code null}, unknown, indefinite or otherwise not finite, there is no current
+     * line.
      *
      * @return the current time property
      */
@@ -163,6 +166,7 @@ public class RXLrcLineView extends Control {
 
     /**
      * Runtime lyric timing adjustment. Positive values make lyrics appear earlier.
+     * {@code null} is treated as zero.
      *
      * @return the time offset property
      */
@@ -279,6 +283,8 @@ public class RXLrcLineView extends Control {
      * animations requiring more than two pages
      * ({@link PageAnimation#getMinimumPageCount()}), which fall back to a
      * direct cut. Setting {@code null} also falls back to a direct cut.
+     * A {@code PageAnimation} instance may be reused sequentially, but must
+     * not drive concurrent transitions or be shared by multiple live hosts.
      *
      * @return the animation property
      */
@@ -344,7 +350,9 @@ public class RXLrcLineView extends Control {
             new SimpleObjectProperty<>(this, "placeholder", createDefaultPlaceholder());
 
     /**
-     * Node shown when the document is empty or absent.
+     * Node shown when the document is empty or absent. The initial value is a
+     * label reading {@code "No lyrics available"}, translated for the default
+     * locale when the view is created.
      *
      * @return the placeholder property
      */
@@ -401,7 +409,7 @@ public class RXLrcLineView extends Control {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     /**
@@ -422,9 +430,9 @@ public class RXLrcLineView extends Control {
     }
 
     private static Node createDefaultPlaceholder() {
-        Label label = new Label("No lyrics available");
-        label.getStyleClass().add("placeholder");
-        return label;
+        Label placeholder = new Label(Translations.text("RXLrcLineView.placeholder"));
+        placeholder.getStyleClass().add("placeholder");
+        return placeholder;
     }
 
     // Mirrors the current-line derivation in RXLrcView so both lyric

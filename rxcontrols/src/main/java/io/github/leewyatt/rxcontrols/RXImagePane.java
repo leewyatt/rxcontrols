@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXImageRenderer;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.FittedImageView;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -49,7 +49,7 @@ public class RXImagePane extends Region {
     /**
      * Default image fitting mode.
      */
-    private static final ImageFit DEFAULT_IMAGE_FIT = ImageFit.COVER;
+    private static final RXImageFit DEFAULT_IMAGE_FIT = RXImageFit.COVER;
 
     /**
      * Default image allocation insets.
@@ -65,8 +65,8 @@ public class RXImagePane extends Region {
 
     // ==================== Internal State ====================
 
-    private final RXImageRenderer imageRenderer;
-    private final StackPane overlayLayer;
+    private final FittedImageView imageView;
+    private final StackPane overlays;
 
     // ==================== Constructors ====================
 
@@ -76,12 +76,12 @@ public class RXImagePane extends Region {
     public RXImagePane() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
 
-        imageRenderer = new RXImageRenderer(this::requestLayout);
+        imageView = new FittedImageView(this::requestLayout);
 
-        overlayLayer = new StackPane();
-        overlayLayer.setPickOnBounds(false);
+        overlays = new StackPane();
+        overlays.setPickOnBounds(false);
 
-        getChildren().addAll(imageRenderer.getImageView(), overlayLayer);
+        getChildren().addAll(imageView, overlays);
     }
 
     /**
@@ -113,7 +113,7 @@ public class RXImagePane extends Region {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Overlay Children ====================
@@ -125,7 +125,7 @@ public class RXImagePane extends Region {
      * @return the overlay children list
      */
     public final ObservableList<Node> getOverlayChildren() {
-        return overlayLayer.getChildren();
+        return overlays.getChildren();
     }
 
     /**
@@ -182,7 +182,7 @@ public class RXImagePane extends Region {
     private final ObjectProperty<Image> image = new SimpleObjectProperty<>(this, "image") {
         @Override
         protected void invalidated() {
-            imageRenderer.setImage(get());
+            imageView.setImage(get());
         }
     };
 
@@ -216,7 +216,7 @@ public class RXImagePane extends Region {
 
     // ==================== Image Fit ====================
 
-    private final ObjectProperty<ImageFit> imageFit =
+    private final ObjectProperty<RXImageFit> imageFit =
             new StyleableObjectProperty<>(DEFAULT_IMAGE_FIT) {
                 @Override
                 protected void invalidated() {
@@ -224,7 +224,7 @@ public class RXImagePane extends Region {
                 }
 
                 @Override
-                public CssMetaData<? extends Styleable, ImageFit> getCssMetaData() {
+                public CssMetaData<? extends Styleable, RXImageFit> getCssMetaData() {
                     return StyleableProperties.IMAGE_FIT;
                 }
 
@@ -241,11 +241,11 @@ public class RXImagePane extends Region {
 
     /**
      * Image fitting mode. A {@code null} value is not rejected; it resolves to
-     * the default {@link #DEFAULT_IMAGE_FIT} at the use site.
+     * the default {@link RXImageFit#COVER} at the use site.
      *
      * @return the image fit property
      */
-    public final ObjectProperty<ImageFit> imageFitProperty() {
+    public final ObjectProperty<RXImageFit> imageFitProperty() {
         return imageFit;
     }
 
@@ -254,7 +254,7 @@ public class RXImagePane extends Region {
      *
      * @return the image fitting mode
      */
-    public final ImageFit getImageFit() {
+    public final RXImageFit getImageFit() {
         return imageFit.get();
     }
 
@@ -263,7 +263,7 @@ public class RXImagePane extends Region {
      *
      * @param value the image fitting mode
      */
-    public final void setImageFit(ImageFit value) {
+    public final void setImageFit(RXImageFit value) {
         imageFit.set(value);
     }
 
@@ -364,7 +364,7 @@ public class RXImagePane extends Region {
     /**
      * Fixed-pixel radius used to round the rendered image area. Negative,
      * {@code NaN}, or infinite values are not rejected; they resolve to the
-     * default {@link #DEFAULT_IMAGE_RADIUS} at the use site.
+     * default {@code 0} at the use site.
      *
      * @return the image radius property
      */
@@ -392,43 +392,49 @@ public class RXImagePane extends Region {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     public Orientation getContentBias() {
-        return overlayLayer.getContentBias();
+        return overlays.getContentBias();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         double top = snappedTopInset();
         double bottom = snappedBottomInset();
         double contentHeight = height == -1.0 ? -1.0 : Math.max(0.0, height - top - bottom);
-        return snappedLeftInset() + overlayLayer.minWidth(contentHeight) + snappedRightInset();
+        return snappedLeftInset() + overlays.minWidth(contentHeight) + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         double left = snappedLeftInset();
         double right = snappedRightInset();
         double contentWidth = width == -1.0 ? -1.0 : Math.max(0.0, width - left - right);
-        return snappedTopInset() + overlayLayer.minHeight(contentWidth) + snappedBottomInset();
+        return snappedTopInset() + overlays.minHeight(contentWidth) + snappedBottomInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         double top = snappedTopInset();
         double bottom = snappedBottomInset();
         double contentHeight = height == -1.0 ? -1.0 : Math.max(0.0, height - top - bottom);
-        return snappedLeftInset() + overlayLayer.prefWidth(contentHeight) + snappedRightInset();
+        return snappedLeftInset() + overlays.prefWidth(contentHeight) + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         double left = snappedLeftInset();
         double right = snappedRightInset();
         double contentWidth = width == -1.0 ? -1.0 : Math.max(0.0, width - left - right);
-        return snappedTopInset() + overlayLayer.prefHeight(contentWidth) + snappedBottomInset();
+        return snappedTopInset() + overlays.prefHeight(contentWidth) + snappedBottomInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         double left = snappedLeftInset();
@@ -440,12 +446,12 @@ public class RXImagePane extends Region {
         double contentH = getHeight() - top - bottom;
         if (contentW <= 0.0 || contentH <= 0.0
                 || !Double.isFinite(contentW) || !Double.isFinite(contentH)) {
-            imageRenderer.reset();
-            overlayLayer.resizeRelocate(0.0, 0.0, 0.0, 0.0);
+            imageView.reset();
+            overlays.resizeRelocate(0.0, 0.0, 0.0, 0.0);
             return;
         }
 
-        overlayLayer.resizeRelocate(left, top, contentW, contentH);
+        overlays.resizeRelocate(left, top, contentW, contentH);
 
         Insets imageAreaInsets = imageInsetsOrDefault();
         double imageLeft = snapSpaceX(imageAreaInsets.getLeft());
@@ -459,18 +465,18 @@ public class RXImagePane extends Region {
         double imageH = contentH - imageTop - imageBottom;
         if (imageW <= 0.0 || imageH <= 0.0
                 || !Double.isFinite(imageW) || !Double.isFinite(imageH)) {
-            imageRenderer.reset();
+            imageView.reset();
             return;
         }
 
-        imageRenderer.layout(imageX, imageY, imageW, imageH,
+        imageView.layoutIn(imageX, imageY, imageW, imageH,
                 imageFitOrDefault(), imageRadiusOrDefault());
     }
 
     // ==================== Helpers ====================
 
-    private ImageFit imageFitOrDefault() {
-        ImageFit value = getImageFit();
+    private RXImageFit imageFitOrDefault() {
+        RXImageFit value = getImageFit();
         return value == null ? DEFAULT_IMAGE_FIT : value;
     }
 
@@ -499,9 +505,9 @@ public class RXImagePane extends Region {
 
     private static class StyleableProperties {
 
-        private static final CssMetaData<RXImagePane, ImageFit> IMAGE_FIT =
+        private static final CssMetaData<RXImagePane, RXImageFit> IMAGE_FIT =
                 new CssMetaData<>("-rx-image-fit",
-                        new EnumConverter<>(ImageFit.class), DEFAULT_IMAGE_FIT) {
+                        new EnumConverter<>(RXImageFit.class), DEFAULT_IMAGE_FIT) {
                     @Override
                     public boolean isSettable(RXImagePane control) {
                         return !control.imageFit.isBound();
@@ -509,8 +515,8 @@ public class RXImagePane extends Region {
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<ImageFit> getStyleableProperty(RXImagePane control) {
-                        return (StyleableProperty<ImageFit>) control.imageFitProperty();
+                    public StyleableProperty<RXImageFit> getStyleableProperty(RXImagePane control) {
+                        return (StyleableProperty<RXImageFit>) control.imageFitProperty();
                     }
                 };
 

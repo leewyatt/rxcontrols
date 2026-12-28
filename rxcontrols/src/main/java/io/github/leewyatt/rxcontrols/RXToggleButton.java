@@ -3,9 +3,8 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXAnimationEvent;
 import io.github.leewyatt.rxcontrols.internal.CoercedStyleableProperty;
 import io.github.leewyatt.rxcontrols.internal.CornerRadiiCoercion;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXToggleButtonSkin;
-import javafx.beans.NamedArg;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
@@ -72,7 +71,7 @@ public class RXToggleButton extends ToggleButton {
      *
      * @param text the text caption, or {@code null}
      */
-    public RXToggleButton(@NamedArg("text") String text) {
+    public RXToggleButton(String text) {
         super(text);
         initialize();
     }
@@ -83,7 +82,7 @@ public class RXToggleButton extends ToggleButton {
      * @param text    the text caption, or {@code null}
      * @param graphic the graphic node, or {@code null}
      */
-    public RXToggleButton(@NamedArg("text") String text, @NamedArg("graphic") Node graphic) {
+    public RXToggleButton(String text, Node graphic) {
         super(text, graphic);
         initialize();
     }
@@ -109,7 +108,7 @@ public class RXToggleButton extends ToggleButton {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Programmatic Playback ====================
@@ -274,7 +273,7 @@ public class RXToggleButton extends ToggleButton {
             new StyleableBooleanProperty(RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                 @Override
                 public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
-                    return StyleableProperties.RIPPLE_STATE_OVERLAY_ENABLED;
+                    return StyleableProperties.STATE_OVERLAY_ENABLED;
                 }
 
                 @Override
@@ -389,11 +388,15 @@ public class RXToggleButton extends ToggleButton {
      * overlay are clipped to a single rounded rectangle with these radii,
      * ignoring the button background layers entirely — the escape hatch for
      * stateful multi-layer backgrounds such as focus rings. The default
-     * {@code null} mirrors the button's painted background geometry. From CSS,
+     * {@code null} mirrors the button's painted background geometry, with each
+     * absolute radius reduced by the border inset on its side; set explicit
+     * radii when the border is rounded differently from the background or has
+     * several strokes. From CSS,
      * {@code -rx-ripple-corner-radius} accepts 1 to 4 sizes in
      * {@code border-radius} order (top-left, top-right, bottom-right,
      * bottom-left); a negative value selects automatic mirroring. Ignored when
-     * the button uses a {@code shape}.
+     * the button uses a plain filled {@code shape} (no stroke, no transforms, not
+     * part of a scene graph); the clip then follows that shape.
      *
      * @return the ripple corner radius property
      */
@@ -469,8 +472,8 @@ public class RXToggleButton extends ToggleButton {
                     }
                 };
 
-        private static final CssMetaData<RXToggleButton, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
-                new CssMetaData<>("-rx-ripple-state-overlay-enabled",
+        private static final CssMetaData<RXToggleButton, Boolean> STATE_OVERLAY_ENABLED =
+                new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
                     public boolean isSettable(RXToggleButton button) {
@@ -521,7 +524,7 @@ public class RXToggleButton extends ToggleButton {
             styleables.add(RIPPLE_FILL);
             styleables.add(RIPPLE_OPACITY);
             styleables.add(RIPPLE_ENABLED);
-            styleables.add(RIPPLE_STATE_OVERLAY_ENABLED);
+            styleables.add(STATE_OVERLAY_ENABLED);
             styleables.add(RIPPLE_CENTERED);
             styleables.add(RIPPLE_CORNER_RADIUS);
             STYLEABLES = Collections.unmodifiableList(styleables);

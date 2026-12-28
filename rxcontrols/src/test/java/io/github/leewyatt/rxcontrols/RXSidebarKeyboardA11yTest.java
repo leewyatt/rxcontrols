@@ -1,543 +1,618 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.RXSidebar.SidebarMode;
-import javafx.application.Platform;
-import javafx.scene.Node;
+import io.github.leewyatt.rxcontrols.RXSidebar.Mode;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.geometry.Bounds;
+import javafx.geometry.NodeOrientation;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Pane;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.Region;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.ArrayList;
+import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static io.github.leewyatt.rxcontrols.SidebarTestSupport.click;
+import static io.github.leewyatt.rxcontrols.SidebarTestSupport.hasPseudoClass;
+import static io.github.leewyatt.rxcontrols.SidebarTestSupport.host;
+import static io.github.leewyatt.rxcontrols.SidebarTestSupport.press;
+import static io.github.leewyatt.rxcontrols.SidebarTestSupport.row;
+import static io.github.leewyatt.rxcontrols.SidebarTestSupport.runOnFx;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * P4 gate tests for the sidebar's keyboard roving and accessibility wiring:
- * Up/Down/Home/End roving with wrap across the three lists, disabled items
- * excluded from the ring, the single roving Tab stop (container not traversable,
- * one item traversable tracking the selection, migrating on roving), and
- * {@code accessibleText} mirroring {@code text}. Focus is driven via the scene
- * focus owner (Node.isFocused is always false headless — javafx-notes §6.7).
+ * Tests for the sidebar's interaction: activation by click and by key, arrow
+ * roving over the rows on display, the single Tab stop, and what the rows
+ * report to assistive technology.
+ *
+ * <p>Focus is asserted through the scene's focus owner rather than
+ * {@code Node.isFocused}, which is false whenever the window is not focused and
+ * therefore always false in these headless runs.</p>
  */
 public class RXSidebarKeyboardA11yTest {
 
     @BeforeAll
     public static void startToolkit() throws InterruptedException {
-        CountDownLatch latch = new CountDownLatch(1);
-        try {
-            Platform.startup(latch::countDown);
-        } catch (IllegalStateException ex) {
-            latch.countDown();
-        }
-        if (!latch.await(5, TimeUnit.SECONDS)) {
-            throw new AssertionError("JavaFX toolkit did not start");
-        }
+        SidebarTestSupport.startToolkit();
     }
 
+    // ==================== Activation ====================
+
     /**
-     * Down/Up rove between items and wrap at the ends.
+     * Activating a page selects it and fires its action; an action only fires;
+     * a group only toggles.
      */
     @Test
-    public void arrowRovingWraps() throws Exception {
+    public void activationFollowsTheKindOfItem() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("A");
-            RXSidebarNavItem b = new RXSidebarNavItem("B");
-            RXSidebarNavItem c = new RXSidebarNavItem("C");
-            sidebar.getItems().addAll(a, b, c);
-            Scene scene = hostFor(sidebar).getScene();
+            List<String> fired = new ArrayList<>();
+            RXSidebarItem page = RXSidebarItem.of("Page");
+            page.setOnAction(event -> fired.add("page:" + (event.getSource() == page)));
+            RXSidebarItem action = RXSidebarItem.action("Action", null, event -> fired.add("action"));
+            RXSidebarItem group = RXSidebarItem.group("Group", null, RXSidebarItem.of("Child"));
+            group.setOnAction(event -> fired.add("group"));
+            sidebar.getItems().addAll(page, action, group);
+            Scene scene = host(sidebar);
 
-            a.requestFocus();
-            assertSame(a, scene.getFocusOwner());
+            click(row(sidebar, page));
+            assertSame(page, sidebar.getSelectedItem());
+            assertSame(row(sidebar, page), scene.getFocusOwner());
 
-            press(scene, KeyCode.DOWN);
-            assertSame(b, scene.getFocusOwner());
-            press(scene, KeyCode.DOWN);
-            assertSame(c, scene.getFocusOwner());
-            press(scene, KeyCode.DOWN); // wrap to first
-            assertSame(a, scene.getFocusOwner());
-            press(scene, KeyCode.UP);   // wrap to last
-            assertSame(c, scene.getFocusOwner());
+            click(row(sidebar, action));
+            assertSame(page, sidebar.getSelectedItem());
+
+            click(row(sidebar, group));
+            assertTrue(group.isExpanded());
+            press(scene, KeyCode.ENTER);
+            assertFalse(group.isExpanded());
+            assertSame(page, sidebar.getSelectedItem());
+
+            assertEquals(List.of("page:true", "action"), fired);
         });
     }
 
     /**
-     * Roving spans top, main, and bottom lists as one ring.
+     * Enter and Space activate the focused row.
      */
     @Test
-    public void rovingSpansAllThreeLists() throws Exception {
+    public void enterAndSpaceActivate() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem top = new RXSidebarNavItem("T");
-            RXSidebarNavItem main = new RXSidebarNavItem("M");
-            RXSidebarActionItem bottom = new RXSidebarActionItem("B");
+            RXSidebarItem a = RXSidebarItem.of("A");
+            RXSidebarItem b = RXSidebarItem.of("B");
+            sidebar.getItems().addAll(a, b);
+            Scene scene = host(sidebar);
+
+            row(sidebar, a).requestFocus();
+            press(scene, KeyCode.SPACE);
+            assertSame(a, sidebar.getSelectedItem());
+            press(scene, KeyCode.DOWN);
+            press(scene, KeyCode.ENTER);
+            assertSame(b, sidebar.getSelectedItem());
+        });
+    }
+
+    /**
+     * A key held down activates the row once; pressing it again after its
+     * release activates the row again.
+     */
+    @Test
+    public void aHeldKeyActivatesOnce() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            int[] fired = new int[1];
+            RXSidebarItem action = RXSidebarItem.action("Action", null, event -> fired[0]++);
+            sidebar.getItems().add(action);
+            host(sidebar);
+            Region actionRow = row(sidebar, action);
+
+            actionRow.requestFocus();
+            SidebarTestSupport.hold(actionRow, KeyCode.ENTER);
+            SidebarTestSupport.hold(actionRow, KeyCode.ENTER);
+            SidebarTestSupport.hold(actionRow, KeyCode.ENTER);
+            assertEquals(1, fired[0]);
+
+            SidebarTestSupport.release(actionRow, KeyCode.ENTER);
+            SidebarTestSupport.hold(actionRow, KeyCode.ENTER);
+            assertEquals(2, fired[0]);
+        });
+    }
+
+    /**
+     * A page whose selection a listener turns down does not fire its action.
+     */
+    @Test
+    public void aSelectionTurnedDownDoesNotFireTheAction() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            int[] fired = new int[1];
+            RXSidebarItem current = RXSidebarItem.of("Current");
+            RXSidebarItem refused = RXSidebarItem.of("Refused");
+            refused.setOnAction(event -> fired[0]++);
+            sidebar.getItems().addAll(current, refused);
+            sidebar.selectItem(current);
+            sidebar.selectedItemProperty().addListener((obs, old, selected) -> {
+                if (selected == refused) {
+                    sidebar.selectItem(current);
+                }
+            });
+            Scene scene = host(sidebar);
+
+            row(sidebar, refused).requestFocus();
+            press(scene, KeyCode.ENTER);
+            assertSame(current, sidebar.getSelectedItem());
+            assertEquals(0, fired[0]);
+        });
+    }
+
+    /**
+     * Left moves focus to the group's row and scrolls it into view.
+     */
+    @Test
+    public void leftBringsTheGroupRowIntoView() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarItem group = RXSidebarItem.group("Group", null);
+            for (int i = 0; i < 30; i++) {
+                group.getItems().add(RXSidebarItem.of("Child " + i));
+            }
+            group.setExpanded(true);
+            sidebar.getItems().add(group);
+            sidebar.setPrefHeight(240.0);
+            Scene scene = host(sidebar);
+            ScrollPane scroll = (ScrollPane) sidebar.lookup(".content");
+            scroll.setVvalue(1.0);
+            SidebarTestSupport.layout(scene);
+            Region groupRow = row(sidebar, group);
+            assertTrue(groupRow.localToScene(groupRow.getLayoutBounds()).getMaxY() < 0.0);
+
+            row(sidebar, (RXSidebarItem) group.getItems().get(29)).requestFocus();
+            press(scene, KeyCode.LEFT);
+            SidebarTestSupport.layout(scene);
+            assertSame(groupRow, scene.getFocusOwner());
+            Bounds viewport = scroll.localToScene(scroll.getLayoutBounds());
+            Bounds rowBounds = groupRow.localToScene(groupRow.getLayoutBounds());
+            assertTrue(rowBounds.getMinY() >= viewport.getMinY() - 0.5);
+            assertTrue(rowBounds.getMaxY() <= viewport.getMaxY() + 0.5);
+        });
+    }
+
+    /**
+     * A focusable node inside a row keeps Left, Right, Enter and Space for
+     * itself.
+     */
+    @Test
+    public void aNodeInsideARowKeepsItsKeys() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarItem group = RXSidebarItem.group("Group", null, RXSidebarItem.of("Child"));
+            Button inside = new Button("More");
+            group.setTrailing(inside);
+            sidebar.getItems().add(group);
+            Scene scene = host(sidebar);
+
+            inside.requestFocus();
+            assertSame(inside, scene.getFocusOwner());
+            press(scene, KeyCode.RIGHT);
+            press(scene, KeyCode.ENTER);
+            press(scene, KeyCode.SPACE);
+            assertFalse(group.isExpanded());
+
+            group.setExpanded(true);
+            press(scene, KeyCode.LEFT);
+            assertTrue(group.isExpanded());
+            assertSame(inside, scene.getFocusOwner());
+        });
+    }
+
+    /**
+     * A sidebar moved to another scene keeps its Tab stop on the row that
+     * holds focus there.
+     */
+    @Test
+    public void theTabStopFollowsFocusInANewScene() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarItem a = RXSidebarItem.of("A");
+            RXSidebarItem b = RXSidebarItem.of("B");
+            sidebar.getItems().addAll(a, b);
+            Scene first = host(sidebar);
+            ((Pane) first.getRoot()).getChildren().clear();
+
+            Scene second = host(sidebar);
+            row(sidebar, b).requestFocus();
+            assertSame(row(sidebar, b), second.getFocusOwner());
+            assertEquals("B", tabStop(sidebar, a, b));
+        });
+    }
+
+    /**
+     * A disabled item, and every item under a disabled group, cannot be
+     * activated.
+     */
+    @Test
+    public void disabledItemsDoNotActivate() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarItem child = RXSidebarItem.of("Child");
+            RXSidebarItem group = RXSidebarItem.group("Group", null, child);
+            group.setExpanded(true);
+            group.setDisable(true);
+            sidebar.getItems().add(group);
+            host(sidebar);
+
+            assertTrue(row(sidebar, child).isDisabled());
+            click(row(sidebar, child));
+            click(row(sidebar, group));
+            assertNull(sidebar.getSelectedItem());
+            assertTrue(group.isExpanded());
+        });
+    }
+
+    /**
+     * A group whose expanded property is bound is not toggled by the user.
+     */
+    @Test
+    public void aBoundGroupIsNotToggled() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarItem group = RXSidebarItem.group("Group", null, RXSidebarItem.of("Child"));
+            RXSidebarItem driver = new RXSidebarItem();
+            group.expandedProperty().bind(driver.expandedProperty());
+            sidebar.getItems().add(group);
+            host(sidebar);
+
+            click(row(sidebar, group));
+            assertFalse(group.isExpanded());
+        });
+    }
+
+    // ==================== Roving ====================
+
+    /**
+     * Up / Down move over the rows on display across the three lists and wrap;
+     * Home / End jump to the ends. Rows of a collapsed group, hidden and
+     * disabled rows, captions and separators are skipped.
+     */
+    @Test
+    public void arrowsRoveOverTheRowsOnDisplay() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarItem top = RXSidebarItem.of("Top");
+            RXSidebarItem open = RXSidebarItem.group("Open", null, RXSidebarItem.of("Shown"));
+            open.setExpanded(true);
+            RXSidebarItem closed = RXSidebarItem.group("Closed", null, RXSidebarItem.of("Folded"));
+            RXSidebarItem disabled = RXSidebarItem.of("Disabled");
+            disabled.setDisable(true);
+            RXSidebarItem hidden = RXSidebarItem.of("Hidden");
+            hidden.setVisible(false);
+            RXSidebarItem bottom = RXSidebarItem.of("Bottom");
             sidebar.getTopItems().add(top);
-            sidebar.getItems().add(main);
+            sidebar.getItems().addAll(new RXSidebarCaption("Caption"), open, new RXSidebarSeparator(),
+                    closed, disabled, hidden);
             sidebar.getBottomItems().add(bottom);
-            Scene scene = hostFor(sidebar).getScene();
+            Scene scene = host(sidebar);
 
-            top.requestFocus();
-            press(scene, KeyCode.DOWN);
-            assertSame(main, scene.getFocusOwner());
-            press(scene, KeyCode.DOWN);
-            assertSame(bottom, scene.getFocusOwner());
-            press(scene, KeyCode.DOWN); // wrap
-            assertSame(top, scene.getFocusOwner());
-        });
-    }
+            row(sidebar, top).requestFocus();
+            List<String> visited = new ArrayList<>();
+            for (int i = 0; i < 6; i++) {
+                press(scene, KeyCode.DOWN);
+                visited.add(focusedText(scene));
+            }
+            assertEquals(List.of("Open", "Shown", "Closed", "Bottom", "Top", "Open"), visited);
 
-    /**
-     * Disabled items are excluded from the roving ring.
-     */
-    @Test
-    public void rovingSkipsDisabled() throws Exception {
-        runOnFx(() -> {
-            RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("A");
-            RXSidebarNavItem b = new RXSidebarNavItem("B");
-            RXSidebarNavItem c = new RXSidebarNavItem("C");
-            b.setDisable(true);
-            sidebar.getItems().addAll(a, b, c);
-            Scene scene = hostFor(sidebar).getScene();
-
-            a.requestFocus();
-            press(scene, KeyCode.DOWN);
-            assertSame(c, scene.getFocusOwner(), "disabled b must be skipped");
-        });
-    }
-
-    /**
-     * Home / End jump to the first / last ring members.
-     */
-    @Test
-    public void homeEndJumpToEdges() throws Exception {
-        runOnFx(() -> {
-            RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("A");
-            RXSidebarNavItem b = new RXSidebarNavItem("B");
-            RXSidebarNavItem c = new RXSidebarNavItem("C");
-            sidebar.getItems().addAll(a, b, c);
-            Scene scene = hostFor(sidebar).getScene();
-
-            b.requestFocus();
+            press(scene, KeyCode.UP);
+            press(scene, KeyCode.UP);
+            assertEquals("Bottom", focusedText(scene));
             press(scene, KeyCode.HOME);
-            assertSame(a, scene.getFocusOwner());
+            assertEquals("Top", focusedText(scene));
             press(scene, KeyCode.END);
-            assertSame(c, scene.getFocusOwner());
+            assertEquals("Bottom", focusedText(scene));
         });
     }
 
     /**
-     * The container is not a Tab stop; exactly one item is, defaulting to the
-     * first and tracking the selection.
+     * Right opens a closed group and then moves into it; Left moves to the
+     * parent and then closes it. On a leaf Right does nothing.
      */
     @Test
-    public void singleTabStopTracksSelection() throws Exception {
+    public void leftAndRightWalkTheTree() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("A");
-            RXSidebarNavItem b = new RXSidebarNavItem("B");
-            RXSidebarNavItem c = new RXSidebarNavItem("C");
-            sidebar.getItems().addAll(a, b, c);
-            hostFor(sidebar);
+            RXSidebarItem child = RXSidebarItem.of("Child");
+            RXSidebarItem group = RXSidebarItem.group("Group", null, child);
+            sidebar.getItems().addAll(group, RXSidebarItem.of("After"));
+            Scene scene = host(sidebar);
 
-            assertFalse(sidebar.isFocusTraversable(), "rail container is not a Tab stop");
-            assertSoleTabStop(a, a, b, c); // no selection -> first
+            row(sidebar, group).requestFocus();
+            press(scene, KeyCode.RIGHT);
+            assertTrue(group.isExpanded());
+            assertEquals("Group", focusedText(scene));
+            press(scene, KeyCode.RIGHT);
+            assertEquals("Child", focusedText(scene));
+            press(scene, KeyCode.RIGHT);
+            assertEquals("Child", focusedText(scene));
 
-            sidebar.setSelectedItem(b);
-            assertSoleTabStop(b, a, b, c); // selection -> selected item
+            press(scene, KeyCode.LEFT);
+            assertEquals("Group", focusedText(scene));
+            assertTrue(group.isExpanded());
+            press(scene, KeyCode.LEFT);
+            assertFalse(group.isExpanded());
+            press(scene, KeyCode.LEFT);
+            assertEquals("Group", focusedText(scene));
         });
     }
 
     /**
-     * The single Tab stop migrates to the focused item while roving.
+     * Right leaves a bound group as it is; in MINI it writes no group's
+     * expanded state, and a flyout that cannot be shown leaves the rows where
+     * they are.
      */
     @Test
-    public void tabStopMigratesOnRoving() throws Exception {
+    public void rightDoesNotOpenWhatItMayNotWrite() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("A");
-            RXSidebarNavItem b = new RXSidebarNavItem("B");
-            sidebar.getItems().addAll(a, b);
-            Scene scene = hostFor(sidebar).getScene();
+            RXSidebarItem bound = RXSidebarItem.group("Bound", null, RXSidebarItem.of("A"));
+            bound.expandedProperty().bind(new SimpleBooleanProperty(false));
+            RXSidebarItem free = RXSidebarItem.group("Free", null, RXSidebarItem.of("B"));
+            sidebar.getItems().addAll(bound, free);
+            Scene scene = host(sidebar);
 
-            assertSoleTabStop(a, a, b);
-            a.requestFocus();
-            press(scene, KeyCode.DOWN);
-            assertSame(b, scene.getFocusOwner());
-            assertSoleTabStop(b, a, b); // migrated to the focused item
+            row(sidebar, bound).requestFocus();
+            press(scene, KeyCode.RIGHT);
+            assertFalse(bound.isExpanded());
+
+            // The scene has no window, so the flyout cannot be shown.
+            sidebar.setMode(Mode.MINI);
+            row(sidebar, free).requestFocus();
+            press(scene, KeyCode.RIGHT);
+            assertFalse(hasPseudoClass(row(sidebar, free), "showing"));
+            assertSame(scene, SidebarTestSupport.node(sidebar, "item", "B").getScene());
+
+            // With nothing to show in a flyout the group is still not unfolded.
+            free.getItems().get(0).setVisible(false);
+            press(scene, KeyCode.RIGHT);
+            assertFalse(free.isExpanded());
         });
     }
 
     /**
-     * Regression: when the focused (and selected) item is the sole Tab stop,
-     * selecting another item migrates focus to the new selection instead of
-     * stranding it on the old item. A stranded item stays focus-traversable=false
-     * yet keeps scene focus, so it never relinquishes it on a later click of
-     * another non-traversable item — leaving it stuck showing the {@code :focused}
-     * background (the white-row bug).
+     * Under a right-to-left orientation Left and Right swap.
      */
     @Test
-    public void selectionMigratesFocusOffStrandedItem() throws Exception {
+    public void leftAndRightSwapInRightToLeft() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("A");
-            RXSidebarNavItem b = new RXSidebarNavItem("B");
-            sidebar.getItems().addAll(a, b);
-            Scene scene = hostFor(sidebar).getScene();
+            sidebar.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            RXSidebarItem group = RXSidebarItem.group("Group", null, RXSidebarItem.of("Child"));
+            sidebar.getItems().add(group);
+            Scene scene = host(sidebar);
 
-            sidebar.setSelectedItem(a);   // a is the sole Tab stop
-            a.requestFocus();             // re-clicking the selected Tab stop focuses it
-            assertSame(a, scene.getFocusOwner());
-
-            sidebar.setSelectedItem(b);   // selecting another item
-            assertSame(b, scene.getFocusOwner(),
-                    "focus migrates to the newly selected item, not stranded on a");
-            assertSoleTabStop(b, a, b);
+            row(sidebar, group).requestFocus();
+            press(scene, KeyCode.LEFT);
+            assertTrue(group.isExpanded());
+            press(scene, KeyCode.RIGHT);
+            assertFalse(group.isExpanded());
         });
     }
 
     /**
-     * Selection changes while the rail holds no focus must not steal focus into
-     * the rail (the migration is guarded on the rail already owning focus).
+     * Folding a subtree away from under the focus — by collapsing the group or
+     * by switching to MINI — moves focus to the group's row.
      */
     @Test
-    public void selectionWithoutRailFocusDoesNotStealFocus() throws Exception {
+    public void collapsingOverTheFocusMovesItToTheGroup() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("A");
-            RXSidebarNavItem b = new RXSidebarNavItem("B");
-            sidebar.getItems().addAll(a, b);
-            Button outside = new Button("Out");
-            Scene scene = new Scene(new VBox(sidebar, outside), 400, 600);
-            ((Pane) scene.getRoot()).applyCss();
-            ((Pane) scene.getRoot()).layout();
+            RXSidebarItem leaf = RXSidebarItem.of("Leaf");
+            RXSidebarItem inner = RXSidebarItem.group("Inner", null, leaf);
+            RXSidebarItem outer = RXSidebarItem.group("Outer", null, inner);
+            outer.setExpanded(true);
+            inner.setExpanded(true);
+            sidebar.getItems().add(outer);
+            Scene scene = host(sidebar);
 
-            outside.requestFocus();
-            assertSame(outside, scene.getFocusOwner());
+            row(sidebar, leaf).requestFocus();
+            inner.setExpanded(false);
+            assertEquals("Inner", focusedText(scene));
 
-            sidebar.setSelectedItem(a);
-            sidebar.setSelectedItem(b);
-            assertSame(outside, scene.getFocusOwner(),
-                    "programmatic selection must not pull focus into the rail");
+            inner.setExpanded(true);
+            row(sidebar, leaf).requestFocus();
+            sidebar.setMode(Mode.MINI);
+            assertEquals("Outer", focusedText(scene));
         });
     }
 
     /**
-     * accessibleText mirrors text live (skin-applied binding).
+     * Every group above the selection carries :child-selected, open or not.
      */
     @Test
-    public void accessibleTextMirrorsText() throws Exception {
+    public void groupsAboveTheSelectionAreMarked() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("Inbox");
-            RXSidebarActionItem s = new RXSidebarActionItem("Settings");
-            sidebar.getItems().add(a);
-            sidebar.getBottomItems().add(s);
-            hostFor(sidebar);
+            RXSidebarItem leaf = RXSidebarItem.of("Leaf");
+            RXSidebarItem inner = RXSidebarItem.group("Inner", null, leaf);
+            RXSidebarItem outer = RXSidebarItem.group("Outer", null, inner);
+            RXSidebarItem other = RXSidebarItem.of("Other");
+            sidebar.getItems().addAll(outer, other);
+            host(sidebar);
 
-            assertEquals("Inbox", a.getAccessibleText());
-            assertEquals("Settings", s.getAccessibleText());
-            a.setText("Archive");
-            assertEquals("Archive", a.getAccessibleText());
+            sidebar.selectItem(leaf);
+            assertTrue(hasPseudoClass(row(sidebar, outer), "child-selected"));
+            assertTrue(hasPseudoClass(row(sidebar, inner), "child-selected"));
+            assertFalse(hasPseudoClass(row(sidebar, leaf), "child-selected"));
+
+            outer.setExpanded(false);
+            assertTrue(hasPseudoClass(row(sidebar, outer), "child-selected"));
+            assertTrue(hasPseudoClass(row(sidebar, outer), "collapsed"));
+
+            sidebar.selectItem(other);
+            assertFalse(hasPseudoClass(row(sidebar, outer), "child-selected"));
         });
     }
 
     /**
-     * Removing an item unwires it: accessibleText stops mirroring and its
-     * focus-traversability is restored to the default.
-     */
-    @Test
-    public void removingItemUnwiresIt() throws Exception {
-        runOnFx(() -> {
-            RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("A");
-            RXSidebarNavItem b = new RXSidebarNavItem("B");
-            sidebar.getItems().addAll(a, b);
-            sidebar.setSelectedItem(a); // a is the Tab stop, b is demoted
-            hostFor(sidebar);
-            assertFalse(b.isFocusTraversable());
-
-            sidebar.getItems().remove(b);
-            assertTrue(b.isFocusTraversable(), "removed item's focus-traversability restored");
-            String before = b.getAccessibleText();
-            b.setText("Changed");
-            assertEquals(before, b.getAccessibleText(), "removed item's accessibleText unbound");
-        });
-    }
-
-    /**
-     * Disposing the skin unbinds accessibleText and restores focus-traversability
-     * for items left wired.
-     */
-    @Test
-    public void disposeUnwiresRemainingItems() throws Exception {
-        runOnFx(() -> {
-            RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("A");
-            RXSidebarNavItem b = new RXSidebarNavItem("B");
-            sidebar.getItems().addAll(a, b);
-            sidebar.setSelectedItem(a); // b demoted to non-traversable
-            hostFor(sidebar);
-            assertFalse(b.isFocusTraversable());
-
-            sidebar.setSkin(null); // dispose
-
-            assertTrue(b.isFocusTraversable());
-            String before = b.getAccessibleText();
-            b.setText("Changed");
-            assertEquals(before, b.getAccessibleText());
-        });
-    }
-
-    /**
-     * The capturing filter on root consumes arrow keys before they bubble to the
-     * ScrollPane (which would otherwise scroll), pinning the rationale for D2.
-     */
-    @Test
-    public void captureFilterPreemptsScrollPane() throws Exception {
-        runOnFx(() -> {
-            RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("A");
-            RXSidebarNavItem b = new RXSidebarNavItem("B");
-            sidebar.getItems().addAll(a, b);
-            Scene scene = hostFor(sidebar).getScene();
-            ScrollPane mainScroll = mainScrollOf(sidebar);
-
-            AtomicInteger bubbledToScroll = new AtomicInteger();
-            mainScroll.addEventHandler(KeyEvent.KEY_PRESSED, e -> bubbledToScroll.incrementAndGet());
-
-            a.requestFocus();
-            press(scene, KeyCode.DOWN);
-
-            assertSame(b, scene.getFocusOwner());
-            assertEquals(0, bubbledToScroll.get(),
-                    "arrow must be consumed by the root capture filter before reaching the ScrollPane");
-        });
-    }
-
-    /**
-     * The rail's capture filter does NOT consume arrow keys aimed at header/footer
-     * content (the onKeyPressed guard returns when focus is not a ring item), so
-     * such content still receives them. (JavaFX's own directional traversal may
-     * then move focus — that is the platform default, not the rail acting.)
+     * Arrow keys pressed in header content are left to that content.
      */
     @Test
     public void headerContentKeepsItsArrowKeys() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            sidebar.getItems().add(new RXSidebarNavItem("A"));
-            Button headerButton = new Button("H");
-            AtomicInteger received = new AtomicInteger();
-            headerButton.addEventHandler(KeyEvent.KEY_PRESSED, e -> received.incrementAndGet());
-            sidebar.setHeader(headerButton);
-            Scene scene = hostFor(sidebar).getScene();
+            Region headerContent = new Region();
+            headerContent.setFocusTraversable(true);
+            sidebar.setHeader(headerContent);
+            sidebar.getItems().add(RXSidebarItem.of("A"));
+            Scene scene = host(sidebar);
+            List<KeyCode> received = new ArrayList<>();
+            headerContent.addEventHandler(KeyEvent.KEY_PRESSED, event -> {
+                received.add(event.getCode());
+                event.consume();
+            });
 
-            headerButton.requestFocus();
+            headerContent.requestFocus();
             press(scene, KeyCode.DOWN);
-            assertEquals(1, received.get(),
-                    "rail filter must not consume arrows aimed at header content");
+            assertEquals(List.of(KeyCode.DOWN), received);
+            assertSame(headerContent, scene.getFocusOwner());
+        });
+    }
+
+    // ==================== Tab stop ====================
+
+    /**
+     * Exactly one row is a Tab stop: the focused one, else the selected one,
+     * else the first.
+     */
+    @Test
+    public void singleTabStopFollowsFocusThenSelection() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarItem a = RXSidebarItem.of("A");
+            RXSidebarItem b = RXSidebarItem.of("B");
+            RXSidebarItem c = RXSidebarItem.of("C");
+            sidebar.getItems().addAll(a, b, c);
+            Button outside = new Button("Outside");
+            Scene scene = host(sidebar, outside);
+            assertEquals("A", tabStop(sidebar, a, b, c));
+
+            sidebar.selectItem(b);
+            assertEquals("B", tabStop(sidebar, a, b, c));
+
+            row(sidebar, c).requestFocus();
+            assertEquals("C", tabStop(sidebar, a, b, c));
+            sidebar.selectItem(a);
+            assertEquals("C", tabStop(sidebar, a, b, c), "selection must not strand the focused row");
+
+            outside.requestFocus();
+            assertEquals("A", tabStop(sidebar, a, b, c));
+
+            sidebar.getItems().remove(a);
+            assertEquals("B", tabStop(sidebar, b, c));
+            assertSame(outside, scene.getFocusOwner());
+        });
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * A row reports its text, selection and, for a group, whether it is
+     * expanded.
+     */
+    @Test
+    public void rowsReportTheirStateToAssistiveTechnology() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            RXSidebarItem page = RXSidebarItem.of("Page");
+            RXSidebarItem group = RXSidebarItem.group("Group", null, RXSidebarItem.of("Child"));
+            sidebar.getItems().addAll(page, group);
+            host(sidebar);
+            Region pageRow = row(sidebar, page);
+            Region groupRow = row(sidebar, group);
+
+            assertSame(AccessibleRole.RADIO_BUTTON, pageRow.getAccessibleRole());
+            assertSame(AccessibleRole.BUTTON, groupRow.getAccessibleRole());
+            page.setSelectable(false);
+            assertSame(AccessibleRole.BUTTON, pageRow.getAccessibleRole());
+            page.setSelectable(true);
+            assertEquals("Page", pageRow.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            page.setAccessibleText("Home page");
+            assertEquals("Home page", pageRow.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+
+            assertEquals(false, pageRow.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            sidebar.selectItem(page);
+            assertEquals(true, pageRow.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            assertTrue(hasPseudoClass(pageRow, "selected"));
+
+            assertEquals(false, groupRow.queryAccessibleAttribute(AccessibleAttribute.EXPANDED));
+            group.setExpanded(true);
+            assertEquals(true, groupRow.queryAccessibleAttribute(AccessibleAttribute.EXPANDED));
+            assertTrue(hasPseudoClass(groupRow, "expanded"));
         });
     }
 
     /**
-     * An empty rail with a focusable header handles key presses without throwing
-     * and without moving focus.
+     * In MINI a top-level item without child items shows its text as a
+     * tooltip, unless it has a tooltip of its own.
      */
     @Test
-    public void emptyRailHandlesKeysGracefully() throws Exception {
+    public void miniLendsTheTextAsATooltip() throws Exception {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
-            Button headerButton = new Button("H");
-            sidebar.setHeader(headerButton);
-            Scene scene = hostFor(sidebar).getScene();
+            RXSidebarItem plain = RXSidebarItem.of("Plain");
+            RXSidebarItem own = RXSidebarItem.of("Own");
+            own.setTooltip(new Tooltip("Mine"));
+            RXSidebarItem group = RXSidebarItem.group("Group", null, RXSidebarItem.of("Child"));
+            sidebar.getItems().addAll(plain, own, group);
+            host(sidebar);
 
-            headerButton.requestFocus();
-            assertDoesNotThrow(() -> {
-                press(scene, KeyCode.DOWN);
-                press(scene, KeyCode.UP);
-                press(scene, KeyCode.HOME);
-                press(scene, KeyCode.END);
-            });
-            assertSame(headerButton, scene.getFocusOwner());
-        });
-    }
+            assertNull(help(sidebar, plain));
+            assertEquals("Mine", help(sidebar, own));
 
-    /**
-     * An all-disabled rail (empty roving ring) is handled without IndexOOB:
-     * construction, lenient selection of a disabled item, and a mode toggle.
-     */
-    @Test
-    public void allDisabledRailHandledGracefully() throws Exception {
-        runOnFx(() -> {
-            RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("A");
-            RXSidebarNavItem b = new RXSidebarNavItem("B");
-            a.setDisable(true);
-            b.setDisable(true);
-            sidebar.getItems().addAll(a, b);
-            Pane host = hostFor(sidebar);
+            sidebar.setMode(Mode.MINI);
+            assertEquals("Plain", help(sidebar, plain));
+            assertEquals("Mine", help(sidebar, own));
+            assertNull(help(sidebar, group));
+            plain.setText("Renamed");
+            assertEquals("Renamed", help(sidebar, plain));
 
-            assertDoesNotThrow(() -> {
-                sidebar.setSelectedItem(a); // disabled + not in ring -> preferredTabStop null
-                sidebar.setMode(SidebarMode.MINI);
-                host.applyCss();
-                host.layout();
-            });
-        });
-    }
+            own.setTooltip(null);
+            assertEquals("Own", help(sidebar, own));
 
-    /**
-     * Removing the item that is currently the sole Tab stop re-establishes the
-     * Tab stop on the surviving ring and restores the removed item.
-     */
-    @Test
-    public void removingActiveTabStopReestablishesIt() throws Exception {
-        runOnFx(() -> {
-            RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("A");
-            RXSidebarNavItem b = new RXSidebarNavItem("B");
-            sidebar.getItems().addAll(a, b);
-            sidebar.setSelectedItem(a);
-            hostFor(sidebar);
-            assertSoleTabStop(a, a, b);
-
-            sidebar.getItems().remove(a); // remove the active Tab stop
-            assertTrue(a.isFocusTraversable(), "removed Tab stop restored to default");
-            assertSoleTabStop(b, b);
-        });
-    }
-
-    /**
-     * Re-adding a previously removed item re-wires it (its accessibleText mirrors
-     * text again).
-     */
-    @Test
-    public void reAddingItemReWiresIt() throws Exception {
-        runOnFx(() -> {
-            RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("A");
-            RXSidebarNavItem b = new RXSidebarNavItem("B");
-            sidebar.getItems().addAll(a, b);
-            hostFor(sidebar);
-
-            sidebar.getItems().remove(b);
-            sidebar.getItems().add(b);
-            b.setText("Bee");
-            assertEquals("Bee", b.getAccessibleText());
-        });
-    }
-
-    /**
-     * When the current Tab stop item becomes invisible it leaves the ring, and a
-     * visible sibling becomes the new Tab stop (focusability listener fires).
-     */
-    @Test
-    public void visibilityChangeReestablishesTabStop() throws Exception {
-        runOnFx(() -> {
-            RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("A");
-            RXSidebarNavItem b = new RXSidebarNavItem("B");
-            sidebar.getItems().addAll(a, b);
-            sidebar.setSelectedItem(a);
-            hostFor(sidebar);
-            assertSoleTabStop(a, a, b);
-
-            a.setVisible(false); // a leaves the ring; the listener re-establishes the Tab stop
-            assertTrue(b.isFocusTraversable(), "visible sibling becomes the Tab stop");
-        });
-    }
-
-    /**
-     * MINI mode exercises the tooltip install path without throwing, and the
-     * name source (accessibleText, sharing the tooltip's text binding) holds.
-     */
-    @Test
-    public void miniModeInstallsTooltipPathSafely() throws Exception {
-        runOnFx(() -> {
-            RXSidebar sidebar = new RXSidebar();
-            RXSidebarNavItem a = new RXSidebarNavItem("Inbox");
-            sidebar.getItems().add(a);
-            Pane host = hostFor(sidebar);
-
-            assertDoesNotThrow(() -> {
-                sidebar.setMode(SidebarMode.MINI); // installs the auto tooltip
-                host.applyCss();
-                host.layout();
-                sidebar.setMode(SidebarMode.EXPANDED); // uninstalls it
-                host.applyCss();
-                host.layout();
-            });
-            assertEquals("Inbox", a.getAccessibleText());
+            sidebar.setMode(Mode.EXPANDED);
+            assertNull(help(sidebar, plain));
         });
     }
 
     // ==================== Helpers ====================
 
-    private static ScrollPane mainScrollOf(RXSidebar sidebar) {
-        VBox root = (VBox) sidebar.getChildrenUnmodifiable().get(0);
-        return (ScrollPane) root.getChildren().get(2);
+    private static String focusedText(Scene scene) {
+        return SidebarTestSupport.label((Region) scene.getFocusOwner()).getText();
     }
 
-    private static void assertSoleTabStop(Node expected, Node... all) {
-        for (Node node : all) {
-            assertEquals(node == expected, node.isFocusTraversable(),
-                    "focus-traversable expectation for " + node);
-        }
-    }
-
-    private static void press(Scene scene, KeyCode code) {
-        Node target = scene.getFocusOwner();
-        target.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code,
-                false, false, false, false));
-    }
-
-    private static Pane hostFor(RXSidebar sidebar) {
-        Pane host = new Pane(sidebar);
-        new Scene(host, 400, 600);
-        host.applyCss();
-        host.layout();
-        return host;
-    }
-
-    private static void runOnFx(Runnable action) throws Exception {
-        if (Platform.isFxApplicationThread()) {
-            action.run();
-            return;
-        }
-        CountDownLatch latch = new CountDownLatch(1);
-        AtomicReference<Throwable> failure = new AtomicReference<>();
-        Platform.runLater(() -> {
-            try {
-                action.run();
-            } catch (Throwable ex) {
-                failure.set(ex);
-            } finally {
-                latch.countDown();
+    private static String tabStop(RXSidebar sidebar, RXSidebarItem... items) {
+        List<String> stops = new ArrayList<>();
+        for (RXSidebarItem item : items) {
+            if (row(sidebar, item).isFocusTraversable()) {
+                stops.add(item.getText());
             }
-        });
-        if (!latch.await(10, TimeUnit.SECONDS)) {
-            throw new AssertionError("FX action timed out");
         }
-        Throwable ex = failure.get();
-        if (ex instanceof Exception) {
-            throw (Exception) ex;
-        }
-        if (ex != null) {
-            throw new AssertionError(ex);
-        }
+        assertEquals(1, stops.size(), "exactly one Tab stop, got " + stops);
+        return stops.get(0);
+    }
+
+    private static Object help(RXSidebar sidebar, RXSidebarItem item) {
+        return row(sidebar, item).queryAccessibleAttribute(AccessibleAttribute.HELP);
     }
 }
