@@ -1,6 +1,10 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
+import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXChipInput;
+import io.github.leewyatt.rxcontrols.RXDateRange;
+import io.github.leewyatt.rxcontrols.RXDateRangePicker;
+import io.github.leewyatt.rxcontrols.RXRadioButton;
 import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.layout.RXFormItem;
@@ -10,18 +14,14 @@ import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.Property;
-import javafx.beans.property.SimpleBooleanProperty;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
-import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
-import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextArea;
@@ -30,6 +30,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,25 +61,31 @@ public class RXFormPaneShowcase extends RXShowcaseApplication {
     private static final Map<String, List<String>> LABELS = new LinkedHashMap<>();
 
     static {
-        LABELS.put("English", List.of("Title", "Kind", "Dates", "Speakers", "Reachable with public transport",
-                "Notes"));
-        LABELS.put("Deutsch", List.of("Titel", "Art", "Termin", "Vortragende",
-                "Mit \u00F6ffentlichen Verkehrsmitteln erreichbar", "Notizen"));
+        LABELS.put("English", List.of("Title", "Kind", "Dates", "Speakers", "Parking", "Notes"));
+        LABELS.put("Deutsch", List.of("Titel", "Art", "Termin", "Vortragende", "Parkpl\u00E4tze", "Notizen"));
         LABELS.put("\u4E2D\u6587", List.of("\u6807\u9898", "\u7C7B\u578B", "\u65E5\u671F", "\u4E3B\u8BB2\u4EBA",
-                "\u516C\u5171\u4EA4\u901A\u53EF\u8FBE", "\u5907\u6CE8"));
+                "\u505C\u8F66\u4F4D", "\u5907\u6CE8"));
     }
+
+    private static final int PARKING = 4;
+    private static final Map<String, String> LONG_PARKING_LABELS = Map.of(
+            "English", "Parking spaces for visitors",
+            "Deutsch", "Parkpl\u00E4tze f\u00FCr Besucherinnen und Besucher",
+            "\u4E2D\u6587", "\u662F\u5426\u4E3A\u8BBF\u5BA2\u63D0\u4F9B\u514D\u8D39\u505C\u8F66\u4F4D");
 
     private final RXTextField titleField = new RXTextField("Open house");
     private final RXFormItem titleItem = new RXFormItem(null, titleField);
     private final RXFormItem kindItem = new RXFormItem();
     private final RXFormItem datesItem = new RXFormItem();
     private final RXFormItem speakersItem = new RXFormItem();
-    private final RXFormItem transportItem = new RXFormItem();
+    private final RXFormItem parkingItem = new RXFormItem();
     private final RXFormItem notesItem = new RXFormItem();
     private final List<RXFormItem> labeled =
-            List.of(titleItem, kindItem, datesItem, speakersItem, transportItem, notesItem);
+            List.of(titleItem, kindItem, datesItem, speakersItem, parkingItem, notesItem);
     private final RXFormPane form = new RXFormPane();
-    private final StackPane frame = new StackPane(form);
+    private final StackPane card = new StackPane(form);
+    private final ChoiceBox<String> language = new ChoiceBox<>();
+    private final CheckBox longLabel = new CheckBox("Long label for the parking");
 
     @Override
     protected String title() {
@@ -105,6 +112,11 @@ public class RXFormPaneShowcase extends RXShowcaseApplication {
         return 400.0;
     }
 
+    @Override
+    protected String stylesheetPath() {
+        return getClass().getResource("rx-form-pane-showcase.css").toExternalForm();
+    }
+
     // ==================== Preview ====================
 
     @Override
@@ -114,53 +126,52 @@ public class RXFormPaneShowcase extends RXShowcaseApplication {
         kind.getSelectionModel().select(1);
         kindItem.setContent(kind);
 
-        DatePicker from = new DatePicker();
-        DatePicker to = new DatePicker();
-        from.setPrefWidth(130.0);
-        to.setPrefWidth(130.0);
-        Label dash = new Label("\u2013");
-        dash.setMinWidth(Region.USE_PREF_SIZE);
-        HBox dates = new HBox(8.0, from, dash, to);
-        dates.setAlignment(Pos.CENTER_LEFT);
+        LocalDate firstDay = LocalDate.now().plusDays(14);
+        RXDateRangePicker dates = new RXDateRangePicker(RXDateRange.of(firstDay, firstDay.plusDays(2)));
+        // Holds two whole dates: the labels move above the inputs before they are cut off.
+        dates.setMinWidth(220.0);
         datesItem.setContent(dates);
 
         RXChipInput<String> speakers = new RXChipInput<>();
         speakers.getChips().addAll("Nora", "Priya", "Tom");
         speakersItem.setContent(speakers);
 
-        ToggleGroup transport = new ToggleGroup();
-        RadioButton yes = new RadioButton("Yes");
-        RadioButton no = new RadioButton("No");
-        yes.setToggleGroup(transport);
-        no.setToggleGroup(transport);
+        ToggleGroup parking = new ToggleGroup();
+        RXRadioButton yes = new RXRadioButton("Yes");
+        RXRadioButton no = new RXRadioButton("No");
+        yes.setToggleGroup(parking);
+        no.setToggleGroup(parking);
         yes.setSelected(true);
-        transportItem.setContent(new HBox(16.0, yes, no));
+        HBox options = new HBox(8.0, yes, no);
+        options.getStyleClass().add("parking-options");
+        parkingItem.setContent(options);
 
         TextArea notes = new TextArea();
         notes.setPrefRowCount(3);
         notesItem.setContent(notes);
 
-        Button save = new Button("Save");
+        RXButton save = new RXButton("Save");
         save.setDefaultButton(true);
-        RXFormItem buttons = new RXFormItem(null, new HBox(8.0, save, new Button("Cancel")));
+        RXFormItem buttons = new RXFormItem(null, new HBox(8.0, save, new RXButton("Cancel")));
 
         form.getChildren().addAll(labeled);
         form.getChildren().add(buttons);
         form.setPadding(new Insets(24.0));
-        applyLanguage("English");
 
-        frame.setMaxWidth(Region.USE_PREF_SIZE);
-        frame.setStyle("-fx-border-color: -fx-box-border; -fx-border-style: segments(4, 4);");
-        StackPane.setAlignment(frame, Pos.TOP_CENTER);
-        ScrollPane scrollPane = new ScrollPane(new StackPane(frame));
+        card.getStyleClass().add("form-card");
+        card.setMaxWidth(Region.USE_PREF_SIZE);
+        StackPane.setAlignment(card, Pos.TOP_CENTER);
+        ScrollPane scrollPane = new ScrollPane(new StackPane(card));
+        scrollPane.getStyleClass().add("form-scroll");
         scrollPane.setFitToWidth(true);
         return scrollPane;
     }
 
-    private void applyLanguage(String language) {
-        List<String> texts = LABELS.get(language);
+    private void updateLabels() {
+        List<String> texts = LABELS.get(language.getValue());
         for (int i = 0; i < labeled.size(); i++) {
-            labeled.get(i).setLabel(texts.get(i));
+            labeled.get(i).setLabel(i == PARKING && longLabel.isSelected()
+                    ? LONG_PARKING_LABELS.get(language.getValue()) : texts.get(i));
         }
     }
 
@@ -178,7 +189,7 @@ public class RXFormPaneShowcase extends RXShowcaseApplication {
 
     private Node widthGrid() {
         Slider width = createSlider(240.0, 900.0, 640.0);
-        frame.prefWidthProperty().bind(width.valueProperty());
+        card.prefWidthProperty().bind(width.valueProperty());
         return createGrid(row("Form width", width, createValueLabel(width, "%.0f px")));
     }
 
@@ -186,6 +197,7 @@ public class RXFormPaneShowcase extends RXShowcaseApplication {
         ChoiceBox<LabelPlacement> placement = choice(form.labelPlacementProperty(), LabelPlacement.values());
         ChoiceBox<HPos> halignment = choice(form.labelHalignmentProperty(), HPos.values());
 
+        longLabel.selectedProperty().addListener((observable, oldValue, newValue) -> updateLabels());
         CheckBox computed = new CheckBox("As wide as the longest label");
         computed.setSelected(true);
         Slider pref = createSlider(40.0, 240.0, 120.0);
@@ -194,13 +206,14 @@ public class RXFormPaneShowcase extends RXShowcaseApplication {
                 .then(Region.USE_COMPUTED_SIZE).otherwise(pref.valueProperty()));
         Slider max = createSlider(40.0, 320.0, form.getMaxLabelWidth());
         form.maxLabelWidthProperty().bind(max.valueProperty());
-        Slider minContent = createSlider(80.0, 400.0, form.getMinContentWidth());
+        Slider minContent = createSlider(160.0, 400.0, form.getMinContentWidth());
         form.minContentWidthProperty().bind(minContent.valueProperty());
         Slider gap = createSlider(0.0, 40.0, form.getLabelGap());
         form.labelGapProperty().bind(gap.valueProperty());
         return createGrid(
                 row("Placement", placement),
                 row("Alignment", halignment),
+                row(longLabel),
                 row(computed),
                 row("Label width", pref, createValueLabel(pref, "%.0f px")),
                 row("Max width", max, createValueLabel(max, "%.0f px")),
@@ -230,10 +243,9 @@ public class RXFormPaneShowcase extends RXShowcaseApplication {
     }
 
     private Node fieldsGrid() {
-        ChoiceBox<String> language = new ChoiceBox<>();
         language.getItems().setAll(LABELS.keySet());
+        language.valueProperty().addListener((observable, oldValue, newValue) -> updateLabels());
         language.setValue("English");
-        language.valueProperty().addListener((observable, oldValue, newValue) -> applyLanguage(newValue));
 
         CheckBox required = new CheckBox("Required title and dates");
         titleItem.requiredProperty().bind(required.selectedProperty());
@@ -245,16 +257,14 @@ public class RXFormPaneShowcase extends RXShowcaseApplication {
             speakersItem.setHelpText(newValue ? "Press Enter after each name." : null);
         });
         help.setSelected(true);
-        // The field with the longest label.
-        SimpleBooleanProperty transportShown = new SimpleBooleanProperty(true);
-        transportItem.visibleProperty().bind(transportShown);
-        transportItem.managedProperty().bind(transportShown);
-        CheckBox transport = new CheckBox("Public transport field");
-        transport.selectedProperty().bindBidirectional(transportShown);
+        CheckBox parking = new CheckBox("Parking field");
+        parking.setSelected(true);
+        parkingItem.visibleProperty().bind(parking.selectedProperty());
+        parkingItem.managedProperty().bind(parking.selectedProperty());
         CheckBox rightToLeft = new CheckBox("Right to left");
         rightToLeft.selectedProperty().addListener((observable, oldValue, newValue) ->
-                frame.setNodeOrientation(newValue ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.INHERIT));
-        return createGrid(row("Language", language), row(required), row(help), row(transport), row(rightToLeft));
+                card.setNodeOrientation(newValue ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.INHERIT));
+        return createGrid(row("Language", language), row(required), row(help), row(parking), row(rightToLeft));
     }
 
     private Node messagesGrid() {
