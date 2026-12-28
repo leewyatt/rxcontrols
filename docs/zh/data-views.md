@@ -131,6 +131,16 @@ table.setItems(sorted);
 
 表格自己不做筛选。列的 `filterButtonVisible` 为 `true` 时，表头上显示一个筛选按钮；点击它触发 `onFilterAction`，由应用显示自己的筛选界面，例如在事件给出的锚点上弹出一个 `RXPopover`。筛选生效期间对这一列调用 `setFiltered(true)`，按钮会显示为已筛选。
 
+更换筛选条件后，已选中的行最多保留一行。要让其中通过筛选的行都保持选中，就重新选中它们：
+
+```java
+MultipleSelectionModel<Order> selection = table.getSelectionModel();
+List<Order> selected = List.copyOf(selection.getSelectedItems());
+filtered.setPredicate(order -> shown.contains(order.status()));
+selection.clearSelection();
+selected.stream().filter(filtered::contains).forEach(selection::select);
+```
+
 `rowNumberColumnVisible` 和 `selectionColumnVisible` 显示内置的行号列和勾选列。`getPinnedTopItems()` 和 `getPinnedBottomItems()` 里的行停在滚动区的上方和下方；固定的行每一行都有自己的节点，只适合固定少量的行。`summaryRowVisible` 在底部显示合计行，每一列的文字由该列的 `summaryFactory` 根据全部行算出。在行上按 `Enter` 或双击触发 `onAction`，`Ctrl+C`（macOS 上是 `Cmd+C`）把选中的行复制为制表符分隔的文本。
 
 表格 `setEditable(true)` 之后，单元格工厂返回可编辑单元格的列就可以编辑：`RXTextFieldTableCell`、`RXComboBoxTableCell` 和 `RXCheckBoxTableCell`。
@@ -153,7 +163,9 @@ quantity.setOnEditCommit(event -> orders.set(sorted.getSourceIndexFor(orders, ev
         event.getRowValue().withQuantity(event.getNewValue())));
 ```
 
-菜单项或快捷键执行保存时不会让编辑框失去焦点，先调用 `table.commitEdit()`，才能读到刚输入的内容。[交互示例](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXTableViewShowcase.java)用一万条订单演示了上面这些功能，[示例页](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXTableViewSamples.java)里有一个可以编辑的阅读清单。
+菜单项或快捷键执行保存时不会让编辑框失去焦点，先调用 `table.commitEdit()`，才能读到刚输入的内容。用代码关闭表格所在的标签页或者换掉它所在的页面之前，也要先调用一次：表格离开场景时，还没结束的编辑会被取消。
+
+[交互示例](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXTableViewShowcase.java)用一万条订单演示了上面这些功能，[示例页](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXTableViewSamples.java)里有一个带状态标签、进度条和筛选的项目表格，还有一个可以编辑的阅读清单。
 
 所有行高度相同。不支持单独选中单元格；按 `Tab` 会离开表格，不会移到下一个单元格。
 
