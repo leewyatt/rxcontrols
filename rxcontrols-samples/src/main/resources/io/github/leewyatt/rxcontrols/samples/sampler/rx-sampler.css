@@ -619,8 +619,8 @@
 /* One color per badge in every theme, so a badge is known by its color; amber is kept for
    a requirement. */
 .page-badge {
-    -fx-font-size: 11px;
-    -fx-padding: 2px 8px;
+    -fx-font-size: 12px;
+    -fx-padding: 2px 9px;
     -fx-background-color: -sampler-badge-fill;
     -fx-background-radius: 999px;
     -fx-text-fill: -sampler-badge-text;
@@ -725,6 +725,11 @@
 
 .related-card > .badges {
     -fx-padding: 6px 6px 6px 4px;
+}
+
+.related-card > .badges > .page-badge {
+    -fx-font-size: 11px;
+    -fx-padding: 2px 8px;
 }
 
 .open-glyph {
