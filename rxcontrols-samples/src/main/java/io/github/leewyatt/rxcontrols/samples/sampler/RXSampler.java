@@ -204,7 +204,7 @@ public class RXSampler extends Application {
         root.setLeft(nav);
 
         palette.getStyleClass().add("sampler-commands");
-        palette.getCommands().setAll(SamplerCommands.create(entries, this::openFromPalette, this::chooseTheme, transitions));
+        palette.getCommands().setAll(SamplerCommands.create(entries, this::reveal, this::chooseTheme, transitions));
         // Taken keys stay with what took them, and the button does not name them.
         boolean keysFree = stage.getScene().getAccelerators().get(COMMAND_KEYS) == showPalette;
         commandKeys.setVisible(keysFree);
@@ -476,7 +476,8 @@ public class RXSampler extends Application {
         position.setText((to + 1) + " / " + entries.size());
     }
 
-    private void openFromPalette(SamplerEntry entry) {
+    // Also expands the group of the entry in the sidebar.
+    private void reveal(SamplerEntry entry) {
         nav.reveal(entry);
         show(entry);
     }
@@ -521,7 +522,7 @@ public class RXSampler extends Application {
         if (entry.isHome()) {
             return new SamplerHome(entries, this::show, getHostServices()::showDocument);
         }
-        return new SamplerPage(entry);
+        return new SamplerPage(entry, entries, this::reveal);
     }
 
     private static void dispose(Node page) {

@@ -10,6 +10,7 @@
     -sampler-nav-background: -fx-control-inner-background;
     -sampler-nav-selection: derive(-fx-accent, 70%);
     -sampler-count-background: derive(-fx-background, -5%);
+    -sampler-row-current: derive(-fx-background, -3%);
 }
 
 .root.rx-theme-atlantafx {
@@ -18,6 +19,7 @@
     -sampler-nav-background: -color-bg-default;
     -sampler-nav-selection: -color-accent-muted;
     -sampler-count-background: -color-neutral-muted;
+    -sampler-row-current: -color-neutral-subtle;
 }
 
 .sampler {
@@ -657,6 +659,67 @@
 .page-description {
     -fx-font-size: 13.5px;
     -fx-text-fill: -showcase-caption-color;
+}
+
+.related-link {
+    -fx-font-size: 12.5px;
+    -fx-graphic-text-gap: 0.5em; /* 6 */
+    -fx-padding: 0;
+}
+
+/* The focus shows as an underline: a frame would mark the first link of every opened card. */
+.related-link,
+.related-card > .hyperlink {
+    -fx-border-color: transparent;
+    -fx-text-fill: -sampler-accent-text;
+    -fx-underline: false;
+}
+
+.related-link:hover,
+.related-link:focused,
+.related-card > .hyperlink:hover,
+.related-card > .hyperlink:focused {
+    -fx-underline: true;
+}
+
+.related-link > .arrow {
+    -fx-pref-width: 0.72em; /* 9 */
+    -fx-pref-height: 0.44em; /* 5.5 */
+    -fx-background-color: -sampler-accent-text;
+    -fx-shape: "M0 1L1 0L5 4L9 0L10 1L5 6Z";
+}
+
+.related-card > .heading {
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -showcase-caption-color;
+    -fx-padding: 2px 10px 4px 10px;
+}
+
+.related-card > .row {
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.related-card > .row.last {
+    -fx-border-color: transparent;
+}
+
+.related-card > .row.current {
+    -fx-background-color: -sampler-row-current;
+    -fx-background-radius: 6px;
+    -fx-border-color: transparent;
+}
+
+.related-card > .name,
+.related-card > .brief {
+    -fx-font-size: 12.5px;
+    -fx-padding: 7px 10px;
+    -fx-border-width: 0;
+}
+
+.related-card > .badges {
+    -fx-padding: 6px 6px 6px 4px;
 }
 
 .open-glyph {

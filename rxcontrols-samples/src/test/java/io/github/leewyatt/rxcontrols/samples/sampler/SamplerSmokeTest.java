@@ -122,12 +122,12 @@ public class SamplerSmokeTest {
     @Test
     public void severalDemosOpenFromAMenu() throws Exception {
         runOnFx(() -> {
-            SamplerPage single = new SamplerPage(entry("RXBox"));
+            SamplerPage single = page(entry("RXBox"));
             assertEquals(Button.class, demoLauncher(single).getClass());
             single.dispose();
 
             SamplerEntry listView = entry("RXListView");
-            SamplerPage several = new SamplerPage(listView);
+            SamplerPage several = page(listView);
             RXMenuButton menu = (RXMenuButton) demoLauncher(several);
             List<String> items = menu.getItems().stream().map(RXMenuItem::getText).toList();
             List<String> labels = listView.variants().get(0).demos().stream()
@@ -147,7 +147,7 @@ public class SamplerSmokeTest {
                     boolean english = locale.equals(Locale.US);
                     assertSegment("RXStreams", 1, english ? "1 s" : "1 秒");
                     assertSegment("RXTreeShowingProperty", 0, english ? "Live chart" : "实时图表");
-                    SamplerPage page = new SamplerPage(entry("RXAccordion"));
+                    SamplerPage page = page(entry("RXAccordion"));
                     try {
                         mount(page);
                         String question = english ? "How do I reset my password?" : "如何重置密码？";
@@ -162,7 +162,7 @@ public class SamplerSmokeTest {
     }
 
     private static void assertSegment(String name, int index, String expected) {
-        SamplerPage page = new SamplerPage(entry(name));
+        SamplerPage page = page(entry(name));
         try {
             mount(page);
             RXSegmentedControl<?> control = (RXSegmentedControl<?>) page.lookup(".rx-segmented-control");
@@ -181,7 +181,7 @@ public class SamplerSmokeTest {
                     continue;
                 }
                 runOnFx(() -> {
-                    SamplerPage page = new SamplerPage(entry);
+                    SamplerPage page = page(entry);
                     try {
                         mount(page);
                         Labeled description = (Labeled) page.lookup(".page-description");
@@ -371,7 +371,7 @@ public class SamplerSmokeTest {
             try (SamplerLocale ignored = new SamplerLocale()) {
                 for (SamplerLanguage language : SamplerLanguage.ALL) {
                     Locale.setDefault(language.locale);
-                    SamplerPage page = new SamplerPage(entry(name));
+                    SamplerPage page = page(entry(name));
                     try {
                         mount(page);
                         check.accept(page);
@@ -431,7 +431,7 @@ public class SamplerSmokeTest {
                 }
                 runOnFx(() -> {
                     try {
-                        mount(new SamplerPage(entry));
+                        mount(page(entry));
                         for (SamplerVariant variant : entry.variants()) {
                             Node playground = variant.showcase() == null
                                     ? SamplerInstances.create(variant.type())
@@ -472,7 +472,7 @@ public class SamplerSmokeTest {
     private static double[] laidOut(SamplerEntry entry, double height) throws Exception {
         double[] sizes = new double[4];
         runOnFx(() -> {
-            SamplerPage page = new SamplerPage(entry);
+            SamplerPage page = page(entry);
             StackPane root = new StackPane(page);
             Scene scene = new Scene(root, 1200, height);
             scene.getStylesheets().addAll(RXShowcaseApplication.shellStylesheet(),
@@ -506,6 +506,11 @@ public class SamplerSmokeTest {
         }
         assertEquals(1, visible.size());
         return visible.get(0);
+    }
+
+    private static SamplerPage page(SamplerEntry entry) {
+        return new SamplerPage(entry, SamplerCatalog.entries(), opened -> {
+        });
     }
 
     private static void mount(Node node) {

@@ -581,7 +581,7 @@ final class SamplerCatalog {
 
     private static List<SamplerEntry> build(Locale locale) {
         List<SamplerEntry> list = new ArrayList<>();
-        list.add(localized(locale, SamplerCategory.START, "page.overview"));
+        list.add(localized(locale, SamplerCategory.START, "Overview", "page.overview"));
 
         SamplerCategory c = SamplerCategory.BUTTONS;
         list.add(single(c, RXButton.class, RXButtonShowcase::new, null)
@@ -646,7 +646,7 @@ final class SamplerCatalog {
         list.add(single(c, RXTextField.class, null, RXTextFieldDemo.class).withSamples(RXTextFieldSamples::create));
         list.add(single(c, RXPasswordField.class, null, RXPasswordFieldDemo.class)
                 .withSamples(RXPasswordFieldSamples::create));
-        list.add(localized(locale, c, "page.numbers",
+        list.add(localized(locale, c, "NumberField", "page.numbers",
                 variant("Integer", RXIntegerField.class, RXIntegerFieldShowcase::new, RXIntegerFieldDemo.class),
                 variant("Long", RXLongField.class, RXLongFieldShowcase::new, RXLongFieldDemo.class),
                 variant("Double", RXDoubleField.class, RXDoubleFieldShowcase::new, RXDoubleFieldDemo.class),
@@ -658,7 +658,7 @@ final class SamplerCatalog {
         list.add(single(c, RXMaterialPasswordField.class, RXMaterialPasswordFieldShowcase::new,
                 RXMaterialPasswordFieldDemo.class).withSamples(RXMaterialPasswordFieldSamples::create)
                 .withBadges(SamplerBadge.MATERIAL));
-        list.add(localized(locale, c, "page.materialNumbers",
+        list.add(localized(locale, c, "MaterialNumberField", "page.materialNumbers",
                 variant("Integer", RXMaterialIntegerField.class, RXMaterialIntegerFieldShowcase::new,
                         RXMaterialIntegerFieldDemo.class),
                 variant("Long", RXMaterialLongField.class, RXMaterialLongFieldShowcase::new,
@@ -920,7 +920,7 @@ final class SamplerCatalog {
         c = SamplerCategory.LAYOUT;
         list.add(single(c, RXBox.class, RXBoxShowcase::new, RXBoxDemo.class)
                 .withSamples(RXBoxSamples::create));
-        list.add(family(c, "RXRow / RXCol", variant("RXRow", RXRow.class, RXRowShowcase::new,
+        list.add(family(c, "RXRow", "RXRow / RXCol", variant("RXRow", RXRow.class, RXRowShowcase::new,
                         demo(Messages.in(locale, "demo.dashboard"), RXRowDemo.class),
                         demo(Messages.in(locale, "demo.gallery"), RXMasonryResponsiveDemo.class),
                         demo("FXML", RXRowFXMLDemo.class)))
@@ -1005,12 +1005,17 @@ final class SamplerCatalog {
     }
 
     private static SamplerEntry family(SamplerCategory category, String name, SamplerVariant... variants) {
-        return SamplerEntry.named(name, category, List.of(variants), null);
+        return family(category, name, name, variants);
     }
 
-    private static SamplerEntry localized(Locale locale, SamplerCategory category, String key,
+    private static SamplerEntry family(SamplerCategory category, String key, String name,
+                                       SamplerVariant... variants) {
+        return SamplerEntry.named(key, name, category, List.of(variants), null);
+    }
+
+    private static SamplerEntry localized(Locale locale, SamplerCategory category, String key, String nameKey,
                                           SamplerVariant... variants) {
-        return SamplerEntry.named(Messages.in(locale, key), category, List.of(variants), key);
+        return SamplerEntry.named(key, Messages.in(locale, nameKey), category, List.of(variants), nameKey);
     }
 
     private static SamplerVariant variant(String label, Class<?> type, Supplier<RXShowcaseApplication> showcase,

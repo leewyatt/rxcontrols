@@ -2,6 +2,8 @@ package io.github.leewyatt.rxcontrols.samples.sampler;
 
 import io.github.leewyatt.rxcontrols.RXMenuButton;
 import io.github.leewyatt.rxcontrols.RXMenuItem;
+import io.github.leewyatt.rxcontrols.RXPlacement;
+import io.github.leewyatt.rxcontrols.RXPopover;
 import io.github.leewyatt.rxcontrols.RXPopupMenu;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
@@ -20,6 +22,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -36,8 +39,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Level;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
@@ -80,7 +84,14 @@ final class SamplerPage extends BorderPane {
     private ScrollPane examples;
     private SamplerVariant variant;
 
-    SamplerPage(SamplerEntry entry) {
+    /**
+     * Creates the page of one entry.
+     *
+     * @param entry   the entry
+     * @param entries all entries, where the related components are looked up
+     * @param open    opens the page of a related component
+     */
+    SamplerPage(SamplerEntry entry, List<SamplerEntry> entries, Consumer<SamplerEntry> open) {
         this.entry = entry;
         this.samples = loadSamples(entry, lifecycle);
         getStyleClass().add("sampler-page");
@@ -105,7 +116,14 @@ final class SamplerPage extends BorderPane {
         HBox titleRow = new HBox(10.0, title, badges, showcaseButton, demoButton, demoMenu);
         titleRow.setAlignment(Pos.CENTER_LEFT);
 
-        VBox header = new VBox(6.0, titleRow, description);
+        HBox.setHgrow(description, Priority.ALWAYS);
+        description.setMaxWidth(Double.MAX_VALUE);
+        HBox descriptionRow = new HBox(24.0, description);
+        if (!SamplerRelations.of(entry.key()).isEmpty()) {
+            descriptionRow.getChildren().add(relatedLink(entry, entries, open));
+        }
+
+        VBox header = new VBox(6.0, titleRow, descriptionRow);
         if (samples != null) {
             if (samples.stylesheet() != null) {
                 getStylesheets().add(samples.stylesheet());
@@ -159,6 +177,30 @@ final class SamplerPage extends BorderPane {
      */
     Node snapshotArea() {
         return examples != null ? examples.getContent() : body;
+    }
+
+    private static Hyperlink relatedLink(SamplerEntry entry, List<SamplerEntry> entries,
+                                         Consumer<SamplerEntry> open) {
+        Region arrow = new Region();
+        arrow.getStyleClass().add("arrow");
+        RXSizing.lockToPrefSize(arrow);
+        Hyperlink link = new Hyperlink(msg("page.related"), arrow);
+        link.setContentDisplay(ContentDisplay.RIGHT);
+        link.getStyleClass().add("related-link");
+        link.setMinWidth(Region.USE_PREF_SIZE);
+
+        RXPopover popover = new RXPopover();
+        popover.setPlacement(RXPlacement.BOTTOM_END);
+        link.setOnAction(event -> {
+            if (popover.getContent() == null) {
+                popover.setContent(new SamplerRelatedCard(entry, entries, related -> {
+                    popover.hide();
+                    open.accept(related);
+                }));
+            }
+            popover.toggle(link);
+        });
+        return link;
     }
 
     private Node buildVariantSwitch(SamplerEntry entry) {

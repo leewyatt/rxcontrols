@@ -13,6 +13,7 @@ import java.util.function.Supplier;
  * One navigation entry, and one page of the sampler. The entry without variants is the
  * home page.
  *
+ * @param key      names the page in every language; the keys of its texts start with it
  * @param name     the navigation label
  * @param category the navigation group
  * @param variants the controls shown on the page, in switch order
@@ -22,10 +23,11 @@ import java.util.function.Supplier;
  * @param samples  builds the page's example cards for the lifecycle of the page, or
  *                 {@code null} for a page that still hosts the showcase of each variant
  */
-record SamplerEntry(String name, SamplerCategory category, List<SamplerVariant> variants, List<SamplerBadge> badges,
-                    List<String> keywords, String englishName, Function<SampleLifecycle, SampleContent> samples) {
+record SamplerEntry(String key, String name, SamplerCategory category, List<SamplerVariant> variants,
+                    List<SamplerBadge> badges, List<String> keywords, String englishName,
+                    Function<SampleLifecycle, SampleContent> samples) {
 
-    static SamplerEntry named(String name, SamplerCategory category, List<SamplerVariant> variants,
+    static SamplerEntry named(String key, String name, SamplerCategory category, List<SamplerVariant> variants,
                               String nameKey) {
         List<String> keywords = new ArrayList<>(category.titles());
         variants.forEach(variant -> keywords.add(variant.typeName()));
@@ -33,7 +35,7 @@ record SamplerEntry(String name, SamplerCategory category, List<SamplerVariant> 
             keywords.addAll(Messages.translations(nameKey));
         }
         String englishName = nameKey == null ? name : Messages.in(Locale.US, nameKey);
-        return new SamplerEntry(name, category, variants, List.of(), List.copyOf(keywords), englishName, null);
+        return new SamplerEntry(key, name, category, variants, List.of(), List.copyOf(keywords), englishName, null);
     }
 
     // For examples that need nothing from the life of the page.
@@ -42,7 +44,7 @@ record SamplerEntry(String name, SamplerCategory category, List<SamplerVariant> 
     }
 
     SamplerEntry withSamples(Function<SampleLifecycle, SampleContent> value) {
-        return new SamplerEntry(name, category, variants, badges, keywords, englishName, value);
+        return new SamplerEntry(key, name, category, variants, badges, keywords, englishName, value);
     }
 
     SamplerEntry withBadges(SamplerBadge... values) {
@@ -50,7 +52,8 @@ record SamplerEntry(String name, SamplerCategory category, List<SamplerVariant> 
         for (SamplerBadge badge : values) {
             words.addAll(badge.titles());
         }
-        return new SamplerEntry(name, category, variants, List.of(values), List.copyOf(words), englishName, samples);
+        return new SamplerEntry(key, name, category, variants, List.of(values), List.copyOf(words), englishName,
+                samples);
     }
 
     boolean isHome() {
