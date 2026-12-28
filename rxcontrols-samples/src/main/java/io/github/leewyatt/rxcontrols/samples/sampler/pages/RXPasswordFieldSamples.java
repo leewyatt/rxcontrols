@@ -31,8 +31,6 @@ public final class RXPasswordFieldSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXPasswordField.description"),
-                List.of(example("RXPasswordField.usage1"),
-                        example("RXPasswordField.usage2")),
                 List.of(
                         SampleCard.medium(example("RXPasswordField.revealToggle.title"),
                                 example("RXPasswordField.revealToggle.hint"),

@@ -43,8 +43,6 @@ public final class RXBarSpinnerSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXBarSpinner.description"),
-                List.of(example("RXBarSpinner.usage1"),
-                        example("RXBarSpinner.usage2")),
                 List.of(
                         SampleCard.large(example("RXBarSpinner.nowPlaying.title"),
                                 example("RXBarSpinner.nowPlaying.hint"),

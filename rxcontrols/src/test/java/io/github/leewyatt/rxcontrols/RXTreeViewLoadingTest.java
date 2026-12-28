@@ -5,11 +5,14 @@ import io.github.leewyatt.rxcontrols.RXTreeView.Page;
 import io.github.leewyatt.rxcontrols.internal.TreeViewAccess;
 import io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.control.CheckBoxTreeItem;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TreeItem;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -156,10 +159,15 @@ class RXTreeViewLoadingTest {
         });
     }
 
-    @Test
-    void aHiddenRootLoadsAtOnceAndSaysSoInARow() throws Exception {
+    // Also when the application keeps the root collapsed for another view.
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void aHiddenRootLoadsAtOnceAndSaysSoInARow(boolean bound) throws Exception {
         runFx(() -> {
             RXTreeView<String> view = new RXTreeView<>(item("root"));
+            if (bound) {
+                view.getRoot().expandedProperty().bind(new SimpleBooleanProperty(false));
+            }
             view.setShowRoot(false);
             TreeTestLoader loader = new TreeTestLoader();
             // Only items with a value are asked about; the root is there for its children.

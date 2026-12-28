@@ -318,6 +318,11 @@ public class RxControlsThemeBaselineTest {
                 // the sole token receiver, so they are not independent control roots.
                 continue;
             }
+            if (!isNode(className)) {
+                // A styleable model object such as a table column is not in the scene
+                // graph; its style class is mirrored onto nodes under a control root.
+                continue;
+            }
             roots.put(matcher.group(1), className);
         }
     }
@@ -335,6 +340,15 @@ public class RxControlsThemeBaselineTest {
             return Modifier.isAbstract(type.getModifiers());
         } catch (Throwable notLoadable) {
             return false;
+        }
+    }
+
+    private static boolean isNode(String className) {
+        try {
+            return Node.class.isAssignableFrom(Class.forName(className, false,
+                    RxControlsThemeBaselineTest.class.getClassLoader()));
+        } catch (Throwable notLoadable) {
+            return true;
         }
     }
 

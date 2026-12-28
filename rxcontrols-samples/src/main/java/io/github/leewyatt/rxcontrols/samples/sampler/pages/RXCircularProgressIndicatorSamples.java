@@ -51,8 +51,6 @@ public final class RXCircularProgressIndicatorSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXCircularProgressIndicator.description"),
-                List.of(example("RXCircularProgressIndicator.usage1"),
-                        example("RXCircularProgressIndicator.usage2")),
                 List.of(
                         SampleCard.large(example("RXCircularProgressIndicator.fileUpload.title"),
                                 example("RXCircularProgressIndicator.fileUpload.hint"),

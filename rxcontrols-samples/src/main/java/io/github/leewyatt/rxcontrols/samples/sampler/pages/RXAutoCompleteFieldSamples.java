@@ -47,8 +47,6 @@ public final class RXAutoCompleteFieldSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXAutoCompleteField.description"),
-                List.of(example("RXAutoCompleteField.usage1"),
-                        example("RXAutoCompleteField.usage2")),
                 List.of(
                         SampleCard.medium(example("RXAutoCompleteField.matchAnywhere.title"),
                                 example("RXAutoCompleteField.matchAnywhere.hint"),

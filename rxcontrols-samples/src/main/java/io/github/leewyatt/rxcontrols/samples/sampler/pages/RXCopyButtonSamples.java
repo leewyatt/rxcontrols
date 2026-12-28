@@ -45,8 +45,6 @@ public final class RXCopyButtonSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXCopyButton.description"),
-                List.of(example("RXCopyButton.usage1"),
-                        example("RXCopyButton.usage2")),
                 List.of(
                         SampleCard.wide(example("RXCopyButton.codeBlock.title"),
                                 example("RXCopyButton.codeBlock.hint"),

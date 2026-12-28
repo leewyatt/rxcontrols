@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>补上 JavaFX 没有自带的组件。</b><br>
-  面向 JavaFX 17+ 桌面应用的 130 多个控件和布局。
+  面向 JavaFX 17+ 桌面应用的 140 多个控件和布局。
 </p>
 
 <p align="center">
@@ -36,8 +36,8 @@
 
 - **应用级组件。** 看板、瀑布流照片墙、可编辑仪表盘、穿梭框、级联选择、命令面板和分步引导。
 - **覆盖各种日期时间值。** 日期、周、月、季度、年、时间及其范围，都有内嵌视图和弹出选择器。
-- **自带校验的表单。** 同步规则和需要询问服务器的规则、提示卡和字段图标，以及等待校验结果的向导步骤。
-- **大型集合。** 虚拟化的列表、瓦片和瀑布流视图；列表和瓦片视图还支持分组和多选。
+- **自带校验的表单。** 标签和输入框按列对齐，支持同步规则和需要询问服务器的规则、提示卡和字段图标、等待校验结果的向导步骤，还能知道哪些值被改过。
+- **大型集合。** 虚拟化的列表、表格、树、瓦片网格、瀑布流和自由画布。表格还支持冻结列、排序和单元格编辑。
 - **动效。** 70 多种页面转场、粒子特效、边框光束、涟漪、填充动画和平滑滚动。
 - **纯 JavaFX。** 标准属性、JavaFX CSS 和可替换的 Skin，适配 Modena 和全部 AtlantaFX 主题。核心库是一个命名的 Java 模块，JavaFX 依赖只有 `javafx-controls`。
 
@@ -62,6 +62,16 @@
     <td width="50%" valign="top">
       <img alt="点击结账按钮后迸出彩纸" src="docs/images/bursts.gif"><br>
       <b>粒子特效。</b>彩纸、爱心、烟花等效果，可以从任意节点播放。
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img alt="项目表格，带复选框、状态标签、进度条和合计行，滚动其他列时“Open”按钮保持不动" src="docs/images/table-view.png"><br>
+      <b>表格。</b>冻结列、排序、筛选按钮、合计行，单元格里可以放任意节点。
+    </td>
+    <td width="50%" valign="top">
+      <img alt="用 RXSpatialView 绘制的像素风村庄，有村民、房屋和全图导航" src="docs/images/spatial-view.png"><br>
+      <b>虚拟化画布。</b>两万多个物件的世界，只为看得见的创建单元格。
     </td>
   </tr>
   <tr>
@@ -101,14 +111,14 @@ Maven：
 <dependency>
     <groupId>io.github.leewyatt</groupId>
     <artifactId>rxcontrols</artifactId>
-    <version>12.1.0</version>
+    <version>12.2.0</version>
 </dependency>
 ```
 
 Gradle（Kotlin DSL）：
 
 ```kotlin
-implementation("io.github.leewyatt:rxcontrols:12.1.0")
+implementation("io.github.leewyatt:rxcontrols:12.2.0")
 ```
 
 > **从 RXControls 8.x 或 11.x 升级？** RXControls 12 是面向 JavaFX 17 及更高版本的重写，使用新的 group ID，包名改为 `io.github.leewyatt.rxcontrols`。8.x 和 11.x 通过 JitPack 发布，坐标为 `com.github.leewyatt:rxcontrols`，包名为 `com.leewyatt.rxcontrols`。它们的 API 与 RXControls 12 不兼容。从 RXControls 12 开始，版本号遵循语义化版本，不再跟随 JavaFX 版本。
@@ -285,14 +295,17 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 </details>
 
 <details>
-<summary><b>数据视图</b> · 10 · 虚拟化列表、树、瓦片和瀑布流，看板、时间线、级联选择和可选择文本</summary>
+<summary><b>数据视图</b> · 13 · 虚拟化列表、表格、树、瓦片、瀑布流和二维画布，层级图、看板、时间线、级联选择和可选择文本</summary>
 
 | 组件 | 用途 |
 |---|---|
 | `RXListView<T>` | 支持可变行高、section、sticky/collapsible header 和多选的单列虚拟列表。 |
+| `RXTableView<S>` | 行列双向虚拟化的表格，支持多级表头、冻结列、排序、拖动表头调整列序、单元格光标、单元格编辑、行号列和勾选列、置顶 / 置底行和合计行。 |
 | `RXTreeView<T>` | 直接使用 `TreeItem` 的虚拟化树，支持筛选、按分支分页加载，以及用鼠标或键盘移动条目。 |
+| `RXHierarchyView<T>` | 用卡片和连线展示 `TreeItem` 的层级图，如组织架构图，可以朝四个方向展开。 |
 | `RXTileView<T>` | 支持 section、marquee 多选和列数变化动画的按行虚拟化瓦片网格。 |
 | `RXMasonryView<T>` | 面向不等高 Cell 的虚拟化瀑布流。 |
+| `RXSpatialView<T>` | 虚拟化的二维画布，可在任意位置摆放成千上万张卡片，如平面图、设备墙。 |
 | `RXKanbanView<T>` | 支持卡片操作与移动事件的列式 Kanban 视图。 |
 | `RXTimelineView` | 由 `RXTimelineItem` 驱动的等距事件/顺序/历史时间线。 |
 | `RXCascaderView<T>` | 支持选择、勾选、禁用继承和懒加载的内嵌多列层级浏览器。 |
@@ -383,13 +396,15 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 </details>
 
 <details>
-<summary><b>布局</b> · 9 · 盒布局、响应式栅格、流式、瓦片和瀑布流布局，以及可编辑仪表盘</summary>
+<summary><b>布局</b> · 11 · 盒布局、响应式栅格、表单、流式、瓦片和瀑布流布局，以及可编辑仪表盘</summary>
 
 | 组件 | 用途 |
 |---|---|
 | `RXBox` | 可切换横向/纵向的一维布局，支持 grow、margin、单项 alignment 和 baseline。 |
 | `RXRow` | 根据断点解析列规格的响应式栅格行。 |
 | `RXCol` | 与 `RXRow` 配套使用的栅格列和内容宿主。 |
+| `RXFormPane` | 表单布局：标签列与最长的标签同宽，输入框排成一列或多列，空间不够时标签移到输入框上方。 |
+| `RXFormItem` | `RXFormPane` 里的一项：标签、任意输入控件、必填标记、说明文字和校验消息。 |
 | `RXFlowPane` | 可换行流式布局，分别控制整体、run 和 item 的对齐。 |
 | `RXTilePane` | 面向现有节点的非虚拟化响应式瓦片网格，支持分布与重排动画。 |
 | `RXMasonryPane` | 面向现有节点的非虚拟化瀑布流，支持跨列和响应式列数。 |
@@ -412,24 +427,25 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 </details>
 
 <details>
-<summary><b>工具</b> · 3 · 值流、显示状态属性和表单验证</summary>
+<summary><b>工具</b> · 4 · 值流、显示状态属性、表单验证和修改跟踪</summary>
 
 | 组件 | 用途 |
 |---|---|
 | `RXStreams` | 运行在 JavaFX 应用线程上的值流：组合属性值、对输入防抖或节流、跟踪忙碌状态，并丢弃过期结果。 |
 | `RXTreeShowingProperty` | 观察节点通过祖先、Scene 和 Window 链是否实际显示。 |
 | `RXValidator` | 用同步和异步规则检查表单输入；`RXValidationFeedback` 把结果显示在字段上。 |
+| `RXChangeTracker` | 判断数据有没有改过，可以重置，并保留保存期间的新修改。不限布局。 |
 
 </details>
 
 ## 指南
 
 - [主题与 CSS](docs/zh/themes-and-css.md)：style class、`-rx-*` 属性、CSS 参考页和 AtlantaFX 主题桥。
-- [布局](docs/zh/layouts.md)：可保存和恢复的仪表盘布局，以及带动画的添加和移除。
+- [布局](docs/zh/layouts.md)：表单、可保存和恢复的仪表盘布局，以及带动画的添加和移除。
 - [选择与文本输入](docs/zh/selection-and-input.md)：回填已保存的选择，以及在 `RXFilterField` 和 `RXSearchField` 之间怎么选。
-- [数据视图与分页](docs/zh/data-views.md)：树、穿梭框、自定义渲染用的 Cell、分页和分页加载。
+- [数据视图与分页](docs/zh/data-views.md)：树、表格、层级图、二维画布、穿梭框、自定义渲染用的 Cell、分页和分页加载。
 - [对话框与覆盖层](docs/zh/overlays.md)：对话框、弹出框、命令面板，以及覆盖层显示在哪里。
-- [表单验证](docs/zh/form-validation.md)：检查、询问服务器的规则、提示卡和带校验的向导步骤。
+- [表单验证](docs/zh/form-validation.md)：检查、询问服务器的规则、输入框下方的消息、提示卡、带校验的向导步骤，以及只在有修改时保存。
 - [值流](docs/zh/value-streams.md)：输入防抖、过期结果和组件之间共享的事件。
 - [页面转场](docs/zh/page-transitions.md)：用动画切换内容，以及编写自己的转场。
 - [缩放与导航](docs/zh/zoom-pane.md)：缩放照片和图表，并在其中定位节点。

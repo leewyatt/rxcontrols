@@ -1,5 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.tree;
 
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.collections.ObservableList;
 import javafx.scene.control.TreeItem;
 import org.junit.jupiter.api.Test;
 
@@ -17,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The rows of a tree follow every change of its items. */
@@ -143,6 +146,181 @@ public class TreeRowsTest {
     }
 
     @Test
+    public void allItemsCanBeShownWithoutExpandingThem() {
+        TreeItem<String> root = closed("root", closed("a", item("a1")), item("b"));
+        rows.setAllOpen(true);
+        rows.setRoot(root, true);
+        assertEquals("root .a ..a1 .b", describe(rows));
+        assertFalse(root.isExpanded());
+
+        List<TreeItem<String>> changes = new ArrayList<>();
+        rows.addListener(new TreeRowsListener<>() {
+            @Override
+            public void rowsChanged(TreeItem<String> changedBranch) {
+                changes.add(changedBranch);
+            }
+        });
+        find(root, "a").setExpanded(true);
+        find(root, "a").setExpanded(false);
+        rows.openAncestors(find(root, "a1"));
+        assertEquals("root .a ..a1 .b", describe(rows));
+        assertTrue(changes.isEmpty(), "nothing has changed for the rows");
+        assertFalse(root.isExpanded());
+
+        find(root, "a").getChildren().add(closed("a2", item("x")));
+        assertEquals("root .a ..a1 ..a2 ...x .b", describe(rows));
+
+        root.setExpanded(true);
+        rows.setAllOpen(false);
+        assertEquals("root .a .b", describe(rows), "the items say what is shown again");
+    }
+
+    @Test
+    public void hidingTheRootDoesNotExpandItWhileAllItemsAreShown() {
+        TreeItem<String> root = closed("root", closed("a", item("a1")), item("b"));
+        rows.setAllOpen(true);
+        rows.setRoot(root, true);
+        rows.setRoot(root, false);
+        assertEquals("a .a1 b", describe(rows));
+        assertFalse(root.isExpanded());
+
+        rows.setAllOpen(false);
+        assertEquals("a b", describe(rows), "a hidden root is open even so");
+        rows.setRoot(root, true);
+        assertEquals("root", describe(rows));
+        rows.setRoot(root, false);
+        assertTrue(root.isExpanded());
+    }
+
+    // The application keeps one branch open.
+    @Test
+    public void anItemThatIsOpenAlreadyIsNotExpandedAgain() {
+        TreeItem<String> root = closed("root", closed("a", item("a1")), item("b"));
+        rows.setRoot(root, true);
+        find(root, "a").expandedProperty().bind(new SimpleBooleanProperty(true));
+        rows.openToLevel(Integer.MAX_VALUE);
+        assertEquals("root .a ..a1 .b", describe(rows));
+        rows.openAncestors(find(root, "a1"));
+        root.setExpanded(false);
+        rows.openAncestors(find(root, "a1"));
+        assertEquals("root .a ..a1 .b", describe(rows));
+    }
+
+    // It is the application that decides about such an item. What has changed until then is shown.
+    @Test
+    public void theRowsFollowTheItemsWhenOneOfManyCannotBeExpanded() {
+        TreeItem<String> root = closed("root", closed("a", item("a1")), closed("b", item("b1")));
+        rows.setRoot(root, true);
+        find(root, "b").expandedProperty().bind(new SimpleBooleanProperty(false));
+        assertThrows(RuntimeException.class, () -> rows.openToLevel(Integer.MAX_VALUE));
+        assertEquals("root .a ..a1 .b", describe(rows));
+
+        find(root, "a").setExpanded(false);
+        assertThrows(RuntimeException.class, () -> rows.openWithSiblings(find(root, "a")));
+        assertEquals("root .a ..a1 .b", describe(rows));
+
+        find(root, "b").expandedProperty().unbind();
+        find(root, "b").expandedProperty().bind(new SimpleBooleanProperty(true));
+        assertEquals("root .a ..a1 .b ..b1", describe(rows));
+        assertThrows(RuntimeException.class, () -> rows.openToLevel(0));
+        assertEquals("root", describe(rows));
+        root.setExpanded(true);
+        assertEquals("root .a .b ..b1", describe(rows), "changes are followed again");
+    }
+
+    @Test
+    public void aHiddenRootIsNotExpandedAgain() {
+        TreeItem<String> root = open("root", closed("a", item("a1")));
+        root.expandedProperty().bind(new SimpleBooleanProperty(true));
+        rows.setRoot(open("old", item("o")), false);
+        rows.setRoot(root, false);
+        assertEquals("a", describe(rows));
+        rows.setRoot(root, true);
+        rows.setRoot(root, false);
+        assertEquals("a", describe(rows));
+
+        root.expandedProperty().unbind();
+        root.setExpanded(false);
+        rows.openAncestors(find(root, "a1"));
+        assertEquals("a .a1", describe(rows));
+        assertFalse(root.isExpanded(), "its children are shown even so");
+    }
+
+    // Another view may keep the same item collapsed.
+    @Test
+    public void aHiddenRootThatCannotBeExpandedShowsItsChildren() {
+        TreeItem<String> old = open("old", item("o"));
+        rows.setRoot(old, false);
+        TreeItem<String> root = closed("root", closed("a", item("a1")), item("b"));
+        root.expandedProperty().bind(new SimpleBooleanProperty(false));
+        rows.setRoot(root, false);
+        assertEquals("a b", describe(rows));
+        old.getChildren().add(item("o2"));
+        assertEquals("a b", describe(rows));
+        root.getChildren().add(item("c"));
+        assertEquals("a b c", describe(rows));
+
+        rows.setRoot(root, true);
+        assertEquals("root", describe(rows));
+        rows.setRoot(root, false);
+        assertEquals("a b c", describe(rows));
+        assertFalse(root.isExpanded());
+    }
+
+    @Test
+    public void openingToALevelChangesTheRowsOnce() {
+        TreeItem<String> root = closed("root", closed("a", closed("a1", item("x"))), open("b", open("b1", item("y"))));
+        rows.setRoot(root, true);
+        List<String> changes = new ArrayList<>();
+        rows.addListener(new TreeRowsListener<>() {
+            @Override
+            public void rowsChanged(TreeItem<String> changedBranch) {
+                changes.add(describe(rows));
+            }
+        });
+
+        rows.openToLevel(2);
+        assertEquals(List.of("root .a ..a1 .b ..b1"), changes);
+        assertFalse(find(root, "b1").isExpanded(), "below the level");
+        assertFalse(find(root, "x").isExpanded(), "an item without children stays as it is");
+
+        rows.openToLevel(Integer.MAX_VALUE);
+        assertEquals("root .a ..a1 ...x .b ..b1 ...y", describe(rows));
+        rows.openToLevel(0);
+        assertEquals("root", describe(rows));
+
+        rows.setRoot(root, false);
+        rows.openToLevel(0);
+        assertEquals("a b", describe(rows), "a hidden root stays open");
+        assertTrue(root.isExpanded());
+    }
+
+    @Test
+    public void openingToALevelDoesNotCreateChildrenBelowIt() {
+        int[] asked = new int[1];
+        TreeItem<String> lazy = new TreeItem<>("lazy") {
+            @Override
+            public boolean isLeaf() {
+                return false;
+            }
+
+            @Override
+            public ObservableList<TreeItem<String>> getChildren() {
+                asked[0]++;
+                return super.getChildren();
+            }
+        };
+        rows.setRoot(open("root", lazy), true);
+        asked[0] = 0;
+
+        rows.openToLevel(1);
+        assertEquals("root .lazy", describe(rows));
+        assertEquals(0, asked[0]);
+        rows.openToLevel(2);
+        assertTrue(asked[0] > 0);
+    }
+
+    @Test
     public void aValueOrGraphicOnlyRendersAgain() {
         TreeItem<String> a = closed("a", item("a1"));
         rows.setRoot(open("root", a), true);
@@ -154,14 +332,16 @@ public class TreeRowsTest {
             }
 
             @Override
-            public void itemChanged() {
-                told.add("item");
+            public void itemChanged(TreeItem<String> item) {
+                told.add(item == null ? "all" : item.getValue());
             }
         });
         a.setValue("renamed");
-        assertEquals(List.of("item"), told);
+        assertEquals(List.of("renamed"), told);
         a.getChildren().get(0).setValue("hidden");
-        assertEquals(List.of("item"), told);
+        assertEquals(List.of("renamed"), told);
+        rows.refresh();
+        assertEquals(List.of("renamed", "all"), told);
     }
 
     // A handler on an item runs before the one on the root, so a change it makes arrives first.

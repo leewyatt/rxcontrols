@@ -206,55 +206,55 @@
     -fx-background-radius: 999px;
 }
 
-.example-card .rose.stat-dot, .example-card .rose.block, .example-card .rose.cell,
+.example-card .rose.stat-dot, .example-card .rose.block, .example-card .rose.color-cell,
 .example-card .rose.app-icon, .example-card .rose.product-photo,
 .example-card .rose.project-stripe {
     -fx-background-color: #f43f5e;
 }
 
-.example-card .orange.stat-dot, .example-card .orange.block, .example-card .orange.cell,
+.example-card .orange.stat-dot, .example-card .orange.block, .example-card .orange.color-cell,
 .example-card .orange.app-icon, .example-card .orange.product-photo,
 .example-card .orange.project-stripe {
     -fx-background-color: #f97316;
 }
 
-.example-card .amber.stat-dot, .example-card .amber.block, .example-card .amber.cell,
+.example-card .amber.stat-dot, .example-card .amber.block, .example-card .amber.color-cell,
 .example-card .amber.app-icon, .example-card .amber.product-photo,
 .example-card .amber.project-stripe {
     -fx-background-color: #f59e0b;
 }
 
-.example-card .lime.stat-dot, .example-card .lime.block, .example-card .lime.cell,
+.example-card .lime.stat-dot, .example-card .lime.block, .example-card .lime.color-cell,
 .example-card .lime.app-icon, .example-card .lime.product-photo,
 .example-card .lime.project-stripe {
     -fx-background-color: #65a30d;
 }
 
-.example-card .teal.stat-dot, .example-card .teal.block, .example-card .teal.cell,
+.example-card .teal.stat-dot, .example-card .teal.block, .example-card .teal.color-cell,
 .example-card .teal.app-icon, .example-card .teal.product-photo,
 .example-card .teal.project-stripe {
     -fx-background-color: #14b8a6;
 }
 
-.example-card .sky.stat-dot, .example-card .sky.block, .example-card .sky.cell,
+.example-card .sky.stat-dot, .example-card .sky.block, .example-card .sky.color-cell,
 .example-card .sky.app-icon, .example-card .sky.product-photo,
 .example-card .sky.project-stripe {
     -fx-background-color: #0ea5e9;
 }
 
-.example-card .indigo.stat-dot, .example-card .indigo.block, .example-card .indigo.cell,
+.example-card .indigo.stat-dot, .example-card .indigo.block, .example-card .indigo.color-cell,
 .example-card .indigo.app-icon, .example-card .indigo.product-photo,
 .example-card .indigo.project-stripe {
     -fx-background-color: #6366f1;
 }
 
-.example-card .violet.stat-dot, .example-card .violet.block, .example-card .violet.cell,
+.example-card .violet.stat-dot, .example-card .violet.block, .example-card .violet.color-cell,
 .example-card .violet.app-icon, .example-card .violet.product-photo,
 .example-card .violet.project-stripe {
     -fx-background-color: #8b5cf6;
 }
 
-.example-card .pink.stat-dot, .example-card .pink.block, .example-card .pink.cell,
+.example-card .pink.stat-dot, .example-card .pink.block, .example-card .pink.color-cell,
 .example-card .pink.app-icon, .example-card .pink.product-photo,
 .example-card .pink.project-stripe {
     -fx-background-color: #ec4899;
@@ -268,7 +268,7 @@
     -fx-background-radius: 8px;
 }
 
-.example-card .cell {
+.example-card .color-cell {
     -fx-padding: 9px 0;
     -fx-alignment: center;
     -fx-background-radius: 8px;

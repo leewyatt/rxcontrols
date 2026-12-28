@@ -55,8 +55,6 @@ public final class RXSidebarSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXSidebar.description"),
-                List.of(example("RXSidebar.usage1"),
-                        example("RXSidebar.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXSidebar.appSidebar.title"),
                                 example("RXSidebar.appSidebar.hint"),

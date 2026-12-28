@@ -35,8 +35,6 @@ public final class RXTransitionButtonSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXTransitionButton.description"),
-                List.of(example("RXTransitionButton.usage1"),
-                        example("RXTransitionButton.usage2")),
                 List.of(
                         SampleCard.medium(example("RXTransitionButton.detailsOnHover.title"),
                                 example("RXTransitionButton.detailsOnHover.hint"),

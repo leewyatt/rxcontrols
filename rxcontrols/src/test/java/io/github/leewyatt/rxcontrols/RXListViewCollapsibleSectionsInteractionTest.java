@@ -765,6 +765,29 @@ public class RXListViewCollapsibleSectionsInteractionTest {
     }
 
     @Test
+    public void sectionScrolledToWhenItsHeaderTakesTheCursorLands() throws Exception {
+        onFx(() -> {
+            RXListView<Integer> view = collapsible(100);
+            view.setSectionExpanded(5, false);
+            StackPane root = host(view);
+            pump(root);
+            view.scrollTo(45, RXScrollAlignment.START);
+            pump(root);
+            press(cellByIndex(view, 49), false, false);
+            view.focusedIndexProperty().addListener((observable, old, index) -> {
+                if (index.intValue() < 0) {
+                    view.scrollToSectionIndex(5);
+                }
+            });
+            key(view, KeyCode.DOWN, false, false);
+            pump(root);
+            assertEquals(5, view.getVisibleSection().sectionIndex(), "at the top, as requested");
+            assertEquals(49, view.getSelectionModel().getSelectedIndex());
+            assertFalse(view.isSectionExpanded(5));
+        });
+    }
+
+    @Test
     public void variableHeightRowsNavigateThroughHeadersToo() throws Exception {
         onFx(() -> {
             RXListView<Integer> view = collapsible(100);

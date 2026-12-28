@@ -1,0 +1,16 @@
+.hierarchy-view-preview {
+    -fx-padding: 24px;
+}
+
+.hint {
+    -fx-font-size: 11px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.department-cell .name {
+    -fx-font-weight: bold;
+}
+
+.department-cell .description {
+    -fx-font-size: 0.916667em;
+}

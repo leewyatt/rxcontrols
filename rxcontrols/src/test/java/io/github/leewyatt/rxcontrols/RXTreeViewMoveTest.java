@@ -26,6 +26,7 @@ import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.waitPulses;
 import static io.github.leewyatt.rxcontrols.TreeViewTestSupport.ROW;
 import static io.github.leewyatt.rxcontrols.TreeViewTestSupport.is;
+import static io.github.leewyatt.rxcontrols.TreeViewTestSupport.numbered;
 import static io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems.closed;
 import static io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems.item;
 import static io.github.leewyatt.rxcontrols.internal.tree.TreeTestItems.open;
@@ -453,6 +454,27 @@ class RXTreeViewMoveTest {
             assertEquals(16, events.size());
             assertEquals("request b BEFORE a", events.get(0));
             assertEquals("moved b AFTER r", events.get(15));
+        });
+    }
+
+    @Test
+    void aScrollMadeWhileAKeyMovesTheItemCounts() throws InterruptedException {
+        runFx(() -> {
+            TreeViewTestSupport support = new TreeViewTestSupport(numbered("root", "n", 40));
+            support.view.setItemDragEnabled(true);
+            support.selection().select(support.item("n20"));
+            support.view.scrollTo(support.item("n20"), RXScrollAlignment.CENTER);
+            support.layout();
+            support.view.setOnItemMoved(event ->
+                    support.view.scrollTo(event.getMove().getItem(), RXScrollAlignment.START));
+            support.key(KeyCode.DOWN, Held.ALT, Held.SHIFT);
+            assertEquals(21, support.view.getRoot().getChildren().indexOf(support.item("n20")));
+            assertEquals(0.0, support.top("n20"));
+
+            support.view.setOnItemMoveRequest(Event::consume);
+            support.view.scrollTo(support.item("n5"), RXScrollAlignment.START);
+            support.key(KeyCode.DOWN, Held.ALT, Held.SHIFT);
+            assertEquals(0.0, support.top("n5"), "nothing was moved");
         });
     }
 

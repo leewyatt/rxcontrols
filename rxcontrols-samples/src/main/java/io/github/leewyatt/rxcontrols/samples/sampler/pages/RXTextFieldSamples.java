@@ -32,8 +32,6 @@ public final class RXTextFieldSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXTextField.description"),
-                List.of(example("RXTextField.usage1"),
-                        example("RXTextField.usage2")),
                 List.of(
                         SampleCard.medium(example("RXTextField.leadingIcon.title"),
                                 example("RXTextField.leadingIcon.hint"),

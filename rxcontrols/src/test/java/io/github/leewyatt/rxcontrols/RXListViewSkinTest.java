@@ -5,6 +5,7 @@ import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -1740,6 +1741,34 @@ public class RXListViewSkinTest {
             assertNotNull(cell);
             // The 20px row centered in a 400px viewport sits at top ≈ (400 - 20) / 2 = 190.
             assertEquals(190.0, cell.getLayoutY(), 2.0, "CENTER centers the item in the viewport");
+        });
+    }
+
+    // An application that keeps the current row in the middle.
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    public void scrollRequestedWhileAKeyMovesTheCursorWins(boolean selecting) throws Exception {
+        onFx(() -> {
+            RXListView<Integer> view = intItems(500);
+            view.setFixedCellSize(20);
+            if (!selecting) {
+                view.setSelectionModel(null);
+            }
+            StackPane root = host(view, 300, 400);
+            pump(root);
+            view.scrollTo(250, RXScrollAlignment.CENTER);
+            pump(root);
+            press(cellByIndex(view, 250), false, false);
+            ReadOnlyIntegerProperty current = selecting
+                    ? view.getSelectionModel().selectedIndexProperty() : view.focusedIndexProperty();
+            current.addListener((observable, old, index) ->
+                    view.scrollTo(index.intValue(), RXScrollAlignment.CENTER));
+            for (int i = 0; i < 3; i++) {
+                key(view, KeyCode.DOWN, false, false);
+                pump(root);
+            }
+            assertEquals(253, current.get());
+            assertEquals(190.0, cellByIndex(view, 253).getLayoutY(), 2.0, "in the middle, as requested");
         });
     }
 

@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import io.github.leewyatt.rxcontrols.layout.RXDashboardPane;
 import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
+import io.github.leewyatt.rxcontrols.layout.RXFormPane;
 import io.github.leewyatt.rxcontrols.layout.RXMasonryPane;
 import io.github.leewyatt.rxcontrols.layout.RXRow;
 import io.github.leewyatt.rxcontrols.layout.RXTilePane;
@@ -71,6 +72,7 @@ public class NativeCssPropertyNamesTest {
         Supplier<Node> tilePane = RXTilePane::new;
         Supplier<Node> row = RXRow::new;
         Supplier<Node> dashboardPane = RXDashboardPane::new;
+        Supplier<Node> formPane = RXFormPane::new;
         Supplier<Node> masonryView = RXMasonryView::new;
         Supplier<Node> tileView = RXTileView::new;
         Supplier<Node> chipSet = RXChipSet::new;
@@ -105,6 +107,8 @@ public class NativeCssPropertyNamesTest {
                 Arguments.of("RXDashboardPane", dashboardPane, "hgap", "17.5", SIZE),
                 Arguments.of("RXDashboardPane", dashboardPane, "vgap", "17.5", SIZE),
                 Arguments.of("RXDashboardPane", dashboardPane, "animated", FLIP, null),
+                Arguments.of("RXFormPane", formPane, "hgap", "17.5", SIZE),
+                Arguments.of("RXFormPane", formPane, "vgap", "17.5", SIZE),
                 Arguments.of("RXMasonryView", masonryView, "hgap", "17.5", SIZE),
                 Arguments.of("RXMasonryView", masonryView, "vgap", "17.5", SIZE),
                 Arguments.of("RXMasonryView", masonryView, "pref-columns", "7", 7.0),
@@ -119,7 +123,9 @@ public class NativeCssPropertyNamesTest {
                 Arguments.of("RXChipInput", chipInput, "vgap", "17.5", SIZE),
                 Arguments.of("RXListView", (Supplier<Node>) RXListView::new, "fixed-cell-size", "17.5", SIZE),
                 Arguments.of("RXTreeView", (Supplier<Node>) RXTreeView::new, "fixed-cell-size", "17.5", SIZE),
+                Arguments.of("RXTableView", (Supplier<Node>) RXTableView::new, "fixed-cell-size", "17.5", SIZE),
                 Arguments.of("RXTreeView", (Supplier<Node>) RXTreeView::new, "animated", FLIP, null),
+                Arguments.of("RXHierarchyView", (Supplier<Node>) RXHierarchyView::new, "animated", FLIP, null),
                 Arguments.of("RXTreeCell", (Supplier<Node>) RXTreeCell::new, "indent", "17.5", SIZE),
                 Arguments.of("RXTextView", (Supplier<Node>) RXTextView::new, "text-fill", "red", Color.RED),
                 Arguments.of("RXHighlightTextView", (Supplier<Node>) RXHighlightTextView::new, "text-fill", "red",

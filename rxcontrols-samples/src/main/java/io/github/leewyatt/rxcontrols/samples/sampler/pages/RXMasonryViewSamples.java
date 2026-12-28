@@ -69,8 +69,6 @@ public final class RXMasonryViewSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXMasonryView.description"),
-                List.of(example("RXMasonryView.usage1"),
-                        example("RXMasonryView.usage2")),
                 List.of(
                         SampleCard.wide(example("RXMasonryView.photoBoard.title"),
                                 example("RXMasonryView.photoBoard.hint"),

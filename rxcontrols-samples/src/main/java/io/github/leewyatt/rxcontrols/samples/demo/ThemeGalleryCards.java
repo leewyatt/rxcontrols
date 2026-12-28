@@ -50,6 +50,7 @@ import io.github.leewyatt.rxcontrols.RXFillButton;
 import io.github.leewyatt.rxcontrols.RXFillLabel;
 import io.github.leewyatt.rxcontrols.RXFilterField;
 import io.github.leewyatt.rxcontrols.RXFloatingActionButton;
+import io.github.leewyatt.rxcontrols.RXHierarchyView;
 import io.github.leewyatt.rxcontrols.RXHighlightTextView;
 import io.github.leewyatt.rxcontrols.RXHoldButton;
 import io.github.leewyatt.rxcontrols.RXImagePane;
@@ -109,12 +110,16 @@ import io.github.leewyatt.rxcontrols.RXSkeleton;
 import io.github.leewyatt.rxcontrols.RXSkeletonPane;
 import io.github.leewyatt.rxcontrols.RXSlider;
 import io.github.leewyatt.rxcontrols.RXSnackbars;
+import io.github.leewyatt.rxcontrols.RXSpatialCell;
+import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.RXSpeedDial;
 import io.github.leewyatt.rxcontrols.RXSpeedDialAction;
 import io.github.leewyatt.rxcontrols.RXStatePane;
 import io.github.leewyatt.rxcontrols.RXSwitchButton;
 import io.github.leewyatt.rxcontrols.RXTab;
 import io.github.leewyatt.rxcontrols.RXTabPane;
+import io.github.leewyatt.rxcontrols.RXTableColumn;
+import io.github.leewyatt.rxcontrols.RXTableView;
 import io.github.leewyatt.rxcontrols.RXTaskButton;
 import io.github.leewyatt.rxcontrols.RXTemporalViewBase;
 import io.github.leewyatt.rxcontrols.RXTextField;
@@ -154,9 +159,12 @@ import io.github.leewyatt.rxcontrols.animation.page.AnimFlip;
 import io.github.leewyatt.rxcontrols.animation.page.AnimSlide;
 import io.github.leewyatt.rxcontrols.layout.RXDashboardCard;
 import io.github.leewyatt.rxcontrols.layout.RXDashboardPane;
+import io.github.leewyatt.rxcontrols.layout.RXFormItem;
+import io.github.leewyatt.rxcontrols.layout.RXFormPane;
 import io.github.leewyatt.rxcontrols.samples.support.SampleIcons;
 import io.github.leewyatt.rxcontrols.spectrum.VisRadial;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
@@ -173,11 +181,13 @@ import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -269,6 +279,8 @@ final class ThemeGalleryCards {
         list.add(card("RXFillLabel", "Label with a hover fill sweep.", buildRXFillLabel()));
         list.add(card("RXFilterField", "Filter box that lists earlier filters only on request.", buildRXFilterField()));
         list.add(card("RXFloatingActionButton", "Circular button for the primary action.", buildRXFloatingActionButton()));
+        list.add(card("RXFormPane", "Labels, inputs, help and messages that line up.", buildRXFormPane()));
+        list.add(card("RXHierarchyView", "Cards and lines that show a hierarchy.", buildRXHierarchyView()));
         list.add(card("RXHighlightTextView", "Selectable text with highlighted keywords.", buildRXHighlightTextView()));
         list.add(card("RXHoldButton", "Fires only after being held down.", buildRXHoldButton()));
         list.add(card("RXImagePane", "Image background behind overlaid content.", buildRXImagePane()));
@@ -319,10 +331,13 @@ final class ThemeGalleryCards {
         list.add(card("RXSkeletonPane", "Swaps a skeleton for the content once loaded.", buildRXSkeletonPane()));
         list.add(card("RXSlider", "Material slider with a value bubble.", buildRXSlider()));
         list.add(card("RXSnackbarHost", "Short, auto-hiding notices.", buildRXSnackbarHost()));
+        list.add(card("RXSpatialView", "Cards at positions of their own on a large plane.", buildRXSpatialView()));
         list.add(card("RXSpeedDial", "Floating button that fans out related actions.", buildRXSpeedDial()));
         list.add(card("RXStatePane", "Loading overlay over content.", buildRXStatePane()));
         list.add(card("RXSwitchButton", "On / off switch.", buildRXSwitchButton()));
         list.add(wide("RXTabPane", "Tabs with a sliding underline indicator.", buildRXTabPane()));
+        list.add(wide("RXTableView", "Virtualized table with frozen columns and a summary row.",
+                buildRXTableView()));
         list.add(card("RXTaskButton", "Shows a task running, then whether it succeeded or failed.",
                 buildRXTaskButton()));
         list.add(card("RXTextField", "Text field with leading and trailing slots.", buildRXTextField()));
@@ -934,6 +949,38 @@ final class ThemeGalleryCards {
         return field;
     }
 
+    private static Node buildRXFormPane() {
+        RXFormItem name = new RXFormItem("Name", new RXTextField("Ann Lee"));
+        name.setRequired(true);
+        name.setHelpText("Shown on the invoice.");
+        RXFormItem email = new RXFormItem("Email", new RXTextField("ann@"));
+        email.setRequired(true);
+        email.getMessages().add(RXValidationMessage.error("Enter a complete address"));
+        RXFormItem phone = new RXFormItem("Phone", new RXTextField("555 0123"));
+        phone.getMessages().add(RXValidationMessage.warning("The area code is missing"));
+        RXFormPane form = new RXFormPane(name, email, phone);
+        form.setPrefWidth(280.0);
+        return form;
+    }
+
+    private static Node buildRXHierarchyView() {
+        TreeItem<String> root = new TreeItem<>("Company");
+        for (String department : List.of("Design", "Sales", "Support")) {
+            root.getChildren().add(new TreeItem<>(department));
+        }
+        root.getChildren().get(0).getChildren().add(new TreeItem<>("Ada"));
+        root.getChildren().get(1).getChildren().addAll(List.of(new TreeItem<>("Ben"), new TreeItem<>("Cleo")));
+        RXHierarchyView<String> chart = new RXHierarchyView<>(root);
+        chart.setCollapsible(true);
+        chart.setSiblingGap(10.0);
+        chart.setBranchGap(16.0);
+        chart.setLevelGap(32.0);
+        root.setExpanded(true);
+        root.getChildren().get(1).setExpanded(true);
+        chart.getSelectionModel().select(root.getChildren().get(1));
+        return chart;
+    }
+
     private static Node buildRXHighlightTextView() {
         RXHighlightTextView view = new RXHighlightTextView(
                 "JavaFX is a modern UI toolkit for desktop and rich client applications. "
@@ -1284,6 +1331,21 @@ final class ThemeGalleryCards {
         sidebar.setAnimated(false);
         sidebar.setPrefHeight(460.0);
         return sidebar;
+    }
+
+    private static Node buildRXSpatialView() {
+        RXSpatialView<Integer> plan = new RXSpatialView<>();
+        for (int i = 1; i <= 200; i++) {
+            plan.getItems().add(i);
+        }
+        // Each row starts a little further to the right than the one above it.
+        plan.setItemBoundsFactory(place -> new Rectangle2D(
+                (place - 1) % 20 * 92.0 + (place - 1) / 20 * 18.0, (place - 1) / 20 * 56.0, 80.0, 44.0));
+        plan.setCellFactory(view -> new GallerySpatialCell());
+        plan.getSelectionModel().select(1);
+        plan.setPrefSize(260.0, 200.0);
+        plan.setMaxSize(Double.MAX_VALUE, 200.0);
+        return plan;
     }
 
     private static Node buildRXSpeedDial() {
@@ -1959,6 +2021,41 @@ final class ThemeGalleryCards {
         return tabs;
     }
 
+    private static Node buildRXTableView() {
+        String[][] rows = {
+                {"api-gateway", "eu-west", "4.2.1", "Healthy", "212"},
+                {"billing", "us-east", "2.9.0", "Degraded", "87"},
+                {"catalog", "eu-west", "1.14.3", "Healthy", "164"},
+                {"checkout", "ap-south", "3.0.7", "Healthy", "301"},
+                {"identity", "us-east", "5.1.0", "Healthy", "143"},
+                {"notifications", "eu-west", "0.9.12", "Down", "0"},
+                {"search", "ap-south", "2.3.5", "Healthy", "256"},
+                {"shipping", "us-east", "1.8.2", "Healthy", "98"}};
+        RXTableView<String[]> table = new RXTableView<>(FXCollections.observableArrayList(rows));
+        table.getColumns().add(galleryColumn("Service", 0, 120.0));
+        table.getColumns().add(galleryColumn("Region", 1, 90.0));
+        table.getColumns().add(galleryColumn("Version", 2, 80.0));
+        table.getColumns().add(galleryColumn("Status", 3, 90.0));
+        table.getColumns().add(galleryColumn("Requests / s", 4, 100.0));
+        table.getColumns().get(0).setFrozenSide(RXTableColumn.FrozenSide.START);
+        table.getColumns().get(1).setFlexGrow(1.0);
+        table.getColumns().get(4).setSummaryFactory(services -> services.size() + " services");
+        table.setSummaryRowVisible(true);
+        table.setRowNumberColumnVisible(true);
+        table.getSortOrder().add(table.getColumns().get(0));
+        table.getSelectionModel().select(1);
+        table.setPrefSize(600.0, 220.0);
+        table.setMaxSize(Double.MAX_VALUE, 220.0);
+        return table;
+    }
+
+    private static RXTableColumn<String[], String> galleryColumn(String text, int field, double width) {
+        RXTableColumn<String[], String> column = new RXTableColumn<>(text);
+        column.setCellValueFactory(features -> new SimpleStringProperty(features.getValue()[field]));
+        column.setPrefWidth(width);
+        return column;
+    }
+
     private static Node tabPage(String text) {
         StackPane page = new StackPane(new Label(text));
         page.setPadding(new Insets(16.0));
@@ -1978,6 +2075,21 @@ final class ThemeGalleryCards {
         protected void updateItem(String item, boolean empty) {
             super.updateItem(item, empty);
             setText(empty ? null : item);
+        }
+    }
+
+    private static final class GallerySpatialCell extends RXSpatialCell<Integer> {
+
+        private GallerySpatialCell() {
+            setAlignment(Pos.CENTER);
+            setStyle("-fx-background-color: -fx-box-border, -fx-control-inner-background;"
+                    + " -fx-background-insets: 1, 2; -fx-background-radius: 5, 4;");
+        }
+
+        @Override
+        protected void updateItem(Integer place, boolean empty) {
+            super.updateItem(place, empty);
+            setText(empty ? null : "Place " + place);
         }
     }
 

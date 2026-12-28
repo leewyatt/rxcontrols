@@ -38,8 +38,6 @@ public final class RXMaterialPasswordFieldSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXMaterialPasswordField.description"),
-                List.of(example("RXMaterialPasswordField.usage1"),
-                        example("RXMaterialPasswordField.usage2")),
                 List.of(
                         SampleCard.medium(example("RXMaterialPasswordField.builtInButtons.title"),
                                 example("RXMaterialPasswordField.builtInButtons.hint"),

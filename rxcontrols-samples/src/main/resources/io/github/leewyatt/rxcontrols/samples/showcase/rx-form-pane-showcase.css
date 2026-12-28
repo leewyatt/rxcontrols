@@ -1,0 +1,32 @@
+.preview-pane {
+    -fx-background-color: derive(-fx-control-inner-background, -3%);
+}
+
+.root.rx-theme-atlantafx .preview-pane {
+    -fx-background-color: -fx-control-inner-background;
+}
+
+.form-scroll {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.form-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.form-card {
+    -fx-background-color: -fx-control-inner-background;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+}
+
+.root.rx-theme-atlantafx .form-card {
+    -fx-background-color: -fx-background;
+}
+
+/* The ring stands inside the circle of its halo: move it to the left edge of the inputs. */
+.parking-options {
+    -fx-translate-x: -0.75em;
+}

@@ -17,6 +17,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -105,6 +106,13 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     // True while a gesture changes the selection without moving the focus (see keepingFocus).
     private boolean keepFocus;
     private final ChangeListener<SelectionMode> selectionModeListener = (obs, oldMode, newMode) -> onSelectionModeChanged();
+    // Weak, because the model can belong to the application and outlive the control.
+    private final WeakListChangeListener<Integer> weakSelectionListener =
+            new WeakListChangeListener<>(selectionListener);
+    private final WeakChangeListener<Number> weakSelectedIndexListener =
+            new WeakChangeListener<>(selectedIndexListener);
+    private final WeakChangeListener<SelectionMode> weakSelectionModeListener =
+            new WeakChangeListener<>(selectionModeListener);
 
     private int preferredVerticalColumn = -1;
     private int preferredColumnDataRow = -1;
@@ -729,9 +737,9 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         detachSelectionModel();
         observedSelectionModel = model;
         if (model != null) {
-            model.getSelectedIndices().addListener(selectionListener);
-            model.selectedIndexProperty().addListener(selectedIndexListener);
-            model.selectionModeProperty().addListener(selectionModeListener);
+            model.getSelectedIndices().addListener(weakSelectionListener);
+            model.selectedIndexProperty().addListener(weakSelectedIndexListener);
+            model.selectionModeProperty().addListener(weakSelectionModeListener);
         }
     }
 
@@ -742,9 +750,9 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
 
     private void detachSelectionModel() {
         if (observedSelectionModel != null) {
-            observedSelectionModel.getSelectedIndices().removeListener(selectionListener);
-            observedSelectionModel.selectedIndexProperty().removeListener(selectedIndexListener);
-            observedSelectionModel.selectionModeProperty().removeListener(selectionModeListener);
+            observedSelectionModel.getSelectedIndices().removeListener(weakSelectionListener);
+            observedSelectionModel.selectedIndexProperty().removeListener(weakSelectedIndexListener);
+            observedSelectionModel.selectionModeProperty().removeListener(weakSelectionModeListener);
             observedSelectionModel = null;
         }
     }
@@ -983,12 +991,14 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     // section-header rows (a header occupies a visual row but no item index).
     private void moveTo(int target, boolean shift, boolean shortcut) {
         MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();
+        // Before the cursor moves: the latest request wins, and a listener may scroll in
+        // answer to the move.
+        getSkinnable().scrollTo(target, RXScrollAlignment.NEAREST);
         // Without a selection model navigation still moves the keyboard focus and
         // scrolls; only the selection updates are skipped.
         if (sm == null) {
             focusModel.focus(target);
             setAnchor(target);
-            getSkinnable().scrollTo(target, RXScrollAlignment.NEAREST);
             return;
         }
         // Capture the range anchor from the CURRENT focus before moving it.
@@ -1011,7 +1021,6 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
             sm.clearAndSelect(target);
         }
         focusModel.syncSelectionLeadState();
-        getSkinnable().scrollTo(target, RXScrollAlignment.NEAREST);
     }
 
     private void toggleFocused(int focus) {

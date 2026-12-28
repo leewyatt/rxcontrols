@@ -40,8 +40,6 @@ public final class RXCascaderViewSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXCascaderView.description"),
-                List.of(example("RXCascaderView.usage1"),
-                        example("RXCascaderView.usage2")),
                 List.of(
                         SampleCard.wide(example("RXCascaderView.categoryBrowser.title"),
                                 example("RXCascaderView.categoryBrowser.hint"),

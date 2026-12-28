@@ -59,8 +59,6 @@ public final class RXDualPaneSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXDualPane.description"),
-                List.of(example("RXDualPane.usage1"),
-                        example("RXDualPane.usage2")),
                 List.of(
                         SampleCard.large(example("RXDualPane.frontAndBack.title"),
                                 example("RXDualPane.frontAndBack.hint"),

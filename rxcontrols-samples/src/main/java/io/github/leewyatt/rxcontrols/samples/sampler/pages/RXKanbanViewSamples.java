@@ -59,8 +59,6 @@ public final class RXKanbanViewSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXKanbanView.description"),
-                List.of(example("RXKanbanView.usage1"),
-                        example("RXKanbanView.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXKanbanView.sprintBoard.title"),
                                 example("RXKanbanView.sprintBoard.hint"),

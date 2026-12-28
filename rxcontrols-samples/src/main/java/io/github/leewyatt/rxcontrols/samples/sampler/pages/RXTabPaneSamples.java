@@ -63,8 +63,6 @@ public final class RXTabPaneSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXTabPane.description"),
-                List.of(example("RXTabPane.usage1"),
-                        example("RXTabPane.usage2")),
                 List.of(
                         SampleCard.large(example("RXTabPane.editorTabs.title"),
                                 example("RXTabPane.editorTabs.hint"),

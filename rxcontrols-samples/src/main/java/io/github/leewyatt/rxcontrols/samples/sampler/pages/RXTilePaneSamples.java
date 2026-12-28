@@ -52,8 +52,6 @@ public final class RXTilePaneSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXTilePane.description"),
-                List.of(example("RXTilePane.usage1"),
-                        example("RXTilePane.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXTilePane.appLauncher.title"),
                                 example("RXTilePane.appLauncher.hint"),

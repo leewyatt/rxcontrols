@@ -68,8 +68,6 @@ public final class RXTourSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXTour.description"),
-                List.of(example("RXTour.usage1"),
-                        example("RXTour.usage2")),
                 List.of(SampleCard.canvas(example("RXTour.welcomeTour.title"),
                         example("RXTour.welcomeTour.hint"),
                         workspace(life)).fillPageHeight()),

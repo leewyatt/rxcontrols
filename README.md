@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>The components JavaFX doesn't ship with.</b><br>
-  130+ controls and layouts for JavaFX 17+ desktop applications.
+  140+ controls and layouts for JavaFX 17+ desktop applications.
 </p>
 
 <p align="center">
@@ -36,8 +36,8 @@
 
 - **Application building blocks.** Kanban boards, masonry walls, editable dashboards, transfer lists, cascaders, a command palette and guided tours.
 - **Every date and time value.** Inline views and popup pickers for dates, weeks, months, quarters, years, times and their ranges.
-- **Forms that check themselves.** Synchronous and server-side rules, hint cards and field icons, and wizard steps that wait for their checks.
-- **Large collections.** Virtualized list, tile and masonry views; the list and tile views add sections and multiple selection.
+- **Forms that check themselves.** Labels and inputs lined up in columns, synchronous and server-side rules, hint cards and field icons, wizard steps that wait for their checks, and a record of what was edited.
+- **Large collections.** Virtualized lists, tables, trees, tile grids, masonry walls and free-form canvases. The table adds frozen columns, sorting and cell editing.
 - **Motion.** 70+ page transitions, particle bursts, border beams, ripples, animated fills and smooth scrolling.
 - **Plain JavaFX.** Standard properties, JavaFX CSS and replaceable skins, for Modena and every AtlantaFX theme. A named Java module whose only JavaFX dependency is `javafx-controls`.
 
@@ -62,6 +62,16 @@
     <td width="50%" valign="top">
       <img alt="Confetti bursts from a checkout button" src="docs/images/bursts.gif"><br>
       <b>Particle bursts.</b> Confetti, hearts, fireworks and more, from any node.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img alt="A project table with check boxes, status tags, progress bars, a summary row and an Open button that stays put while the other columns scroll" src="docs/images/table-view.png"><br>
+      <b>Tables.</b> Frozen columns, sorting, filter buttons, a summary row and any node in a cell.
+    </td>
+    <td width="50%" valign="top">
+      <img alt="A pixel-art village with villagers, houses and an overview map, drawn by RXSpatialView" src="docs/images/spatial-view.png"><br>
+      <b>Virtualized canvases.</b> A world of 21,000 items; only the ones in view have cells.
     </td>
   </tr>
   <tr>
@@ -101,14 +111,14 @@ Maven:
 <dependency>
     <groupId>io.github.leewyatt</groupId>
     <artifactId>rxcontrols</artifactId>
-    <version>12.1.0</version>
+    <version>12.2.0</version>
 </dependency>
 ```
 
 Gradle (Kotlin DSL):
 
 ```kotlin
-implementation("io.github.leewyatt:rxcontrols:12.1.0")
+implementation("io.github.leewyatt:rxcontrols:12.2.0")
 ```
 
 > **Coming from RXControls 8.x or 11.x?** RXControls 12 is a rewrite for JavaFX 17 and later, with a new group ID and new packages under `io.github.leewyatt.rxcontrols`. Versions 8.x and 11.x were published through JitPack as `com.github.leewyatt:rxcontrols`, with packages under `com.leewyatt.rxcontrols`. Their API is not compatible with RXControls 12. From RXControls 12 on, version numbers follow semantic versioning and no longer track the JavaFX version.
@@ -285,14 +295,17 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Data views</b> · 10 · virtualized lists, trees, tiles and masonry walls, Kanban boards, timelines, cascaders and selectable text</summary>
+<summary><b>Data views</b> · 13 · virtualized lists, tables, trees, tiles, masonry walls and canvases, hierarchy charts, Kanban boards, timelines, cascaders and selectable text</summary>
 
 | Component | Purpose |
 |---|---|
 | `RXListView<T>` | Single-column virtualized list with variable-height rows, sections, sticky/collapsible headers, and multiple selection. |
+| `RXTableView<S>` | Table virtualized in both directions, with nested headers, frozen columns, sorting, columns reordered by dragging, a cell cursor, cell editing, row number and check-box columns, pinned rows, and a summary row. |
 | `RXTreeView<T>` | Virtualized tree of `TreeItem`s with filtering, branches that load page by page, and moving items by dragging or from the keyboard. |
+| `RXHierarchyView<T>` | Hierarchy of `TreeItem`s as cards connected by lines, such as an organization chart, growing in any of four directions. |
 | `RXTileView<T>` | Row-virtualized tile grid with sections, marquee selection, and animated column-count changes. |
 | `RXMasonryView<T>` | Virtualized masonry view for unequal-height cells. |
+| `RXSpatialView<T>` | Virtualized canvas for thousands of cards at positions of their own, such as floor plans and device walls. |
 | `RXKanbanView<T>` | Column-and-card Kanban view with card actions and movement events. |
 | `RXTimelineView` | Equally spaced event/order/history timeline backed by `RXTimelineItem`. |
 | `RXCascaderView<T>` | Inline multi-column hierarchy browser with selection, checks, disabled inheritance, and lazy loading. |
@@ -383,13 +396,15 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Layout</b> · 9 · boxes, responsive grids, flow, tile and masonry panes and editable dashboards</summary>
+<summary><b>Layout</b> · 11 · boxes, responsive grids, forms, flow, tile and masonry panes and editable dashboards</summary>
 
 | Component | Purpose |
 |---|---|
 | `RXBox` | One-dimensional horizontal or vertical layout with grow, margin, per-child alignment, and baseline support. |
 | `RXRow` | Responsive grid row that resolves breakpoint-specific column specifications. |
 | `RXCol` | Grid column/content host used with `RXRow`. |
+| `RXFormPane` | Form layout: labels as wide as the longest one, inputs in one or more columns, and labels above the inputs where space is tight. |
+| `RXFormItem` | One entry of an `RXFormPane`: a label, any input, a required mark, a help text and the messages of its validation. |
 | `RXFlowPane` | Wrapping flow layout with separate block, run, and item alignment controls. |
 | `RXTilePane` | Non-virtualized responsive tile grid for existing nodes, with distribution and reorder animation. |
 | `RXMasonryPane` | Non-virtualized masonry layout for existing nodes, including spans and breakpoint-aware columns. |
@@ -412,24 +427,25 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Utilities</b> · 3 · value streams, a showing property and form validation</summary>
+<summary><b>Utilities</b> · 4 · value streams, a showing property, form validation and change tracking</summary>
 
 | Component | Purpose |
 |---|---|
 | `RXStreams` | Value streams on the JavaFX Application Thread: combine property values, debounce or throttle input, track busy state and discard stale results. |
 | `RXTreeShowingProperty` | Observes whether a node is effectively showing through its ancestor, Scene and Window chain. |
 | `RXValidator` | Checks the inputs of a form with synchronous and asynchronous rules; `RXValidationFeedback` shows the results on its fields. |
+| `RXChangeTracker` | Tells whether values were edited, resets them, and keeps edits made while a save runs. Works with any layout. |
 
 </details>
 
 ## Guides
 
 - [Themes and CSS](docs/themes-and-css.md): style classes, `-rx-*` properties, the CSS reference and the AtlantaFX bridge.
-- [Layouts](docs/layouts.md): dashboard layouts you can save and restore, and animated adds and removals.
+- [Layouts](docs/layouts.md): forms, dashboard layouts you can save and restore, and animated adds and removals.
 - [Selection and text input](docs/selection-and-input.md): restoring saved choices, and choosing between `RXFilterField` and `RXSearchField`.
-- [Data views and paging](docs/data-views.md): trees, transfer lists, cells for custom rendering, pagination and paged loading.
+- [Data views and paging](docs/data-views.md): trees, tables, hierarchy charts, virtualized canvases, transfer lists, cells for custom rendering, pagination and paged loading.
 - [Dialogs and overlays](docs/overlays.md): dialogs, popovers, the command palette and where overlays are shown.
-- [Form validation](docs/form-validation.md): checks, rules that ask a server, hint cards and validated wizard steps.
+- [Form validation](docs/form-validation.md): checks, rules that ask a server, messages under the inputs, hint cards, validated wizard steps, and saving only what was edited.
 - [Value streams](docs/value-streams.md): debounced input, stale results and events shared between components.
 - [Page transitions](docs/page-transitions.md): switching content with an animation, and writing your own.
 - [Zoom and navigation](docs/zoom-pane.md): zooming photos and diagrams, and finding nodes in them.

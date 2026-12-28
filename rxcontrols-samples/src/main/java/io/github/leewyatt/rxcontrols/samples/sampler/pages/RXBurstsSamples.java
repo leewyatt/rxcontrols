@@ -63,8 +63,6 @@ public final class RXBurstsSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXBursts.description"),
-                List.of(example("RXBursts.usage1"),
-                        example("RXBursts.usage2")),
                 List.of(
                         SampleCard.medium(example("RXBursts.orderPlaced.title"),
                                 example("RXBursts.orderPlaced.hint"),

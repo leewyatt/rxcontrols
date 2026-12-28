@@ -36,8 +36,6 @@ public final class RXWeekSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXWeek.description"),
-                List.of(example("RXWeek.usage1"),
-                        example("RXWeek.usage2")),
                 List.of(
                         SampleCard.medium(example("RXWeek.timesheet.title"),
                                 example("RXWeek.timesheet.hint"),

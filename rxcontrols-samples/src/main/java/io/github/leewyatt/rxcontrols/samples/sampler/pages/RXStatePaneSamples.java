@@ -48,8 +48,6 @@ public final class RXStatePaneSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXStatePane.description"),
-                List.of(example("RXStatePane.usage1"),
-                        example("RXStatePane.usage2")),
                 List.of(
                         SampleCard.large(example("RXStatePane.fastAndSlowRequests.title"),
                                 example("RXStatePane.fastAndSlowRequests.hint"),

@@ -80,6 +80,79 @@
 
 /*******************************************************************************
  *                                                                             *
+ * RXTableView                                                                 *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .rx-table-cell.numeric,
+.example-card .summary-cell.numeric {
+    -fx-alignment: center-right;
+}
+
+/* A selected row can be dark in a light theme, so the text follows the row. */
+.example-card .rx-table-cell .name,
+.example-card .rx-table-cell .body,
+.example-card .rx-table-cell .note {
+    -fx-text-fill: -fx-text-background-color;
+}
+
+.example-card .rx-table-cell .note {
+    -fx-opacity: 0.7;
+}
+
+.example-card .avatar.square {
+    -fx-background-radius: 6px;
+}
+
+.example-card .status-tag {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2px 9px;
+    -fx-background-radius: 999px;
+}
+
+/* Opaque, and picked by the theme and not by the row: a tag looks the same on a selected row. */
+.example-card .status-tag:on-track {
+    -fx-background-color: ladder(-fx-control-inner-background, #14532d 49%, #dcfce7 50%);
+    -fx-text-fill: ladder(-fx-control-inner-background, #86efac 49%, #15803d 50%);
+}
+
+.example-card .status-tag:at-risk {
+    -fx-background-color: ladder(-fx-control-inner-background, #451a03 49%, #fef3c7 50%);
+    -fx-text-fill: ladder(-fx-control-inner-background, #fcd34d 49%, #b45309 50%);
+}
+
+.example-card .status-tag:blocked {
+    -fx-background-color: ladder(-fx-control-inner-background, #4c0519 49%, #ffe4e6 50%);
+    -fx-text-fill: ladder(-fx-control-inner-background, #fda4af 49%, #be123c 50%);
+}
+
+.example-card .status-tag:in-review {
+    -fx-background-color: ladder(-fx-control-inner-background, #312e81 49%, #e0e7ff 50%);
+    -fx-text-fill: ladder(-fx-control-inner-background, #c7d2fe 49%, #4338ca 50%);
+}
+
+.example-card .status-tag:planned {
+    -fx-background-color: ladder(-fx-control-inner-background, #334155 49%, #e2e8f0 50%);
+    -fx-text-fill: ladder(-fx-control-inner-background, #e2e8f0 49%, #475569 50%);
+}
+
+.example-card .activity-bar {
+    -fx-pref-width: 6px;
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 1.5px;
+}
+
+/* Modena fills the selected rows of a focused table with the accent color itself. */
+.example-card .rx-table-view:focused .rx-table-row:selected .activity-bar {
+    -fx-background-color: -fx-text-background-color;
+}
+
+.rx-theme-atlantafx .example-card .rx-table-view:focused .rx-table-row:selected .activity-bar {
+    -fx-background-color: -fx-accent;
+}
+
+/*******************************************************************************
+ *                                                                             *
  * RXTileView                                                                  *
  *                                                                             *
  ******************************************************************************/
@@ -106,6 +179,48 @@
     -fx-padding: 4px;
     -fx-background-radius: 10px;
     -fx-border-radius: 10px;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXSpatialView                                                               *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .move-icon {
+    -fx-pref-width: 1.166667em; /* 14 */
+    -fx-pref-height: 1.166667em; /* 14 */
+    -fx-shape: "M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z";
+}
+
+.example-card .shelf-cell {
+    -fx-font-size: 12px;
+    -fx-background-color: rgba(34, 197, 94, 0.18);
+}
+
+.example-card .shelf-cell:low {
+    -fx-background-color: rgba(245, 158, 11, 0.30);
+}
+
+.example-card .shelf-cell:sold-out {
+    -fx-background-color: rgba(244, 63, 94, 0.28);
+}
+
+.example-card .machine-cell {
+    -fx-background-color: -fx-box-border, -fx-control-inner-background;
+    -fx-background-insets: 1px, 2px;
+    -fx-background-radius: 5px, 4px;
+    -fx-padding: 11px;
+}
+
+.example-card .machine-cell .light {
+    -fx-pref-width: 8px;
+    -fx-pref-height: 8px;
+    -fx-background-color: #22c55e;
+    -fx-background-radius: 999px;
+}
+
+.example-card .machine-cell:overloaded .light {
+    -fx-background-color: #ef4444;
 }
 
 /*******************************************************************************
@@ -268,6 +383,38 @@
 .example-card .file-preview .hyperlink > .symbol {
     -fx-pref-width: 1.166667em; /* 14 */
     -fx-pref-height: 1.166667em; /* 14 */
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXHierarchyView                                                             *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .task-cell .small {
+    -fx-pref-width: 1.666667em; /* 20 */
+    -fx-pref-height: 1.666667em; /* 20 */
+    -fx-padding: 0.25em; /* 3 */
+}
+
+.example-card .delete-icon {
+    -fx-pref-width: 12px;
+    -fx-pref-height: 12px;
+    -fx-shape: "M18.5 7L17 5.5 12 10.5 7 5.5 5.5 7 10.5 12 5.5 17 7 18.5 12 13.5 17 18.5 18.5 17 13.5 12ZM0 0L0 0M24 24L24 24";
+}
+
+.example-card .player-row {
+    -fx-spacing: 8px;
+}
+
+.example-card .player-row:winner > .label {
+    -fx-font-weight: bold;
+}
+
+.example-card .trophy-icon {
+    -fx-pref-width: 16px;
+    -fx-pref-height: 16px;
+    -fx-background-color: #f59e0b;
+    -fx-shape: "M7 3h10v7a5 5 0 0 1-10 0ZM2.5 4H8V6H4.5V7A2.8 2.8 0 0 0 7.2 9.9L8 10V12H7.5A5 5 0 0 1 2.5 7ZM21.5 4V7A5 5 0 0 1 16.5 12H16V10L16.8 9.9A2.8 2.8 0 0 0 19.5 7V6H16V4ZM11 14h2v5h-2ZM8 18h8a1 1 0 0 1 1 1v2H7v-2a1 1 0 0 1 1-1ZM0 0L0 0M24 24L24 24";
 }
 
 /*******************************************************************************

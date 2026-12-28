@@ -67,7 +67,7 @@ final class SamplerHome extends ScrollPane {
 
     private static final String GROUP_ID = "io.github.leewyatt";
     private static final String ARTIFACT_ID = "rxcontrols";
-    private static final String VERSION = "12.1.0";
+    private static final String VERSION = "12.2.0";
     private static final String COORDINATES = GROUP_ID + ":" + ARTIFACT_ID + ":" + VERSION;
     private static final String MAVEN = "<dependency>\n"
             + "    <groupId>" + GROUP_ID + "</groupId>\n"
@@ -387,10 +387,11 @@ final class SamplerHome extends ScrollPane {
     }
 
     private Node whatsNew() {
-        VBox list = new VBox(newsRow("RXTreeView", "RXTreeView", msg("home.new"), "success"),
-                newsRow("RXFileUploadView", "RXFileUploadView", msg("home.new"), "success"),
-                newsRow("RXTransitionPane", msg("home.newsTransitions"), msg("home.updated"), "primary"),
-                newsRow("RXCommandPalette", "RXCommandPalette", msg("home.updated"), "primary"));
+        VBox list = new VBox(newsRow("RXTableView", msg("home.new"), "success"),
+                newsRow("RXHierarchyView", msg("home.new"), "success"),
+                newsRow("RXSpatialView", msg("home.new"), "success"),
+                newsRow("RXFormPane", msg("home.new"), "success"),
+                newsRow("RXChangeTracker", msg("home.new"), "success"));
         list.getStyleClass().add("news-list");
         list.getChildren().get(list.getChildren().size() - 1).getStyleClass().add("last");
         VBox card = new VBox(8.0, text(msg("home.news", VERSION), "card-heading"), list);
@@ -398,12 +399,12 @@ final class SamplerHome extends ScrollPane {
         return card;
     }
 
-    private Button newsRow(String target, String name, String tag, String tagStyle) {
+    private Button newsRow(String target, String tag, String tagStyle) {
         // A badge without content is a standalone pill.
         RXBadge pill = new RXBadge();
         pill.setText(tag);
         pill.getStyleClass().add(tagStyle);
-        HBox content = new HBox(text(name, "news-name"), spacer(), pill);
+        HBox content = new HBox(text(target, "news-name"), spacer(), pill);
         content.setAlignment(Pos.CENTER_LEFT);
 
         Button row = new Button();

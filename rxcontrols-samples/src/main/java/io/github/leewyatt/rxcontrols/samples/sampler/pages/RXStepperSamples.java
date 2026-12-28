@@ -75,8 +75,6 @@ public final class RXStepperSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXStepper.description"),
-                List.of(example("RXStepper.usage1"),
-                        example("RXStepper.usage2")),
                 List.of(
                         SampleCard.wide(example("RXStepper.checkout.title"),
                                 example("RXStepper.checkout.hint"),

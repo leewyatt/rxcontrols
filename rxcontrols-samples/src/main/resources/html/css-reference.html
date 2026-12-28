@@ -499,12 +499,15 @@ tr.found td { background: var(--tint); }
 <a href="#rxYearRangeView">RXYearRangeView</a>
 </section>
 <section>
-<h2>Data views<small>9</small></h2>
+<h2>Data views<small>12</small></h2>
 <a href="#rxListView">RXListView</a>
 <a href="#rxTreeView">RXTreeView</a>
+<a href="#rxHierarchyView">RXHierarchyView</a>
+<a href="#rxTableView">RXTableView</a>
 <a href="#rxTransferView">RXTransferView</a>
 <a href="#rxTileView">RXTileView</a>
 <a href="#rxMasonryView">RXMasonryView</a>
+<a href="#rxSpatialView">RXSpatialView</a>
 <a href="#rxKanbanView">RXKanbanView</a>
 <a href="#rxPagination">RXPagination</a>
 <a href="#rxPagedPane">RXPagedPane</a>
@@ -522,7 +525,7 @@ tr.found td { background: var(--tint); }
 <a href="#rxAccordion">RXAccordion</a>
 </section>
 <section>
-<h2>Layouts<small>8</small></h2>
+<h2>Layouts<small>10</small></h2>
 <a href="#rxBox">RXBox</a>
 <a href="#rxRow">RXRow</a>
 <a href="#rxCol">RXCol</a>
@@ -531,6 +534,8 @@ tr.found td { background: var(--tint); }
 <a href="#rxMasonryPane">RXMasonryPane</a>
 <a href="#rxDashboardPane">RXDashboardPane</a>
 <a href="#rxDashboardCard">RXDashboardCard</a>
+<a href="#rxFormPane">RXFormPane</a>
+<a href="#rxFormItem">RXFormItem</a>
 </section>
 <section>
 <h2>Content &amp; motion<small>8</small></h2>
@@ -587,13 +592,20 @@ tr.found td { background: var(--tint); }
 <a href="#rxTour">RXTour</a>
 </section>
 <section>
-<h2>Cells &amp; headers<small>9</small></h2>
+<h2>Cells &amp; headers<small>16</small></h2>
 <a href="#rxListCell">RXListCell</a>
 <a href="#rxListSectionHeaderCell">RXListSectionHeaderCell</a>
 <a href="#rxTreeCell">RXTreeCell</a>
+<a href="#rxHierarchyCell">RXHierarchyCell</a>
+<a href="#rxTableRow">RXTableRow</a>
+<a href="#rxTableCell">RXTableCell</a>
+<a href="#rxTextFieldTableCell">RXTextFieldTableCell</a>
+<a href="#rxCheckBoxTableCell">RXCheckBoxTableCell</a>
+<a href="#rxComboBoxTableCell">RXComboBoxTableCell</a>
 <a href="#rxTileCell">RXTileCell</a>
 <a href="#rxTileSectionHeaderCell">RXTileSectionHeaderCell</a>
 <a href="#rxMasonryCell">RXMasonryCell</a>
+<a href="#rxSpatialCell">RXSpatialCell</a>
 <a href="#rxKanbanCardCell">RXKanbanCardCell</a>
 <a href="#rxCascaderCell">RXCascaderCell</a>
 <a href="#rxSearchFieldCell">RXSearchFieldCell</a>
@@ -628,7 +640,7 @@ tr.found td { background: var(--tint); }
 <article id="intro" data-group="Essentials">
 <header><div class="over">Essentials</div><h1 tabindex="-1">CSS reference</h1>
 <p class="lead">Find a JavaFX selector, check its initial value and copy a rule into your application stylesheet.</p></header>
-<div class="stats"><span><b>138</b> controls &amp; layouts</span><span><b>9</b> cells</span><a href="#propertyIndex"><b>216</b> property names</a><a href="#colorTokens"><b>24</b> color tokens</a></div>
+<div class="stats"><span><b>143</b> controls &amp; layouts</span><span><b>16</b> cells</span><a href="#propertyIndex"><b>226</b> property names</a><a href="#colorTokens"><b>24</b> color tokens</a></div>
 <section class="demo" aria-label="Selector example">
 <div class="preview">
 <div class="example-title">Selected track</div>
@@ -668,14 +680,14 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <section><h3>Values &amp; colors</h3><div><a href="#rxSlider">RXSlider</a> <a href="#rxRangeSlider">RXRangeSlider</a> <a href="#rxSeekBar">RXSeekBar</a> <a href="#rxRating">RXRating</a> <a href="#rxColorPicker">RXColorPicker</a> <a href="#rxColorView">RXColorView</a></div></section>
 <section><h3>Date &amp; time pickers</h3><div><a href="#rxDatePicker">RXDatePicker</a> <a href="#rxDateRangePicker">RXDateRangePicker</a> <a href="#rxDateTimePicker">RXDateTimePicker</a> <a href="#rxDateTimeRangePicker">RXDateTimeRangePicker</a> <a href="#rxTimePicker">RXTimePicker</a> <a href="#rxTimeRangePicker">RXTimeRangePicker</a> <a href="#rxWeekPicker">RXWeekPicker</a> <a href="#rxWeekRangePicker">RXWeekRangePicker</a> <a href="#rxMonthPicker">RXMonthPicker</a> <a href="#rxMonthRangePicker">RXMonthRangePicker</a> <a href="#rxQuarterPicker">RXQuarterPicker</a> <a href="#rxQuarterRangePicker">RXQuarterRangePicker</a> <a href="#rxYearPicker">RXYearPicker</a> <a href="#rxYearRangePicker">RXYearRangePicker</a></div></section>
 <section><h3>Date &amp; time views</h3><div><a href="#rxCalendarView">RXCalendarView</a> <a href="#rxDateRangeView">RXDateRangeView</a> <a href="#rxDateTimeView">RXDateTimeView</a> <a href="#rxTimeView">RXTimeView</a> <a href="#rxWeekView">RXWeekView</a> <a href="#rxWeekRangeView">RXWeekRangeView</a> <a href="#rxMonthView">RXMonthView</a> <a href="#rxMonthRangeView">RXMonthRangeView</a> <a href="#rxQuarterView">RXQuarterView</a> <a href="#rxQuarterRangeView">RXQuarterRangeView</a> <a href="#rxYearView">RXYearView</a> <a href="#rxYearRangeView">RXYearRangeView</a></div></section>
-<section><h3>Data views</h3><div><a href="#rxListView">RXListView</a> <a href="#rxTreeView">RXTreeView</a> <a href="#rxTransferView">RXTransferView</a> <a href="#rxTileView">RXTileView</a> <a href="#rxMasonryView">RXMasonryView</a> <a href="#rxKanbanView">RXKanbanView</a> <a href="#rxPagination">RXPagination</a> <a href="#rxPagedPane">RXPagedPane</a> <a href="#rxTimelineView">RXTimelineView</a></div></section>
+<section><h3>Data views</h3><div><a href="#rxListView">RXListView</a> <a href="#rxTreeView">RXTreeView</a> <a href="#rxHierarchyView">RXHierarchyView</a> <a href="#rxTableView">RXTableView</a> <a href="#rxTransferView">RXTransferView</a> <a href="#rxTileView">RXTileView</a> <a href="#rxMasonryView">RXMasonryView</a> <a href="#rxSpatialView">RXSpatialView</a> <a href="#rxKanbanView">RXKanbanView</a> <a href="#rxPagination">RXPagination</a> <a href="#rxPagedPane">RXPagedPane</a> <a href="#rxTimelineView">RXTimelineView</a></div></section>
 <section><h3>Navigation &amp; menus</h3><div><a href="#rxBreadcrumbBar">RXBreadcrumbBar</a> <a href="#rxSidebar">RXSidebar</a> <a href="#rxNavigationMenu">RXNavigationMenu</a> <a href="#rxMenuList">RXMenuList</a> <a href="#rxStepper">RXStepper</a> <a href="#rxTabPane">RXTabPane</a> <a href="#rxTitledPane">RXTitledPane</a> <a href="#rxAccordion">RXAccordion</a></div></section>
-<section><h3>Layouts</h3><div><a href="#rxBox">RXBox</a> <a href="#rxRow">RXRow</a> <a href="#rxCol">RXCol</a> <a href="#rxFlowPane">RXFlowPane</a> <a href="#rxTilePane">RXTilePane</a> <a href="#rxMasonryPane">RXMasonryPane</a> <a href="#rxDashboardPane">RXDashboardPane</a> <a href="#rxDashboardCard">RXDashboardCard</a></div></section>
+<section><h3>Layouts</h3><div><a href="#rxBox">RXBox</a> <a href="#rxRow">RXRow</a> <a href="#rxCol">RXCol</a> <a href="#rxFlowPane">RXFlowPane</a> <a href="#rxTilePane">RXTilePane</a> <a href="#rxMasonryPane">RXMasonryPane</a> <a href="#rxDashboardPane">RXDashboardPane</a> <a href="#rxDashboardCard">RXDashboardCard</a> <a href="#rxFormPane">RXFormPane</a> <a href="#rxFormItem">RXFormItem</a></div></section>
 <section><h3>Content &amp; motion</h3><div><a href="#rxContentPane">RXContentPane</a> <a href="#rxTransitionPane">RXTransitionPane</a> <a href="#rxDualPane">RXDualPane</a> <a href="#rxCarousel">RXCarousel</a> <a href="#rxStatePane">RXStatePane</a> <a href="#rxPlaceholder">RXPlaceholder</a> <a href="#rxRipplePane">RXRipplePane</a> <a href="#rxBorderBeam">RXBorderBeam</a></div></section>
 <section><h3>Text &amp; media</h3><div><a href="#rxTextView">RXTextView</a> <a href="#rxHighlightTextView">RXHighlightTextView</a> <a href="#rxFillLabel">RXFillLabel</a> <a href="#rxLineLabel">RXLineLabel</a> <a href="#rxTransitionLabel">RXTransitionLabel</a> <a href="#rxDigit">RXDigit</a> <a href="#rxAvatar">RXAvatar</a> <a href="#rxImageView">RXImageView</a> <a href="#rxImagePane">RXImagePane</a> <a href="#rxZoomPane">RXZoomPane</a> <a href="#rxZoomNavigator">RXZoomNavigator</a> <a href="#rxClipPathImageView">RXClipPathImageView</a> <a href="#rxAudioSpectrum">RXAudioSpectrum</a> <a href="#rxLrcView">RXLrcView</a> <a href="#rxLrcLineView">RXLrcLineView</a></div></section>
 <section><h3>Progress &amp; feedback</h3><div><a href="#rxBadge">RXBadge</a> <a href="#rxRibbonBadge">RXRibbonBadge</a> <a href="#rxCircularProgressIndicator">RXCircularProgressIndicator</a> <a href="#rxWaveProgressIndicator">RXWaveProgressIndicator</a> <a href="#rxSegmentedProgressBar">RXSegmentedProgressBar</a> <a href="#rxSegmentedStepIndicator">RXSegmentedStepIndicator</a> <a href="#rxBarSpinner">RXBarSpinner</a> <a href="#rxDotPulse">RXDotPulse</a> <a href="#rxSkeleton">RXSkeleton</a> <a href="#rxSkeletonPane">RXSkeletonPane</a></div></section>
 <section><h3>Dialogs &amp; overlays</h3><div><a href="#rxOverlayPane">RXOverlayPane</a> <a href="#rxBackdrop">RXBackdrop</a> <a href="#rxDrawerPane">RXDrawerPane</a> <a href="#rxDialog">RXDialog</a> <a href="#rxDialogContent">RXDialogContent</a> <a href="#rxDialogContentBase">RXDialogContentBase</a> <a href="#rxCommandPalette">RXCommandPalette</a> <a href="#rxSnackbarHost">RXSnackbarHost</a> <a href="#rxTour">RXTour</a></div></section>
-<section><h3>Cells &amp; headers</h3><div><a href="#rxListCell">RXListCell</a> <a href="#rxListSectionHeaderCell">RXListSectionHeaderCell</a> <a href="#rxTreeCell">RXTreeCell</a> <a href="#rxTileCell">RXTileCell</a> <a href="#rxTileSectionHeaderCell">RXTileSectionHeaderCell</a> <a href="#rxMasonryCell">RXMasonryCell</a> <a href="#rxKanbanCardCell">RXKanbanCardCell</a> <a href="#rxCascaderCell">RXCascaderCell</a> <a href="#rxSearchFieldCell">RXSearchFieldCell</a></div></section>
+<section><h3>Cells &amp; headers</h3><div><a href="#rxListCell">RXListCell</a> <a href="#rxListSectionHeaderCell">RXListSectionHeaderCell</a> <a href="#rxTreeCell">RXTreeCell</a> <a href="#rxHierarchyCell">RXHierarchyCell</a> <a href="#rxTableRow">RXTableRow</a> <a href="#rxTableCell">RXTableCell</a> <a href="#rxTextFieldTableCell">RXTextFieldTableCell</a> <a href="#rxCheckBoxTableCell">RXCheckBoxTableCell</a> <a href="#rxComboBoxTableCell">RXComboBoxTableCell</a> <a href="#rxTileCell">RXTileCell</a> <a href="#rxTileSectionHeaderCell">RXTileSectionHeaderCell</a> <a href="#rxMasonryCell">RXMasonryCell</a> <a href="#rxSpatialCell">RXSpatialCell</a> <a href="#rxKanbanCardCell">RXKanbanCardCell</a> <a href="#rxCascaderCell">RXCascaderCell</a> <a href="#rxSearchFieldCell">RXSearchFieldCell</a></div></section>
 <section><h3>Shared layers</h3><div><a href="#rxPopup">PopupCard</a> <a href="#rippleLayer">RippleLayer</a> <a href="#stateOverlay">StateOverlay</a> <a href="#burstLayer">BurstLayer</a></div></section>
 </div>
 <p class="hint">Counts cover concrete public nodes including layouts, with cells counted separately. Four shared layers and four abstract bases have their own entries. Property names count distinct RXControls metadata keys, including JavaFX-compatible names.</p></article>
@@ -686,15 +698,15 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <div class="related"><a href="#fxKeys">JavaFX names</a><a href="#rxKeys">RXControls names</a><a href="#lookupKeys">Local color lookups</a><a href="#colorTokens">Shared colors</a></div><h2 id="fxKeys">JavaFX names</h2><p>RXControls declares these properties with standard JavaFX spellings. The index excludes properties inherited directly from JavaFX.</p><div class="table"><table class="directory"><thead><tr><th scope="col">Property</th><th scope="col">Available on</th></tr></thead>
 <tbody>
 <tr><td><code>-fx-alignment</code><span class="meta">Keyword</span></td><td><a href="#rxBox-fx-alignment">RXBox</a> <a href="#rxContentPane-fx-alignment">RXContentPane</a> <a href="#rxMasonryPane-fx-alignment">RXMasonryPane</a> <a href="#rxRipplePane-fx-alignment">RXRipplePane</a></td></tr>
-<tr><td><code>-fx-animated</code><span class="meta">Boolean</span></td><td><a href="#rxPopup-fx-animated">PopupCard</a> <a href="#rxBadge-fx-animated">RXBadge</a> <a href="#rxDashboardPane-fx-animated">RXDashboardPane</a> <a href="#rxDialog-fx-animated">RXDialog</a> <a href="#rxDrawerPane-fx-animated">RXDrawerPane</a> <a href="#rxFileUploadView-fx-animated">RXFileUploadView</a> <a href="#rxFlowPane-fx-animated">RXFlowPane</a> <a href="#rxKanbanView-fx-animated">RXKanbanView</a> <a href="#rxMasonryPane-fx-animated">RXMasonryPane</a> <a href="#rxMasonryView-fx-animated">RXMasonryView</a> <a href="#rxMaterialDecimalField-fx-animated">RXMaterialDecimalField</a> <a href="#rxMaterialDoubleField-fx-animated">RXMaterialDoubleField</a> <a href="#rxMaterialIntegerField-fx-animated">RXMaterialIntegerField</a> <a href="#rxMaterialLongField-fx-animated">RXMaterialLongField</a> <a href="#rxMaterialPasswordField-fx-animated">RXMaterialPasswordField</a> <a href="#rxMaterialTextField-fx-animated">RXMaterialTextField</a> <a href="#rxNavigationMenu-fx-animated">RXNavigationMenu</a> <a href="#rxRangeSlider-fx-animated">RXRangeSlider</a> <a href="#rxReactionButton-fx-animated">RXReactionButton</a> <a href="#rxRow-fx-animated">RXRow</a> <a href="#rxSidebar-fx-animated">RXSidebar</a> <a href="#rxSlider-fx-animated">RXSlider</a> <a href="#rxSnackbarHost-fx-animated">RXSnackbarHost</a> <a href="#rxStatePane-fx-animated">RXStatePane</a> <a href="#rxStepper-fx-animated">RXStepper</a> <a href="#rxTilePane-fx-animated">RXTilePane</a> <a href="#rxTileView-fx-animated">RXTileView</a> <a href="#rxTitledPane-fx-animated">RXTitledPane</a> <a href="#rxTour-fx-animated">RXTour</a> <a href="#rxTreeView-fx-animated">RXTreeView</a></td></tr>
+<tr><td><code>-fx-animated</code><span class="meta">Boolean</span></td><td><a href="#rxPopup-fx-animated">PopupCard</a> <a href="#rxBadge-fx-animated">RXBadge</a> <a href="#rxDashboardPane-fx-animated">RXDashboardPane</a> <a href="#rxDialog-fx-animated">RXDialog</a> <a href="#rxDrawerPane-fx-animated">RXDrawerPane</a> <a href="#rxFileUploadView-fx-animated">RXFileUploadView</a> <a href="#rxFlowPane-fx-animated">RXFlowPane</a> <a href="#rxHierarchyView-fx-animated">RXHierarchyView</a> <a href="#rxKanbanView-fx-animated">RXKanbanView</a> <a href="#rxMasonryPane-fx-animated">RXMasonryPane</a> <a href="#rxMasonryView-fx-animated">RXMasonryView</a> <a href="#rxMaterialDecimalField-fx-animated">RXMaterialDecimalField</a> <a href="#rxMaterialDoubleField-fx-animated">RXMaterialDoubleField</a> <a href="#rxMaterialIntegerField-fx-animated">RXMaterialIntegerField</a> <a href="#rxMaterialLongField-fx-animated">RXMaterialLongField</a> <a href="#rxMaterialPasswordField-fx-animated">RXMaterialPasswordField</a> <a href="#rxMaterialTextField-fx-animated">RXMaterialTextField</a> <a href="#rxNavigationMenu-fx-animated">RXNavigationMenu</a> <a href="#rxRangeSlider-fx-animated">RXRangeSlider</a> <a href="#rxReactionButton-fx-animated">RXReactionButton</a> <a href="#rxRow-fx-animated">RXRow</a> <a href="#rxSidebar-fx-animated">RXSidebar</a> <a href="#rxSlider-fx-animated">RXSlider</a> <a href="#rxSnackbarHost-fx-animated">RXSnackbarHost</a> <a href="#rxStatePane-fx-animated">RXStatePane</a> <a href="#rxStepper-fx-animated">RXStepper</a> <a href="#rxTilePane-fx-animated">RXTilePane</a> <a href="#rxTileView-fx-animated">RXTileView</a> <a href="#rxTitledPane-fx-animated">RXTitledPane</a> <a href="#rxTour-fx-animated">RXTour</a> <a href="#rxTreeView-fx-animated">RXTreeView</a></td></tr>
 <tr><td><code>-fx-arc-height</code><span class="meta">Size</span></td><td><a href="#rxAvatar-fx-arc-height">RXAvatar</a></td></tr>
 <tr><td><code>-fx-arc-width</code><span class="meta">Size</span></td><td><a href="#rxAvatar-fx-arc-width">RXAvatar</a></td></tr>
 <tr><td><code>-fx-bar-gap</code><span class="meta">Size</span></td><td><a href="#rxBarSpinner-fx-bar-gap">RXBarSpinner</a></td></tr>
 <tr><td><code>-fx-block-increment</code><span class="meta">Number</span></td><td><a href="#rxRangeSlider-fx-block-increment">RXRangeSlider</a></td></tr>
 <tr><td><code>-fx-clockwise</code><span class="meta">Boolean</span></td><td><a href="#rxCircularProgressIndicator-fx-clockwise">RXCircularProgressIndicator</a></td></tr>
 <tr><td><code>-fx-column-halignment</code><span class="meta">Keyword</span></td><td><a href="#rxFlowPane-fx-column-halignment">RXFlowPane</a></td></tr>
-<tr><td><code>-fx-fixed-cell-size</code><span class="meta">Size</span></td><td><a href="#rxListView-fx-fixed-cell-size">RXListView</a> <a href="#rxTreeView-fx-fixed-cell-size">RXTreeView</a></td></tr>
-<tr><td><code>-fx-hgap</code><span class="meta">Size</span></td><td><a href="#rxChipInput-fx-hgap">RXChipInput</a> <a href="#rxChipSet-fx-hgap">RXChipSet</a> <a href="#rxDashboardPane-fx-hgap">RXDashboardPane</a> <a href="#rxFlowPane-fx-hgap">RXFlowPane</a> <a href="#rxMasonryPane-fx-hgap">RXMasonryPane</a> <a href="#rxMasonryView-fx-hgap">RXMasonryView</a> <a href="#rxRow-fx-hgap">RXRow</a> <a href="#rxTilePane-fx-hgap">RXTilePane</a> <a href="#rxTileView-fx-hgap">RXTileView</a></td></tr>
+<tr><td><code>-fx-fixed-cell-size</code><span class="meta">Size</span></td><td><a href="#rxListView-fx-fixed-cell-size">RXListView</a> <a href="#rxTableView-fx-fixed-cell-size">RXTableView</a> <a href="#rxTreeView-fx-fixed-cell-size">RXTreeView</a></td></tr>
+<tr><td><code>-fx-hgap</code><span class="meta">Size</span></td><td><a href="#rxChipInput-fx-hgap">RXChipInput</a> <a href="#rxChipSet-fx-hgap">RXChipSet</a> <a href="#rxDashboardPane-fx-hgap">RXDashboardPane</a> <a href="#rxFlowPane-fx-hgap">RXFlowPane</a> <a href="#rxFormPane-fx-hgap">RXFormPane</a> <a href="#rxMasonryPane-fx-hgap">RXMasonryPane</a> <a href="#rxMasonryView-fx-hgap">RXMasonryView</a> <a href="#rxRow-fx-hgap">RXRow</a> <a href="#rxTilePane-fx-hgap">RXTilePane</a> <a href="#rxTileView-fx-hgap">RXTileView</a></td></tr>
 <tr><td><code>-fx-indent</code><span class="meta">Size</span></td><td><a href="#rxSidebar-fx-indent">RXSidebar</a> <a href="#rxTreeCell-fx-indent">RXTreeCell</a></td></tr>
 <tr><td><code>-fx-line-spacing</code><span class="meta">Size</span></td><td><a href="#rxHighlightTextView-fx-line-spacing">RXHighlightTextView</a> <a href="#rxTextView-fx-line-spacing">RXTextView</a></td></tr>
 <tr><td><code>-fx-major-tick-unit</code><span class="meta">Number</span></td><td><a href="#rxRangeSlider-fx-major-tick-unit">RXRangeSlider</a></td></tr>
@@ -713,7 +725,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-fx-text-alignment</code><span class="meta">Keyword</span></td><td><a href="#rxHighlightTextView-fx-text-alignment">RXHighlightTextView</a> <a href="#rxTextView-fx-text-alignment">RXTextView</a> <a href="#rxTransitionLabel-fx-text-alignment">RXTransitionLabel</a></td></tr>
 <tr><td><code>-fx-text-fill</code><span class="meta">Paint</span></td><td><a href="#rxHighlightTextView-fx-text-fill">RXHighlightTextView</a> <a href="#rxTextView-fx-text-fill">RXTextView</a></td></tr>
 <tr><td><code>-fx-tile-alignment</code><span class="meta">Keyword</span></td><td><a href="#rxTilePane-fx-tile-alignment">RXTilePane</a></td></tr>
-<tr><td><code>-fx-vgap</code><span class="meta">Size</span></td><td><a href="#rxChipInput-fx-vgap">RXChipInput</a> <a href="#rxChipSet-fx-vgap">RXChipSet</a> <a href="#rxDashboardPane-fx-vgap">RXDashboardPane</a> <a href="#rxFlowPane-fx-vgap">RXFlowPane</a> <a href="#rxMasonryPane-fx-vgap">RXMasonryPane</a> <a href="#rxMasonryView-fx-vgap">RXMasonryView</a> <a href="#rxRow-fx-vgap">RXRow</a> <a href="#rxTilePane-fx-vgap">RXTilePane</a> <a href="#rxTileView-fx-vgap">RXTileView</a></td></tr>
+<tr><td><code>-fx-vgap</code><span class="meta">Size</span></td><td><a href="#rxChipInput-fx-vgap">RXChipInput</a> <a href="#rxChipSet-fx-vgap">RXChipSet</a> <a href="#rxDashboardPane-fx-vgap">RXDashboardPane</a> <a href="#rxFlowPane-fx-vgap">RXFlowPane</a> <a href="#rxFormPane-fx-vgap">RXFormPane</a> <a href="#rxMasonryPane-fx-vgap">RXMasonryPane</a> <a href="#rxMasonryView-fx-vgap">RXMasonryView</a> <a href="#rxRow-fx-vgap">RXRow</a> <a href="#rxTilePane-fx-vgap">RXTilePane</a> <a href="#rxTileView-fx-vgap">RXTileView</a></td></tr>
 </tbody></table></div>
 <h2 id="rxKeys">RXControls names</h2><div class="table"><table class="directory"><thead><tr><th scope="col">Property</th><th scope="col">Available on</th></tr></thead>
 <tbody>
@@ -722,7 +734,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-align</code><span class="meta">Keyword</span></td><td><a href="#rxRow-rx-align">RXRow</a></td></tr>
 <tr><td><code>-rx-alignment</code><span class="meta">Keyword</span></td><td><a href="#rxChipSet-rx-alignment">RXChipSet</a> <a href="#rxFlowPane-rx-alignment">RXFlowPane</a> <a href="#rxMasonryView-rx-alignment">RXMasonryView</a></td></tr>
 <tr><td><code>-rx-amplitude</code><span class="meta">Number</span></td><td><a href="#rxDotPulse-rx-amplitude">RXDotPulse</a></td></tr>
-<tr><td><code>-rx-animation-duration</code><span class="meta">Duration</span></td><td><a href="#rxPopup-rx-animation-duration">PopupCard</a> <a href="#rxBadge-rx-animation-duration">RXBadge</a> <a href="#rxCheckBox-rx-animation-duration">RXCheckBox</a> <a href="#rxCopyButton-rx-animation-duration">RXCopyButton</a> <a href="#rxDashboardPane-rx-animation-duration">RXDashboardPane</a> <a href="#rxDialog-rx-animation-duration">RXDialog</a> <a href="#rxDrawerPane-rx-animation-duration">RXDrawerPane</a> <a href="#rxDualPane-rx-animation-duration">RXDualPane</a> <a href="#rxFileUploadView-rx-animation-duration">RXFileUploadView</a> <a href="#rxFillButton-rx-animation-duration">RXFillButton</a> <a href="#rxFillLabel-rx-animation-duration">RXFillLabel</a> <a href="#rxFlowPane-rx-animation-duration">RXFlowPane</a> <a href="#rxHoldButton-rx-animation-duration">RXHoldButton</a> <a href="#rxKanbanView-rx-animation-duration">RXKanbanView</a> <a href="#rxLineButton-rx-animation-duration">RXLineButton</a> <a href="#rxLineLabel-rx-animation-duration">RXLineLabel</a> <a href="#rxLrcLineView-rx-animation-duration">RXLrcLineView</a> <a href="#rxLrcView-rx-animation-duration">RXLrcView</a> <a href="#rxMasonryPane-rx-animation-duration">RXMasonryPane</a> <a href="#rxMasonryView-rx-animation-duration">RXMasonryView</a> <a href="#rxMaterialDecimalField-rx-animation-duration">RXMaterialDecimalField</a> <a href="#rxMaterialDoubleField-rx-animation-duration">RXMaterialDoubleField</a> <a href="#rxMaterialIntegerField-rx-animation-duration">RXMaterialIntegerField</a> <a href="#rxMaterialLongField-rx-animation-duration">RXMaterialLongField</a> <a href="#rxMaterialPasswordField-rx-animation-duration">RXMaterialPasswordField</a> <a href="#rxMaterialTextField-rx-animation-duration">RXMaterialTextField</a> <a href="#rxRadioButton-rx-animation-duration">RXRadioButton</a> <a href="#rxRow-rx-animation-duration">RXRow</a> <a href="#rxSegmentedControl-rx-animation-duration">RXSegmentedControl</a> <a href="#rxSidebar-rx-animation-duration">RXSidebar</a> <a href="#rxSnackbarHost-rx-animation-duration">RXSnackbarHost</a> <a href="#rxSpeedDial-rx-animation-duration">RXSpeedDial</a> <a href="#rxStatePane-rx-animation-duration">RXStatePane</a> <a href="#rxStepper-rx-animation-duration">RXStepper</a> <a href="#rxSwitchButton-rx-animation-duration">RXSwitchButton</a> <a href="#rxTabPane-rx-animation-duration">RXTabPane</a> <a href="#rxTaskButton-rx-animation-duration">RXTaskButton</a> <a href="#rxTilePane-rx-animation-duration">RXTilePane</a> <a href="#rxTileView-rx-animation-duration">RXTileView</a> <a href="#rxTitledPane-rx-animation-duration">RXTitledPane</a> <a href="#rxTransitionButton-rx-animation-duration">RXTransitionButton</a> <a href="#rxTransitionLabel-rx-animation-duration">RXTransitionLabel</a> <a href="#rxTransitionPane-rx-animation-duration">RXTransitionPane</a> <a href="#rxTreeView-rx-animation-duration">RXTreeView</a></td></tr>
+<tr><td><code>-rx-animation-duration</code><span class="meta">Duration</span></td><td><a href="#rxPopup-rx-animation-duration">PopupCard</a> <a href="#rxBadge-rx-animation-duration">RXBadge</a> <a href="#rxCheckBox-rx-animation-duration">RXCheckBox</a> <a href="#rxCopyButton-rx-animation-duration">RXCopyButton</a> <a href="#rxDashboardPane-rx-animation-duration">RXDashboardPane</a> <a href="#rxDialog-rx-animation-duration">RXDialog</a> <a href="#rxDrawerPane-rx-animation-duration">RXDrawerPane</a> <a href="#rxDualPane-rx-animation-duration">RXDualPane</a> <a href="#rxFileUploadView-rx-animation-duration">RXFileUploadView</a> <a href="#rxFillButton-rx-animation-duration">RXFillButton</a> <a href="#rxFillLabel-rx-animation-duration">RXFillLabel</a> <a href="#rxFlowPane-rx-animation-duration">RXFlowPane</a> <a href="#rxHierarchyView-rx-animation-duration">RXHierarchyView</a> <a href="#rxHoldButton-rx-animation-duration">RXHoldButton</a> <a href="#rxKanbanView-rx-animation-duration">RXKanbanView</a> <a href="#rxLineButton-rx-animation-duration">RXLineButton</a> <a href="#rxLineLabel-rx-animation-duration">RXLineLabel</a> <a href="#rxLrcLineView-rx-animation-duration">RXLrcLineView</a> <a href="#rxLrcView-rx-animation-duration">RXLrcView</a> <a href="#rxMasonryPane-rx-animation-duration">RXMasonryPane</a> <a href="#rxMasonryView-rx-animation-duration">RXMasonryView</a> <a href="#rxMaterialDecimalField-rx-animation-duration">RXMaterialDecimalField</a> <a href="#rxMaterialDoubleField-rx-animation-duration">RXMaterialDoubleField</a> <a href="#rxMaterialIntegerField-rx-animation-duration">RXMaterialIntegerField</a> <a href="#rxMaterialLongField-rx-animation-duration">RXMaterialLongField</a> <a href="#rxMaterialPasswordField-rx-animation-duration">RXMaterialPasswordField</a> <a href="#rxMaterialTextField-rx-animation-duration">RXMaterialTextField</a> <a href="#rxRadioButton-rx-animation-duration">RXRadioButton</a> <a href="#rxRow-rx-animation-duration">RXRow</a> <a href="#rxSegmentedControl-rx-animation-duration">RXSegmentedControl</a> <a href="#rxSidebar-rx-animation-duration">RXSidebar</a> <a href="#rxSnackbarHost-rx-animation-duration">RXSnackbarHost</a> <a href="#rxSpeedDial-rx-animation-duration">RXSpeedDial</a> <a href="#rxStatePane-rx-animation-duration">RXStatePane</a> <a href="#rxStepper-rx-animation-duration">RXStepper</a> <a href="#rxSwitchButton-rx-animation-duration">RXSwitchButton</a> <a href="#rxTabPane-rx-animation-duration">RXTabPane</a> <a href="#rxTaskButton-rx-animation-duration">RXTaskButton</a> <a href="#rxTilePane-rx-animation-duration">RXTilePane</a> <a href="#rxTileView-rx-animation-duration">RXTileView</a> <a href="#rxTitledPane-rx-animation-duration">RXTitledPane</a> <a href="#rxTransitionButton-rx-animation-duration">RXTransitionButton</a> <a href="#rxTransitionLabel-rx-animation-duration">RXTransitionLabel</a> <a href="#rxTransitionPane-rx-animation-duration">RXTransitionPane</a> <a href="#rxTreeView-rx-animation-duration">RXTreeView</a></td></tr>
 <tr><td><code>-rx-animation-mode</code><span class="meta">Keyword</span></td><td><a href="#rxBarSpinner-rx-animation-mode">RXBarSpinner</a> <a href="#rxDotPulse-rx-animation-mode">RXDotPulse</a></td></tr>
 <tr><td><code>-rx-animation-trigger</code><span class="meta">Keyword</span></td><td><a href="#rxFillButton-rx-animation-trigger">RXFillButton</a> <a href="#rxFillLabel-rx-animation-trigger">RXFillLabel</a> <a href="#rxLineButton-rx-animation-trigger">RXLineButton</a> <a href="#rxLineLabel-rx-animation-trigger">RXLineLabel</a> <a href="#rxTransitionButton-rx-animation-trigger">RXTransitionButton</a></td></tr>
 <tr><td><code>-rx-arrow-visible</code><span class="meta">Boolean</span></td><td><a href="#rxNavigationMenu-rx-arrow-visible">RXNavigationMenu</a> <a href="#rxTour-rx-arrow-visible">RXTour</a></td></tr>
@@ -741,6 +753,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-beam-size</code><span class="meta">Size</span></td><td><a href="#rxBorderBeam-rx-beam-size">RXBorderBeam</a></td></tr>
 <tr><td><code>-rx-boundary-count</code><span class="meta">Integer</span></td><td><a href="#rxPagination-rx-boundary-count">RXPagination</a></td></tr>
 <tr><td><code>-rx-box-position</code><span class="meta">Keyword</span></td><td><a href="#rxCheckBox-rx-box-position">RXCheckBox</a></td></tr>
+<tr><td><code>-rx-branch-gap</code><span class="meta">Size</span></td><td><a href="#rxHierarchyView-rx-branch-gap">RXHierarchyView</a></td></tr>
 <tr><td><code>-rx-burst-animation</code><span class="meta">Preset</span></td><td><a href="#rxReactionButton-rx-burst-animation">RXReactionButton</a></td></tr>
 <tr><td><code>-rx-burst-color</code><span class="meta">Paint</span></td><td><a href="#burstLayer-rx-burst-color">BurstLayer</a> <a href="#rxReactionButton-rx-burst-color">RXReactionButton</a></td></tr>
 <tr><td><code>-rx-burst-duration</code><span class="meta">Duration</span></td><td><a href="#rxReactionButton-rx-burst-duration">RXReactionButton</a></td></tr>
@@ -755,6 +768,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-column-width</code><span class="meta">Size</span></td><td><a href="#rxMasonryPane-rx-column-width">RXMasonryPane</a> <a href="#rxMasonryView-rx-column-width">RXMasonryView</a></td></tr>
 <tr><td><code>-rx-columns-justify</code><span class="meta">Keyword</span></td><td><a href="#rxKanbanView-rx-columns-justify">RXKanbanView</a></td></tr>
 <tr><td><code>-rx-connector-gap</code><span class="meta">Size</span></td><td><a href="#rxTimelineView-rx-connector-gap">RXTimelineView</a></td></tr>
+<tr><td><code>-rx-connector-radius</code><span class="meta">Size</span></td><td><a href="#rxHierarchyView-rx-connector-radius">RXHierarchyView</a></td></tr>
 <tr><td><code>-rx-content-valignment</code><span class="meta">Keyword</span></td><td><a href="#rxTilePane-rx-content-valignment">RXTilePane</a></td></tr>
 <tr><td><code>-rx-corner-radius</code><span class="meta">Corner sizes</span></td><td><a href="#rxBorderBeam-rx-corner-radius">RXBorderBeam</a></td></tr>
 <tr><td><code>-rx-current-line-position</code><span class="meta">Number</span></td><td><a href="#rxLrcView-rx-current-line-position">RXLrcView</a></td></tr>
@@ -762,6 +776,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-cycle-duration</code><span class="meta">Duration</span></td><td><a href="#rxBarSpinner-rx-cycle-duration">RXBarSpinner</a> <a href="#rxBorderBeam-rx-cycle-duration">RXBorderBeam</a> <a href="#rxDotPulse-rx-cycle-duration">RXDotPulse</a> <a href="#rxSkeleton-rx-cycle-duration">RXSkeleton</a></td></tr>
 <tr><td><code>-rx-dense</code><span class="meta">Boolean</span></td><td><a href="#rxMenuList-rx-dense">RXMenuList</a></td></tr>
 <tr><td><code>-rx-dimmed</code><span class="meta">Boolean</span></td><td><a href="#rxStatePane-rx-dimmed">RXStatePane</a></td></tr>
+<tr><td><code>-rx-direction</code><span class="meta">Keyword</span></td><td><a href="#rxHierarchyView-rx-direction">RXHierarchyView</a></td></tr>
 <tr><td><code>-rx-display-mode</code><span class="meta">Keyword</span></td><td><a href="#rxPagination-rx-display-mode">RXPagination</a></td></tr>
 <tr><td><code>-rx-dot-count</code><span class="meta">Integer</span></td><td><a href="#rxDotPulse-rx-dot-count">RXDotPulse</a></td></tr>
 <tr><td><code>-rx-dot-gap</code><span class="meta">Size</span></td><td><a href="#rxDotPulse-rx-dot-gap">RXDotPulse</a></td></tr>
@@ -796,9 +811,12 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-items-justify</code><span class="meta">Keyword</span></td><td><a href="#rxTilePane-rx-items-justify">RXTilePane</a> <a href="#rxTileView-rx-items-justify">RXTileView</a></td></tr>
 <tr><td><code>-rx-justify</code><span class="meta">Keyword</span></td><td><a href="#rxRow-rx-justify">RXRow</a></td></tr>
 <tr><td><code>-rx-label-float-scale</code><span class="meta">Number</span></td><td><a href="#rxMaterialDecimalField-rx-label-float-scale">RXMaterialDecimalField</a> <a href="#rxMaterialDoubleField-rx-label-float-scale">RXMaterialDoubleField</a> <a href="#rxMaterialIntegerField-rx-label-float-scale">RXMaterialIntegerField</a> <a href="#rxMaterialLongField-rx-label-float-scale">RXMaterialLongField</a> <a href="#rxMaterialPasswordField-rx-label-float-scale">RXMaterialPasswordField</a> <a href="#rxMaterialTextField-rx-label-float-scale">RXMaterialTextField</a></td></tr>
-<tr><td><code>-rx-label-gap</code><span class="meta">Size</span></td><td><a href="#rxMaterialDecimalField-rx-label-gap">RXMaterialDecimalField</a> <a href="#rxMaterialDoubleField-rx-label-gap">RXMaterialDoubleField</a> <a href="#rxMaterialIntegerField-rx-label-gap">RXMaterialIntegerField</a> <a href="#rxMaterialLongField-rx-label-gap">RXMaterialLongField</a> <a href="#rxMaterialPasswordField-rx-label-gap">RXMaterialPasswordField</a> <a href="#rxMaterialTextField-rx-label-gap">RXMaterialTextField</a> <a href="#rxSpeedDial-rx-label-gap">RXSpeedDial</a></td></tr>
-<tr><td><code>-rx-label-placement</code><span class="meta">Keyword</span></td><td><a href="#rxSpeedDial-rx-label-placement">RXSpeedDial</a> <a href="#rxStepper-rx-label-placement">RXStepper</a></td></tr>
+<tr><td><code>-rx-label-gap</code><span class="meta">Size</span></td><td><a href="#rxFormPane-rx-label-gap">RXFormPane</a> <a href="#rxMaterialDecimalField-rx-label-gap">RXMaterialDecimalField</a> <a href="#rxMaterialDoubleField-rx-label-gap">RXMaterialDoubleField</a> <a href="#rxMaterialIntegerField-rx-label-gap">RXMaterialIntegerField</a> <a href="#rxMaterialLongField-rx-label-gap">RXMaterialLongField</a> <a href="#rxMaterialPasswordField-rx-label-gap">RXMaterialPasswordField</a> <a href="#rxMaterialTextField-rx-label-gap">RXMaterialTextField</a> <a href="#rxSpeedDial-rx-label-gap">RXSpeedDial</a></td></tr>
+<tr><td><code>-rx-label-halignment</code><span class="meta">Keyword</span></td><td><a href="#rxFormPane-rx-label-halignment">RXFormPane</a></td></tr>
+<tr><td><code>-rx-label-placement</code><span class="meta">Keyword</span></td><td><a href="#rxFormPane-rx-label-placement">RXFormPane</a> <a href="#rxSpeedDial-rx-label-placement">RXSpeedDial</a> <a href="#rxStepper-rx-label-placement">RXStepper</a></td></tr>
 <tr><td><code>-rx-last-line-fill-percent</code><span class="meta">Number</span></td><td><a href="#rxSkeleton-rx-last-line-fill-percent">RXSkeleton</a></td></tr>
+<tr><td><code>-rx-level-alignment</code><span class="meta">Keyword</span></td><td><a href="#rxHierarchyView-rx-level-alignment">RXHierarchyView</a></td></tr>
+<tr><td><code>-rx-level-gap</code><span class="meta">Size</span></td><td><a href="#rxHierarchyView-rx-level-gap">RXHierarchyView</a></td></tr>
 <tr><td><code>-rx-line-animation</code><span class="meta">Preset</span></td><td><a href="#rxLineButton-rx-line-animation">RXLineButton</a> <a href="#rxLineLabel-rx-line-animation">RXLineLabel</a></td></tr>
 <tr><td><code>-rx-line-count</code><span class="meta">Integer</span></td><td><a href="#rxSkeleton-rx-line-count">RXSkeleton</a></td></tr>
 <tr><td><code>-rx-line-gap</code><span class="meta">Size</span></td><td><a href="#rxLineButton-rx-line-gap">RXLineButton</a> <a href="#rxLineLabel-rx-line-gap">RXLineLabel</a></td></tr>
@@ -811,7 +829,8 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-max-card-height</code><span class="meta">Size</span></td><td><a href="#rxDialog-rx-max-card-height">RXDialog</a></td></tr>
 <tr><td><code>-rx-max-card-width</code><span class="meta">Size</span></td><td><a href="#rxDialog-rx-max-card-width">RXDialog</a></td></tr>
 <tr><td><code>-rx-max-column-width</code><span class="meta">Size</span></td><td><a href="#rxKanbanView-rx-max-column-width">RXKanbanView</a></td></tr>
-<tr><td><code>-rx-max-columns</code><span class="meta">Integer</span></td><td><a href="#rxMasonryPane-rx-max-columns">RXMasonryPane</a> <a href="#rxMasonryView-rx-max-columns">RXMasonryView</a> <a href="#rxTilePane-rx-max-columns">RXTilePane</a> <a href="#rxTileView-rx-max-columns">RXTileView</a></td></tr>
+<tr><td><code>-rx-max-columns</code><span class="meta">Integer</span></td><td><a href="#rxFormPane-rx-max-columns">RXFormPane</a> <a href="#rxMasonryPane-rx-max-columns">RXMasonryPane</a> <a href="#rxMasonryView-rx-max-columns">RXMasonryView</a> <a href="#rxTilePane-rx-max-columns">RXTilePane</a> <a href="#rxTileView-rx-max-columns">RXTileView</a></td></tr>
+<tr><td><code>-rx-max-label-width</code><span class="meta">Size</span></td><td><a href="#rxFormPane-rx-max-label-width">RXFormPane</a></td></tr>
 <tr><td><code>-rx-max-rows</code><span class="meta">Integer</span></td><td><a href="#rxChipInput-rx-max-rows">RXChipInput</a></td></tr>
 <tr><td><code>-rx-max-snackbar-width</code><span class="meta">Size</span></td><td><a href="#rxSnackbarHost-rx-max-snackbar-width">RXSnackbarHost</a></td></tr>
 <tr><td><code>-rx-max-tile-width</code><span class="meta">Size</span></td><td><a href="#rxTilePane-rx-max-tile-width">RXTilePane</a> <a href="#rxTileView-rx-max-tile-width">RXTileView</a></td></tr>
@@ -819,6 +838,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-min-card-height</code><span class="meta">Size</span></td><td><a href="#rxDialog-rx-min-card-height">RXDialog</a></td></tr>
 <tr><td><code>-rx-min-card-width</code><span class="meta">Size</span></td><td><a href="#rxDialog-rx-min-card-width">RXDialog</a></td></tr>
 <tr><td><code>-rx-min-column-width</code><span class="meta">Size</span></td><td><a href="#rxKanbanView-rx-min-column-width">RXKanbanView</a></td></tr>
+<tr><td><code>-rx-min-content-width</code><span class="meta">Size</span></td><td><a href="#rxFormPane-rx-min-content-width">RXFormPane</a></td></tr>
 <tr><td><code>-rx-min-editor-width</code><span class="meta">Size</span></td><td><a href="#rxChipInput-rx-min-editor-width">RXChipInput</a></td></tr>
 <tr><td><code>-rx-offset</code><span class="meta">Integer</span></td><td><a href="#rxCol-rx-offset">RXCol</a></td></tr>
 <tr><td><code>-rx-offset-x</code><span class="meta">Size</span></td><td><a href="#rxBadge-rx-offset-x">RXBadge</a></td></tr>
@@ -838,6 +858,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-pref-card-height</code><span class="meta">Size</span></td><td><a href="#rxDialog-rx-pref-card-height">RXDialog</a> <a href="#rxKanbanView-rx-pref-card-height">RXKanbanView</a></td></tr>
 <tr><td><code>-rx-pref-card-width</code><span class="meta">Size</span></td><td><a href="#rxDialog-rx-pref-card-width">RXDialog</a></td></tr>
 <tr><td><code>-rx-pref-column-width</code><span class="meta">Size</span></td><td><a href="#rxCascaderView-rx-pref-column-width">RXCascaderView</a> <a href="#rxKanbanView-rx-pref-column-width">RXKanbanView</a></td></tr>
+<tr><td><code>-rx-pref-label-width</code><span class="meta">Size</span></td><td><a href="#rxFormPane-rx-pref-label-width">RXFormPane</a></td></tr>
 <tr><td><code>-rx-pref-tile-height</code><span class="meta">Size</span></td><td><a href="#rxTileView-rx-pref-tile-height">RXTileView</a></td></tr>
 <tr><td><code>-rx-pref-tile-width</code><span class="meta">Size</span></td><td><a href="#rxTileView-rx-pref-tile-width">RXTileView</a></td></tr>
 <tr><td><code>-rx-progress-stroke</code><span class="meta">Paint</span></td><td><a href="#rxCircularProgressIndicator-rx-progress-stroke">RXCircularProgressIndicator</a></td></tr>
@@ -869,10 +890,11 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-shimmer-fill</code><span class="meta">Paint</span></td><td><a href="#rxSkeleton-rx-shimmer-fill">RXSkeleton</a></td></tr>
 <tr><td><code>-rx-shimmer-width</code><span class="meta">Size</span></td><td><a href="#rxSkeleton-rx-shimmer-width">RXSkeleton</a></td></tr>
 <tr><td><code>-rx-sibling-count</code><span class="meta">Integer</span></td><td><a href="#rxPagination-rx-sibling-count">RXPagination</a></td></tr>
+<tr><td><code>-rx-sibling-gap</code><span class="meta">Size</span></td><td><a href="#rxHierarchyView-rx-sibling-gap">RXHierarchyView</a></td></tr>
 <tr><td><code>-rx-side</code><span class="meta">Keyword</span></td><td><a href="#rxDrawerPane-rx-side">RXDrawerPane</a></td></tr>
 <tr><td><code>-rx-size</code><span class="meta">Keyword</span></td><td><a href="#rxFloatingActionButton-rx-size">RXFloatingActionButton</a></td></tr>
-<tr><td><code>-rx-smooth-scroll-mode</code><span class="meta">Keyword</span></td><td><a href="#rxKanbanView-rx-smooth-scroll-mode">RXKanbanView</a> <a href="#rxListView-rx-smooth-scroll-mode">RXListView</a> <a href="#rxMasonryView-rx-smooth-scroll-mode">RXMasonryView</a> <a href="#rxTileView-rx-smooth-scroll-mode">RXTileView</a> <a href="#rxTreeView-rx-smooth-scroll-mode">RXTreeView</a></td></tr>
-<tr><td><code>-rx-smooth-scrolling</code><span class="meta">Boolean</span></td><td><a href="#rxKanbanView-rx-smooth-scrolling">RXKanbanView</a> <a href="#rxListView-rx-smooth-scrolling">RXListView</a> <a href="#rxMasonryView-rx-smooth-scrolling">RXMasonryView</a> <a href="#rxTileView-rx-smooth-scrolling">RXTileView</a> <a href="#rxTreeView-rx-smooth-scrolling">RXTreeView</a></td></tr>
+<tr><td><code>-rx-smooth-scroll-mode</code><span class="meta">Keyword</span></td><td><a href="#rxKanbanView-rx-smooth-scroll-mode">RXKanbanView</a> <a href="#rxListView-rx-smooth-scroll-mode">RXListView</a> <a href="#rxMasonryView-rx-smooth-scroll-mode">RXMasonryView</a> <a href="#rxSpatialView-rx-smooth-scroll-mode">RXSpatialView</a> <a href="#rxTableView-rx-smooth-scroll-mode">RXTableView</a> <a href="#rxTileView-rx-smooth-scroll-mode">RXTileView</a> <a href="#rxTreeView-rx-smooth-scroll-mode">RXTreeView</a></td></tr>
+<tr><td><code>-rx-smooth-scrolling</code><span class="meta">Boolean</span></td><td><a href="#rxKanbanView-rx-smooth-scrolling">RXKanbanView</a> <a href="#rxListView-rx-smooth-scrolling">RXListView</a> <a href="#rxMasonryView-rx-smooth-scrolling">RXMasonryView</a> <a href="#rxSpatialView-rx-smooth-scrolling">RXSpatialView</a> <a href="#rxTableView-rx-smooth-scrolling">RXTableView</a> <a href="#rxTileView-rx-smooth-scrolling">RXTileView</a> <a href="#rxTreeView-rx-smooth-scrolling">RXTreeView</a></td></tr>
 <tr><td><code>-rx-smoothing</code><span class="meta">Number</span></td><td><a href="#rxAudioSpectrum-rx-smoothing">RXAudioSpectrum</a></td></tr>
 <tr><td><code>-rx-span</code><span class="meta">Integer</span></td><td><a href="#rxCol-rx-span">RXCol</a></td></tr>
 <tr><td><code>-rx-spotlight-padding</code><span class="meta">Size</span></td><td><a href="#rxTour-rx-spotlight-padding">RXTour</a></td></tr>
@@ -903,7 +925,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-wave-amplitude</code><span class="meta">Size</span></td><td><a href="#rxWaveProgressIndicator-rx-wave-amplitude">RXWaveProgressIndicator</a></td></tr>
 <tr><td><code>-rx-wave-cycle-duration</code><span class="meta">Duration</span></td><td><a href="#rxWaveProgressIndicator-rx-wave-cycle-duration">RXWaveProgressIndicator</a></td></tr>
 <tr><td><code>-rx-wave-length</code><span class="meta">Size</span></td><td><a href="#rxWaveProgressIndicator-rx-wave-length">RXWaveProgressIndicator</a></td></tr>
-<tr><td><code>-rx-wheel-multiplier</code><span class="meta">Number</span></td><td><a href="#rxKanbanView-rx-wheel-multiplier">RXKanbanView</a> <a href="#rxListView-rx-wheel-multiplier">RXListView</a> <a href="#rxMasonryView-rx-wheel-multiplier">RXMasonryView</a> <a href="#rxTileView-rx-wheel-multiplier">RXTileView</a> <a href="#rxTreeView-rx-wheel-multiplier">RXTreeView</a></td></tr>
+<tr><td><code>-rx-wheel-multiplier</code><span class="meta">Number</span></td><td><a href="#rxKanbanView-rx-wheel-multiplier">RXKanbanView</a> <a href="#rxListView-rx-wheel-multiplier">RXListView</a> <a href="#rxMasonryView-rx-wheel-multiplier">RXMasonryView</a> <a href="#rxSpatialView-rx-wheel-multiplier">RXSpatialView</a> <a href="#rxTableView-rx-wheel-multiplier">RXTableView</a> <a href="#rxTileView-rx-wheel-multiplier">RXTileView</a> <a href="#rxTreeView-rx-wheel-multiplier">RXTreeView</a></td></tr>
 </tbody></table></div>
 <h2 id="lookupKeys">Local color lookups</h2><p>These names are looked up by the bundled theme. Follow each link to see the selector that defines the color. See <a href="#colorTokens">Color tokens</a> for shared roles.</p><div class="table"><table class="directory"><thead><tr><th scope="col">Color name</th><th scope="col">Where to look</th></tr></thead>
 <tbody>
@@ -916,7 +938,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-dot-fill</code></td><td><a href="#rxDotPulse-color-rx-dot-fill">RXDotPulse</a> <a href="#rxTimelineView-color-rx-dot-fill">RXTimelineView</a></td></tr>
 <tr><td><code>-rx-fill</code></td><td><a href="#rxFillButton-color-rx-fill">RXFillButton</a> <a href="#rxFillLabel-color-rx-fill">RXFillLabel</a> <a href="#rxHoldButton-color-rx-fill">RXHoldButton</a></td></tr>
 <tr><td><code>-rx-filled-color</code></td><td><a href="#rxCarousel-color-rx-filled-color">RXCarousel</a> <a href="#rxSegmentedProgressBar-color-rx-filled-color">RXSegmentedProgressBar</a> <a href="#rxSegmentedStepIndicator-color-rx-filled-color">RXSegmentedStepIndicator</a></td></tr>
-<tr><td><code>-rx-focus-fill</code></td><td><a href="#rxCalendarView-color-rx-focus-fill">RXCalendarView</a> <a href="#rxCascaderView-color-rx-focus-fill">RXCascaderView</a> <a href="#rxChip-color-rx-focus-fill">RXChip</a> <a href="#rxDateRangeView-color-rx-focus-fill">RXDateRangeView</a> <a href="#rxDateTimeView-color-rx-focus-fill">RXDateTimeView</a> <a href="#rxHoldButton-color-rx-focus-fill">RXHoldButton</a> <a href="#rxListView-color-rx-focus-fill">RXListView</a> <a href="#rxMasonryView-color-rx-focus-fill">RXMasonryView</a> <a href="#rxMonthRangeView-color-rx-focus-fill">RXMonthRangeView</a> <a href="#rxMonthView-color-rx-focus-fill">RXMonthView</a> <a href="#rxQuarterRangeView-color-rx-focus-fill">RXQuarterRangeView</a> <a href="#rxQuarterView-color-rx-focus-fill">RXQuarterView</a> <a href="#rxSegmentedControl-color-rx-focus-fill">RXSegmentedControl</a> <a href="#rxTileView-color-rx-focus-fill">RXTileView</a> <a href="#rxTimeView-color-rx-focus-fill">RXTimeView</a> <a href="#rxWeekRangeView-color-rx-focus-fill">RXWeekRangeView</a> <a href="#rxWeekView-color-rx-focus-fill">RXWeekView</a> <a href="#rxYearRangeView-color-rx-focus-fill">RXYearRangeView</a> <a href="#rxYearView-color-rx-focus-fill">RXYearView</a></td></tr>
+<tr><td><code>-rx-focus-fill</code></td><td><a href="#rxCalendarView-color-rx-focus-fill">RXCalendarView</a> <a href="#rxCascaderView-color-rx-focus-fill">RXCascaderView</a> <a href="#rxChip-color-rx-focus-fill">RXChip</a> <a href="#rxDateRangeView-color-rx-focus-fill">RXDateRangeView</a> <a href="#rxDateTimeView-color-rx-focus-fill">RXDateTimeView</a> <a href="#rxHoldButton-color-rx-focus-fill">RXHoldButton</a> <a href="#rxListView-color-rx-focus-fill">RXListView</a> <a href="#rxMasonryView-color-rx-focus-fill">RXMasonryView</a> <a href="#rxMonthRangeView-color-rx-focus-fill">RXMonthRangeView</a> <a href="#rxMonthView-color-rx-focus-fill">RXMonthView</a> <a href="#rxQuarterRangeView-color-rx-focus-fill">RXQuarterRangeView</a> <a href="#rxQuarterView-color-rx-focus-fill">RXQuarterView</a> <a href="#rxSegmentedControl-color-rx-focus-fill">RXSegmentedControl</a> <a href="#rxSpatialView-color-rx-focus-fill">RXSpatialView</a> <a href="#rxTableView-color-rx-focus-fill">RXTableView</a> <a href="#rxTileView-color-rx-focus-fill">RXTileView</a> <a href="#rxTimeView-color-rx-focus-fill">RXTimeView</a> <a href="#rxWeekRangeView-color-rx-focus-fill">RXWeekRangeView</a> <a href="#rxWeekView-color-rx-focus-fill">RXWeekView</a> <a href="#rxYearRangeView-color-rx-focus-fill">RXYearRangeView</a> <a href="#rxYearView-color-rx-focus-fill">RXYearView</a></td></tr>
 <tr><td><code>-rx-hover-fill</code></td><td><a href="#rxSeekBar-color-rx-hover-fill">RXSeekBar</a></td></tr>
 <tr><td><code>-rx-line-color</code></td><td><a href="#rxLineButton-color-rx-line-color">RXLineButton</a> <a href="#rxLineLabel-color-rx-line-color">RXLineLabel</a></td></tr>
 <tr><td><code>-rx-line-fill</code></td><td><a href="#rxTimelineView-color-rx-line-fill">RXTimelineView</a></td></tr>
@@ -960,7 +982,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
     <i>-rx-success</i>: #116b52;
     <i>-rx-badge-on-fill</i>: white;
 }</code></pre></figure>
-<p>The default sheet declares these roles on individual roots. Setting <code>-rx-primary</code> on <code>.root</code> alone can leave the nearer control definitions in effect. A nested RXControls node can have its own palette.</p><h2>Palette mapping</h2><p>Expressions show where each color comes from. Follow the references in the table to find its source. The bridge leaves <code>-rx-surface-step</code> pointing at <code>-rx-surface-variant</code>.</p><div class="table"><table class="tokens"><thead><tr><th scope="col">Role</th><th scope="col">Modena</th><th scope="col">AtlantaFX bridge</th></tr></thead>
+<p>The default sheet declares these roles on individual roots. Setting <code>-rx-primary</code> on <code>.root</code> alone can leave the nearer control definitions in effect. A nested RXControls node can have its own palette.</p><h2>Palette mapping</h2><p>Expressions show where each color comes from. Follow the references in the table to find its source. The bridge leaves <code>-rx-surface-step</code> pointing at <code>-rx-surface-variant</code>. With Modena, <a href="#rxListView">RXListView</a>, <a href="#rxTreeView">RXTreeView</a>, <a href="#rxTileView">RXTileView</a>, <a href="#rxMasonryView">RXMasonryView</a> and <a href="#rxSpatialView">RXSpatialView</a> take the color of a text field, <code>-fx-control-inner-background</code>, as their <code>-rx-surface</code>. Where only one of that color and the window color is dark, they keep the window color.</p><div class="table"><table class="tokens"><thead><tr><th scope="col">Role</th><th scope="col">Modena</th><th scope="col">AtlantaFX bridge</th></tr></thead>
 <tbody>
 <tr><td><code>-rx-primary</code><span class="help">Accent and active controls</span></td><td><code>-fx-accent</code></td><td><code>-color-accent-emphasis</code></td></tr>
 <tr><td><code>-rx-primary-hover</code><span class="help">Hover on an accent</span></td><td><code>derive(-rx-primary, 8%)</code></td><td><code>derive(-color-accent-emphasis, 8%)</code></td></tr>
@@ -988,7 +1010,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-elevation-umbra-color</code><span class="help">Shadow color</span></td><td><span class="ink" style="background-color:rgba(0, 0, 0, 0.2)"></span><code>rgba(0, 0, 0, 0.2)</code></td><td><code>ladder(-rx-surface, rgba(0, 0, 0, 0.5) 45%, -color-shadow-default 46%)</code></td></tr>
 </tbody></table></div>
 <details><summary>Where the roles are defined</summary>
-<div class="options"><code>.rx-accordion</code> <code>.rx-audio-spectrum</code> <code>.rx-auto-complete-field</code> <code>.rx-avatar</code> <code>.rx-backdrop</code> <code>.rx-badge</code> <code>.rx-bar-spinner</code> <code>.rx-border-beam</code> <code>.rx-box</code> <code>.rx-breadcrumb-bar</code> <code>.rx-button</code> <code>.rx-calendar-view</code> <code>.rx-carousel</code> <code>.rx-cascader</code> <code>.rx-cascader-view</code> <code>.rx-check-box</code> <code>.rx-chip</code> <code>.rx-chip-set</code> <code>.rx-chip-input</code> <code>.rx-circular-progress-indicator</code> <code>.rx-clip-path-image-view</code> <code>.rx-col</code> <code>.rx-color-picker</code> <code>.rx-color-view</code> <code>.rx-command-palette</code> <code>.rx-content-pane</code> <code>.rx-copy-button</code> <code>.rx-dashboard-card</code> <code>.rx-dashboard-pane</code> <code>.rx-dialog</code> <code>.rx-dialog-content</code> <code>.rx-digit</code> <code>.rx-dot-pulse</code> <code>.rx-drawer-pane</code> <code>.rx-date-picker</code> <code>.rx-date-range-picker</code> <code>.rx-date-range-view</code> <code>.rx-date-time-picker</code> <code>.rx-date-time-range-picker</code> <code>.rx-date-time-view</code> <code>.rx-dual-pane</code> <code>.rx-file-upload-view</code> <code>.rx-fill-button</code> <code>.rx-fill-label</code> <code>.rx-filter-field</code> <code>.rx-flow-pane</code> <code>.rx-decimal-field</code> <code>.rx-double-field</code> <code>.rx-floating-action-button</code> <code>.rx-highlight-text-view</code> <code>.rx-hold-button</code> <code>.rx-image-pane</code> <code>.rx-image-view</code> <code>.rx-integer-field</code> <code>.rx-line-button</code> <code>.rx-line-label</code> <code>.rx-long-field</code> <code>.rx-lrc-line-view</code> <code>.rx-lrc-view</code> <code>.rx-masonry-pane</code> <code>.rx-masonry-view</code> <code>.rx-month-picker</code> <code>.rx-month-range-picker</code> <code>.rx-month-range-view</code> <code>.rx-month-view</code> <code>.rx-material-decimal-field</code> <code>.rx-material-double-field</code> <code>.rx-material-integer-field</code> <code>.rx-material-long-field</code> <code>.rx-material-text-field</code> <code>.rx-material-password-field</code> <code>.rx-navigation-menu</code> <code>.rx-overlay-pane</code> <code>.rx-paged-pane</code> <code>.rx-pagination</code> <code>.rx-password-field</code> <code>.rx-placeholder</code> <code>.popup-card</code> <code>.rx-quarter-picker</code> <code>.rx-quarter-range-picker</code> <code>.rx-quarter-range-view</code> <code>.rx-quarter-view</code> <code>.rx-radio-button</code> <code>.rx-radio-toggle-button</code> <code>.rx-rating</code> <code>.rx-reaction-button</code> <code>.rx-ribbon-badge</code> <code>.rx-ripple-pane</code> <code>.rx-row</code> <code>.rx-search-field</code> <code>.rx-seek-bar</code> <code>.rx-segmented-control</code> <code>.rx-segmented-progress-bar</code> <code>.rx-segmented-step-indicator</code> <code>.rx-select-box</code> <code>.rx-sidebar</code> <code>.rx-snackbar-host</code> <code>.rx-speed-dial</code> <code>.rx-stepper</code> <code>.rx-slider</code> <code>.rx-range-slider</code> <code>.rx-skeleton</code> <code>.rx-skeleton-pane</code> <code>.rx-state-pane</code> <code>.rx-switch-button</code> <code>.rx-task-button</code> <code>.rx-text-field</code> <code>.rx-text-view</code> <code>.rx-kanban-view</code> <code>.rx-list-view</code> <code>.rx-menu-button</code> <code>.rx-menu-list</code> <code>.rx-tab-pane</code> <code>.rx-tile-pane</code> <code>.rx-tile-view</code> <code>.rx-titled-pane</code> <code>.rx-time-picker</code> <code>.rx-time-range-picker</code> <code>.rx-time-view</code> <code>.rx-timeline-view</code> <code>.rx-toggle-button</code> <code>.rx-tour</code> <code>.rx-transfer-view</code> <code>.rx-transition-button</code> <code>.rx-transition-label</code> <code>.rx-transition-pane</code> <code>.rx-tree-view</code> <code>.rx-wave-progress-indicator</code> <code>.rx-week-picker</code> <code>.rx-week-range-picker</code> <code>.rx-week-range-view</code> <code>.rx-week-view</code> <code>.rx-year-picker</code> <code>.rx-year-range-picker</code> <code>.rx-year-range-view</code> <code>.rx-year-view</code></div></details>
+<div class="options"><code>.rx-accordion</code> <code>.rx-audio-spectrum</code> <code>.rx-auto-complete-field</code> <code>.rx-avatar</code> <code>.rx-backdrop</code> <code>.rx-badge</code> <code>.rx-bar-spinner</code> <code>.rx-border-beam</code> <code>.rx-box</code> <code>.rx-breadcrumb-bar</code> <code>.rx-button</code> <code>.rx-calendar-view</code> <code>.rx-carousel</code> <code>.rx-cascader</code> <code>.rx-cascader-view</code> <code>.rx-check-box</code> <code>.rx-chip</code> <code>.rx-chip-set</code> <code>.rx-chip-input</code> <code>.rx-circular-progress-indicator</code> <code>.rx-clip-path-image-view</code> <code>.rx-col</code> <code>.rx-color-picker</code> <code>.rx-color-view</code> <code>.rx-command-palette</code> <code>.rx-content-pane</code> <code>.rx-copy-button</code> <code>.rx-dashboard-card</code> <code>.rx-dashboard-pane</code> <code>.rx-dialog</code> <code>.rx-dialog-content</code> <code>.rx-digit</code> <code>.rx-dot-pulse</code> <code>.rx-drawer-pane</code> <code>.rx-date-picker</code> <code>.rx-date-range-picker</code> <code>.rx-date-range-view</code> <code>.rx-date-time-picker</code> <code>.rx-date-time-range-picker</code> <code>.rx-date-time-view</code> <code>.rx-dual-pane</code> <code>.rx-file-upload-view</code> <code>.rx-fill-button</code> <code>.rx-fill-label</code> <code>.rx-filter-field</code> <code>.rx-flow-pane</code> <code>.rx-form-item</code> <code>.rx-form-pane</code> <code>.rx-decimal-field</code> <code>.rx-double-field</code> <code>.rx-floating-action-button</code> <code>.rx-hierarchy-view</code> <code>.rx-highlight-text-view</code> <code>.rx-hold-button</code> <code>.rx-image-pane</code> <code>.rx-image-view</code> <code>.rx-integer-field</code> <code>.rx-line-button</code> <code>.rx-line-label</code> <code>.rx-long-field</code> <code>.rx-lrc-line-view</code> <code>.rx-lrc-view</code> <code>.rx-masonry-pane</code> <code>.rx-masonry-view</code> <code>.rx-month-picker</code> <code>.rx-month-range-picker</code> <code>.rx-month-range-view</code> <code>.rx-month-view</code> <code>.rx-material-decimal-field</code> <code>.rx-material-double-field</code> <code>.rx-material-integer-field</code> <code>.rx-material-long-field</code> <code>.rx-material-text-field</code> <code>.rx-material-password-field</code> <code>.rx-navigation-menu</code> <code>.rx-overlay-pane</code> <code>.rx-paged-pane</code> <code>.rx-pagination</code> <code>.rx-password-field</code> <code>.rx-placeholder</code> <code>.popup-card</code> <code>.rx-quarter-picker</code> <code>.rx-quarter-range-picker</code> <code>.rx-quarter-range-view</code> <code>.rx-quarter-view</code> <code>.rx-radio-button</code> <code>.rx-radio-toggle-button</code> <code>.rx-rating</code> <code>.rx-reaction-button</code> <code>.rx-ribbon-badge</code> <code>.rx-ripple-pane</code> <code>.rx-row</code> <code>.rx-search-field</code> <code>.rx-seek-bar</code> <code>.rx-segmented-control</code> <code>.rx-segmented-progress-bar</code> <code>.rx-segmented-step-indicator</code> <code>.rx-select-box</code> <code>.rx-sidebar</code> <code>.rx-snackbar-host</code> <code>.rx-spatial-view</code> <code>.rx-speed-dial</code> <code>.rx-stepper</code> <code>.rx-slider</code> <code>.rx-range-slider</code> <code>.rx-skeleton</code> <code>.rx-skeleton-pane</code> <code>.rx-state-pane</code> <code>.rx-switch-button</code> <code>.rx-task-button</code> <code>.rx-text-field</code> <code>.rx-text-view</code> <code>.rx-kanban-view</code> <code>.rx-list-view</code> <code>.rx-menu-button</code> <code>.rx-menu-list</code> <code>.rx-tab-pane</code> <code>.rx-table-view</code> <code>.rx-tile-pane</code> <code>.rx-tile-view</code> <code>.rx-titled-pane</code> <code>.rx-time-picker</code> <code>.rx-time-range-picker</code> <code>.rx-time-view</code> <code>.rx-timeline-view</code> <code>.rx-toggle-button</code> <code>.rx-tour</code> <code>.rx-transfer-view</code> <code>.rx-transition-button</code> <code>.rx-transition-label</code> <code>.rx-transition-pane</code> <code>.rx-tree-view</code> <code>.rx-wave-progress-indicator</code> <code>.rx-week-picker</code> <code>.rx-week-range-picker</code> <code>.rx-week-range-view</code> <code>.rx-week-view</code> <code>.rx-year-picker</code> <code>.rx-year-range-picker</code> <code>.rx-year-range-view</code> <code>.rx-year-view</code></div></details>
 <h2>Local lookups and properties</h2><p>Some controls introduce smaller palettes. For example, <code>-rx-bar-fill</code> is a color lookup on <a href="#rxBarSpinner">RXBarSpinner</a> and <a href="#rxSeekBar">RXSeekBar</a>, but a styleable paint on <a href="#rxAudioSpectrum">RXAudioSpectrum</a>. Use the last one for a gradient across the spectrum bars.</p><div class="related"><strong>See also</strong> <a href="#themes">Themes &amp; CSS scope</a> <a href="#rxBadge">RXBadge</a> <a href="#rxRating">RXRating</a> <a href="#rxSlider">RXSlider</a> <a href="#rxDialog">RXDialog</a></div>
 </article>
 
@@ -8803,6 +8825,8 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <div class="table"><table class="local"><thead><tr><th scope="col">Name</th><th scope="col">Declared on</th><th scope="col">Theme value</th></tr></thead>
 <tbody>
 <tr id="rxListView-color-rx-focus-fill"><td><code>-rx-focus-fill</code></td><td><code>.rx-list-view</code></td><td><code>-rx-surface</code></td></tr>
+<tr id="rxListView-color-rx-surface"><td><code>-rx-surface</code></td><td><code>.rx-list-view</code></td><td><code>ladder(-fx-background, ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%, ladder(-fx-control-inner-background, -fx-background 45%, -fx-control-inner-background 46%) 46%)</code></td></tr>
+<tr id="rxListView-color-rx-surface-variant"><td><code>-rx-surface-variant</code></td><td><code>.rx-list-view</code></td><td><code>ladder(-rx-surface, derive(-rx-surface, 8%) 45%, #f5f5f5 46%)</code></td></tr>
 </tbody></table></div>
 <h2>Pseudo-classes</h2>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
@@ -8824,9 +8848,19 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-list-view &gt; .viewport &gt; .scroll-bar</code></td><td>ScrollBar</td></tr>
 <tr><td><code>.rx-list-view &gt; .placeholder</code></td><td>StackPane</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>24</small></summary>
+<details><summary>Theme rules <small>26</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-list-view {
+    -rx-surface: ladder(-fx-background,
+        ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%,
+        ladder(-fx-control-inner-background, -fx-background 45%, -fx-control-inner-background 46%) 46%);
+}
+
+.rx-list-view {
+    -rx-surface-variant: ladder(-rx-surface, derive(-rx-surface, 8%) 45%, #f5f5f5 46%);
+}
+
+.rx-list-view {
     -rx-focus-fill: -rx-surface;
     -fx-background-color: -fx-box-border, -rx-surface;
     -fx-background-insets: 0, 1;
@@ -8979,6 +9013,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <div class="table"><table class="local"><thead><tr><th scope="col">Name</th><th scope="col">Declared on</th><th scope="col">Theme value</th></tr></thead>
 <tbody>
 <tr id="rxTreeView-color-rx-focus-fill"><td><code>-rx-focus-fill</code></td><td><code>.rx-tree-view</code></td><td><code>-rx-surface</code></td></tr>
+<tr id="rxTreeView-color-rx-surface"><td><code>-rx-surface</code></td><td><code>.rx-tree-view</code></td><td><code>ladder(-fx-background, ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%, ladder(-fx-control-inner-background, -fx-background 45%, -fx-control-inner-background 46%) 46%)</code></td></tr>
 </tbody></table></div>
 <h2>Pseudo-classes</h2>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
@@ -9011,9 +9046,15 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-tree-view &gt; .placeholder</code></td><td>StackPane</td></tr>
 <tr><td><code>.rx-tree-view &gt; .drag-overlay</code></td><td>Pane</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>30</small></summary>
+<details><summary>Theme rules <small>31</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-tree-view {
+    -rx-surface: ladder(-fx-background,
+        ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%,
+        ladder(-fx-control-inner-background, -fx-background 45%, -fx-control-inner-background 46%) 46%);
+}
+
+.rx-tree-view {
     -rx-focus-fill: -rx-surface;
     -fx-background-color: -fx-box-border, -rx-surface;
     -fx-background-insets: 0, 1;
@@ -9167,6 +9208,483 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 }</code></pre>
 </details>
 <div class="related"><strong>See also</strong> <a href="#rxTreeCell">RXTreeCell</a> <a href="#rxListView">RXListView</a> <a href="#rxCascaderView">RXCascaderView</a> <a href="#colorTokens">Color tokens</a></div>
+</article>
+
+<article id="rxHierarchyView" data-group="Data views">
+<header><div class="over">Data views</div><h1 tabindex="-1">RXHierarchyView</h1>
+<p class="lead">Cards connected by lines, such as an organization chart. Each card is as large as its content. The view has no background of its own and is as large as the hierarchy.</p></header>
+<dl class="spec">
+<dt>Style classes</dt><dd><code class="pill">.rx-hierarchy-view</code></dd>
+<dt>Extends</dt><dd><code>Control</code></dd>
+</dl>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-hierarchy-view</b> {
+    <i>-rx-direction</i>: left-to-right;
+    <i>-rx-level-gap</i>: 64px;
+}
+<b>.rx-hierarchy-view &gt; .content &gt; .connector-layer &gt; .connector</b> {
+    <i>-fx-stroke</i>: #4973d4;
+    <i>-fx-stroke-dash-array</i>: 4 3;
+}</code></pre></figure>
+<h2>CSS properties</h2>
+<p class="hint">Includes inherited RXControls properties. <a href="#values">Reading the values</a></p>
+<div class="table"><table class="props"><thead><tr><th scope="col">Property &amp; accepted values</th><th scope="col">Initial</th><th scope="col">With Modena</th></tr></thead>
+<tbody>
+<tr id="rxHierarchyView-fx-animated"><td><code>-fx-animated</code><span class="meta">animated · Boolean</span><span class="help">Let the cards glide to their new places when a branch opens or closes, items come or go, or the direction or the alignment of the levels changes.</span></td><td><code>true</code></td><td><code>true</code></td></tr>
+<tr id="rxHierarchyView-rx-animation-duration"><td><code>-rx-animation-duration</code><span class="meta">animationDuration · Duration</span><span class="help">How long the cards take to get to their new places.</span></td><td><code>300ms</code></td><td><code>300ms</code></td></tr>
+<tr id="rxHierarchyView-rx-branch-gap"><td><code>-rx-branch-gap</code><span class="meta">branchGap · Size</span><span class="help">Smallest distance between two neighboring cards that have different parents.</span></td><td><code>40</code></td><td><code>40</code></td></tr>
+<tr id="rxHierarchyView-rx-connector-radius"><td><code>-rx-connector-radius</code><span class="meta">connectorRadius · Size</span><span class="help">Radius of the corners of the lines.</span></td><td><code>6</code></td><td><code>6</code></td></tr>
+<tr id="rxHierarchyView-rx-direction"><td><code>-rx-direction</code><span class="meta">direction · Keyword</span><span class="help">Side to which the hierarchy grows, as seen on the screen.</span><div class="options"><code>top-to-bottom</code> <code>bottom-to-top</code> <code>left-to-right</code> <code>right-to-left</code></div></td><td><code>top-to-bottom</code></td><td><code>top-to-bottom</code></td></tr>
+<tr id="rxHierarchyView-rx-level-alignment"><td><code>-rx-level-alignment</code><span class="meta">levelAlignment · Keyword</span><span class="help">Where the cards of a level line up: at the edge that faces the root, in the middle, or at the edge that faces the leaves.</span><div class="options"><code>root-side</code> <code>center</code> <code>leaf-side</code></div></td><td><code>root-side</code></td><td><code>root-side</code></td></tr>
+<tr id="rxHierarchyView-rx-level-gap"><td><code>-rx-level-gap</code><span class="meta">levelGap · Size</span><span class="help">Distance between two levels, in which the lines are.</span></td><td><code>48</code></td><td><code>48</code></td></tr>
+<tr id="rxHierarchyView-rx-sibling-gap"><td><code>-rx-sibling-gap</code><span class="meta">siblingGap · Size</span><span class="help">Smallest distance between two neighboring cards that have the same parent.</span></td><td><code>24</code></td><td><code>24</code></td></tr>
+</tbody></table></div>
+<h2>Pseudo-classes</h2>
+<div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-hierarchy-view</code></td><td><code class="pill">:top-to-bottom</code> <code class="pill">:bottom-to-top</code> <code class="pill">:left-to-right</code> <code class="pill">:right-to-left</code> <code class="pill">:collapsible</code> <code class="pill">:empty</code> <code class="pill">:multiple</code></td></tr>
+</tbody></table></div>
+<h2>Additional targets</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Role</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-hierarchy-view &gt; .content &gt; .rx-hierarchy-cell</code></td><td>Card of an item</td></tr>
+<tr><td><code>.rx-hierarchy-view &gt; .content &gt; .connector-layer &gt; .connector</code></td><td>Lines from a card to its children</td></tr>
+</tbody></table></div>
+<h2>Default skin paths</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-hierarchy-view &gt; .content</code></td><td>HierarchyContent</td></tr>
+<tr><td><code>.rx-hierarchy-view &gt; .content &gt; .connector-layer</code></td><td>Pane</td></tr>
+<tr><td><code>.rx-hierarchy-view &gt; .content &gt; .connector-layer &gt; .connector</code></td><td>HierarchyConnector</td></tr>
+<tr><td><code>.rx-hierarchy-view &gt; .placeholder</code></td><td>StackPane</td></tr>
+</tbody></table></div>
+<details><summary>Theme rules <small>10</small></summary>
+<h3>rx-controls.css</h3>
+<pre class="rules"><code>.rx-hierarchy-view {
+    -fx-padding: 1em;
+}
+
+.rx-hierarchy-view:disabled {
+    -fx-opacity: 0.4;
+}
+
+.rx-hierarchy-view &gt; .placeholder {
+    -fx-alignment: center;
+}
+
+.rx-hierarchy-view &gt; .content &gt; .connector-layer &gt; .connector {
+    -fx-stroke: ladder(-rx-surface, derive(-rx-outline-variant, 20%) 45%, derive(-rx-outline-variant, -8%) 46%);
+    -fx-stroke-width: 1px;
+    -fx-stroke-line-cap: butt;
+}
+
+.rx-hierarchy-view:focused &gt; .content &gt; .rx-hierarchy-cell:focused {
+    -fx-border-color: -rx-focus;
+    -fx-background-color: -rx-focus,
+        ladder(-rx-surface, derive(-rx-surface-variant, 8%) 45%, -fx-control-inner-background 46%);
+    -fx-background-insets: 0, 2;
+    -fx-background-radius: 6, 4;
+}
+
+.rx-hierarchy-view:focused &gt; .content &gt; .rx-hierarchy-cell:selected:focused {
+    -fx-background-color: -rx-focus,
+        ladder(-rx-surface, derive(-rx-surface-variant, 8%) 45%, -fx-control-inner-background 46%),
+        -rx-primary-bg;
+    -fx-background-insets: 0, 2, 2;
+    -fx-background-radius: 6, 4, 4;
+}
+
+.rx-hierarchy-view:top-to-bottom &gt; .content &gt; .rx-hierarchy-cell:expanded &gt; .arrow-button &gt; .arrow,
+.rx-hierarchy-view:bottom-to-top &gt; .content &gt; .rx-hierarchy-cell &gt; .arrow-button &gt; .arrow {
+    -fx-rotate: 180;
+}
+
+.rx-hierarchy-view:bottom-to-top &gt; .content &gt; .rx-hierarchy-cell:expanded &gt; .arrow-button &gt; .arrow {
+    -fx-rotate: 0;
+}
+
+.rx-hierarchy-view:left-to-right &gt; .content &gt; .rx-hierarchy-cell &gt; .arrow-button &gt; .arrow,
+.rx-hierarchy-view:right-to-left &gt; .content &gt; .rx-hierarchy-cell:expanded &gt; .arrow-button &gt; .arrow {
+    -fx-rotate: -90;
+}
+
+.rx-hierarchy-view:left-to-right &gt; .content &gt; .rx-hierarchy-cell:expanded &gt; .arrow-button &gt; .arrow,
+.rx-hierarchy-view:right-to-left &gt; .content &gt; .rx-hierarchy-cell &gt; .arrow-button &gt; .arrow {
+    -fx-rotate: 90;
+}</code></pre>
+</details>
+<div class="related"><strong>See also</strong> <a href="#rxHierarchyCell">RXHierarchyCell</a> <a href="#rxTreeView">RXTreeView</a> <a href="#rxZoomPane">RXZoomPane</a> <a href="#colorTokens">Color tokens</a></div>
+</article>
+
+<article id="rxTableView" data-group="Data views">
+<header><div class="over">Data views</div><h1 tabindex="-1">RXTableView</h1>
+<p class="lead">Rows and columns are both virtualized, and rows have one height. Columns can be nested under group headers, frozen at either side, sorted and moved by dragging; rows can be pinned above or below the scrolling rows, and cells can be edited. The columns, their widths and their alignment are set in Java.</p></header>
+<dl class="spec">
+<dt>Style classes</dt><dd><code class="pill">.rx-table-view</code></dd>
+<dt>Extends</dt><dd><code>Control</code></dd>
+</dl>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-table-view</b> {
+    <i>-fx-fixed-cell-size</i>: 36px;
+}
+<b>.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .title</b> {
+    <i>-fx-font-weight</i>: normal;
+}</code></pre></figure>
+<h2>CSS properties</h2>
+<p class="hint">Includes inherited RXControls properties. <a href="#values">Reading the values</a></p>
+<div class="table"><table class="props"><thead><tr><th scope="col">Property &amp; accepted values</th><th scope="col">Initial</th><th scope="col">With Modena</th></tr></thead>
+<tbody>
+<tr id="rxTableView-fx-fixed-cell-size"><td><code>-fx-fixed-cell-size</code><span class="meta">fixedCellSize · Size</span><span class="help">Height of every row, the pinned rows and the summary row included.</span></td><td><code>28</code></td><td><code>28</code></td></tr>
+<tr id="rxTableView-rx-smooth-scroll-mode"><td><code>-rx-smooth-scroll-mode</code><span class="meta">smoothScrollMode · Keyword</span><span class="help">How smooth wheel scrolling moves. <code>momentum</code> keeps gliding briefly after the wheel stops; <code>target</code> eases to the scroll target in 200ms.</span><div class="options"><code>momentum</code> <code>target</code></div></td><td><code>momentum</code></td><td><code>momentum</code></td></tr>
+<tr id="rxTableView-rx-smooth-scrolling"><td><code>-rx-smooth-scrolling</code><span class="meta">smoothScrolling · Boolean</span><span class="help">Animate wheel and trackpad scrolling. Set <code>false</code> to apply each scroll immediately, for example to reduce motion. Inertia that the system sends after a trackpad flick still scrolls.</span></td><td><code>true</code></td><td><code>true</code></td></tr>
+<tr id="rxTableView-rx-wheel-multiplier"><td><code>-rx-wheel-multiplier</code><span class="meta">wheelMultiplier · Number</span><span class="help">Scale the distance of each wheel or trackpad scroll. Touch-screen drags are not scaled.</span></td><td><code>1</code></td><td><code>1</code></td></tr>
+</tbody></table></div>
+<h2>Local color lookups</h2>
+<div class="table"><table class="local"><thead><tr><th scope="col">Name</th><th scope="col">Declared on</th><th scope="col">Theme value</th></tr></thead>
+<tbody>
+<tr id="rxTableView-color-rx-focus-fill"><td><code>-rx-focus-fill</code></td><td><code>.rx-table-view</code></td><td><code>-fx-control-inner-background</code></td></tr>
+<tr id="rxTableView-color-fx-table-cell-border-color"><td><code>-fx-table-cell-border-color</code><span class="help">Lines between rows and between columns, under the name of a Modena table.</span></td><td><code>.rx-table-view</code></td><td><code>derive(-fx-color, 5%)</code></td></tr>
+</tbody></table></div>
+<h2>Pseudo-classes</h2>
+<div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-table-view</code></td><td><code class="pill">:empty</code></td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; * &gt; .column-header</code></td><td><code class="pill">:nested</code> <code class="pill">:ascending</code> <code class="pill">:descending</code></td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .filter-button</code></td><td><code class="pill">:filtered</code></td></tr>
+</tbody></table></div>
+<h2>Additional targets</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Role</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-table-view &gt; .header &gt; * &gt; .column-header</code></td><td>Header of a column or, with <code>:nested</code>, of a group. It carries the style classes of its column</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .title</code></td><td>Text and graphic of the column</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .arrow</code></td><td>Sort arrow</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .sort-order</code></td><td>Place of the column among the sorted ones, when several sort</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .filter-button &gt; .icon</code></td><td>Icon of the filter button</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; .filler</code></td><td>Header beside the last column and above the scroll bar</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; .column-drag-header</code></td><td>Copy of a header that follows the pointer while its column is dragged</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; .column-overlay</code></td><td>Tint over the column being dragged</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; .column-reorder-line</code></td><td>Where the dragged column would go</td></tr>
+<tr><td><code>.rx-table-view &gt; .viewport &gt; .content &gt; .rx-table-row</code></td><td>Scrolling row</td></tr>
+<tr><td><code>.rx-table-cell</code></td><td>Cell, in the scrolling rows, in the pinned rows and where the table measures a column for its width. It carries the style classes of its column</td></tr>
+<tr><td><code>.rx-table-cell.row-number-column</code></td><td>Cell of the built-in row number column</td></tr>
+<tr><td><code>.rx-table-cell.selection-column</code></td><td>Cell of the built-in column of check boxes</td></tr>
+<tr><td><code>.rx-table-view &gt; .pinned-rows.top</code></td><td>Rows that stay above the scrolling rows</td></tr>
+<tr><td><code>.rx-table-view &gt; .pinned-rows.bottom</code></td><td>Rows that stay below the scrolling rows</td></tr>
+<tr><td><code>.rx-table-view &gt; .summary-row &gt; * &gt; .summary-cell</code></td><td>Cell of the summary row</td></tr>
+<tr><td><code>.rx-table-view &gt; .frozen-shadow.start</code></td><td>Shadow the columns frozen at the start cast on the columns scrolled under them</td></tr>
+<tr><td><code>.rx-table-view &gt; .frozen-shadow.end</code></td><td>The same at the columns frozen at the end</td></tr>
+</tbody></table></div>
+<h2>Default skin paths</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-table-view &gt; .header</code></td><td>TableHeader</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; .start-segment</code></td><td>Pane</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; .center-segment</code></td><td>Pane</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; .end-segment</code></td><td>Pane</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; * &gt; .column-header</code></td><td>ColumnHeader</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .title</code></td><td>Label</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .sort-order</code></td><td>Label</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .arrow</code></td><td>Region</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .filter-button</code></td><td>Button</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; .filler</code></td><td>Region</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; .column-drag-header</code></td><td>StackPane</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; .column-overlay</code></td><td>Region</td></tr>
+<tr><td><code>.rx-table-view &gt; .header &gt; .column-reorder-line</code></td><td>Region</td></tr>
+<tr><td><code>.rx-table-view &gt; .viewport</code></td><td>TableViewport</td></tr>
+<tr><td><code>.rx-table-view &gt; .viewport &gt; .content</code></td><td>Pane</td></tr>
+<tr><td><code>.rx-table-view &gt; .viewport &gt; .content &gt; .rx-table-row</code></td><td><a href="#rxTableRow">RXTableRow</a></td></tr>
+<tr><td><code>.rx-table-view &gt; .viewport &gt; .scroll-bar</code></td><td>ScrollBar</td></tr>
+<tr><td><code>.rx-table-view &gt; .scroll-bar</code></td><td>ScrollBar</td></tr>
+<tr><td><code>.rx-table-view &gt; .pinned-rows</code></td><td>PinnedRows</td></tr>
+<tr><td><code>.rx-table-view &gt; .pinned-rows &gt; .content</code></td><td>Pane</td></tr>
+<tr><td><code>.rx-table-view &gt; .pinned-rows &gt; .content &gt; .rx-table-row</code></td><td><a href="#rxTableRow">RXTableRow</a></td></tr>
+<tr><td><code>.rx-table-view &gt; .summary-row</code></td><td>SummaryRow</td></tr>
+<tr><td><code>.rx-table-view &gt; .frozen-shadow</code></td><td>Region</td></tr>
+<tr><td><code>.rx-table-view &gt; .placeholder</code></td><td>StackPane</td></tr>
+</tbody></table></div>
+<details><summary>Theme rules <small>51</small></summary>
+<h3>rx-controls.css</h3>
+<pre class="rules"><code>.rx-table-view {
+    -rx-focus-fill: -fx-control-inner-background;
+    -fx-table-cell-border-color: derive(-fx-color, 5%);
+    -fx-background-color: -fx-box-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-padding: 1;
+}
+
+.rx-table-view &gt; .viewport &gt; .scroll-bar:vertical {
+    -fx-background-insets: 1 1 1 0, 1;
+    -fx-padding: 1 0 1 0;
+}
+
+.rx-table-view &gt; .viewport &gt; .scroll-bar:vertical &gt; .increment-button,
+.rx-table-view &gt; .viewport &gt; .scroll-bar:vertical &gt; .decrement-button {
+    -fx-padding: 0.25em 0.25em 0.25em 0.166667em; /* 3 3 3 2 */
+}
+
+.rx-table-view &gt; .scroll-bar:horizontal {
+    -fx-background-insets: 0 1 1 1, 1;
+    -fx-padding: 0 1 0 1;
+}
+
+.rx-table-view &gt; .scroll-bar:horizontal &gt; .increment-button,
+.rx-table-view &gt; .scroll-bar:horizontal &gt; .decrement-button {
+    -fx-padding: 0.166667em 0.25em 0.25em 0.25em; /* 2 3 3 3 */
+}
+
+.rx-table-view &gt; .placeholder {
+    -fx-alignment: center;
+}
+
+.rx-table-view &gt; .header {
+    -fx-background-color: -fx-inner-border, -fx-body-color;
+    -fx-background-insets: 0, 1;
+}
+
+.rx-table-view &gt; .header &gt; * &gt; .column-header,
+.rx-table-view &gt; .header &gt; .filler {
+    -fx-background-color: -fx-box-border, -fx-inner-border, -fx-body-color;
+    -fx-background-insets: 0, 0 1 1 0, 1 2 2 1;
+    -fx-font-weight: bold;
+    -fx-padding: 0.25em 0.333333em 0.25em 0.333333em; /* 3 4 3 4 */
+}
+
+.rx-table-view &gt; .header &gt; .filler {
+    -fx-background-insets: 0, 0 0 1 0, 1 1 2 1;
+}
+
+.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .title {
+    -fx-alignment: center;
+}
+
+.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .sort-order {
+    -fx-font-size: 0.916667em; /* 11 */
+}
+
+.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .arrow {
+    -fx-pref-width: 0.583333em; /* 7 */
+    -fx-pref-height: 0.333333em; /* 4 */
+    -fx-background-color: -fx-mark-color;
+    -fx-shape: "M 0 0 h 7 l -3.5 4 z";
+}
+
+.rx-table-view &gt; .header &gt; * &gt; .column-header:ascending &gt; .arrow {
+    -fx-rotate: 180;
+}
+
+.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .filter-button {
+    -fx-pref-width: 1.333333em; /* 16 */
+    -fx-pref-height: 1.333333em; /* 16 */
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0.25em; /* 3 */
+    -fx-effect: null;
+    -fx-cursor: hand;
+}
+
+.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .filter-button &gt; .icon {
+    -fx-pref-width: 0.833333em; /* 10 */
+    -fx-pref-height: 0.833333em; /* 10 */
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-shape: "M 0 0 H 10 L 6 4.5 V 10 L 4 8.5 V 4.5 Z";
+}
+
+.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .filter-button:hover &gt; .icon {
+    -fx-background-color: -fx-text-base-color;
+}
+
+.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .filter-button:filtered &gt; .icon {
+    -fx-background-color: -fx-accent;
+}
+
+.rx-table-view &gt; .header &gt; .column-drag-header {
+    -fx-background: -fx-accent;
+    -fx-background-color: -fx-selection-bar;
+    -fx-opacity: 0.6;
+    -fx-font-weight: bold;
+    -fx-padding: 0.25em 0.333333em 0.25em 0.333333em; /* 3 4 3 4 */
+}
+
+.rx-table-view &gt; .header &gt; .column-overlay {
+    -fx-background-color: -fx-accent;
+    -fx-opacity: 0.2;
+}
+
+.rx-table-view &gt; .header &gt; .column-reorder-line {
+    -fx-pref-width: 2px;
+    -fx-background-color: -fx-accent;
+}
+
+.rx-theme-atlantafx .rx-table-view &gt; .header,
+.rx-theme-atlantafx.rx-table-view &gt; .header {
+    -fx-background-color: -rx-outline, -rx-surface-variant;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.rx-theme-atlantafx .rx-table-view &gt; .header &gt; * &gt; .column-header,
+.rx-theme-atlantafx.rx-table-view &gt; .header &gt; * &gt; .column-header,
+.rx-theme-atlantafx .rx-table-view &gt; .header &gt; .filler,
+.rx-theme-atlantafx.rx-table-view &gt; .header &gt; .filler {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: -rx-outline;
+    -fx-border-width: 0 1 1 0;
+}
+
+.rx-theme-atlantafx .rx-table-view &gt; .header &gt; .filler,
+.rx-theme-atlantafx.rx-table-view &gt; .header &gt; .filler {
+    -fx-border-width: 0 0 1 0;
+}
+
+.rx-theme-atlantafx .rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .arrow,
+.rx-theme-atlantafx.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .arrow {
+    -fx-background-color: -color-fg-default;
+}
+
+.rx-theme-atlantafx .rx-table-view &gt; .header &gt; .column-drag-header,
+.rx-theme-atlantafx.rx-table-view &gt; .header &gt; .column-drag-header {
+    -fx-background-color: -color-accent-muted;
+    -fx-opacity: 1;
+}
+
+.rx-table-view &gt; .frozen-shadow {
+    -fx-pref-width: 6px;
+}
+
+.rx-table-view &gt; .frozen-shadow.start {
+    -fx-background-color: linear-gradient(to right, -rx-elevation-umbra-color, transparent);
+}
+
+.rx-table-view &gt; .frozen-shadow.end {
+    -fx-background-color: linear-gradient(to left, -rx-elevation-umbra-color, transparent);
+}
+
+.rx-table-view:focused &gt; .viewport &gt; .content &gt; .rx-table-row:selected {
+    -fx-background: -fx-selection-bar;
+    -fx-table-cell-border-color: derive(-fx-selection-bar, 20%);
+}
+
+.rx-table-view:focused &gt; .viewport &gt; .content &gt; .rx-table-row:focused,
+.rx-table-view:focused &gt; .viewport &gt; .content &gt; .rx-table-row &gt; * &gt; .rx-table-cell:focused {
+    -fx-background-color: -fx-background, -fx-cell-focus-inner-border, -fx-background;
+    -fx-background-insets: 0, 1, 2;
+}
+
+.rx-table-view:focused &gt; .viewport &gt; .content &gt; .rx-table-row:selected &gt; * &gt; .rx-table-cell:focused {
+    -fx-background-color: -fx-background, -fx-control-inner-background, -fx-background;
+}
+
+.rx-table-view &gt; .header &gt; * &gt; .column-header.selection-column &gt; .title {
+    -fx-alignment: center;
+}
+
+.rx-table-view &gt; .viewport &gt; .content &gt; .rx-table-row &gt; * &gt; .rx-table-cell:editing {
+    -fx-background-color: -fx-background, -rx-primary, -fx-control-inner-background;
+    -fx-background-insets: 0, 1, 2;
+}
+
+.rx-table-view &gt; .viewport &gt; .content &gt; .rx-table-row &gt; * &gt; .rx-table-cell:editing:invalid {
+    -fx-background-color: -fx-background, -rx-danger, -fx-control-inner-background;
+}
+
+.rx-table-view &gt; .pinned-rows,
+.rx-table-view &gt; .summary-row {
+    -fx-background: -fx-control-inner-background;
+    -fx-background-color: -fx-table-cell-border-color, -fx-background;
+}
+
+.rx-table-view &gt; .pinned-rows.top {
+    -fx-background-insets: 0, 0 0 1 0;
+    -fx-padding: 0 0 1 0;
+}
+
+.rx-table-view &gt; .pinned-rows.bottom,
+.rx-table-view &gt; .summary-row {
+    -fx-background-insets: 0, 1 0 0 0;
+    -fx-padding: 1 0 0 0;
+}
+
+.rx-table-view &gt; .pinned-rows &gt; .content &gt; .rx-table-row {
+    -fx-background: -fx-control-inner-background;
+}
+
+.rx-table-view &gt; .summary-row &gt; * &gt; .summary-cell {
+    -fx-padding: 0.166667em 0.333333em 0.166667em 0.333333em; /* 2 4 2 4 */
+    -fx-border-color: transparent -fx-table-cell-border-color transparent transparent;
+    -fx-text-fill: -fx-text-background-color;
+    -fx-font-weight: bold;
+}
+
+.rx-theme-atlantafx .rx-table-view,
+.rx-theme-atlantafx.rx-table-view {
+    -fx-table-cell-border-color: -rx-outline;
+}
+
+.rx-theme-atlantafx .rx-table-view:focused,
+.rx-theme-atlantafx.rx-table-view:focused {
+    -fx-background-color: -fx-box-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 0;
+}
+
+.rx-theme-atlantafx .rx-table-view &gt; .viewport &gt; .content &gt; .rx-table-row:selected,
+.rx-theme-atlantafx.rx-table-view &gt; .viewport &gt; .content &gt; .rx-table-row:selected,
+.rx-theme-atlantafx .rx-table-view:focused &gt; .viewport &gt; .content &gt; .rx-table-row:selected,
+.rx-theme-atlantafx.rx-table-view:focused &gt; .viewport &gt; .content &gt; .rx-table-row:selected {
+    -fx-background: -fx-selection-bar-non-focused;
+    -fx-table-cell-border-color: -rx-outline;
+}
+
+.rx-theme-atlantafx .rx-table-view:focused &gt; .viewport &gt; .content &gt; .rx-table-row:focused,
+.rx-theme-atlantafx.rx-table-view:focused &gt; .viewport &gt; .content &gt; .rx-table-row:focused {
+    -fx-background-color: -fx-table-cell-border-color, -fx-background;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.rx-theme-atlantafx .rx-table-view:focused &gt; .viewport &gt; .content &gt; .rx-table-row &gt; * &gt; .rx-table-cell:focused,
+.rx-theme-atlantafx.rx-table-view:focused &gt; .viewport &gt; .content &gt; .rx-table-row &gt; * &gt; .rx-table-cell:focused {
+    -fx-background-color: -fx-background, -color-accent-emphasis, -fx-background;
+    -fx-background-insets: 0, 1, 2;
+}
+
+.rx-theme-atlantafx .rx-table-view .rx-table-cell,
+.rx-theme-atlantafx.rx-table-view .rx-table-cell,
+.rx-theme-atlantafx .rx-table-view &gt; .summary-row &gt; * &gt; .summary-cell,
+.rx-theme-atlantafx.rx-table-view &gt; .summary-row &gt; * &gt; .summary-cell {
+    -fx-padding: 0.166667em 0.5em 0.166667em 0.5em; /* 2 6 2 6 */
+    -fx-border-color: transparent;
+}
+
+.rx-theme-atlantafx .rx-table-view &gt; .header &gt; * &gt; .column-header,
+.rx-theme-atlantafx.rx-table-view &gt; .header &gt; * &gt; .column-header {
+    -fx-padding: 0.25em 0.5em 0.25em 0.5em; /* 3 6 3 6 */
+}
+
+.rx-theme-atlantafx .rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .title,
+.rx-theme-atlantafx.rx-table-view &gt; .header &gt; * &gt; .column-header &gt; .title {
+    -fx-alignment: center-left;
+}
+
+.rx-theme-atlantafx .rx-table-view &gt; .header &gt; * &gt; .column-header.selection-column &gt; .title,
+.rx-theme-atlantafx.rx-table-view &gt; .header &gt; * &gt; .column-header.selection-column &gt; .title {
+    -fx-alignment: center;
+}
+
+.rx-theme-atlantafx .rx-table-view .rx-table-cell.selection-column &gt; .check-box,
+.rx-theme-atlantafx.rx-table-view .rx-table-cell.selection-column &gt; .check-box,
+.rx-theme-atlantafx .rx-table-view .rx-check-box-table-cell &gt; .check-box,
+.rx-theme-atlantafx.rx-table-view .rx-check-box-table-cell &gt; .check-box {
+    -fx-padding: 0;
+}
+
+.rx-table-view:focused {
+    -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -rx-focus-fill;
+    -fx-background-insets: -1.4, -0.3, 1;
+}
+
+.rx-table-view:focused {
+    -fx-background-radius: 2, 0, 0;
+}</code></pre>
+</details>
+<div class="related"><strong>See also</strong> <a href="#rxTableRow">RXTableRow</a> <a href="#rxTableCell">RXTableCell</a> <a href="#rxListView">RXListView</a> <a href="#colorTokens">Color tokens</a></div>
 </article>
 
 <article id="rxTransferView" data-group="Data views">
@@ -9538,6 +10056,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <div class="table"><table class="local"><thead><tr><th scope="col">Name</th><th scope="col">Declared on</th><th scope="col">Theme value</th></tr></thead>
 <tbody>
 <tr id="rxTileView-color-rx-focus-fill"><td><code>-rx-focus-fill</code></td><td><code>.rx-tile-view</code></td><td><code>-rx-surface</code></td></tr>
+<tr id="rxTileView-color-rx-surface"><td><code>-rx-surface</code></td><td><code>.rx-tile-view</code></td><td><code>ladder(-fx-background, ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%, ladder(-fx-control-inner-background, -fx-background 45%, -fx-control-inner-background 46%) 46%)</code></td></tr>
 </tbody></table></div>
 <h2>Pseudo-classes</h2>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
@@ -9561,9 +10080,15 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-tile-view &gt; .viewport &gt; .scroll-bar</code></td><td>ScrollBar</td></tr>
 <tr><td><code>.rx-tile-view &gt; .placeholder</code></td><td>StackPane</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>13</small></summary>
+<details><summary>Theme rules <small>14</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-tile-view {
+    -rx-surface: ladder(-fx-background,
+        ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%,
+        ladder(-fx-control-inner-background, -fx-background 45%, -fx-control-inner-background 46%) 46%);
+}
+
+.rx-tile-view {
     -rx-focus-fill: -rx-surface;
     -fx-background-color: -fx-box-border, -rx-surface;
     -fx-background-insets: 0, 1;
@@ -9663,6 +10188,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <div class="table"><table class="local"><thead><tr><th scope="col">Name</th><th scope="col">Declared on</th><th scope="col">Theme value</th></tr></thead>
 <tbody>
 <tr id="rxMasonryView-color-rx-focus-fill"><td><code>-rx-focus-fill</code></td><td><code>.rx-masonry-view</code></td><td><code>-rx-surface</code></td></tr>
+<tr id="rxMasonryView-color-rx-surface"><td><code>-rx-surface</code></td><td><code>.rx-masonry-view</code></td><td><code>ladder(-fx-background, ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%, ladder(-fx-control-inner-background, -fx-background 45%, -fx-control-inner-background 46%) 46%)</code></td></tr>
 </tbody></table></div>
 <h2>Pseudo-classes</h2>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
@@ -9683,9 +10209,15 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-masonry-view &gt; .viewport &gt; .scroll-bar</code></td><td>ScrollBar</td></tr>
 <tr><td><code>.rx-masonry-view &gt; .placeholder</code></td><td>StackPane</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>11</small></summary>
+<details><summary>Theme rules <small>12</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-masonry-view {
+    -rx-surface: ladder(-fx-background,
+        ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%,
+        ladder(-fx-control-inner-background, -fx-background 45%, -fx-control-inner-background 46%) 46%);
+}
+
+.rx-masonry-view {
     -rx-focus-fill: -rx-surface;
     -fx-background-color: -fx-box-border, -rx-surface;
     -fx-background-insets: 0, 1;
@@ -9742,6 +10274,109 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 }</code></pre>
 </details>
 <div class="related"><strong>See also</strong> <a href="#rxMasonryCell">RXMasonryCell</a> <a href="#rxMasonryPane">RXMasonryPane</a> <a href="#colorTokens">Color tokens</a></div>
+</article>
+
+<article id="rxSpatialView" data-group="Data views">
+<header><div class="over">Data views</div><h1 tabindex="-1">RXSpatialView</h1>
+<p class="lead">A virtualized canvas: each item has a place of its own on a plane that can be moved in both directions. The items and their positions are set in Java.</p></header>
+<dl class="spec">
+<dt>Style classes</dt><dd><code class="pill">.rx-spatial-view</code></dd>
+<dt>Extends</dt><dd><code>Control</code></dd>
+</dl>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-spatial-view</b> {
+    <i>-rx-wheel-multiplier</i>: 1.5;
+}</code></pre></figure>
+<h2>CSS properties</h2>
+<p class="hint">Includes inherited RXControls properties. <a href="#values">Reading the values</a></p>
+<div class="table"><table class="props"><thead><tr><th scope="col">Property &amp; accepted values</th><th scope="col">Initial</th><th scope="col">With Modena</th></tr></thead>
+<tbody>
+<tr id="rxSpatialView-rx-smooth-scroll-mode"><td><code>-rx-smooth-scroll-mode</code><span class="meta">smoothScrollMode · Keyword</span><span class="help">How smooth wheel scrolling moves. <code>momentum</code> keeps gliding briefly after the wheel stops; <code>target</code> eases to the scroll target in 200ms.</span><div class="options"><code>momentum</code> <code>target</code></div></td><td><code>momentum</code></td><td><code>momentum</code></td></tr>
+<tr id="rxSpatialView-rx-smooth-scrolling"><td><code>-rx-smooth-scrolling</code><span class="meta">smoothScrolling · Boolean</span><span class="help">Animate wheel and trackpad scrolling. Set <code>false</code> to apply each scroll immediately, for example to reduce motion. Inertia that the system sends after a trackpad flick still scrolls.</span></td><td><code>true</code></td><td><code>true</code></td></tr>
+<tr id="rxSpatialView-rx-wheel-multiplier"><td><code>-rx-wheel-multiplier</code><span class="meta">wheelMultiplier · Number</span><span class="help">Scale the distance of each wheel or trackpad scroll. Touch-screen drags are not scaled.</span></td><td><code>1</code></td><td><code>1</code></td></tr>
+</tbody></table></div>
+<h2>Local color lookups</h2>
+<div class="table"><table class="local"><thead><tr><th scope="col">Name</th><th scope="col">Declared on</th><th scope="col">Theme value</th></tr></thead>
+<tbody>
+<tr id="rxSpatialView-color-rx-focus-fill"><td><code>-rx-focus-fill</code></td><td><code>.rx-spatial-view</code></td><td><code>-rx-surface</code></td></tr>
+<tr id="rxSpatialView-color-rx-surface"><td><code>-rx-surface</code></td><td><code>.rx-spatial-view</code></td><td><code>ladder(-fx-background, ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%, ladder(-fx-control-inner-background, -fx-background 45%, -fx-control-inner-background 46%) 46%)</code></td></tr>
+</tbody></table></div>
+<h2>Additional targets</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Role</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-spatial-view &gt; .viewport &gt; .content-wrapper &gt; .content &gt; .rx-spatial-cell</code></td><td>Card of an item</td></tr>
+<tr><td><code>.rx-spatial-view &gt; .viewport &gt; .corner</code></td><td>Square between the two scroll bars</td></tr>
+</tbody></table></div>
+<h2>Default skin paths</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-spatial-view &gt; .viewport</code></td><td>SpatialViewport</td></tr>
+<tr><td><code>.rx-spatial-view &gt; .viewport &gt; .content-wrapper</code></td><td>Pane</td></tr>
+<tr><td><code>.rx-spatial-view &gt; .viewport &gt; .content-wrapper &gt; .content</code></td><td>Pane</td></tr>
+<tr><td><code>.rx-spatial-view &gt; .viewport &gt; .scroll-bar</code></td><td>ScrollBar</td></tr>
+<tr><td><code>.rx-spatial-view &gt; .viewport &gt; .corner</code></td><td>Region</td></tr>
+<tr><td><code>.rx-spatial-view &gt; .placeholder</code></td><td>StackPane</td></tr>
+</tbody></table></div>
+<details><summary>Theme rules <small>11</small></summary>
+<h3>rx-controls.css</h3>
+<pre class="rules"><code>.rx-spatial-view {
+    -rx-surface: ladder(-fx-background,
+        ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%,
+        ladder(-fx-control-inner-background, -fx-background 45%, -fx-control-inner-background 46%) 46%);
+}
+
+.rx-spatial-view {
+    -rx-focus-fill: -rx-surface;
+    -fx-background-color: -fx-box-border, -rx-surface;
+    -fx-background-insets: 0, 1;
+    -fx-padding: 1;
+}
+
+.rx-theme-atlantafx .rx-spatial-view:focused,
+.rx-theme-atlantafx.rx-spatial-view:focused {
+    -fx-background-color: -fx-box-border, -rx-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 0;
+}
+
+.rx-spatial-view &gt; .viewport &gt; .scroll-bar:horizontal {
+    -fx-background-insets: 0 1 1 1, 1;
+    -fx-padding: 0 1 0 1;
+}
+
+.rx-spatial-view &gt; .viewport &gt; .scroll-bar:horizontal &gt; .increment-button,
+.rx-spatial-view &gt; .viewport &gt; .scroll-bar:horizontal &gt; .decrement-button {
+    -fx-padding: 0.166667em 0.25em 0.25em 0.25em;
+}
+
+.rx-spatial-view &gt; .viewport &gt; .scroll-bar:vertical {
+    -fx-background-insets: 1 1 1 0, 1;
+    -fx-padding: 1 0 1 0;
+}
+
+.rx-spatial-view &gt; .viewport &gt; .scroll-bar:vertical &gt; .increment-button,
+.rx-spatial-view &gt; .viewport &gt; .scroll-bar:vertical &gt; .decrement-button {
+    -fx-padding: 0.25em 0.25em 0.25em 0.166667em;
+}
+
+.rx-spatial-view &gt; .viewport &gt; .corner {
+    -fx-background-color: derive(-fx-base, -1%), derive(-fx-base, -1%);
+    -fx-background-insets: -1 1 1 0, 0 1 1 -1;
+}
+
+.rx-spatial-view &gt; .placeholder {
+    -fx-alignment: center;
+}
+
+.rx-spatial-view:focused {
+    -fx-background-color: -fx-faint-focus-color, -fx-focus-color, -rx-focus-fill;
+    -fx-background-insets: -1.4, -0.3, 1;
+}
+
+.rx-spatial-view:focused {
+    -fx-background-radius: 2, 0, 0;
+}</code></pre>
+</details>
+<div class="related"><strong>See also</strong> <a href="#rxSpatialCell">RXSpatialCell</a> <a href="#rxZoomPane">RXZoomPane</a> <a href="#colorTokens">Color tokens</a></div>
 </article>
 
 <article id="rxKanbanView" data-group="Data views">
@@ -11691,6 +12326,118 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 }</code></pre>
 </details>
 <div class="related"><strong>See also</strong> <a href="#rxDashboardPane">RXDashboardPane</a></div>
+</article>
+
+<article id="rxFormPane" data-group="Layouts">
+<header><div class="over">Layouts</div><h1 tabindex="-1">RXFormPane</h1>
+<p class="lead">Lines up the labels and inputs of a form. Its own width, not that of the window, decides about columns and whether the labels are above the inputs.</p></header>
+<dl class="spec">
+<dt>Style classes</dt><dd><code class="pill">.rx-form-pane</code></dd>
+<dt>Extends</dt><dd><code>Pane</code></dd>
+</dl>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-form-pane</b> {
+    <i>-rx-max-columns</i>: 2;
+    <i>-rx-label-placement</i>: top;
+}</code></pre></figure>
+<h2>CSS properties</h2>
+<p class="hint">Includes inherited RXControls properties. <a href="#values">Reading the values</a></p>
+<div class="table"><table class="props"><thead><tr><th scope="col">Property &amp; accepted values</th><th scope="col">Initial</th><th scope="col">With Modena</th></tr></thead>
+<tbody>
+<tr id="rxFormPane-fx-hgap"><td><code>-fx-hgap</code><span class="meta">hgap · Size</span><span class="help">Distance between two columns.</span></td><td><code>24</code></td><td><code>26</code></td></tr>
+<tr id="rxFormPane-fx-vgap"><td><code>-fx-vgap</code><span class="meta">vgap · Size</span><span class="help">Distance between two rows. A message of one line fits into it.</span></td><td><code>20</code></td><td><code>21.67</code></td></tr>
+<tr id="rxFormPane-rx-label-gap"><td><code>-rx-label-gap</code><span class="meta">labelGap · Size</span><span class="help">Distance between the labels and the inputs beside them.</span></td><td><code>12</code></td><td><code>13</code></td></tr>
+<tr id="rxFormPane-rx-label-halignment"><td><code>-rx-label-halignment</code><span class="meta">labelHalignment · Keyword</span><span class="help">Where a label beside its input sits in the label column.</span><div class="options"><code>left</code> <code>center</code> <code>right</code></div></td><td><code>right</code></td><td><code>right</code></td></tr>
+<tr id="rxFormPane-rx-label-placement"><td><code>-rx-label-placement</code><span class="meta">labelPlacement · Keyword</span><span class="help">Side of the inputs where the labels are. With auto they move above the inputs when the form gets too narrow.</span><div class="options"><code>auto</code> <code>start</code> <code>top</code></div></td><td><code>auto</code></td><td><code>auto</code></td></tr>
+<tr id="rxFormPane-rx-max-columns"><td><code>-rx-max-columns</code><span class="meta">maxColumns · Integer</span><span class="help">Upper bound for the column count. Fewer are used where the inputs would get too narrow.</span></td><td><code>1</code></td><td><code>1</code></td></tr>
+<tr id="rxFormPane-rx-max-label-width"><td><code>-rx-max-label-width</code><span class="meta">maxLabelWidth · Size</span><span class="help">Upper bound for the width of the label column. A longer label wraps.</span></td><td><code>160</code></td><td><code>173.33</code></td></tr>
+<tr id="rxFormPane-rx-min-content-width"><td><code>-rx-min-content-width</code><span class="meta">minContentWidth · Size</span><span class="help">Width the inputs are to keep. With less, the form gives up columns, then the place beside the inputs for the labels.</span></td><td><code>160</code></td><td><code>173.33</code></td></tr>
+<tr id="rxFormPane-rx-pref-label-width"><td><code>-rx-pref-label-width</code><span class="meta">prefLabelWidth · Size</span><span class="help">Fixed width of the label column. With -1 it is as wide as the longest label.</span></td><td><code>-1</code></td><td><code>-1</code></td></tr>
+</tbody></table></div>
+<details><summary>Theme rules <small>1</small></summary>
+<h3>rx-controls.css</h3>
+<pre class="rules"><code>.rx-form-pane {
+    -rx-max-label-width: 13.333333em;
+    -rx-min-content-width: 13.333333em;
+    -rx-label-gap: 1em;
+    -fx-hgap: 2em;
+    -fx-vgap: 1.666667em;
+}</code></pre>
+</details>
+<div class="related"><strong>See also</strong> <a href="#rxFormItem">RXFormItem</a> <a href="#rxRow">RXRow</a> <a href="#validation">Validation</a></div>
+</article>
+
+<article id="rxFormItem" data-group="Layouts">
+<header><div class="over">Layouts</div><h1 tabindex="-1">RXFormItem</h1>
+<p class="lead">An input with its label, a help text and the messages of its validation. The input is a child of the item.</p></header>
+<dl class="spec">
+<dt>Style classes</dt><dd><code class="pill">.rx-form-item</code></dd>
+<dt>Extends</dt><dd><code>Region</code></dd>
+</dl>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-form-item &gt; .form-label</b> {
+    <i>-fx-font-weight</i>: bold;
+}
+<b>.rx-form-item &gt; .required-mark</b> {
+    <i>-fx-background-color</i>: -rx-warning;
+}</code></pre></figure>
+<p class="hint">This type adds no CSS properties beyond <code>Region</code>. Use JavaFX properties on the matching nodes.</p>
+<h2>Pseudo-classes</h2>
+<div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-form-item &gt; .validation-messages &gt; .message-line</code></td><td><code class="pill">:error</code> <code class="pill">:warning</code> <code class="pill">:pending</code></td></tr>
+</tbody></table></div>
+<h2>Additional targets</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Role</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-form-item &gt; .validation-messages &gt; .message-line &gt; .icon</code></td><td>Mark of an error or a warning</td></tr>
+<tr><td><code>.rx-form-item &gt; .validation-messages &gt; .message-line &gt; .message</code></td><td>Text of a message</td></tr>
+</tbody></table></div>
+<h2>Default skin paths</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-form-item &gt; .form-label</code></td><td>Label</td></tr>
+<tr><td><code>.rx-form-item &gt; .required-mark</code></td><td>Region</td></tr>
+<tr><td><code>.rx-form-item &gt; .help-label</code></td><td>Label</td></tr>
+<tr><td><code>.rx-form-item &gt; .validation-messages</code></td><td>ValidationMessages</td></tr>
+</tbody></table></div>
+<details><summary>Theme rules <small>7</small></summary>
+<h3>rx-controls.css</h3>
+<pre class="rules"><code>.rx-form-item &gt; .form-label {
+    -fx-padding: 0 0 0.5em 0;
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-form-item &gt; .required-mark {
+    -fx-pref-width: 0.5em;
+    -fx-pref-height: 0.5em;
+    -fx-background-color: -rx-danger;
+    -fx-shape: "M7.10 12L4.90 12L4.90 0L7.10 0Z M11.75 8.05L10.65 9.95L0.25 3.95L1.35 2.05Z M10.65 2.05L11.75 3.95L1.35 9.95L0.25 8.05Z";
+}
+
+.rx-form-item &gt; .help-label {
+    -fx-font-size: 0.916667em;
+    -fx-padding: 0.181818em 0 0 0;
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-form-item &gt; .validation-messages {
+    -fx-font-size: 0.916667em;
+    -fx-padding: 0.181818em 0 0 0;
+}
+
+.rx-form-item &gt; .validation-messages &gt; .message-line &gt; .message {
+    -fx-max-width: -1;
+    -fx-text-fill: -rx-danger;
+}
+
+.rx-form-item &gt; .validation-messages &gt; .message-line:warning &gt; .message {
+    -fx-text-fill: -rx-warning;
+}
+
+.rx-form-item &gt; .validation-messages &gt; .message-line:pending &gt; .message {
+    -fx-text-fill: -rx-on-surface-secondary;
+}</code></pre>
+</details>
+<div class="related"><strong>See also</strong> <a href="#rxFormPane">RXFormPane</a> <a href="#validation">Validation</a> <a href="#colorTokens">Color tokens</a></div>
 </article>
 
 <!-- Content & motion -->
@@ -14737,6 +15484,324 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <div class="related"><strong>See also</strong> <a href="#rxTreeView">RXTreeView</a> <a href="#rippleLayer">RippleLayer</a> <a href="#stateOverlay">StateOverlay</a></div>
 </article>
 
+<article id="rxHierarchyCell" data-group="Cells &amp; headers">
+<header><div class="over">Cells &amp; headers</div><h1 tabindex="-1">RXHierarchyCell</h1>
+<p class="lead">A card of a hierarchy view. The round button on its edge expands and collapses the children. It has no <code>.cell</code> style class, so that themes leave the frames of the controls on it.</p></header>
+<dl class="spec">
+<dt>Style classes</dt><dd><code class="pill">.rx-hierarchy-cell</code> <code class="pill">.indexed-cell</code></dd>
+<dt>Extends</dt><dd><code>IndexedCell</code></dd>
+</dl>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-hierarchy-cell</b> {
+    <i>-fx-background-radius</i>: 16;
+    <i>-fx-border-radius</i>: 16;
+}</code></pre></figure>
+<p class="hint">This type adds no CSS properties beyond <code>IndexedCell</code>. Use JavaFX properties on the matching nodes.</p>
+<h2>Pseudo-classes</h2>
+<div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-hierarchy-cell</code></td><td><code class="pill">:branch</code> <code class="pill">:expanded</code> <code class="pill">:focused</code> <code class="pill">:selected</code> <code class="pill">:empty</code> <code class="pill">:filled</code></td></tr>
+</tbody></table></div>
+<h2>Additional targets</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Role</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-hierarchy-cell &gt; .arrow-button &gt; .arrow</code></td><td>Arrow that expands and collapses the children</td></tr>
+</tbody></table></div>
+<h2>Default skin paths</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-hierarchy-cell &gt; .text</code></td><td>LabeledText</td></tr>
+<tr><td><code>.rx-hierarchy-cell &gt; .arrow-button</code></td><td>StackPane</td></tr>
+</tbody></table></div>
+<details><summary>JavaFX properties from IndexedCell</summary>
+<p class="hint">Additional metadata beyond Control. A custom skin can change how a property affects the result.</p><div class="options"><code>-fx-alignment</code> <code>-fx-content-display</code> <code>-fx-ellipsis-string</code> <code>-fx-font</code> <code>-fx-graphic</code> <code>-fx-graphic-text-gap</code> <code>-fx-label-padding</code> <code>-fx-line-spacing</code> <code>-fx-text-alignment</code> <code>-fx-text-fill</code> <code>-fx-text-overrun</code> <code>-fx-underline</code> <code>-fx-wrap-text</code></div></details>
+<details><summary>Theme rules <small>7</small></summary>
+<h3>rx-controls.css</h3>
+<pre class="rules"><code>.rx-hierarchy-cell {
+    -fx-alignment: center;
+    -fx-background-color: ladder(-rx-surface, derive(-rx-surface-variant, 8%) 45%, -fx-control-inner-background 46%);
+    -fx-background-radius: 6;
+    -fx-border-color: -rx-outline-variant;
+    -fx-border-radius: 6;
+    -fx-padding: 0.75em 1.166667em;
+    -fx-text-alignment: center;
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-hierarchy-cell:hover {
+    -fx-border-color: -rx-on-surface-disabled;
+}
+
+.rx-hierarchy-cell:selected {
+    -fx-background-color: ladder(-rx-surface, derive(-rx-surface-variant, 8%) 45%, -fx-control-inner-background 46%),
+        -rx-primary-bg;
+    -fx-background-insets: 0, 0;
+    -fx-background-radius: 6, 6;
+    -fx-border-color: -rx-primary;
+}
+
+.rx-hierarchy-cell &gt; .arrow-button {
+    -fx-pref-width: 1.5em;
+    -fx-pref-height: 1.5em;
+    -fx-background-color: ladder(-rx-surface, derive(-rx-surface-variant, 8%) 45%, -fx-control-inner-background 46%);
+    -fx-background-radius: 50%;
+    -fx-border-color: ladder(-rx-surface, derive(-rx-outline-variant, 20%) 45%, derive(-rx-outline-variant, -8%) 46%);
+    -fx-border-radius: 50%;
+}
+
+.rx-hierarchy-cell &gt; .arrow-button:hover {
+    -fx-background-color: -rx-surface-step;
+    -fx-border-color: -rx-on-surface-secondary;
+}
+
+.rx-hierarchy-cell &gt; .arrow-button &gt; .arrow {
+    -fx-pref-width: 0.666667em;
+    -fx-pref-height: 0.416667em;
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-shape: "M 0.9 0 L 4 3.1 L 7.1 0 L 8 0.9 L 4 5 L 0 0.9 Z";
+}
+
+.rx-hierarchy-cell &gt; .arrow-button:hover &gt; .arrow {
+    -fx-background-color: -rx-on-surface;
+}</code></pre>
+</details>
+<div class="related"><strong>See also</strong> <a href="#rxHierarchyView">RXHierarchyView</a></div>
+</article>
+
+<article id="rxTableRow" data-group="Cells &amp; headers">
+<header><div class="over">Cells &amp; headers</div><h1 tabindex="-1">RXTableRow</h1>
+<p class="lead">A reusable table row. Its cells lie in three segments: the columns frozen at the start, the scrolling columns and the columns frozen at the end. Odd rows are banded; pinned rows are not.</p></header>
+<dl class="spec">
+<dt>Style classes</dt><dd><code class="pill">.rx-table-row</code> <code class="pill">.indexed-cell</code> <code class="pill">.cell</code></dd>
+<dt>Extends</dt><dd><code>IndexedCell</code></dd>
+</dl>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-table-row:odd</b> {
+    <i>-fx-background</i>: #f4f7fb;
+}</code></pre></figure>
+<p class="hint">This type adds no CSS properties beyond <code>IndexedCell</code>. Use JavaFX properties on the matching nodes.</p>
+<h2>Pseudo-classes</h2>
+<div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-table-row</code></td><td><code class="pill">:focused</code> <code class="pill">:selected</code> <code class="pill">:odd</code> <code class="pill">:even</code> <code class="pill">:empty</code> <code class="pill">:filled</code></td></tr>
+</tbody></table></div>
+<h2>Additional targets</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Role</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-table-row &gt; * &gt; .rx-table-cell</code></td><td>Cell of a column in view</td></tr>
+</tbody></table></div>
+<h2>Default skin paths</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-table-row &gt; .start-segment</code></td><td>Pane</td></tr>
+<tr><td><code>.rx-table-row &gt; .center-segment</code></td><td>Pane</td></tr>
+<tr><td><code>.rx-table-row &gt; .end-segment</code></td><td>Pane</td></tr>
+<tr><td><code>.rx-table-row &gt; * &gt; .rx-table-cell</code></td><td><a href="#rxTableCell">RXTableCell</a></td></tr>
+</tbody></table></div>
+<details><summary>JavaFX properties from IndexedCell</summary>
+<p class="hint">Additional metadata beyond Control. A custom skin can change how a property affects the result.</p><div class="options"><code>-fx-alignment</code> <code>-fx-content-display</code> <code>-fx-ellipsis-string</code> <code>-fx-font</code> <code>-fx-graphic</code> <code>-fx-graphic-text-gap</code> <code>-fx-label-padding</code> <code>-fx-line-spacing</code> <code>-fx-text-alignment</code> <code>-fx-text-fill</code> <code>-fx-text-overrun</code> <code>-fx-underline</code> <code>-fx-wrap-text</code></div></details>
+<details><summary>Theme rules <small>3</small></summary>
+<h3>rx-controls.css</h3>
+<pre class="rules"><code>.rx-table-row {
+    -fx-background: -fx-control-inner-background;
+    -fx-background-color: -fx-table-cell-border-color, -fx-background;
+    -fx-background-insets: 0, 0 0 1 0;
+    -fx-padding: 0;
+    -fx-text-fill: -fx-text-background-color;
+}
+
+.rx-table-row:odd {
+    -fx-background: -fx-control-inner-background-alt;
+}
+
+.rx-table-row:selected {
+    -fx-background: -fx-selection-bar-non-focused;
+    -fx-table-cell-border-color: derive(-fx-selection-bar-non-focused, 20%);
+}</code></pre>
+</details>
+<div class="related"><strong>See also</strong> <a href="#rxTableView">RXTableView</a> <a href="#rxTableCell">RXTableCell</a></div>
+</article>
+
+<article id="rxTableCell" data-group="Cells &amp; headers">
+<header><div class="over">Cells &amp; headers</div><h1 tabindex="-1">RXTableCell</h1>
+<p class="lead">A reusable table cell. It carries the style classes of its column, so one selector can address a column. <code>:focused</code> marks the cell the keyboard cursor is on, and <code>:editing</code> the cell being edited.</p></header>
+<dl class="spec">
+<dt>Style classes</dt><dd><code class="pill">.rx-table-cell</code> <code class="pill">.indexed-cell</code> <code class="pill">.cell</code></dd>
+<dt>Extends</dt><dd><code>IndexedCell</code></dd>
+</dl>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-table-cell.amount</b> {
+    <i>-fx-font-weight</i>: bold;
+}</code></pre></figure>
+<p class="hint">This type adds no CSS properties beyond <code>IndexedCell</code>. Use JavaFX properties on the matching nodes.</p>
+<h2>Pseudo-classes</h2>
+<div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-table-cell</code></td><td><code class="pill">:focused</code> <code class="pill">:editing</code> <code class="pill">:empty</code> <code class="pill">:filled</code></td></tr>
+</tbody></table></div>
+<h2>Additional targets</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Role</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-table-cell.row-number-column</code></td><td>Cell of the built-in row number column</td></tr>
+<tr><td><code>.rx-table-cell.selection-column</code></td><td>Cell of the built-in column of check boxes</td></tr>
+<tr><td><code>.rx-table-cell.selection-column &gt; .check-box</code></td><td>Check box that selects the row</td></tr>
+</tbody></table></div>
+<h2>Default skin paths</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-table-cell &gt; .text</code></td><td>LabeledText</td></tr>
+</tbody></table></div>
+<details><summary>JavaFX properties from IndexedCell</summary>
+<p class="hint">Additional metadata beyond Control. A custom skin can change how a property affects the result.</p><div class="options"><code>-fx-alignment</code> <code>-fx-content-display</code> <code>-fx-ellipsis-string</code> <code>-fx-font</code> <code>-fx-graphic</code> <code>-fx-graphic-text-gap</code> <code>-fx-label-padding</code> <code>-fx-line-spacing</code> <code>-fx-text-alignment</code> <code>-fx-text-fill</code> <code>-fx-text-overrun</code> <code>-fx-underline</code> <code>-fx-wrap-text</code></div></details>
+<details><summary>Theme rules <small>3</small></summary>
+<h3>rx-controls.css</h3>
+<pre class="rules"><code>.rx-table-cell {
+    -fx-padding: 0.166667em 0.333333em 0.166667em 0.333333em; /* 2 4 2 4 */
+    -fx-background-color: null;
+    -fx-border-color: transparent -fx-table-cell-border-color transparent transparent;
+    -fx-text-fill: -fx-text-background-color;
+}
+
+.rx-table-cell.row-number-column {
+    -fx-alignment: center-right;
+}
+
+.rx-table-cell.selection-column {
+    -fx-alignment: center;
+}</code></pre>
+</details>
+<div class="related"><strong>See also</strong> <a href="#rxTableView">RXTableView</a> <a href="#rxTableRow">RXTableRow</a> <a href="#rxTextFieldTableCell">RXTextFieldTableCell</a> <a href="#rxCheckBoxTableCell">RXCheckBoxTableCell</a> <a href="#rxComboBoxTableCell">RXComboBoxTableCell</a></div>
+</article>
+
+<article id="rxTextFieldTableCell" data-group="Cells &amp; headers">
+<header><div class="over">Cells &amp; headers</div><h1 tabindex="-1">RXTextFieldTableCell</h1>
+<p class="lead">A table cell edited in a text field. The cell draws the ring of the edit and the field has no frame of its own, so the text stays where the value was. <code>:invalid</code> marks a text the converter rejected.</p></header>
+<dl class="spec">
+<dt>Style classes</dt><dd><code class="pill">.rx-text-field-table-cell</code> <code class="pill">.rx-table-cell</code> <code class="pill">.indexed-cell</code> <code class="pill">.cell</code></dd>
+<dt>Extends</dt><dd><a href="#rxTableCell">RXTableCell</a></dd>
+</dl>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-text-field-table-cell:editing:invalid &gt; .text-field</b> {
+    <i>-fx-text-fill</i>: #c62828;
+}</code></pre></figure>
+<p class="hint">This type adds no CSS properties beyond <code>IndexedCell</code>. Use JavaFX properties on the matching nodes.</p>
+<h2>Pseudo-classes</h2>
+<div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-text-field-table-cell</code></td><td><code class="pill">:invalid</code> <code class="pill">:focused</code> <code class="pill">:editing</code> <code class="pill">:empty</code> <code class="pill">:filled</code></td></tr>
+</tbody></table></div>
+<h2>Additional targets</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Role</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-text-field-table-cell &gt; .text-field</code></td><td>Editor, in the cell while it is edited</td></tr>
+</tbody></table></div>
+<h2>Default skin paths</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-text-field-table-cell &gt; .text</code></td><td>LabeledText</td></tr>
+<tr><td><code>.rx-text-field-table-cell &gt; .text-field</code></td><td>TextField</td></tr>
+</tbody></table></div>
+<details><summary>JavaFX properties from IndexedCell</summary>
+<p class="hint">Additional metadata beyond Control. A custom skin can change how a property affects the result.</p><div class="options"><code>-fx-alignment</code> <code>-fx-content-display</code> <code>-fx-ellipsis-string</code> <code>-fx-font</code> <code>-fx-graphic</code> <code>-fx-graphic-text-gap</code> <code>-fx-label-padding</code> <code>-fx-line-spacing</code> <code>-fx-text-alignment</code> <code>-fx-text-fill</code> <code>-fx-text-overrun</code> <code>-fx-underline</code> <code>-fx-wrap-text</code></div></details>
+<details><summary>Theme rules <small>1</small></summary>
+<h3>rx-controls.css</h3>
+<pre class="rules"><code>.rx-text-field-table-cell &gt; .text-field,
+.rx-text-field-table-cell &gt; .text-field:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-padding: 0;
+}</code></pre>
+</details>
+<div class="related"><strong>See also</strong> <a href="#rxTableCell">RXTableCell</a> <a href="#rxTableView">RXTableView</a></div>
+</article>
+
+<article id="rxCheckBoxTableCell" data-group="Cells &amp; headers">
+<header><div class="over">Cells &amp; headers</div><h1 tabindex="-1">RXCheckBoxTableCell</h1>
+<p class="lead">A table cell that shows a boolean as a check box, at every row and not only while editing. A check box that cannot be edited is disabled and not dimmed.</p></header>
+<dl class="spec">
+<dt>Style classes</dt><dd><code class="pill">.rx-check-box-table-cell</code> <code class="pill">.rx-table-cell</code> <code class="pill">.indexed-cell</code> <code class="pill">.cell</code></dd>
+<dt>Extends</dt><dd><a href="#rxTableCell">RXTableCell</a></dd>
+</dl>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-check-box-table-cell</b> {
+    <i>-fx-alignment</i>: center-left;
+}</code></pre></figure>
+<p class="hint">This type adds no CSS properties beyond <code>IndexedCell</code>. Use JavaFX properties on the matching nodes.</p>
+<h2>Pseudo-classes</h2>
+<div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-check-box-table-cell</code></td><td><code class="pill">:focused</code> <code class="pill">:empty</code> <code class="pill">:filled</code></td></tr>
+</tbody></table></div>
+<h2>Additional targets</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Role</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-check-box-table-cell &gt; .check-box</code></td><td>Check box of the value</td></tr>
+</tbody></table></div>
+<h2>Default skin paths</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-check-box-table-cell &gt; .check-box</code></td><td>CheckBox</td></tr>
+</tbody></table></div>
+<details><summary>JavaFX properties from IndexedCell</summary>
+<p class="hint">Additional metadata beyond Control. A custom skin can change how a property affects the result.</p><div class="options"><code>-fx-alignment</code> <code>-fx-content-display</code> <code>-fx-ellipsis-string</code> <code>-fx-font</code> <code>-fx-graphic</code> <code>-fx-graphic-text-gap</code> <code>-fx-label-padding</code> <code>-fx-line-spacing</code> <code>-fx-text-alignment</code> <code>-fx-text-fill</code> <code>-fx-text-overrun</code> <code>-fx-underline</code> <code>-fx-wrap-text</code></div></details>
+<details><summary>Theme rules <small>2</small></summary>
+<h3>rx-controls.css</h3>
+<pre class="rules"><code>.rx-check-box-table-cell {
+    -fx-alignment: center;
+}
+
+.rx-check-box-table-cell &gt; .check-box:disabled,
+.rx-check-box-table-cell &gt; .check-box:disabled &gt; .box {
+    -fx-opacity: 1;
+}</code></pre>
+</details>
+<div class="related"><strong>See also</strong> <a href="#rxTableCell">RXTableCell</a> <a href="#rxTableView">RXTableView</a></div>
+</article>
+
+<article id="rxComboBoxTableCell" data-group="Cells &amp; headers">
+<header><div class="over">Cells &amp; headers</div><h1 tabindex="-1">RXComboBoxTableCell</h1>
+<p class="lead">A table cell edited by choosing from a list. The combo box is in the cell while it is edited, without a frame of its own, and its list opens when the edit starts.</p></header>
+<dl class="spec">
+<dt>Style classes</dt><dd><code class="pill">.rx-combo-box-table-cell</code> <code class="pill">.rx-table-cell</code> <code class="pill">.indexed-cell</code> <code class="pill">.cell</code></dd>
+<dt>Extends</dt><dd><a href="#rxTableCell">RXTableCell</a></dd>
+</dl>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-combo-box-table-cell &gt; .combo-box &gt; .arrow-button</b> {
+    <i>-fx-padding</i>: 0 4px 0 4px;
+}</code></pre></figure>
+<p class="hint">This type adds no CSS properties beyond <code>IndexedCell</code>. Use JavaFX properties on the matching nodes.</p>
+<h2>Pseudo-classes</h2>
+<div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-combo-box-table-cell</code></td><td><code class="pill">:focused</code> <code class="pill">:editing</code> <code class="pill">:empty</code> <code class="pill">:filled</code></td></tr>
+</tbody></table></div>
+<h2>Additional targets</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Role</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-combo-box-table-cell &gt; .combo-box</code></td><td>Editor, in the cell while it is edited</td></tr>
+<tr><td><code>.rx-combo-box-table-cell &gt; .combo-box &gt; .list-cell</code></td><td>Item the combo box shows</td></tr>
+</tbody></table></div>
+<h2>Default skin paths</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-combo-box-table-cell &gt; .text</code></td><td>LabeledText</td></tr>
+<tr><td><code>.rx-combo-box-table-cell &gt; .combo-box</code></td><td>ComboBox</td></tr>
+</tbody></table></div>
+<details><summary>JavaFX properties from IndexedCell</summary>
+<p class="hint">Additional metadata beyond Control. A custom skin can change how a property affects the result.</p><div class="options"><code>-fx-alignment</code> <code>-fx-content-display</code> <code>-fx-ellipsis-string</code> <code>-fx-font</code> <code>-fx-graphic</code> <code>-fx-graphic-text-gap</code> <code>-fx-label-padding</code> <code>-fx-line-spacing</code> <code>-fx-text-alignment</code> <code>-fx-text-fill</code> <code>-fx-text-overrun</code> <code>-fx-underline</code> <code>-fx-wrap-text</code></div></details>
+<details><summary>Theme rules <small>2</small></summary>
+<h3>rx-controls.css</h3>
+<pre class="rules"><code>.rx-combo-box-table-cell &gt; .combo-box,
+.rx-combo-box-table-cell &gt; .combo-box:focused,
+.rx-combo-box-table-cell &gt; .combo-box:showing {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-padding: 0;
+}
+
+.rx-combo-box-table-cell &gt; .combo-box &gt; .list-cell {
+    -fx-padding: 0;
+}</code></pre>
+</details>
+<div class="related"><strong>See also</strong> <a href="#rxTableCell">RXTableCell</a> <a href="#rxTableView">RXTableView</a></div>
+</article>
+
 <article id="rxTileCell" data-group="Cells &amp; headers">
 <header><div class="over">Cells &amp; headers</div><h1 tabindex="-1">RXTileCell</h1>
 <p class="lead">A reusable tile. Apply selection styling to the cell while leaving application graphics intact.</p></header>
@@ -14851,6 +15916,47 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 }</code></pre>
 </details>
 <div class="related"><strong>See also</strong> <a href="#rxMasonryView">RXMasonryView</a></div>
+</article>
+
+<article id="rxSpatialCell" data-group="Cells &amp; headers">
+<header><div class="over">Cells &amp; headers</div><h1 tabindex="-1">RXSpatialCell</h1>
+<p class="lead">A reusable card on the plane of a spatial view. The view sets its position and its size. It has no <code>.cell</code> style class, so that themes leave the frames of the controls on it.</p></header>
+<dl class="spec">
+<dt>Style classes</dt><dd><code class="pill">.rx-spatial-cell</code> <code class="pill">.indexed-cell</code></dd>
+<dt>Extends</dt><dd><code>IndexedCell</code></dd>
+</dl>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-spatial-cell:selected</b> {
+    <i>-fx-border-color</i>: #4973d4;
+}</code></pre></figure>
+<p class="hint">This type adds no CSS properties beyond <code>IndexedCell</code>. Use JavaFX properties on the matching nodes.</p>
+<h2>Pseudo-classes</h2>
+<div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-spatial-cell</code></td><td><code class="pill">:selected</code> <code class="pill">:empty</code> <code class="pill">:filled</code></td></tr>
+</tbody></table></div>
+<h2>Default skin paths</h2>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-spatial-cell &gt; .text</code></td><td>LabeledText</td></tr>
+</tbody></table></div>
+<details><summary>JavaFX properties from IndexedCell</summary>
+<p class="hint">Additional metadata beyond Control. A custom skin can change how a property affects the result.</p><div class="options"><code>-fx-alignment</code> <code>-fx-content-display</code> <code>-fx-ellipsis-string</code> <code>-fx-font</code> <code>-fx-graphic</code> <code>-fx-graphic-text-gap</code> <code>-fx-label-padding</code> <code>-fx-line-spacing</code> <code>-fx-text-alignment</code> <code>-fx-text-fill</code> <code>-fx-text-overrun</code> <code>-fx-underline</code> <code>-fx-wrap-text</code></div></details>
+<details><summary>Theme rules <small>2</small></summary>
+<h3>rx-controls.css</h3>
+<pre class="rules"><code>.rx-spatial-cell {
+    -fx-text-fill: ladder(-rx-surface, -rx-on-surface 45%, black 46%);
+    -fx-border-color: transparent;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+
+.rx-spatial-cell:selected {
+    -fx-background-color: -rx-primary-bg;
+    -fx-border-color: -rx-primary;
+}</code></pre>
+</details>
+<div class="related"><strong>See also</strong> <a href="#rxSpatialView">RXSpatialView</a></div>
 </article>
 
 <article id="rxKanbanCardCell" data-group="Cells &amp; headers">

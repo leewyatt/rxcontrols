@@ -48,7 +48,9 @@ public interface TreeRowsListener<T> {
 
     /**
      * The value or the graphic of a shown item changed; the rows are the same.
+     *
+     * @param item the item, or {@code null} if it may be any of them
      */
-    default void itemChanged() {
+    default void itemChanged(TreeItem<T> item) {
     }
 }

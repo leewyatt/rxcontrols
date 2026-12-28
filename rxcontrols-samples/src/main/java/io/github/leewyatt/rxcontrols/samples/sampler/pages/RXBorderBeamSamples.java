@@ -59,8 +59,6 @@ public final class RXBorderBeamSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXBorderBeam.description"),
-                List.of(example("RXBorderBeam.usage1"),
-                        example("RXBorderBeam.usage2")),
                 List.of(
                         SampleCard.wide(example("RXBorderBeam.highlightedPlan.title"),
                                 example("RXBorderBeam.highlightedPlan.hint"),

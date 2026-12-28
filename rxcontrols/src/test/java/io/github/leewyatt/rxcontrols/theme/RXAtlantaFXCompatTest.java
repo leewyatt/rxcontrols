@@ -9,8 +9,12 @@ import atlantafx.base.theme.PrimerDark;
 import atlantafx.base.theme.PrimerLight;
 import atlantafx.base.theme.Theme;
 import io.github.leewyatt.rxcontrols.RXFillButton;
+import io.github.leewyatt.rxcontrols.RXHierarchyCell;
+import io.github.leewyatt.rxcontrols.RXHierarchyView;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
+import io.github.leewyatt.rxcontrols.RXSpatialCell;
+import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.RXTileView;
 import io.github.leewyatt.rxcontrols.RXTransferView;
 import io.github.leewyatt.rxcontrols.RXTreeView;
@@ -18,14 +22,17 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.css.PseudoClass;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.IndexedCell;
+import javafx.scene.control.TextField;
 import javafx.scene.control.TreeItem;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import org.junit.jupiter.api.AfterAll;
@@ -269,8 +276,9 @@ public class RXAtlantaFXCompatTest {
 
     /**
      * The bridge marks the scene root, so a scoped rule reaches a view that is itself the
-     * root only through its compound form: a focused list, tree, tile or masonry view,
-     * and a selected cell of a focused list or tree, look the same as root and as a nested view.
+     * root only through its compound form: a focused list, tree, tile, masonry or
+     * spatial view, and a selected cell of a focused list or tree, look the same as root and
+     * as a nested view.
      *
      * @throws Exception if the FX action fails
      */
@@ -284,6 +292,7 @@ public class RXAtlantaFXCompatTest {
             views.put("RXTreeView", RXAtlantaFXCompatTest::treeView);
             views.put("RXTileView", () -> new RXTileView<>(FXCollections.observableArrayList("a", "b")));
             views.put("RXMasonryView", () -> new RXMasonryView<>(FXCollections.observableArrayList("a", "b")));
+            views.put("RXSpatialView", RXSpatialView::new);
             views.forEach((name, factory) -> {
                 Region nested = focusedView(factory, true);
                 Region root = focusedView(factory, false);
@@ -301,6 +310,64 @@ public class RXAtlantaFXCompatTest {
             });
         });
         assertTrue(mismatches.isEmpty(), String.join("\n", mismatches));
+    }
+
+    /**
+     * AtlantaFX strips the frame of the text fields in a cell, for the rows of a list. A text
+     * field on a card of a spatial view looks the same as one outside of it.
+     *
+     * @throws Exception if the FX action fails
+     */
+    @Test
+    public void aTextFieldOnASpatialCardKeepsItsFrame() throws Exception {
+        runOnFx(() -> {
+            Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
+            TextField onCard = new TextField();
+            TextField outside = new TextField();
+            RXSpatialView<String> view = new RXSpatialView<>(FXCollections.observableArrayList("a"));
+            view.setItemBoundsFactory(item -> new Rectangle2D(0.0, 0.0, 100.0, 60.0));
+            view.setCellFactory(spatialView -> {
+                RXSpatialCell<String> cell = new RXSpatialCell<>();
+                cell.setGraphic(onCard);
+                return cell;
+            });
+            VBox root = new VBox(outside, view);
+            RXAtlantaFXThemeBridge.install(new Scene(root, 300.0, 300.0));
+            root.applyCss();
+            root.layout();
+            root.applyCss();
+            assertNotNull(onCard.getScene());
+            assertEquals(outside.getBackground(), onCard.getBackground());
+            assertEquals(outside.getPadding(), onCard.getPadding());
+        });
+    }
+
+    /**
+     * Neither does it change a text field on a card of a hierarchy view.
+     *
+     * @throws Exception if the FX action fails
+     */
+    @Test
+    public void aTextFieldOnAHierarchyCardKeepsItsFrame() throws Exception {
+        runOnFx(() -> {
+            Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
+            TextField onCard = new TextField();
+            TextField outside = new TextField();
+            RXHierarchyView<String> view = new RXHierarchyView<>(new TreeItem<>("a"));
+            view.setCellFactory(hierarchyView -> {
+                RXHierarchyCell<String> cell = new RXHierarchyCell<>();
+                cell.setGraphic(onCard);
+                return cell;
+            });
+            VBox root = new VBox(outside, view);
+            RXAtlantaFXThemeBridge.install(new Scene(root, 300.0, 300.0));
+            root.applyCss();
+            root.layout();
+            root.applyCss();
+            assertNotNull(onCard.getScene());
+            assertEquals(outside.getBackground(), onCard.getBackground());
+            assertEquals(outside.getPadding(), onCard.getPadding());
+        });
     }
 
     // ==================== Helpers ====================
@@ -437,7 +504,8 @@ public class RXAtlantaFXCompatTest {
                     String relative = src.relativize(file).toString();
                     String className = relative.substring(0, relative.length() - ".java".length())
                             .replace('/', '.').replace('\\', '.');
-                    if (!isAbstract(className)) {
+                    // A styleable model object such as a table column is not a root.
+                    if (!isAbstract(className) && isNode(className)) {
                         roots.put(matcher.group(1), className);
                     }
                 }
@@ -455,6 +523,15 @@ public class RXAtlantaFXCompatTest {
                     RXAtlantaFXCompatTest.class.getClassLoader()).getModifiers());
         } catch (Throwable notLoadable) {
             return false;
+        }
+    }
+
+    private static boolean isNode(String className) {
+        try {
+            return Node.class.isAssignableFrom(Class.forName(className, false,
+                    RXAtlantaFXCompatTest.class.getClassLoader()));
+        } catch (Throwable notLoadable) {
+            return true;
         }
     }
 

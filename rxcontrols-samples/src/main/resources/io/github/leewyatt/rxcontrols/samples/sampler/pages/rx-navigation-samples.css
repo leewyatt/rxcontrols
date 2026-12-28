@@ -108,6 +108,22 @@
     -fx-padding: 0;
 }
 
+/* The touch target of a check box already keeps space above and below the box, so the
+   body adds none and the target is a little smaller than the usual 40px. */
+.example-card .rx-accordion.filters > .rx-titled-pane > .body {
+    -fx-padding: 0 1em;
+}
+
+.example-card .rx-accordion.filters .rx-check-box > .box,
+.example-card .rx-accordion.filters .rx-check-box > .state-overlay {
+    -fx-pref-width: 3em; /* 36 */
+    -fx-pref-height: 3em; /* 36 */
+}
+
+.example-card .rx-accordion.filters .rx-check-box > .box {
+    -fx-background-insets: 0, 0.75em, 0.916667em; /* 0, 9, 11 */
+}
+
 .example-card .page-area {
     -fx-padding: 18px 22px;
 }
@@ -933,4 +949,62 @@
     -fx-border-width: 2px;
     -fx-border-insets: -2px;
     -fx-border-radius: 6px;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXFileUploadView                                                            *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .batch-summary {
+    -fx-padding: 20px 16px 16px 16px;
+}
+
+.example-card .batch-ring {
+    -fx-pref-width: 132px;
+    -fx-pref-height: 132px;
+}
+
+.example-card .batch-ring > .progress-label {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+}
+
+.example-card .count-dot {
+    -fx-pref-width: 8px;
+    -fx-pref-height: 8px;
+    -fx-background-radius: 50%;
+}
+
+.example-card .count-dot.done { -fx-background-color: #22a35a; }
+.example-card .count-dot.busy { -fx-background-color: #0ea5e9; }
+.example-card .count-dot.broken { -fx-background-color: #e11d48; }
+
+.example-card .picture-hint {
+    -fx-padding: 4px 10px;
+    -fx-background-color: rgba(0, 0, 0, 0.6);
+    -fx-background-radius: 999px;
+    -fx-font-size: 12px;
+    -fx-text-fill: white;
+}
+
+.example-card .profile {
+    -fx-padding: 16px;
+}
+
+.example-card .rx-task-button.solid {
+    -fx-background-color: -rx-primary;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6px;
+    -fx-padding: 7px 16px;
+    -fx-text-base-color: white;
+    -fx-text-fill: white;
+}
+
+.example-card .rx-task-button.solid:succeeded {
+    -fx-background-color: -rx-success;
+}
+
+.example-card .rx-task-button.solid:failed {
+    -fx-background-color: -rx-danger;
 }

@@ -42,8 +42,6 @@ public final class RXBadgeSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXBadge.description"),
-                List.of(example("RXBadge.usage1"),
-                        example("RXBadge.usage2")),
                 List.of(
                         SampleCard.large(example("RXBadge.notificationCounts.title"),
                                 example("RXBadge.notificationCounts.hint"),

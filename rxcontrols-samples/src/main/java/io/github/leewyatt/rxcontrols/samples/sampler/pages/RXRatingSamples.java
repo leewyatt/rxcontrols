@@ -50,8 +50,6 @@ public final class RXRatingSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXRating.description"),
-                List.of(example("RXRating.usage1"),
-                        example("RXRating.usage2")),
                 List.of(
                         SampleCard.large(example("RXRating.reviewWithAPreviewAnd.title"),
                                 example("RXRating.reviewWithAPreviewAnd.hint"),

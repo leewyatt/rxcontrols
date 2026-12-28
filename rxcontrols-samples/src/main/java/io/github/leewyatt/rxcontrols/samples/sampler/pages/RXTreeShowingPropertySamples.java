@@ -50,8 +50,6 @@ public final class RXTreeShowingPropertySamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXTreeShowingProperty.description"),
-                List.of(example("RXTreeShowingProperty.usage1"),
-                        example("RXTreeShowingProperty.usage2")),
                 List.of(
                         SampleCard.large(example("RXTreeShowingProperty.pauseWorkWhileHidden.title"),
                                 example("RXTreeShowingProperty.pauseWorkWhileHidden.hint"),

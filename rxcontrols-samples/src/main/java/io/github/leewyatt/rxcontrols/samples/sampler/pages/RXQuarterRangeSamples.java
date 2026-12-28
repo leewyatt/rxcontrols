@@ -38,8 +38,6 @@ public final class RXQuarterRangeSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXQuarterRange.description"),
-                List.of(example("RXQuarterRange.usage1"),
-                        example("RXQuarterRange.usage2")),
                 List.of(
                         SampleCard.medium(example("RXQuarterRange.roadmapPhase.title"),
                                 example("RXQuarterRange.roadmapPhase.hint"),

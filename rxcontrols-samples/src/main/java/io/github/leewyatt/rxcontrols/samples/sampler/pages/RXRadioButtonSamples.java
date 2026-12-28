@@ -39,8 +39,6 @@ public final class RXRadioButtonSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXRadioButton.description"),
-                List.of(example("RXRadioButton.usage1"),
-                        example("RXRadioButton.usage2")),
                 List.of(
                         SampleCard.wide(example("RXRadioButton.planCards.title"),
                                 example("RXRadioButton.planCards.hint"),

@@ -33,8 +33,6 @@ public final class RXSpeedDialSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXSpeedDial.description"),
-                List.of(example("RXSpeedDial.usage1"),
-                        example("RXSpeedDial.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXSpeedDial.oneDialPerCorner.title"),
                                 example("RXSpeedDial.oneDialPerCorner.hint"),

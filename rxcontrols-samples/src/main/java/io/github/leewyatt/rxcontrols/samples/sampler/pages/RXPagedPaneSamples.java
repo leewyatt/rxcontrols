@@ -108,8 +108,6 @@ public final class RXPagedPaneSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXPagedPane.description"),
-                List.of(example("RXPagedPane.usage1"),
-                        example("RXPagedPane.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXPagedPane.photoWall.title"),
                                 example("RXPagedPane.photoWall.hint"),

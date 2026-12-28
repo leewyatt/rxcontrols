@@ -44,6 +44,10 @@ import java.util.Objects;
  * {@link #acquireCell}, {@link #parkCellsFrom} — so each {@code layoutChildren}
  * override stays thin.
  *
+ * <p>The shell scrolls vertically only. A subclass that also scrolls sideways
+ * overrides {@link #scrollAxis()} and the horizontal offset hooks; the wheel,
+ * trackpad and smooth scrolling then drive both axes through the same engine.
+ *
  * @param <T> the item type
  * @param <C> the realized cell type, an {@link IndexedCell} of {@code T}
  */
@@ -522,7 +526,7 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
     private void onScroll(ScrollEvent event) {
         // A touch drag follows the finger; only wheel and trackpad distances are scaled.
         double multiplier = event.isDirect() ? 1.0 : wheelMultiplier();
-        boolean consume = smoothScrollEngine.handleScroll(event, RXScrollAxis.VERTICAL,
+        boolean consume = smoothScrollEngine.handleScroll(event, scrollAxis(),
                 RXSmoothScrollOptions.DEFAULT_DURATION, RXSmoothScrollOptions.DEFAULT_INTERPOLATOR,
                 multiplier, smoothScrollMode(), RXScrollBoundaryPolicy.CHAIN,
                 true, false, smoothScrollingEnabled() && !event.isDirect(), true);
@@ -731,6 +735,68 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
      */
     protected double wheelMultiplier() {
         return RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER;
+    }
+
+    // ==================== Horizontal hooks (default: vertical only) ====================
+
+    /**
+     * The axes the wheel and trackpad scroll. The default is vertical only; a viewport
+     * that also scrolls sideways returns {@code BOTH} and implements the horizontal
+     * hooks below.
+     *
+     * @return the scroll axes
+     */
+    protected RXScrollAxis scrollAxis() {
+        return RXScrollAxis.VERTICAL;
+    }
+
+    /**
+     * Returns the horizontal pixel offset. The default viewport does not scroll sideways.
+     * The smooth-scroll engine already reads it while this shell is being constructed,
+     * before the fields of a subclass are initialized, so an override reads a field whose
+     * default value is a valid offset.
+     *
+     * @return the horizontal scroll offset
+     */
+    protected double horizontalScrollOffset() {
+        return 0.0;
+    }
+
+    /**
+     * Writes the horizontal pixel offset. The default viewport ignores it.
+     *
+     * @param value the requested horizontal offset
+     */
+    protected void setHorizontalScrollOffset(double value) {
+    }
+
+    /**
+     * Returns the maximum horizontal pixel offset. The default viewport has none.
+     *
+     * @return the maximum horizontal offset
+     */
+    protected double maxHorizontalScrollOffset() {
+        return 0.0;
+    }
+
+    /**
+     * Returns the horizontal increment for character-unit wheel deltas. The default
+     * viewport has none.
+     *
+     * @return the horizontal unit increment
+     */
+    protected double horizontalUnitIncrement() {
+        return 0.0;
+    }
+
+    /**
+     * Scrolls by a scroll event that reached a region outside this viewport, such as a
+     * header above it, so the wheel and trackpad work over that region too.
+     *
+     * @param event the scroll event, consumed when it scrolls this viewport
+     */
+    final void handleOutsideScroll(ScrollEvent event) {
+        onScroll(event);
     }
 
     /**

@@ -54,8 +54,6 @@ public final class RXRowSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXRow.description"),
-                List.of(example("RXRow.usage1"),
-                        example("RXRow.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXRow.responsiveDashboard.title"),
                                 example("RXRow.responsiveDashboard.hint"),
@@ -263,7 +261,7 @@ public final class RXRowSamples {
         String[] names = {ui("common.draft"), ui("common.review"), ui("common.done")};
         String[] colors = {"amber", "sky", "lime"};
         for (int i = 0; i < names.length; i++) {
-            Label cell = text(names[i], "cell", colors[i]);
+            Label cell = text(names[i], "color-cell", colors[i]);
             cell.setMaxWidth(Double.MAX_VALUE);
             RXCol col = new RXCol(cell);
             col.setSpan(5);

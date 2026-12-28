@@ -48,8 +48,6 @@ public final class RXDigitSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXDigit.description"),
-                List.of(example("RXDigit.usage1"),
-                        example("RXDigit.usage2")),
                 List.of(
                         SampleCard.wide(example("RXDigit.deskClock.title"),
                                 example("RXDigit.deskClock.hint"),

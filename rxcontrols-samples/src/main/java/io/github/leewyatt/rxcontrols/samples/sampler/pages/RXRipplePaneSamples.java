@@ -39,8 +39,6 @@ public final class RXRipplePaneSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXRipplePane.description"),
-                List.of(example("RXRipplePane.usage1"),
-                        example("RXRipplePane.usage2")),
                 List.of(
                         SampleCard.wide(example("RXRipplePane.projectCards.title"),
                                 example("RXRipplePane.projectCards.hint"),

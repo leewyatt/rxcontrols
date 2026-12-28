@@ -50,8 +50,6 @@ public final class RXTitledPaneSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXTitledPane.description"),
-                List.of(example("RXTitledPane.usage1"),
-                        example("RXTitledPane.usage2")),
                 List.of(
                         SampleCard.large(example("RXTitledPane.settingsSection.title"),
                                 example("RXTitledPane.settingsSection.hint"),

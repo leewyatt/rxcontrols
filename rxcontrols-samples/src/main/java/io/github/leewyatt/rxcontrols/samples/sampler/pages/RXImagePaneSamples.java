@@ -43,8 +43,6 @@ public final class RXImagePaneSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXImagePane.description"),
-                List.of(example("RXImagePane.usage1"),
-                        example("RXImagePane.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXImagePane.profileHeader.title"),
                                 example("RXImagePane.profileHeader.hint"),

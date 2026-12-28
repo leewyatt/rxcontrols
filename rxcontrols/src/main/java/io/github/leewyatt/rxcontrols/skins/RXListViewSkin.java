@@ -13,6 +13,7 @@ import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -124,6 +125,13 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     private boolean keepFocus;
     private final ChangeListener<SelectionMode> selectionModeListener =
             (obs, oldMode, newMode) -> onSelectionModeChanged();
+    // Weak, because the model can belong to the application and outlive the control.
+    private final WeakListChangeListener<Integer> weakSelectionListener =
+            new WeakListChangeListener<>(selectionListener);
+    private final WeakChangeListener<Number> weakSelectedIndexListener =
+            new WeakChangeListener<>(selectedIndexListener);
+    private final WeakChangeListener<SelectionMode> weakSelectionModeListener =
+            new WeakChangeListener<>(selectionModeListener);
 
     private final StringBuilder typeAheadBuffer = new StringBuilder();
     private long lastTypeAheadTime;
@@ -731,7 +739,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // never through the control's public scrollTo (which expands a collapsed section
     // to reveal its target). Setting it drops any earlier control request, so a
     // control request still pending at layout time was issued later and wins —
-    // the same latest-wins rule as the control's single request slot.
+    // the same latest-wins rule as the control's single request slot. Called before
+    // the cursor moves, so that a listener's request in answer to the move is later too.
     private void scrollCursorIntoView() {
         ListViewAccess.clearPendingScroll(getSkinnable());
         cursorScrollPending = true;
@@ -1099,9 +1108,9 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         detachSelectionModel();
         observedSelectionModel = model;
         if (model != null) {
-            model.getSelectedIndices().addListener(selectionListener);
-            model.selectedIndexProperty().addListener(selectedIndexListener);
-            model.selectionModeProperty().addListener(selectionModeListener);
+            model.getSelectedIndices().addListener(weakSelectionListener);
+            model.selectedIndexProperty().addListener(weakSelectedIndexListener);
+            model.selectionModeProperty().addListener(weakSelectionModeListener);
         }
     }
 
@@ -1115,9 +1124,9 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     private void detachSelectionModel() {
         if (observedSelectionModel != null) {
-            observedSelectionModel.getSelectedIndices().removeListener(selectionListener);
-            observedSelectionModel.selectedIndexProperty().removeListener(selectedIndexListener);
-            observedSelectionModel.selectionModeProperty().removeListener(selectionModeListener);
+            observedSelectionModel.getSelectedIndices().removeListener(weakSelectionListener);
+            observedSelectionModel.selectedIndexProperty().removeListener(weakSelectedIndexListener);
+            observedSelectionModel.selectionModeProperty().removeListener(weakSelectionModeListener);
             observedSelectionModel = null;
         }
     }
@@ -1335,9 +1344,9 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         if (focus >= 0 && !(getSkinnable().getProperties().get(ANCHOR_KEY) instanceof Integer)) {
             setAnchor(focus);
         }
+        scrollCursorIntoView();
         focusHeader(sectionIndex);
         focusModel.syncSelectionLeadState();
-        scrollCursorIntoView();
     }
 
     // Tree-style left / right (mirrored in RTL, like TreeView): on a header the
@@ -1416,12 +1425,12 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // never wipes the accumulated selection — Space toggles there instead.
     private void moveTo(int target, boolean shift, boolean shortcut) {
         MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();
+        scrollCursorIntoView();
         // Without a selection model navigation still moves the keyboard focus and
         // scrolls; only the selection updates are skipped.
         if (sm == null) {
             focusModel.focus(target);
             setAnchor(target);
-            scrollCursorIntoView();
             return;
         }
         // Capture the range anchor from the CURRENT focus before moving it.
@@ -1449,7 +1458,6 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
             sm.clearAndSelect(target);
         }
         focusModel.syncSelectionLeadState();
-        scrollCursorIntoView();
     }
 
     private void toggleFocused(int focus) {

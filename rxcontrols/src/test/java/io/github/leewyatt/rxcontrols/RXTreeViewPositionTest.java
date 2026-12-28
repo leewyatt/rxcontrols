@@ -1,8 +1,13 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.TreeViewTestSupport.Held;
 import javafx.scene.control.TreeItem;
+import javafx.scene.input.KeyCode;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
 
@@ -134,6 +139,51 @@ class RXTreeViewPositionTest {
             tree.view.scrollTo(tree.item("q20"));
             tree.layout();
             assertEquals(9 * ROW, tree.top("q20"));
+        });
+    }
+
+    // An application that keeps the current item in the middle.
+    @ParameterizedTest
+    @CsvSource({"UP, q14", "DOWN, q16", "PAGE_UP, q11", "PAGE_DOWN, q19", "LEFT, q"})
+    void aScrollMadeWhileAKeySelectsAnItemCounts(KeyCode key, String expected) throws Exception {
+        runFx(() -> {
+            TreeViewTestSupport tree = scrolledToQ5();
+            tree.selection().selectedItemProperty().addListener((observable, old, item) ->
+                    tree.view.scrollTo(item, RXScrollAlignment.CENTER));
+            tree.selection().select(tree.item("q15"));
+            tree.layout();
+            assertEquals(4.5 * ROW, tree.top("q15"));
+            tree.key(key);
+            assertEquals(expected, tree.selected());
+            assertEquals(4.5 * ROW, tree.top(expected));
+        });
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Held.class, names = {"SHIFT", "SHORTCUT"})
+    void aScrollMadeWhileAKeyMovesTheCursorCounts(Held held) throws Exception {
+        runFx(() -> {
+            TreeViewTestSupport tree = scrolledToQ5();
+            tree.multiple();
+            tree.view.focusedItemProperty().addListener((observable, old, item) ->
+                    tree.view.scrollTo(item, RXScrollAlignment.CENTER));
+            tree.selection().select(tree.item("q15"));
+            tree.key(KeyCode.DOWN, held);
+            assertEquals("q16", tree.focused());
+            assertEquals(held == Held.SHIFT ? "q15 q16" : "q15", tree.selected());
+            assertEquals(4.5 * ROW, tree.top("q16"));
+        });
+    }
+
+    @Test
+    void aKeyTakesThePlaceOfAnEarlierScroll() throws Exception {
+        runFx(() -> {
+            TreeViewTestSupport tree = scrolledToQ5();
+            tree.selection().select(tree.item("q7"));
+            tree.view.scrollTo(tree.item("p"), RXScrollAlignment.START);
+            tree.key(KeyCode.DOWN);
+            assertEquals("q8", tree.selected());
+            assertEquals(10.0, tree.top("q5"), "the row was visible already");
         });
     }
 

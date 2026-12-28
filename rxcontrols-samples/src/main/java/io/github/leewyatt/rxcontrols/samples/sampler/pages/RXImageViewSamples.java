@@ -40,8 +40,6 @@ public final class RXImageViewSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXImageView.description"),
-                List.of(example("RXImageView.usage1"),
-                        example("RXImageView.usage2")),
                 List.of(
                         SampleCard.wide(example("RXImageView.fitModes.title"),
                                 example("RXImageView.fitModes.hint"),

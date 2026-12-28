@@ -80,8 +80,6 @@ public final class RXCarouselSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXCarousel.description"),
-                List.of(example("RXCarousel.usage1"),
-                        example("RXCarousel.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXCarousel.slideshow.title"),
                                 example("RXCarousel.slideshow.hint"),
