@@ -9416,7 +9416,7 @@
    and reads on any container. */
 .rx-bbcode-view {
     -rx-bbcode-tint-color: ladder(-rx-surface, rgba(255, 255, 255, 0.07) 45%, rgba(0, 0, 0, 0.045) 46%);
-    -rx-bbcode-link-color: ladder(-rx-surface, derive(-rx-primary, 45%) 45%, derive(-rx-primary, -18%) 46%);
+    -rx-bbcode-link-color: ladder(-rx-surface, derive(-rx-primary, 65%) 45%, derive(-rx-primary, -24%) 46%);
 }
 
 .rx-theme-atlantafx .rx-bbcode-view,
