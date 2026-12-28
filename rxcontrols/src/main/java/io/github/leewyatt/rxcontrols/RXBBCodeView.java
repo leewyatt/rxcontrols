@@ -1,63 +1,96 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.bbcode.RXBBCodeParseResult;
-import io.github.leewyatt.rxcontrols.bbcode.RXBBCodeParseWarning;
-import io.github.leewyatt.rxcontrols.bbcode.RXBBCodeParser;
-import io.github.leewyatt.rxcontrols.bbcode.RXBBCodePolicy;
-import io.github.leewyatt.rxcontrols.bbcode.RXBBDocument;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeDocument;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeParser;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeTag;
 import io.github.leewyatt.rxcontrols.event.RXBBCodeLinkEvent;
+import io.github.leewyatt.rxcontrols.internal.BBCodeViewAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.bbcode.DocumentText;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXBBCodeViewSkin;
+import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
-import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyIntegerProperty;
+import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.ReadOnlyStringProperty;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
-import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.beans.value.WritableValue;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.SimpleStyleableDoubleProperty;
+import javafx.css.SimpleStyleableStringProperty;
+import javafx.css.StyleOrigin;
 import javafx.css.Styleable;
 import javafx.css.StyleableProperty;
 import javafx.css.converter.SizeConverter;
+import javafx.css.converter.StringConverter;
 import javafx.event.EventHandler;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
+import javafx.scene.control.IndexRange;
 import javafx.scene.control.Skin;
+import javafx.scene.image.Image;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.Region;
+import javafx.util.Callback;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
- * A read-only, wrapping view that renders a safe subset of BBCode markup.
+ * Shows text with BBCode, the markup of forums and game communities, as rich text that the reader
+ * can select and copy.
  *
- * <p>{@code RXBBCodeView} takes an untrusted BBCode {@link #contentProperty() content}
- * string and renders it as styled, laid-out rich text: bold / italic / underline /
- * strikethrough runs, coloured and sized text, links, images, quotes, code blocks,
- * lists, tables, spoilers and rules. Parsing is total and never throws — malformed
- * markup is recovered leniently and surfaced as {@link #warningsProperty() warnings}
- * rather than exceptions, and the derived {@link #documentProperty() document} tree is
- * always non-null.
+ * <pre>{@code
+ * RXBBCodeView view = new RXBBCodeView("[b]Hello[/b], see [url=https://example.com]this page[/url].");
+ * view.setOnLinkActivated(event -> getHostServices().showDocument(event.getHref()));
+ * }</pre>
  *
- * <p>Safety is enforced at parse time: link and image URLs are checked against the
- * {@link #policyProperty() policy}'s scheme allow-lists, and colours / sizes / fonts are
- * validated and applied through typed JavaFX setters — never through {@code -fx-…} style
- * injection — so hostile markup cannot reach the CSS engine. The control is a static
- * viewer, not an editor; the only user interaction is activating a link, reported via
- * {@code onLinkActivated}.
+ * <p>It shows formatted text, links, images, headings, lists, tables, quotes, code, and spoilers that
+ * stay hidden until the reader opens them. Which tags and addresses are allowed is up to the
+ * {@link #parserProperty() parser}. A mistake in the text never fails: what is not valid BBCode is
+ * shown as it was written, and listed in the {@linkplain BBCodeDocument#warnings() warnings} of the
+ * {@link #documentProperty() document}.
  *
- * <p>The content wraps to the width it is given, so the control is
- * {@link Orientation#HORIZONTAL} content-biased. When the document is empty the optional
- * {@link #placeholderProperty() placeholder} is shown and the {@code :empty} pseudo-class
- * is set.
+ * <p>The view is as high as its content and does not scroll. Put it into a
+ * {@link javafx.scene.control.ScrollPane ScrollPane} that fits its content to the width for long texts;
+ * it scrolls along when the reader selects text past the edge. When the content changes, only the
+ * paragraphs and blocks that differ are created anew, so text can be appended while it arrives.
+ *
+ * <h2>Tags of the application</h2>
+ *
+ * <p>A tag that stands for an address, like {@code [user=42]Ada[/user]}, needs nothing but
+ * {@link BBCodeParser.Builder#linkTag BBCodeParser.Builder.linkTag}. For everything else, add the tag
+ * to the parser and create its node in the {@link #tagFactoryProperty() tagFactory}:
+ *
+ * <pre>{@code
+ * view.setParser(BBCodeParser.builder().inlineTag("emoji", BBCodeParser.Content.NONE).build());
+ * view.setTagFactory(context -> new ImageView(emojis.get(context.getTag().value())));
+ * view.setContent("Nice! [emoji=tada]");
+ * }</pre>
+ *
+ * <h2>Safety</h2>
+ *
+ * <p>The text can come from anywhere. Links and images only accept the schemes that the parser allows,
+ * a value is never used as CSS, sizes are limited, and reading takes time in proportion to the length
+ * of the text. The view never opens a link by itself. It does load the images of the text, which
+ * tells their server the address of the reader; set an {@link #imageFactoryProperty() imageFactory}
+ * to load them in another way or not at all.
  */
 public class RXBBCodeView extends Control {
 
@@ -65,43 +98,39 @@ public class RXBBCodeView extends Control {
 
     private static final String DEFAULT_STYLE_CLASS = "rx-bbcode-view";
 
-    /**
-     * Default {@link #paragraphSpacingProperty() paragraphSpacing}, in pixels.
-     */
     private static final double DEFAULT_PARAGRAPH_SPACING = 8;
 
-    /**
-     * Default {@link #maxFontSizeProperty() maxFontSize} ceiling, in pixels.
-     */
-    private static final double DEFAULT_MAX_FONT_SIZE = 64;
-
-    /**
-     * Default {@link #maxNestingDepthProperty() maxNestingDepth}: the render-recursion
-     * crash guard. {@code < 0} disables the guard.
-     */
-    private static final int DEFAULT_MAX_NESTING_DEPTH = 512;
-
     private static final PseudoClass EMPTY_PSEUDO_CLASS = PseudoClass.getPseudoClass("empty");
+
+    static {
+        BBCodeViewAccess.setTextReader(view -> view.text);
+    }
+
+    // The plain text of the document. The skin gets it before the document changes.
+    private DocumentText text = DocumentText.of(BBCodeDocument.empty());
 
     // ==================== Constructors ====================
 
     /**
-     * Creates an empty BBCode view.
+     * Creates an empty view.
      */
     public RXBBCodeView() {
         this("");
     }
 
     /**
-     * Creates a BBCode view rendering the given markup.
+     * Creates a view of a text.
      *
-     * @param content the BBCode markup to render; {@code null} is treated as empty
+     * @param content the text with BBCode; {@code null} is treated as empty
      */
     public RXBBCodeView(String content) {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
-        setFocusTraversable(false);
+        // Like the initial value of a style sheet, so that one can still change it. The cast to
+        // WritableValue makes the other one a checked cast.
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
+        updateEmptyPseudoClass();
         setContent(content);
-        reparse();
     }
 
     /**
@@ -123,12 +152,22 @@ public class RXBBCodeView extends Control {
     /**
      * {@inheritDoc}
      *
-     * <p>Returns {@link Orientation#HORIZONTAL} because the content wraps, so the
-     * control's height depends on the width allotted to it.
+     * <p>Returns {@link Orientation#HORIZONTAL}: the text wraps, so the height depends on the width.
      */
     @Override
     public Orientation getContentBias() {
         return Orientation.HORIZONTAL;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Returns {@code false}: the links in the text are the Tab stops. A click still focuses the view,
+     * for the shortcuts.
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     // ==================== Content ====================
@@ -136,13 +175,13 @@ public class RXBBCodeView extends Control {
     private final StringProperty content = new SimpleStringProperty(this, "content", "") {
         @Override
         protected void invalidated() {
-            reparse();
+            parse();
         }
     };
 
     /**
-     * The BBCode markup to render. {@code null} is accepted (pure pass-through) and
-     * rendered as empty.
+     * The text with BBCode. {@code null} is treated as empty. When the visible text begins with the
+     * old one, as while text arrives bit by bit, the selection is kept; otherwise it is cleared.
      *
      * @return the content property
      */
@@ -151,186 +190,112 @@ public class RXBBCodeView extends Control {
     }
 
     /**
-     * Returns the BBCode markup.
+     * Returns the text with BBCode.
      *
-     * @return the content, possibly {@code null}
+     * @return the text, or {@code null}
      */
     public final String getContent() {
         return content.get();
     }
 
     /**
-     * Sets the BBCode markup to render.
+     * Sets the text with BBCode.
      *
-     * @param value the content, or {@code null} for empty
+     * @param value the text; {@code null} is treated as empty
      */
     public final void setContent(String value) {
         content.set(value);
     }
 
-    // ==================== Lenient ====================
+    // ==================== Parser ====================
 
-    private final BooleanProperty lenient = new SimpleBooleanProperty(this, "lenient", true) {
+    private final ObjectProperty<BBCodeParser> parser = new SimpleObjectProperty<>(this, "parser") {
         @Override
         protected void invalidated() {
-            reparse();
+            parse();
         }
     };
 
     /**
-     * Whether malformed markup is recovered leniently (default {@code true}). When
-     * {@code false}, an unbalanced tag is treated as literal text instead of being
-     * auto-closed.
+     * Reads the {@link #contentProperty() content}: which tags there are, and which addresses links
+     * and images can have. {@code null}, the default, stands for {@link BBCodeParser#getDefault()}. A
+     * parser can be shared by any number of views.
      *
-     * @return the lenient property
+     * @return the parser property
      */
-    public final BooleanProperty lenientProperty() {
-        return lenient;
+    public final ObjectProperty<BBCodeParser> parserProperty() {
+        return parser;
     }
 
     /**
-     * Returns whether lenient recovery is enabled.
+     * Returns what reads the content.
      *
-     * @return {@code true} if malformed markup is recovered leniently
+     * @return the parser, or {@code null} for the default
      */
-    public final boolean isLenient() {
-        return lenient.get();
+    public final BBCodeParser getParser() {
+        return parser.get();
     }
 
     /**
-     * Sets whether malformed markup is recovered leniently.
+     * Sets what reads the content.
      *
-     * @param value {@code true} to recover leniently
+     * @param value the parser, or {@code null} for the default
      */
-    public final void setLenient(boolean value) {
-        lenient.set(value);
+    public final void setParser(BBCodeParser value) {
+        parser.set(value);
     }
 
-    // ==================== Show Malformed Tags As Text ====================
+    // ==================== Document (read-only) ====================
 
-    private final BooleanProperty showMalformedTagsAsText =
-            new SimpleBooleanProperty(this, "showMalformedTagsAsText", false) {
-                @Override
-                protected void invalidated() {
-                    reparse();
-                }
-            };
+    private final ReadOnlyObjectWrapper<BBCodeDocument> document =
+            new ReadOnlyObjectWrapper<>(this, "document", BBCodeDocument.empty());
 
     /**
-     * Whether unknown or unbalanced tags are echoed as literal text (default
-     * {@code false}). When {@code false} such tags are dropped, keeping their inner
-     * content.
+     * What the parser has read from the {@link #contentProperty() content}, with the mistakes it has
+     * found. Never {@code null}.
      *
-     * @return the show-malformed-tags-as-text property
+     * @return the read-only document property
      */
-    public final BooleanProperty showMalformedTagsAsTextProperty() {
-        return showMalformedTagsAsText;
+    public final ReadOnlyObjectProperty<BBCodeDocument> documentProperty() {
+        return document.getReadOnlyProperty();
     }
 
     /**
-     * Returns whether malformed tags are echoed as literal text.
+     * Returns what the parser has read from the content.
      *
-     * @return {@code true} if malformed tags are shown literally
+     * @return the document, never {@code null}
      */
-    public final boolean isShowMalformedTagsAsText() {
-        return showMalformedTagsAsText.get();
+    public final BBCodeDocument getDocument() {
+        return document.get();
     }
 
-    /**
-     * Sets whether malformed tags are echoed as literal text.
-     *
-     * @param value {@code true} to show malformed tags literally
-     */
-    public final void setShowMalformedTagsAsText(boolean value) {
-        showMalformedTagsAsText.set(value);
+    private void parse() {
+        BBCodeParser current = getParser() == null ? BBCodeParser.getDefault() : getParser();
+        BBCodeDocument parsed = current.parse(content.getValueSafe());
+        if (parsed.equals(getDocument())) {
+            return;
+        }
+        String previous = text.text();
+        text = DocumentText.of(parsed);
+        document.set(parsed);
+        updateEmptyPseudoClass();
+        if (text.text().startsWith(previous)) {
+            doSelectRange(getAnchor(), getCaretPosition());
+        } else {
+            doSelectRange(0, 0);
+        }
     }
 
-    // ==================== Max Nesting Depth ====================
-
-    private final IntegerProperty maxNestingDepth =
-            new SimpleIntegerProperty(this, "maxNestingDepth", DEFAULT_MAX_NESTING_DEPTH) {
-                @Override
-                protected void invalidated() {
-                    reparse();
-                }
-            };
-
-    /**
-     * The maximum tag-nesting depth (default {@value #DEFAULT_MAX_NESTING_DEPTH}). This is
-     * a crash guard: markup nested deeper than this is flattened so the renderer cannot
-     * recurse into a {@code StackOverflowError}. A negative value disables the guard. Not
-     * styleable — it is a safety limit, not an appearance.
-     *
-     * @return the max-nesting-depth property
-     */
-    public final IntegerProperty maxNestingDepthProperty() {
-        return maxNestingDepth;
-    }
-
-    /**
-     * Returns the maximum tag-nesting depth.
-     *
-     * @return the maximum nesting depth, or a negative value if the guard is disabled
-     */
-    public final int getMaxNestingDepth() {
-        return maxNestingDepth.get();
-    }
-
-    /**
-     * Sets the maximum tag-nesting depth.
-     *
-     * @param value the maximum nesting depth; negative disables the guard
-     */
-    public final void setMaxNestingDepth(int value) {
-        maxNestingDepth.set(value);
-    }
-
-    // ==================== Policy ====================
-
-    private final ObjectProperty<RXBBCodePolicy> policy =
-            new SimpleObjectProperty<>(this, "policy", RXBBCodePolicy.defaults()) {
-                @Override
-                protected void invalidated() {
-                    reparse();
-                }
-            };
-
-    /**
-     * The security policy: the URL / image scheme allow-lists.
-     * Lax {@code null} handling — {@code null} is read back verbatim, and parsing falls
-     * back to {@link RXBBCodePolicy#defaults()} when it is {@code null}.
-     *
-     * @return the policy property
-     */
-    public final ObjectProperty<RXBBCodePolicy> policyProperty() {
-        return policy;
-    }
-
-    /**
-     * Returns the security policy.
-     *
-     * @return the policy, possibly {@code null}
-     */
-    public final RXBBCodePolicy getPolicy() {
-        return policy.get();
-    }
-
-    /**
-     * Sets the security policy.
-     *
-     * @param value the policy, or {@code null} to fall back to the defaults
-     */
-    public final void setPolicy(RXBBCodePolicy value) {
-        policy.set(value);
+    private void updateEmptyPseudoClass() {
+        pseudoClassStateChanged(EMPTY_PSEUDO_CLASS, getDocument().blocks().isEmpty());
     }
 
     // ==================== Placeholder ====================
 
-    private final ObjectProperty<Node> placeholder = new SimpleObjectProperty<>(this, "placeholder", null);
+    private final ObjectProperty<Node> placeholder = new SimpleObjectProperty<>(this, "placeholder");
 
     /**
-     * The node shown when the {@link #documentProperty() document} is empty. Default
-     * {@code null} — an empty view simply shows nothing.
+     * What is shown while there is no content. {@code null}, the default, for nothing.
      *
      * @return the placeholder property
      */
@@ -339,7 +304,7 @@ public class RXBBCodeView extends Control {
     }
 
     /**
-     * Returns the placeholder node.
+     * Returns what is shown while there is no content.
      *
      * @return the placeholder, or {@code null}
      */
@@ -348,18 +313,137 @@ public class RXBBCodeView extends Control {
     }
 
     /**
-     * Sets the node shown when the document is empty.
+     * Sets what is shown while there is no content.
      *
-     * @param value the placeholder node, or {@code null}
+     * @param value the placeholder, or {@code null}
      */
     public final void setPlaceholder(Node value) {
         placeholder.set(value);
     }
 
+    // ==================== Tag Factory ====================
+
+    private final ObjectProperty<Callback<TagContext, Node>> tagFactory =
+            new SimpleObjectProperty<>(this, "tagFactory");
+
+    /**
+     * Creates the nodes of the tags that the application has added to the
+     * {@link #parserProperty() parser} with {@link BBCodeParser.Builder#inlineTag inlineTag} or
+     * {@link BBCodeParser.Builder#blockTag blockTag}. It is called once for each such tag in the text,
+     * and again when the paragraph or block around the tag changes, so a node should not hold a state
+     * of its own.
+     *
+     * <p>Without a factory, or for tags for which it returns {@code null}, what is between the tags is
+     * shown as if they were not there. Default {@code null}.
+     *
+     * @return the tag-factory property
+     */
+    public final ObjectProperty<Callback<TagContext, Node>> tagFactoryProperty() {
+        return tagFactory;
+    }
+
+    /**
+     * Returns what creates the nodes of the tags of the application.
+     *
+     * @return the factory, or {@code null}
+     */
+    public final Callback<TagContext, Node> getTagFactory() {
+        return tagFactory.get();
+    }
+
+    /**
+     * Sets what creates the nodes of the tags of the application.
+     *
+     * @param value the factory, or {@code null}
+     */
+    public final void setTagFactory(Callback<TagContext, Node> value) {
+        tagFactory.set(value);
+    }
+
+    /**
+     * A tag that the {@link #tagFactoryProperty() tagFactory} creates a node for.
+     */
+    public static final class TagContext {
+
+        private final BBCodeTag tag;
+        private Supplier<Node> contentFactory;
+        private Node content;
+
+        /**
+         * Creates the context of a tag.
+         *
+         * @param tag            the tag
+         * @param contentFactory creates the node of what is between the tags; called at most once
+         */
+        public TagContext(BBCodeTag tag, Supplier<Node> contentFactory) {
+            this.tag = Objects.requireNonNull(tag, "tag");
+            this.contentFactory = Objects.requireNonNull(contentFactory, "contentFactory");
+        }
+
+        /**
+         * Returns the tag with its values.
+         *
+         * @return the tag
+         */
+        public BBCodeTag getTag() {
+            return tag;
+        }
+
+        /**
+         * Returns a node with what is between the opening and the closing tag, for the node of the tag
+         * to put somewhere. It is always the same node.
+         *
+         * @return the content
+         */
+        public Node getContent() {
+            if (content == null) {
+                content = contentFactory.get();
+                contentFactory = null;
+            }
+            return content;
+        }
+    }
+
+    // ==================== Image Factory ====================
+
+    private final ObjectProperty<Function<String, Image>> imageFactory =
+            new SimpleObjectProperty<>(this, "imageFactory");
+
+    /**
+     * Loads the images of the text by their address, for example from a cache. An image is asked for
+     * once, as long as the text contains it. If the factory returns {@code null}, the description of
+     * the image is shown in its place.
+     *
+     * <p>{@code null}, the default, loads the images in the background.
+     *
+     * @return the image-factory property
+     */
+    public final ObjectProperty<Function<String, Image>> imageFactoryProperty() {
+        return imageFactory;
+    }
+
+    /**
+     * Returns what loads the images.
+     *
+     * @return the factory, or {@code null} for the default
+     */
+    public final Function<String, Image> getImageFactory() {
+        return imageFactory.get();
+    }
+
+    /**
+     * Sets what loads the images.
+     *
+     * @param value the factory, or {@code null} for the default
+     */
+    public final void setImageFactory(Function<String, Image> value) {
+        imageFactory.set(value);
+    }
+
     // ==================== On Link Activated ====================
 
     private final ObjectProperty<EventHandler<RXBBCodeLinkEvent>> onLinkActivated =
-            new SimpleObjectProperty<>(this, "onLinkActivated", null) {
+            new SimpleObjectProperty<>(this, "onLinkActivated") {
                 @Override
                 protected void invalidated() {
                     setEventHandler(RXBBCodeLinkEvent.LINK_ACTIVATED, get());
@@ -367,8 +451,8 @@ public class RXBBCodeView extends Control {
             };
 
     /**
-     * Convenience handler for link-activation events. Equivalent to registering a handler
-     * for {@link RXBBCodeLinkEvent#LINK_ACTIVATED}.
+     * Called when a link is clicked, or activated with the keyboard. The view does nothing with a
+     * link by itself.
      *
      * @return the link-activated handler property
      */
@@ -377,70 +461,95 @@ public class RXBBCodeView extends Control {
     }
 
     /**
-     * Returns the convenience handler for link-activation events.
+     * Returns what is called for an activated link.
      *
-     * @return the link-activated handler, or {@code null}
+     * @return the handler, or {@code null}
      */
     public final EventHandler<RXBBCodeLinkEvent> getOnLinkActivated() {
         return onLinkActivated.get();
     }
 
     /**
-     * Sets the convenience handler for link-activation events.
+     * Sets what is called for an activated link.
      *
-     * @param value the link-activated handler, or {@code null}
+     * @param value the handler, or {@code null}
      */
     public final void setOnLinkActivated(EventHandler<RXBBCodeLinkEvent> value) {
         onLinkActivated.set(value);
     }
 
-    // ==================== Document (read-only) ====================
+    // ==================== Spoiler Title ====================
 
-    private final ReadOnlyObjectWrapper<RXBBDocument> document =
-            new ReadOnlyObjectWrapper<>(this, "document", RXBBDocument.empty());
+    private final StringProperty spoilerTitle =
+            new SimpleStringProperty(this, "spoilerTitle", Translations.text("RXBBCodeView.spoilerTitle"));
 
     /**
-     * The parsed document tree derived from {@link #contentProperty() content}. Never
-     * {@code null}; empty content yields {@link RXBBDocument#empty()}. Immutable, so it is
-     * safe to read and cache.
+     * The title of spoilers for which the text does not give one. The default is the word "Spoiler" in
+     * the default locale at the time the view is created. {@code null} and an empty text show no title.
      *
-     * @return the read-only document property
+     * @return the spoiler-title property
      */
-    public final ReadOnlyObjectProperty<RXBBDocument> documentProperty() {
-        return document.getReadOnlyProperty();
+    public final StringProperty spoilerTitleProperty() {
+        return spoilerTitle;
     }
 
     /**
-     * Returns the parsed document tree.
+     * Returns the title of spoilers without a title of their own.
      *
-     * @return the document, never {@code null}
+     * @return the title, or {@code null}
      */
-    public final RXBBDocument getDocument() {
-        return document.get();
-    }
-
-    // ==================== Warnings (read-only) ====================
-
-    private final ReadOnlyObjectWrapper<List<RXBBCodeParseWarning>> warnings =
-            new ReadOnlyObjectWrapper<>(this, "warnings", List.of());
-
-    /**
-     * The parse warnings produced by the most recent parse, in document order. Never
-     * {@code null} and always an unmodifiable list; empty when the markup is clean.
-     *
-     * @return the read-only warnings property
-     */
-    public final ReadOnlyObjectProperty<List<RXBBCodeParseWarning>> warningsProperty() {
-        return warnings.getReadOnlyProperty();
+    public final String getSpoilerTitle() {
+        return spoilerTitle.get();
     }
 
     /**
-     * Returns the parse warnings.
+     * Sets the title of spoilers without a title of their own.
      *
-     * @return an unmodifiable list of warnings, never {@code null}
+     * @param value the title, or {@code null}
      */
-    public final List<RXBBCodeParseWarning> getWarnings() {
-        return warnings.get();
+    public final void setSpoilerTitle(String value) {
+        spoilerTitle.set(value);
+    }
+
+    // ==================== Code Font Family ====================
+
+    private final StringProperty codeFontFamily =
+            new SimpleStyleableStringProperty(StyleableProperties.CODE_FONT_FAMILY, this, "codeFontFamily") {
+                @Override
+                public void applyStyle(StyleOrigin origin, String value) {
+                    // The CSS parser leaves the quotes on a property whose name ends with font-family
+                    boolean isQuoted = value != null && value.length() > 1
+                            && (value.startsWith("\"") || value.startsWith("'"));
+                    super.applyStyle(origin, isQuoted ? value.substring(1, value.length() - 1) : value);
+                }
+            };
+
+    /**
+     * The font family of code. {@code null}, the default, stands for a monospaced font of the
+     * platform. Styleable via {@code -rx-code-font-family}.
+     *
+     * @return the code-font-family property
+     */
+    public final StringProperty codeFontFamilyProperty() {
+        return codeFontFamily;
+    }
+
+    /**
+     * Returns the font family of code.
+     *
+     * @return the family, or {@code null} for one of the platform
+     */
+    public final String getCodeFontFamily() {
+        return codeFontFamily.get();
+    }
+
+    /**
+     * Sets the font family of code.
+     *
+     * @param value the family, or {@code null} for one of the platform
+     */
+    public final void setCodeFontFamily(String value) {
+        codeFontFamily.set(value);
     }
 
     // ==================== Paragraph Spacing ====================
@@ -450,8 +559,8 @@ public class RXBBCodeView extends Control {
                     this, "paragraphSpacing", DEFAULT_PARAGRAPH_SPACING);
 
     /**
-     * The vertical spacing between top-level blocks, in pixels. Styleable via
-     * {@code -rx-paragraph-spacing}.
+     * The space between paragraphs and other blocks, in pixels. List items are half as far apart.
+     * Styleable via {@code -rx-paragraph-spacing}. Default {@code 8}.
      *
      * @return the paragraph-spacing property
      */
@@ -460,18 +569,18 @@ public class RXBBCodeView extends Control {
     }
 
     /**
-     * Returns the vertical spacing between blocks.
+     * Returns the space between paragraphs and other blocks.
      *
-     * @return the paragraph spacing, in pixels
+     * @return the space, in pixels
      */
     public final double getParagraphSpacing() {
         return paragraphSpacing.get();
     }
 
     /**
-     * Sets the vertical spacing between blocks.
+     * Sets the space between paragraphs and other blocks.
      *
-     * @param value the paragraph spacing, in pixels
+     * @param value the space, in pixels
      */
     public final void setParagraphSpacing(double value) {
         paragraphSpacing.set(value);
@@ -484,10 +593,9 @@ public class RXBBCodeView extends Control {
                     this, "imageMaxWidth", Region.USE_COMPUTED_SIZE);
 
     /**
-     * The maximum display width of an inline image, in pixels. Styleable via
-     * {@code -rx-image-max-width}. A value {@code <= 0} (including the default
-     * {@link Region#USE_COMPUTED_SIZE}) means no upper bound, matching
-     * {@code ImageView.fitWidth}.
+     * The largest width of an image, in pixels. Larger ones are scaled down, and none is ever wider than
+     * the text. {@code 0} or less, like the default {@link Region#USE_COMPUTED_SIZE}, for no other
+     * limit. Styleable via {@code -rx-image-max-width}.
      *
      * @return the image-max-width property
      */
@@ -496,18 +604,18 @@ public class RXBBCodeView extends Control {
     }
 
     /**
-     * Returns the maximum inline-image display width.
+     * Returns the largest width of an image.
      *
-     * @return the image max width, in pixels; {@code <= 0} means unbounded
+     * @return the width, in pixels; {@code 0} or less for no limit
      */
     public final double getImageMaxWidth() {
         return imageMaxWidth.get();
     }
 
     /**
-     * Sets the maximum inline-image display width.
+     * Sets the largest width of an image.
      *
-     * @param value the image max width in pixels; {@code <= 0} means unbounded
+     * @param value the width, in pixels; {@code 0} or less for no limit
      */
     public final void setImageMaxWidth(double value) {
         imageMaxWidth.set(value);
@@ -520,10 +628,9 @@ public class RXBBCodeView extends Control {
                     this, "imageMaxHeight", Region.USE_COMPUTED_SIZE);
 
     /**
-     * The maximum display height of an inline image, in pixels. Styleable via
-     * {@code -rx-image-max-height}. A value {@code <= 0} (including the default
-     * {@link Region#USE_COMPUTED_SIZE}) means no upper bound, matching
-     * {@code ImageView.fitHeight}.
+     * The largest height of an image, in pixels. Larger ones are scaled down. {@code 0} or less, like the
+     * default {@link Region#USE_COMPUTED_SIZE}, for no limit. Styleable via
+     * {@code -rx-image-max-height}.
      *
      * @return the image-max-height property
      */
@@ -532,86 +639,242 @@ public class RXBBCodeView extends Control {
     }
 
     /**
-     * Returns the maximum inline-image display height.
+     * Returns the largest height of an image.
      *
-     * @return the image max height, in pixels; {@code <= 0} means unbounded
+     * @return the height, in pixels; {@code 0} or less for no limit
      */
     public final double getImageMaxHeight() {
         return imageMaxHeight.get();
     }
 
     /**
-     * Sets the maximum inline-image display height.
+     * Sets the largest height of an image.
      *
-     * @param value the image max height in pixels; {@code <= 0} means unbounded
+     * @param value the height, in pixels; {@code 0} or less for no limit
      */
     public final void setImageMaxHeight(double value) {
         imageMaxHeight.set(value);
     }
 
-    // ==================== Max Font Size ====================
+    // ==================== Selectable ====================
 
-    private final DoubleProperty maxFontSize =
-            new SimpleStyleableDoubleProperty(StyleableProperties.MAX_FONT_SIZE,
-                    this, "maxFontSize", DEFAULT_MAX_FONT_SIZE);
+    private final BooleanProperty selectable = new SimpleBooleanProperty(this, "selectable", true);
 
     /**
-     * The ceiling applied to any explicit font size ({@code [size]} or a heading),
-     * in pixels, so untrusted markup cannot request a font large enough to explode
-     * layout. Styleable via {@code -rx-max-font-size}. A value {@code <= 0} means no
-     * ceiling; the default is {@value #DEFAULT_MAX_FONT_SIZE}. This caps display only —
-     * a run that requests no size keeps its CSS-resolved font.
+     * Whether the reader can select text, with the mouse or the shortcuts, and gets a context menu to
+     * copy it. Links work in any case, and so does the selection API. Default {@code true}.
      *
-     * @return the max-font-size property
+     * @return the selectable property
      */
-    public final DoubleProperty maxFontSizeProperty() {
-        return maxFontSize;
+    public final BooleanProperty selectableProperty() {
+        return selectable;
     }
 
     /**
-     * Returns the font-size ceiling.
+     * Returns whether the reader can select text.
      *
-     * @return the max font size, in pixels; {@code <= 0} means unbounded
+     * @return {@code true} if the reader can select text
      */
-    public final double getMaxFontSize() {
-        return maxFontSize.get();
+    public final boolean isSelectable() {
+        return selectable.get();
     }
 
     /**
-     * Sets the font-size ceiling.
+     * Sets whether the reader can select text.
      *
-     * @param value the max font size in pixels; {@code <= 0} means unbounded
+     * @param value {@code true} to allow it
      */
-    public final void setMaxFontSize(double value) {
-        maxFontSize.set(value);
+    public final void setSelectable(boolean value) {
+        selectable.set(value);
     }
 
-    // ==================== Reparse ====================
+    // ==================== Anchor (read-only) ====================
 
-    private void reparse() {
-        RXBBCodePolicy activePolicy = policyOrDefault();
-        // content.getValueSafe() coerces a null content to "" — the public parse API
-        // rejects null, but the control treats null content as empty like RXTextView.
-        RXBBCodeParseResult result = RXBBCodeParser.parse(content.getValueSafe(), activePolicy,
-                isLenient(), isShowMalformedTagsAsText(), getMaxNestingDepth());
-        RXBBDocument parsed = result.document();
-        if (!parsed.equals(getDocument())) {
-            // Structural equality suppresses a needless skin rebuild when a value-equal
-            // content string is set (route B: the immutable AST is the change signal).
-            document.set(parsed);
+    private final ReadOnlyIntegerWrapper anchor = new ReadOnlyIntegerWrapper(this, "anchor", 0);
+
+    /**
+     * The anchor of the current selection in the {@linkplain BBCodeDocument#toPlainText() plain text} of
+     * the document: the end that stays put while the caret end moves. May be greater than
+     * {@link #caretPositionProperty() caretPosition} for a backward selection.
+     *
+     * @return the read-only anchor property
+     */
+    public final ReadOnlyIntegerProperty anchorProperty() {
+        return anchor.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the selection anchor.
+     *
+     * @return the anchor index
+     */
+    public final int getAnchor() {
+        return anchor.get();
+    }
+
+    // ==================== Caret Position (read-only) ====================
+
+    private final ReadOnlyIntegerWrapper caretPosition = new ReadOnlyIntegerWrapper(this, "caretPosition", 0);
+
+    /**
+     * The current caret position: the moving end of the selection.
+     *
+     * @return the read-only caret-position property
+     */
+    public final ReadOnlyIntegerProperty caretPositionProperty() {
+        return caretPosition.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the caret position.
+     *
+     * @return the caret index
+     */
+    public final int getCaretPosition() {
+        return caretPosition.get();
+    }
+
+    // ==================== Selection (read-only) ====================
+
+    private final ReadOnlyObjectWrapper<IndexRange> selection =
+            new ReadOnlyObjectWrapper<>(this, "selection", new IndexRange(0, 0));
+
+    /**
+     * The current selection as a normalized range ({@code start <= end}). Empty
+     * (zero-length) when there is no selection.
+     *
+     * @return the read-only selection property
+     */
+    public final ReadOnlyObjectProperty<IndexRange> selectionProperty() {
+        return selection.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the current selection range.
+     *
+     * @return the normalized selection range
+     */
+    public final IndexRange getSelection() {
+        return selection.get();
+    }
+
+    // ==================== Selected Text (read-only) ====================
+
+    private final ReadOnlyStringWrapper selectedText = new ReadOnlyStringWrapper(this, "selectedText", "");
+
+    /**
+     * The currently selected text; {@code ""} when the selection is empty. Never
+     * {@code null}.
+     *
+     * @return the read-only selected-text property
+     */
+    public final ReadOnlyStringProperty selectedTextProperty() {
+        return selectedText.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the selected text.
+     *
+     * @return the selected text, or {@code ""} if nothing is selected
+     */
+    public final String getSelectedText() {
+        return selectedText.get();
+    }
+
+    /**
+     * Returns the length of the text that can be selected: the {@linkplain BBCodeDocument#toPlainText()
+     * plain text} of the document.
+     *
+     * @return the number of characters in the text
+     */
+    public final int getLength() {
+        return text.text().length();
+    }
+
+    // ==================== Selection API ====================
+
+    /**
+     * Selects the range between {@code anchor} and {@code caret}. Both indices are
+     * clamped into {@code [0, length]}; the order is preserved (a backward selection,
+     * {@code anchor > caret}, is allowed) and the normalized {@link #getSelection()}
+     * is derived from them.
+     *
+     * @param anchor the fixed end of the selection
+     * @param caret  the moving end of the selection (where the caret sits)
+     */
+    public void selectRange(int anchor, int caret) {
+        doSelectRange(anchor, caret);
+    }
+
+    /**
+     * Selects the whole text.
+     */
+    public void selectAll() {
+        selectRange(0, getLength());
+    }
+
+    /**
+     * Clears the selection, collapsing it to the current caret position.
+     */
+    public void deselect() {
+        int caret = getCaretPosition();
+        selectRange(caret, caret);
+    }
+
+    /**
+     * Moves the caret to {@code index} (clamped into {@code [0, length]}) and clears
+     * the selection.
+     *
+     * @param index the new caret position
+     */
+    public void positionCaret(int index) {
+        selectRange(index, index);
+    }
+
+    /**
+     * Extends the selection so the caret moves to {@code index} (clamped into
+     * {@code [0, length]}) while the opposite end stays put.
+     *
+     * @param index the new caret position
+     */
+    public void extendSelection(int index) {
+        int len = text.text().length();
+        int target = RXMath.clamp(index, 0, len);
+        int dot = getCaretPosition();
+        int mark = getAnchor();
+        int start = Math.min(dot, mark);
+        int end = Math.max(dot, mark);
+        if (target < start) {
+            selectRange(end, target);
+        } else {
+            selectRange(start, target);
         }
-        warnings.set(result.warnings());
-        updateEmptyPseudoClass();
     }
 
-    private RXBBCodePolicy policyOrDefault() {
-        RXBBCodePolicy current = getPolicy();
-        return current != null ? current : RXBBCodePolicy.defaults();
+    /**
+     * Copies the selected text to the system clipboard. Does nothing when the
+     * selection is empty.
+     */
+    public void copy() {
+        String selected = getSelectedText();
+        if (!selected.isEmpty()) {
+            ClipboardContent content = new ClipboardContent();
+            content.putString(selected);
+            Clipboard.getSystemClipboard().setContent(content);
+        }
     }
 
-    private void updateEmptyPseudoClass() {
-        RXBBDocument current = getDocument();
-        pseudoClassStateChanged(EMPTY_PSEUDO_CLASS, current == null || current.isEmpty());
+    // ==================== Selection internals ====================
+
+    private void doSelectRange(int anchorPos, int caretPos) {
+        int len = text.text().length();
+        int newAnchor = RXMath.clamp(anchorPos, 0, len);
+        int newCaret = RXMath.clamp(caretPos, 0, len);
+        anchor.set(newAnchor);
+        caretPosition.set(newCaret);
+        IndexRange range = IndexRange.normalize(newAnchor, newCaret);
+        selection.set(range);
+        selectedText.set(text.text().substring(range.getStart(), range.getEnd()));
     }
 
     // ==================== CSS Metadata ====================
@@ -663,18 +926,18 @@ public class RXBBCodeView extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXBBCodeView, Number> MAX_FONT_SIZE =
-                new CssMetaData<>("-rx-max-font-size", SizeConverter.getInstance(), DEFAULT_MAX_FONT_SIZE) {
+        private static final CssMetaData<RXBBCodeView, String> CODE_FONT_FAMILY =
+                new CssMetaData<>("-rx-code-font-family", StringConverter.getInstance()) {
 
                     @Override
                     public boolean isSettable(RXBBCodeView node) {
-                        return !node.maxFontSize.isBound();
+                        return !node.codeFontFamily.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Number> getStyleableProperty(RXBBCodeView node) {
-                        return (StyleableProperty<Number>) node.maxFontSizeProperty();
+                    public StyleableProperty<String> getStyleableProperty(RXBBCodeView node) {
+                        return (StyleableProperty<String>) node.codeFontFamilyProperty();
                     }
                 };
 
@@ -683,11 +946,8 @@ public class RXBBCodeView extends Control {
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Control.getClassCssMetaData());
-            Collections.addAll(styleables,
-                    PARAGRAPH_SPACING,
-                    IMAGE_MAX_WIDTH,
-                    IMAGE_MAX_HEIGHT,
-                    MAX_FONT_SIZE);
+            Collections.addAll(styleables, PARAGRAPH_SPACING, IMAGE_MAX_WIDTH, IMAGE_MAX_HEIGHT,
+                    CODE_FONT_FAMILY);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }

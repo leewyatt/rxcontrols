@@ -1,0 +1,377 @@
+package io.github.leewyatt.rxcontrols.bbcode;
+
+import java.net.URI;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Turns text with BBCode into a {@link BBCodeDocument}.
+ *
+ * <p>There is no input that cannot be parsed. What does not make sense, like an unknown tag, a
+ * formatting tag that is never closed or an address that is not allowed, is shown as it was written
+ * and listed in the {@link BBCodeDocument#warnings() warnings}. So {@code a[i] = b[0];} remains
+ * what it is.
+ *
+ * <p>These tags are known; names in parentheses are other spellings:
+ * <ul>
+ *     <li>formatting: {@code b} ({@code strong}), {@code i} ({@code em}), {@code u} ({@code ins}),
+ *     {@code s} ({@code strike}, {@code del}), {@code sub}, {@code sup}, {@code color=},
+ *     {@code size=}, {@code font=}, {@code highlight} ({@code mark}, {@code background},
+ *     {@code bgcolor}), {@code icode} ({@code c}, {@code tt}), {@code ispoiler}</li>
+ *     <li>links and images: {@code url}, {@code email}, {@code img}; addresses in the text become
+ *     links on their own</li>
+ *     <li>blocks: {@code quote}, {@code code} ({@code pre}, {@code php}, {@code html}),
+ *     {@code spoiler} ({@code box}), {@code list}, {@code ul}, {@code ol} ({@code olist}) with
+ *     {@code [*]} or {@code li}, {@code table} with {@code tr}, {@code th}, {@code td}
+ *     ({@code colspan=}, {@code align=}), {@code h1} to {@code h6}, {@code heading=}, {@code left},
+ *     {@code center}, {@code right}, {@code justify}, {@code align=}, {@code indent}, {@code hr}</li>
+ *     <li>{@code noparse} ({@code plain}, {@code nobbc}) for text that only looks like a tag, and
+ *     {@code br}</li>
+ * </ul>
+ *
+ * <p>A line feed starts a new line, an empty line a new paragraph. A single line in {@code code} or
+ * {@code spoiler} that has other text next to it stays within that line.
+ *
+ * <p>A parser never changes and can be shared between threads and views. {@link #builder()} makes
+ * one that also knows the tags of the application:
+ *
+ * <pre>{@code
+ * BBCodeParser parser = BBCodeParser.builder()
+ *         .linkTag("user", id -> "https://forum.example.com/members/" + id)
+ *         .inlineTag("emoji", BBCodeParser.Content.NONE)
+ *         .blockTag("note", BBCodeParser.Content.MARKUP)
+ *         .disable("size", "font")
+ *         .build();
+ * }</pre>
+ */
+public final class BBCodeParser {
+
+    private static final BBCodeParser DEFAULT = builder().build();
+
+    private static final Pattern TAG_NAME = Pattern.compile("[a-z][a-z0-9_-]*");
+    // Without a port behind it: the host of example.com:8080 is not a scheme.
+    private static final Pattern SCHEME = Pattern.compile("([a-zA-Z][a-zA-Z0-9+.-]*):(?!\\d+(?:[/?#]|$)).*",
+            Pattern.DOTALL);
+    private static final Pattern HOST =
+            Pattern.compile("(?:[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]{0,62})\\.)+\\p{L}{2,24}(?::\\d{1,5})?(?:[/?#].*)?");
+    private static final Pattern MAIL_ADDRESS = Pattern.compile("[^\\s@:/?]+@[^\\s@:/?]+");
+    private static final Pattern NOT_IN_ADDRESS = Pattern.compile("[\\s\\p{Cntrl}]");
+    private static final String MAILTO = "mailto";
+
+    private final Map<String, TagDefinition> tags;
+    private final Set<String> linkSchemes;
+    private final Set<String> imageSchemes;
+    private final URI baseUrl;
+    private final boolean autoLinks;
+
+    /**
+     * What is between the opening and the closing tag of a tag of the application.
+     */
+    public enum Content {
+
+        /** Nothing: there is no closing tag. */
+        NONE,
+
+        /** Text in which other tags have no meaning. */
+        TEXT,
+
+        /** Text with other tags. */
+        MARKUP
+    }
+
+    private BBCodeParser(Builder builder) {
+        tags = Map.copyOf(builder.tags);
+        linkSchemes = Set.copyOf(builder.linkSchemes);
+        imageSchemes = Set.copyOf(builder.imageSchemes);
+        baseUrl = builder.baseUrl;
+        autoLinks = builder.autoLinks;
+    }
+
+    /**
+     * Returns the parser with the usual settings.
+     *
+     * @return the parser
+     */
+    public static BBCodeParser getDefault() {
+        return DEFAULT;
+    }
+
+    /**
+     * Returns a builder that begins with the usual settings.
+     *
+     * @return the builder
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
+     * Parses a text.
+     *
+     * @param text the text with BBCode
+     * @return the document; never {@code null}
+     * @throws NullPointerException if {@code text} is {@code null}
+     */
+    public BBCodeDocument parse(String text) {
+        Objects.requireNonNull(text, "text");
+        if (text.isBlank()) {
+            return BBCodeDocument.empty();
+        }
+        TagScanner scanner = new TagScanner(this, text);
+        return new DocumentBuilder(this, text, scanner.scan(), scanner.warnings()).build();
+    }
+
+    TagDefinition definition(String name) {
+        return tags.get(name);
+    }
+
+    boolean isAutoLinks() {
+        return autoLinks;
+    }
+
+    // ==================== Addresses ====================
+
+    /** Returns the complete address of a link, or {@code null} if it is not allowed. */
+    String resolveLink(String value) {
+        return resolve(value, linkSchemes);
+    }
+
+    /** Returns the complete address of an image, or {@code null} if it is not allowed. */
+    String resolveImage(String value) {
+        return resolve(value, imageSchemes);
+    }
+
+    /** Returns the {@code mailto:} address, or {@code null} if it is not allowed. */
+    String resolveMail(String value) {
+        if (value == null || !linkSchemes.contains(MAILTO)) {
+            return null;
+        }
+        String address = value.trim();
+        if (address.regionMatches(true, 0, MAILTO + ":", 0, MAILTO.length() + 1)) {
+            address = address.substring(MAILTO.length() + 1);
+        }
+        return MAIL_ADDRESS.matcher(address).matches() ? MAILTO + ":" + address : null;
+    }
+
+    private String resolve(String value, Set<String> schemes) {
+        if (value == null) {
+            return null;
+        }
+        String address = value.trim();
+        if (address.isEmpty() || NOT_IN_ADDRESS.matcher(address).find()) {
+            return null;
+        }
+        Matcher scheme = SCHEME.matcher(address);
+        if (scheme.matches()) {
+            return schemes.contains(scheme.group(1).toLowerCase(Locale.ROOT)) ? address : null;
+        }
+        String complete = null;
+        if (address.startsWith("//")) {
+            complete = "https:" + address;
+        } else if (HOST.matcher(address).matches()) {
+            complete = "https://" + address;
+        } else if (baseUrl != null) {
+            try {
+                complete = baseUrl.resolve(address).toString();
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
+        // The scheme that was added has to be allowed as well
+        return complete == null || !schemes.contains(complete.substring(0, complete.indexOf(':'))) ? null : complete;
+    }
+
+    // ==================== Builder ====================
+
+    /**
+     * Collects the settings of a {@link BBCodeParser}.
+     */
+    public static final class Builder {
+
+        private final Map<String, TagDefinition> tags = TagDefinition.defaults();
+        private Set<String> linkSchemes = Set.of("http", "https", MAILTO);
+        private Set<String> imageSchemes = Set.of("http", "https");
+        private URI baseUrl;
+        private boolean autoLinks = true;
+
+        private Builder() {
+        }
+
+        /**
+         * Sets which addresses links can lead to. The others are shown as text. The default is
+         * {@code http}, {@code https} and {@code mailto}.
+         *
+         * @param schemes the schemes, without a colon
+         * @return this builder
+         * @throws NullPointerException if a scheme is {@code null}
+         */
+        public Builder linkSchemes(String... schemes) {
+            linkSchemes = lowerCase(schemes);
+            return this;
+        }
+
+        /**
+         * Sets where images can come from. Tags with other addresses are shown as text. The default
+         * is {@code http} and {@code https}. Every image that is allowed is loaded as soon as it is
+         * shown; without any scheme there are no images.
+         *
+         * @param schemes the schemes, without a colon
+         * @return this builder
+         * @throws NullPointerException if a scheme is {@code null}
+         */
+        public Builder imageSchemes(String... schemes) {
+            imageSchemes = lowerCase(schemes);
+            return this;
+        }
+
+        private static Set<String> lowerCase(String... schemes) {
+            Set<String> result = new HashSet<>();
+            for (String scheme : schemes) {
+                result.add(scheme.toLowerCase(Locale.ROOT));
+            }
+            return result;
+        }
+
+        /**
+         * Sets the address against which relative addresses like {@code /topic/42} are resolved. By
+         * default there is none, and tags with such an address are shown as text.
+         *
+         * @param url an absolute address, or {@code null} for none
+         * @return this builder
+         * @throws IllegalArgumentException if this is not an absolute address
+         */
+        public Builder baseUrl(String url) {
+            URI uri = url == null ? null : URI.create(url);
+            if (uri != null && (!uri.isAbsolute() || uri.isOpaque())) {
+                throw new IllegalArgumentException("Not an absolute address: " + url);
+            }
+            baseUrl = uri;
+            return this;
+        }
+
+        /**
+         * Sets whether addresses in the text that begin with {@code http://}, {@code https://} or
+         * {@code www.} become links without a tag. The default is {@code true}.
+         *
+         * @param value whether to make links of them
+         * @return this builder
+         */
+        public Builder autoLinks(boolean value) {
+            autoLinks = value;
+            return this;
+        }
+
+        /**
+         * Adds another name for a tag.
+         *
+         * @param name     the new name
+         * @param existing the name of a tag that the parser knows already
+         * @return this builder
+         * @throws NullPointerException     if an argument is {@code null}
+         * @throws IllegalArgumentException if {@code name} cannot be the name of a tag, or
+         *                                  {@code existing} is not known
+         */
+        public Builder alias(String name, String existing) {
+            TagDefinition definition = tags.get(existing.toLowerCase(Locale.ROOT));
+            if (definition == null) {
+                throw new IllegalArgumentException("Unknown tag: " + existing);
+            }
+            tags.put(checkName(name), definition);
+            return this;
+        }
+
+        /**
+         * Removes tags, each together with its other spellings: without {@code b} there is no
+         * {@code strong} either. They are shown as they were written, like any unknown tag.
+         *
+         * @param names the names of the tags
+         * @return this builder
+         * @throws NullPointerException if a name is {@code null}
+         */
+        public Builder disable(String... names) {
+            for (String name : names) {
+                TagDefinition definition = tags.get(name.toLowerCase(Locale.ROOT));
+                tags.values().removeIf(other -> other.equals(definition));
+            }
+            return this;
+        }
+
+        /**
+         * Adds a tag that is a link. Its value, or its text if there is no value, is turned into the
+         * address: both {@code [user=42]Ada[/user]} and {@code [issue]17[/issue]} are possible.
+         *
+         * <p>The addresses do not have to be of an {@link #linkSchemes allowed scheme}, and can be
+         * anything that the application understands when the link is activated.
+         *
+         * @param name   the name of the tag
+         * @param target returns the address for a value, or {@code null} to show the tag as text
+         * @return this builder
+         * @throws NullPointerException     if an argument is {@code null}
+         * @throws IllegalArgumentException if this cannot be the name of a tag
+         */
+        public Builder linkTag(String name, UnaryOperator<String> target) {
+            Objects.requireNonNull(target, "target");
+            return add(name, TagDefinition.Kind.LINK, Content.MARKUP, target);
+        }
+
+        /**
+         * Adds a tag that the application shows within a line, like {@code [emoji=smile]}. This can
+         * replace a tag that the parser knows.
+         *
+         * @param name    the name of the tag
+         * @param content what is between the opening and the closing tag; {@link Content#MARKUP
+         *                markup} cannot contain blocks
+         * @return this builder
+         * @throws NullPointerException     if an argument is {@code null}
+         * @throws IllegalArgumentException if this cannot be the name of a tag
+         */
+        public Builder inlineTag(String name, Content content) {
+            return add(name, TagDefinition.Kind.INLINE_TAG, content, null);
+        }
+
+        /**
+         * Adds a tag that the application shows as a block of its own, like
+         * {@code [note]...[/note]}. This can replace a tag that the parser knows, for example
+         * {@code code}, to show it in another way.
+         *
+         * @param name    the name of the tag
+         * @param content what is between the opening and the closing tag
+         * @return this builder
+         * @throws NullPointerException     if an argument is {@code null}
+         * @throws IllegalArgumentException if this cannot be the name of a tag
+         */
+        public Builder blockTag(String name, Content content) {
+            return add(name, TagDefinition.Kind.BLOCK_TAG, content, null);
+        }
+
+        private Builder add(String name, TagDefinition.Kind kind, Content content, UnaryOperator<String> target) {
+            String key = checkName(name);
+            tags.put(key, new TagDefinition(key, kind, null, Objects.requireNonNull(content, "content"), target));
+            return this;
+        }
+
+        private static String checkName(String name) {
+            String key = name.toLowerCase(Locale.ROOT);
+            if (!TAG_NAME.matcher(key).matches()) {
+                throw new IllegalArgumentException("Not the name of a tag: " + name);
+            }
+            return key;
+        }
+
+        /**
+         * Creates the parser.
+         *
+         * @return the parser
+         */
+        public BBCodeParser build() {
+            return new BBCodeParser(this);
+        }
+    }
+}

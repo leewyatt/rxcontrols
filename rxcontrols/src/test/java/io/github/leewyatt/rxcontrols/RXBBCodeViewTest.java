@@ -1,48 +1,47 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.bbcode.RXBBCodePolicy;
-import io.github.leewyatt.rxcontrols.bbcode.RXBBCodeParseWarning;
-import io.github.leewyatt.rxcontrols.bbcode.RXBBDocument;
-import io.github.leewyatt.rxcontrols.bbcode.RXBBWarningCode;
-import io.github.leewyatt.rxcontrols.bbcode.RXLinkKind;
-import io.github.leewyatt.rxcontrols.event.RXBBCodeLinkEvent;
+import io.github.leewyatt.rxcontrols.RXBBCodeView.TagContext;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeDocument;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeParser;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeTag;
 import javafx.application.Platform;
-import javafx.event.Event;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
-import javafx.geometry.Orientation;
-import javafx.scene.control.Label;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.IndexRange;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.stream.Collectors;
+import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests the {@link RXBBCodeView} control layer: property pass-through, the
- * content-&gt;document reparse pipeline (including route-B skip-rebuild on value-equal
- * content), lax {@code null} policy fallback, the {@code :empty} pseudo-class, the
- * read-only immutable warnings, and that exactly the four {@code -rx-} styleables are
- * exposed. All logic lives on the control and is headless-testable.
+ * Tests the properties of {@link RXBBCodeView}, its document and its selection without a skin.
  */
 public class RXBBCodeViewTest {
 
     private static final PseudoClass EMPTY = PseudoClass.getPseudoClass("empty");
 
+    /**
+     * Starts the JavaFX toolkit.
+     *
+     * @throws InterruptedException if the wait is interrupted
+     */
     @BeforeAll
     public static void startToolkit() throws InterruptedException {
         CountDownLatch latch = new CountDownLatch(1);
@@ -56,155 +55,177 @@ public class RXBBCodeViewTest {
         }
     }
 
+    // ==================== Content and document ====================
+
     @Test
-    public void fourInAGroupPassThrough() {
-        RXBBCodeView control = new RXBBCodeView();
-        assertEquals(Orientation.HORIZONTAL, control.getContentBias());
-
-        control.setContent("[b]x[/b]");
-        assertEquals("[b]x[/b]", control.getContent());
-        assertFalse(control.getDocument().isEmpty());
-
-        control.setLenient(false);
-        assertFalse(control.isLenient());
-        control.setShowMalformedTagsAsText(true);
-        assertTrue(control.isShowMalformedTagsAsText());
-        control.setMaxNestingDepth(64);
-        assertEquals(64, control.getMaxNestingDepth());
-
-        Label placeholder = new Label("empty");
-        control.setPlaceholder(placeholder);
-        assertSame(placeholder, control.getPlaceholder());
-
-        RXBBCodePolicy policy = RXBBCodePolicy.defaults();
-        control.setPolicy(policy);
-        assertSame(policy, control.getPolicy());
+    public void defaults() {
+        RXBBCodeView view = new RXBBCodeView();
+        assertEquals("", view.getContent());
+        assertNull(view.getParser());
+        assertEquals(BBCodeDocument.empty(), view.getDocument());
+        assertNull(view.getPlaceholder());
+        assertNull(view.getTagFactory());
+        assertNull(view.getImageFactory());
+        assertNull(view.getOnLinkActivated());
+        assertNull(view.getCodeFontFamily());
+        assertEquals(8, view.getParagraphSpacing());
+        assertEquals(Region.USE_COMPUTED_SIZE, view.getImageMaxWidth());
+        assertEquals(Region.USE_COMPUTED_SIZE, view.getImageMaxHeight());
+        assertTrue(view.isSelectable());
+        assertFalse(view.isFocusTraversable());
+        assertTrue(view.getStyleClass().contains("rx-bbcode-view"));
+        assertTrue(view.getPseudoClassStates().contains(EMPTY));
     }
 
     @Test
-    public void nullContentIsTreatedAsEmpty() {
-        // reparse() coerces null via getValueSafe(); the public parser rejects null, so
-        // this guards the deliberate deviation from the §12.3 snippet.
-        assertNull(new RXBBCodeView(null).getContent());
-        RXBBCodeView control = new RXBBCodeView("[b]x[/b]");
-        assertDoesNotThrow(() -> control.setContent(null));
-        assertTrue(control.getDocument().isEmpty());
-        assertTrue(control.getPseudoClassStates().contains(EMPTY));
+    public void contentIsReadAtOnce() {
+        RXBBCodeView view = new RXBBCodeView("[b]Hello[/b] world");
+        assertEquals("Hello world", view.getDocument().toPlainText());
+        assertEquals(11, view.getLength());
+        assertFalse(view.getPseudoClassStates().contains(EMPTY));
+
+        view.setContent(null);
+        assertNull(view.getContent());
+        assertEquals("", view.getDocument().toPlainText());
+        assertTrue(view.getPseudoClassStates().contains(EMPTY));
     }
 
     @Test
-    public void appearancePropertiesDoNotReparse() {
-        RXBBCodeView control = new RXBBCodeView("[b]x[/b]");
-        RXBBDocument doc = control.getDocument();
-        List<RXBBCodeParseWarning> warnings = control.getWarnings();
-
-        control.setPlaceholder(new Label("ph"));
-        control.setParagraphSpacing(20);
-        control.setImageMaxWidth(120);
-        control.setImageMaxHeight(90);
-
-        assertSame(doc, control.getDocument(), "appearance changes must not re-parse");
-        assertSame(warnings, control.getWarnings());
+    public void contentCanBeBound() {
+        StringProperty source = new SimpleStringProperty("one");
+        RXBBCodeView view = new RXBBCodeView();
+        view.contentProperty().bind(source);
+        source.set("[i]two[/i]");
+        assertEquals("two", view.getDocument().toPlainText());
     }
 
     @Test
-    public void nullPolicyFallsBackToDefaults() {
-        RXBBCodeView control = new RXBBCodeView();
-        control.setPolicy(null);
-        assertNull(control.getPolicy(), "policy is pure pass-through");
-
-        // The default allow-list still applies, so a javascript URL is blocked.
-        control.setContent("[url=javascript:alert(1)]x[/url]");
-        assertTrue(codes(control).contains(RXBBWarningCode.BLOCKED_URL));
-        assertFalse(control.getDocument().isEmpty(), "parsing does not throw on null policy");
+    public void anotherParserReadsTheContentAgain() {
+        RXBBCodeView view = new RXBBCodeView("[b]Hello[/b]");
+        view.setParser(BBCodeParser.builder().disable("b").build());
+        assertEquals("[b]Hello[/b]", view.getDocument().toPlainText());
+        view.setParser(null);
+        assertEquals("Hello", view.getDocument().toPlainText());
     }
 
     @Test
-    public void sameContentKeepsDocumentIdentity() {
-        RXBBCodeView control = new RXBBCodeView();
-        control.setContent("abc");
-        RXBBDocument first = control.getDocument();
+    public void documentStaysTheSameIfNothingOfItChanges() {
+        RXBBCodeView view = new RXBBCodeView("[b]Hello[/b]");
+        BBCodeDocument document = view.getDocument();
+        view.setContent("[B]Hello[/B]");
+        assertSame(document, view.getDocument());
+    }
 
-        // A value-equal but distinct string re-parses to a structurally equal document,
-        // so the read-only document keeps its identity and the skin is not rebuilt.
-        control.setContent(new String("abc"));
-        assertSame(first, control.getDocument());
+    // ==================== Selection ====================
+
+    @Test
+    public void selectionIsARangeOfThePlainText() {
+        RXBBCodeView view = new RXBBCodeView("[b]Hello[/b]\n\n[list][*]one[*]two[/list]");
+        assertEquals("Hello\n\n\u2022 one\n\u2022 two", view.getDocument().toPlainText());
+        view.selectAll();
+        assertEquals(view.getDocument().toPlainText(), view.getSelectedText());
+
+        view.selectRange(100, 3);
+        assertEquals(view.getLength(), view.getAnchor());
+        assertEquals(3, view.getCaretPosition());
+        assertEquals(new IndexRange(3, view.getLength()), view.getSelection());
+
+        view.selectRange(1, 3);
+        view.extendSelection(5);
+        assertEquals("ello", view.getSelectedText());
+        view.extendSelection(0);
+        assertEquals(5, view.getAnchor());
+        assertEquals("Hello", view.getSelectedText());
+
+        view.deselect();
+        assertEquals("", view.getSelectedText());
+        assertEquals(0, view.getCaretPosition());
+        view.positionCaret(-4);
+        assertEquals(0, view.getCaretPosition());
     }
 
     @Test
-    public void emptyContentSetsEmptyPseudoClass() {
-        RXBBCodeView control = new RXBBCodeView();
-        assertTrue(control.getPseudoClassStates().contains(EMPTY));
-
-        control.setContent("[b]hi[/b]");
-        assertFalse(control.getPseudoClassStates().contains(EMPTY));
-
-        control.setContent("");
-        assertTrue(control.getPseudoClassStates().contains(EMPTY));
+    public void appendedTextKeepsTheSelection() {
+        RXBBCodeView view = new RXBBCodeView("Hello");
+        view.selectRange(4, 1);
+        view.setContent("Hello [b]world[/b]");
+        assertEquals("ell", view.getSelectedText());
+        assertEquals(4, view.getAnchor());
     }
 
     @Test
-    public void warningsReadOnlyAndImmutable() {
-        RXBBCodeView control = new RXBBCodeView();
-        assertTrue(control.getWarnings().isEmpty());
-
-        control.setContent("[foo]bar[/foo]");
-        List<RXBBCodeParseWarning> produced = control.getWarnings();
-        assertFalse(produced.isEmpty());
-        assertThrows(UnsupportedOperationException.class,
-                () -> produced.add(produced.get(0)));
-
-        // Clean content clears the warnings again.
-        control.setContent("plain");
-        assertTrue(control.getWarnings().isEmpty());
+    public void otherTextClearsTheSelection() {
+        RXBBCodeView view = new RXBBCodeView("Hello");
+        view.selectAll();
+        view.setContent("Good bye");
+        assertEquals(new IndexRange(0, 0), view.getSelection());
+        assertEquals("", view.getSelectedText());
     }
 
     @Test
-    public void controlCssMetaDataHasExactlyFourRxProps() {
-        Set<String> rxProps = cssPropertyNames(new RXBBCodeView()).stream()
-                .filter(name -> name.startsWith("-rx-"))
-                .collect(Collectors.toSet());
-        assertEquals(Set.of("-rx-paragraph-spacing", "-rx-image-max-width", "-rx-image-max-height",
-                "-rx-max-font-size"), rxProps);
+    public void selectionIsNeverLongerThanTheTextOfTheListener() {
+        RXBBCodeView view = new RXBBCodeView("Hello world");
+        view.selectAll();
+        AtomicInteger calls = new AtomicInteger();
+        view.selectionProperty().addListener((observable, oldValue, newValue) -> {
+            calls.incrementAndGet();
+            assertTrue(newValue.getEnd() <= view.getLength());
+        });
+        view.setContent("Hi");
+        assertEquals(1, calls.get());
+    }
+
+    // ==================== Tag context ====================
+
+    @Test
+    public void tagContextCreatesTheContentOnce() {
+        AtomicInteger calls = new AtomicInteger();
+        BBCodeTag tag = new BBCodeTag("note", null, Map.of(), "");
+        TagContext context = new TagContext(tag, () -> {
+            calls.incrementAndGet();
+            return new Region();
+        });
+        assertSame(tag, context.getTag());
+        assertEquals(0, calls.get());
+        Node content = context.getContent();
+        assertSame(content, context.getContent());
+        assertEquals(1, calls.get());
+    }
+
+    // ==================== CSS ====================
+
+    @Test
+    public void styleablePropertiesTakeTheirValuesFromCss() {
+        RXBBCodeView view = new RXBBCodeView("Hello");
+        view.setStyle("-rx-paragraph-spacing: 20; -rx-image-max-width: 300; -rx-image-max-height: 200;"
+                + "-rx-code-font-family: \"Courier New\"; -fx-focus-traversable: true;");
+        StackPane root = new StackPane(view);
+        new Scene(root);
+        root.applyCss();
+        assertEquals(20, view.getParagraphSpacing());
+        assertEquals(300, view.getImageMaxWidth());
+        assertEquals(200, view.getImageMaxHeight());
+        assertEquals("Courier New", view.getCodeFontFamily());
+        assertTrue(view.isFocusTraversable());
     }
 
     @Test
-    public void linkEventTypeRuntimeNames() {
-        assertEquals("RX_BBCODE_LINK_ACTIVATED", RXBBCodeLinkEvent.LINK_ACTIVATED.getName());
-        assertSame(RXBBCodeLinkEvent.ANY, RXBBCodeLinkEvent.LINK_ACTIVATED.getSuperType());
-        assertEquals("RX_BBCODE_LINK", RXBBCodeLinkEvent.ANY.getName());
-        assertSame(Event.ANY, RXBBCodeLinkEvent.ANY.getSuperType());
+    public void metadataContainsTheOwnProperties() {
+        List<String> names = RXBBCodeView.getClassCssMetaData().stream().map(CssMetaData::getProperty).toList();
+        assertTrue(names.containsAll(List.of("-rx-paragraph-spacing", "-rx-image-max-width",
+                "-rx-image-max-height", "-rx-code-font-family", "-fx-padding")));
+        List<CssMetaData<? extends Styleable, ?>> metadata = new RXBBCodeView().getControlCssMetaData();
+        assertSame(RXBBCodeView.getClassCssMetaData(), metadata);
     }
 
     @Test
-    public void onLinkActivatedBridgesToEventHandler() {
-        RXBBCodeView control = new RXBBCodeView();
-        AtomicReference<RXBBCodeLinkEvent> received = new AtomicReference<>();
-        control.setOnLinkActivated(received::set);
-
-        control.fireEvent(new RXBBCodeLinkEvent(control, RXBBCodeLinkEvent.LINK_ACTIVATED,
-                "https://ex.com", RXLinkKind.URL));
-        assertEquals("https://ex.com", received.get().getHref());
-        assertEquals(RXLinkKind.URL, received.get().getLinkKind());
-        assertSame(control, received.get().getView());
-
-        // Clearing the convenience handler detaches it.
-        received.set(null);
-        control.setOnLinkActivated(null);
-        control.fireEvent(new RXBBCodeLinkEvent(control, RXBBCodeLinkEvent.LINK_ACTIVATED,
-                "https://ex.com", RXLinkKind.URL));
-        assertNull(received.get());
-    }
-
-    private static List<RXBBWarningCode> codes(RXBBCodeView control) {
-        return control.getWarnings().stream().map(RXBBCodeParseWarning::code).collect(Collectors.toList());
-    }
-
-    private static Set<String> cssPropertyNames(RXBBCodeView control) {
-        Set<String> names = new HashSet<>();
-        for (CssMetaData<? extends Styleable, ?> metaData : control.getControlCssMetaData()) {
-            names.add(metaData.getProperty());
-        }
-        return names;
+    public void boundPropertiesAreNotSettableFromCss() {
+        RXBBCodeView view = new RXBBCodeView();
+        view.codeFontFamilyProperty().bind(new SimpleStringProperty("Arial"));
+        view.setStyle("-rx-code-font-family: \"Courier New\";");
+        StackPane root = new StackPane(view);
+        new Scene(root);
+        root.applyCss();
+        assertEquals("Arial", view.getCodeFontFamily());
     }
 }

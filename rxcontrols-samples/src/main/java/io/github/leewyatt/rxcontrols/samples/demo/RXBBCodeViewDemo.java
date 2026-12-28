@@ -1,70 +1,140 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
+import io.github.leewyatt.rxcontrols.RXAvatar;
 import io.github.leewyatt.rxcontrols.RXBBCodeView;
-import io.github.leewyatt.rxcontrols.samples.showcase.RXBBCodeViewShowcase;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeParser;
 import javafx.application.Application;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextArea;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
 /**
- * Minimal demo for {@link RXBBCodeView}.
- *
- * <p>A "release announcement" card rendered from a single BBCode string that exercises
- * the V1 tag set — headings, bold / italic, ordered-style lists (including the
- * {@code [ul]} / {@code [li]} aliases), a quote, a code block, a link, an image, and a
- * collapsible spoiler. Activating a link opens it in the system browser via
- * {@code HostServices}, and the whole view sits in a width-tracking {@link ScrollPane}
- * so long content wraps and scrolls. For the property explorer see
- * {@link RXBBCodeViewShowcase}.</p>
+ * Compact demo for {@link RXBBCodeView}: a topic of a forum. Text can be selected and copied, links
+ * open in the browser, and the reply at the bottom is shown while it is typed.
  */
 public class RXBBCodeViewDemo extends Application {
 
-    private static final String ANNOUNCEMENT = """
-            [h2]RXControls 1.0 is here[/h2]
-            We are happy to announce [b]RXControls 1.0[/b] — a set of [i]safe, bindable[/i] \
-            JavaFX controls. This card itself is a single [b]BBCode[/b] string rendered by \
-            [b]RXBBCodeView[/b].
+    // One parser for all posts: [user=ada] leads to a page of this forum
+    private static final BBCodeParser PARSER = BBCodeParser.builder()
+            .linkTag("user", name -> "https://example.com/members/" + name)
+            .build();
 
-            [h3]Highlights[/h3]
-            [list]
-            [*]A lightweight, sandboxed renderer for [b]untrusted[/b] rich text
-            [*]Theme-aware styling across light, dark and AtlantaFX
-            [*]No HTML and no scripting — [i]typed setters only[/i]
+    private static final String QUESTION = """
+            Hi all, my list gets slow as soon as it has [b]more than 10,000 rows[/b]. This is how I fill it:
+
+            [code=java]
+            for (Row row : rows) {
+                list.getItems().add(row);
+            }
+            [/code]
+
+            What I have tried so far:
+            [list=1]
+            [*]a [i]background[/i] task, which only moved the problem
+            [*]fewer nodes in each cell
             [/list]
-
-            [h3]Aliases work too[/h3]
-            [ul]
-            [li]This list uses the [b][ul][/b] / [b][li][/b] aliases
-            [li]…and renders exactly like [b][list][/b] / [b][*][/b]
-            [/ul]
-
-            [quote=The Team]Ship small, ship safe, ship often.[/quote]
-
-            [h3]Get it[/h3]
-            Read the guide on [url=https://github.com/leewyatt/rxcontrols]the project page[/url], \
-            or copy this snippet:
-            [code]<dependency>
-              <artifactId>rxcontrols</artifactId>
-            </dependency>[/code]
-
-            [img]https://picsum.photos/seed/rxcontrols/520/180[/img]
-
-            [spoiler=Known issues]Nothing major yet — check the tracker for the full list.[/spoiler]
             """;
 
-    /** {@inheritDoc} */
+    private static final String ANSWER = """
+            [quote=Lena]This is how I fill it[/quote]
+            Every [icode]add[/icode] is a change that the list has to handle. Add all rows [u]at once[/u]:
+
+            [code=java]list.getItems().addAll(rows);[/code]
+
+            [table]
+            [tr][th]Rows[/th][th align=right]add[/th][th align=right]addAll[/th][/tr]
+            [tr][td]1,000[/td][td align=right]40 ms[/td][td align=right]1 ms[/td][/tr]
+            [tr][td]10,000[/td][td align=right][color=#e5484d]3.9 s[/color][/td]\
+            [td align=right][color=#30a46c]6 ms[/color][/td][/tr]
+            [/table]
+
+            There is more about this in the [url=https://openjfx.io]documentation[/url]. \
+            Thanks to [user=ada]Ada[/user] for the numbers!
+
+            [spoiler=Why it is that slow]The list asks for its height after [b]each[/b] change.[/spoiler]
+            """;
+
     @Override
-    public void start(Stage primaryStage) {
-        RXBBCodeView view = new RXBBCodeView(ANNOUNCEMENT);
+    public void start(Stage stage) {
+        VBox topic = new VBox(24.0, createPost("Lena", QUESTION), createPost("Marc", ANSWER));
+        topic.setPadding(new Insets(24.0));
+        ScrollPane scrollPane = new ScrollPane(topic);
+        scrollPane.setFitToWidth(true);
+
+        RXBBCodeView preview = createView("");
+        preview.setPlaceholder(new Label("Your reply will look like this"));
+        TextArea editor = new TextArea();
+        editor.setPromptText("Reply with [b]BBCode[/b], Ctrl or Cmd + Enter to send");
+        editor.setWrapText(true);
+        editor.setPrefRowCount(4);
+        preview.contentProperty().bind(editor.textProperty());
+
+        Runnable send = () -> {
+            if (!editor.getText().isBlank()) {
+                topic.getChildren().add(createPost("You", editor.getText()));
+                editor.clear();
+                scrollPane.applyCss();
+                scrollPane.layout();
+                scrollPane.setVvalue(scrollPane.getVmax());
+            }
+        };
+        editor.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.ENTER && event.isShortcutDown()) {
+                send.run();
+                event.consume();
+            }
+        });
+        Button reply = new Button("Reply");
+        reply.setOnAction(event -> send.run());
+        HBox input = new HBox(8.0, editor, reply);
+        HBox.setHgrow(editor, Priority.ALWAYS);
+        ScrollPane previewPane = new ScrollPane(preview);
+        previewPane.setFitToWidth(true);
+        previewPane.setPrefHeight(96.0);
+        VBox bottom = new VBox(8.0, input, previewPane);
+        bottom.setPadding(new Insets(12.0));
+
+        BorderPane root = new BorderPane(scrollPane);
+        root.setBottom(bottom);
+        // The posts are on the same surface as other content. JavaFX cannot show bold or italic text in
+        // the system font of some platforms.
+        root.setStyle("-fx-font-family: Arial;");
+        topic.setStyle("-fx-background-color: -fx-control-inner-background;");
+        scrollPane.setFitToHeight(true);
+        stage.setScene(new Scene(root, 680.0, 820.0));
+        stage.setTitle("RXBBCodeView Demo");
+        stage.show();
+        scrollPane.requestFocus();
+    }
+
+    private Node createPost(String author, String text) {
+        RXAvatar avatar = new RXAvatar();
+        avatar.setText(author.substring(0, 1));
+        Label name = new Label(author);
+        name.setStyle("-fx-font-weight: bold;");
+        VBox post = new VBox(6.0, name, createView(text));
+        HBox row = new HBox(12.0, avatar, post);
+        HBox.setHgrow(post, Priority.ALWAYS);
+        return row;
+    }
+
+    private RXBBCodeView createView(String text) {
+        RXBBCodeView view = new RXBBCodeView();
+        view.setParser(PARSER);
+        view.setContent(text);
         view.setOnLinkActivated(event -> getHostServices().showDocument(event.getHref()));
-
-        ScrollPane scroll = new ScrollPane(view);
-        scroll.setFitToWidth(true);
-
-        primaryStage.setScene(new Scene(scroll, 620.0, 660.0));
-        primaryStage.setTitle("RXBBCodeView Demo");
-        primaryStage.show();
+        return view;
     }
 
     /**

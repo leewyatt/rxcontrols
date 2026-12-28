@@ -1,14 +1,34 @@
-.bbcode-preview {
-    -fx-padding: 24px 28px;
-    -fx-spacing: 12px;
+.bbcode-view-preview {
+    /* Some system fonts have no bold or italic style in JavaFX */
+    -fx-font-family: "Arial";
 }
 
-.bbcode-preview .bbcode-preview-scroll {
+.bbcode-view-preview > .scroll-pane {
     -fx-background-color: transparent;
-    -fx-pref-height: 460px;
+    -fx-background: -fx-control-inner-background;
 }
 
-.content-area {
-    -fx-font-family: monospace;
-    -fx-pref-width: 320px;
+.bbcode-view-preview .rx-bbcode-view {
+    -fx-padding: 4px 16px 24px 4px;
+}
+
+.bbcode-view-preview .status {
+    -fx-padding: 0 0.5em 0 0.5em;
+    -fx-background-color: rgba(48, 164, 108, 0.2);
+    -fx-background-radius: 999px;
+}
+
+.bbcode-view-preview .note {
+    -fx-padding: 0.75em 1em;
+    -fx-background-color: rgba(245, 158, 11, 0.14);
+    -fx-background-radius: 6px;
+}
+
+.control-pane .text-area {
+    -fx-font-family: "Menlo", "Consolas", monospace;
+    -fx-font-size: 12px;
+}
+
+.control-pane .readout {
+    -fx-font-size: 12px;
 }

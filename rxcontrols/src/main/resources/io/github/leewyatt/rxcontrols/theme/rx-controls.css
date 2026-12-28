@@ -9412,122 +9412,252 @@
  * RXBBCodeView                                                                *
  *                                                                             *
  ******************************************************************************/
+/* The view has no background of its own, so what sets a part of it off is translucent
+   and reads on any container. */
 .rx-bbcode-view {
-    -rx-paragraph-spacing: 8;
-    -fx-background-color: transparent;
+    -rx-bbcode-tint-color: ladder(-rx-surface, rgba(255, 255, 255, 0.07) 45%, rgba(0, 0, 0, 0.045) 46%);
+    -rx-bbcode-link-color: ladder(-rx-surface, derive(-rx-primary, 45%) 45%, derive(-rx-primary, -18%) 46%);
 }
 
-.rx-bbcode-view .text {
-    -fx-fill: -rx-on-surface;
+.rx-theme-atlantafx .rx-bbcode-view,
+.rx-theme-atlantafx.rx-bbcode-view {
+    -rx-bbcode-link-color: -color-accent-fg;
 }
 
-/* .link and .text tie on specificity, so .link is placed later to win the fill. */
-.rx-bbcode-view .link {
-    -fx-fill: -rx-primary;
+/* Inheriting the color from the view would end at the first block with rules of its own. */
+.rx-bbcode-view .paragraph,
+.rx-bbcode-view .heading,
+.rx-bbcode-view .author,
+.rx-bbcode-view .code {
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-bbcode-view .paragraph,
+.rx-bbcode-view .heading {
+    -fx-line-spacing: 0.25em; /* 3 */
+}
+
+.rx-bbcode-view .paragraph > .link,
+.rx-bbcode-view .heading > .link {
+    -fx-fill: -rx-bbcode-link-color;
+}
+
+.rx-bbcode-view .paragraph > .link:hover,
+.rx-bbcode-view .heading > .link:hover {
     -fx-underline: true;
-    -fx-cursor: hand;
 }
 
-.rx-bbcode-view .link:hover {
-    -fx-fill: derive(-rx-primary, -20%);
+.rx-bbcode-view .paragraph > .highlight,
+.rx-bbcode-view .heading > .highlight {
+    -fx-fill: -rx-highlight;
 }
 
-.rx-bbcode-view .code,
-.rx-bbcode-view .code-block .text {
-    -fx-font-family: monospace;
+.rx-bbcode-view .paragraph > .code-background,
+.rx-bbcode-view .heading > .code-background {
+    -fx-fill: ladder(-rx-surface, rgba(255, 255, 255, 0.12) 45%, rgba(0, 0, 0, 0.07) 46%);
+}
+
+.rx-bbcode-view .paragraph > .cover,
+.rx-bbcode-view .heading > .cover {
+    -fx-fill: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .paragraph > .focus-ring,
+.rx-bbcode-view .heading > .focus-ring {
+    -fx-stroke: -rx-focus;
+    -fx-stroke-width: 1px;
+}
+
+.rx-bbcode-view .paragraph > .selection,
+.rx-bbcode-view .heading > .selection,
+.rx-bbcode-view .author > .selection,
+.rx-bbcode-view .code > .selection {
+    -fx-fill: -rx-selection;
 }
 
 .rx-bbcode-view .heading {
     -fx-font-weight: bold;
-    -fx-padding: 6 0 2 0;
+}
+
+.rx-bbcode-view .h1,
+.rx-bbcode-view .h2,
+.rx-bbcode-view .h3 {
+    -fx-padding: 0.25em 0 0 0;
+}
+
+.rx-bbcode-view .h1 {
+    -fx-font-size: 1.8em;
+}
+
+.rx-bbcode-view .h2 {
+    -fx-font-size: 1.5em;
+}
+
+.rx-bbcode-view .h3 {
+    -fx-font-size: 1.25em;
+}
+
+.rx-bbcode-view .h4 {
+    -fx-font-size: 1.1em;
+}
+
+.rx-bbcode-view .h6 {
+    -fx-font-size: 0.9em;
+    -fx-text-fill: -rx-on-surface-secondary;
 }
 
 .rx-bbcode-view .quote {
-    -fx-spacing: 4;
-    -fx-padding: 4 12;
+    -fx-background-color: -rx-bbcode-tint-color;
     -fx-border-color: -rx-outline;
     -fx-border-width: 0 0 0 3px;
+    -fx-padding: 0.583333em 0.833333em 0.583333em 0.833333em; /* 7 10 7 10 */
 }
 
-.rx-bbcode-view .quote > .author > .text {
-    -fx-fill: -rx-on-surface-secondary;
-    -fx-font-style: italic;
-}
-
-.rx-bbcode-view .background {
-    -fx-spacing: 4;
-    -fx-padding: 4 8;
+.rx-bbcode-view .quote > .author {
+    -fx-font-weight: bold;
+    -fx-text-fill: -rx-on-surface-secondary;
 }
 
 .rx-bbcode-view .code-block {
-    -fx-padding: 8 12;
-    -fx-background-color: -rx-surface-variant;
-    -fx-background-radius: 4;
+    -fx-background-color: -rx-bbcode-tint-color;
+    -fx-background-radius: 4px;
+}
+
+.rx-bbcode-view .code-block > .scroller {
+    -fx-padding: 0.666667em 0.833333em 0.666667em 0.833333em; /* 8 10 8 10 */
+}
+
+.rx-bbcode-view .code-block > .scroller .code {
+    -fx-line-spacing: 0.166667em; /* 2 */
+}
+
+.rx-bbcode-view .code-block > .header {
+    -fx-alignment: center-left;
+    -fx-border-color: -rx-bbcode-tint-color;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 0.166667em 0.166667em 0.166667em 0.833333em; /* 2 2 2 10 */
+}
+
+.rx-bbcode-view .code-block > .header > .language {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .code-block > .rx-copy-button,
+.rx-bbcode-view .code-block > .header > .rx-copy-button {
+    -fx-pref-width: 2.333333em; /* 28 */
+    -fx-pref-height: 2.333333em; /* 28 */
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4px;
+    -fx-border-color: transparent;
+    -fx-border-radius: 4px;
+    -fx-padding: 0.5em; /* 6 */
+    -fx-effect: null;
+    -fx-cursor: hand;
+}
+
+.rx-bbcode-view .code-block > .rx-copy-button:hover,
+.rx-bbcode-view .code-block > .header > .rx-copy-button:hover {
+    -fx-background-color: -rx-bbcode-tint-color;
+}
+
+.rx-bbcode-view .code-block > .rx-copy-button:focused,
+.rx-bbcode-view .code-block > .header > .rx-copy-button:focused {
+    -fx-border-color: -rx-focus;
+}
+
+.rx-bbcode-view .code-block > .rx-copy-button > .pages > .page > .copy-face > .indicator,
+.rx-bbcode-view .code-block > .header > .rx-copy-button > .pages > .page > .copy-face > .indicator {
+    -fx-background-color: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .spoiler {
+    -rx-titled-pane-header-color: transparent;
+    -fx-background-color: -rx-bbcode-tint-color;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4px;
+    -fx-padding: 0;
+}
+
+.rx-bbcode-view .spoiler > .body {
+    -fx-border-width: 0;
+    -fx-padding: 0.333333em 1em 0.833333em 1em; /* 4 12 10 12 */
+}
+
+.rx-bbcode-view .indent {
+    -fx-padding: 0 0 0 2em; /* 24 */
+}
+
+.rx-bbcode-view .rule {
+    -fx-background-color: -rx-outline-variant;
+    -fx-pref-height: 1px;
 }
 
 .rx-bbcode-view .list {
-    -fx-spacing: 4;
-    -fx-hgap: 8;
-    -fx-vgap: 4;
+    -fx-padding: 0 0 0 0.5em; /* 6 */
 }
 
-.rx-bbcode-view .item {
-    -fx-spacing: 8;
+.rx-bbcode-view .list > .number {
+    -fx-line-spacing: 0.25em; /* 3 */
+    -fx-text-fill: -rx-on-surface-secondary;
 }
 
-.rx-bbcode-view .marker {
-    -fx-fill: -rx-on-surface-secondary;
+.rx-bbcode-view .list > .bullet {
+    -fx-pref-width: 0.416667em; /* 5 */
+    -fx-pref-height: 0.416667em; /* 5 */
+    -fx-background-color: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .list > .item {
+    -fx-padding: 0 0 0 0.583333em; /* 7 */
+}
+
+.rx-bbcode-view .list > .disc {
+    -fx-shape: "M5 0 A5 5 0 1 1 5 10 A5 5 0 1 1 5 0 Z";
+}
+
+.rx-bbcode-view .list > .circle {
+    -fx-shape: "M5 0 A5 5 0 1 1 5 10 A5 5 0 1 1 5 0 Z M5 2 A3 3 0 1 0 5 8 A3 3 0 1 0 5 2 Z";
+}
+
+.rx-bbcode-view .list > .square {
+    -fx-shape: "M0 0 H10 V10 H0 Z";
 }
 
 .rx-bbcode-view .table {
-    -fx-border-color: -rx-outline;
-    -fx-border-width: 1;
+    -fx-border-color: -rx-outline-variant;
+    -fx-border-width: 1px 0 0 1px;
 }
 
-.rx-bbcode-view .cell {
-    -fx-padding: 4 8;
-    -fx-border-color: -rx-outline;
-    -fx-border-width: 0.5;
+.rx-bbcode-view .table > .cell {
+    -fx-border-color: -rx-outline-variant;
+    -fx-border-width: 0 1px 1px 0;
+    -fx-padding: 0.416667em 0.75em 0.416667em 0.75em; /* 5 9 5 9 */
 }
 
-.rx-bbcode-view .cell.header {
+.rx-bbcode-view .table > .cell.header {
+    -fx-background-color: -rx-bbcode-tint-color;
     -fx-font-weight: bold;
-    -fx-background-color: -rx-surface-variant;
 }
 
-/* The header needs a background fill to be pickable across its full area, not just on
-   the label glyphs. */
-.rx-bbcode-view .spoiler > .header {
-    -fx-padding: 4 8;
-    -fx-cursor: hand;
-    -fx-background-color: -rx-surface-variant;
-    -fx-background-radius: 4;
+/* The selection is behind the image and shows through it. */
+.rx-bbcode-view .image:selected {
+    -fx-opacity: 0.6;
 }
 
-.rx-bbcode-view .spoiler:revealed > .header {
-    -fx-background-radius: 4 4 0 0;
+.rx-bbcode-view .image:loading {
+    -fx-background-color: -rx-bbcode-tint-color;
+    -fx-background-radius: 4px;
 }
 
-.rx-bbcode-view .spoiler > .content {
-    -fx-padding: 8;
+.rx-bbcode-view .image:failed {
+    -fx-border-color: -rx-outline-variant;
+    -fx-border-radius: 4px;
+    -fx-border-style: segments(3, 3);
+    -fx-padding: 0.166667em 0.5em 0.166667em 0.5em; /* 2 6 2 6 */
 }
 
-.rx-bbcode-view .hr {
-    -fx-min-height: 1px;
-    -fx-pref-height: 1px;
-    -fx-background-color: -rx-outline;
-}
-
-.rx-bbcode-view .image-placeholder {
-    -fx-padding: 4 8;
-    -fx-text-fill: -rx-on-surface-secondary;
-    -fx-border-color: -rx-outline;
-    -fx-border-width: 1;
-    -fx-border-style: dashed;
-    -fx-border-radius: 4;
-}
-
+.rx-bbcode-view .image:failed > .label,
 .rx-bbcode-view > .placeholder {
-    -fx-opacity: 0.62;
     -fx-text-fill: -rx-on-surface-secondary;
 }
