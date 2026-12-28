@@ -68,6 +68,7 @@ import io.github.leewyatt.rxcontrols.RXMonthPicker;
 import io.github.leewyatt.rxcontrols.RXMonthRangePicker;
 import io.github.leewyatt.rxcontrols.RXMonthRangeView;
 import io.github.leewyatt.rxcontrols.RXMonthView;
+import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXPagedPane;
 import io.github.leewyatt.rxcontrols.RXPagination;
 import io.github.leewyatt.rxcontrols.RXPasswordField;
@@ -353,6 +354,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMaterialTextFieldSa
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMenuButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMonthRangeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMonthSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXOverlayPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPagedPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPaginationSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPasswordFieldSamples;
@@ -828,6 +830,8 @@ final class SamplerCatalog {
                 .withSamples(RXStatePaneSamples::create));
 
         c = SamplerCategory.OVERLAYS;
+        list.add(single(c, RXOverlayPane.class, null, null)
+                .withSamples(RXOverlayPaneSamples::create));
         list.add(single(c, RXDialog.class, RXDialogShowcase::new, RXDialogDemo.class)
                 .withSamples(RXDialogSamples::create)
                 .withBadges(SamplerBadge.OVERLAY_PANE));
