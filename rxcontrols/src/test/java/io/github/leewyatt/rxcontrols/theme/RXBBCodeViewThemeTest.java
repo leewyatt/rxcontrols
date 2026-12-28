@@ -42,7 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Checks that every part of an RXBBCodeView resolves its colors and can be read under Modena, a dark
- * Modena and every AtlantaFX theme.
+ * Modena and every other supported theme.
  */
 public class RXBBCodeViewThemeTest {
 
