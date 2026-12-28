@@ -1,0 +1,171 @@
+package io.github.leewyatt.rxcontrols.samples.sampler.pages;
+
+import io.github.leewyatt.rxcontrols.RXBBCodeView;
+import io.github.leewyatt.rxcontrols.RXButton;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeParser;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.css.PseudoClass;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.util.Duration;
+
+import java.util.List;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
+
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.plain;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.spacer;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.text;
+
+/**
+ * The RXBBCodeView page: a forum post with links, an editor with a live preview, a text that
+ * arrives in pieces, an activity feed with tags of the application, release notes with code and a
+ * table, and a quiz whose answers are hidden.
+ */
+public final class RXBBCodeViewSamples {
+
+    private static final double TEXT_WIDTH = 400.0;
+
+    // Formatted words arrive as a whole, everything else a few letters at a time
+    private static final Pattern PIECE = Pattern.compile("\\[(\\w+)[^\\]]*][^\\[]*\\[/\\1]|[^\\[]{1,4}");
+
+    private RXBBCodeViewSamples() {
+    }
+
+    /**
+     * Builds the page content.
+     *
+     * @return the content
+     */
+    public static SampleContent create() {
+        return new SampleContent(
+                example("RXBBCodeView.description"),
+                List.of(
+                        SampleCard.large(example("RXBBCodeView.forumPost.title"),
+                                example("RXBBCodeView.forumPost.hint"),
+                                post()),
+                        SampleCard.large(example("RXBBCodeView.livePreview.title"),
+                                example("RXBBCodeView.livePreview.hint"),
+                                editor()),
+                        SampleCard.large(example("RXBBCodeView.textInPieces.title"),
+                                example("RXBBCodeView.textInPieces.hint"),
+                                answer()),
+                        SampleCard.large(example("RXBBCodeView.ownTags.title"),
+                                example("RXBBCodeView.ownTags.hint"),
+                                feed()),
+                        SampleCard.large(example("RXBBCodeView.releaseNotes.title"),
+                                example("RXBBCodeView.releaseNotes.hint"),
+                                column(new RXBBCodeView(ui("RXBBCodeView.releaseNotes")))),
+                        SampleCard.large(example("RXBBCodeView.quiz.title"),
+                                example("RXBBCodeView.quiz.hint"),
+                                column(new RXBBCodeView(ui("RXBBCodeView.quiz"))))),
+                DataViewKit.STYLESHEET);
+    }
+
+    // ==================== Forum post ====================
+
+    private static Node post() {
+        RXBBCodeView view = new RXBBCodeView(ui("RXBBCodeView.post"));
+        return column(view, linkTarget(view));
+    }
+
+    private static Label linkTarget(RXBBCodeView view) {
+        Label target = text(ui("RXBBCodeView.clickALink"), "hint");
+        view.setOnLinkActivated(event -> target.setText(event.getHref()));
+        return target;
+    }
+
+    // ==================== Live preview ====================
+
+    private static Node editor() {
+        TextArea editor = new TextArea(ui("RXBBCodeView.draft"));
+        editor.setWrapText(true);
+        editor.setPrefRowCount(5);
+        HBox tools = new HBox(6.0, tool("B", editor), tool("I", editor), tool("U", editor), tool("S", editor));
+        RXBBCodeView preview = new RXBBCodeView();
+        preview.contentProperty().bind(editor.textProperty());
+        VBox frame = new VBox(preview);
+        frame.getStyleClass().add("receipt");
+        return column(tools, editor, frame);
+    }
+
+    /** Puts the selected words between the tags of a format, which the button is named after. */
+    private static RXButton tool(String name, TextArea editor) {
+        RXButton button = plain(name);
+        button.setOnAction(event -> {
+            String tag = name.toLowerCase();
+            String words = editor.getSelectedText();
+            int start = editor.getSelection().getStart() + tag.length() + 2;
+            editor.replaceSelection("[" + tag + "]" + words + "[/" + tag + "]");
+            editor.requestFocus();
+            editor.selectRange(start, start + words.length());
+        });
+        return button;
+    }
+
+    // ==================== Text in pieces ====================
+
+    private static Node answer() {
+        String whole = ui("RXBBCodeView.answer");
+        List<String> pieces = PIECE.matcher(whole).results().map(MatchResult::group).toList();
+        RXBBCodeView view = new RXBBCodeView(whole);
+        int[] next = {0};
+        Timeline typing = new Timeline(new KeyFrame(Duration.millis(45.0),
+                event -> view.setContent(view.getContent() + pieces.get(next[0]++))));
+        typing.setCycleCount(pieces.size());
+        RXButton again = plain(ui("RXBBCodeView.playAgain"));
+        again.disableProperty().bind(typing.statusProperty().isEqualTo(Animation.Status.RUNNING));
+        again.setOnAction(event -> {
+            next[0] = 0;
+            view.setContent("");
+            typing.playFromStart();
+        });
+        // The card keeps its height while the text grows
+        Region frame = new VBox(view);
+        frame.setMinHeight(150.0);
+        HBox actions = new HBox(spacer(), again);
+        return column(frame, actions);
+    }
+
+    // ==================== Tags of the application ====================
+
+    private static Node feed() {
+        RXBBCodeView view = new RXBBCodeView();
+        view.setParser(BBCodeParser.builder()
+                .linkTag("user", name -> "app:people/" + name)
+                .linkTag("task", number -> "app:tasks/" + number)
+                .inlineTag("status", BBCodeParser.Content.NONE)
+                .build());
+        view.setTagFactory(context -> {
+            String status = context.getTag().value();
+            Label tag = text(switch (status) {
+                case "blocked" -> ui("RXBBCodeView.blocked");
+                case "in-review" -> ui("RXBBCodeView.inReview");
+                default -> ui("common.done");
+            }, "status-tag");
+            tag.pseudoClassStateChanged(PseudoClass.getPseudoClass(status), true);
+            return tag;
+        });
+        view.setContent(ui("RXBBCodeView.feed"));
+        return column(view, linkTarget(view));
+    }
+
+    // ==================== Helpers ====================
+
+    private static VBox column(Node... nodes) {
+        VBox column = new VBox(14.0, nodes);
+        column.setAlignment(Pos.TOP_LEFT);
+        column.setPrefWidth(TEXT_WIDTH);
+        column.setMaxWidth(Region.USE_PREF_SIZE);
+        return column;
+    }
+}

@@ -470,3 +470,13 @@
 .example-card .rx-masonry-view.pins {
     -fx-padding: 10px;
 }
+
+/*******************************************************************************
+ *                                                                             *
+ * RXBBCodeView                                                                *
+ *                                                                             *
+ ******************************************************************************/
+/* JavaFX draws the system font of macOS without its bold and italic faces. */
+.example-card .rx-bbcode-view {
+    -fx-font-family: "Arial";
+}
