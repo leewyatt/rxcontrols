@@ -682,12 +682,18 @@ public class RXBBCodeViewSkinTest {
             view.setOnLinkActivated(event -> links.incrementAndGet());
             BBCodeFlow flow = flows(view).get(0);
             assertNotNull(flow.lookup(".cover"));
+            assertEquals(List.of(1.0, 0.0, 0.0, 1.0), opacitiesOf(flow));
             click(flow, sceneMidOf(view, "butler"));
             assertNull(flow.lookup(".cover"));
+            assertEquals(List.of(1.0, 1.0, 1.0, 1.0), opacitiesOf(flow));
             assertEquals(0, links.get());
             click(flow, sceneMidOf(view, "butler"));
             assertEquals(1, links.get());
         });
+    }
+
+    private static List<Double> opacitiesOf(BBCodeFlow flow) {
+        return flow.getChildren().stream().filter(Text.class::isInstance).map(Node::getOpacity).toList();
     }
 
     @Test

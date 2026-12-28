@@ -445,6 +445,7 @@ final class BBCodeFlow extends TextFlow {
             zone.cover = new Layer(LayerKind.COVER, "cover");
             zone.cover.add(zone.start, zone.end);
             layers.add(zone.cover);
+            setContentVisible(zone, false);
         }
         if (focusRun == null || focusRun.isFocusTraversable()) {
             return;
@@ -485,10 +486,25 @@ final class BBCodeFlow extends TextFlow {
         zones.remove(zone);
         layers.remove(zone.cover);
         getChildren().remove(zone.cover.path);
+        setContentVisible(zone, true);
         if (zone.focusRun != null && zoneOf(zone.focusRun) == null) {
             zone.focusRun.setFocusTraversable(false);
             zone.focusRun.setAccessibleRole(AccessibleRole.TEXT);
             updateFocusRing(zone.focusRun);
+        }
+    }
+
+    /** Themes and applications may give the cover a translucent color, so what it covers is not drawn. */
+    private void setContentVisible(Zone zone, boolean visible) {
+        for (Part part : parts) {
+            if (part.layoutStart >= zone.start && part.layoutEnd <= zone.end) {
+                if (part.node instanceof Run) {
+                    // An invisible node could not have the focus
+                    part.node.setOpacity(visible ? 1 : 0);
+                } else {
+                    part.node.setVisible(visible);
+                }
+            }
         }
     }
 
