@@ -58,6 +58,7 @@ import io.github.leewyatt.rxcontrols.layout.RXBox;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
@@ -70,7 +71,9 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Labeled;
+import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
+import javafx.scene.control.SelectionModel;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
@@ -181,10 +184,10 @@ public class RXControlColorsTest {
         DEFAULT_MODENA.put("timeline.dot", "#0096c9ff");
         DEFAULT_MODENA.put("timeline.primary-dot", "#0096c9ff");
         DEFAULT_MODENA.put("timeline.hollow-dot.border", "#0096c9ff");
-        DEFAULT_MODENA.put("list-view.background", "#c9c9c9ff #f4f4f4ff");
-        DEFAULT_MODENA.put("tile-view.background", "#c9c9c9ff #f4f4f4ff");
-        DEFAULT_MODENA.put("masonry-view.background", "#c9c9c9ff #f4f4f4ff");
-        DEFAULT_MODENA.put("spatial-view.background", "#c9c9c9ff #f4f4f4ff");
+        DEFAULT_MODENA.put("list-view.background", "#c9c9c9ff #ffffffff");
+        DEFAULT_MODENA.put("tile-view.background", "#c9c9c9ff #ffffffff");
+        DEFAULT_MODENA.put("masonry-view.background", "#c9c9c9ff #ffffffff");
+        DEFAULT_MODENA.put("spatial-view.background", "#c9c9c9ff #ffffffff");
     }
 
     static {
@@ -430,8 +433,8 @@ public class RXControlColorsTest {
         assertEquals(roles.get("primary"), samples.get("timeline.primary-dot"), "primary timeline dot");
         assertEquals(roles.get("primary"), samples.get("timeline.hollow-dot.border"), "hollow timeline dot outline");
         for (String view : List.of("tile-view", "list-view", "masonry-view", "spatial-view")) {
-            assertTrue(samples.get(view + ".background").endsWith(roles.get("surface")),
-                    view + " background ends on -rx-surface: " + samples.get(view + ".background"));
+            assertTrue(samples.get(view + ".background").endsWith("#2a2c3aff"),
+                    view + " background ends on -fx-control-inner-background: " + samples.get(view + ".background"));
         }
     }
 
@@ -1219,35 +1222,79 @@ public class RXControlColorsTest {
     }
 
     @Test
-    public void treeMatchesModenasTreeView() throws Exception {
-        List<String> states = List.of("idle", "focused");
+    public void listAndTreeMatchModenasListViewAndTreeView() throws Exception {
+        TreeItem<String> root = new TreeItem<>("alpha");
+        root.getChildren().add(new TreeItem<>("beta"));
+        root.setExpanded(true);
         for (Consumer<Scene> themer : List.<Consumer<Scene>>of(scene -> { }, RXControlColorsTest::darkPalette)) {
             Map<String, String> ours = new LinkedHashMap<>();
             Map<String, String> theirs = new LinkedHashMap<>();
             runOnFx(() -> {
                 Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
-                ours.putAll(frameStates(new RXTreeView<String>(), null, states, themer));
-                theirs.putAll(frameStates(new TreeView<String>(), null, states, themer));
-
-                TreeItem<String> root = new TreeItem<>("alpha");
-                root.getChildren().add(new TreeItem<>("beta"));
-                root.setExpanded(true);
+                ObservableList<String> items = FXCollections.observableArrayList("alpha", "beta");
+                RXListView<String> list = new RXListView<>();
+                list.setItems(items);
+                sampleView("list", list, ".rx-list-cell", list.getSelectionModel(), themer, ours);
+                ListView<String> nativeList = new ListView<>(items);
+                sampleView("list", nativeList, ".list-cell", nativeList.getSelectionModel(), themer, theirs);
                 RXTreeView<String> tree = new RXTreeView<>(root);
+                sampleView("tree", tree, ".rx-tree-cell", tree.getSelectionModel(), themer, ours);
                 TreeView<String> nativeTree = new TreeView<>(root);
-                StackPane pane = new StackPane(nativeTree, tree);
-                themer.accept(new Scene(pane, 300, 200));
-                pane.applyCss();
-                pane.layout();
-                tree.getSelectionModel().select(0);
-                nativeTree.getSelectionModel().select(0);
-                pane.applyCss();
-                pane.layout();
-                CellColors rows = cellColors("tree", tree, ".rx-tree-cell");
-                ours.put("rows", rows.toString());
-                theirs.put("rows", cellColors("tree", nativeTree, ".tree-cell").toString());
-                assertEquals(rows.surface(), fill(tree.lookup(".viewport")), "the rows lie on the color of the tree");
+                sampleView("tree", nativeTree, ".tree-cell", nativeTree.getSelectionModel(), themer, theirs);
             });
-            theirs.forEach((state, colors) -> assertEquals(colors, ours.get(state), state + " tree view colors"));
+            theirs.forEach((part, colors) -> assertEquals(colors, ours.get(part), part));
+        }
+    }
+
+    private static void sampleView(String name, Region view, String cellSelector, SelectionModel<?> selection,
+                                   Consumer<Scene> themer, Map<String, String> into) {
+        selection.select(0);
+        frameStates(view, null, List.of("focused", "idle"), themer)
+                .forEach((state, frame) -> into.put(state + " " + name, frame));
+        Parent root = view.getScene().getRoot();
+        root.layout();
+        root.applyCss();
+        into.put("rows of the " + name, cellColors(name, view, cellSelector).toString());
+    }
+
+    /**
+     * The text of the data views reads on what is behind it, and the section headers of a list
+     * differ from its rows, under dark palettes that set only a part of the Modena colors. Some
+     * of them leave the field color light.
+     *
+     * @throws Exception if the FX action fails
+     */
+    @Test
+    public void dataViewsStayLegibleOnPartialDarkPalettes() throws Exception {
+        TreeItem<String> root = new TreeItem<>("alpha");
+        root.getChildren().add(new TreeItem<>("beta"));
+        root.setExpanded(true);
+        for (String palette : List.of("-fx-base: #2b2b2b;", "-fx-background: #1e1e1e;",
+                "-fx-base: #373e43; -fx-control-inner-background: derive(-fx-base, 35%);")) {
+            Consumer<Scene> themer = scene -> scene.getRoot().setStyle(palette);
+            List<CellColors> views = new ArrayList<>(cellColors(Application.STYLESHEET_MODENA, themer));
+            runOnFx(() -> {
+                RXListView<String> list = new RXListView<>();
+                list.getItems().addAll("alpha", "beta");
+                list.setSectionKeyFactory(item -> item);
+                RXTreeView<String> tree = new RXTreeView<>(root);
+                StackPane pane = new StackPane(list, tree);
+                themer.accept(new Scene(pane, 300, 200));
+                list.getSelectionModel().select(0);
+                tree.getSelectionModel().select(0);
+                pane.applyCss();
+                pane.layout();
+                pane.applyCss();
+                views.add(cellColors("RXListView", list, ".rx-list-cell"));
+                views.add(cellColors("RXTreeView", tree, ".rx-tree-cell"));
+                double step = contrastRatio((Color) fill(list.lookup(".rx-list-section-header-cell")),
+                        (Color) fill(list.lookup(".viewport")));
+                assertTrue(step >= 1.1, "section header contrast " + step + " to the rows under " + palette);
+            });
+            for (CellColors colors : views) {
+                double ratio = contrastRatio(colors.unselectedText, colors.surface);
+                assertTrue(ratio >= WCAG_AA_CONTRAST, colors.view + " text contrast " + ratio + " under " + palette);
+            }
         }
     }
 

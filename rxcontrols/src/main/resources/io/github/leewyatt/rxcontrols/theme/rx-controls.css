@@ -87,6 +87,19 @@
     -rx-elevation-umbra-color: rgba(0, 0, 0, 0.2);
 }
 
+/* As light as a text field, like a Modena ListView or TreeView. The text colors go by
+   -fx-background: where that is dark and the field color is not, the window color stays. */
+.rx-list-view, .rx-masonry-view, .rx-spatial-view, .rx-tile-view, .rx-tree-view {
+    -rx-surface: ladder(-fx-background,
+        ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%,
+        -fx-control-inner-background 46%);
+}
+
+/* The section headers are one step off the rows. */
+.rx-list-view {
+    -rx-surface-variant: ladder(-rx-surface, derive(-rx-surface, 8%) 45%, #f5f5f5 46%);
+}
+
 /* The AtlantaFX scope lives in this user-agent stylesheet on purpose: a looked-up
    color defined in an author stylesheet raises the calculated origin to AUTHOR on
    JavaFX 17-23 (JDK-8336097) and overrides colors the application set in code. The
@@ -4544,12 +4557,6 @@
     -fx-background-color: -fx-box-border, -rx-surface;
     -fx-background-insets: 0, 1;
     -fx-padding: 1;
-}
-
-/* As light as a text field, like a Modena TreeView. The surface and the text colors derive
-   from -fx-background, so they follow. */
-.rx-tree-view {
-    -fx-background: -fx-control-inner-background;
 }
 
 /* AtlantaFX's own ListView and TreeView keep their plain frame when focused. */

@@ -976,7 +976,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
     <i>-rx-success</i>: #116b52;
     <i>-rx-badge-on-fill</i>: white;
 }</code></pre></figure>
-<p>The default sheet declares these roles on individual roots. Setting <code>-rx-primary</code> on <code>.root</code> alone can leave the nearer control definitions in effect. A nested RXControls node can have its own palette.</p><h2>Palette mapping</h2><p>Expressions show where each color comes from. Follow the references in the table to find its source. The bridge leaves <code>-rx-surface-step</code> pointing at <code>-rx-surface-variant</code>.</p><div class="table"><table class="tokens"><thead><tr><th scope="col">Role</th><th scope="col">Modena</th><th scope="col">AtlantaFX bridge</th></tr></thead>
+<p>The default sheet declares these roles on individual roots. Setting <code>-rx-primary</code> on <code>.root</code> alone can leave the nearer control definitions in effect. A nested RXControls node can have its own palette.</p><h2>Palette mapping</h2><p>Expressions show where each color comes from. Follow the references in the table to find its source. The bridge leaves <code>-rx-surface-step</code> pointing at <code>-rx-surface-variant</code>. With Modena, <a href="#rxListView">RXListView</a>, <a href="#rxTreeView">RXTreeView</a>, <a href="#rxTileView">RXTileView</a>, <a href="#rxMasonryView">RXMasonryView</a> and <a href="#rxSpatialView">RXSpatialView</a> take the color of a text field, <code>-fx-control-inner-background</code>, as their <code>-rx-surface</code>.</p><div class="table"><table class="tokens"><thead><tr><th scope="col">Role</th><th scope="col">Modena</th><th scope="col">AtlantaFX bridge</th></tr></thead>
 <tbody>
 <tr><td><code>-rx-primary</code><span class="help">Accent and active controls</span></td><td><code>-fx-accent</code></td><td><code>-color-accent-emphasis</code></td></tr>
 <tr><td><code>-rx-primary-hover</code><span class="help">Hover on an accent</span></td><td><code>derive(-rx-primary, 8%)</code></td><td><code>derive(-color-accent-emphasis, 8%)</code></td></tr>
@@ -8819,6 +8819,8 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <div class="table"><table class="local"><thead><tr><th scope="col">Name</th><th scope="col">Declared on</th><th scope="col">Theme value</th></tr></thead>
 <tbody>
 <tr id="rxListView-color-rx-focus-fill"><td><code>-rx-focus-fill</code></td><td><code>.rx-list-view</code></td><td><code>-rx-surface</code></td></tr>
+<tr id="rxListView-color-rx-surface"><td><code>-rx-surface</code></td><td><code>.rx-list-view</code></td><td><code>ladder(-fx-background, ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%, -fx-control-inner-background 46%)</code></td></tr>
+<tr id="rxListView-color-rx-surface-variant"><td><code>-rx-surface-variant</code></td><td><code>.rx-list-view</code></td><td><code>ladder(-rx-surface, derive(-rx-surface, 8%) 45%, #f5f5f5 46%)</code></td></tr>
 </tbody></table></div>
 <h2>Pseudo-classes</h2>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
@@ -8840,9 +8842,19 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-list-view &gt; .viewport &gt; .scroll-bar</code></td><td>ScrollBar</td></tr>
 <tr><td><code>.rx-list-view &gt; .placeholder</code></td><td>StackPane</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>24</small></summary>
+<details><summary>Theme rules <small>26</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-list-view {
+    -rx-surface: ladder(-fx-background,
+        ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%,
+        -fx-control-inner-background 46%);
+}
+
+.rx-list-view {
+    -rx-surface-variant: ladder(-rx-surface, derive(-rx-surface, 8%) 45%, #f5f5f5 46%);
+}
+
+.rx-list-view {
     -rx-focus-fill: -rx-surface;
     -fx-background-color: -fx-box-border, -rx-surface;
     -fx-background-insets: 0, 1;
@@ -8995,6 +9007,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <div class="table"><table class="local"><thead><tr><th scope="col">Name</th><th scope="col">Declared on</th><th scope="col">Theme value</th></tr></thead>
 <tbody>
 <tr id="rxTreeView-color-rx-focus-fill"><td><code>-rx-focus-fill</code></td><td><code>.rx-tree-view</code></td><td><code>-rx-surface</code></td></tr>
+<tr id="rxTreeView-color-rx-surface"><td><code>-rx-surface</code></td><td><code>.rx-tree-view</code></td><td><code>ladder(-fx-background, ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%, -fx-control-inner-background 46%)</code></td></tr>
 </tbody></table></div>
 <h2>Pseudo-classes</h2>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
@@ -9027,9 +9040,15 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-tree-view &gt; .placeholder</code></td><td>StackPane</td></tr>
 <tr><td><code>.rx-tree-view &gt; .drag-overlay</code></td><td>Pane</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>30</small></summary>
+<details><summary>Theme rules <small>31</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-tree-view {
+    -rx-surface: ladder(-fx-background,
+        ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%,
+        -fx-control-inner-background 46%);
+}
+
+.rx-tree-view {
     -rx-focus-fill: -rx-surface;
     -fx-background-color: -fx-box-border, -rx-surface;
     -fx-background-insets: 0, 1;
@@ -9659,6 +9678,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <div class="table"><table class="local"><thead><tr><th scope="col">Name</th><th scope="col">Declared on</th><th scope="col">Theme value</th></tr></thead>
 <tbody>
 <tr id="rxTileView-color-rx-focus-fill"><td><code>-rx-focus-fill</code></td><td><code>.rx-tile-view</code></td><td><code>-rx-surface</code></td></tr>
+<tr id="rxTileView-color-rx-surface"><td><code>-rx-surface</code></td><td><code>.rx-tile-view</code></td><td><code>ladder(-fx-background, ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%, -fx-control-inner-background 46%)</code></td></tr>
 </tbody></table></div>
 <h2>Pseudo-classes</h2>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
@@ -9682,9 +9702,15 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-tile-view &gt; .viewport &gt; .scroll-bar</code></td><td>ScrollBar</td></tr>
 <tr><td><code>.rx-tile-view &gt; .placeholder</code></td><td>StackPane</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>13</small></summary>
+<details><summary>Theme rules <small>14</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-tile-view {
+    -rx-surface: ladder(-fx-background,
+        ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%,
+        -fx-control-inner-background 46%);
+}
+
+.rx-tile-view {
     -rx-focus-fill: -rx-surface;
     -fx-background-color: -fx-box-border, -rx-surface;
     -fx-background-insets: 0, 1;
@@ -9784,6 +9810,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <div class="table"><table class="local"><thead><tr><th scope="col">Name</th><th scope="col">Declared on</th><th scope="col">Theme value</th></tr></thead>
 <tbody>
 <tr id="rxMasonryView-color-rx-focus-fill"><td><code>-rx-focus-fill</code></td><td><code>.rx-masonry-view</code></td><td><code>-rx-surface</code></td></tr>
+<tr id="rxMasonryView-color-rx-surface"><td><code>-rx-surface</code></td><td><code>.rx-masonry-view</code></td><td><code>ladder(-fx-background, ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%, -fx-control-inner-background 46%)</code></td></tr>
 </tbody></table></div>
 <h2>Pseudo-classes</h2>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
@@ -9804,9 +9831,15 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-masonry-view &gt; .viewport &gt; .scroll-bar</code></td><td>ScrollBar</td></tr>
 <tr><td><code>.rx-masonry-view &gt; .placeholder</code></td><td>StackPane</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>11</small></summary>
+<details><summary>Theme rules <small>12</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-masonry-view {
+    -rx-surface: ladder(-fx-background,
+        ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%,
+        -fx-control-inner-background 46%);
+}
+
+.rx-masonry-view {
     -rx-focus-fill: -rx-surface;
     -fx-background-color: -fx-box-border, -rx-surface;
     -fx-background-insets: 0, 1;
@@ -9887,6 +9920,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <div class="table"><table class="local"><thead><tr><th scope="col">Name</th><th scope="col">Declared on</th><th scope="col">Theme value</th></tr></thead>
 <tbody>
 <tr id="rxSpatialView-color-rx-focus-fill"><td><code>-rx-focus-fill</code></td><td><code>.rx-spatial-view</code></td><td><code>-rx-surface</code></td></tr>
+<tr id="rxSpatialView-color-rx-surface"><td><code>-rx-surface</code></td><td><code>.rx-spatial-view</code></td><td><code>ladder(-fx-background, ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%, -fx-control-inner-background 46%)</code></td></tr>
 </tbody></table></div>
 <h2>Additional targets</h2>
 <div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Role</th></tr></thead>
@@ -9904,9 +9938,15 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-spatial-view &gt; .viewport &gt; .corner</code></td><td>Region</td></tr>
 <tr><td><code>.rx-spatial-view &gt; .placeholder</code></td><td>StackPane</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>10</small></summary>
+<details><summary>Theme rules <small>11</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-spatial-view {
+    -rx-surface: ladder(-fx-background,
+        ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%,
+        -fx-control-inner-background 46%);
+}
+
+.rx-spatial-view {
     -rx-focus-fill: -rx-surface;
     -fx-background-color: -fx-box-border, -rx-surface;
     -fx-background-insets: 0, 1;
