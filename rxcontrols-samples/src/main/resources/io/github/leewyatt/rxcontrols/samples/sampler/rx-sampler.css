@@ -646,6 +646,11 @@
     -sampler-badge-text: ladder(-fx-background, #f48fc4 49%, #a82a72 50%);
 }
 
+.page-badge.transitions {
+    -sampler-badge-fill: ladder(-fx-background, rgba(163, 205, 50, 0.22) 49%, rgba(122, 158, 0, 0.13) 50%);
+    -sampler-badge-text: ladder(-fx-background, #c0e04e 49%, #4f6a00 50%);
+}
+
 .page-badge.material {
     -sampler-badge-fill: ladder(-fx-background, rgba(42, 170, 184, 0.22) 49%, rgba(11, 133, 148, 0.13) 50%);
     -sampler-badge-text: ladder(-fx-background, #4fd1dc 49%, #0b6a75 50%);

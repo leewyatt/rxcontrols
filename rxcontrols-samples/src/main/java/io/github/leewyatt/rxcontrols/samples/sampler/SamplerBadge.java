@@ -24,6 +24,8 @@ enum SamplerBadge {
     ASYNC_LOADING("badge.asyncLoading", "async-loading"),
     /** Lets the user move items by dragging them. */
     DRAG_REORDER("badge.dragReorder", "drag-reorder"),
+    /** Has a property for the {@code PageAnimation} that plays when its content is switched. */
+    TRANSITIONS("badge.transitions", "transitions"),
     /** Looks the way Material Design describes the control. */
     MATERIAL("badge.material", "material"),
     /** Shows only below an RXOverlayPane: a requirement, not a feature. */

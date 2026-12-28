@@ -591,17 +591,21 @@ final class SamplerCatalog {
         list.add(single(c, RXLineButton.class, RXLineButtonShowcase::new, RXLineButtonDemo.class)
                 .withSamples(RXLineButtonSamples::create));
         list.add(single(c, RXHoldButton.class, RXHoldButtonShowcase::new, RXHoldButtonDemo.class)
-                .withSamples(RXHoldButtonSamples::create));
+                .withSamples(RXHoldButtonSamples::create)
+                .withBadges(SamplerBadge.TRANSITIONS));
         list.add(single(c, RXCopyButton.class, RXCopyButtonShowcase::new, RXCopyButtonDemo.class)
-                .withSamples(RXCopyButtonSamples::create));
+                .withSamples(RXCopyButtonSamples::create)
+                .withBadges(SamplerBadge.TRANSITIONS));
         list.add(single(c, RXTaskButton.class, RXTaskButtonShowcase::new, RXTaskButtonDemo.class)
-                .withSamples(RXTaskButtonSamples::create));
+                .withSamples(RXTaskButtonSamples::create)
+                .withBadges(SamplerBadge.TRANSITIONS));
         list.add(single(c, RXReactionButton.class, RXReactionButtonShowcase::new, RXReactionButtonDemo.class)
                 .withSamples(RXReactionButtonSamples::create));
         list.add(single(c, RXToggleButton.class, RXToggleButtonShowcase::new, null)
                 .withSamples(RXToggleButtonSamples::create));
         list.add(single(c, RXTransitionButton.class, RXTransitionButtonShowcase::new, RXTransitionButtonDemo.class)
-                .withSamples(RXTransitionButtonSamples::create));
+                .withSamples(RXTransitionButtonSamples::create)
+                .withBadges(SamplerBadge.TRANSITIONS));
         list.add(single(c, RXMenuButton.class, RXMenuButtonShowcase::new, RXMenuButtonDemo.class)
                 .withSamples(RXMenuButtonSamples::create));
         list.add(single(c, RXSpeedDial.class, RXSpeedDialShowcase::new, RXSpeedDialDemo.class)
@@ -859,11 +863,12 @@ final class SamplerCatalog {
                 .withBadges(SamplerBadge.OVERLAY_PANE));
         list.add(single(c, RXTabPane.class, RXTabPaneShowcase::new, RXTabPaneDemo.class)
                 .withSamples(RXTabPaneSamples::create)
-                .withBadges(SamplerBadge.MATERIAL));
+                .withBadges(SamplerBadge.TRANSITIONS, SamplerBadge.MATERIAL));
         list.add(single(c, RXBreadcrumbBar.class, RXBreadcrumbBarShowcase::new, RXBreadcrumbBarDemo.class)
                 .withSamples(RXBreadcrumbBarSamples::create));
         list.add(single(c, RXStepper.class, RXStepperShowcase::new, RXStepperDemo.class)
-                .withSamples(RXStepperSamples::create));
+                .withSamples(RXStepperSamples::create)
+                .withBadges(SamplerBadge.TRANSITIONS));
         list.add(single(c, RXPagination.class, RXPaginationShowcase::new, RXPaginationDemo.class)
                 .withSamples(RXPaginationSamples::create));
         list.add(single(c, RXPagedPane.class, RXPagedPaneShowcase::new, RXPagedPaneDemo.class)
@@ -874,7 +879,8 @@ final class SamplerCatalog {
         list.add(single(c, RXTitledPane.class, RXTitledPaneShowcase::new, RXTitledPaneDemo.class)
                 .withSamples(RXTitledPaneSamples::create));
         list.add(single(c, RXDualPane.class, RXDualPaneShowcase::new, null)
-                .withSamples(RXDualPaneSamples::create));
+                .withSamples(RXDualPaneSamples::create)
+                .withBadges(SamplerBadge.TRANSITIONS));
         list.add(single(c, RXCarousel.class, RXCarouselShowcase::new,
                 demo(Messages.in(locale, "demo.basic"), SimpleDemo.class),
                 demo(Messages.in(locale, "demo.images"), ImageCarouselDemo.class),
@@ -884,9 +890,11 @@ final class SamplerCatalog {
                 demo(Messages.in(locale, "demo.lifecycle"), LifecycleEventDemo.class),
                 demo(Messages.in(locale, "demo.skeleton"), SimpleAppDemo.class),
                 demo(Messages.in(locale, "demo.complete"), CarouselAppDemo.class))
-                .withSamples(RXCarouselSamples::create));
+                .withSamples(RXCarouselSamples::create)
+                .withBadges(SamplerBadge.TRANSITIONS));
         list.add(single(c, RXTransitionPane.class, RXTransitionPaneShowcase::new, null)
-                .withSamples(RXTransitionPaneSamples::create));
+                .withSamples(RXTransitionPaneSamples::create)
+                .withBadges(SamplerBadge.TRANSITIONS));
 
         c = SamplerCategory.MEDIA;
         list.add(single(c, RXAvatar.class, RXAvatarShowcase::new, RXAvatarDemo.class)
@@ -907,11 +915,13 @@ final class SamplerCatalog {
         list.add(single(c, RXLrcView.class, RXLrcViewShowcase::new, RXLrcViewDemo.class)
                 .withSamples(RXLrcViewSamples::create));
         list.add(single(c, RXLrcLineView.class, RXLrcLineViewShowcase::new, null)
-                .withSamples(RXLrcLineViewSamples::create));
+                .withSamples(RXLrcLineViewSamples::create)
+                .withBadges(SamplerBadge.TRANSITIONS));
         list.add(single(c, RXDigit.class, RXDigitShowcase::new, RXDigitDemo.class)
                 .withSamples(RXDigitSamples::create));
         list.add(single(c, RXTransitionLabel.class, RXTransitionLabelShowcase::new, null)
-                .withSamples(RXTransitionLabelSamples::create));
+                .withSamples(RXTransitionLabelSamples::create)
+                .withBadges(SamplerBadge.TRANSITIONS));
         list.add(single(c, RXFillLabel.class, RXFillLabelShowcase::new, null)
                 .withSamples(RXFillLabelSamples::create));
         list.add(single(c, RXLineLabel.class, RXLineLabelShowcase::new, null)
