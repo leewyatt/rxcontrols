@@ -154,7 +154,7 @@ public final class RXLineLabelSamples {
         VBox box = new VBox(12.0,
                 colored(ui("RXLineLabel.downloadTheReport"), "download-icon", "sky"),
                 colored(ui("RXLineLabel.shareWithTheTeam"), "share-icon", "pink"),
-                colored(ui("RXLineLabel.openInTheBrowser"), "open-graphic", "lime"));
+                colored(ui("RXLineLabel.openInTheBrowser"), "globe-icon", "lime"));
         box.setAlignment(Pos.CENTER_LEFT);
         return fixedWidth(box, 200.0);
     }

@@ -296,6 +296,43 @@
     -fx-font-weight: bold;
 }
 
+.example-card .animation-grid .rx-line-button {
+    -fx-padding: 1em 0.5em;
+    -fx-background-color: -sampler-row-current;
+    -fx-background-radius: 8px;
+}
+
+.example-card .site-header > .shade {
+    -fx-background-color: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.1) 45%, rgba(0, 0, 0, 0.6));
+}
+
+.example-card .site-header > .copy {
+    -fx-padding: 14px 22px 18px 22px;
+}
+
+.example-card .site-header .brand {
+    -fx-padding: 0 14px 0 0;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.example-card .site-header .headline {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.example-card .site-header .rx-line-button {
+    -rx-line-color: white;
+    -fx-text-fill: white;
+}
+
+/* Lines up with the headline above it. */
+.example-card .site-header .rx-line-button.next-button {
+    -fx-padding: 0.5em 0;
+}
+
 .example-card .rx-line-button .icon {
     -fx-background-color: -rx-on-surface;
 }

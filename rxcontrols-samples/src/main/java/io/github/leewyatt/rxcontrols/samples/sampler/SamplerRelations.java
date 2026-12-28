@@ -38,6 +38,8 @@ final class SamplerRelations {
         worksWith("RXValidator", "RXChangeTracker");
         worksWith("RXFilterField", "RXListView", "RXTableView", "RXTreeView");
 
+        similar("RXFillButton", "RXFillLabel");
+        similar("RXLineButton", "RXLineLabel");
         similar("RXButton", "RXFillButton", "RXLineButton", "RXTransitionButton");
         similar("RXTaskButton", "RXHoldButton", "RXCopyButton");
         similar("RXSwitchButton", "RXCheckBox", "RXToggleButton", "RXReactionButton");
@@ -95,10 +97,8 @@ final class SamplerRelations {
         seeAlso("RXDotPulse", "RXCircularProgressIndicator");
         seeAlso("RXDualPane", "RXTabPane");
         seeAlso("RXFileUploadView", "RXTaskButton");
-        seeAlso("RXFillLabel", "RXFillButton");
         seeAlso("RXFormPane", "RXTilePane");
         seeAlso("RXKanbanView", "RXListView");
-        seeAlso("RXLineLabel", "RXLineButton");
         seeAlso("RXMasonryView", "RXListView");
         seeAlso("RXNavigationMenu", "RXMenuButton");
         seeAlso("RXPopover", "RXMenuButton");
