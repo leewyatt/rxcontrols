@@ -21,6 +21,7 @@ final class DocumentBuilder {
     private static final int MAX_BLOCK_DEPTH = 50;
     private static final int MAX_OPEN_SPANS = 64;
     private static final int MAX_COLUMN_SPAN = 100;
+    private static final int MAX_INDENT_LEVEL = 10;
 
     // [quote=Ada;123], [quote=Ada;n123] and [quote="Ada, post: 1, member: 2"]
     private static final Pattern AUTHOR_SUFFIX =
@@ -119,7 +120,12 @@ final class DocumentBuilder {
             case QUOTE -> openFrame(FrameKind.QUOTE, token);
             case LIST -> openFrame(FrameKind.LIST, token);
             case TABLE -> openFrame(FrameKind.TABLE, token);
-            case INDENT -> openFrame(FrameKind.INDENT, token);
+            case INDENT -> {
+                int level = TagValues.integer(token.value, 1, Integer.MAX_VALUE, 1);
+                for (int i = 0; i < Math.min(level, MAX_INDENT_LEVEL); i++) {
+                    openFrame(FrameKind.INDENT, token);
+                }
+            }
             case BLOCK_TAG -> {
                 if (token.body != null) {
                     addBlock(new BBCodeBlock.Custom(tag(token, token.body), List.of()));
@@ -665,9 +671,9 @@ final class DocumentBuilder {
         endFrame();
     }
 
-    /** Ends the frame of an opening tag and all that are in it, unless it has ended already. */
+    /** Ends the frames of an opening tag and all that are in them, unless they have ended already. */
     private void endFrame(TagToken opening) {
-        for (int i = frames.size() - 1; i > 0; i--) {
+        for (int i = 1; i < frames.size(); i++) {
             if (frames.get(i).token == opening) {
                 while (frames.size() > i) {
                     endFrame();

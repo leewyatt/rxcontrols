@@ -313,6 +313,21 @@ public class RXBBCodeViewSkinTest {
     }
 
     @Test
+    public void anIndentMovesTheTextInByItsLevel() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = show("a\n\n[indent]b[/indent][indent=3]c[/indent]");
+            for (String style : List.of("", "-fx-font-size: 20px;")) {
+                view.setStyle(style);
+                layout(view);
+                double[] x = flows(view).stream()
+                        .mapToDouble(flow -> flow.localToScene(0, 0).getX() - view.localToScene(0, 0).getX()).toArray();
+                assertTrue(x[1] > x[0]);
+                assertEquals(3 * (x[1] - x[0]), x[2] - x[0], 1);
+            }
+        });
+    }
+
+    @Test
     public void whatIsBehindTheTextEndsWithTheLine() throws Exception {
         onFx(() -> {
             RXBBCodeView view = show("[icode]" + "word ".repeat(40) + "end[/icode]");

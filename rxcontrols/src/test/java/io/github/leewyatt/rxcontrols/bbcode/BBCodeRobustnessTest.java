@@ -22,7 +22,7 @@ class BBCodeRobustnessTest {
             "[/center]", "[h1]", "[/h1]", "[code]", "[/code]", "[spoiler]", "[/spoiler]", "[url]", "[url=http://a.com]",
             "[/url]", "[size=5]", "[/size]", "[color=no]", "[/color]", "[hr]", "[br]", "[badge]", "[/badge]", "[note]",
             "[/note]", "[noparse]", "[/noparse]", "[foo]", "[", "]", "[b", "=\"", "\n", "\n\n", " ",
-            "[indent]", "[/indent]"};
+            "[indent]", "[indent=3]", "[/indent]"};
 
     @Test
     void neverLosesOrRepeatsAWord() {

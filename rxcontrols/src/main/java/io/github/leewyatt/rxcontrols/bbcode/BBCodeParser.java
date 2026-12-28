@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
  *     ({@code olist}) with {@code [*]} or {@code li}, {@code table} with {@code tr}, {@code th},
  *     {@code td} ({@code colspan=}, {@code align=}), {@code h1} to {@code h6}, {@code heading=}, {@code p},
  *     {@code left}, {@code center} ({@code centre}), {@code right}, {@code justify}, {@code align=},
- *     {@code indent}, {@code hr}</li>
+ *     {@code indent} ({@code indent=2} for two levels), {@code hr}</li>
  *     <li>{@code noparse} ({@code plain}, {@code nobbc}) for text that only looks like a tag, and
  *     {@code br}</li>
  * </ul>

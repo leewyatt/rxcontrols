@@ -106,7 +106,7 @@ public sealed interface BBCodeBlock {
     }
 
     /**
-     * Content that is moved in from the side.
+     * Content that is moved in from the side by one level. For more levels, one is in the other.
      *
      * @param blocks the content
      */

@@ -25,7 +25,7 @@ The view never opens a link on its own. It is as high as its content and has no 
 | Code | `[code]` `[code=java]`, and `[icode]` within a line |
 | Hidden until clicked | `[spoiler=Title]` for a block that opens, `[ispoiler]` for words within a line |
 | Paragraphs | `[p]`, or just an empty line |
-| Alignment and distance | `[left]` `[center]` `[right]` `[justify]` `[indent]` `[hr]` |
+| Alignment and distance | `[left]` `[center]` `[right]` `[justify]` `[indent]` `[indent=2]` `[hr]` |
 | No tags | `[noparse]` shows what is between as it is written |
 
 A size from 1 to 7 is one of the seven sizes of forums, 3 being the normal one. Larger numbers are pixels up to 49 and percent from 50.

@@ -285,6 +285,18 @@ class BBCodeParserTest {
     }
 
     @Test
+    void movesTheContentInByTheLevelOfAnIndent() {
+        assertEquals("indent(indent(p(a) p(b))) p(c)", parse("[indent=2]a\n\nb[/indent]c"));
+        assertEquals("indent(indent(indent(p(a)) p(b)))", parse("[indent=2][indent]a[/indent]b[/indent]"));
+        assertEquals("disc[indent(indent(p(a)))][p(b)]", parse("[list][*][indent=2]a[/indent][*]b[/list]"));
+        for (String value : List.of("1", "0", "-2", "x", "99999999999", "\"\"")) {
+            assertEquals("indent(p(a))", parse("[indent=" + value + "]a[/indent]"), value);
+        }
+        assertEquals("indent(".repeat(10) + "p(a)" + ")".repeat(10) + " p(b)", parse("[indent=99]a[/indent]b"));
+        assertEquals("", parse("[indent=3] [/indent]"));
+    }
+
+    @Test
     void doesNotParseWhatIsNotToBeParsed() {
         assertEquals("p([b]x[/b]) p(y)", parse("[noparse][b]x[/b]\n\ny[/noparse]"));
         assertEquals("p(<b>[i]x[/i])", parse("[b][plain][i]x[/i][/plain][/b]"));

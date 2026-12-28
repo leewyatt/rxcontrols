@@ -25,7 +25,7 @@ view.setOnLinkActivated(event -> getHostServices().showDocument(event.getHref())
 | 代码 | `[code]` `[code=java]`，一行之内用 `[icode]` |
 | 点击后才显示 | `[spoiler=标题]` 是可以展开的块，`[ispoiler]` 用在一行文字里 |
 | 段落 | `[p]`，或者直接空一行 |
-| 对齐和间隔 | `[left]` `[center]` `[right]` `[justify]` `[indent]` `[hr]` |
+| 对齐和间隔 | `[left]` `[center]` `[right]` `[justify]` `[indent]` `[indent=2]` `[hr]` |
 | 不解析标签 | `[noparse]` 之间的内容按原文显示 |
 
 `[size=…]` 写 1 到 7 时是论坛的七档字号，3 是正常大小；再大的数字，49 及以下是像素，50 及以上是百分比。
