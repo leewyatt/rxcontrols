@@ -24,6 +24,7 @@ import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -42,8 +43,8 @@ import java.util.logging.Logger;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
 
 /**
- * One component page: a header with the name, a one-line description and the launchers,
- * then the body.
+ * One component page: a header with the name, the badges, a one-line description and the
+ * launchers, then the body.
  *
  * <p>A page with sample content shows example cards and a "when to use" note; its demo
  * and showcase open in their own windows. A page without it still hosts each variant's
@@ -69,7 +70,6 @@ final class SamplerPage extends BorderPane {
     private final SampleContent samples;
     // Selectable, so a page name can be copied as easily as it is read.
     private final RXTextView title = new RXTextView();
-    private final Label chip = new Label();
     private final Label description = new Label();
     private final Button demoButton = launcherButton(msg("page.demo"));
     // Takes the place of the demo button when the variant has several demos.
@@ -85,11 +85,7 @@ final class SamplerPage extends BorderPane {
         this.samples = loadSamples(entry, lifecycle);
         getStyleClass().add("sampler-page");
         title.getStyleClass().add("page-title");
-        // On a narrow page the base-class chip gives up its room before the title does.
         title.setMinWidth(Region.USE_PREF_SIZE);
-        chip.getStyleClass().add("chip");
-        chip.setWrapText(true);
-        chip.setMinHeight(Region.USE_PREF_SIZE);
         description.getStyleClass().add("page-description");
         description.setWrapText(true);
         body.getStyleClass().add("page-body");
@@ -97,9 +93,16 @@ final class SamplerPage extends BorderPane {
         demoButton.setOnAction(event -> launch(variant.demos().get(0)));
         showcaseButton.setOnAction(event -> launch(variant.showcase(), variant.typeName() + " showcase"));
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox titleRow = new HBox(10.0, title, chip, spacer, showcaseButton, demoButton, demoMenu);
+        // On a narrow page the badges wrap before the title or the launchers lose room.
+        FlowPane badges = new FlowPane(6.0, 5.0);
+        badges.setAlignment(Pos.CENTER_LEFT);
+        badges.setPrefWrapLength(0.0);
+        badges.setMinWidth(0.0);
+        for (SamplerBadge badge : entry.badges()) {
+            badges.getChildren().add(badge.createLabel());
+        }
+        HBox.setHgrow(badges, Priority.ALWAYS);
+        HBox titleRow = new HBox(10.0, title, badges, showcaseButton, demoButton, demoMenu);
         titleRow.setAlignment(Pos.CENTER_LEFT);
 
         VBox header = new VBox(6.0, titleRow, description);
@@ -274,9 +277,6 @@ final class SamplerPage extends BorderPane {
             title.setText(picked.typeName());
             description.setText(descriptions.get(picked));
         }
-        chip.setText(entry.variants().size() == 1 || samples == null ? lineage(picked.type()) : "");
-        chip.setVisible(!chip.getText().isEmpty());
-        chip.setManaged(chip.isVisible());
         show(demoButton, launchers && picked.demos().size() == 1);
         show(demoMenu, launchers && picked.demos().size() > 1);
         if (demoMenu.isVisible()) {
@@ -324,11 +324,6 @@ final class SamplerPage extends BorderPane {
         StackPane box = new StackPane(label);
         box.getStyleClass().add("preview-pane");
         return box;
-    }
-
-    private static String lineage(Class<?> type) {
-        Class<?> parent = type.getSuperclass();
-        return parent == null || parent == Object.class ? msg("page.utility") : "extends " + parent.getSimpleName();
     }
 
     // ==================== Launchers ====================

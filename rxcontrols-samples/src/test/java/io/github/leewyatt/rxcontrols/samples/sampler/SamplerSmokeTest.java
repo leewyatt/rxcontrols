@@ -91,6 +91,18 @@ public class SamplerSmokeTest {
         assertFalse(week.matches("monthpicker"));
     }
 
+    /** Searching for a badge finds exactly the pages that carry it. */
+    @Test
+    public void searchFindsThePagesWithABadge() {
+        List<SamplerEntry> entries = SamplerCatalog.entries();
+        for (SamplerBadge badge : List.of(SamplerBadge.VIRTUALIZED, SamplerBadge.ASYNC_LOADING)) {
+            String query = badge.title().toLowerCase(Locale.ROOT);
+            List<SamplerEntry> marked = entries.stream().filter(entry -> entry.badges().contains(badge)).toList();
+            assertFalse(marked.isEmpty());
+            assertEquals(marked, entries.stream().filter(entry -> entry.matchesLocalOrEnglish(query)).toList());
+        }
+    }
+
     /** A variant's demos have distinct labels, and each has the constructor the sampler opens it with. */
     @Test
     public void demosHaveDistinctLabelsAndCanBeCreated() throws NoSuchMethodException {

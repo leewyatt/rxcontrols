@@ -614,14 +614,44 @@
     -fx-font-weight: bold;
 }
 
-.page-header .chip {
-    -fx-font-family: monospace;
-    -fx-font-size: 11.5px;
+/* One color per badge in every theme, so a badge is known by its color; amber is kept for
+   a requirement. */
+.page-badge {
+    -fx-font-size: 11px;
     -fx-padding: 2px 8px;
-    -fx-background-color: -fx-text-box-border, -fx-background;
-    -fx-background-insets: 0, 1px;
-    -fx-background-radius: 6px, 5px;
-    -fx-text-fill: -showcase-caption-color;
+    -fx-background-color: -sampler-badge-fill;
+    -fx-background-radius: 999px;
+    -fx-text-fill: -sampler-badge-text;
+}
+
+.page-badge.virtualized {
+    -sampler-badge-fill: ladder(-fx-background, rgba(56, 139, 253, 0.22) 49%, rgba(9, 105, 218, 0.13) 50%);
+    -sampler-badge-text: ladder(-fx-background, #79b8ff 49%, #0a58ca 50%);
+}
+
+.page-badge.responsive {
+    -sampler-badge-fill: ladder(-fx-background, rgba(46, 160, 67, 0.22) 49%, rgba(26, 127, 55, 0.13) 50%);
+    -sampler-badge-text: ladder(-fx-background, #56d364 49%, #1a6e33 50%);
+}
+
+.page-badge.async-loading {
+    -sampler-badge-fill: ladder(-fx-background, rgba(163, 113, 247, 0.22) 49%, rgba(130, 80, 223, 0.13) 50%);
+    -sampler-badge-text: ladder(-fx-background, #c297ff 49%, #6f42c1 50%);
+}
+
+.page-badge.drag-reorder {
+    -sampler-badge-fill: ladder(-fx-background, rgba(219, 97, 162, 0.22) 49%, rgba(191, 57, 137, 0.13) 50%);
+    -sampler-badge-text: ladder(-fx-background, #f48fc4 49%, #a82a72 50%);
+}
+
+.page-badge.material {
+    -sampler-badge-fill: ladder(-fx-background, rgba(42, 170, 184, 0.22) 49%, rgba(11, 133, 148, 0.13) 50%);
+    -sampler-badge-text: ladder(-fx-background, #4fd1dc 49%, #0b6a75 50%);
+}
+
+.page-badge.overlay-pane {
+    -sampler-badge-fill: ladder(-fx-background, rgba(210, 153, 34, 0.22) 49%, rgba(212, 137, 0, 0.13) 50%);
+    -sampler-badge-text: ladder(-fx-background, #e3b341 49%, #855300 50%);
 }
 
 .page-description {
