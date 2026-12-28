@@ -44,12 +44,13 @@ final class BBCodeItemList extends Region {
         return Orientation.HORIZONTAL;
     }
 
+    // Snapped, so that the items are measured with the width that they get
     private double markerWidth() {
         double width = 0;
         for (Region marker : markers) {
             width = Math.max(width, marker.prefWidth(-1));
         }
-        return width;
+        return snapSizeX(width);
     }
 
     @Override

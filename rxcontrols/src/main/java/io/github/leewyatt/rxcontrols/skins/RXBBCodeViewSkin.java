@@ -17,6 +17,7 @@ import javafx.geometry.Point2D;
 import javafx.geometry.VPos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.IndexRange;
 import javafx.scene.control.MenuItem;
@@ -94,8 +95,8 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
 
         disposer.registerListener(control.documentProperty(), this::updateBlocks);
         disposer.registerListener(control.paragraphSpacingProperty(), this::recreateBlocks);
-        disposer.registerListener(control.imageMaxWidthProperty(), this::recreateBlocks);
-        disposer.registerListener(control.imageMaxHeightProperty(), this::recreateBlocks);
+        disposer.registerListener(control.maxImageWidthProperty(), this::recreateBlocks);
+        disposer.registerListener(control.maxImageHeightProperty(), this::recreateBlocks);
         disposer.registerListener(control.codeFontFamilyProperty(), this::recreateBlocks);
         disposer.registerListener(control.spoilerTitleProperty(), this::recreateBlocks);
         disposer.registerListener(control.tagFactoryProperty(), this::recreateBlocks);
@@ -395,10 +396,13 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
         event.consume();
     }
 
-    // The title of a spoiler, or a node of the application: the press is for that
+    // The title of a spoiler, or a node of the application: the press is for that. Text in a pane that
+    // can have the focus is still text, but not in a button.
     private boolean isOnFocusable(MouseEvent event) {
+        boolean isOnText = false;
         for (Node node = (Node) event.getTarget(); node != null && node != blocks; node = node.getParent()) {
-            if (node.isFocusTraversable()) {
+            isOnText |= node instanceof BBCodeFlow;
+            if (node.isFocusTraversable() && (!isOnText || node instanceof ButtonBase)) {
                 return true;
             }
         }

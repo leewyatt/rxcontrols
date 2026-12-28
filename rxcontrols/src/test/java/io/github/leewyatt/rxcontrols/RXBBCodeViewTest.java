@@ -69,8 +69,8 @@ public class RXBBCodeViewTest {
         assertNull(view.getOnLinkActivated());
         assertNull(view.getCodeFontFamily());
         assertEquals(8, view.getParagraphSpacing());
-        assertEquals(Region.USE_COMPUTED_SIZE, view.getImageMaxWidth());
-        assertEquals(Region.USE_COMPUTED_SIZE, view.getImageMaxHeight());
+        assertEquals(Region.USE_COMPUTED_SIZE, view.getMaxImageWidth());
+        assertEquals(Region.USE_COMPUTED_SIZE, view.getMaxImageHeight());
         assertTrue(view.isSelectable());
         assertFalse(view.isFocusTraversable());
         assertTrue(view.getStyleClass().contains("rx-bbcode-view"));
@@ -154,6 +154,16 @@ public class RXBBCodeViewTest {
     }
 
     @Test
+    public void aChangeBehindTheSelectionKeepsIt() {
+        RXBBCodeView view = new RXBBCodeView("Hello world");
+        view.selectRange(1, 5);
+        view.setContent("Hello Ada");
+        assertEquals("ello", view.getSelectedText());
+        view.setContent("Hell");
+        assertEquals("", view.getSelectedText());
+    }
+
+    @Test
     public void otherTextClearsTheSelection() {
         RXBBCodeView view = new RXBBCodeView("Hello");
         view.selectAll();
@@ -197,14 +207,14 @@ public class RXBBCodeViewTest {
     @Test
     public void styleablePropertiesTakeTheirValuesFromCss() {
         RXBBCodeView view = new RXBBCodeView("Hello");
-        view.setStyle("-rx-paragraph-spacing: 20; -rx-image-max-width: 300; -rx-image-max-height: 200;"
+        view.setStyle("-rx-paragraph-spacing: 20; -rx-max-image-width: 300; -rx-max-image-height: 200;"
                 + "-rx-code-font-family: \"Courier New\"; -fx-focus-traversable: true;");
         StackPane root = new StackPane(view);
         new Scene(root);
         root.applyCss();
         assertEquals(20, view.getParagraphSpacing());
-        assertEquals(300, view.getImageMaxWidth());
-        assertEquals(200, view.getImageMaxHeight());
+        assertEquals(300, view.getMaxImageWidth());
+        assertEquals(200, view.getMaxImageHeight());
         assertEquals("Courier New", view.getCodeFontFamily());
         assertTrue(view.isFocusTraversable());
     }
@@ -212,8 +222,8 @@ public class RXBBCodeViewTest {
     @Test
     public void metadataContainsTheOwnProperties() {
         List<String> names = RXBBCodeView.getClassCssMetaData().stream().map(CssMetaData::getProperty).toList();
-        assertTrue(names.containsAll(List.of("-rx-paragraph-spacing", "-rx-image-max-width",
-                "-rx-image-max-height", "-rx-code-font-family", "-fx-padding")));
+        assertTrue(names.containsAll(List.of("-rx-paragraph-spacing", "-rx-max-image-width",
+                "-rx-max-image-height", "-rx-code-font-family", "-fx-padding")));
         List<CssMetaData<? extends Styleable, ?>> metadata = new RXBBCodeView().getControlCssMetaData();
         assertSame(RXBBCodeView.getClassCssMetaData(), metadata);
     }

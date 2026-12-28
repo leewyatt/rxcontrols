@@ -32,6 +32,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
 
+import java.net.URL;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -152,11 +153,12 @@ public class RXBBCodeViewShowcase extends RXShowcaseApplication {
     }
 
     private static Image loadImage(String source) {
-        String path = source.startsWith(SCHEME_OF_SAMPLES + ":")
-                ? RXBBCodeViewShowcase.class.getResource(
-                        "/images/" + source.substring(SCHEME_OF_SAMPLES.length() + 1)).toExternalForm()
-                : source;
-        return new Image(path, true);
+        if (!source.startsWith(SCHEME_OF_SAMPLES + ":")) {
+            return new Image(source, true);
+        }
+        URL image = RXBBCodeViewShowcase.class.getResource(
+                "/images/" + source.substring(SCHEME_OF_SAMPLES.length() + 1));
+        return image == null ? null : new Image(image.toExternalForm(), true);
     }
 
     private Node createTag(RXBBCodeView.TagContext context) {
@@ -262,9 +264,9 @@ public class RXBBCodeViewShowcase extends RXShowcaseApplication {
         view.paragraphSpacingProperty().bind(spacing.valueProperty());
 
         Slider imageWidth = createSlider(UNLIMITED, 600.0, UNLIMITED);
-        view.imageMaxWidthProperty().bind(limit(imageWidth));
+        view.maxImageWidthProperty().bind(limit(imageWidth));
         Slider imageHeight = createSlider(UNLIMITED, 400.0, UNLIMITED);
-        view.imageMaxHeightProperty().bind(limit(imageHeight));
+        view.maxImageHeightProperty().bind(limit(imageHeight));
 
         ComboBox<String> codeFont = new ComboBox<>();
         codeFont.getItems().addAll("", "Courier New", "Monospaced", "Arial");

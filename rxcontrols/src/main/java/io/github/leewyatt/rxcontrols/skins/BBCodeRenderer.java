@@ -413,7 +413,7 @@ final class BBCodeRenderer {
             description = path.substring(path.lastIndexOf('/') + 1);
         }
         return new BBCodeImage(images.computeIfAbsent(image.source(), this::load), description, image.width(),
-                image.height(), view.getImageMaxWidth(), view.getImageMaxHeight());
+                image.height(), view.getMaxImageWidth(), view.getMaxImageHeight());
     }
 
     private Image load(String source) {

@@ -1,9 +1,9 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import javafx.geometry.Orientation;
+import javafx.scene.Cursor;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.input.ScrollEvent;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Rectangle;
 
@@ -20,7 +20,6 @@ final class HorizontalScroller extends Region {
     private final Region content;
     private final boolean canWrap;
     private final Rectangle clip = new Rectangle();
-    private final Pane viewport = new Pane();
     private final ScrollBar scrollBar = new ScrollBar();
 
     /**
@@ -34,13 +33,16 @@ final class HorizontalScroller extends Region {
         this.content = content;
         this.canWrap = canWrap;
         getStyleClass().add("scroller");
-        content.setManaged(false);
-        viewport.getChildren().add(content);
-        viewport.setClip(clip);
+        content.setClip(clip);
         scrollBar.setUnitIncrement(STEP);
         scrollBar.setFocusTraversable(false);
-        scrollBar.valueProperty().addListener(observable -> content.setLayoutX(-scrollBar.getValue()));
-        getChildren().addAll(viewport, scrollBar);
+        scrollBar.setCursor(Cursor.DEFAULT);
+        scrollBar.valueProperty().addListener(observable -> {
+            // Not the layout position, which would lay out the content again
+            content.setTranslateX(-scrollBar.getValue());
+            clip.setX(scrollBar.getValue());
+        });
+        getChildren().addAll(content, scrollBar);
         addEventHandler(ScrollEvent.SCROLL, this::onScroll);
     }
 
@@ -117,8 +119,7 @@ final class HorizontalScroller extends Region {
         double height = content.prefHeight(contentWidth);
         clip.setWidth(width);
         clip.setHeight(height);
-        viewport.resizeRelocate(x, y, width, height);
-        content.resize(contentWidth, height);
+        content.resizeRelocate(x, y, contentWidth, height);
         boolean scrolls = contentWidth > width;
         scrollBar.setVisible(scrolls);
         scrollBar.setMax(Math.max(0, contentWidth - width));

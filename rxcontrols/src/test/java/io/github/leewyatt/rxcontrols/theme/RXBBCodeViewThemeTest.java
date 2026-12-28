@@ -52,7 +52,8 @@ public class RXBBCodeViewThemeTest {
     private static final String CONTENT = """
             [h1]Title[/h1]
             [h6]Small title[/h6]
-            Plain [b]bold[/b] [url=https://a.org]link[/url] [mark]marked[/mark] [icode]code[/icode] [ispoiler]hidden[/ispoiler]
+            Plain [b]bold[/b] [url=https://a.org]link[/url] [mark]marked[/mark] \
+            [icode]code[/icode] [ispoiler]hidden[/ispoiler]
             [quote=Ada]quoted [url=https://a.org]link[/url][/quote]
             [list=1][*]first[/list]
             [list][*]item[/list]

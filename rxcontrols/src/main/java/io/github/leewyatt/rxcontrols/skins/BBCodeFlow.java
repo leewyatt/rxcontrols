@@ -2,13 +2,16 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeStyle;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeStyle.Script;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.css.CssMetaData;
 import javafx.css.FontCssMetaData;
 import javafx.css.PseudoClass;
+import javafx.css.SimpleStyleableBooleanProperty;
 import javafx.css.SimpleStyleableObjectProperty;
 import javafx.css.Styleable;
 import javafx.css.StyleableProperty;
+import javafx.css.converter.BooleanConverter;
 import javafx.css.converter.PaintConverter;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
@@ -17,6 +20,7 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.shape.ArcTo;
@@ -66,6 +70,7 @@ final class BBCodeFlow extends TextFlow {
     private static final double CODE_SCALE = 0.92;
 
     private static final double MIN_BRIGHTNESS_FOR_BLACK = 0.6;
+    private static final int MAX_HEIGHTS = 8;
 
     private final int passage;
     private final boolean isCode;
@@ -74,6 +79,8 @@ final class BBCodeFlow extends TextFlow {
     private final List<Part> parts = new ArrayList<>();
     private int length;
     private int layoutLength;
+    private boolean hasImages;
+    private boolean hasNodes;
 
     private final List<Zone> zones = new ArrayList<>();
     private final List<Layer> layers = new ArrayList<>();
@@ -143,20 +150,12 @@ final class BBCodeFlow extends TextFlow {
     }
 
     /** Characters in one format. */
-    private static final class Run extends Text {
+    private static class Run extends Text {
 
-        private static final List<CssMetaData<? extends Styleable, ?>> LINK_STYLEABLES =
-                Text.getClassCssMetaData().stream()
-                        .filter(item -> item.getProperty().equals("-fx-fill")
-                                || item.getProperty().equals("-fx-underline"))
-                        .toList();
-
-        private final boolean isLink;
         private Runnable action;
 
-        private Run(String text, boolean isLink) {
+        private Run(String text) {
             super(text);
-            this.isLink = isLink;
             // The flow finds out itself what is under the mouse: the bounds of a run that wraps
             // include what is next to it.
             setMouseTransparent(true);
@@ -164,7 +163,7 @@ final class BBCodeFlow extends TextFlow {
 
         @Override
         public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
-            return isLink ? LINK_STYLEABLES : List.of();
+            return List.of();
         }
 
         @Override
@@ -188,12 +187,76 @@ final class BBCodeFlow extends TextFlow {
         }
     }
 
+    /**
+     * Characters of a link. The values of the style sheet have properties of their own, for two
+     * reasons: the color that the text asks for goes before them, and JavaFX 17 keeps the values it has
+     * found for one node for all nodes with the same rules, but without those that code has set there.
+     */
+    private static final class LinkRun extends Run {
+
+        private static final CssMetaData<LinkRun, Paint> FILL =
+                new CssMetaData<>("-fx-fill", PaintConverter.getInstance(), Color.BLACK) {
+                    @Override
+                    public boolean isSettable(LinkRun node) {
+                        return true;
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Paint> getStyleableProperty(LinkRun node) {
+                        return (StyleableProperty<Paint>) node.themeFill;
+                    }
+                };
+
+        private static final CssMetaData<LinkRun, Boolean> UNDERLINE =
+                new CssMetaData<>("-fx-underline", BooleanConverter.getInstance(), Boolean.FALSE) {
+                    @Override
+                    public boolean isSettable(LinkRun node) {
+                        return true;
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Boolean> getStyleableProperty(LinkRun node) {
+                        return (StyleableProperty<Boolean>) node.themeUnderline;
+                    }
+                };
+
+        private static final List<CssMetaData<? extends Styleable, ?>> STYLEABLES = List.of(FILL, UNDERLINE);
+
+        private final BBCodeStyle style;
+
+        private final ObjectProperty<Paint> themeFill =
+                new SimpleStyleableObjectProperty<>(FILL, this, "themeFill", Color.BLACK) {
+                    @Override
+                    protected void invalidated() {
+                        setFill(fillOf(style, get()));
+                    }
+                };
+
+        private final BooleanProperty themeUnderline =
+                new SimpleStyleableBooleanProperty(UNDERLINE, this, "themeUnderline", false) {
+                    @Override
+                    protected void invalidated() {
+                        setUnderline(style.underline() || get());
+                    }
+                };
+
+        private LinkRun(String text, BBCodeStyle style) {
+            super(text);
+            this.style = style;
+            getStyleClass().add("link");
+        }
+
+        @Override
+        public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+            return STYLEABLES;
+        }
+    }
+
     /** Adds characters at the end. */
     void addText(String text, BBCodeStyle style) {
-        Run run = new Run(text, style.link() != null);
-        if (style.link() != null) {
-            run.getStyleClass().add("link");
-        }
+        Run run = style.link() == null ? new Run(text) : new LinkRun(text, style);
         if (style.underline()) {
             run.setUnderline(true);
         }
@@ -217,6 +280,8 @@ final class BBCodeFlow extends TextFlow {
     private void add(Node node, BBCodeStyle style, int textLength) {
         Part part = new Part(node, style, length, textLength, layoutLength);
         parts.add(part);
+        hasImages |= node instanceof BBCodeImage;
+        hasNodes |= !(node instanceof Run) && !(node instanceof BBCodeImage);
         length = part.end;
         layoutLength = part.layoutEnd;
     }
@@ -366,17 +431,20 @@ final class BBCodeFlow extends TextFlow {
     private void updateFills() {
         for (Part part : parts) {
             if (part.node instanceof Run run) {
-                BBCodeStyle style = part.style;
-                if (style.color() != null) {
-                    run.setFill(style.color());
-                } else if (style.highlight() != null) {
-                    // The color of the theme can be unreadable on one that the text has set
-                    run.setFill(isBright(style.highlight()) ? Color.BLACK : Color.WHITE);
-                } else if (style.link() == null) {
-                    run.setFill(textFill.get());
-                }
+                run.setFill(fillOf(part.style, run instanceof LinkRun link ? link.themeFill.get() : textFill.get()));
             }
         }
+    }
+
+    private static Paint fillOf(BBCodeStyle style, Paint themeFill) {
+        if (style.color() != null) {
+            return style.color();
+        }
+        if (style.highlight() != null) {
+            // The color of the theme can be unreadable on one that the text has set
+            return isBright(style.highlight()) ? Color.BLACK : Color.WHITE;
+        }
+        return themeFill;
     }
 
     private static boolean isBright(Color color) {
@@ -622,12 +690,9 @@ final class BBCodeFlow extends TextFlow {
         selectionEnd = newEnd;
         if (selection == null) {
             selection = new Layer(LayerKind.PLAIN, "selection");
-            int behindText = 0;
-            while (getChildren().get(behindText) instanceof Path) {
-                behindText++;
-            }
+            // Right behind the text
+            getChildren().add(parts.isEmpty() ? 0 : getChildren().indexOf(parts.get(0).node), selection.path);
             layers.add(selection);
-            getChildren().add(behindText, selection.path);
         }
         selection.ranges.clear();
         if (newEnd > newStart) {
@@ -845,8 +910,50 @@ final class BBCodeFlow extends TextFlow {
 
     // ==================== Layout ====================
 
+    // The preferred width and the heights for the last widths, if there are images. A parent can ask
+    // for the height at one width and then give another, as a scroll pane does because of its scroll
+    // bar. Fitting the images to both requests a layout each time, which would never end.
+    private double knownPrefWidth = -1;
+    private final Map<Double, Double> heights = new HashMap<>();
+    private boolean areNodesLaidOut;
+    private boolean isPreparing;
+
+    @Override
+    public void requestLayout() {
+        // The constructor of the parent class can call this
+        if (heights != null && !isPreparing) {
+            knownPrefWidth = -1;
+            heights.clear();
+            areNodesLaidOut = false;
+        }
+        super.requestLayout();
+    }
+
+    /** Gives the images their size for a width of this flow, and the nodes of the application theirs. */
+    private void prepare(double width) {
+        if (!hasImages && (!hasNodes || areNodesLaidOut)) {
+            return;
+        }
+        isPreparing = true;
+        for (Part part : parts) {
+            if (part.node instanceof BBCodeImage image) {
+                Insets insets = getInsets();
+                image.setAvailableWidth(width - insets.getLeft() - insets.getRight());
+            } else if (!(part.node instanceof Run) && !areNodesLaidOut) {
+                // The flow asks for the baseline before the layout, but most nodes know it only after it
+                part.node.autosize();
+                if (part.node instanceof Parent parent) {
+                    parent.layout();
+                }
+            }
+        }
+        areNodesLaidOut = true;
+        isPreparing = false;
+    }
+
     @Override
     protected void layoutChildren() {
+        prepare(getWidth());
         super.layoutChildren();
         for (Layer layer : layers) {
             layer.draw();
@@ -855,37 +962,34 @@ final class BBCodeFlow extends TextFlow {
 
     @Override
     protected double computePrefWidth(double height) {
-        double width = super.computePrefWidth(height);
-        for (Part part : parts) {
-            if (part.node instanceof BBCodeImage image) {
-                // It might be scaled down right now
-                width = Math.max(width, snappedLeftInset() + image.fullWidth() + snappedRightInset());
-            }
+        if (hasImages && knownPrefWidth >= 0) {
+            return knownPrefWidth;
         }
-        return width;
+        prepare(Double.MAX_VALUE);
+        knownPrefWidth = super.computePrefWidth(height);
+        return knownPrefWidth;
     }
 
     @Override
     protected double computePrefHeight(double width) {
-        fitImages(width);
-        return super.computePrefHeight(width);
+        Double known = heights.get(width);
+        if (known != null) {
+            return known;
+        }
+        prepare(width < 0 ? Double.MAX_VALUE : width);
+        double height = super.computePrefHeight(width);
+        if (hasImages) {
+            if (heights.size() == MAX_HEIGHTS) {
+                heights.clear();
+            }
+            heights.put(width, height);
+        }
+        return height;
     }
 
     @Override
     protected void setWidth(double value) {
-        fitImages(value);
+        prepare(value);
         super.setWidth(value);
-    }
-
-    private void fitImages(double width) {
-        if (width < 0) {
-            return;
-        }
-        for (Part part : parts) {
-            if (part.node instanceof BBCodeImage image) {
-                Insets insets = getInsets();
-                image.setAvailableWidth(width - insets.getLeft() - insets.getRight());
-            }
-        }
     }
 }

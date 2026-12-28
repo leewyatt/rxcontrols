@@ -79,10 +79,15 @@ import java.util.function.Supplier;
  * to the parser and create its node in the {@link #tagFactoryProperty() tagFactory}:
  *
  * <pre>{@code
- * view.setParser(BBCodeParser.builder().inlineTag("emoji", BBCodeParser.Content.NONE).build());
- * view.setTagFactory(context -> new ImageView(emojis.get(context.getTag().value())));
- * view.setContent("Nice! [emoji=tada]");
+ * view.setParser(BBCodeParser.builder().inlineTag("emoji", BBCodeParser.Content.TEXT).build());
+ * view.setTagFactory(context -> {
+ *     Image image = emojis.get(context.getTag().text());
+ *     return image == null ? null : new ImageView(image);
+ * });
+ * view.setContent("Nice! [emoji]tada[/emoji]");
  * }</pre>
+ *
+ * <p>Without a node, the content of the tag is shown, here the name. It is also what is copied.
  *
  * <h2>Safety</h2>
  *
@@ -180,8 +185,8 @@ public class RXBBCodeView extends Control {
     };
 
     /**
-     * The text with BBCode. {@code null} is treated as empty. When the visible text begins with the
-     * old one, as while text arrives bit by bit, the selection is kept; otherwise it is cleared.
+     * The text with BBCode. {@code null} is treated as empty. The selection is kept if the text up to
+     * its end stays the same, as while more text arrives; otherwise it is cleared.
      *
      * @return the content property
      */
@@ -279,7 +284,8 @@ public class RXBBCodeView extends Control {
         text = DocumentText.of(parsed);
         document.set(parsed);
         updateEmptyPseudoClass();
-        if (text.text().startsWith(previous)) {
+        int kept = Math.max(getAnchor(), getCaretPosition());
+        if (text.text().regionMatches(0, previous, 0, kept)) {
             doSelectRange(getAnchor(), getCaretPosition());
         } else {
             doSelectRange(0, 0);
@@ -588,19 +594,19 @@ public class RXBBCodeView extends Control {
 
     // ==================== Image Max Width ====================
 
-    private final DoubleProperty imageMaxWidth =
-            new SimpleStyleableDoubleProperty(StyleableProperties.IMAGE_MAX_WIDTH,
-                    this, "imageMaxWidth", Region.USE_COMPUTED_SIZE);
+    private final DoubleProperty maxImageWidth =
+            new SimpleStyleableDoubleProperty(StyleableProperties.MAX_IMAGE_WIDTH,
+                    this, "maxImageWidth", Region.USE_COMPUTED_SIZE);
 
     /**
      * The largest width of an image, in pixels. Larger ones are scaled down, and none is ever wider than
      * the text. {@code 0} or less, like the default {@link Region#USE_COMPUTED_SIZE}, for no other
-     * limit. Styleable via {@code -rx-image-max-width}.
+     * limit. Styleable via {@code -rx-max-image-width}.
      *
      * @return the image-max-width property
      */
-    public final DoubleProperty imageMaxWidthProperty() {
-        return imageMaxWidth;
+    public final DoubleProperty maxImageWidthProperty() {
+        return maxImageWidth;
     }
 
     /**
@@ -608,8 +614,8 @@ public class RXBBCodeView extends Control {
      *
      * @return the width, in pixels; {@code 0} or less for no limit
      */
-    public final double getImageMaxWidth() {
-        return imageMaxWidth.get();
+    public final double getMaxImageWidth() {
+        return maxImageWidth.get();
     }
 
     /**
@@ -617,25 +623,25 @@ public class RXBBCodeView extends Control {
      *
      * @param value the width, in pixels; {@code 0} or less for no limit
      */
-    public final void setImageMaxWidth(double value) {
-        imageMaxWidth.set(value);
+    public final void setMaxImageWidth(double value) {
+        maxImageWidth.set(value);
     }
 
     // ==================== Image Max Height ====================
 
-    private final DoubleProperty imageMaxHeight =
-            new SimpleStyleableDoubleProperty(StyleableProperties.IMAGE_MAX_HEIGHT,
-                    this, "imageMaxHeight", Region.USE_COMPUTED_SIZE);
+    private final DoubleProperty maxImageHeight =
+            new SimpleStyleableDoubleProperty(StyleableProperties.MAX_IMAGE_HEIGHT,
+                    this, "maxImageHeight", Region.USE_COMPUTED_SIZE);
 
     /**
      * The largest height of an image, in pixels. Larger ones are scaled down. {@code 0} or less, like the
      * default {@link Region#USE_COMPUTED_SIZE}, for no limit. Styleable via
-     * {@code -rx-image-max-height}.
+     * {@code -rx-max-image-height}.
      *
      * @return the image-max-height property
      */
-    public final DoubleProperty imageMaxHeightProperty() {
-        return imageMaxHeight;
+    public final DoubleProperty maxImageHeightProperty() {
+        return maxImageHeight;
     }
 
     /**
@@ -643,8 +649,8 @@ public class RXBBCodeView extends Control {
      *
      * @return the height, in pixels; {@code 0} or less for no limit
      */
-    public final double getImageMaxHeight() {
-        return imageMaxHeight.get();
+    public final double getMaxImageHeight() {
+        return maxImageHeight.get();
     }
 
     /**
@@ -652,8 +658,8 @@ public class RXBBCodeView extends Control {
      *
      * @param value the height, in pixels; {@code 0} or less for no limit
      */
-    public final void setImageMaxHeight(double value) {
-        imageMaxHeight.set(value);
+    public final void setMaxImageHeight(double value) {
+        maxImageHeight.set(value);
     }
 
     // ==================== Selectable ====================
@@ -662,7 +668,8 @@ public class RXBBCodeView extends Control {
 
     /**
      * Whether the reader can select text, with the mouse or the shortcuts, and gets a context menu to
-     * copy it. Links work in any case, and so does the selection API. Default {@code true}.
+     * copy it. A {@link #contextMenuProperty() contextMenu} of the application takes the place of that
+     * menu. Links work in any case, and so does the selection API. Default {@code true}.
      *
      * @return the selectable property
      */
@@ -896,33 +903,33 @@ public class RXBBCodeView extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXBBCodeView, Number> IMAGE_MAX_WIDTH =
-                new CssMetaData<>("-rx-image-max-width", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
+        private static final CssMetaData<RXBBCodeView, Number> MAX_IMAGE_WIDTH =
+                new CssMetaData<>("-rx-max-image-width", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
 
                     @Override
                     public boolean isSettable(RXBBCodeView node) {
-                        return !node.imageMaxWidth.isBound();
+                        return !node.maxImageWidth.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXBBCodeView node) {
-                        return (StyleableProperty<Number>) node.imageMaxWidthProperty();
+                        return (StyleableProperty<Number>) node.maxImageWidthProperty();
                     }
                 };
 
-        private static final CssMetaData<RXBBCodeView, Number> IMAGE_MAX_HEIGHT =
-                new CssMetaData<>("-rx-image-max-height", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
+        private static final CssMetaData<RXBBCodeView, Number> MAX_IMAGE_HEIGHT =
+                new CssMetaData<>("-rx-max-image-height", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
 
                     @Override
                     public boolean isSettable(RXBBCodeView node) {
-                        return !node.imageMaxHeight.isBound();
+                        return !node.maxImageHeight.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXBBCodeView node) {
-                        return (StyleableProperty<Number>) node.imageMaxHeightProperty();
+                        return (StyleableProperty<Number>) node.maxImageHeightProperty();
                     }
                 };
 
@@ -946,7 +953,7 @@ public class RXBBCodeView extends Control {
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Control.getClassCssMetaData());
-            Collections.addAll(styleables, PARAGRAPH_SPACING, IMAGE_MAX_WIDTH, IMAGE_MAX_HEIGHT,
+            Collections.addAll(styleables, PARAGRAPH_SPACING, MAX_IMAGE_WIDTH, MAX_IMAGE_HEIGHT,
                     CODE_FONT_FAMILY);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }

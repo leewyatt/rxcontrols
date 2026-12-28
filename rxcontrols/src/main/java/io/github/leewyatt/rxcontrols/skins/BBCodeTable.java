@@ -80,18 +80,21 @@ final class BBCodeTable extends Region {
         if (prefWidths != null) {
             return;
         }
-        minWidths = new double[columnCount];
-        prefWidths = new double[columnCount];
-        measureCells(false);
-        measureCells(true);
+        // Not into the fields: a cell can request a layout while it is measured, which resets them
+        double[] min = new double[columnCount];
+        double[] pref = new double[columnCount];
+        measureCells(min, pref, false);
+        measureCells(min, pref, true);
+        minWidths = min;
+        prefWidths = pref;
     }
 
-    private void measureCells(boolean spanning) {
+    private void measureCells(double[] min, double[] pref, boolean spanning) {
         for (List<Cell> row : rows) {
             for (Cell cell : row) {
                 if (cell.span > 1 == spanning) {
-                    widen(minWidths, cell, snapSizeX(cell.node.minWidth(-1)));
-                    widen(prefWidths, cell, snapSizeX(cell.node.prefWidth(-1)));
+                    widen(min, cell, snapSizeX(cell.node.minWidth(-1)));
+                    widen(pref, cell, snapSizeX(cell.node.prefWidth(-1)));
                 }
             }
         }

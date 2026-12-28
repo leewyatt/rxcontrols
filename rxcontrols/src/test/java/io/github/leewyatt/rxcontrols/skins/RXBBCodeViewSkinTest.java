@@ -23,6 +23,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TitledPane;
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.ContextMenuEvent;
@@ -342,6 +343,22 @@ public class RXBBCodeViewSkinTest {
     }
 
     @Test
+    public void itemsAreAsHighAsTheirTextAtEveryWidth() throws Exception {
+        onFx(() -> {
+            String words = "Some text that is long enough to wrap to more than one line in most places.";
+            RXBBCodeView view = show("[quote=Ada][list=1][*][list][*]" + words + "[/list][/list][/quote]");
+            for (int width = 120; width < 320; width++) {
+                view.setMaxWidth(width);
+                layout(view);
+                BBCodeFlow flow = flowWith(view, "Some text");
+                double bottom = flow.localToScene(flow.getLayoutBounds()).getMaxY();
+                assertEquals(flow.prefHeight(flow.getWidth()), flow.getHeight(), 1, "at " + width);
+                assertTrue(bottom <= view.localToScene(view.getLayoutBounds()).getMaxY() + 0.5, "at " + width);
+            }
+        });
+    }
+
+    @Test
     public void columnsShareTheWidthAndScrollWhenTheyCannot() throws Exception {
         onFx(() -> {
             String words = "many words that can wrap ".repeat(5);
@@ -364,8 +381,27 @@ public class RXBBCodeViewSkinTest {
             assertTrue(table.getWidth() > 60);
             assertTrue(scroller.getHeight() >= table.getHeight() + scrollBar.getHeight());
             assertTrue(scroller.scrollBy(10));
-            assertEquals(-10, table.getLayoutX(), 0.01);
+            assertEquals(-10, table.getTranslateX(), 0.01);
+            assertFalse(view.getScene().getRoot().isNeedsLayout());
+            assertEquals(Cursor.DEFAULT, scrollBar.getCursor());
             assertFalse(scroller.scrollBy(-20) && scroller.scrollBy(-20));
+        });
+    }
+
+    @Test
+    public void aTableGrowsWithItsContent() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("[table][tr][td]a[/td][td][box][/td][/tr][/table]");
+            Region box = new Region();
+            view.setParser(BBCodeParser.builder().inlineTag("box", BBCodeParser.Content.NONE).build());
+            view.setTagFactory(context -> box);
+            show(view, 400);
+            double before = view.getHeight();
+            box.setMinHeight(100);
+            layout(view);
+            assertEquals(100, view.getHeight() - before, 20);
+            Bounds bounds = box.localToScene(box.getLayoutBounds());
+            assertTrue(view.localToScene(view.getLayoutBounds()).contains(bounds));
         });
     }
 
@@ -660,6 +696,27 @@ public class RXBBCodeViewSkinTest {
     }
 
     @Test
+    public void aLinkWithItsOwnFormatLeavesOthersAlone() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = show("[url=https://a.org][color=red][u]red[/u][/color][/url] "
+                    + "[url=https://b.org]plain[/url]");
+            view.setStyle("-rx-bbcode-link-color: lime;");
+            layout(view);
+            BBCodeFlow flow = flows(view).get(0);
+            Text red = runs(flow).get(0);
+            Text plain = runs(flow).get(2);
+            assertEquals(Color.RED, red.getFill());
+            assertEquals(Color.LIME, plain.getFill());
+            for (String text : List.of("red", "plain")) {
+                mouse(MouseEvent.MOUSE_MOVED, flow, sceneMidOf(view, text), 0, false, true);
+                layout(view);
+                assertTrue(red.isUnderline());
+                assertEquals(text.equals("plain"), plain.isUnderline());
+            }
+        });
+    }
+
+    @Test
     public void linksAreTabStopsThatReactToKeys() throws Exception {
         onFx(() -> {
             RXBBCodeView view = show("See [url=https://a.org]this [b]page[/b][/url] and https://b.org");
@@ -799,7 +856,7 @@ public class RXBBCodeViewSkinTest {
             Region image = (Region) view.lookup(".image");
             assertEquals(400, image.getWidth(), 0.5);
             assertEquals(100, image.getHeight(), 0.5);
-            view.setImageMaxHeight(50);
+            view.setMaxImageHeight(50);
             layout(view);
             image = (Region) view.lookup(".image");
             assertEquals(200, image.getWidth(), 0.5);
@@ -809,6 +866,60 @@ public class RXBBCodeViewSkinTest {
             image = (Region) view.lookup(".image");
             assertEquals(100, image.getWidth(), 0.5);
             assertEquals(40, image.getHeight(), 0.5);
+        });
+    }
+
+    @Test
+    public void nodesOfAnotherSizeStayOnTheirLine() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("above\n\n[img]https://a.org/wide.png[/img]\n\n[box]");
+            Region box = new Region();
+            box.setMinSize(10, 10);
+            view.setImageFactory(source -> new WritableImage(800, 200));
+            view.setParser(BBCodeParser.builder().inlineTag("box", BBCodeParser.Content.NONE).build());
+            view.setTagFactory(context -> box);
+            show(view, 400);
+            view.setMaxWidth(200);
+            box.setMinSize(50, 50);
+            layout(view);
+            Node image = view.lookup(".image");
+            assertEquals(50, image.getLayoutBounds().getHeight(), 0.5);
+            assertEquals(0, image.getBoundsInParent().getMinY(), 0.5);
+            assertEquals(0, box.getBoundsInParent().getMinY(), 0.5);
+        });
+    }
+
+    @Test
+    public void aWideImageInAScrollPaneNeedsNoMoreLayoutInTheEnd() throws Exception {
+        onFx(() -> {
+            for (String content : List.of("%s", "[list][*]%s[/list]", "[quote]%s[/quote]", "[table][tr][td]%s[/table]")) {
+                RXBBCodeView view = new RXBBCodeView("line\n\n".repeat(20)
+                        + content.formatted("[img]https://a.org/wide.png[/img]"));
+                view.setImageFactory(source -> new WritableImage(800, 200));
+                ScrollPane scrollPane = new ScrollPane(view);
+                scrollPane.setFitToWidth(true);
+                new Scene(scrollPane, 420, 300);
+                for (int i = 0; i < 4; i++) {
+                    layout(scrollPane);
+                }
+                assertFalse(scrollPane.isNeedsLayout(), content);
+                assertTrue(view.lookup(".image").getLayoutBounds().getWidth() <= view.getWidth(), content);
+            }
+        });
+    }
+
+    @Test
+    public void aMissingImageInATagOfATableShowsItsDescription() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("[table][tr][td][badge][img]https://a.org/some-cat.png[/img][/badge]"
+                    + "[/td][td]second[/td][/tr][/table]");
+            view.setImageFactory(source -> null);
+            view.setParser(BBCodeParser.builder().inlineTag("badge", BBCodeParser.Content.MARKUP).build());
+            view.setTagFactory(context -> new StackPane(context.getContent()));
+            show(view, 400);
+            Label label = (Label) view.lookup(".image > .label");
+            assertEquals("some-cat.png", label.getText());
+            assertTrue(label.getWidth() >= label.prefWidth(-1) - 0.5);
         });
     }
 
@@ -932,6 +1043,34 @@ public class RXBBCodeViewSkinTest {
             button.setGraphic(child);
             press(button, button.localToScene(3, 3), 1, false);
             assertEquals("some", view.getSelectedText());
+        });
+    }
+
+    @Test
+    public void textInAPaneOfTheApplicationIsSelectedButNotInAButton() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("[pane]\ninside\n[/pane]\n[button]\npress\n[/button]");
+            view.setParser(BBCodeParser.builder().blockTag("pane", BBCodeParser.Content.MARKUP)
+                    .blockTag("button", BBCodeParser.Content.MARKUP).build());
+            view.setTagFactory(context -> context.getTag().name().equals("pane")
+                    ? new TitledPane("Title", context.getContent()) : new Button("", context.getContent()));
+            show(view, 400);
+            press(flowWith(view, "inside"), sceneMidOf(view, "inside"), 2, false);
+            assertEquals("inside", view.getSelectedText());
+            press(flowWith(view, "press"), sceneMidOf(view, "press"), 2, false);
+            assertEquals("inside", view.getSelectedText());
+        });
+    }
+
+    @Test
+    public void aTagThatIsAPathCanBeSelected() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("[star]five[/star]");
+            view.setParser(BBCodeParser.builder().inlineTag("star", BBCodeParser.Content.TEXT).build());
+            view.setTagFactory(context -> new Path(new MoveTo(0, 0), new LineTo(10, 10)));
+            show(view, 400);
+            view.selectAll();
+            assertEquals(List.of(true), selected(view));
         });
     }
 

@@ -111,11 +111,6 @@ final class BBCodeImage extends Region {
         pseudoClassStateChanged(SELECTED, selected);
     }
 
-    /** The width without the limit of the text around it. */
-    double fullWidth() {
-        return label != null ? labelWidth() : width() * scale(Double.MAX_VALUE);
-    }
-
     private double labelWidth() {
         return snappedLeftInset() + label.prefWidth(-1) + snappedRightInset();
     }
@@ -158,12 +153,12 @@ final class BBCodeImage extends Region {
 
     @Override
     public double getBaselineOffset() {
-        double height = prefHeight(-1);
         if (label != null) {
             return snappedTopInset() + label.getBaselineOffset();
         }
-        return height > fontSize * SMILEY_HEIGHT ? BASELINE_OFFSET_SAME_AS_HEIGHT
-                : height / 2 + fontSize * MIDDLE_OF_LINE;
+        // Not BASELINE_OFFSET_SAME_AS_HEIGHT: a text flow would use the height from before the layout
+        double height = prefHeight(-1);
+        return height > fontSize * SMILEY_HEIGHT ? height : height / 2 + fontSize * MIDDLE_OF_LINE;
     }
 
     @Override
