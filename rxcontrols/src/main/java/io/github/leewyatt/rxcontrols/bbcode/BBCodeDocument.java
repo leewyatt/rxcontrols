@@ -42,7 +42,8 @@ public record BBCodeDocument(List<BBCodeBlock> blocks, List<BBCodeWarning> warni
     /**
      * Returns the text of the document without any formatting, for example for a search index or a
      * short preview. There is an empty line between two blocks, list items keep their numbers, the
-     * cells of a row are separated by tabs, and an image is replaced by its description.
+     * cells of a row are separated by tabs, and an image is replaced by its description. Of a tag of
+     * the application there is the text between its opening and its closing tag.
      *
      * <p>The text is put together on each call.
      *

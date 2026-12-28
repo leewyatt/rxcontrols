@@ -50,15 +50,38 @@ class BBCodeRobustnessTest {
             "[img]",
             "[b=\"", "[quote=a b c ", "[spoiler]x", "[spoiler]x[/spoiler] ", "x[code]y[/code]", "[color=no]", "[",
             "[b][i][/b]",
-            "[badge][x]", "[noparse]", "[quote][spoiler][/quote]", "http://", "((((http://a.com/(", "[center][b]x"})
+            "[badge][x]", "[noparse]", "[quote][spoiler][/quote]", "http://", "((((http://a.com/(", "[center][b]x",
+            "[url]a.", "www.a.", "a.", "[email]a@", "www.a.\u4e2d", "[b=[", "[b=[]",
+            "[quote=\"[aaaaaaaaaaaaaaaaaaaaaaaaaa"})
     void takesTimeInProportionToTheLength(String part) {
-        String text = part.repeat(400_000 / part.length());
+        takesLittleTime(part.repeat(400_000 / part.length()));
+        for (String tag : List.of("url", "email", "img", "b", "quote", "icode")) {
+            // All of them have the same closing tag in reach
+            takesLittleTime("[" + tag + "]" + part.repeat(400_000 / part.length()) + "[/" + tag + "]");
+        }
+    }
 
+    private static void takesLittleTime(String text) {
         assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
             BBCodeDocument document = BBCodeParser.getDefault().parse(text);
             document.toPlainText();
             assertTrue(document.warnings().size() <= BBCodeDocument.MAX_WARNINGS);
         });
+    }
+
+    @Test
+    void doesNotNestTagsInALineWithoutEnd() {
+        BBCodeParser parser = BBCodeParser.builder().inlineTag("badge", BBCodeParser.Content.MARKUP).build();
+        BBCodeDocument document = parser.parse("[badge]x".repeat(1_000) + "[/badge]".repeat(1_000));
+
+        int depth = 0;
+        List<BBCodeInline> parts = ((BBCodeBlock.Paragraph) document.blocks().get(0)).content();
+        while (parts.get(parts.size() - 1) instanceof BBCodeInline.Custom badge) {
+            parts = badge.content();
+            depth++;
+        }
+        assertTrue(depth > 10 && depth < 100, "depth " + depth);
+        assertEquals("x".repeat(1_000), document.toPlainText());
     }
 
     @Test

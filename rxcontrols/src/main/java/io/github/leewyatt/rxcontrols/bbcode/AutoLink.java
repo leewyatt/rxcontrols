@@ -10,8 +10,10 @@ record AutoLink(int start, int end) {
 
     private static final String[] PREFIXES = {"http://", "https://", "www."};
     private static final String ENDS_ADDRESS = "[]<>\"{}|\\^`\u3001\u3002\uff0c\uff1b\uff1a\uff01\uff1f\uff08\uff09"
-            + "\u300a\u300b\u3008\u3009\u300c\u300d\u300e\u300f\u3010\u3011\u201c\u201d\u2018\u2019\u2026";
+            + "\u300a\u300b\u3008\u3009\u300c\u300d\u300e\u300f\u3010\u3011\u201c\u201d\u2018\u2019\u2026"
+            + "\u2014\uff5e";
     private static final String TRAILING = ".,;:!?'";
+    private static final char FIRST_EAST_ASIAN = '\u2e80';
 
     /** Returns the first address at or after a position, or {@code null} if there is none. */
     static AutoLink find(String text, int from) {
@@ -43,10 +45,28 @@ record AutoLink(int start, int end) {
     private static int endOf(String text, int start) {
         int end = start;
         int open = 0;
+        boolean isInHost = true;
+        boolean hasDot = false;
+        boolean isLatinLabel = false;
         while (end < text.length()) {
             char c = text.charAt(end);
             if (Character.isWhitespace(c) || Character.isISOControl(c) || ENDS_ADDRESS.indexOf(c) >= 0) {
                 break;
+            }
+            if (isInHost) {
+                if (c >= FIRST_EAST_ASIAN) {
+                    if (hasDot && isLatinLabel) {
+                        // The sentence goes on right behind the address, without a space
+                        break;
+                    }
+                    isLatinLabel = false;
+                } else if (c == '.') {
+                    hasDot = true;
+                } else if (c == '/' || c == '?' || c == '#') {
+                    isInHost = false;
+                } else if (end == start || text.charAt(end - 1) == '.') {
+                    isLatinLabel = true;
+                }
             }
             if (c == '(') {
                 open++;

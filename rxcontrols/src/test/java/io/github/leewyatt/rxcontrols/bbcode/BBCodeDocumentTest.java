@@ -25,7 +25,21 @@ class BBCodeDocumentTest {
         assertEquals("T\n\na\nb\n\nc", plain("[h1]T[/h1]a\nb\n\nc"));
         assertEquals("a\n\nAda\nq\n\nr\n\nb", plain("a[quote=Ada]q\n\nr[/quote]b"));
         assertEquals("Title\nx", plain("[spoiler=Title]x[/spoiler]"));
-        assertEquals("a", plain("a[hr]").strip());
+        assertEquals("a", plain("a[hr]"));
+        assertEquals("Soon", plain("[spoiler=Soon][/spoiler]"));
+    }
+
+    @Test
+    void leavesNoGapForBlocksWithoutText() {
+        assertEquals("a\n\nb", plain("a[hr]b"));
+        assertEquals("a\n\nb", plain("a\n\n[img]http://a/i.png[/img]\n\nb"));
+        assertEquals("1. a\n2. \n3. b", plain("[list=1][*]a\n\n[img]http://a/i.png[/img][*][*]b[/list]"));
+        assertEquals("\t1\n2\t\t3", plain("[table][tr][td][td]1[tr][td]2[td][td]3[/table]"));
+
+        DocumentText text = DocumentText.of(BBCodeParser.getDefault().parse("a\n\n[img]http://a/i.png[/img]\n\nb"));
+        assertEquals(1, text.start(1));
+        assertEquals(1, text.end(1));
+        assertEquals(3, text.start(2));
     }
 
     @Test

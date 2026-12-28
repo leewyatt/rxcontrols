@@ -144,7 +144,8 @@ final class TagScanner {
         }
         int start = token.end;
         int closing = findClosing(token);
-        String address = closing < 0 ? null : resolver.resolve(text.substring(start, closing).trim());
+        String address = closing < 0 || closing - start > MAX_TAG_LENGTH ? null
+                : resolver.resolve(text.substring(start, closing).trim());
         if (address == null) {
             openSpan(token, null);
         } else {
@@ -155,16 +156,25 @@ final class TagScanner {
     }
 
     private void openImage(TagToken token) {
-        if (!readBody(token)) {
+        int closing = findClosing(token);
+        if (closing < 0) {
+            reject(token, BBCodeWarning.Type.UNCLOSED_TAG);
             return;
         }
-        token.meaning = parser.resolveImage(token.body);
-        if (token.meaning == null && token.value != null) {
-            // [img=address]description[/img]
-            token.meaning = parser.resolveImage(token.value);
+        String address = null;
+        if (closing - token.end <= MAX_TAG_LENGTH) {
+            address = parser.resolveImage(text.substring(token.end, closing));
+            if (address == null) {
+                // [img=address]description[/img] or [img src=address][/img]
+                address = parser.resolveImage(token.valueOr("src"));
+            }
         }
-        if (token.meaning == null) {
-            reject(token, BBCodeWarning.Type.INVALID_VALUE);
+        if (address == null) {
+            // The closing tag can be the one of the next image, so what is between them stays as it is
+            openSpan(token, null);
+        } else {
+            token.meaning = address;
+            readBody(token);
         }
     }
 
@@ -228,8 +238,11 @@ final class TagScanner {
             closeSpan(token);
         } else if (kind.isContainer()) {
             closeContainer(token);
-        } else if (kind == TagDefinition.Kind.IMAGE || kind == TagDefinition.Kind.INLINE_CODE
-                || kind == TagDefinition.Kind.PLAIN || kind == TagDefinition.Kind.CODE) {
+        } else if (kind == TagDefinition.Kind.IMAGE) {
+            // Only of an image without a valid address: the others contain their closing tag
+            closeSpan(token);
+        } else if (kind == TagDefinition.Kind.INLINE_CODE || kind == TagDefinition.Kind.PLAIN
+                || kind == TagDefinition.Kind.CODE) {
             reject(token, BBCodeWarning.Type.UNOPENED_TAG);
         }
     }
@@ -355,7 +368,9 @@ final class TagScanner {
             warn(BBCodeWarning.Type.UNKNOWN_TAG, start, syntax.position);
             return null;
         }
-        return new TagToken(definition, false, syntax.value, syntax.attributes, start, syntax.position);
+        // [spoiler=] is a title that was left out
+        String value = syntax.value == null || syntax.value.isBlank() ? null : syntax.value;
+        return new TagToken(definition, false, value, syntax.attributes, start, syntax.position);
     }
 
     private int skipSpaces(int from) {
@@ -477,17 +492,21 @@ final class TagScanner {
         }
 
         // Goes up to the end of the tag or to the name of the next attribute, to have names like
-        // [quote=Ada Lovelace].
+        // [quote=Ada Lovelace]. Brackets in pairs belong to the value: [url=https://a.org/?id[]=1].
         private String readUnquoted() {
             int start = position;
+            boolean isInBrackets = false;
             while (true) {
                 char c = peek();
-                if (c == 0 || c == '[' || isLineBreak(c)) {
+                if (c == 0 || isLineBreak(c) || c == '[' && isInBrackets) {
                     return null;
                 }
-                if (c == ']' || isSpace(c) && isAttributeAt(position + 1)) {
-                    String result = text.substring(start, position).trim();
-                    return result.isEmpty() ? null : result;
+                if (c == '[') {
+                    isInBrackets = true;
+                } else if (c == ']' && isInBrackets) {
+                    isInBrackets = false;
+                } else if (c == ']' || !isInBrackets && isSpace(c) && isAttributeAt(position + 1)) {
+                    return text.substring(start, position).trim();
                 }
                 position++;
             }

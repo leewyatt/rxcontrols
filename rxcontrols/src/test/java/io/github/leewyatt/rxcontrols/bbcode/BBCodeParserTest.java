@@ -5,8 +5,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static io.github.leewyatt.rxcontrols.bbcode.BBCodeText.parse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -77,13 +79,16 @@ class BBCodeParserTest {
         assertEquals("p(<->https://a.com:8080/b>x)", parse("[url=a.com:8080/b]x[/url]"));
         assertEquals("p(<->mailto:a@b.c>a@b.c)", parse("[email]a@b.c[/email]"));
         assertEquals("p(<->mailto:a@b.c>x)", parse("[email=mailto:a@b.c]x[/email]"));
+        assertEquals("p(<->http://a.com/?id[]=1&b=2>x)", parse("[url=http://a.com/?id[]=1&b=2]x[/url]"));
+        assertEquals("p(<->http://a.com>http://a.com)", parse("[url=]http://a.com[/url]"));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"[url=javascript:alert(1)]x[/url]", "[url=JaVaScRiPt:x]x[/url]",
             "[url=file:///etc/x]x[/url]",
             "[url=data:text/html,x]x[/url]", "[url=/topic/4]x[/url]", "[url]not an address[/url]",
-            "[url=http://a.com/ b]x[/url]", "[email]nobody[/email]", "[img]javascript:x[/img]", "[img]file:///x.png[/img]",
+            "[url=http://a.com/ b]x[/url]", "[email]nobody[/email]", "[img]javascript:x[/img]",
+            "[img]file:///x.png[/img]",
             "[color=nocolor]x[/color]", "[color=red;-fx-font-size:90px]x[/color]", "[color]x[/color]",
             "[size=big]x[/size]", "[size=0]x[/size]", "[font=a;b]x[/font]"})
     void showsTagsWithUnusableValuesAsText(String text) {
@@ -101,6 +106,11 @@ class BBCodeParserTest {
             "www.a.com, b | p(<->https://www.a.com>www.a.com, b)",
             "HTTPS://A.com | p(<->HTTPS://A.com>HTTPS://A.com)",
             "见http://a.com/b，好 | p(见<->http://a.com/b>http://a.com/b，好)",
+            "看http://a.com这个网站 | p(看<->http://a.com>http://a.com这个网站)",
+            "www.a.com:80这个 | p(<->https://www.a.com:80>www.a.com:80这个)",
+            "http://a.com——b | p(<->http://a.com>http://a.com——b)",
+            "http://a.org/wiki/中文 | p(<->http://a.org/wiki/中文>http://a.org/wiki/中文)",
+            "http://例え.jp/x | p(<->http://例え.jp/x>http://例え.jp/x)",
             "xhttp://a.com | p(xhttp://a.com)",
             "[b]http://a.com[/b] | p(<b->http://a.com>http://a.com)",
             "[icode]http://a.com[/icode] | p(<code>http://a.com)",
@@ -117,8 +127,15 @@ class BBCodeParserTest {
         assertEquals("p({img http://a/i.png=A b 10x20})",
                 parse("[img width=10 height=20px alt=\"A b\"]http://a/i.png[/img]"));
         assertEquals("p({img http://a/i.png=text})", parse("[img=http://a/i.png]text[/img]"));
+        assertEquals("p({img http://a/i.png})", parse("[img src=\"http://a/i.png\"][/img]"));
         assertEquals("p(<->http://a.com>{img http://a/i.png})",
                 parse("[url=http://a.com][img]http://a/i.png[/img][/url]"));
+    }
+
+    @Test
+    void anUnclosedImageLeavesTheTextUpToTheNextOneAlone() {
+        assertEquals("p([img]<->http://a/1.png>http://a/1.png) p(<b>b {img http://a/2.png}c)",
+                parse("[img]http://a/1.png\n\n[b]b[/b] [img]http://a/2.png[/img]c"));
     }
 
     // ==================== Lines ====================
@@ -129,7 +146,17 @@ class BBCodeParserTest {
         assertEquals("p(a|b) p(c)", parse("a\r\nb\r\n \t\r\n\r\nc"));
         assertEquals("p(a|b) p(c)", parse("a[br]b[br][br]c"));
         assertEquals("p(a  b)", parse("\n\n  a  b \n"));
+        assertEquals("p(a|b) p(c)", parse("  a\n\t b\n\n c"));
+        assertEquals("p(　　a|　　b) p(　　c)", parse("　　a\n　　b\n\n　　c"));
         assertSame(BBCodeDocument.empty(), BBCodeParser.getDefault().parse(" \n "));
+    }
+
+    @Test
+    void readsParagraphsWithTags() {
+        assertEquals("p(a) p(b|c) p(d)", parse("[p]a[/p][p][/p][p]b\nc[/p]d"));
+        assertEquals("disc[p(a)][p(b)]", parse("[list][*][p]a[/p][/*][*][p]b[/p][/*][/list]"));
+        assertEquals("p:center(a) p:right(b)", parse("[center][p]a[/p][p align=right]b[/p][/center]"));
+        assertEquals("p(a[p] = b)", parse("a[p] = b"));
     }
 
     @Test
@@ -151,6 +178,9 @@ class BBCodeParserTest {
             "[quote author=Ada link=topic=1.msg2#msg2 date=1700000000]q[/quote] | quote=Ada(p(q))",
             "[quote=\"Ada, post: 1, member: 2\"]q[/quote] | quote=Ada(p(q))",
             "[quote=Ada;123]q[/quote] | quote=Ada(p(q))",
+            "[quote=Ada;n123]q[/quote] | quote=Ada(p(q))",
+            "[quote author=[Clan] Ada link=topic=1.msg2#msg2 date=1700000000]q[/quote] | quote=[Clan] Ada(p(q))",
+            "[quote=[b]Ada[/b]]q[/quote] | quote=Ada(p(q))",
             "[quote=\"[url=http://a.com]Ada[/url]\"]q[/quote] | quote=Ada(p(q))"})
     void readsQuotes(String text, String expected) {
         assertEquals(expected, parse(text));
@@ -173,6 +203,23 @@ class BBCodeParserTest {
         assertEquals("spoiler(p(<b>b))", parse("[b][spoiler]b[/spoiler][/b]"));
         assertEquals("p(a) spoiler=T(p(b)) p(c)", parse("a [spoiler=T]b[/spoiler] c"));
         assertEquals("p(a) spoiler(p(b|c))", parse("a [spoiler]b\nc[/spoiler]"));
+    }
+
+    @Test
+    void aMissingValueIsLikeNone() {
+        assertEquals("spoiler(p(x))", parse("[spoiler=]x[/spoiler]"));
+        assertEquals("quote(p(x))", parse("[quote=]x[/quote]"));
+        assertEquals("disc[p(a)]", parse("[list=][*]a[/list]"));
+        assertEquals("disc[p(a)]", parse("[list=\"\"][*]a[/list]"));
+        assertEquals("code(x)", parse("[code=\"\"]x[/code]"));
+        assertEquals("code(x)", parse("[code lang=]x[/code]"));
+    }
+
+    @Test
+    void keepsWhatStandsForContentThatIsMissing() {
+        assertEquals("spoiler=Soon()", parse("[spoiler=Soon][/spoiler]"));
+        assertEquals("quote=Ada()", parse("[quote=Ada][/quote]"));
+        assertEquals("", parse("[spoiler][/spoiler][quote][/quote]"));
     }
 
     @Test
@@ -274,6 +321,8 @@ class BBCodeParserTest {
     void allowsOtherAddresses() {
         BBCodeParser parser = BBCodeParser.builder().linkSchemes("app", "HTTPS").imageSchemes("file").build();
 
+        assertEquals("p(<->app:42>a <->app:42/edit>b)",
+                BBCodeText.of(parser.parse("[url=app:42]a[/url] [url=app:42/edit]b[/url]")));
         assertEquals("p(<->app:x>a [url=http://a.com]b[/url] {img file:///i.png})",
                 BBCodeText.of(parser.parse("[url=app:x]a[/url] [url=http://a.com]b[/url] [img]file:///i.png[/img]")));
         assertEquals("p([email]a@b.c[/email] http://a.com)",
@@ -305,6 +354,17 @@ class BBCodeParserTest {
         assertEquals("p([em]x[/em])", BBCodeText.of(parser.parse("[em]x[/em]")));
         assertEquals("disc[p(a)]", BBCodeText.of(
                 BBCodeParser.builder().disable("ol", "nothing").build().parse("[ul][*]a[/ul]")));
+        for (String name : List.of("code", "list", "heading")) {
+            BBCodeDocument document = BBCodeParser.builder().disable(name).build()
+                    .parse("[code]a[/code] [pre]b[/pre] [php]c[/php] [ul][*]d[/ul] [ol][*]e[/ol] [h2]f[/h2]");
+            Set<String> left = new HashSet<>(List.of("[code]", "[pre]", "[php]", "[ul]", "[ol]", "[h2]"));
+            left.removeIf(tag -> !document.toPlainText().contains(tag));
+            assertEquals(switch (name) {
+                case "code" -> Set.of("[code]", "[pre]", "[php]");
+                case "list" -> Set.of("[ul]", "[ol]");
+                default -> Set.of("[h2]");
+            }, left);
+        }
         assertThrows(IllegalArgumentException.class, () -> BBCodeParser.builder().alias("x", "unknown"));
         assertThrows(IllegalArgumentException.class, () -> BBCodeParser.builder().alias("1 2", "b"));
     }

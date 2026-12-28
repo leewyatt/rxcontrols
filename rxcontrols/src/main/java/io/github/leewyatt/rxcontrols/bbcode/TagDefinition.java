@@ -23,7 +23,7 @@ record TagDefinition(String name, Kind kind, String argument, BBCodeParser.Conte
         // Stand for themselves
         BREAK, IMAGE, INLINE_CODE, PLAIN,
         // Contain blocks and have to be closed inside of the block in which they were opened
-        QUOTE, SPOILER, LIST, TABLE, INDENT, HEADING, ALIGN, BLOCK_TAG,
+        QUOTE, SPOILER, LIST, TABLE, INDENT, HEADING, PARAGRAPH, ALIGN, BLOCK_TAG,
         // Parts of a list or table; the closing tag can be left out
         ITEM, SECTION, ROW, CELL,
         // Blocks that stand for themselves
@@ -48,6 +48,11 @@ record TagDefinition(String name, Kind kind, String argument, BBCodeParser.Conte
     }
 
     private static final Map<String, TagDefinition> BUILT_IN = builtIn();
+
+    /** Whether this is another definition as well: a list is also one with numbers. */
+    boolean includes(TagDefinition other) {
+        return equals(other) || argument == null && kind == other.kind && name.equals(other.name);
+    }
 
     static Map<String, TagDefinition> defaults() {
         return new HashMap<>(BUILT_IN);
@@ -88,6 +93,7 @@ record TagDefinition(String name, Kind kind, String argument, BBCodeParser.Conte
         for (int level = 1; level <= 6; level++) {
             add(tags, Kind.HEADING, String.valueOf(level), "h" + level);
         }
+        add(tags, Kind.PARAGRAPH, null, "p");
         add(tags, Kind.ALIGN, null, "align");
         add(tags, Kind.ALIGN, "left", "left");
         add(tags, Kind.ALIGN, "center", "center", "centre");
@@ -101,10 +107,11 @@ record TagDefinition(String name, Kind kind, String argument, BBCodeParser.Conte
     }
 
     private static void add(Map<String, TagDefinition> tags, Kind kind, String argument, String... names) {
-        // [ul] can be closed by [/list], [h2] by [/heading]
+        // [ul] can be closed by [/list], [h2] by [/heading]; [php] is a kind of [code]
         String shared = switch (kind) {
             case LIST -> "list";
             case HEADING -> "heading";
+            case CODE -> "code";
             default -> names[0];
         };
         TagDefinition definition = new TagDefinition(shared, kind, argument, BBCodeParser.Content.MARKUP, null);

@@ -27,6 +27,8 @@ public final class DocumentText {
     private static final int MAX_ROMAN = 3999;
 
     private final StringBuilder builder = new StringBuilder();
+    // Written in front of the next text, so that blocks without any, like a line, leave no gap
+    private String separator = "";
     private final List<int[]> passages = new ArrayList<>();
     private final int[] firstPassages;
     private final String text;
@@ -195,23 +197,29 @@ public final class DocumentText {
 
     // ==================== Blocks ====================
 
-    private void separate(String separator) {
+    private void separate(String nextSeparator) {
         if (builder.length() > 0) {
-            builder.append(separator);
+            separator = nextSeparator;
+        }
+    }
+
+    private void write(String string) {
+        if (!string.isEmpty()) {
+            builder.append(separator).append(string);
+            separator = "";
         }
     }
 
     private void addPassage(String passage) {
-        int start = builder.length();
-        builder.append(passage);
-        passages.add(new int[]{start, builder.length()});
+        write(passage);
+        passages.add(new int[]{builder.length() - passage.length(), builder.length()});
     }
 
-    private void append(List<BBCodeBlock> blocks, String separator, String indent) {
+    private void append(List<BBCodeBlock> blocks, String between, String indent) {
         boolean isFirst = true;
         for (BBCodeBlock block : blocks) {
             if (!isFirst) {
-                builder.append(separator).append(indent);
+                separate(between + indent);
             }
             append(block, indent);
             isFirst = false;
@@ -228,14 +236,13 @@ public final class DocumentText {
         } else if (block instanceof BBCodeBlock.Quote quote) {
             if (quote.author() != null) {
                 addPassage(quote.author());
-                if (!quote.blocks().isEmpty()) {
-                    builder.append('\n').append(indent);
-                }
+                separate("\n" + indent);
             }
             append(quote.blocks(), BETWEEN_BLOCKS, indent);
         } else if (block instanceof BBCodeBlock.Spoiler spoiler) {
             if (spoiler.title() != null) {
-                builder.append(spoiler.title()).append('\n').append(indent);
+                write(spoiler.title());
+                separate("\n" + indent);
             }
             append(spoiler.blocks(), BETWEEN_BLOCKS, indent);
         } else if (block instanceof BBCodeBlock.Indent moved) {
@@ -246,7 +253,7 @@ public final class DocumentText {
             appendTable(table, indent);
         } else if (block instanceof BBCodeBlock.Custom custom) {
             if (custom.blocks().isEmpty()) {
-                builder.append(custom.tag().text());
+                write(custom.tag().text());
             } else {
                 append(custom.blocks(), BETWEEN_BLOCKS, indent);
             }
@@ -258,10 +265,10 @@ public final class DocumentText {
         boolean isFirst = true;
         for (BBCodeBlock.Item item : list.items()) {
             if (!isFirst) {
-                builder.append('\n').append(indent);
+                separate("\n" + indent);
             }
             String marker = list.marker().isOrdered() ? format(list.marker(), number) + ". " : "\u2022 ";
-            builder.append(marker);
+            write(marker);
             append(item.blocks(), "\n", indent + " ".repeat(marker.length()));
             number++;
             isFirst = false;
@@ -272,12 +279,13 @@ public final class DocumentText {
         boolean isFirstRow = true;
         for (BBCodeBlock.Row row : table.rows()) {
             if (!isFirstRow) {
-                builder.append('\n').append(indent);
+                separate("\n" + indent);
             }
             boolean isFirstCell = true;
             for (BBCodeBlock.Cell cell : row.cells()) {
                 if (!isFirstCell) {
-                    builder.append('\t');
+                    // Also behind an empty cell, for the columns to stay what they are
+                    write("\t");
                 }
                 append(cell.blocks(), "\n", indent);
                 isFirstCell = false;

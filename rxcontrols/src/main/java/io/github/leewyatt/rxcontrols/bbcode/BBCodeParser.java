@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.UnaryOperator;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -25,13 +24,14 @@ import java.util.regex.Pattern;
  *     {@code u} ({@code underline}, {@code ins}), {@code s} ({@code strike}, {@code del}), {@code sub},
  *     {@code sup}, {@code color=} ({@code colour}), {@code size=}, {@code font=}, {@code highlight}
  *     ({@code mark}, {@code background}, {@code bgcolor}), {@code icode} ({@code c}, {@code tt}),
- *     {@code ispoiler}</li>
+ *     {@code ispoiler}. A {@code size} from 1 to 7 is one of the sizes of forums, 3 being the normal
+ *     one; larger numbers are pixels up to 49 and percent from 50, unless there is a unit</li>
  *     <li>links and images: {@code url}, {@code email}, {@code img}; addresses in the text become
  *     links on their own</li>
  *     <li>blocks: {@code quote}, {@code code} ({@code pre}, {@code php}, {@code html}),
  *     {@code spoiler} ({@code box}, {@code spoilerbox}), {@code list}, {@code ul}, {@code ol}
  *     ({@code olist}) with {@code [*]} or {@code li}, {@code table} with {@code tr}, {@code th},
- *     {@code td} ({@code colspan=}, {@code align=}), {@code h1} to {@code h6}, {@code heading=},
+ *     {@code td} ({@code colspan=}, {@code align=}), {@code h1} to {@code h6}, {@code heading=}, {@code p},
  *     {@code left}, {@code center} ({@code centre}), {@code right}, {@code justify}, {@code align=},
  *     {@code indent}, {@code hr}</li>
  *     <li>{@code noparse} ({@code plain}, {@code nobbc}) for text that only looks like a tag, and
@@ -59,10 +59,11 @@ public final class BBCodeParser {
 
     private static final Pattern TAG_NAME = Pattern.compile("[a-z][a-z0-9_-]*");
     // Without a port behind it: the host of example.com:8080 is not a scheme.
-    private static final Pattern SCHEME = Pattern.compile("([a-zA-Z][a-zA-Z0-9+.-]*):(?!\\d+(?:[/?#]|$)).*",
+    private static final Pattern SCHEME = Pattern.compile("[a-zA-Z][a-zA-Z0-9+.-]*:(?!\\d+(?:[/?#]|$)).*",
             Pattern.DOTALL);
+    // The possessive quantifier keeps the matcher from a recursion for each part of the host.
     private static final Pattern HOST =
-            Pattern.compile("(?:[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]{0,62})\\.)+\\p{L}{2,24}(?::\\d{1,5})?(?:[/?#].*)?");
+            Pattern.compile("(?:[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]{0,62})\\.)++\\p{L}{2,24}(?::\\d{1,5})?(?:[/?#].*)?");
     private static final Pattern MAIL_ADDRESS = Pattern.compile("[^\\s@:/?]+@[^\\s@:/?]+");
     private static final Pattern NOT_IN_ADDRESS = Pattern.compile("[\\s\\p{Cntrl}]");
     private static final String MAILTO = "mailto";
@@ -78,7 +79,7 @@ public final class BBCodeParser {
      */
     public enum Content {
 
-        /** Nothing: there is no closing tag. */
+        /** Nothing: there is no closing tag. The tag leaves nothing in copied text. */
         NONE,
 
         /** Text in which other tags have no meaning. */
@@ -170,9 +171,12 @@ public final class BBCodeParser {
         if (address.isEmpty() || NOT_IN_ADDRESS.matcher(address).find()) {
             return null;
         }
-        Matcher scheme = SCHEME.matcher(address);
-        if (scheme.matches()) {
-            return schemes.contains(scheme.group(1).toLowerCase(Locale.ROOT)) ? address : null;
+        int colon = address.indexOf(':');
+        if (colon > 0 && schemes.contains(address.substring(0, colon).toLowerCase(Locale.ROOT))) {
+            return address;
+        }
+        if (SCHEME.matcher(address).matches()) {
+            return null;
         }
         String complete = null;
         if (address.startsWith("//")) {
@@ -291,7 +295,8 @@ public final class BBCodeParser {
 
         /**
          * Removes tags, each together with its other spellings: without {@code b} there is no
-         * {@code strong} either. They are shown as they were written, like any unknown tag.
+         * {@code strong} either, without {@code list} no {@code ul} and {@code ol}, and without
+         * {@code heading} no {@code h1}. They are shown as they were written, like any unknown tag.
          *
          * @param names the names of the tags
          * @return this builder
@@ -300,7 +305,9 @@ public final class BBCodeParser {
         public Builder disable(String... names) {
             for (String name : names) {
                 TagDefinition definition = tags.get(name.toLowerCase(Locale.ROOT));
-                tags.values().removeIf(other -> other.equals(definition));
+                if (definition != null) {
+                    tags.values().removeIf(definition::includes);
+                }
             }
             return this;
         }
@@ -324,8 +331,8 @@ public final class BBCodeParser {
         }
 
         /**
-         * Adds a tag that the application shows within a line, like {@code [emoji=smile]}. This can
-         * replace a tag that the parser knows.
+         * Adds a tag that the application shows within a line, like {@code [emoji]smile[/emoji]}. This
+         * can replace a tag that the parser knows; its other spellings stay what they are.
          *
          * @param name    the name of the tag
          * @param content what is between the opening and the closing tag; {@link Content#MARKUP
@@ -341,7 +348,8 @@ public final class BBCodeParser {
         /**
          * Adds a tag that the application shows as a block of its own, like
          * {@code [note]...[/note]}. This can replace a tag that the parser knows, for example
-         * {@code code}, to show it in another way.
+         * {@code code}, to show it in another way; its other spellings stay what they are, unless
+         * {@link #alias} makes them names of the new tag.
          *
          * @param name    the name of the tag
          * @param content what is between the opening and the closing tag

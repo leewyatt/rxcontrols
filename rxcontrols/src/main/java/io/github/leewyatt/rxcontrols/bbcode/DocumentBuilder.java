@@ -22,10 +22,10 @@ final class DocumentBuilder {
     private static final int MAX_OPEN_SPANS = 64;
     private static final int MAX_COLUMN_SPAN = 100;
 
-    // [quote=Ada;123] and [quote="Ada, post: 1, member: 2"]
+    // [quote=Ada;123], [quote=Ada;n123] and [quote="Ada, post: 1, member: 2"]
     private static final Pattern AUTHOR_SUFFIX =
-            Pattern.compile(";\\d+$|,\\s*(?:post|member|topic|full|username)\\s*:.*$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern TAG = Pattern.compile("\\[/?([a-zA-Z][a-zA-Z0-9_-]*)[^\\[\\]]*]");
+            Pattern.compile(";n?\\d+$|,\\s*(?:post|member|topic|full|username)\\s*:.*$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern TAG = Pattern.compile("\\[/?([a-zA-Z][a-zA-Z0-9_-]*+)[^\\[\\]]*+]");
 
     private final BBCodeParser parser;
     private final String source;
@@ -127,7 +127,7 @@ final class DocumentBuilder {
                     openFrame(FrameKind.CUSTOM, token);
                 }
             }
-            case HEADING, ALIGN -> openFormat(token);
+            case HEADING, PARAGRAPH, ALIGN -> openFormat(token);
             case ITEM -> openItem(token);
             case ROW -> openRow(token);
             case CELL -> openCell(token);
@@ -303,7 +303,7 @@ final class DocumentBuilder {
             return;
         }
         beginContent();
-        String line = isLineEmpty() ? text.stripLeading() : text;
+        String line = isLineStart() ? withoutLeadingSpace(text) : text;
         if (!withLinks || !parser.isAutoLinks() || style.link() != null) {
             appendRun(line, style);
             return;
@@ -320,6 +320,15 @@ final class DocumentBuilder {
             }
             position = end;
         }
+    }
+
+    // Like on a web page. The wide spaces that begin a paragraph in Chinese and Japanese stay.
+    private static String withoutLeadingSpace(String text) {
+        int start = 0;
+        while (start < text.length() && isSpace(text.charAt(start))) {
+            start++;
+        }
+        return text.substring(start);
     }
 
     private static BBCodeStyle withLink(BBCodeStyle style, String link) {
@@ -373,7 +382,8 @@ final class DocumentBuilder {
         }
         String description = token.attributes.containsKey("alt") ? token.attributes.get("alt")
                 : token.attributes.get("title");
-        if (description == null && size == null && token.value != null && !token.meaning.equals(token.body.trim())) {
+        if (description == null && size == null && token.valueOr("src") != null
+                && !token.meaning.equals(token.body.trim())) {
             description = token.body.trim();
         }
         appendPart(new BBCodeInline.Image((String) token.meaning,
@@ -382,6 +392,10 @@ final class DocumentBuilder {
 
     private boolean isLineEmpty() {
         return run.length() == 0 && parts.isEmpty();
+    }
+
+    private boolean isLineStart() {
+        return isLineEmpty() || run.length() > 0 && run.charAt(run.length() - 1) == '\n';
     }
 
     /** Gets ready for something in a line, after what separates it from the text in front of it. */
@@ -427,6 +441,9 @@ final class DocumentBuilder {
     }
 
     private void openInlineTag(TagToken token) {
+        if (inlineTags.size() == MAX_OPEN_SPANS) {
+            return;
+        }
         beginContent();
         endRun();
         inlineTags.add(new InlineTag(token, parts, style));
@@ -539,8 +556,9 @@ final class DocumentBuilder {
         if (code.isBlank()) {
             return;
         }
-        String language = token.value != null ? token.value : token.attributes.get("lang");
-        addBlock(new BBCodeBlock.Code(code, language != null ? language : token.definition.argument()));
+        String language = token.valueOr("lang");
+        addBlock(new BBCodeBlock.Code(code,
+                language != null && !language.isBlank() ? language : token.definition.argument()));
     }
 
     private void openFrame(FrameKind kind, TagToken token) {
@@ -560,6 +578,9 @@ final class DocumentBuilder {
         if (token.kind() == TagDefinition.Kind.HEADING) {
             String level = token.definition.argument() != null ? token.definition.argument() : token.value;
             newLevel = TagValues.integer(level, 1, 6, 1);
+        } else if (token.kind() == TagDefinition.Kind.PARAGRAPH) {
+            TextAlignment ownAlignment = alignmentOf(token.attributes.get("align"));
+            newAlignment = ownAlignment != null ? ownAlignment : alignment;
         } else {
             String name = token.definition.argument() != null ? token.definition.argument() : token.value;
             newAlignment = alignmentOf(name);
@@ -697,7 +718,10 @@ final class DocumentBuilder {
                 String author = authorOf(token);
                 yield content.isEmpty() && author == null ? null : new BBCodeBlock.Quote(author, content);
             }
-            case SPOILER -> content.isEmpty() ? null : new BBCodeBlock.Spoiler(titleOf(token), content);
+            case SPOILER -> {
+                String title = titleOf(token);
+                yield content.isEmpty() && title == null ? null : new BBCodeBlock.Spoiler(title, content);
+            }
             case INDENT -> content.isEmpty() ? null : new BBCodeBlock.Indent(content);
             case LIST -> frame.items.isEmpty() ? null : listOf(token, frame.items);
             case TABLE -> frame.rows.isEmpty() ? null : new BBCodeBlock.Table(frame.rows);
@@ -770,7 +794,7 @@ final class DocumentBuilder {
             case "I", "upper-roman" -> Marker.UPPER_ROMAN;
             case "circle" -> Marker.CIRCLE;
             case "square" -> Marker.SQUARE;
-            case "disc", "bullet", "*", "none" -> null;
+            case "disc", "bullet", "*", "none", "" -> null;
             default -> Marker.DECIMAL;
         };
     }
