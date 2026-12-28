@@ -62,6 +62,7 @@ record AutoLink(int start, int end) {
                     isLatinLabel = false;
                 } else if (c == '.') {
                     hasDot = true;
+                    isLatinLabel = false;
                 } else if (c == '/' || c == '?' || c == '#') {
                     isInHost = false;
                 } else if (end == start || text.charAt(end - 1) == '.') {

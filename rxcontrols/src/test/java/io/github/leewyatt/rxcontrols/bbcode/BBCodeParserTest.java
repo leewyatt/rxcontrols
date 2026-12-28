@@ -111,6 +111,7 @@ class BBCodeParserTest {
             "http://a.com——b | p(<->http://a.com>http://a.com——b)",
             "http://a.org/wiki/中文 | p(<->http://a.org/wiki/中文>http://a.org/wiki/中文)",
             "http://例え.jp/x | p(<->http://例え.jp/x>http://例え.jp/x)",
+            "http://www.例え.jp/x | p(<->http://www.例え.jp/x>http://www.例え.jp/x)",
             "xhttp://a.com | p(xhttp://a.com)",
             "[b]http://a.com[/b] | p(<b->http://a.com>http://a.com)",
             "[icode]http://a.com[/icode] | p(<code>http://a.com)",
@@ -136,6 +137,16 @@ class BBCodeParserTest {
     void anUnclosedImageLeavesTheTextUpToTheNextOneAlone() {
         assertEquals("p([img]<->http://a/1.png>http://a/1.png) p(<b>b {img http://a/2.png}c)",
                 parse("[img]http://a/1.png\n\n[b]b[/b] [img]http://a/2.png[/img]c"));
+        assertEquals("p([img src=http://a/1.png] a {img http://a/2.png}c)",
+                parse("[img src=http://a/1.png] a [img]http://a/2.png[/img]c"));
+        assertEquals("p({img http://a/1.png=a [1]})", parse("[img=http://a/1.png]a [1][/img]"));
+    }
+
+    @Test
+    void readsAnImageInItsAddress() {
+        String address = "data:image/png;base64," + "iVBORw0K".repeat(1000);
+        BBCodeParser parser = BBCodeParser.builder().imageSchemes("data").build();
+        assertEquals("p({img " + address + "})", BBCodeText.of(parser.parse("[img]" + address + "[/img]")));
     }
 
     // ==================== Lines ====================

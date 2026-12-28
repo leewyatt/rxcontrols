@@ -162,9 +162,11 @@ final class TagScanner {
             return;
         }
         String address = null;
-        if (closing - token.end <= MAX_TAG_LENGTH) {
-            address = parser.resolveImage(text.substring(token.end, closing));
-            if (address == null) {
+        // An image can be written into its address, which is long then, but has no brackets
+        if (closing - token.end <= MAX_TAG_LENGTH || text.indexOf('[', token.end) == closing) {
+            String content = text.substring(token.end, closing);
+            address = parser.resolveImage(content);
+            if (address == null && !content.toLowerCase(Locale.ROOT).contains("[" + nameOf(token))) {
                 // [img=address]description[/img] or [img src=address][/img]
                 address = parser.resolveImage(token.valueOr("src"));
             }
