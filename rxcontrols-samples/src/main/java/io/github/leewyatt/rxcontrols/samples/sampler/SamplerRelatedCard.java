@@ -101,8 +101,12 @@ final class SamplerRelatedCard extends GridPane {
         int row = getRowCount();
         add(background, 0, row, 3, 1);
         add(name(entry, current), 0, row);
-        add(brief, 1, row);
-        add(badges, 2, row);
+        if (badges.getChildren().isEmpty()) {
+            add(brief, 1, row, 2, 1);
+        } else {
+            add(brief, 1, row);
+            add(badges, 2, row);
+        }
     }
 
     private Node name(SamplerEntry entry, boolean current) {
