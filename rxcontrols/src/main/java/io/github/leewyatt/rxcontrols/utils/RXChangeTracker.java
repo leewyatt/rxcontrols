@@ -2,10 +2,14 @@ package io.github.leewyatt.rxcontrols.utils;
 
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.Property;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanPropertyBase;
 import javafx.beans.value.ObservableValue;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
+import javafx.event.WeakEventHandler;
 import javafx.collections.ObservableList;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
@@ -308,22 +312,19 @@ public final class RXChangeTracker {
      * @throws NullPointerException if {@code spinner} is {@code null}
      */
     public <T> TrackedValue<T> track(Spinner<T> spinner) {
+        TakenText taken = new TakenText(spinner);
         return trackInput(spinner.valueProperty(), value -> {
             SpinnerValueFactory<T> factory = spinner.getValueFactory();
             if (factory != null && !factory.valueProperty().isBound()) {
                 factory.setValue(value);
             }
         }, spinner.getEditor(), () -> true,
-                () -> spinner.isEditable() && (spinner.isFocused() || !showsValue(spinner)), value -> {
+                () -> spinner.isEditable() && !taken.get(), value -> {
             SpinnerValueFactory<T> factory = spinner.getValueFactory();
             return textOf(value, factory == null ? null : factory.getConverter());
-        }, spinner.valueProperty(), spinner.getEditor().textProperty(), spinner.editableProperty(),
-                spinner.focusedProperty());
+        }, taken, spinner.valueProperty(), spinner.getEditor().textProperty(), spinner.editableProperty());
     }
 
-    // A spinner that has taken over 12.50 for 12.5 does not write its text again, and
-    // the one of JavaFX 17 does not do so for another converter either. While it has the
-    // focus this says nothing: 10. reads as 10, and a 5 may follow.
     private static <T> boolean showsValue(Spinner<T> spinner) {
         SpinnerValueFactory<T> factory = spinner.getValueFactory();
         StringConverter<T> converter = factory == null ? null : factory.getConverter();
@@ -692,6 +693,40 @@ public final class RXChangeTracker {
     private record InputText(BooleanSupplier typed, BooleanSupplier stale) {
 
         private static final InputText NONE = new InputText(() -> false, () -> false);
+    }
+
+    /**
+     * Whether a spinner has taken over the text it shows. It does so on Enter and when
+     * the focus leaves, and when the value stays the same it keeps the text, as 12.50 for
+     * 12.5. Any other text that reads as the value may be half typed, as 10. for 10.5.
+     */
+    private static final class TakenText extends BooleanBinding {
+
+        private final Spinner<?> spinner;
+        private final EventHandler<ActionEvent> enterHandler = event -> take();
+        private String text;
+
+        private TakenText(Spinner<?> spinner) {
+            this.spinner = spinner;
+            spinner.getEditor().addEventHandler(ActionEvent.ACTION, new WeakEventHandler<>(enterHandler));
+            bind(spinner.focusedProperty(), spinner.getEditor().textProperty(), spinner.valueProperty());
+        }
+
+        private void take() {
+            text = spinner.getEditor().getText();
+            invalidate();
+        }
+
+        @Override
+        protected boolean computeValue() {
+            String current = spinner.getEditor().getText();
+            if (!spinner.isFocused()) {
+                text = current;
+            } else if (!Objects.equals(text, current)) {
+                text = null;
+            }
+            return text != null && showsValue(spinner);
+        }
     }
 
     // ==================== Flag ====================

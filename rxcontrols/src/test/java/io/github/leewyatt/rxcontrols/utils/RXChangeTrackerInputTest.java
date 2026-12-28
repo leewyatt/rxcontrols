@@ -16,6 +16,8 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import javafx.util.converter.CurrencyStringConverter;
@@ -24,6 +26,7 @@ import javafx.util.converter.NumberStringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.lang.ref.WeakReference;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Locale;
@@ -230,6 +233,107 @@ public class RXChangeTrackerInputTest {
             spinner.focus(false);
             assertEquals(12.5, spinner.getValue());
             assertTrue(clean.get(), "taken over");
+            spinner.focus(true);
+            assertTrue(clean.get(), "back without typing");
+            type(spinner.getEditor(), "12.500");
+            assertFalse(clean.get(), "typing again");
+            pressEnter(spinner);
+            assertEquals("12.500", spinner.getEditor().getText());
+            assertTrue(clean.get(), "taken over on Enter");
+            spinner.getEditor().appendText("1");
+            assertFalse(clean.get(), "typing after Enter");
+        });
+    }
+
+    @Test
+    public void aTakenOverTextFollowsTheAnswerToTheSave() throws Exception {
+        runOnFx(() -> {
+            for (boolean enter : new boolean[] {false, true}) {
+                FocusedSpinner spinner = new FocusedSpinner(12.5);
+                show(spinner);
+                RXChangeTracker changes = new RXChangeTracker();
+                TrackedValue<Double> tracked = changes.track(spinner);
+                spinner.focus(true);
+                type(spinner.getEditor(), "12.50");
+                if (enter) {
+                    pressEnter(spinner);
+                } else {
+                    spinner.focus(false);
+                }
+                Snapshot sent = changes.snapshot();
+                spinner.focus(true);
+                assertTrue(changes.accept(sent));
+                tracked.adopt(13.0);
+                assertEquals(13.0, spinner.getValue());
+                assertEquals("13", spinner.getEditor().getText());
+                assertFalse(changes.isDirty());
+            }
+        });
+    }
+
+    @Test
+    public void typingInATakenOverTextKeepsItFromTheAnswer() throws Exception {
+        runOnFx(() -> {
+            FocusedSpinner spinner = new FocusedSpinner(10.0);
+            show(spinner);
+            RXChangeTracker changes = new RXChangeTracker();
+            TrackedValue<Double> tracked = changes.track(spinner);
+            spinner.focus(true);
+            type(spinner.getEditor(), "10.");
+            spinner.focus(false);
+            assertFalse(changes.isDirty());
+
+            spinner.focus(true);
+            spinner.getEditor().deletePreviousChar();
+            spinner.getEditor().appendText(".");
+            assertTrue(changes.isDirty(), "the same text, but a 5 may follow");
+            tracked.adopt(12.0);
+            assertEquals("10.", spinner.getEditor().getText());
+
+            type(spinner.getEditor(), "12.0");
+            tracked.adopt(13.0);
+            assertEquals("12.0", spinner.getEditor().getText());
+        });
+    }
+
+    @Test
+    public void aHalfTypedNumberCountsWhenItIsTrackedLater() throws Exception {
+        runOnFx(() -> {
+            FocusedSpinner spinner = new FocusedSpinner(10.0);
+            show(spinner);
+            spinner.focus(true);
+            type(spinner.getEditor(), "10.");
+            RXChangeTracker changes = new RXChangeTracker();
+            changes.track(spinner);
+            assertTrue(changes.isDirty());
+            spinner.focus(false);
+            assertFalse(changes.isDirty());
+        });
+    }
+
+    @Test
+    public void aSpinnerDoesNotHoldATrackerThatIsDisposed() throws Exception {
+        AtomicReference<FocusedSpinner> spinner = new AtomicReference<>();
+        AtomicReference<WeakReference<RXChangeTracker>> tracker = new AtomicReference<>();
+        runOnFx(() -> {
+            spinner.set(new FocusedSpinner(12.5));
+            show(spinner.get());
+            RXChangeTracker changes = new RXChangeTracker();
+            changes.track(spinner.get());
+            spinner.get().focus(true);
+            type(spinner.get().getEditor(), "12.50");
+            changes.dispose();
+            tracker.set(new WeakReference<>(changes));
+        });
+        for (int i = 0; i < 50 && tracker.get().get() != null; i++) {
+            System.gc();
+            Thread.sleep(10L);
+        }
+        assertNull(tracker.get().get());
+        runOnFx(() -> {
+            type(spinner.get().getEditor(), "13");
+            pressEnter(spinner.get());
+            assertEquals(13.0, spinner.get().getValue());
         });
     }
 
@@ -621,6 +725,11 @@ public class RXChangeTrackerInputTest {
         public Integer fromString(String text) {
             return Integer.valueOf(text.replace(" kg", ""));
         }
+    }
+
+    private static void pressEnter(Spinner<?> spinner) {
+        spinner.getEditor().fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER,
+                false, false, false, false));
     }
 
     // As the user does: setText would commit at once.
