@@ -295,7 +295,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 </details>
 
 <details>
-<summary><b>数据视图</b> · 13 · 虚拟化列表、表格、树、瓦片、瀑布流和二维画布，层级图、看板、时间线、级联选择和可选择文本</summary>
+<summary><b>数据视图</b> · 14 · 虚拟化列表、表格、树、瓦片、瀑布流和二维画布，层级图、看板、时间线、级联选择，以及可选择的文本和带格式的文本</summary>
 
 | 组件 | 用途 |
 |---|---|
@@ -312,6 +312,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 | `RXCascader<T>` | 在 `RXCascaderView<T>` 外提供字段和 popup 外壳。 |
 | `RXTextView` | 可选择、可复制、自动换行的只读文本。 |
 | `RXHighlightTextView` | 在 `RXTextView` 上增加字面或正则关键词高亮。 |
+| `RXBBCodeView` | 把 BBCode 显示成带格式、可选择的文本，支持链接、图片、列表、表格、引用、代码和自定义标签。 |
 
 </details>
 
@@ -444,6 +445,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 - [布局](docs/zh/layouts.md)：表单、可保存和恢复的仪表盘布局，以及带动画的添加和移除。
 - [选择与文本输入](docs/zh/selection-and-input.md)：回填已保存的选择，以及在 `RXFilterField` 和 `RXSearchField` 之间怎么选。
 - [数据视图与分页](docs/zh/data-views.md)：树、表格、层级图、二维画布、穿梭框、自定义渲染用的 Cell、分页和分页加载。
+- [用 BBCode 显示带格式的文字](docs/zh/bbcode.md)：支持的标签、实时预览、自定义标签，以及显示来自陌生人的文字。
 - [对话框与覆盖层](docs/zh/overlays.md)：对话框、弹出框、命令面板，以及覆盖层显示在哪里。
 - [表单验证](docs/zh/form-validation.md)：检查、询问服务器的规则、输入框下方的消息、提示卡、带校验的向导步骤，以及只在有修改时保存。
 - [值流](docs/zh/value-streams.md)：输入防抖、过期结果和组件之间共享的事件。

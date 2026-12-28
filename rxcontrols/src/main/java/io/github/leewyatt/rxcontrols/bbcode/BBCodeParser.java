@@ -21,17 +21,19 @@ import java.util.regex.Pattern;
  *
  * <p>These tags are known; names in parentheses are other spellings:
  * <ul>
- *     <li>formatting: {@code b} ({@code strong}), {@code i} ({@code em}), {@code u} ({@code ins}),
- *     {@code s} ({@code strike}, {@code del}), {@code sub}, {@code sup}, {@code color=},
- *     {@code size=}, {@code font=}, {@code highlight} ({@code mark}, {@code background},
- *     {@code bgcolor}), {@code icode} ({@code c}, {@code tt}), {@code ispoiler}</li>
+ *     <li>formatting: {@code b} ({@code bold}, {@code strong}), {@code i} ({@code italic}, {@code em}),
+ *     {@code u} ({@code underline}, {@code ins}), {@code s} ({@code strike}, {@code del}), {@code sub},
+ *     {@code sup}, {@code color=} ({@code colour}), {@code size=}, {@code font=}, {@code highlight}
+ *     ({@code mark}, {@code background}, {@code bgcolor}), {@code icode} ({@code c}, {@code tt}),
+ *     {@code ispoiler}</li>
  *     <li>links and images: {@code url}, {@code email}, {@code img}; addresses in the text become
  *     links on their own</li>
  *     <li>blocks: {@code quote}, {@code code} ({@code pre}, {@code php}, {@code html}),
- *     {@code spoiler} ({@code box}), {@code list}, {@code ul}, {@code ol} ({@code olist}) with
- *     {@code [*]} or {@code li}, {@code table} with {@code tr}, {@code th}, {@code td}
- *     ({@code colspan=}, {@code align=}), {@code h1} to {@code h6}, {@code heading=}, {@code left},
- *     {@code center}, {@code right}, {@code justify}, {@code align=}, {@code indent}, {@code hr}</li>
+ *     {@code spoiler} ({@code box}, {@code spoilerbox}), {@code list}, {@code ul}, {@code ol}
+ *     ({@code olist}) with {@code [*]} or {@code li}, {@code table} with {@code tr}, {@code th},
+ *     {@code td} ({@code colspan=}, {@code align=}), {@code h1} to {@code h6}, {@code heading=},
+ *     {@code left}, {@code center} ({@code centre}), {@code right}, {@code justify}, {@code align=},
+ *     {@code indent}, {@code hr}</li>
  *     <li>{@code noparse} ({@code plain}, {@code nobbc}) for text that only looks like a tag, and
  *     {@code br}</li>
  * </ul>
