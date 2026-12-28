@@ -17,7 +17,6 @@ import javafx.beans.property.Property;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
-import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
@@ -159,11 +158,11 @@ public class RXFormPaneShowcase extends RXShowcaseApplication {
         form.setPadding(new Insets(24.0));
 
         card.getStyleClass().add("form-card");
-        card.setMaxWidth(Region.USE_PREF_SIZE);
-        StackPane.setAlignment(card, Pos.TOP_CENTER);
+        card.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         ScrollPane scrollPane = new ScrollPane(new StackPane(card));
         scrollPane.getStyleClass().add("form-scroll");
         scrollPane.setFitToWidth(true);
+        scrollPane.setFitToHeight(true);
         return scrollPane;
     }
 
