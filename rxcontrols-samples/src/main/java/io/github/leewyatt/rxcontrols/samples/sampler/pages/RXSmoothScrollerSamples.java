@@ -57,8 +57,6 @@ public final class RXSmoothScrollerSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXSmoothScroller.description"),
-                List.of(example("RXSmoothScroller.usage1"),
-                        example("RXSmoothScroller.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXSmoothScroller.tuneTheGlide.title"),
                                 example("RXSmoothScroller.tuneTheGlide.hint"),

@@ -32,8 +32,6 @@ public final class RXLineButtonSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXLineButton.description"),
-                List.of(example("RXLineButton.usage1"),
-                        example("RXLineButton.usage2")),
                 List.of(
                         SampleCard.wide(example("RXLineButton.underlines.title"),
                                 example("RXLineButton.underlines.hint"),

@@ -112,8 +112,6 @@ public final class RXDashboardPaneSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXDashboardPane.description"),
-                List.of(example("RXDashboardPane.usage1"),
-                        example("RXDashboardPane.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXDashboardPane.liveBoard.title"),
                                 example("RXDashboardPane.liveBoard.hint"),

@@ -47,8 +47,6 @@ public final class RXCascaderSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXCascader.description"),
-                List.of(example("RXCascader.usage1"),
-                        example("RXCascader.usage2")),
                 List.of(
                         SampleCard.medium(example("RXCascader.shippingAddress.title"),
                                 example("RXCascader.shippingAddress.hint"),

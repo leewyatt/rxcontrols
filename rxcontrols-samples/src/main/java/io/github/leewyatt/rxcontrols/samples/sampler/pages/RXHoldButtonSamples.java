@@ -30,8 +30,6 @@ public final class RXHoldButtonSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXHoldButton.description"),
-                List.of(example("RXHoldButton.usage1"),
-                        example("RXHoldButton.usage2")),
                 List.of(
                         SampleCard.medium(example("RXHoldButton.holdToConfirm.title"),
                                 example("RXHoldButton.holdToConfirm.hint"),

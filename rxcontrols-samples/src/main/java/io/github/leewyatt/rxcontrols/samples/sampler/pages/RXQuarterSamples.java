@@ -35,8 +35,6 @@ public final class RXQuarterSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXQuarter.description"),
-                List.of(example("RXQuarter.usage1"),
-                        example("RXQuarter.usage2")),
                 List.of(
                         SampleCard.medium(example("RXQuarter.quarterlyReport.title"),
                                 example("RXQuarter.quarterlyReport.hint"),

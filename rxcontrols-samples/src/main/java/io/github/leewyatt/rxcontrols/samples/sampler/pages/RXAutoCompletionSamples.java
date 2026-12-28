@@ -92,8 +92,6 @@ public final class RXAutoCompletionSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXAutoCompletion.description"),
-                List.of(example("RXAutoCompletion.usage1"),
-                        example("RXAutoCompletion.usage2")),
                 List.of(
                         SampleCard.wide(example("RXAutoCompletion.materialForm.title"),
                                 example("RXAutoCompletion.materialForm.hint"),

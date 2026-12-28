@@ -36,8 +36,6 @@ public final class RXLineLabelSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXLineLabel.description"),
-                List.of(example("RXLineLabel.usage1"),
-                        example("RXLineLabel.usage2")),
                 List.of(
                         SampleCard.wide(example("RXLineLabel.linksInText.title"),
                                 example("RXLineLabel.linksInText.hint"),

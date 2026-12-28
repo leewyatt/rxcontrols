@@ -61,8 +61,6 @@ public final class RXMasonryPaneSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXMasonryPane.description"),
-                List.of(example("RXMasonryPane.usage1"),
-                        example("RXMasonryPane.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXMasonryPane.photoWall.title"),
                                 example("RXMasonryPane.photoWall.hint"),

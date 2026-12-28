@@ -50,8 +50,6 @@ public final class RXAccordionSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXAccordion.description"),
-                List.of(example("RXAccordion.usage1"),
-                        example("RXAccordion.usage2")),
                 List.of(
                         SampleCard.large(example("RXAccordion.fAQ.title"),
                                 example("RXAccordion.fAQ.hint"),

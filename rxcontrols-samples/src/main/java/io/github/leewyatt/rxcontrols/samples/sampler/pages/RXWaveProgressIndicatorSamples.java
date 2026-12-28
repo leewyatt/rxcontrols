@@ -45,8 +45,6 @@ public final class RXWaveProgressIndicatorSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXWaveProgressIndicator.description"),
-                List.of(example("RXWaveProgressIndicator.usage1"),
-                        example("RXWaveProgressIndicator.usage2")),
                 List.of(
                         SampleCard.large(example("RXWaveProgressIndicator.batteryCharging.title"),
                                 example("RXWaveProgressIndicator.batteryCharging.hint"),

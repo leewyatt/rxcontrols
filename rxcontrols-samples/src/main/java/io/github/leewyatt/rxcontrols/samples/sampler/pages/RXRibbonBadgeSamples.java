@@ -32,8 +32,6 @@ public final class RXRibbonBadgeSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXRibbonBadge.description"),
-                List.of(example("RXRibbonBadge.usage1"),
-                        example("RXRibbonBadge.usage2")),
                 List.of(
                         SampleCard.wide(example("RXRibbonBadge.pricingTable.title"),
                                 example("RXRibbonBadge.pricingTable.hint"),

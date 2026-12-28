@@ -49,8 +49,6 @@ public final class RXSearchFieldSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXSearchField.description"),
-                List.of(example("RXSearchField.usage1"),
-                        example("RXSearchField.usage2")),
                 List.of(
                         SampleCard.medium(example("RXSearchField.recentSearches.title"),
                                 example("RXSearchField.recentSearches.hint"),

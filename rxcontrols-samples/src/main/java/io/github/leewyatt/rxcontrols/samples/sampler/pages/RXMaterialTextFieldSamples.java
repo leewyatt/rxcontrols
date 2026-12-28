@@ -37,8 +37,6 @@ public final class RXMaterialTextFieldSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXMaterialTextField.description"),
-                List.of(example("RXMaterialTextField.usage1"),
-                        example("RXMaterialTextField.usage2")),
                 List.of(
                         SampleCard.medium(example("RXMaterialTextField.floatingLabel.title"),
                                 example("RXMaterialTextField.floatingLabel.hint"),

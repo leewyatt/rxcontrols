@@ -40,8 +40,6 @@ public final class RXDateRangeSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXDateRange.description"),
-                List.of(example("RXDateRange.usage1"),
-                        example("RXDateRange.usage2")),
                 List.of(
                         SampleCard.medium(example("RXDateRange.hotelStay.title"),
                                 example("RXDateRange.hotelStay.hint"),

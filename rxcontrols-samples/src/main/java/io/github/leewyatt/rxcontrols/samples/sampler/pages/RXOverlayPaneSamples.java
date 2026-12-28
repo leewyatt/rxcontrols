@@ -64,7 +64,6 @@ public final class RXOverlayPaneSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXOverlayPane.description"),
-                List.of(),
                 List.of(SampleCard.canvas(example("RXOverlayPane.nearestPane.title"),
                                 example("RXOverlayPane.nearestPane.hint"),
                                 photoApp()),

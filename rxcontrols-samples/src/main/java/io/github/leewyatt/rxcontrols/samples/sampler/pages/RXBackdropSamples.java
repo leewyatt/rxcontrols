@@ -57,8 +57,6 @@ public final class RXBackdropSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXBackdrop.description"),
-                List.of(example("RXBackdrop.usage1"),
-                        example("RXBackdrop.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXBackdrop.filterPanel.title"),
                                 example("RXBackdrop.filterPanel.hint"),

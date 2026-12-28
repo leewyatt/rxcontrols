@@ -39,8 +39,6 @@ public final class RXPaginationSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXPagination.description"),
-                List.of(example("RXPagination.usage1"),
-                        example("RXPagination.usage2")),
                 List.of(
                         SampleCard.large(example("RXPagination.numberedPages.title"),
                                 example("RXPagination.numberedPages.hint"),

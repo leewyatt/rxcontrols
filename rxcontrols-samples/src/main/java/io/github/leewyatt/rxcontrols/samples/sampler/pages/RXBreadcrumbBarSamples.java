@@ -70,8 +70,6 @@ public final class RXBreadcrumbBarSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXBreadcrumbBar.description"),
-                List.of(example("RXBreadcrumbBar.usage1"),
-                        example("RXBreadcrumbBar.usage2")),
                 List.of(
                         SampleCard.large(example("RXBreadcrumbBar.separatorAndIcons.title"),
                                 example("RXBreadcrumbBar.separatorAndIcons.hint"),

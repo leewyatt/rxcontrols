@@ -43,8 +43,6 @@ public final class RXClipPathImageViewSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXClipPathImageView.description"),
-                List.of(example("RXClipPathImageView.usage1"),
-                        example("RXClipPathImageView.usage2")),
                 List.of(
                         SampleCard.wide(example("RXClipPathImageView.builtInShapes.title"),
                                 example("RXClipPathImageView.builtInShapes.hint"),

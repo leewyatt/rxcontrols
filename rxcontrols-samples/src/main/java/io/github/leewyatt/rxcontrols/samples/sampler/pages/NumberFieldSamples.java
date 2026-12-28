@@ -40,8 +40,6 @@ public final class NumberFieldSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("NumberField.description"),
-                List.of(example("NumberField.usage1"),
-                        example("NumberField.usage2")),
                 List.of(
                         SampleCard.medium("RXIntegerField",
                                 example("NumberField.rxIntegerField.hint"),

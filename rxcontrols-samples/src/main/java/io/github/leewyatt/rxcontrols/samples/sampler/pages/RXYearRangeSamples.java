@@ -37,8 +37,6 @@ public final class RXYearRangeSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXYearRange.description"),
-                List.of(example("RXYearRange.usage1"),
-                        example("RXYearRange.usage2")),
                 List.of(
                         SampleCard.medium(example("RXYearRange.workExperience.title"),
                                 example("RXYearRange.workExperience.hint"),

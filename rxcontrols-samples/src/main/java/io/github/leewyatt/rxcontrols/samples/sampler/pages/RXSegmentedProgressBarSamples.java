@@ -53,8 +53,6 @@ public final class RXSegmentedProgressBarSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXSegmentedProgressBar.description"),
-                List.of(example("RXSegmentedProgressBar.usage1"),
-                        example("RXSegmentedProgressBar.usage2")),
                 List.of(
                         SampleCard.wide(example("RXSegmentedProgressBar.stories.title"),
                                 example("RXSegmentedProgressBar.stories.hint"),

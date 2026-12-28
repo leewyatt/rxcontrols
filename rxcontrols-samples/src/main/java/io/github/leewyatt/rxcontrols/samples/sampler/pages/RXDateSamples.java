@@ -34,8 +34,6 @@ public final class RXDateSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXDate.description"),
-                List.of(example("RXDate.usage1"),
-                        example("RXDate.usage2")),
                 List.of(
                         SampleCard.medium(example("RXDate.dateOfBirth.title"),
                                 example("RXDate.dateOfBirth.hint"),

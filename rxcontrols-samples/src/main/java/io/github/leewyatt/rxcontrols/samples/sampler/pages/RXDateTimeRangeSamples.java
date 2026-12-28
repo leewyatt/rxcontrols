@@ -37,8 +37,6 @@ public final class RXDateTimeRangeSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXDateTimeRange.description"),
-                List.of(example("RXDateTimeRange.usage1"),
-                        example("RXDateTimeRange.usage2")),
                 List.of(
                         SampleCard.large(example("RXDateTimeRange.maintenanceWindow.title"),
                                 example("RXDateTimeRange.maintenanceWindow.hint"),

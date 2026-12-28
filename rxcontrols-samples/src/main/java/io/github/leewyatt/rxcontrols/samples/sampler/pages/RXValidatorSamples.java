@@ -83,8 +83,6 @@ public final class RXValidatorSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXValidator.description"),
-                List.of(example("RXValidator.usage1"),
-                        example("RXValidator.usage2")),
                 List.of(
                         SampleCard.large(example("RXValidator.hintCard.title"),
                                 example("RXValidator.hintCard.hint"),

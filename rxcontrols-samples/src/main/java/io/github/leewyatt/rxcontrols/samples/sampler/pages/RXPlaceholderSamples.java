@@ -49,8 +49,6 @@ public final class RXPlaceholderSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXPlaceholder.description"),
-                List.of(example("RXPlaceholder.usage1"),
-                        example("RXPlaceholder.usage2")),
                 List.of(
                         SampleCard.large(example("RXPlaceholder.emptyInbox.title"),
                                 example("RXPlaceholder.emptyInbox.hint"),

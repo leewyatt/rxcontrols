@@ -35,8 +35,6 @@ public final class RXMenuButtonSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXMenuButton.description"),
-                List.of(example("RXMenuButton.usage1"),
-                        example("RXMenuButton.usage2")),
                 List.of(
                         SampleCard.medium(example("RXMenuButton.accountMenu.title"),
                                 example("RXMenuButton.accountMenu.hint"),

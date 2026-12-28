@@ -35,8 +35,6 @@ public final class MaterialNumberFieldSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("MaterialNumberField.description"),
-                List.of(example("MaterialNumberField.usage1"),
-                        example("MaterialNumberField.usage2")),
                 List.of(
                         SampleCard.medium("RXMaterialIntegerField",
                                 example("MaterialNumberField.rxMaterialIntegerField.hint"),

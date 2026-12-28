@@ -45,8 +45,6 @@ public final class RXDotPulseSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXDotPulse.description"),
-                List.of(example("RXDotPulse.usage1"),
-                        example("RXDotPulse.usage2")),
                 List.of(
                         SampleCard.large(example("RXDotPulse.typingIndicator.title"),
                                 example("RXDotPulse.typingIndicator.hint"),

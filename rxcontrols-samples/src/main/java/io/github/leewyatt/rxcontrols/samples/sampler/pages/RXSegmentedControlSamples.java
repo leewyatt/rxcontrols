@@ -37,8 +37,6 @@ public final class RXSegmentedControlSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXSegmentedControl.description"),
-                List.of(example("RXSegmentedControl.usage1"),
-                        example("RXSegmentedControl.usage2")),
                 List.of(
                         SampleCard.medium(example("RXSegmentedControl.timeRange.title"),
                                 example("RXSegmentedControl.timeRange.hint"),

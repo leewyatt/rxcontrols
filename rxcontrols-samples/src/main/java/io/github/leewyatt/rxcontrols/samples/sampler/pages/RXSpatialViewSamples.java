@@ -64,8 +64,6 @@ public final class RXSpatialViewSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXSpatialView.description"),
-                List.of(example("RXSpatialView.usage1"),
-                        example("RXSpatialView.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXSpatialView.warehouse.title"),
                                 example("RXSpatialView.warehouse.hint"),

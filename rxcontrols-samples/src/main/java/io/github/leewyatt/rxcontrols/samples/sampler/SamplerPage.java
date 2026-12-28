@@ -47,13 +47,13 @@ import java.util.logging.Logger;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
 
 /**
- * One component page: a header with the name, the badges, a one-line description and the
- * launchers, then the body.
+ * One component page: a header with the name, the badges, a short description, the
+ * launchers and a link to the related components, then the body.
  *
- * <p>A page with sample content shows example cards and a "when to use" note; its demo
- * and showcase open in their own windows. A page without it still hosts each variant's
- * showcase, with a switch between the variants. A variant's playground is built the first
- * time it is shown and then kept for the life of the page.
+ * <p>A page with sample content shows example cards; its demo and showcase open in their
+ * own windows. A page without it still hosts each variant's showcase, with a switch
+ * between the variants. A variant's playground is built the first time it is shown and
+ * then kept for the life of the page.
  *
  * <p>The page is shown while it is in a scene: the sampler adds it when the transition
  * to it starts and removes it when the transition away from it ends. The sampler
@@ -130,11 +130,6 @@ final class SamplerPage extends BorderPane {
             }
             title.setText(entry.name());
             description.setText(samples.description());
-            if (!samples.whenToUse().isEmpty()) {
-                Node when = whenToUse(samples.whenToUse());
-                header.getChildren().add(when);
-                VBox.setMargin(when, new Insets(8.0, 0.0, 0.0, 0.0));
-            }
             examples = buildExamples();
         }
         // The examples show every variant at once; only a showcase page switches between them.
@@ -288,25 +283,6 @@ final class SamplerPage extends BorderPane {
             return new Node[]{demo, showcase};
         }
         return new Node[0];
-    }
-
-    private static Node whenToUse(List<String> lines) {
-        Label heading = new Label(msg("page.usage"));
-        heading.getStyleClass().add("heading");
-        VBox box = new VBox(4.0, heading);
-        for (String line : lines) {
-            Region bullet = new Region();
-            bullet.getStyleClass().add("bullet");
-            RXSizing.lockToPrefSize(bullet);
-            Label text = new Label(line);
-            text.setWrapText(true);
-            text.setMinHeight(Region.USE_PREF_SIZE);
-            HBox row = new HBox(8.0, bullet, text);
-            row.setAlignment(Pos.CENTER_LEFT);
-            box.getChildren().add(row);
-        }
-        box.getStyleClass().add("when-to-use");
-        return box;
     }
 
     // ==================== Content ====================

@@ -47,8 +47,6 @@ public final class RXTimelineViewSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXTimelineView.description"),
-                List.of(example("RXTimelineView.usage1"),
-                        example("RXTimelineView.usage2")),
                 List.of(
                         SampleCard.wide(example("RXTimelineView.projectMilestones.title"),
                                 example("RXTimelineView.projectMilestones.hint"),

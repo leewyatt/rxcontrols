@@ -51,8 +51,6 @@ public final class RXSkeletonSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXSkeleton.description"),
-                List.of(example("RXSkeleton.usage1"),
-                        example("RXSkeleton.usage2")),
                 List.of(
                         SampleCard.large(example("RXSkeleton.post.title"),
                                 example("RXSkeleton.post.hint"),

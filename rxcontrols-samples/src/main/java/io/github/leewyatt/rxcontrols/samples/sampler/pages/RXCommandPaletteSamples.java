@@ -39,8 +39,6 @@ public final class RXCommandPaletteSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXCommandPalette.description"),
-                List.of(example("RXCommandPalette.usage1"),
-                        example("RXCommandPalette.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXCommandPalette.mailClient.title"),
                                 example("RXCommandPalette.mailClient.hint"),

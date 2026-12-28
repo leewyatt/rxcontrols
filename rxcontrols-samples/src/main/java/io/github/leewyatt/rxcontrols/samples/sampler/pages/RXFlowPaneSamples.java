@@ -69,8 +69,6 @@ public final class RXFlowPaneSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXFlowPane.description"),
-                List.of(example("RXFlowPane.usage1"),
-                        example("RXFlowPane.usage2")),
                 List.of(
                         SampleCard.wide(example("RXFlowPane.flowBoard.title"),
                                 example("RXFlowPane.flowBoard.hint"),

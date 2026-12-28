@@ -602,7 +602,7 @@
 }
 
 .page-header {
-    -fx-padding: 20px 28px 14px 28px;
+    -fx-padding: 20px 28px 18px 28px;
     -fx-border-color: -fx-text-box-border;
     -fx-border-width: 0 0 1px 0;
 }
@@ -735,29 +735,6 @@
 
 .page-message {
     -fx-text-fill: -showcase-caption-color;
-}
-
-.when-to-use {
-    -fx-padding: 10px 14px 11px 14px;
-    -fx-background-color: -fx-background;
-    -fx-background-radius: 8px;
-}
-
-.when-to-use > .heading {
-    -fx-font-size: 11.5px;
-    -fx-font-weight: bold;
-    -fx-text-fill: -showcase-caption-color;
-}
-
-.when-to-use .label {
-    -fx-font-size: 12.5px;
-}
-
-.when-to-use .bullet {
-    -fx-pref-width: 4px;
-    -fx-pref-height: 4px;
-    -fx-background-color: -sampler-accent-text;
-    -fx-background-radius: 2px;
 }
 
 /*******************************************************************************

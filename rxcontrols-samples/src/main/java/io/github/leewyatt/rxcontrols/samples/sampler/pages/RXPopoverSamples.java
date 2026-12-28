@@ -41,8 +41,6 @@ public final class RXPopoverSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXPopover.description"),
-                List.of(example("RXPopover.usage1"),
-                        example("RXPopover.usage2")),
                 List.of(
                         SampleCard.medium(example("RXPopover.confirmInPlace.title"),
                                 example("RXPopover.confirmInPlace.hint"),

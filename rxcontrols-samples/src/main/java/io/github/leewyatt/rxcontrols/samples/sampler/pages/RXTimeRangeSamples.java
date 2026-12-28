@@ -35,8 +35,6 @@ public final class RXTimeRangeSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXTimeRange.description"),
-                List.of(example("RXTimeRange.usage1"),
-                        example("RXTimeRange.usage2")),
                 List.of(
                         SampleCard.medium(example("RXTimeRange.openingHours.title"),
                                 example("RXTimeRange.openingHours.hint"),

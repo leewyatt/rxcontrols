@@ -58,8 +58,6 @@ public final class RXHierarchyViewSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXHierarchyView.description"),
-                List.of(example("RXHierarchyView.usage1"),
-                        example("RXHierarchyView.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXHierarchyView.organization.title"),
                                 example("RXHierarchyView.organization.hint"),

@@ -32,8 +32,6 @@ public final class RXFillButtonSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXFillButton.description"),
-                List.of(example("RXFillButton.usage1"),
-                        example("RXFillButton.usage2")),
                 List.of(
                         SampleCard.wide(example("RXFillButton.sweepDirections.title"),
                                 example("RXFillButton.sweepDirections.hint"),

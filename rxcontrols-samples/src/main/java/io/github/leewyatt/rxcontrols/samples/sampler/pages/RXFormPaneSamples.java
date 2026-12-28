@@ -60,8 +60,6 @@ public final class RXFormPaneSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXFormPane.description"),
-                List.of(example("RXFormPane.usage1"),
-                        example("RXFormPane.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXFormPane.search.title"),
                                 example("RXFormPane.search.hint"),

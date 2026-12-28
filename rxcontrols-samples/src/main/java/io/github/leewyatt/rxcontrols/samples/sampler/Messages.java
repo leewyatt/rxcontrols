@@ -59,7 +59,7 @@ public final class Messages {
     }
 
     /**
-     * Looks up the description, usage notes or card captions of an example.
+     * Looks up the description, the short phrase or the card captions of an example.
      *
      * @param key the resource key
      * @return the translated text

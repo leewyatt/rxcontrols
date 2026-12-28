@@ -33,8 +33,6 @@ public final class RXChipSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXChip.description"),
-                List.of(example("RXChip.usage1"),
-                        example("RXChip.usage2")),
                 List.of(
                         SampleCard.large(example("RXChip.filterChips.title"),
                                 example("RXChip.filterChips.hint"),

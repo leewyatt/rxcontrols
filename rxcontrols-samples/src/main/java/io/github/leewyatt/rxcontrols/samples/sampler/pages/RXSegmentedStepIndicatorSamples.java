@@ -47,8 +47,6 @@ public final class RXSegmentedStepIndicatorSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXSegmentedStepIndicator.description"),
-                List.of(example("RXSegmentedStepIndicator.usage1"),
-                        example("RXSegmentedStepIndicator.usage2")),
                 List.of(
                         SampleCard.wide(example("RXSegmentedStepIndicator.checkout.title"),
                                 example("RXSegmentedStepIndicator.checkout.hint"),

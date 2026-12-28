@@ -29,8 +29,6 @@ public final class RXToggleButtonSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXToggleButton.description"),
-                List.of(example("RXToggleButton.usage1"),
-                        example("RXToggleButton.usage2")),
                 List.of(
                         SampleCard.medium(example("RXToggleButton.iconToggles.title"),
                                 example("RXToggleButton.iconToggles.hint"),

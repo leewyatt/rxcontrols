@@ -63,8 +63,6 @@ public final class RXDrawerPaneSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXDrawerPane.description"),
-                List.of(example("RXDrawerPane.usage1"),
-                        example("RXDrawerPane.usage2")),
                 List.of(
                         SampleCard.large(example("RXDrawerPane.orderDetails.title"),
                                 example("RXDrawerPane.orderDetails.hint"),

@@ -53,8 +53,6 @@ public final class RXLrcLineViewSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXLrcLineView.description"),
-                List.of(example("RXLrcLineView.usage1"),
-                        example("RXLrcLineView.usage2")),
                 List.of(
                         SampleCard.wide(example("RXLrcLineView.nowPlaying.title"),
                                 example("RXLrcLineView.nowPlaying.hint"),

@@ -40,8 +40,6 @@ public final class RXReactionButtonSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXReactionButton.description"),
-                List.of(example("RXReactionButton.usage1"),
-                        example("RXReactionButton.usage2")),
                 List.of(
                         SampleCard.large(example("RXReactionButton.doubleClickToLike.title"),
                                 example("RXReactionButton.doubleClickToLike.hint"),

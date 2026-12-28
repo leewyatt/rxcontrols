@@ -38,8 +38,6 @@ public final class RXCheckBoxSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXCheckBox.description"),
-                List.of(example("RXCheckBox.usage1"),
-                        example("RXCheckBox.usage2")),
                 List.of(
                         SampleCard.large(example("RXCheckBox.selectAll.title"),
                                 example("RXCheckBox.selectAll.hint"),

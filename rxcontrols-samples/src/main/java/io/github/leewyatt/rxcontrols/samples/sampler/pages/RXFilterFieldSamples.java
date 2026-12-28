@@ -40,8 +40,6 @@ public final class RXFilterFieldSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXFilterField.description"),
-                List.of(example("RXFilterField.usage1"),
-                        example("RXFilterField.usage2")),
                 List.of(
                         SampleCard.medium(example("RXFilterField.liveFilter.title"),
                                 example("RXFilterField.liveFilter.hint"),

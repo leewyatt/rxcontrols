@@ -34,8 +34,6 @@ public final class RXYearSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXYear.description"),
-                List.of(example("RXYear.usage1"),
-                        example("RXYear.usage2")),
                 List.of(
                         SampleCard.medium(example("RXYear.modelYear.title"),
                                 example("RXYear.modelYear.hint"),

@@ -40,8 +40,6 @@ public final class RXMonthRangeSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXMonthRange.description"),
-                List.of(example("RXMonthRange.usage1"),
-                        example("RXMonthRange.usage2")),
                 List.of(
                         SampleCard.medium(example("RXMonthRange.subscriptionTerm.title"),
                                 example("RXMonthRange.subscriptionTerm.hint"),
