@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.skins.RXTableRowSkin;
 import io.github.leewyatt.rxcontrols.skins.RXTableViewSkin;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -29,6 +30,8 @@ import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -606,6 +609,33 @@ public class RXTableViewSkinTest {
             table.scrollToColumn(table.getColumns().get(2));
             pump(root);
             assertEquals(160.0, hbar(table).getValue(), 0.01, "the column lands at the near edge");
+        });
+    }
+
+    // An application that keeps the current row in the middle.
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    public void scrollRequestedWhileAKeyMovesTheCursorWins(boolean selecting) throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(500, 3, 80);
+            if (!selecting) {
+                table.setSelectionModel(null);
+            }
+            StackPane root = host(table, 400, 300);
+            table.scrollTo(250, RXScrollAlignment.CENTER);
+            pump(root);
+            press(cellAt(table, 250, 0), false, false);
+            double middle = cellAt(table, 250, 0).localToScene(0, 0).getY();
+            ReadOnlyIntegerProperty current = selecting
+                    ? table.getSelectionModel().selectedIndexProperty() : table.focusedIndexProperty();
+            current.addListener((observable, old, index) ->
+                    table.scrollTo(index.intValue(), RXScrollAlignment.CENTER));
+            for (int i = 0; i < 3; i++) {
+                key(table, KeyCode.DOWN, false, false);
+                pump(root);
+            }
+            assertEquals(253, current.get());
+            assertEquals(middle, cellAt(table, 253, 0).localToScene(0, 0).getY(), 0.01, "in the middle, as requested");
         });
     }
 

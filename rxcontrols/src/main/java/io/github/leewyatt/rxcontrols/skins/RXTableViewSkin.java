@@ -792,7 +792,8 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     // The keyboard scrolls the cursor into view through these skin-internal requests,
     // the cursor cell's column too once the cursor is on a cell. Setting them drops
     // earlier control requests, so a control request still pending at layout time was
-    // made later and wins.
+    // made later and wins. A move to another row calls this before the cursor moves, so
+    // that a request a listener makes in answer to the move is later too.
     private void scrollCursorIntoView() {
         RXTableView<S> control = getSkinnable();
         TableViewAccess.clearPendingScroll(control);
@@ -1581,10 +1582,10 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     // selection column checks rows, so the checks stay.
     private void moveTo(int target, boolean shift, boolean shortcut) {
         MultipleSelectionModel<S> sm = getSkinnable().getSelectionModel();
+        scrollCursorIntoView();
         if (sm == null) {
             focusModel.focus(target);
             setAnchor(target);
-            scrollCursorIntoView();
             return;
         }
         // Read the anchor before the cursor moves: it falls back to the focused row.
@@ -1607,7 +1608,6 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             sm.clearAndSelect(target);
         }
         focusModel.syncSelectionLeadState();
-        scrollCursorIntoView();
     }
 
     // A screen reader's press on a row's check box does what a press on the row does
