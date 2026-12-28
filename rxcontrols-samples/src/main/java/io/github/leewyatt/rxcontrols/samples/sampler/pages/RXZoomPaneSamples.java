@@ -1,5 +1,8 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
+import io.github.leewyatt.rxcontrols.RXHierarchyCell;
+import io.github.leewyatt.rxcontrols.RXHierarchyView;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXZoomNavigator;
 import io.github.leewyatt.rxcontrols.RXZoomNavigator.PreviewMode;
 import io.github.leewyatt.rxcontrols.RXZoomPane;
@@ -13,37 +16,31 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.TreeItem;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Line;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
+import java.util.stream.Stream;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
-/** Shows a zoomable photo and a searchable team chart with a separate overview. */
+/** Shows a zoomable photo and a searchable RXHierarchyView of a team with a separate overview. */
 public final class RXZoomPaneSamples {
 
-    private static final double CARD_WIDTH = 176;
-    private static final double CARD_HEIGHT = 68;
-    private static final double COLUMN = 196;
-    private static final double ROW = 112;
-    private static final double TOP = 22;
     private static final double SIDE_BY_SIDE_WIDTH = 700;
 
     private RXZoomPaneSamples() {
@@ -123,33 +120,21 @@ public final class RXZoomPaneSamples {
     }
 
     private static Node team() {
-        Map<String, ToggleButton> cards = new LinkedHashMap<>();
-        Pane chart = new Pane();
-        chart.setPrefSize(4 * COLUMN, 2 * TOP + 2 * ROW + CARD_HEIGHT);
-        chart.getStyleClass().add("team-chart");
-        ToggleGroup selection = new ToggleGroup();
-        person(chart, cards, selection, 2, 0, "Ada Chen", ui("RXZoomPane.director"), "violet");
-        person(chart, cards, selection, 1, 1, "Jon Bell", ui("RXZoomPane.designLead"), "teal");
-        person(chart, cards, selection, 3, 1, "Mia Lee", ui("RXZoomPane.productLead"), "blue");
-        person(chart, cards, selection, 0.5, 2, "Eli Ross", ui("RXZoomPane.illustration"), "teal");
-        person(chart, cards, selection, 1.5, 2, "Sara Kim", ui("RXZoomPane.uxResearch"), "teal");
-        person(chart, cards, selection, 2.5, 2, "Sam Ito", ui("common.engineering"), "blue");
-        person(chart, cards, selection, 3.5, 2, "Mina Park", ui("common.analytics"), "blue");
-        branch(chart, 2, 0, 1);
-        branch(chart, 1, 1, 0.5);
-        branch(chart, 3, 1, 0.5);
+        RXHierarchyView<Person> chart = new RXHierarchyView<>(
+                person("Ada Chen", ui("RXZoomPane.director"), "violet",
+                        person("Jon Bell", ui("RXZoomPane.designLead"), "teal",
+                                person("Eli Ross", ui("RXZoomPane.illustration"), "teal"),
+                                person("Sara Kim", ui("RXZoomPane.uxResearch"), "teal")),
+                        person("Mia Lee", ui("RXZoomPane.productLead"), "blue",
+                                person("Sam Ito", ui("common.engineering"), "blue"),
+                                person("Mina Park", ui("common.analytics"), "blue"))));
+        chart.setCollapsible(true);
+        chart.setCellFactory(view -> new PersonCell());
 
         RXZoomPane pane = new RXZoomPane(chart);
-        pane.setPrefHeight(chart.getPrefHeight());
-        for (ToggleButton card : cards.values()) {
-            card.setOnAction(event -> {
-                if (card.isSelected()) {
-                    pane.zoomTo(card);
-                } else {
-                    pane.fitToViewport();
-                }
-            });
-        }
+        pane.setPrefHeight(340);
+        pane.setWheelZoom(WheelZoom.ALWAYS);
+        chart.setOnAction(event -> zoomTo(pane, chart, event.getTreeItem()));
         RXZoomNavigator map = new RXZoomNavigator(pane);
         map.setPrefWidth(168);
         CheckBox snapshot = new CheckBox(ui("RXZoomPane.snapshot"));
@@ -175,15 +160,16 @@ public final class RXZoomPaneSamples {
         result.managedProperty().bind(result.visibleProperty());
         find.setOnAction(event -> {
             String query = search.getText().strip().toLowerCase(Locale.ROOT);
-            ToggleButton card = cards.entrySet().stream()
-                    .filter(entry -> !query.isEmpty() && entry.getKey().contains(query))
-                    .map(Map.Entry::getValue).findFirst().orElse(null);
-            result.setVisible(card == null);
-            if (card == null) {
+            TreeItem<Person> person = team(chart.getRoot())
+                    .filter(item -> !query.isEmpty() && item.getValue().name().toLowerCase(Locale.ROOT).contains(query))
+                    .findFirst().orElse(null);
+            result.setVisible(person == null);
+            if (person == null) {
                 result.setText(ui("RXZoomPane.noMatch"));
             } else {
-                card.setSelected(true);
-                pane.zoomTo(card);
+                // First, as it opens the branch that may hide the person.
+                zoomTo(pane, chart, person);
+                chart.getSelectionModel().select(person);
             }
         });
         search.setOnAction(event -> find.fire());
@@ -207,33 +193,58 @@ public final class RXZoomPaneSamples {
         return new VBox(12, tools, body);
     }
 
-    private static void person(Pane chart, Map<String, ToggleButton> cards, ToggleGroup selection,
-                               double column, int row, String name, String role, String color) {
-        Label initials = new Label(name.substring(0, 1) + name.charAt(name.indexOf(' ') + 1));
-        initials.getStyleClass().addAll("initials", color);
-        Label title = new Label(name);
-        title.getStyleClass().add("person-name");
-        Label detail = new Label(role);
-        detail.getStyleClass().add("job");
-        HBox info = new HBox(10, initials, new VBox(3, title, detail));
-        info.setAlignment(Pos.CENTER_LEFT);
-        ToggleButton card = new ToggleButton(null, info);
-        card.getStyleClass().add("person");
-        card.setAccessibleText(name + ", " + role);
-        card.setToggleGroup(selection);
-        card.setPrefSize(CARD_WIDTH, CARD_HEIGHT);
-        card.relocate(column * COLUMN - CARD_WIDTH / 2, TOP + row * ROW);
-        chart.getChildren().add(card);
-        cards.put(name.toLowerCase(Locale.ROOT), card);
+    private static void zoomTo(RXZoomPane pane, RXHierarchyView<Person> chart, TreeItem<Person> person) {
+        pane.zoomTo(2);
+        chart.scrollTo(person, RXScrollAlignment.CENTER);
     }
 
-    private static void branch(Pane chart, double column, int row, double span) {
-        double x = column * COLUMN;
-        double y = TOP + row * ROW;
-        double mid = y + (CARD_HEIGHT + ROW) / 2;
-        double left = x - span * COLUMN;
-        double right = x + span * COLUMN;
-        chart.getChildren().addAll(new Line(x, y + CARD_HEIGHT, x, mid), new Line(left, mid, right, mid),
-                new Line(left, mid, left, y + ROW), new Line(right, mid, right, y + ROW));
+    private static Stream<TreeItem<Person>> team(TreeItem<Person> lead) {
+        return Stream.concat(Stream.of(lead), lead.getChildren().stream().flatMap(RXZoomPaneSamples::team));
+    }
+
+    @SafeVarargs
+    private static TreeItem<Person> person(String name, String role, String color, TreeItem<Person>... reports) {
+        TreeItem<Person> person = new TreeItem<>(new Person(name, role, color));
+        person.getChildren().addAll(List.of(reports));
+        person.setExpanded(true);
+        return person;
+    }
+
+    private record Person(String name, String role, String color) {
+    }
+
+    private static final class PersonCell extends RXHierarchyCell<Person> {
+
+        private final Label initials = new Label();
+        private final Label name = new Label();
+        private final Label role = new Label();
+        private final HBox card = new HBox(10, initials, new VBox(3, name, role));
+        private String color;
+
+        private PersonCell() {
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            card.setAlignment(Pos.CENTER_LEFT);
+            initials.getStyleClass().add("initials");
+            name.getStyleClass().add("person-name");
+            role.getStyleClass().add("job");
+        }
+
+        @Override
+        protected void updateItem(Person person, boolean empty) {
+            super.updateItem(person, empty);
+            if (empty || person == null) {
+                setAccessibleText(null);
+                setGraphic(null);
+                return;
+            }
+            initials.setText(person.name().substring(0, 1) + person.name().charAt(person.name().indexOf(' ') + 1));
+            initials.getStyleClass().remove(color);
+            color = person.color();
+            initials.getStyleClass().add(color);
+            name.setText(person.name());
+            role.setText(person.role());
+            setAccessibleText(person.name() + ", " + person.role());
+            setGraphic(card);
+        }
     }
 }
