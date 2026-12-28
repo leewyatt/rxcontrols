@@ -131,7 +131,7 @@ table.setItems(sorted);
 
 The table has no filter of its own. A column with `filterButtonVisible` shows a button in its header, and `onFilterAction` asks the application to show its filter, for example in an `RXPopover` at the anchor of the event. Call `setFiltered(true)` on the column while its filter applies, and the button shows it.
 
-After a new predicate, the row of the cursor is the only one that can still be selected. To keep all the selected rows that pass the filter, select them again:
+A new predicate keeps at most one of the selected rows selected. To keep all of them that pass the filter, select them again:
 
 ```java
 MultipleSelectionModel<Order> selection = table.getSelectionModel();

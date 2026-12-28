@@ -131,7 +131,7 @@ table.setItems(sorted);
 
 表格自己不做筛选。列的 `filterButtonVisible` 为 `true` 时，表头上显示一个筛选按钮；点击它触发 `onFilterAction`，由应用显示自己的筛选界面，例如在事件给出的锚点上弹出一个 `RXPopover`。筛选生效期间对这一列调用 `setFiltered(true)`，按钮会显示为已筛选。
 
-更换筛选条件后，最多只有光标所在的那一行保持选中。要让通过筛选的行都保持选中，就重新选中它们：
+更换筛选条件后，已选中的行最多保留一行。要让其中通过筛选的行都保持选中，就重新选中它们：
 
 ```java
 MultipleSelectionModel<Order> selection = table.getSelectionModel();
