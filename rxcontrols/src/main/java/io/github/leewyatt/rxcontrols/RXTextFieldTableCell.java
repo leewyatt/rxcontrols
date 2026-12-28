@@ -12,7 +12,9 @@ import javafx.util.StringConverter;
  * the one the table's default cell shows, through the column's
  * {@link RXTableColumn#converterProperty() converter}, and the edited text becomes a
  * value through the converter's {@code fromString}. Without a converter only strings are
- * edited: a cell with another value does not start editing.
+ * edited: a cell with another value does not start editing. Give a column of another type
+ * a converter also where its values may be {@code null}: the text typed into an empty cell
+ * would be stored as it is.
  *
  * <pre>{@code
  * table.setEditable(true);
