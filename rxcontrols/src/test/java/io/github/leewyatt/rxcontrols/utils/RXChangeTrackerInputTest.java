@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXIntegerField;
 import io.github.leewyatt.rxcontrols.utils.RXChangeTracker.Snapshot;
 import io.github.leewyatt.rxcontrols.utils.RXChangeTracker.TrackedValue;
 import javafx.application.Platform;
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
@@ -19,9 +20,11 @@ import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import javafx.util.converter.CurrencyStringConverter;
 import javafx.util.converter.IntegerStringConverter;
+import javafx.util.converter.NumberStringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
@@ -150,6 +153,82 @@ public class RXChangeTrackerInputTest {
     }
 
     @Test
+    public void aSpinnerThatIsLockedBeforeTheResetGetsItsTextBack() throws Exception {
+        runOnFx(() -> {
+            Spinner<Integer> spinner = new Spinner<>(0, 99, 28);
+            spinner.setEditable(true);
+            show(spinner);
+            RXChangeTracker changes = new RXChangeTracker();
+            changes.track(spinner);
+            spinner.getEditor().setText("30");
+            spinner.setEditable(false);
+            assertTrue(changes.isDirty());
+            changes.reset();
+            assertEquals("28", spinner.getEditor().getText());
+            spinner.setEditable(true);
+            assertFalse(changes.isDirty());
+        });
+    }
+
+    @Test
+    public void aSpinnerThatGotItsConverterLateIsNotEdited() throws Exception {
+        runOnFx(() -> {
+            for (boolean editable : new boolean[] {false, true}) {
+                Spinner<Integer> spinner = new Spinner<>(0, 99, 28);
+                spinner.setEditable(editable);
+                spinner.getValueFactory().setConverter(new KilogramConverter());
+                RXChangeTracker changes = new RXChangeTracker();
+                changes.track(spinner);
+                show(spinner);
+                assertFalse(changes.isDirty(), "JavaFX 17 still shows 28 without the unit");
+                spinner.increment();
+                assertTrue(changes.isDirty());
+                changes.reset();
+                assertEquals("28 kg", spinner.getEditor().getText());
+                assertFalse(changes.isDirty());
+            }
+        });
+    }
+
+    @Test
+    public void aSpinnerWhoseConverterOnlyWritesIsNotEdited() throws Exception {
+        runOnFx(() -> {
+            Spinner<Integer> spinner = new Spinner<>(0, 99, 28);
+            spinner.getValueFactory().setConverter(new KilogramConverter() {
+                @Override
+                public Integer fromString(String text) {
+                    throw new UnsupportedOperationException();
+                }
+            });
+            RXChangeTracker changes = new RXChangeTracker();
+            changes.track(spinner);
+            show(spinner);
+            assertFalse(changes.isDirty());
+        });
+    }
+
+    @Test
+    public void aDraftInAnInputThatIsTrackedLaterIsReported() throws Exception {
+        runOnFx(() -> {
+            Spinner<Integer> spinner = new Spinner<>(0, 99, 28);
+            spinner.setEditable(true);
+            show(spinner);
+            spinner.getEditor().setText("30");
+            RXChangeTracker changes = new RXChangeTracker();
+            BooleanBinding clean = changes.dirtyProperty().not();
+            assertTrue(clean.get());
+
+            TrackedValue<Integer> value = changes.track(spinner);
+            BooleanBinding valueClean = value.dirtyProperty().not();
+            assertFalse(valueClean.get());
+            assertFalse(clean.get(), "tracked");
+            changes.reset();
+            assertTrue(valueClean.get());
+            assertTrue(clean.get(), "reset");
+        });
+    }
+
+    @Test
     public void typingInAComboBox() throws Exception {
         runOnFx(() -> {
             ComboBox<String> comboBox = new ComboBox<>(FXCollections.observableArrayList("A", "B"));
@@ -191,6 +270,32 @@ public class RXChangeTrackerInputTest {
             assertTrue(changes.isDirty());
             comboBox.setValue("A");
             assertFalse(changes.isDirty());
+        });
+    }
+
+    @Test
+    public void aDraftInAComboBoxThatIsLockedIsNoEditUntilItShowsAgain() throws Exception {
+        runOnFx(() -> {
+            ComboBox<String> comboBox = new ComboBox<>(FXCollections.observableArrayList("A", "B"));
+            comboBox.setEditable(true);
+            comboBox.setValue("A");
+            show(comboBox);
+            RXChangeTracker changes = new RXChangeTracker();
+            changes.track(comboBox);
+            BooleanBinding clean = changes.dirtyProperty().not();
+            comboBox.getEditor().setText("C");
+            assertFalse(clean.get(), "typed");
+            comboBox.setEditable(false);
+            assertTrue(clean.get(), "locked, it shows its value");
+            comboBox.setEditable(true);
+            assertEquals("C", comboBox.getEditor().getText());
+            assertFalse(clean.get(), "unlocked");
+
+            comboBox.setEditable(false);
+            changes.reset();
+            comboBox.setEditable(true);
+            assertEquals("A", comboBox.getEditor().getText(), "reset while it was locked");
+            assertTrue(clean.get());
         });
     }
 
@@ -325,6 +430,32 @@ public class RXChangeTrackerInputTest {
     }
 
     @Test
+    public void theLastDigitOfALongNumberEditedDuringASaveStaysAnEdit() throws Exception {
+        runOnFx(() -> {
+            BigDecimal stored = new BigDecimal("123456789012345678");
+            TextFormatter<Number> number = new TextFormatter<>(new NumberStringConverter(Locale.US, "0"), stored);
+            TextField field = new TextField();
+            field.setTextFormatter(number);
+            show(field);
+            RXChangeTracker changes = new RXChangeTracker();
+            TrackedValue<Number> value = changes.track(number.valueProperty(), field);
+            field.commitValue();
+            field.setText("123456789012345678");
+            field.commitValue();
+            assertFalse(changes.isDirty(), "read again as a Long");
+
+            Snapshot sent = changes.snapshot();
+            field.setText("123456789012345679");
+            field.commitValue();
+            assertTrue(changes.isDirty());
+            assertTrue(changes.accept(sent));
+            value.adopt(stored);
+            assertEquals("123456789012345679", field.getText());
+            assertTrue(changes.isDirty());
+        });
+    }
+
+    @Test
     public void aFieldWithABoundValueKeepsIt() throws Exception {
         runOnFx(() -> {
             RXIntegerField field = new RXIntegerField(28);
@@ -387,6 +518,19 @@ public class RXChangeTrackerInputTest {
     }
 
     // As the user does: setText would commit at once.
+    private static class KilogramConverter extends StringConverter<Integer> {
+
+        @Override
+        public String toString(Integer value) {
+            return value == null ? "" : value + " kg";
+        }
+
+        @Override
+        public Integer fromString(String text) {
+            return Integer.valueOf(text.replace(" kg", ""));
+        }
+    }
+
     private static void type(TextField field, String text) {
         field.selectAll();
         field.replaceSelection(text);

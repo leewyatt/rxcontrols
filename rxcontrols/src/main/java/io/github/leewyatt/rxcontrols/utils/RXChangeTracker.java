@@ -16,6 +16,7 @@ import javafx.scene.control.TextFormatter;
 import javafx.util.StringConverter;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -105,8 +106,7 @@ public final class RXChangeTracker {
         private final Consumer<? super T> writer;
         private final UnaryOperator<T> copier;
         private final BiPredicate<? super T, ? super T> same;
-        // Whether a text is typed into the input that is not its value yet.
-        private final BooleanSupplier typing;
+        private final InputText text;
         private final Observable[] dependencies;
         private final InvalidationListener listener = this::changed;
         private final Flag dirty = new Flag(this, this::differs);
@@ -114,13 +114,13 @@ public final class RXChangeTracker {
 
         private TrackedValue(RXChangeTracker tracker, Supplier<? extends T> reader, Consumer<? super T> writer,
                              UnaryOperator<T> copier, BiPredicate<? super T, ? super T> same,
-                             BooleanSupplier typing, Observable... dependencies) {
+                             InputText text, Observable... dependencies) {
             this.tracker = tracker;
             this.reader = reader;
             this.writer = writer;
             this.copier = copier;
             this.same = same;
-            this.typing = typing;
+            this.text = text;
             this.dependencies = dependencies;
             this.baseline = copy();
             for (Observable dependency : dependencies) {
@@ -186,7 +186,7 @@ public final class RXChangeTracker {
         }
 
         private boolean differs() {
-            return !same.test(reader.get(), baseline) || typing.getAsBoolean();
+            return !same.test(reader.get(), baseline) || text.typed().getAsBoolean();
         }
 
         private T copy() {
@@ -294,7 +294,7 @@ public final class RXChangeTracker {
             if (!property.isBound()) {
                 property.setValue(value);
             }
-        }, UnaryOperator.identity(), same, () -> false, property));
+        }, UnaryOperator.identity(), same, InputText.NONE, property));
     }
 
     /**
@@ -312,10 +312,28 @@ public final class RXChangeTracker {
             if (factory != null && !factory.valueProperty().isBound()) {
                 factory.setValue(value);
             }
-        }, spinner.getEditor(), spinner::isEditable, value -> {
+        }, spinner.getEditor(), spinner.editableProperty(), () -> true, () -> isTyped(spinner), value -> {
             SpinnerValueFactory<T> factory = spinner.getValueFactory();
             return textOf(value, factory == null ? null : factory.getConverter());
         });
+    }
+
+    // The spinner of JavaFX 17 does not write its text again when it gets another
+    // converter, so a text that differs may still be the value. One that cannot be read
+    // counts only where the user can have typed it: the converter may be one that only
+    // writes.
+    private static <T> boolean isTyped(Spinner<T> spinner) {
+        SpinnerValueFactory<T> factory = spinner.getValueFactory();
+        StringConverter<T> converter = factory == null ? null : factory.getConverter();
+        T read = null;
+        if (converter != null) {
+            try {
+                read = converter.fromString(spinner.getEditor().getText());
+            } catch (RuntimeException ex) {
+                // Not the text of a value.
+            }
+        }
+        return read == null ? spinner.isEditable() : !sameValue(read, spinner.getValue());
     }
 
     /**
@@ -333,7 +351,7 @@ public final class RXChangeTracker {
             if (!comboBox.valueProperty().isBound()) {
                 comboBox.setValue(value);
             }
-        }, comboBox.getEditor(), () -> comboBox.isEditable() && comboBox.getSkin() != null,
+        }, comboBox.getEditor(), comboBox.editableProperty(), () -> comboBox.getSkin() != null, comboBox::isEditable,
                 value -> value == null ? "" : textOf(value, comboBox.getConverter()));
     }
 
@@ -350,7 +368,7 @@ public final class RXChangeTracker {
             if (!datePicker.valueProperty().isBound()) {
                 datePicker.setValue(value);
             }
-        }, datePicker.getEditor(), () -> datePicker.getSkin() != null,
+        }, datePicker.getEditor(), datePicker.editableProperty(), () -> datePicker.getSkin() != null, () -> true,
                 value -> value == null ? "" : textOf(value, datePicker.getConverter()));
     }
 
@@ -379,7 +397,8 @@ public final class RXChangeTracker {
             if (!value.isBound()) {
                 value.setValue(baseline);
             }
-        }, field, () -> converterOf(field) != null, current -> textOf(current, converterOf(field)));
+        }, field, field.editableProperty(), () -> converterOf(field) != null, () -> true,
+                current -> textOf(current, converterOf(field)));
     }
 
     @SuppressWarnings("unchecked")
@@ -389,17 +408,21 @@ public final class RXChangeTracker {
     }
 
     // The skins of a combo box and a date picker write the text of the value into the
-    // editor, so before there is a skin the text says nothing.
+    // editor, so before there is a skin the text says nothing. A combo box that is not
+    // editable shows its value in place of the text.
     private <T> TrackedValue<T> trackInput(ObservableValue<T> value, Consumer<T> writer, TextField editor,
-                                           BooleanSupplier hasText, Function<T, String> text) {
-        BooleanSupplier typing = () -> hasText.getAsBoolean()
+                                           Observable editable, BooleanSupplier hasText, BooleanSupplier typed,
+                                           Function<T, String> text) {
+        BooleanSupplier stale = () -> hasText.getAsBoolean()
                 && !Objects.requireNonNullElse(editor.getText(), "").equals(text.apply(value.getValue()));
         return add(new TrackedValue<>(this, value::getValue, baseline -> {
             writer.accept(baseline);
-            if (typing.getAsBoolean()) {
+            if (stale.getAsBoolean()) {
                 editor.setText(text.apply(value.getValue()));
             }
-        }, UnaryOperator.identity(), RXChangeTracker::sameValue, typing, value, editor.textProperty()));
+        }, UnaryOperator.identity(), RXChangeTracker::sameValue,
+                new InputText(() -> stale.getAsBoolean() && typed.getAsBoolean(), stale),
+                value, editor.textProperty(), editable));
     }
 
     private static <T> String textOf(T value, StringConverter<T> converter) {
@@ -420,7 +443,7 @@ public final class RXChangeTracker {
     public <E> TrackedValue<List<E>> trackList(ObservableList<E> list) {
         Objects.requireNonNull(list, "list");
         return add(new TrackedValue<>(this, () -> list, list::setAll,
-                items -> Collections.unmodifiableList(new ArrayList<>(items)), List::equals, () -> false, list));
+                items -> Collections.unmodifiableList(new ArrayList<>(items)), List::equals, InputText.NONE, list));
     }
 
     /**
@@ -446,7 +469,7 @@ public final class RXChangeTracker {
             Objects.requireNonNull(dependency, "dependency");
         }
         return add(new TrackedValue<>(this, reader, writer, UnaryOperator.identity(),
-                RXChangeTracker::sameValue, () -> false, observed));
+                RXChangeTracker::sameValue, InputText.NONE, observed));
     }
 
     /**
@@ -468,19 +491,39 @@ public final class RXChangeTracker {
 
     private <T> TrackedValue<T> add(TrackedValue<T> value) {
         tracked.add(value);
+        // A text may have been typed into the input before.
+        if (value.differs()) {
+            update();
+        }
         return value;
     }
 
     private static boolean sameValue(Object first, Object second) {
-        if (first instanceof BigDecimal number && second instanceof BigDecimal other) {
-            return number.compareTo(other) == 0;
-        }
-        // A converter may read 12.0 as a Double and "12" as a Long.
-        if (first instanceof Number number && second instanceof Number other
-                && number.getClass() != other.getClass()) {
-            return number.doubleValue() == other.doubleValue();
+        if (first instanceof Number number && second instanceof Number other) {
+            // A double cannot tell long integers apart that differ in their last digits.
+            BigDecimal decimal = decimalOf(number);
+            BigDecimal otherDecimal = decimalOf(other);
+            if (decimal != null && otherDecimal != null) {
+                return decimal.compareTo(otherDecimal) == 0;
+            }
+            // A converter may read 12.0 as a Double and "12" as a Long.
+            if (number.getClass() != other.getClass()) {
+                return number.doubleValue() == other.doubleValue();
+            }
         }
         return Objects.equals(first, second) || isEmptyText(first) && isEmptyText(second);
+    }
+
+    // The exact value of an integer or a decimal number, or null for any other number.
+    private static BigDecimal decimalOf(Number number) {
+        if (number instanceof BigDecimal decimal) {
+            return decimal;
+        }
+        if (number instanceof BigInteger integer) {
+            return new BigDecimal(integer);
+        }
+        return number instanceof Long || number instanceof Integer || number instanceof Short || number instanceof Byte
+                ? BigDecimal.valueOf(number.longValue()) : null;
     }
 
     private static boolean isEmptyText(Object value) {
@@ -614,7 +657,7 @@ public final class RXChangeTracker {
     // Written when it is not the very baseline, which an empty string is not when the
     // baseline is null.
     private static <T> boolean write(TrackedValue<T> value) {
-        if (Objects.equals(value.reader.get(), value.baseline) && !value.typing.getAsBoolean()) {
+        if (Objects.equals(value.reader.get(), value.baseline) && !value.text.stale().getAsBoolean()) {
             return false;
         }
         value.writer.accept(value.baseline);
@@ -633,6 +676,19 @@ public final class RXChangeTracker {
         }
         tracked.clear();
         update();
+    }
+
+    // ==================== Input Text ====================
+
+    /**
+     * What the text of an input that commits says beside its value.
+     *
+     * @param typed whether it is an edit that is not in the value yet
+     * @param stale whether it is not the text of the value, so that a reset writes it again
+     */
+    private record InputText(BooleanSupplier typed, BooleanSupplier stale) {
+
+        private static final InputText NONE = new InputText(() -> false, () -> false);
     }
 
     // ==================== Flag ====================
