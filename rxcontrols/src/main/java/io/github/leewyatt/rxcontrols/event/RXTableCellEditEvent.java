@@ -94,7 +94,8 @@ public class RXTableCellEditEvent<S, T> extends Event {
     /**
      * Returns the row index of the edited cell at the time of the event.
      *
-     * @return the row index
+     * @return the row index, or {@code -1} when a listener of
+     * {@link RXTableView#editingCellProperty()} has taken the row item out of the items
      */
     public int getIndex() {
         return index;

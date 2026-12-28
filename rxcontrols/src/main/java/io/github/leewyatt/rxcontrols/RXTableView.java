@@ -1250,6 +1250,15 @@ public class RXTableView<S> extends Control {
         setEditingCell(value);
     }
 
+    // For the cell whose edit ends: clears the position, and answers where the row is
+    // then, or -1 when it has left. A listener of the position may change the items, such
+    // as one that adds the rows it held back during the edit.
+    int endEditing(int index, S item) {
+        TrackedRow<S> row = new TrackedRow<>(item, index, itemsVersion);
+        setEditingCell(null, null);
+        return indexOf(row);
+    }
+
     private void setEditingCell(EditingCell<S> value) {
         if (!Objects.equals(value, editingCell.get())) {
             editingCell.set(value);

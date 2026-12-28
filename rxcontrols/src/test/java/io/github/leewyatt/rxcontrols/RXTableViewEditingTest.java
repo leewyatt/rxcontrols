@@ -809,6 +809,47 @@ public class RXTableViewEditingTest {
         });
     }
 
+    @Test
+    public void aCommitHandlerGetsTheIndexOfItsRowWhenAListenerOfTheEditingCellAddsARow() throws Exception {
+        onFx(() -> {
+            EntryTable t = new EntryTable();
+            // As a row that came in during the edit and was held back until its end.
+            t.table.editingCellProperty().addListener((observable, old, now) -> {
+                if (now == null) {
+                    t.items.add(0, new Entry("Incoming", 100));
+                }
+            });
+            press(cellIn(t.table, 2, t.title), 1, false);
+            t.table.edit(2, t.title);
+            TextField editor = (TextField) t.root.getScene().getFocusOwner();
+            editor.setText("Changed");
+            key(editor, KeyCode.ENTER);
+            pump(t.root);
+            assertEquals(new Entry("Entry 1", 1), t.items.get(2), "another row is not written to");
+            assertEquals(new Entry("Changed", 2), t.items.get(3));
+            assertEquals(List.of(3), t.table.getSelectionModel().getSelectedIndices(), "the row stays selected");
+            assertEquals(3, t.table.getFocusedIndex());
+        });
+    }
+
+    @Test
+    public void aCommitHandlerGetsNoIndexWhenAListenerOfTheEditingCellRemovesItsRow() throws Exception {
+        onFx(() -> {
+            EntryTable t = new EntryTable();
+            Entry edited = t.items.get(2);
+            t.table.editingCellProperty().addListener((observable, old, now) -> {
+                if (now == null) {
+                    t.items.remove(edited);
+                }
+            });
+            List<String> commits = new ArrayList<>();
+            t.title.setOnEditCommit(event -> commits.add(event.getIndex() + " " + event.getRowValue().title()));
+            t.table.edit(2, t.title);
+            t.table.commitEdit();
+            assertEquals(List.of("-1 Entry 2"), commits);
+        });
+    }
+
     // ==================== Check box cell ====================
 
     @Test

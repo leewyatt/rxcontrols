@@ -415,7 +415,7 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
         int index = position == null ? getIndex() : position.index();
         boolean commit = table != null && type == RXTableCellEditEvent.EDIT_COMMIT;
         if (table != null) {
-            table.setEditingCell(null, null);
+            index = table.endEditing(index, editingItem);
         }
         try {
             if (commit) {
