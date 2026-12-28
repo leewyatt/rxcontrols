@@ -133,6 +133,7 @@ public final class RXZoomPaneSamples {
 
         RXZoomPane pane = new RXZoomPane(chart);
         pane.setPrefHeight(340);
+        pane.setWheelZoom(WheelZoom.ALWAYS);
         chart.setOnAction(event -> zoomTo(pane, chart, event.getTreeItem()));
         RXZoomNavigator map = new RXZoomNavigator(pane);
         map.setPrefWidth(168);
