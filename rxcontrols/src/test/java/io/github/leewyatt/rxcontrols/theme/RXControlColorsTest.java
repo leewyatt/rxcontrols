@@ -48,6 +48,7 @@ import io.github.leewyatt.rxcontrols.RXSpeedDialAction;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.RXTileView;
 import io.github.leewyatt.rxcontrols.RXTimeView;
+import io.github.leewyatt.rxcontrols.RXTreeView;
 import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXYearRangeView;
 import io.github.leewyatt.rxcontrols.internal.popup.FilterHistoryListView;
@@ -72,6 +73,7 @@ import javafx.scene.control.Labeled;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TreeItem;
+import javafx.scene.control.TreeView;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.BorderStroke;
@@ -1217,6 +1219,39 @@ public class RXControlColorsTest {
     }
 
     @Test
+    public void treeMatchesModenasTreeView() throws Exception {
+        List<String> states = List.of("idle", "focused");
+        for (Consumer<Scene> themer : List.<Consumer<Scene>>of(scene -> { }, RXControlColorsTest::darkPalette)) {
+            Map<String, String> ours = new LinkedHashMap<>();
+            Map<String, String> theirs = new LinkedHashMap<>();
+            runOnFx(() -> {
+                Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+                ours.putAll(frameStates(new RXTreeView<String>(), null, states, themer));
+                theirs.putAll(frameStates(new TreeView<String>(), null, states, themer));
+
+                TreeItem<String> root = new TreeItem<>("alpha");
+                root.getChildren().add(new TreeItem<>("beta"));
+                root.setExpanded(true);
+                RXTreeView<String> tree = new RXTreeView<>(root);
+                TreeView<String> nativeTree = new TreeView<>(root);
+                StackPane pane = new StackPane(nativeTree, tree);
+                themer.accept(new Scene(pane, 300, 200));
+                pane.applyCss();
+                pane.layout();
+                tree.getSelectionModel().select(0);
+                nativeTree.getSelectionModel().select(0);
+                pane.applyCss();
+                pane.layout();
+                CellColors rows = cellColors("tree", tree, ".rx-tree-cell");
+                ours.put("rows", rows.toString());
+                theirs.put("rows", cellColors("tree", nativeTree, ".tree-cell").toString());
+                assertEquals(rows.surface(), fill(tree.lookup(".viewport")), "the rows lie on the color of the tree");
+            });
+            theirs.forEach((state, colors) -> assertEquals(colors, ours.get(state), state + " tree view colors"));
+        }
+    }
+
+    @Test
     public void menuButtonFrameMatchesModenasMenuButton() throws Exception {
         List<String> states = List.of("idle", "hover", "armed", "focused");
         for (Consumer<Scene> themer : List.<Consumer<Scene>>of(scene -> { }, RXControlColorsTest::darkPalette)) {
@@ -1354,6 +1389,7 @@ public class RXControlColorsTest {
                 new FocusMember("fill button", () -> new RXFillButton("Fill"), null, "stroke"),
                 new FocusMember("line button", () -> new RXLineButton("Line"), null, "stroke"),
                 new FocusMember("list view", RXListView::new, null, "container"),
+                new FocusMember("tree view", RXTreeView::new, null, "container"),
                 new FocusMember("tile view", RXTileView::new, null, "container"),
                 new FocusMember("masonry view", RXMasonryView::new, null, "container"),
                 new FocusMember("spatial view", RXSpatialView::new, null, "container"),

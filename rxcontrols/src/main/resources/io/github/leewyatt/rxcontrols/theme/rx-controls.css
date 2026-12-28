@@ -4546,6 +4546,12 @@
     -fx-padding: 1;
 }
 
+/* As light as a text field, like a Modena TreeView. The surface and the text colors derive
+   from -fx-background, so they follow. */
+.rx-tree-view {
+    -fx-background: -fx-control-inner-background;
+}
+
 /* AtlantaFX's own ListView and TreeView keep their plain frame when focused. */
 .rx-theme-atlantafx .rx-list-view:focused,
 .rx-theme-atlantafx.rx-list-view:focused,
