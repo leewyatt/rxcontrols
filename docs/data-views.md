@@ -81,6 +81,16 @@ table.setItems(sorted);
 
 The table has no filter of its own. A column with `filterButtonVisible` shows a button in its header, and `onFilterAction` asks the application to show its filter, for example in an `RXPopover` at the anchor of the event. Call `setFiltered(true)` on the column while its filter applies, and the button shows it.
 
+After a new predicate, the row of the cursor is the only one that can still be selected. To keep all the selected rows that pass the filter, select them again:
+
+```java
+MultipleSelectionModel<Order> selection = table.getSelectionModel();
+List<Order> selected = List.copyOf(selection.getSelectedItems());
+filtered.setPredicate(order -> shown.contains(order.status()));
+selection.clearSelection();
+selected.stream().filter(filtered::contains).forEach(selection::select);
+```
+
 `rowNumberColumnVisible` and `selectionColumnVisible` add the built-in columns of row numbers and of check boxes. Items in `getPinnedTopItems()` and `getPinnedBottomItems()` stay above and below the scrolling rows; every pinned row has its nodes, so pin a few. `summaryRowVisible` adds a row at the bottom, with the text each column's `summaryFactory` computes from the items. `Enter` or a double-click on a row fires `onAction`, and `Ctrl+C` (`Cmd+C` on macOS) copies the selected rows as tab-separated text.
 
 Cells are edited in a table with `setEditable(true)`, in the columns whose cell factory makes cells that edit: `RXTextFieldTableCell`, `RXComboBoxTableCell` and `RXCheckBoxTableCell`.
@@ -103,7 +113,9 @@ quantity.setOnEditCommit(event -> orders.set(sorted.getSourceIndexFor(orders, ev
         event.getRowValue().withQuantity(event.getNewValue())));
 ```
 
-A menu item or a shortcut that saves does not take the focus from the editor; call `table.commitEdit()` first, so that it reads what was typed. The [showcase](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXTableViewShowcase.java) has ten thousand orders with all of the above, and the [sampler page](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXTableViewSamples.java) an editable reading list.
+A menu item or a shortcut that saves does not take the focus from the editor; call `table.commitEdit()` first, so that it reads what was typed. Do the same before code closes the tab of the table or replaces its page: an edit that is open when the table leaves the scene is cancelled.
+
+The [showcase](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/showcase/RXTableViewShowcase.java) has ten thousand orders with all of the above, and the [sampler page](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXTableViewSamples.java) a table of projects with badges, progress bars and a filter, and an editable reading list.
 
 All rows have the same height. Cells are not selected on their own, and `Tab` leaves the table instead of moving to the next cell.
 
