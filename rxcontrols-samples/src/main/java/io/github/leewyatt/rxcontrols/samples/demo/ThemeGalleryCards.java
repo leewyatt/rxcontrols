@@ -118,6 +118,8 @@ import io.github.leewyatt.rxcontrols.RXStatePane;
 import io.github.leewyatt.rxcontrols.RXSwitchButton;
 import io.github.leewyatt.rxcontrols.RXTab;
 import io.github.leewyatt.rxcontrols.RXTabPane;
+import io.github.leewyatt.rxcontrols.RXTableColumn;
+import io.github.leewyatt.rxcontrols.RXTableView;
 import io.github.leewyatt.rxcontrols.RXTaskButton;
 import io.github.leewyatt.rxcontrols.RXTemporalViewBase;
 import io.github.leewyatt.rxcontrols.RXTextField;
@@ -176,6 +178,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -329,6 +332,8 @@ final class ThemeGalleryCards {
         list.add(card("RXStatePane", "Loading overlay over content.", buildRXStatePane()));
         list.add(card("RXSwitchButton", "On / off switch.", buildRXSwitchButton()));
         list.add(wide("RXTabPane", "Tabs with a sliding underline indicator.", buildRXTabPane()));
+        list.add(wide("RXTableView", "Virtualized table with frozen columns and a summary row.",
+                buildRXTableView()));
         list.add(card("RXTaskButton", "Shows a task running, then whether it succeeded or failed.",
                 buildRXTaskButton()));
         list.add(card("RXTextField", "Text field with leading and trailing slots.", buildRXTextField()));
@@ -1996,6 +2001,41 @@ final class ThemeGalleryCards {
         tabs.setPrefSize(600.0, 200.0);
         tabs.setMaxSize(Double.MAX_VALUE, 200.0);
         return tabs;
+    }
+
+    private static Node buildRXTableView() {
+        String[][] rows = {
+                {"api-gateway", "eu-west", "4.2.1", "Healthy", "212"},
+                {"billing", "us-east", "2.9.0", "Degraded", "87"},
+                {"catalog", "eu-west", "1.14.3", "Healthy", "164"},
+                {"checkout", "ap-south", "3.0.7", "Healthy", "301"},
+                {"identity", "us-east", "5.1.0", "Healthy", "143"},
+                {"notifications", "eu-west", "0.9.12", "Down", "0"},
+                {"search", "ap-south", "2.3.5", "Healthy", "256"},
+                {"shipping", "us-east", "1.8.2", "Healthy", "98"}};
+        RXTableView<String[]> table = new RXTableView<>(FXCollections.observableArrayList(rows));
+        table.getColumns().add(galleryColumn("Service", 0, 120.0));
+        table.getColumns().add(galleryColumn("Region", 1, 90.0));
+        table.getColumns().add(galleryColumn("Version", 2, 80.0));
+        table.getColumns().add(galleryColumn("Status", 3, 90.0));
+        table.getColumns().add(galleryColumn("Requests / s", 4, 100.0));
+        table.getColumns().get(0).setFrozenSide(RXTableColumn.FrozenSide.START);
+        table.getColumns().get(1).setFlexGrow(1.0);
+        table.getColumns().get(4).setSummaryFactory(services -> services.size() + " services");
+        table.setSummaryRowVisible(true);
+        table.setRowNumberColumnVisible(true);
+        table.getSortOrder().add(table.getColumns().get(0));
+        table.getSelectionModel().select(1);
+        table.setPrefSize(600.0, 220.0);
+        table.setMaxSize(Double.MAX_VALUE, 220.0);
+        return table;
+    }
+
+    private static RXTableColumn<String[], String> galleryColumn(String text, int field, double width) {
+        RXTableColumn<String[], String> column = new RXTableColumn<>(text);
+        column.setCellValueFactory(features -> new SimpleStringProperty(features.getValue()[field]));
+        column.setPrefWidth(width);
+        return column;
     }
 
     private static Node tabPage(String text) {

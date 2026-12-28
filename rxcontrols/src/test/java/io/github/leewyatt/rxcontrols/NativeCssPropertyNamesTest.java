@@ -119,6 +119,7 @@ public class NativeCssPropertyNamesTest {
                 Arguments.of("RXChipInput", chipInput, "vgap", "17.5", SIZE),
                 Arguments.of("RXListView", (Supplier<Node>) RXListView::new, "fixed-cell-size", "17.5", SIZE),
                 Arguments.of("RXTreeView", (Supplier<Node>) RXTreeView::new, "fixed-cell-size", "17.5", SIZE),
+                Arguments.of("RXTableView", (Supplier<Node>) RXTableView::new, "fixed-cell-size", "17.5", SIZE),
                 Arguments.of("RXTreeView", (Supplier<Node>) RXTreeView::new, "animated", FLIP, null),
                 Arguments.of("RXHierarchyView", (Supplier<Node>) RXHierarchyView::new, "animated", FLIP, null),
                 Arguments.of("RXTreeCell", (Supplier<Node>) RXTreeCell::new, "indent", "17.5", SIZE),

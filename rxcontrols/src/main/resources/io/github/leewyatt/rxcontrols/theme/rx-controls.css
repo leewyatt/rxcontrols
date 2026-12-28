@@ -31,7 +31,7 @@
 .rx-slider, .rx-range-slider, .rx-spatial-view,
 .rx-skeleton, .rx-skeleton-pane, .rx-state-pane, .rx-switch-button, .rx-task-button, .rx-text-field, .rx-text-view,
 .rx-kanban-view, .rx-list-view, .rx-menu-button, .rx-menu-list,
-.rx-tab-pane, .rx-tile-pane, .rx-tile-view, .rx-titled-pane, .rx-time-picker, .rx-time-range-picker, .rx-time-view, .rx-timeline-view, .rx-toggle-button, .rx-tour, .rx-transfer-view, .rx-transition-button,
+.rx-tab-pane, .rx-table-view, .rx-tile-pane, .rx-tile-view, .rx-titled-pane, .rx-time-picker, .rx-time-range-picker, .rx-time-view, .rx-timeline-view, .rx-toggle-button, .rx-tour, .rx-transfer-view, .rx-transition-button,
 .rx-transition-label, .rx-transition-pane, .rx-tree-view, .rx-wave-progress-indicator, .rx-week-picker, .rx-week-range-picker,
 .rx-week-range-view, .rx-week-view, .rx-year-picker, .rx-year-range-picker, .rx-year-range-view,
 .rx-year-view, .rx-zoom-navigator, .rx-zoom-pane {
@@ -322,6 +322,8 @@
 .rx-theme-atlantafx.rx-menu-list,
 .rx-theme-atlantafx .rx-tab-pane,
 .rx-theme-atlantafx.rx-tab-pane,
+.rx-theme-atlantafx .rx-table-view,
+.rx-theme-atlantafx.rx-table-view,
 .rx-theme-atlantafx .rx-tile-pane,
 .rx-theme-atlantafx.rx-tile-pane,
 .rx-theme-atlantafx .rx-tile-view,
@@ -411,6 +413,8 @@
     -fx-base: -color-bg-default;
     -fx-color: -color-bg-default;
     -fx-control-inner-background: -color-bg-default;
+    /* AtlantaFX bands table rows only in its .striped style. */
+    -fx-control-inner-background-alt: -color-bg-default;
     -fx-hover-base: -color-bg-subtle;
     -fx-pressed-base: -color-bg-inset;
     -fx-text-base-color: -color-fg-default;
@@ -4973,6 +4977,392 @@
 
 /*******************************************************************************
  *                                                                             *
+ * RXTableView                                                                 *
+ *                                                                             *
+ ******************************************************************************/
+/* The body follows a Modena TableView: the light inner background with banded
+   rows, not the -rx-surface of the lists. */
+.rx-table-view {
+    -rx-focus-fill: -fx-control-inner-background;
+    -fx-table-cell-border-color: derive(-fx-color, 5%);
+    -fx-background-color: -fx-box-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-padding: 1;
+}
+
+/* As in the list: the bars draw only their inner edge, the table frame is the rest. */
+.rx-table-view > .viewport > .scroll-bar:vertical {
+    -fx-background-insets: 1 1 1 0, 1;
+    -fx-padding: 1 0 1 0;
+}
+
+.rx-table-view > .viewport > .scroll-bar:vertical > .increment-button,
+.rx-table-view > .viewport > .scroll-bar:vertical > .decrement-button {
+    -fx-padding: 0.25em 0.25em 0.25em 0.166667em; /* 3 3 3 2 */
+}
+
+.rx-table-view > .scroll-bar:horizontal {
+    -fx-background-insets: 0 1 1 1, 1;
+    -fx-padding: 0 1 0 1;
+}
+
+.rx-table-view > .scroll-bar:horizontal > .increment-button,
+.rx-table-view > .scroll-bar:horizontal > .decrement-button {
+    -fx-padding: 0.166667em 0.25em 0.25em 0.25em; /* 2 3 3 3 */
+}
+
+.rx-table-view > .placeholder {
+    -fx-alignment: center;
+}
+
+.rx-table-view > .header {
+    -fx-background-color: -fx-inner-border, -fx-body-color;
+    -fx-background-insets: 0, 1;
+}
+
+.rx-table-view > .header > * > .column-header,
+.rx-table-view > .header > .filler {
+    -fx-background-color: -fx-box-border, -fx-inner-border, -fx-body-color;
+    -fx-background-insets: 0, 0 1 1 0, 1 2 2 1;
+    -fx-font-weight: bold;
+    -fx-padding: 0.25em 0.333333em 0.25em 0.333333em; /* 3 4 3 4 */
+}
+
+.rx-table-view > .header > .filler {
+    -fx-background-insets: 0, 0 0 1 0, 1 1 2 1;
+}
+
+.rx-table-view > .header > * > .column-header > .title {
+    -fx-alignment: center;
+}
+
+.rx-table-view > .header > * > .column-header > .sort-order {
+    -fx-font-size: 0.916667em; /* 11 */
+}
+
+.rx-table-view > .header > * > .column-header > .arrow {
+    -fx-pref-width: 0.583333em; /* 7 */
+    -fx-pref-height: 0.333333em; /* 4 */
+    -fx-background-color: -fx-mark-color;
+    -fx-shape: "M 0 0 h 7 l -3.5 4 z";
+}
+
+.rx-table-view > .header > * > .column-header:ascending > .arrow {
+    -fx-rotate: 180;
+}
+
+.rx-table-view > .header > * > .column-header > .filter-button {
+    -fx-pref-width: 1.333333em; /* 16 */
+    -fx-pref-height: 1.333333em; /* 16 */
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0.25em; /* 3 */
+    -fx-effect: null;
+    -fx-cursor: hand;
+}
+
+.rx-table-view > .header > * > .column-header > .filter-button > .icon {
+    -fx-pref-width: 0.833333em; /* 10 */
+    -fx-pref-height: 0.833333em; /* 10 */
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-shape: "M 0 0 H 10 L 6 4.5 V 10 L 4 8.5 V 4.5 Z";
+}
+
+.rx-table-view > .header > * > .column-header > .filter-button:hover > .icon {
+    -fx-background-color: -fx-text-base-color;
+}
+
+.rx-table-view > .header > * > .column-header > .filter-button:filtered > .icon {
+    -fx-background-color: -fx-accent;
+}
+
+/* Dragging a header to move its column: Modena's translucent accent copy of the header. */
+.rx-table-view > .header > .column-drag-header {
+    -fx-background: -fx-accent;
+    -fx-background-color: -fx-selection-bar;
+    -fx-opacity: 0.6;
+    -fx-font-weight: bold;
+    -fx-padding: 0.25em 0.333333em 0.25em 0.333333em; /* 3 4 3 4 */
+}
+
+/* An opaque accent at a fixed opacity: some AtlantaFX themes make their muted accent
+   opaque, which would hide the column under the overlay. */
+.rx-table-view > .header > .column-overlay {
+    -fx-background-color: -fx-accent;
+    -fx-opacity: 0.2;
+}
+
+.rx-table-view > .header > .column-reorder-line {
+    -fx-pref-width: 2px;
+    -fx-background-color: -fx-accent;
+}
+
+/* AtlantaFX's own TableView: a flat subtle header ruled by the cell borders. */
+.rx-theme-atlantafx .rx-table-view > .header,
+.rx-theme-atlantafx.rx-table-view > .header {
+    -fx-background-color: -rx-outline, -rx-surface-variant;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.rx-theme-atlantafx .rx-table-view > .header > * > .column-header,
+.rx-theme-atlantafx.rx-table-view > .header > * > .column-header,
+.rx-theme-atlantafx .rx-table-view > .header > .filler,
+.rx-theme-atlantafx.rx-table-view > .header > .filler {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: -rx-outline;
+    -fx-border-width: 0 1 1 0;
+}
+
+.rx-theme-atlantafx .rx-table-view > .header > .filler,
+.rx-theme-atlantafx.rx-table-view > .header > .filler {
+    -fx-border-width: 0 0 1 0;
+}
+
+/* AtlantaFX has no -fx-mark-color; its own table draws the arrow in the header text color. */
+.rx-theme-atlantafx .rx-table-view > .header > * > .column-header > .arrow,
+.rx-theme-atlantafx.rx-table-view > .header > * > .column-header > .arrow {
+    -fx-background-color: -color-fg-default;
+}
+
+/* As AtlantaFX's own TableView: a muted accent copy of the header, not a faded one. */
+.rx-theme-atlantafx .rx-table-view > .header > .column-drag-header,
+.rx-theme-atlantafx.rx-table-view > .header > .column-drag-header {
+    -fx-background-color: -color-accent-muted;
+    -fx-opacity: 1;
+}
+
+.rx-table-view > .frozen-shadow {
+    -fx-pref-width: 6px;
+}
+
+.rx-table-view > .frozen-shadow.start {
+    -fx-background-color: linear-gradient(to right, -rx-elevation-umbra-color, transparent);
+}
+
+.rx-table-view > .frozen-shadow.end {
+    -fx-background-color: linear-gradient(to left, -rx-elevation-umbra-color, transparent);
+}
+
+.rx-table-row {
+    -fx-background: -fx-control-inner-background;
+    -fx-background-color: -fx-table-cell-border-color, -fx-background;
+    -fx-background-insets: 0, 0 0 1 0;
+    -fx-padding: 0;
+    -fx-text-fill: -fx-text-background-color;
+}
+
+.rx-table-row:odd {
+    -fx-background: -fx-control-inner-background-alt;
+}
+
+.rx-table-row:selected {
+    -fx-background: -fx-selection-bar-non-focused;
+    -fx-table-cell-border-color: derive(-fx-selection-bar-non-focused, 20%);
+}
+
+/* Like a Modena TableView: the accent selection and the focus inner border only while
+   the table itself holds keyboard focus. */
+.rx-table-view:focused > .viewport > .content > .rx-table-row:selected {
+    -fx-background: -fx-selection-bar;
+    -fx-table-cell-border-color: derive(-fx-selection-bar, 20%);
+}
+
+.rx-table-view:focused > .viewport > .content > .rx-table-row:focused,
+.rx-table-view:focused > .viewport > .content > .rx-table-row > * > .rx-table-cell:focused {
+    -fx-background-color: -fx-background, -fx-cell-focus-inner-border, -fx-background;
+    -fx-background-insets: 0, 1, 2;
+}
+
+/* The inner border is a shade of the selection bar, so on a selected row the cursor cell
+   takes a light one. AtlantaFX's cell ring below names one more style class and still wins. */
+.rx-table-view:focused > .viewport > .content > .rx-table-row:selected > * > .rx-table-cell:focused {
+    -fx-background-color: -fx-background, -fx-control-inner-background, -fx-background;
+}
+
+.rx-table-cell {
+    -fx-padding: 0.166667em 0.333333em 0.166667em 0.333333em; /* 2 4 2 4 */
+    -fx-background-color: null;
+    -fx-border-color: transparent -fx-table-cell-border-color transparent transparent;
+    -fx-text-fill: -fx-text-background-color;
+}
+
+.rx-table-cell.row-number-column {
+    -fx-alignment: center-right;
+}
+
+.rx-table-cell.selection-column,
+.rx-check-box-table-cell,
+.rx-table-view > .header > * > .column-header.selection-column > .title {
+    -fx-alignment: center;
+}
+
+/* As in a Modena CheckBoxTableCell: a box that cannot be edited is not dimmed. AtlantaFX
+   dims the box as well as the check box. */
+.rx-check-box-table-cell > .check-box:disabled,
+.rx-check-box-table-cell > .check-box:disabled > .box {
+    -fx-opacity: 1;
+}
+
+/* The editing cell draws the ring, and the editor in it has no chrome of its own. A text
+   field stands inside the cell's padding, so the text stays where the value was. The same
+   rules serve AtlantaFX, whose own ring for an editing cell needs :focus-within. */
+.rx-table-view > .viewport > .content > .rx-table-row > * > .rx-table-cell:editing {
+    -fx-background-color: -fx-background, -rx-primary, -fx-control-inner-background;
+    -fx-background-insets: 0, 1, 2;
+}
+
+.rx-table-view > .viewport > .content > .rx-table-row > * > .rx-table-cell:editing:invalid {
+    -fx-background-color: -fx-background, -rx-danger, -fx-control-inner-background;
+}
+
+.rx-text-field-table-cell > .text-field,
+.rx-text-field-table-cell > .text-field:focused,
+.rx-combo-box-table-cell > .combo-box,
+.rx-combo-box-table-cell > .combo-box:focused,
+.rx-combo-box-table-cell > .combo-box:showing {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+}
+
+.rx-text-field-table-cell > .text-field,
+.rx-text-field-table-cell > .text-field:focused {
+    -fx-padding: 0;
+}
+
+/* A combo box fills the cell and takes over the cell's padding instead: its list opens
+   along its own edges, which are then those of the ring. */
+.rx-combo-box-table-cell:editing {
+    -fx-padding: 0;
+}
+
+.rx-combo-box-table-cell > .combo-box,
+.rx-combo-box-table-cell > .combo-box:focused,
+.rx-combo-box-table-cell > .combo-box:showing {
+    -fx-padding: 0.166667em 0.333333em 0.166667em 0.333333em; /* 2 4 2 4 */
+}
+
+.rx-combo-box-table-cell > .combo-box > .list-cell {
+    -fx-padding: 0;
+}
+
+.rx-table-view > .pinned-rows,
+.rx-table-view > .summary-row {
+    -fx-background: -fx-control-inner-background;
+    -fx-background-color: -fx-table-cell-border-color, -fx-background;
+}
+
+.rx-table-view > .pinned-rows.top {
+    -fx-background-insets: 0, 0 0 1 0;
+    -fx-padding: 0 0 1 0;
+}
+
+.rx-table-view > .pinned-rows.bottom,
+.rx-table-view > .summary-row {
+    -fx-background-insets: 0, 1 0 0 0;
+    -fx-padding: 1 0 0 0;
+}
+
+/* Pinned rows are not banded. Their index stays -1, which carries no :odd state, but a row
+   the row factory hands back after use keeps the state of its last index. */
+.rx-table-view > .pinned-rows > .content > .rx-table-row {
+    -fx-background: -fx-control-inner-background;
+}
+
+.rx-table-view > .summary-row > * > .summary-cell {
+    -fx-padding: 0.166667em 0.333333em 0.166667em 0.333333em; /* 2 4 2 4 */
+    -fx-border-color: transparent -fx-table-cell-border-color transparent transparent;
+    -fx-text-fill: -fx-text-background-color;
+    -fx-font-weight: bold;
+}
+
+/* AtlantaFX's own TableView body: rows ruled in the border color without column lines,
+   cell text inset by half an em as in its header, and the gray selection of its lists,
+   which stays gray while focused and has no focus ring around the row or the table.
+   Its -fx-color is the page background, so the Modena line color would vanish. */
+.rx-theme-atlantafx .rx-table-view,
+.rx-theme-atlantafx.rx-table-view {
+    -fx-table-cell-border-color: -rx-outline;
+}
+
+.rx-theme-atlantafx .rx-table-view:focused,
+.rx-theme-atlantafx.rx-table-view:focused {
+    -fx-background-color: -fx-box-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 0;
+}
+
+.rx-theme-atlantafx .rx-table-view > .viewport > .content > .rx-table-row:selected,
+.rx-theme-atlantafx.rx-table-view > .viewport > .content > .rx-table-row:selected,
+.rx-theme-atlantafx .rx-table-view:focused > .viewport > .content > .rx-table-row:selected,
+.rx-theme-atlantafx.rx-table-view:focused > .viewport > .content > .rx-table-row:selected {
+    -fx-background: -fx-selection-bar-non-focused;
+    -fx-table-cell-border-color: -rx-outline;
+}
+
+.rx-theme-atlantafx .rx-table-view:focused > .viewport > .content > .rx-table-row:focused,
+.rx-theme-atlantafx.rx-table-view:focused > .viewport > .content > .rx-table-row:focused {
+    -fx-background-color: -fx-table-cell-border-color, -fx-background;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+/* AtlantaFX's tables draw no focus ring, but a cursor on a cell must show: the accent ring
+   of its focused editable cells. */
+.rx-theme-atlantafx .rx-table-view:focused > .viewport > .content > .rx-table-row > * > .rx-table-cell:focused,
+.rx-theme-atlantafx.rx-table-view:focused > .viewport > .content > .rx-table-row > * > .rx-table-cell:focused {
+    -fx-background-color: -fx-background, -color-accent-emphasis, -fx-background;
+    -fx-background-insets: 0, 1, 2;
+}
+
+.rx-theme-atlantafx .rx-table-view .rx-table-cell,
+.rx-theme-atlantafx.rx-table-view .rx-table-cell,
+.rx-theme-atlantafx .rx-table-view > .summary-row > * > .summary-cell,
+.rx-theme-atlantafx.rx-table-view > .summary-row > * > .summary-cell {
+    -fx-padding: 0.166667em 0.5em 0.166667em 0.5em; /* 2 6 2 6 */
+    -fx-border-color: transparent;
+}
+
+.rx-theme-atlantafx .rx-table-view .rx-combo-box-table-cell:editing,
+.rx-theme-atlantafx.rx-table-view .rx-combo-box-table-cell:editing {
+    -fx-padding: 0;
+}
+
+.rx-theme-atlantafx .rx-table-view .rx-combo-box-table-cell > .combo-box,
+.rx-theme-atlantafx.rx-table-view .rx-combo-box-table-cell > .combo-box,
+.rx-theme-atlantafx .rx-table-view .rx-combo-box-table-cell > .combo-box:focused,
+.rx-theme-atlantafx.rx-table-view .rx-combo-box-table-cell > .combo-box:focused,
+.rx-theme-atlantafx .rx-table-view .rx-combo-box-table-cell > .combo-box:showing,
+.rx-theme-atlantafx.rx-table-view .rx-combo-box-table-cell > .combo-box:showing {
+    -fx-padding: 0.166667em 0.5em 0.166667em 0.5em; /* 2 6 2 6 */
+}
+
+.rx-theme-atlantafx .rx-table-view > .header > * > .column-header,
+.rx-theme-atlantafx.rx-table-view > .header > * > .column-header {
+    -fx-padding: 0.25em 0.5em 0.25em 0.5em; /* 3 6 3 6 */
+}
+
+.rx-theme-atlantafx .rx-table-view > .header > * > .column-header > .title,
+.rx-theme-atlantafx.rx-table-view > .header > * > .column-header > .title {
+    -fx-alignment: center-left;
+}
+
+.rx-theme-atlantafx .rx-table-view > .header > * > .column-header.selection-column > .title,
+.rx-theme-atlantafx.rx-table-view > .header > * > .column-header.selection-column > .title {
+    -fx-alignment: center;
+}
+
+/* AtlantaFX pads the end of a check box in a cell, for the text beside it. These have no
+   text and stay in the middle of their cells. */
+.rx-theme-atlantafx .rx-table-view .rx-table-cell.selection-column > .check-box,
+.rx-theme-atlantafx.rx-table-view .rx-table-cell.selection-column > .check-box,
+.rx-theme-atlantafx .rx-table-view .rx-check-box-table-cell > .check-box,
+.rx-theme-atlantafx.rx-table-view .rx-check-box-table-cell > .check-box {
+    -fx-padding: 0;
+}
+
+/*******************************************************************************
+ *                                                                             *
  * RXMenuList                                                                  *
  *                                                                             *
  ******************************************************************************/
@@ -8332,6 +8722,7 @@
 }
 
 .rx-list-view:focused,
+.rx-table-view:focused,
 .rx-tree-view:focused,
 .rx-tile-view:focused,
 .rx-spatial-view:focused,
@@ -8354,6 +8745,7 @@
 }
 
 .rx-list-view:focused,
+.rx-table-view:focused,
 .rx-tree-view:focused,
 .rx-tile-view:focused,
 .rx-spatial-view:focused,

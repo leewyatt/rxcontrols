@@ -285,11 +285,12 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Data views</b> · 12 · virtualized lists, trees, tiles, masonry walls and canvases, hierarchy charts, Kanban boards, timelines, cascaders and selectable text</summary>
+<summary><b>Data views</b> · 13 · virtualized lists, tables, trees, tiles, masonry walls and canvases, hierarchy charts, Kanban boards, timelines, cascaders and selectable text</summary>
 
 | Component | Purpose |
 |---|---|
 | `RXListView<T>` | Single-column virtualized list with variable-height rows, sections, sticky/collapsible headers, and multiple selection. |
+| `RXTableView<S>` | Table virtualized in both directions, with nested headers, frozen columns, sorting, columns reordered by dragging, a cell cursor, cell editing, row number and check-box columns, pinned rows, and a summary row. |
 | `RXTreeView<T>` | Virtualized tree of `TreeItem`s with filtering, branches that load page by page, and moving items by dragging or from the keyboard. |
 | `RXHierarchyView<T>` | Hierarchy of `TreeItem`s as cards connected by lines, such as an organization chart, growing in any of four directions. |
 | `RXTileView<T>` | Row-virtualized tile grid with sections, marquee selection, and animated column-count changes. |
@@ -429,7 +430,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 - [Themes and CSS](docs/themes-and-css.md): style classes, `-rx-*` properties, the CSS reference and the AtlantaFX bridge.
 - [Layouts](docs/layouts.md): dashboard layouts you can save and restore, and animated adds and removals.
 - [Selection and text input](docs/selection-and-input.md): restoring saved choices, and choosing between `RXFilterField` and `RXSearchField`.
-- [Data views and paging](docs/data-views.md): trees, hierarchy charts, virtualized canvases, transfer lists, cells for custom rendering, pagination and paged loading.
+- [Data views and paging](docs/data-views.md): trees, tables, hierarchy charts, virtualized canvases, transfer lists, cells for custom rendering, pagination and paged loading.
 - [Dialogs and overlays](docs/overlays.md): dialogs, popovers, the command palette and where overlays are shown.
 - [Form validation](docs/form-validation.md): checks, rules that ask a server, hint cards and validated wizard steps.
 - [Value streams](docs/value-streams.md): debounced input, stale results and events shared between components.
