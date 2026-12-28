@@ -82,8 +82,6 @@ public final class RXFileUploadViewSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXFileUploadView.description"),
-                List.of(example("RXFileUploadView.usage1"),
-                        example("RXFileUploadView.usage2")),
                 List.of(
                         batch(life),
                         SampleCard.medium(example("RXFileUploadView.singleFile.title"),

@@ -56,8 +56,6 @@ public final class RXChangeTrackerSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXChangeTracker.description"),
-                List.of(example("RXChangeTracker.usage1"),
-                        example("RXChangeTracker.usage2")),
                 List.of(
                         SampleCard.large(example("RXChangeTracker.profile.title"),
                                 example("RXChangeTracker.profile.hint"),

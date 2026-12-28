@@ -39,8 +39,6 @@ public final class RXAvatarSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXAvatar.description"),
-                List.of(example("RXAvatar.usage1"),
-                        example("RXAvatar.usage2")),
                 List.of(
                         SampleCard.medium(example("RXAvatar.teamStack.title"),
                                 example("RXAvatar.teamStack.hint"),

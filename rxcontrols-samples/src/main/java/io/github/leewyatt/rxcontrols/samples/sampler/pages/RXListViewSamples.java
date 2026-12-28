@@ -68,8 +68,6 @@ public final class RXListViewSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXListView.description"),
-                List.of(example("RXListView.usage1"),
-                        example("RXListView.usage2")),
                 List.of(
                         SampleCard.wide(example("RXListView.contacts.title"),
                                 example("RXListView.contacts.hint"),

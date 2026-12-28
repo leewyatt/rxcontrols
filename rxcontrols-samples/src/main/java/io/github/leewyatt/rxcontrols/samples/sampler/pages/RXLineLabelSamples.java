@@ -36,8 +36,6 @@ public final class RXLineLabelSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXLineLabel.description"),
-                List.of(example("RXLineLabel.usage1"),
-                        example("RXLineLabel.usage2")),
                 List.of(
                         SampleCard.wide(example("RXLineLabel.linksInText.title"),
                                 example("RXLineLabel.linksInText.hint"),
@@ -156,7 +154,7 @@ public final class RXLineLabelSamples {
         VBox box = new VBox(12.0,
                 colored(ui("RXLineLabel.downloadTheReport"), "download-icon", "sky"),
                 colored(ui("RXLineLabel.shareWithTheTeam"), "share-icon", "pink"),
-                colored(ui("RXLineLabel.openInTheBrowser"), "open-graphic", "lime"));
+                colored(ui("RXLineLabel.openInTheBrowser"), "globe-icon", "lime"));
         box.setAlignment(Pos.CENTER_LEFT);
         return fixedWidth(box, 200.0);
     }

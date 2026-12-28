@@ -51,8 +51,6 @@ public final class RXHighlightTextViewSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXHighlightTextView.description"),
-                List.of(example("RXHighlightTextView.usage1"),
-                        example("RXHighlightTextView.usage2")),
                 List.of(
                         SampleCard.large(example("RXHighlightTextView.searchAsYouType.title"),
                                 example("RXHighlightTextView.searchAsYouType.hint"),

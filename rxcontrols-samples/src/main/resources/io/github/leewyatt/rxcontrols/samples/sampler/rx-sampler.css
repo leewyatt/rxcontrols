@@ -10,6 +10,7 @@
     -sampler-nav-background: -fx-control-inner-background;
     -sampler-nav-selection: derive(-fx-accent, 70%);
     -sampler-count-background: derive(-fx-background, -5%);
+    -sampler-row-current: derive(-fx-background, -3%);
 }
 
 .root.rx-theme-atlantafx {
@@ -18,6 +19,7 @@
     -sampler-nav-background: -color-bg-default;
     -sampler-nav-selection: -color-accent-muted;
     -sampler-count-background: -color-neutral-muted;
+    -sampler-row-current: -color-neutral-subtle;
 }
 
 .sampler {
@@ -600,7 +602,7 @@
 }
 
 .page-header {
-    -fx-padding: 20px 28px 14px 28px;
+    -fx-padding: 20px 28px 18px 28px;
     -fx-border-color: -fx-text-box-border;
     -fx-border-width: 0 0 1px 0;
 }
@@ -614,19 +616,120 @@
     -fx-font-weight: bold;
 }
 
-.page-header .chip {
-    -fx-font-family: monospace;
-    -fx-font-size: 11.5px;
-    -fx-padding: 2px 8px;
-    -fx-background-color: -fx-text-box-border, -fx-background;
-    -fx-background-insets: 0, 1px;
-    -fx-background-radius: 6px, 5px;
-    -fx-text-fill: -showcase-caption-color;
+/* One color per badge in every theme, so a badge is known by its color; amber is kept for
+   a requirement. */
+.page-badge {
+    -fx-font-size: 12px;
+    -fx-padding: 2px 9px;
+    -fx-background-color: -sampler-badge-fill;
+    -fx-background-radius: 999px;
+    -fx-text-fill: -sampler-badge-text;
+}
+
+.page-badge.virtualized {
+    -sampler-badge-fill: ladder(-fx-background, rgba(56, 139, 253, 0.22) 49%, rgba(9, 105, 218, 0.13) 50%);
+    -sampler-badge-text: ladder(-fx-background, #79b8ff 49%, #0a58ca 50%);
+}
+
+.page-badge.responsive {
+    -sampler-badge-fill: ladder(-fx-background, rgba(46, 160, 67, 0.22) 49%, rgba(26, 127, 55, 0.13) 50%);
+    -sampler-badge-text: ladder(-fx-background, #56d364 49%, #1a6e33 50%);
+}
+
+.page-badge.async-loading {
+    -sampler-badge-fill: ladder(-fx-background, rgba(163, 113, 247, 0.22) 49%, rgba(130, 80, 223, 0.13) 50%);
+    -sampler-badge-text: ladder(-fx-background, #c297ff 49%, #6f42c1 50%);
+}
+
+.page-badge.drag-reorder {
+    -sampler-badge-fill: ladder(-fx-background, rgba(219, 97, 162, 0.22) 49%, rgba(191, 57, 137, 0.13) 50%);
+    -sampler-badge-text: ladder(-fx-background, #f48fc4 49%, #a82a72 50%);
+}
+
+.page-badge.transitions {
+    -sampler-badge-fill: ladder(-fx-background, rgba(163, 205, 50, 0.22) 49%, rgba(122, 158, 0, 0.13) 50%);
+    -sampler-badge-text: ladder(-fx-background, #c0e04e 49%, #4f6a00 50%);
+}
+
+.page-badge.material {
+    -sampler-badge-fill: ladder(-fx-background, rgba(42, 170, 184, 0.22) 49%, rgba(11, 133, 148, 0.13) 50%);
+    -sampler-badge-text: ladder(-fx-background, #4fd1dc 49%, #0b6a75 50%);
+}
+
+.page-badge.overlay-pane {
+    -sampler-badge-fill: ladder(-fx-background, rgba(210, 153, 34, 0.22) 49%, rgba(212, 137, 0, 0.13) 50%);
+    -sampler-badge-text: ladder(-fx-background, #e3b341 49%, #855300 50%);
 }
 
 .page-description {
     -fx-font-size: 13.5px;
     -fx-text-fill: -showcase-caption-color;
+}
+
+.related-link {
+    -fx-font-size: 12.5px;
+    -fx-graphic-text-gap: 0.5em; /* 6 */
+    -fx-padding: 0;
+}
+
+/* The focus shows as an underline: a frame would mark the first link of every opened card. */
+.related-link,
+.related-card > .hyperlink {
+    -fx-border-color: transparent;
+    -fx-text-fill: -sampler-accent-text;
+    -fx-underline: false;
+}
+
+.related-link:hover,
+.related-link:focused,
+.related-card > .hyperlink:hover,
+.related-card > .hyperlink:focused {
+    -fx-underline: true;
+}
+
+.related-link > .arrow {
+    -fx-pref-width: 0.72em; /* 9 */
+    -fx-pref-height: 0.44em; /* 5.5 */
+    -fx-background-color: -sampler-accent-text;
+    -fx-shape: "M0 1L1 0L5 4L9 0L10 1L5 6Z";
+}
+
+.related-card > .heading {
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -showcase-caption-color;
+    -fx-padding: 2px 10px 4px 10px;
+}
+
+.related-card > .row {
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.related-card > .row.last {
+    -fx-border-color: transparent;
+}
+
+.related-card > .row.current {
+    -fx-background-color: -sampler-row-current;
+    -fx-background-radius: 6px;
+    -fx-border-color: transparent;
+}
+
+.related-card > .name,
+.related-card > .brief {
+    -fx-font-size: 12.5px;
+    -fx-padding: 7px 10px;
+    -fx-border-width: 0;
+}
+
+.related-card > .badges {
+    -fx-padding: 6px 6px 6px 4px;
+}
+
+.related-card > .badges > .page-badge {
+    -fx-font-size: 11px;
+    -fx-padding: 2px 8px;
 }
 
 .open-glyph {
@@ -642,29 +745,6 @@
 
 .page-message {
     -fx-text-fill: -showcase-caption-color;
-}
-
-.when-to-use {
-    -fx-padding: 10px 14px 11px 14px;
-    -fx-background-color: -fx-background;
-    -fx-background-radius: 8px;
-}
-
-.when-to-use > .heading {
-    -fx-font-size: 11.5px;
-    -fx-font-weight: bold;
-    -fx-text-fill: -showcase-caption-color;
-}
-
-.when-to-use .label {
-    -fx-font-size: 12.5px;
-}
-
-.when-to-use .bullet {
-    -fx-pref-width: 4px;
-    -fx-pref-height: 4px;
-    -fx-background-color: -sampler-accent-text;
-    -fx-background-radius: 2px;
 }
 
 /*******************************************************************************

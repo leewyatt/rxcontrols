@@ -41,8 +41,6 @@ public final class RXChipInputSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXChipInput.description"),
-                List.of(example("RXChipInput.usage1"),
-                        example("RXChipInput.usage2")),
                 List.of(
                         SampleCard.large(example("RXChipInput.freeTags.title"),
                                 example("RXChipInput.freeTags.hint"),

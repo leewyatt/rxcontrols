@@ -34,8 +34,6 @@ public final class RXTimeSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXTime.description"),
-                List.of(example("RXTime.usage1"),
-                        example("RXTime.usage2")),
                 List.of(
                         SampleCard.medium(example("RXTime.alarm.title"),
                                 example("RXTime.alarm.hint"),

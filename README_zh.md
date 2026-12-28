@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>补上 JavaFX 没有自带的组件。</b><br>
-  面向 JavaFX 17+ 桌面应用的 130 多个控件和布局。
+  面向 JavaFX 17+ 桌面应用的 140 多个控件和布局。
 </p>
 
 <p align="center">
@@ -36,8 +36,8 @@
 
 - **应用级组件。** 看板、瀑布流照片墙、可编辑仪表盘、穿梭框、级联选择、命令面板和分步引导。
 - **覆盖各种日期时间值。** 日期、周、月、季度、年、时间及其范围，都有内嵌视图和弹出选择器。
-- **自带校验的表单。** 同步规则和需要询问服务器的规则、提示卡和字段图标，以及等待校验结果的向导步骤。
-- **大型集合。** 虚拟化的列表、瓦片和瀑布流视图；列表和瓦片视图还支持分组和多选。
+- **自带校验的表单。** 标签和输入框按列对齐，支持同步规则和需要询问服务器的规则、提示卡和字段图标、等待校验结果的向导步骤，还能知道哪些值被改过。
+- **大型集合。** 虚拟化的列表、表格、树、瓦片网格、瀑布流和自由画布。表格还支持冻结列、排序和单元格编辑。
 - **动效。** 70 多种页面转场、粒子特效、边框光束、涟漪、填充动画和平滑滚动。
 - **纯 JavaFX。** 标准属性、JavaFX CSS 和可替换的 Skin，适配 Modena 和全部 AtlantaFX 主题。核心库是一个命名的 Java 模块，JavaFX 依赖只有 `javafx-controls`。
 
@@ -62,6 +62,16 @@
     <td width="50%" valign="top">
       <img alt="点击结账按钮后迸出彩纸" src="docs/images/bursts.gif"><br>
       <b>粒子特效。</b>彩纸、爱心、烟花等效果，可以从任意节点播放。
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img alt="项目表格，带复选框、状态标签、进度条和合计行，滚动其他列时“Open”按钮保持不动" src="docs/images/table-view.png"><br>
+      <b>表格。</b>冻结列、排序、筛选按钮、合计行，单元格里可以放任意节点。
+    </td>
+    <td width="50%" valign="top">
+      <img alt="用 RXSpatialView 绘制的像素风村庄，有村民、房屋和全图导航" src="docs/images/spatial-view.png"><br>
+      <b>虚拟化画布。</b>两万多个物件的世界，只为看得见的创建单元格。
     </td>
   </tr>
   <tr>
@@ -101,14 +111,14 @@ Maven：
 <dependency>
     <groupId>io.github.leewyatt</groupId>
     <artifactId>rxcontrols</artifactId>
-    <version>12.1.0</version>
+    <version>12.2.0</version>
 </dependency>
 ```
 
 Gradle（Kotlin DSL）：
 
 ```kotlin
-implementation("io.github.leewyatt:rxcontrols:12.1.0")
+implementation("io.github.leewyatt:rxcontrols:12.2.0")
 ```
 
 > **从 RXControls 8.x 或 11.x 升级？** RXControls 12 是面向 JavaFX 17 及更高版本的重写，使用新的 group ID，包名改为 `io.github.leewyatt.rxcontrols`。8.x 和 11.x 通过 JitPack 发布，坐标为 `com.github.leewyatt:rxcontrols`，包名为 `com.leewyatt.rxcontrols`。它们的 API 与 RXControls 12 不兼容。从 RXControls 12 开始，版本号遵循语义化版本，不再跟随 JavaFX 版本。

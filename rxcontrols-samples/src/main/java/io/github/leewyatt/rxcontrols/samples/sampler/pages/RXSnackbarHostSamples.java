@@ -53,8 +53,6 @@ public final class RXSnackbarHostSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXSnackbarHost.description"),
-                List.of(example("RXSnackbarHost.usage1"),
-                        example("RXSnackbarHost.usage2")),
                 List.of(
                         SampleCard.large(example("RXSnackbarHost.undoADelete.title"),
                                 example("RXSnackbarHost.undoADelete.hint"),

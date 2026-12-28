@@ -80,8 +80,6 @@ public final class RXTransitionPaneSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXTransitionPane.description"),
-                List.of(example("RXTransitionPane.usage1"),
-                        example("RXTransitionPane.usage2")),
                 List.of(
                         SampleCard.wide(example("RXTransitionPane.notificationBar.title"),
                                 example("RXTransitionPane.notificationBar.hint"),

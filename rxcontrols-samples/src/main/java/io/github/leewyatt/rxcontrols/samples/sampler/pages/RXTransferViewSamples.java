@@ -32,8 +32,6 @@ public final class RXTransferViewSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXTransferView.description"),
-                List.of(example("RXTransferView.usage1"),
-                        example("RXTransferView.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXTransferView.projectMembers.title"),
                                 example("RXTransferView.projectMembers.hint"),

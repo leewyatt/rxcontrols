@@ -45,8 +45,6 @@ public final class RXSeekBarSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXSeekBar.description"),
-                List.of(example("RXSeekBar.usage1"),
-                        example("RXSeekBar.usage2")),
                 List.of(
                         SampleCard.wide(example("RXSeekBar.videoPlayer.title"),
                                 example("RXSeekBar.videoPlayer.hint"),

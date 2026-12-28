@@ -158,8 +158,6 @@ public final class RXTableViewSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXTableView.description"),
-                List.of(example("RXTableView.usage1"),
-                        example("RXTableView.usage2")),
                 List.of(
                         SampleCard.wide(example("RXTableView.projects.title"),
                                 example("RXTableView.projects.hint"),

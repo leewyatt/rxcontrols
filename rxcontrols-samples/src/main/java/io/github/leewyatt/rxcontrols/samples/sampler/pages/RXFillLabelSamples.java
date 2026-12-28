@@ -36,8 +36,6 @@ public final class RXFillLabelSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXFillLabel.description"),
-                List.of(example("RXFillLabel.usage1"),
-                        example("RXFillLabel.usage2")),
                 List.of(
                         SampleCard.wide(example("RXFillLabel.topicTags.title"),
                                 example("RXFillLabel.topicTags.hint"),

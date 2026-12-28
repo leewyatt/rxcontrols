@@ -114,8 +114,6 @@ public final class RXStreamsSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXStreams.description"),
-                List.of(example("RXStreams.usage1"),
-                        example("RXStreams.usage2")),
                 List.of(
                         communication(life),
                         SampleCard.canvas(example("RXStreams.debounceAndThrottle.title"),

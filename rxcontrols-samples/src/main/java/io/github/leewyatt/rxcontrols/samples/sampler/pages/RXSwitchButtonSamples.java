@@ -39,8 +39,6 @@ public final class RXSwitchButtonSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXSwitchButton.description"),
-                List.of(example("RXSwitchButton.usage1"),
-                        example("RXSwitchButton.usage2")),
                 List.of(
                         SampleCard.large(example("RXSwitchButton.settingsList.title"),
                                 example("RXSwitchButton.settingsList.hint"),

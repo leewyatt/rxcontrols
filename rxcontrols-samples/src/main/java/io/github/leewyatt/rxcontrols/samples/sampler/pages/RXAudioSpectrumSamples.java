@@ -58,8 +58,6 @@ public final class RXAudioSpectrumSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXAudioSpectrum.description"),
-                List.of(example("RXAudioSpectrum.usage1"),
-                        example("RXAudioSpectrum.usage2")),
                 List.of(
                         SampleCard.wide(example("RXAudioSpectrum.musicPlayer.title"),
                                 example("RXAudioSpectrum.musicPlayer.hint"),

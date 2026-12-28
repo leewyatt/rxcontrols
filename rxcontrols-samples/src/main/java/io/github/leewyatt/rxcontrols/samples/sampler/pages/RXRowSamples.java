@@ -54,8 +54,6 @@ public final class RXRowSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXRow.description"),
-                List.of(example("RXRow.usage1"),
-                        example("RXRow.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXRow.responsiveDashboard.title"),
                                 example("RXRow.responsiveDashboard.hint"),

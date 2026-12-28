@@ -41,8 +41,6 @@ public final class RXRangeSliderSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXRangeSlider.description"),
-                List.of(example("RXRangeSlider.usage1"),
-                        example("RXRangeSlider.usage2")),
                 List.of(
                         SampleCard.large(example("RXRangeSlider.priceFilter.title"),
                                 example("RXRangeSlider.priceFilter.hint"),

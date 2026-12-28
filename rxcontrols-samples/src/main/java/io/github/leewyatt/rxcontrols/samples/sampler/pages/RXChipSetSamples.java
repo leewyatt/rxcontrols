@@ -44,8 +44,6 @@ public final class RXChipSetSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXChipSet.description"),
-                List.of(example("RXChipSet.usage1"),
-                        example("RXChipSet.usage2")),
                 List.of(
                         SampleCard.large(example("RXChipSet.requiredChoice.title"),
                                 example("RXChipSet.requiredChoice.hint"),

@@ -34,8 +34,6 @@ public final class RXColorSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXColor.description"),
-                List.of(example("RXColor.usage1"),
-                        example("RXColor.usage2")),
                 List.of(
                         SampleCard.medium(example("RXColor.brandColor.title"),
                                 example("RXColor.brandColor.hint"),

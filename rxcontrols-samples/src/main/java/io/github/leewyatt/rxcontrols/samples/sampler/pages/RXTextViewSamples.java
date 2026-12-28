@@ -42,8 +42,6 @@ public final class RXTextViewSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXTextView.description"),
-                List.of(example("RXTextView.usage1"),
-                        example("RXTextView.usage2")),
                 List.of(
                         SampleCard.large(example("RXTextView.selectAndCopy.title"),
                                 example("RXTextView.selectAndCopy.hint"),

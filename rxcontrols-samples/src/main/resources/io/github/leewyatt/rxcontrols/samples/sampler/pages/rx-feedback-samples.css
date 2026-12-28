@@ -179,6 +179,86 @@
 
 /*******************************************************************************
  *                                                                             *
+ * Overlay pane                                                                *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .overlay-panel {
+    -fx-padding: 18px 20px 20px 20px;
+    -fx-background-color: -fx-control-inner-background;
+}
+
+.example-card .pane-outline {
+    -fx-border-color: -rx-primary;
+    -fx-border-width: 2px;
+}
+
+.example-card .pane-tag {
+    -fx-font-family: monospace;
+    -fx-font-size: 11.5px;
+    -fx-padding: 3px 10px;
+    -fx-background-color: -rx-primary;
+    -fx-background-radius: 0 0 0 8px;
+    -fx-text-fill: -rx-on-primary;
+}
+
+.example-card .layer-sheet {
+    -sheet: -sampler-accent-text;
+    -fx-font-size: 12px;
+    -fx-graphic-text-gap: 8px;
+    -fx-padding: 0 0 7px 12px;
+    -fx-background-color: -fx-control-inner-background;
+    -fx-background-radius: 8px;
+    -fx-border-color: -sheet;
+    -fx-border-radius: 8px;
+    -fx-text-fill: -fx-text-base-color;
+    -fx-opacity: 0.92;
+}
+
+.example-card .layer-sheet > .symbol {
+    -fx-pref-width: 13px;
+    -fx-pref-height: 13px;
+    -fx-background-color: -sheet;
+}
+
+.example-card .layer-sheet.content { -sheet: -showcase-caption-color; }
+.example-card .layer-sheet.navigation { -sheet: #0ea5e9; }
+.example-card .layer-sheet.snackbar { -sheet: #14b8a6; }
+.example-card .layer-sheet.dialog { -sheet: #6366f1; }
+.example-card .layer-sheet.tour { -sheet: #f59e0b; }
+.example-card .layer-sheet.burst { -sheet: #ec4899; }
+
+.example-card .code-box {
+    -fx-padding: 14px 16px;
+    -fx-background-color: -sampler-count-background;
+    -fx-background-radius: 8px;
+}
+
+.example-card .code-block {
+    -fx-font-family: monospace;
+    -fx-font-size: 12.5px;
+    -fx-line-spacing: 3px;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXPopover                                                                   *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .product-tag {
+    -fx-font-size: 12px;
+    -fx-padding: 4px 10px;
+    -fx-background-color: -sampler-count-background;
+    -fx-background-radius: 999px;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.example-card .product-tag:filtered-out {
+    -fx-opacity: 0.35;
+}
+
+/*******************************************************************************
+ *                                                                             *
  * Icons                                                                       *
  *                                                                             *
  ******************************************************************************/
@@ -708,19 +788,10 @@
  * RXSkeleton                                                                  *
  *                                                                             *
  ******************************************************************************/
-.example-card .rx-skeleton.on-dark {
-    -rx-base-fill: rgba(255, 255, 255, 0.12);
-}
-
-.example-card .dark-card {
-    -fx-padding: 18px;
-    -fx-background-color: #1e1b4b;
-    -fx-background-radius: 12px;
-}
-
-.example-card .on-dark-text {
-    -fx-font-size: 13px;
-    -fx-text-fill: rgba(255, 255, 255, 0.85);
+.example-card .song-icon {
+    -fx-background-color: white;
+    -fx-shape: "M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z";
+    -fx-pref-width: 12px;
 }
 
 /*******************************************************************************

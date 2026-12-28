@@ -47,8 +47,6 @@ public final class RXSliderSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXSlider.description"),
-                List.of(example("RXSlider.usage1"),
-                        example("RXSlider.usage2")),
                 List.of(
                         SampleCard.large(example("RXSlider.volume.title"),
                                 example("RXSlider.volume.hint"),

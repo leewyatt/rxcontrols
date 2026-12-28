@@ -70,8 +70,6 @@ public final class RXTreeViewSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXTreeView.description"),
-                List.of(example("RXTreeView.usage1"),
-                        example("RXTreeView.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXTreeView.projectFiles.title"),
                                 example("RXTreeView.projectFiles.hint"),

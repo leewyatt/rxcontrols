@@ -56,8 +56,6 @@ public final class RXTaskButtonSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXTaskButton.description"),
-                List.of(example("RXTaskButton.usage1"),
-                        example("RXTaskButton.usage2")),
                 List.of(
                         SampleCard.wide(example("RXTaskButton.states.title"),
                                 example("RXTaskButton.states.hint"),

@@ -59,8 +59,6 @@ public final class RXSelectBoxSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXSelectBox.description"),
-                List.of(example("RXSelectBox.usage1"),
-                        example("RXSelectBox.usage2")),
                 List.of(
                         SampleCard.medium(example("RXSelectBox.searchableList.title"),
                                 example("RXSelectBox.searchableList.hint"),

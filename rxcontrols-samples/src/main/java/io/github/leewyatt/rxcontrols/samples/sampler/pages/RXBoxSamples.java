@@ -59,8 +59,6 @@ public final class RXBoxSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXBox.description"),
-                List.of(example("RXBox.usage1"),
-                        example("RXBox.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXBox.rowOrColumn.title"),
                                 example("RXBox.rowOrColumn.hint"),

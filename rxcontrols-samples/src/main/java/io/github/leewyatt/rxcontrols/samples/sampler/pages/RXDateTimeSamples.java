@@ -36,8 +36,6 @@ public final class RXDateTimeSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXDateTime.description"),
-                List.of(example("RXDateTime.usage1"),
-                        example("RXDateTime.usage2")),
                 List.of(
                         SampleCard.medium(example("RXDateTime.meetingStart.title"),
                                 example("RXDateTime.meetingStart.hint"),

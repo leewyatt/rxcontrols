@@ -3,9 +3,11 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.RXFillButton;
 import io.github.leewyatt.rxcontrols.animation.fill.FillAnimation;
+import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -17,7 +19,8 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
- * Shows button sweeps in different directions, colors and shapes, on press and in a mailbox side menu.
+ * The RXFillButton page: every built-in fill animation, colors and a pill shape, what
+ * starts the fill, and the side menu of a mailbox.
  */
 public final class RXFillButtonSamples {
 
@@ -27,66 +30,92 @@ public final class RXFillButtonSamples {
     /**
      * Builds the page content.
      *
+     * @param life the page lifecycle, which plays the fill animations once
      * @return the content
      */
-    public static SampleContent create() {
+    public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXFillButton.description"),
-                List.of(example("RXFillButton.usage1"),
-                        example("RXFillButton.usage2")),
                 List.of(
-                        SampleCard.wide(example("RXFillButton.sweepDirections.title"),
-                                example("RXFillButton.sweepDirections.hint"),
-                                fill(ui("common.leftToRight"), FillAnimation.LEFT_TO_RIGHT),
-                                fill(ui("common.centerOut"), FillAnimation.CENTER_OUT),
-                                fill(ui("common.edgesIn"), FillAnimation.EDGES_IN),
-                                fill(ui("common.circle"), FillAnimation.CIRCLE),
-                                fill(ui("RXFillButton.cornersIn"), FillAnimation.CORNERS_IN),
-                                fill(ui("common.zigzag"), FillAnimation.ZIGZAG)),
-                        SampleCard.medium(example("RXFillButton.verticalSweeps.title"),
-                                example("RXFillButton.verticalSweeps.hint"),
-                                fill(ui("RXFillButton.topDown"), FillAnimation.TOP_TO_BOTTOM),
-                                fill(ui("RXFillButton.bottomUp"), FillAnimation.BOTTOM_TO_TOP),
-                                fill(ui("RXFillButton.middle"), FillAnimation.CENTER_OUT_VERTICAL)),
-                        SampleCard.medium(example("RXFillButton.colors.title"),
-                                example("RXFillButton.colors.hint"),
-                                colored(ui("RXFillButton.confirm"), "success"), colored(ui("common.retry"), "warning"),
-                                colored(ui("RXFillButton.remove"), "danger")),
-                        SampleCard.medium(example("RXFillButton.pillShape.title"),
-                                example("RXFillButton.pillShape.hint"),
-                                pill(ui("RXFillButton.subscribe"), FillAnimation.CENTER_OUT),
-                                pill(ui("common.follow"), FillAnimation.LEFT_TO_RIGHT)),
-                        SampleCard.medium(example("RXFillButton.fillOnPress.title"),
-                                example("RXFillButton.fillOnPress.hint"),
-                                pressed()),
+                        SampleCard.canvas(example("RXFillButton.fillAnimations.title"),
+                                example("RXFillButton.fillAnimations.hint"),
+                                animations(life)),
+                        SampleCard.medium(example("RXFillButton.colorsAndShapes.title"),
+                                example("RXFillButton.colorsAndShapes.hint"),
+                                colorsAndShapes()),
+                        SampleCard.medium(example("RXFillButton.trigger.title"),
+                                example("RXFillButton.trigger.hint"),
+                                triggered(ui("RXFillButton.hoverMe"), RXAnimationTrigger.HOVER),
+                                triggered(ui("RXFillButton.holdMe"), RXAnimationTrigger.PRESSED),
+                                playedByCode()),
                         SampleCard.wide(example("RXFillButton.sideMenu.title"),
                                 example("RXFillButton.sideMenu.hint"),
                                 sideMenu())),
                 ButtonIcons.STYLESHEET);
     }
 
-    private static RXFillButton fill(String text, FillAnimation animation) {
+    // ==================== Fill animations ====================
+
+    private static Node animations(SampleLifecycle life) {
+        // With six columns, the first five have their vertical counterparts below them.
+        return AnimationGrid.create(life, List.of(
+                named(ui("common.leftToRight"), FillAnimation.LEFT_TO_RIGHT, "LEFT_TO_RIGHT"),
+                named(ui("common.rightToLeft"), FillAnimation.RIGHT_TO_LEFT, "RIGHT_TO_LEFT"),
+                named(ui("common.centerOut"), FillAnimation.CENTER_OUT, "CENTER_OUT"),
+                named(ui("common.edgesIn"), FillAnimation.EDGES_IN, "EDGES_IN"),
+                named(ui("common.zigzag"), FillAnimation.ZIGZAG, "ZIGZAG"),
+                named(ui("common.circle"), FillAnimation.CIRCLE, "CIRCLE"),
+                named(ui("RXFillButton.topDown"), FillAnimation.TOP_TO_BOTTOM, "TOP_TO_BOTTOM"),
+                named(ui("RXFillButton.bottomUp"), FillAnimation.BOTTOM_TO_TOP, "BOTTOM_TO_TOP"),
+                named(ui("RXFillButton.centerOutVertical"), FillAnimation.CENTER_OUT_VERTICAL,
+                        "CENTER_OUT_VERTICAL"),
+                named(ui("RXFillButton.edgesInVertical"), FillAnimation.EDGES_IN_VERTICAL, "EDGES_IN_VERTICAL"),
+                named(ui("RXFillButton.zigzagVertical"), FillAnimation.ZIGZAG_VERTICAL, "ZIGZAG_VERTICAL"),
+                named(ui("RXFillButton.cornersIn"), FillAnimation.CORNERS_IN, "CORNERS_IN")));
+    }
+
+    private static RXFillButton named(String text, FillAnimation animation, String constant) {
         RXFillButton button = new RXFillButton(text);
         button.setFillAnimation(animation);
+        button.setTooltip(new Tooltip(constant));
         return button;
     }
 
-    private static RXFillButton colored(String text, String color) {
+    // ==================== Colors and shapes ====================
+
+    private static Node colorsAndShapes() {
+        VBox rows = new VBox(16.0,
+                row(styled(ui("RXFillButton.confirm"), "success"), styled(ui("common.retry"), "warning"),
+                        styled(ui("RXFillButton.remove"), "danger")),
+                row(styled(ui("RXFillButton.subscribe"), "pill"), styled(ui("common.follow"), "pill")));
+        rows.setAlignment(Pos.CENTER);
+        return rows;
+    }
+
+    private static Node row(Node... buttons) {
+        RXFlowPane row = new RXFlowPane(16.0, 12.0, buttons);
+        row.setAlignment(Pos.CENTER);
+        return row;
+    }
+
+    private static RXFillButton styled(String text, String styleClass) {
         RXFillButton button = new RXFillButton(text);
-        button.getStyleClass().add(color);
+        button.setFillAnimation(FillAnimation.CENTER_OUT);
+        button.getStyleClass().add(styleClass);
         return button;
     }
 
-    private static RXFillButton pill(String text, FillAnimation animation) {
-        RXFillButton button = fill(text, animation);
-        button.getStyleClass().add("pill");
+    // ==================== Trigger ====================
+
+    private static RXFillButton triggered(String text, RXAnimationTrigger trigger) {
+        RXFillButton button = new RXFillButton(text);
+        button.setAnimationTrigger(trigger);
         return button;
     }
 
-    private static Node pressed() {
-        RXFillButton button = new RXFillButton(ui("RXFillButton.holdMe"));
-        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
-        button.setFillAnimation(FillAnimation.BOTTOM_TO_TOP);
+    private static Node playedByCode() {
+        RXFillButton button = triggered(ui("RXFillButton.clickMe"), RXAnimationTrigger.NONE);
+        button.setOnAction(event -> button.playAnimation());
         return button;
     }
 

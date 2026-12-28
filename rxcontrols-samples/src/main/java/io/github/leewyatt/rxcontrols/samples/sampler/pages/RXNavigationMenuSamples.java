@@ -41,8 +41,6 @@ public final class RXNavigationMenuSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXNavigationMenu.description"),
-                List.of(example("RXNavigationMenu.usage1"),
-                        example("RXNavigationMenu.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXNavigationMenu.siteHeader.title"),
                                 example("RXNavigationMenu.siteHeader.hint"),

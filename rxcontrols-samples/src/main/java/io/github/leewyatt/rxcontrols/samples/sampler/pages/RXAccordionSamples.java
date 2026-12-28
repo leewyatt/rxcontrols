@@ -29,10 +29,9 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wrapped;
 
 /**
- * The RXAccordion page: a FAQ that keeps one answer open, shop filters that stay open
- * together with expand-all and collapse-all buttons, checkout steps as separate cards
- * that can stay open together, and notifications grouped by app with counts in the
- * headers.
+ * The RXAccordion page: checkout steps as separate cards that can stay open together,
+ * notifications grouped by app with counts in the headers, a FAQ that keeps one answer
+ * open, and shop filters that stay open together with expand-all and collapse-all buttons.
  */
 public final class RXAccordionSamples {
 
@@ -50,73 +49,20 @@ public final class RXAccordionSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXAccordion.description"),
-                List.of(example("RXAccordion.usage1"),
-                        example("RXAccordion.usage2")),
                 List.of(
-                        SampleCard.large(example("RXAccordion.fAQ.title"),
-                                example("RXAccordion.fAQ.hint"),
-                                faq()),
-                        SampleCard.large(example("RXAccordion.shopFilters.title"),
-                                example("RXAccordion.shopFilters.hint"),
-                                filters()),
                         SampleCard.large(example("RXAccordion.checkoutSteps.title"),
                                 example("RXAccordion.checkoutSteps.hint"),
                                 checkout()),
                         SampleCard.large(example("RXAccordion.notificationsByApp.title"),
                                 example("RXAccordion.notificationsByApp.hint"),
-                                notifications())),
+                                notifications()),
+                        SampleCard.large(example("RXAccordion.fAQ.title"),
+                                example("RXAccordion.fAQ.hint"),
+                                faq()),
+                        SampleCard.large(example("RXAccordion.shopFilters.title"),
+                                example("RXAccordion.shopFilters.hint"),
+                                filters())),
                 NavKit.STYLESHEET);
-    }
-
-    // ==================== FAQ ====================
-
-    private static Node faq() {
-        String[][] faqData = {
-                {ui("common.howDoIResetMyPassword"),
-                        ui("RXAccordion.openSettingsChooseSecurityAndClick")},
-                {ui("RXAccordion.canIChangeMyPlanLater"),
-                        ui("RXAccordion.yesUpgradesApplyRightAwayA")},
-                {ui("RXAccordion.whereIsMyDataStored"),
-                        ui("RXAccordion.inTwoDataCentersInThe")},
-                {ui("RXAccordion.doYouOfferAStudentDiscount"),
-                        ui("RXAccordion.studentsAndTeachersGetHalfOff")},
-                {ui("RXAccordion.howDoIDeleteMyAccount"),
-                        ui("RXAccordion.goToSettingsAccountDeleteAccount")}};
-        RXAccordion accordion = new RXAccordion();
-        for (String[] entry : faqData) {
-            Label answer = wrapped(entry[1], "copy");
-            accordion.getPanes().add(new RXTitledPane(entry[0], answer));
-        }
-        accordion.getPanes().get(0).setExpanded(true);
-        accordion.setPrefWidth(AREA_WIDTH);
-        return area(AREA_WIDTH, AREA_HEIGHT, accordion);
-    }
-
-    // ==================== Shop filters ====================
-
-    // One choice per pane keeps two or three open panes inside the card at once.
-    private static Node filters() {
-        RXTitledPane price = new RXTitledPane(ui("common.price"), new RXCheckBox(ui("RXAccordion.under50")));
-        RXTitledPane brand = new RXTitledPane(ui("common.brand"), new RXCheckBox(ui("RXAccordion.northwindOnly")));
-        RXTitledPane rating = new RXTitledPane(ui("RXAccordion.rating"), new RXCheckBox(ui("RXAccordion.4StarsAndUp")));
-        RXAccordion accordion = new RXAccordion(price, brand, rating);
-        accordion.setExpandMode(ExpandMode.MULTIPLE);
-        price.setExpanded(true);
-        rating.setExpanded(true);
-
-        RXButton open = plain(ui("common.expandAll"));
-        open.setOnAction(event -> accordion.expandAll());
-        RXButton close = plain(ui("common.collapseAll"));
-        close.setOnAction(event -> accordion.collapseAll());
-        HBox buttons = new HBox(8.0, text(ui("common.filters"), "headline"), spacer(), open, close);
-        buttons.setAlignment(Pos.CENTER_LEFT);
-        ScrollPane scroll = new ScrollPane(accordion);
-        scroll.setFitToWidth(true);
-        scroll.getStyleClass().add("plain");
-        VBox.setVgrow(scroll, Priority.ALWAYS);
-        VBox box = new VBox(10.0, buttons, scroll);
-        box.setPrefWidth(AREA_WIDTH);
-        return area(AREA_WIDTH, AREA_HEIGHT, box);
     }
 
     // ==================== Checkout steps ====================
@@ -186,5 +132,57 @@ public final class RXAccordionSamples {
         pane.setHeaderTrailing(pill(count, color));
         pane.setIndicatorPosition(IndicatorPosition.END);
         return pane;
+    }
+
+    // ==================== FAQ ====================
+
+    private static Node faq() {
+        String[][] faqData = {
+                {ui("common.howDoIResetMyPassword"),
+                        ui("RXAccordion.openSettingsChooseSecurityAndClick")},
+                {ui("RXAccordion.canIChangeMyPlanLater"),
+                        ui("RXAccordion.yesUpgradesApplyRightAwayA")},
+                {ui("RXAccordion.whereIsMyDataStored"),
+                        ui("RXAccordion.inTwoDataCentersInThe")},
+                {ui("RXAccordion.doYouOfferAStudentDiscount"),
+                        ui("RXAccordion.studentsAndTeachersGetHalfOff")},
+                {ui("RXAccordion.howDoIDeleteMyAccount"),
+                        ui("RXAccordion.goToSettingsAccountDeleteAccount")}};
+        RXAccordion accordion = new RXAccordion();
+        for (String[] entry : faqData) {
+            Label answer = wrapped(entry[1], "copy");
+            accordion.getPanes().add(new RXTitledPane(entry[0], answer));
+        }
+        accordion.getPanes().get(0).setExpanded(true);
+        accordion.setPrefWidth(AREA_WIDTH);
+        return area(AREA_WIDTH, AREA_HEIGHT, accordion);
+    }
+
+    // ==================== Shop filters ====================
+
+    // One choice per pane keeps two or three open panes inside the card at once.
+    private static Node filters() {
+        RXTitledPane price = new RXTitledPane(ui("common.price"), new RXCheckBox(ui("RXAccordion.under50")));
+        RXTitledPane brand = new RXTitledPane(ui("common.brand"), new RXCheckBox(ui("RXAccordion.northwindOnly")));
+        RXTitledPane rating = new RXTitledPane(ui("RXAccordion.rating"), new RXCheckBox(ui("RXAccordion.4StarsAndUp")));
+        RXAccordion accordion = new RXAccordion(price, brand, rating);
+        accordion.getStyleClass().add("filters");
+        accordion.setExpandMode(ExpandMode.MULTIPLE);
+        price.setExpanded(true);
+        rating.setExpanded(true);
+
+        RXButton open = plain(ui("common.expandAll"));
+        open.setOnAction(event -> accordion.expandAll());
+        RXButton close = plain(ui("common.collapseAll"));
+        close.setOnAction(event -> accordion.collapseAll());
+        HBox buttons = new HBox(8.0, text(ui("common.filters"), "headline"), spacer(), open, close);
+        buttons.setAlignment(Pos.CENTER_LEFT);
+        ScrollPane scroll = new ScrollPane(accordion);
+        scroll.setFitToWidth(true);
+        scroll.getStyleClass().add("plain");
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+        VBox box = new VBox(10.0, buttons, scroll);
+        box.setPrefWidth(AREA_WIDTH);
+        return area(AREA_WIDTH, AREA_HEIGHT, box);
     }
 }

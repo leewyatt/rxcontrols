@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>The components JavaFX doesn't ship with.</b><br>
-  130+ controls and layouts for JavaFX 17+ desktop applications.
+  140+ controls and layouts for JavaFX 17+ desktop applications.
 </p>
 
 <p align="center">
@@ -36,8 +36,8 @@
 
 - **Application building blocks.** Kanban boards, masonry walls, editable dashboards, transfer lists, cascaders, a command palette and guided tours.
 - **Every date and time value.** Inline views and popup pickers for dates, weeks, months, quarters, years, times and their ranges.
-- **Forms that check themselves.** Synchronous and server-side rules, hint cards and field icons, and wizard steps that wait for their checks.
-- **Large collections.** Virtualized list, tile and masonry views; the list and tile views add sections and multiple selection.
+- **Forms that check themselves.** Labels and inputs lined up in columns, synchronous and server-side rules, hint cards and field icons, wizard steps that wait for their checks, and a record of what was edited.
+- **Large collections.** Virtualized lists, tables, trees, tile grids, masonry walls and free-form canvases. The table adds frozen columns, sorting and cell editing.
 - **Motion.** 70+ page transitions, particle bursts, border beams, ripples, animated fills and smooth scrolling.
 - **Plain JavaFX.** Standard properties, JavaFX CSS and replaceable skins, for Modena and every AtlantaFX theme. A named Java module whose only JavaFX dependency is `javafx-controls`.
 
@@ -62,6 +62,16 @@
     <td width="50%" valign="top">
       <img alt="Confetti bursts from a checkout button" src="docs/images/bursts.gif"><br>
       <b>Particle bursts.</b> Confetti, hearts, fireworks and more, from any node.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img alt="A project table with check boxes, status tags, progress bars, a summary row and an Open button that stays put while the other columns scroll" src="docs/images/table-view.png"><br>
+      <b>Tables.</b> Frozen columns, sorting, filter buttons, a summary row and any node in a cell.
+    </td>
+    <td width="50%" valign="top">
+      <img alt="A pixel-art village with villagers, houses and an overview map, drawn by RXSpatialView" src="docs/images/spatial-view.png"><br>
+      <b>Virtualized canvases.</b> A world of 21,000 items; only the ones in view have cells.
     </td>
   </tr>
   <tr>
@@ -101,14 +111,14 @@ Maven:
 <dependency>
     <groupId>io.github.leewyatt</groupId>
     <artifactId>rxcontrols</artifactId>
-    <version>12.1.0</version>
+    <version>12.2.0</version>
 </dependency>
 ```
 
 Gradle (Kotlin DSL):
 
 ```kotlin
-implementation("io.github.leewyatt:rxcontrols:12.1.0")
+implementation("io.github.leewyatt:rxcontrols:12.2.0")
 ```
 
 > **Coming from RXControls 8.x or 11.x?** RXControls 12 is a rewrite for JavaFX 17 and later, with a new group ID and new packages under `io.github.leewyatt.rxcontrols`. Versions 8.x and 11.x were published through JitPack as `com.github.leewyatt:rxcontrols`, with packages under `com.leewyatt.rxcontrols`. Their API is not compatible with RXControls 12. From RXControls 12 on, version numbers follow semantic versioning and no longer track the JavaFX version.

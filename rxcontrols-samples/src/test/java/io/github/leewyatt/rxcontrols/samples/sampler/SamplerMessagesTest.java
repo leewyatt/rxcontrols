@@ -112,9 +112,9 @@ class SamplerMessagesTest {
                 checkHint("RXWeek.everyOtherWeek", "weekFilter");
                 checkHint("RXWeekRange.planAhead", "monthCount", "minWeek");
                 checkHint("RXButton.filledButtons", "-rx-ripple-fill");
-                checkHint("RXFillButton.sweepDirections", "fillAnimation");
+                checkHint("RXFillButton.fillAnimations", "fillAnimation");
                 checkHint("RXLineButton.articleActions", Messages.ui("RXLineButton.continueReading"));
-                checkHint("RXLineButton.colorThicknessAndGap", "-rx-line-color", "-rx-line-thickness", "lineGap");
+                checkHint("RXLineButton.lineStyle", "-rx-line-color", "-rx-line-thickness", "lineGap");
                 checkHint("RXCopyButton.textAndIcon", "copiedText", "null");
                 checkHint("RXTransitionButton.pressToSwap", "PRESSED");
                 checkHint("RXFillLabel.flashFromCode", "NONE", "playAnimation()");

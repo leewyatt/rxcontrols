@@ -49,8 +49,6 @@ public final class RXZoomPaneSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXZoomPane.description"),
-                List.of(example("RXZoomPane.usage1"),
-                        example("RXZoomPane.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXZoomPane.photoExplorer.title"),
                                 example("RXZoomPane.photoExplorer.hint"),

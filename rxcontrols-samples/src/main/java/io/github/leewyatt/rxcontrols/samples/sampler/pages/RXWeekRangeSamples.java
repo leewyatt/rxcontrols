@@ -37,8 +37,6 @@ public final class RXWeekRangeSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXWeekRange.description"),
-                List.of(example("RXWeekRange.usage1"),
-                        example("RXWeekRange.usage2")),
                 List.of(
                         SampleCard.medium(example("RXWeekRange.sprint.title"),
                                 example("RXWeekRange.sprint.hint"),

@@ -52,8 +52,6 @@ public final class RXTransitionLabelSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXTransitionLabel.description"),
-                List.of(example("RXTransitionLabel.usage1"),
-                        example("RXTransitionLabel.usage2")),
                 List.of(
                         SampleCard.wide(example("RXTransitionLabel.announcementBar.title"),
                                 example("RXTransitionLabel.announcementBar.hint"),

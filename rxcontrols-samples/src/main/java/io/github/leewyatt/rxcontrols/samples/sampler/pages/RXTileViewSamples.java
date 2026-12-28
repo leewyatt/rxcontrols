@@ -65,8 +65,6 @@ public final class RXTileViewSamples {
     public static SampleContent create() {
         return new SampleContent(
                 example("RXTileView.description"),
-                List.of(example("RXTileView.usage1"),
-                        example("RXTileView.usage2")),
                 List.of(
                         SampleCard.wide(example("RXTileView.photoLibrary.title"),
                                 example("RXTileView.photoLibrary.hint"),

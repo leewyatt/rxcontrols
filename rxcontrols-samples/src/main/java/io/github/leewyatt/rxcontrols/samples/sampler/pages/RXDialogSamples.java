@@ -52,8 +52,6 @@ public final class RXDialogSamples {
         BooleanProperty dialogOpen = new SimpleBooleanProperty();
         return new SampleContent(
                 example("RXDialog.description"),
-                List.of(example("RXDialog.usage1"),
-                        example("RXDialog.usage2")),
                 List.of(
                         SampleCard.canvas(example("RXDialog.projectSettings.title"),
                                 example("RXDialog.projectSettings.hint"),
