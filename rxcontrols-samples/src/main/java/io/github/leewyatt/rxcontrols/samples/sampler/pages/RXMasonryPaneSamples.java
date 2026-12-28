@@ -186,7 +186,7 @@ public final class RXMasonryPaneSamples {
         String[] colors = {"rose", "amber", "teal", "violet", "sky", "lime", "orange", "indigo", "pink"};
         double[] heights = {60.0, 90.0, 40.0, 70.0, 50.0, 80.0, 45.0, 65.0, 55.0};
         for (int i = 0; i < colors.length; i++) {
-            Label block = text("#" + (i + 1), "cell", colors[i]);
+            Label block = text("#" + (i + 1), "color-cell", colors[i]);
             block.setPrefHeight(heights[i]);
             block.setMinHeight(heights[i]);
             // With fillWidth off a child keeps its preferred width, so the block asks for

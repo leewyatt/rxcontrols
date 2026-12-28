@@ -17,7 +17,7 @@
 .rx-accordion, .rx-audio-spectrum, .rx-auto-complete-field, .rx-avatar, .rx-backdrop, .rx-badge, .rx-bar-spinner, .rx-border-beam, .rx-box, .rx-breadcrumb-bar, .rx-button,
 .rx-calendar-view, .rx-carousel, .rx-cascader, .rx-cascader-view, .rx-check-box, .rx-chip, .rx-chip-set, .rx-chip-input, .rx-circular-progress-indicator,
 .rx-clip-path-image-view, .rx-col, .rx-color-picker, .rx-color-view, .rx-command-palette, .rx-content-pane, .rx-copy-button, .rx-dashboard-card, .rx-dashboard-pane, .rx-dialog, .rx-dialog-content, .rx-digit, .rx-dot-pulse, .rx-drawer-pane,
-.rx-date-picker, .rx-date-range-picker, .rx-date-range-view, .rx-date-time-picker, .rx-date-time-range-picker, .rx-date-time-view, .rx-dual-pane, .rx-file-upload-view, .rx-fill-button, .rx-fill-label, .rx-filter-field, .rx-flow-pane,
+.rx-date-picker, .rx-date-range-picker, .rx-date-range-view, .rx-date-time-picker, .rx-date-time-range-picker, .rx-date-time-view, .rx-dual-pane, .rx-file-upload-view, .rx-fill-button, .rx-fill-label, .rx-filter-field, .rx-flow-pane, .rx-form-item, .rx-form-pane,
 .rx-decimal-field, .rx-double-field, .rx-floating-action-button, .rx-hierarchy-view, .rx-highlight-text-view, .rx-hold-button,
 .rx-image-pane, .rx-image-view, .rx-integer-field,
 .rx-line-button, .rx-line-label, .rx-long-field, .rx-lrc-line-view, .rx-lrc-view,
@@ -85,6 +85,19 @@
          level 2: 8  / 0.0 / 2     level 5: 16 / 0.0 / 12
          level 3: 12 / 0.0 / 8 */
     -rx-elevation-umbra-color: rgba(0, 0, 0, 0.2);
+}
+
+/* As light as a text field, like a Modena ListView or TreeView. The text colors go by
+   -fx-background: where only one of it and the field color is dark, the window color stays. */
+.rx-list-view, .rx-masonry-view, .rx-spatial-view, .rx-tile-view, .rx-tree-view {
+    -rx-surface: ladder(-fx-background,
+        ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%,
+        ladder(-fx-control-inner-background, -fx-background 45%, -fx-control-inner-background 46%) 46%);
+}
+
+/* The section headers are one step off the rows. */
+.rx-list-view {
+    -rx-surface-variant: ladder(-rx-surface, derive(-rx-surface, 8%) 45%, #f5f5f5 46%);
 }
 
 /* The AtlantaFX scope lives in this user-agent stylesheet on purpose: a looked-up
@@ -184,6 +197,10 @@
 .rx-theme-atlantafx.rx-filter-field,
 .rx-theme-atlantafx .rx-flow-pane,
 .rx-theme-atlantafx.rx-flow-pane,
+.rx-theme-atlantafx .rx-form-item,
+.rx-theme-atlantafx.rx-form-item,
+.rx-theme-atlantafx .rx-form-pane,
+.rx-theme-atlantafx.rx-form-pane,
 .rx-theme-atlantafx .rx-decimal-field,
 .rx-theme-atlantafx.rx-decimal-field,
 .rx-theme-atlantafx .rx-double-field,
@@ -8589,6 +8606,56 @@
 
 .rx-file-upload-view > .file-list > .scroll-pane > .viewport > * > .container > .item > .action-button > .indicator > .stop {
     -fx-background-color: -rx-primary;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXFormPane / RXFormItem                                                     *
+ *                                                                             *
+ ******************************************************************************/
+.rx-form-pane {
+    -rx-max-label-width: 13.333333em; /* 160 */
+    -rx-min-content-width: 13.333333em; /* 160 */
+    -rx-label-gap: 1em; /* 12 */
+    -fx-hgap: 2em; /* 24 */
+    -fx-vgap: 1.666667em; /* 20 */
+}
+
+.rx-form-item > .form-label {
+    -fx-padding: 0 0 0.5em 0; /* 6, the gap to an input under the label */
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-form-item > .required-mark {
+    -fx-pref-width: 0.5em; /* 6 */
+    -fx-pref-height: 0.5em; /* 6 */
+    -fx-background-color: -rx-danger;
+    -fx-shape: "M7.10 12L4.90 12L4.90 0L7.10 0Z M11.75 8.05L10.65 9.95L0.25 3.95L1.35 2.05Z M10.65 2.05L11.75 3.95L1.35 9.95L0.25 8.05Z";
+}
+
+.rx-form-item > .help-label {
+    -fx-font-size: 0.916667em; /* 11 */
+    -fx-padding: 0.181818em 0 0 0; /* 2 */
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-form-item > .validation-messages {
+    -fx-font-size: 0.916667em; /* 11 */
+    -fx-padding: 0.181818em 0 0 0; /* 2 */
+}
+
+/* The width limit is the hint card's; under an input a message may use the whole width. */
+.rx-form-item > .validation-messages > .message-line > .message {
+    -fx-max-width: -1;
+    -fx-text-fill: -rx-danger;
+}
+
+.rx-form-item > .validation-messages > .message-line:warning > .message {
+    -fx-text-fill: -rx-warning;
+}
+
+.rx-form-item > .validation-messages > .message-line:pending > .message {
+    -fx-text-fill: -rx-on-surface-secondary;
 }
 
 /*******************************************************************************

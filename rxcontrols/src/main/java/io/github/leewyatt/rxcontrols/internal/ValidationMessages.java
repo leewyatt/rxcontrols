@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal;
 
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import javafx.css.PseudoClass;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
@@ -12,11 +13,12 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The messages of a field as validation feedback shows them, in the hint card
- * and in the tooltip of the field's icon: one line per message, an icon for
- * its kind before the text. The lines are kept and reused as the messages
- * change. It brings the library's style sheet itself, since a tooltip is a
- * window of its own with no node of this library around the messages.
+ * The messages of a field as validation feedback shows them, in the hint card,
+ * in the tooltip of the field's icon and under the content of a form item: one
+ * line per message, an icon for its kind before the text. The lines are kept
+ * and reused as the messages change. It brings the library's style sheet
+ * itself, since a tooltip is a window of its own with no node of this library
+ * around the messages.
  */
 public final class ValidationMessages extends VBox {
 
@@ -53,6 +55,16 @@ public final class ValidationMessages extends VBox {
         public Line {
             Objects.requireNonNull(text, "text");
             Objects.requireNonNull(kind, "kind");
+        }
+
+        /**
+         * Returns the line for a message.
+         *
+         * @param message the message
+         * @return the line
+         */
+        public static Line of(RXValidationMessage message) {
+            return new Line(message.text(), message.isError() ? Kind.ERROR : Kind.WARNING);
         }
     }
 

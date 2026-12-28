@@ -159,9 +159,12 @@ import io.github.leewyatt.rxcontrols.animation.page.AnimFlip;
 import io.github.leewyatt.rxcontrols.animation.page.AnimSlide;
 import io.github.leewyatt.rxcontrols.layout.RXDashboardCard;
 import io.github.leewyatt.rxcontrols.layout.RXDashboardPane;
+import io.github.leewyatt.rxcontrols.layout.RXFormItem;
+import io.github.leewyatt.rxcontrols.layout.RXFormPane;
 import io.github.leewyatt.rxcontrols.samples.support.SampleIcons;
 import io.github.leewyatt.rxcontrols.spectrum.VisRadial;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
@@ -276,6 +279,7 @@ final class ThemeGalleryCards {
         list.add(card("RXFillLabel", "Label with a hover fill sweep.", buildRXFillLabel()));
         list.add(card("RXFilterField", "Filter box that lists earlier filters only on request.", buildRXFilterField()));
         list.add(card("RXFloatingActionButton", "Circular button for the primary action.", buildRXFloatingActionButton()));
+        list.add(card("RXFormPane", "Labels, inputs, help and messages that line up.", buildRXFormPane()));
         list.add(card("RXHierarchyView", "Cards and lines that show a hierarchy.", buildRXHierarchyView()));
         list.add(card("RXHighlightTextView", "Selectable text with highlighted keywords.", buildRXHighlightTextView()));
         list.add(card("RXHoldButton", "Fires only after being held down.", buildRXHoldButton()));
@@ -943,6 +947,20 @@ final class ThemeGalleryCards {
         field.setAlignment(Pos.CENTER_RIGHT);
         field.setMaxWidth(Double.MAX_VALUE);
         return field;
+    }
+
+    private static Node buildRXFormPane() {
+        RXFormItem name = new RXFormItem("Name", new RXTextField("Ann Lee"));
+        name.setRequired(true);
+        name.setHelpText("Shown on the invoice.");
+        RXFormItem email = new RXFormItem("Email", new RXTextField("ann@"));
+        email.setRequired(true);
+        email.getMessages().add(RXValidationMessage.error("Enter a complete address"));
+        RXFormItem phone = new RXFormItem("Phone", new RXTextField("555 0123"));
+        phone.getMessages().add(RXValidationMessage.warning("The area code is missing"));
+        RXFormPane form = new RXFormPane(name, email, phone);
+        form.setPrefWidth(280.0);
+        return form;
     }
 
     private static Node buildRXHierarchyView() {

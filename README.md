@@ -386,13 +386,15 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Layout</b> · 9 · boxes, responsive grids, flow, tile and masonry panes and editable dashboards</summary>
+<summary><b>Layout</b> · 11 · boxes, responsive grids, forms, flow, tile and masonry panes and editable dashboards</summary>
 
 | Component | Purpose |
 |---|---|
 | `RXBox` | One-dimensional horizontal or vertical layout with grow, margin, per-child alignment, and baseline support. |
 | `RXRow` | Responsive grid row that resolves breakpoint-specific column specifications. |
 | `RXCol` | Grid column/content host used with `RXRow`. |
+| `RXFormPane` | Form layout: labels as wide as the longest one, inputs in one or more columns, and labels above the inputs where space is tight. |
+| `RXFormItem` | One entry of an `RXFormPane`: a label, any input, a required mark, a help text and the messages of its validation. |
 | `RXFlowPane` | Wrapping flow layout with separate block, run, and item alignment controls. |
 | `RXTilePane` | Non-virtualized responsive tile grid for existing nodes, with distribution and reorder animation. |
 | `RXMasonryPane` | Non-virtualized masonry layout for existing nodes, including spans and breakpoint-aware columns. |
@@ -415,24 +417,25 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Utilities</b> · 3 · value streams, a showing property and form validation</summary>
+<summary><b>Utilities</b> · 4 · value streams, a showing property, form validation and change tracking</summary>
 
 | Component | Purpose |
 |---|---|
 | `RXStreams` | Value streams on the JavaFX Application Thread: combine property values, debounce or throttle input, track busy state and discard stale results. |
 | `RXTreeShowingProperty` | Observes whether a node is effectively showing through its ancestor, Scene and Window chain. |
 | `RXValidator` | Checks the inputs of a form with synchronous and asynchronous rules; `RXValidationFeedback` shows the results on its fields. |
+| `RXChangeTracker` | Tells whether values were edited, resets them, and keeps edits made while a save runs. Works with any layout. |
 
 </details>
 
 ## Guides
 
 - [Themes and CSS](docs/themes-and-css.md): style classes, `-rx-*` properties, the CSS reference and the AtlantaFX bridge.
-- [Layouts](docs/layouts.md): dashboard layouts you can save and restore, and animated adds and removals.
+- [Layouts](docs/layouts.md): forms, dashboard layouts you can save and restore, and animated adds and removals.
 - [Selection and text input](docs/selection-and-input.md): restoring saved choices, and choosing between `RXFilterField` and `RXSearchField`.
 - [Data views and paging](docs/data-views.md): trees, tables, hierarchy charts, virtualized canvases, transfer lists, cells for custom rendering, pagination and paged loading.
 - [Dialogs and overlays](docs/overlays.md): dialogs, popovers, the command palette and where overlays are shown.
-- [Form validation](docs/form-validation.md): checks, rules that ask a server, hint cards and validated wizard steps.
+- [Form validation](docs/form-validation.md): checks, rules that ask a server, messages under the inputs, hint cards, validated wizard steps, and saving only what was edited.
 - [Value streams](docs/value-streams.md): debounced input, stale results and events shared between components.
 - [Page transitions](docs/page-transitions.md): switching content with an animation, and writing your own.
 - [Zoom and navigation](docs/zoom-pane.md): zooming photos and diagrams, and finding nodes in them.

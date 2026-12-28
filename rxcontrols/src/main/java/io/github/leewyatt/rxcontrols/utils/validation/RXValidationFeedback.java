@@ -1,11 +1,13 @@
 package io.github.leewyatt.rxcontrols.utils.validation;
 
 import io.github.leewyatt.rxcontrols.RXPlacement;
+import io.github.leewyatt.rxcontrols.internal.FormItemAccess;
 import io.github.leewyatt.rxcontrols.internal.ValidationFeedbackAccess;
 import io.github.leewyatt.rxcontrols.internal.ValidationHintLayer;
 import io.github.leewyatt.rxcontrols.internal.ValidationHintSupport;
 import io.github.leewyatt.rxcontrols.internal.ValidationIconSupport;
 import io.github.leewyatt.rxcontrols.internal.ValidationMessages;
+import io.github.leewyatt.rxcontrols.layout.RXFormItem;
 import javafx.animation.PauseTransition;
 import javafx.beans.InvalidationListener;
 import javafx.css.PseudoClass;
@@ -59,12 +61,12 @@ import java.util.logging.Logger;
  * style sheet. While messages are shown, the first error, or else the first
  * warning, is the node's accessible help.</p>
  *
- * <p><b>Text.</b> A node shown with a label or a renderer has its messages
- * written there; a label shows its own text, such as a help line, while the
- * node has none. Other nodes use the hint card and the tooltip of their
- * icon. Either can be turned off independently. A node shows the
- * messages of all its checks together, in the order the checks were added to
- * it, so one check never wipes out what another reported.</p>
+ * <p><b>Text.</b> A node shown with a label, a form item or a renderer has
+ * its messages written there; a label shows its own text, such as a help
+ * line, while the node has none. Other nodes use the hint card and the
+ * tooltip of their icon. Either can be turned off independently. A node shows
+ * the messages of all its checks together, in the order the checks were added
+ * to it, so one check never wipes out what another reported.</p>
  *
  * <p><b>Hint card.</b> One card per form follows the keyboard focus by default.
  * Use {@link #hintCardTrigger(HintCardTrigger)} to follow the pointer instead
@@ -82,8 +84,8 @@ import java.util.logging.Logger;
  * pane around the popup's content, and a form in a {@code SubScene} one inside
  * the sub-scene. {@link #hintCardVisible(boolean)} turns the card off.</p>
  *
- * <p><b>Icons.</b> A node shown without a label or a renderer carries a small
- * icon, centered on one of its points: the top right corner by default
+ * <p><b>Icons.</b> A node shown without any of these carries a small icon,
+ * centered on one of its points: the top right corner by default
  * ({@link #iconPosition(Pos)}, {@link #iconOffset(double, double)}). The
  * first of these that applies is shown: an error icon while one of its
  * revealed checks fails, a turning one while one waits for its asynchronous
@@ -193,8 +195,8 @@ public final class RXValidationFeedback {
 
     /**
      * Sets whether the hint card shows the messages of the nodes that were
-     * shown without a label or a renderer. Field marks and icons keep their
-     * own settings. The card is enabled by default.
+     * shown without a label, a form item or a renderer. Field marks and icons
+     * keep their own settings. The card is enabled by default.
      *
      * @param value whether the card is shown
      * @return this feedback
@@ -244,7 +246,8 @@ public final class RXValidationFeedback {
     /**
      * Sets the text shown while a revealed check waits for its asynchronous
      * rule, such as "Checking…", in the hint card, in the tooltip of the
-     * node's icon and in message labels. The library has no text of its own;
+     * node's icon, in message labels and in form items. The library has no
+     * text of its own;
      * without one nothing is written while waiting, and only the turning icon
      * and the {@code :rx-validating} mark tell.
      *
@@ -284,9 +287,9 @@ public final class RXValidationFeedback {
     }
 
     /**
-     * Sets whether the nodes that were shown without a label or a renderer
-     * carry an icon while they report an error or a warning, or wait for an
-     * answer, with their messages in the icon's tooltip. Icons are shown by
+     * Sets whether the nodes that were shown without a label, a form item or a
+     * renderer carry an icon while they report an error or a warning, or wait
+     * for an answer, with their messages in the icon's tooltip. Icons are shown by
      * default; like the card, they need an {@code RXOverlayPane} above the
      * node.
      *
@@ -334,8 +337,8 @@ public final class RXValidationFeedback {
 
     /**
      * Sets whether the icon of a node also shows while all its revealed
-     * checks pass: a check mark, on a node shown without a label or a
-     * renderer, while icons are shown. It is off for every node by default.
+     * checks pass: a check mark, on a node shown without a label, a form item
+     * or a renderer, while icons are shown. It is off for every node by default.
      * A check mark helps where the user cannot be sure of the answer, such as
      * a user name that must be free or a new password that has rules to
      * meet; on a plain field, such as a name, it leaves the user wondering
@@ -400,7 +403,7 @@ public final class RXValidationFeedback {
      * @throws NullPointerException if an argument is {@code null}
      */
     public RXValidationFeedback show(RXCheck check, Node node) {
-        return attach(check, node, null, null);
+        return attach(check, node, null);
     }
 
     /**
@@ -430,7 +433,7 @@ public final class RXValidationFeedback {
      * @throws NullPointerException if an argument is {@code null}
      */
     public RXValidationFeedback show(RXCheck check, Node node, Label message) {
-        return attach(check, node, Objects.requireNonNull(message, "message"), null);
+        return attach(check, node, new Place(Objects.requireNonNull(message, "message"), null, null));
     }
 
     /**
@@ -446,11 +449,29 @@ public final class RXValidationFeedback {
      * @throws NullPointerException if an argument is {@code null}
      */
     public RXValidationFeedback show(RXCheck check, Node node, Consumer<List<RXValidationMessage>> renderer) {
-        return attach(check, node, null, Objects.requireNonNull(renderer, "renderer"));
+        return attach(check, node, new Place(null, Objects.requireNonNull(renderer, "renderer"), null));
     }
 
-    private RXValidationFeedback attach(RXCheck check, Node node, Label label,
-            Consumer<List<RXValidationMessage>> renderer) {
+    /**
+     * Shows a check on a node and writes the messages of the node under the
+     * content of a form item instead of the hint card, below the item's help
+     * text. The item need not hold the node itself: nodes that share an item,
+     * such as two date fields, share the place for their messages too. There
+     * they come in the order the nodes were shown, and a message that several
+     * of them report, such as one of a check shown on both, comes once. The
+     * {@linkplain #pendingText(String) pending text} is shown there as well.
+     *
+     * @param check the check
+     * @param node  the node the check belongs to
+     * @param item  the form item for the messages
+     * @return this feedback
+     * @throws NullPointerException if an argument is {@code null}
+     */
+    public RXValidationFeedback show(RXCheck check, Node node, RXFormItem item) {
+        return attach(check, node, new Place(null, null, Objects.requireNonNull(item, "item")));
+    }
+
+    private RXValidationFeedback attach(RXCheck check, Node node, Place place) {
         Objects.requireNonNull(check, "check");
         Objects.requireNonNull(node, "node");
         if (disposed) {
@@ -464,7 +485,7 @@ public final class RXValidationFeedback {
             hints().watch(node);
         }
         firstNodes.putIfAbsent(check, node);
-        target.add(check, label, renderer);
+        target.add(check, place);
         return this;
     }
 
@@ -547,7 +568,7 @@ public final class RXValidationFeedback {
                 @Override
                 public List<ValidationMessages.Line> linesOf(Node field) {
                     Target target = targets.get(field);
-                    return target == null || !hintCardVisible ? List.of() : target.lines();
+                    return target == null || !hintCardVisible ? List.of() : target.cardLines();
                 }
 
                 @Override
@@ -669,6 +690,13 @@ public final class RXValidationFeedback {
     }
 
     /**
+     * Where the application wants the messages of a node instead of the hint card: one of
+     * the three.
+     */
+    private record Place(Label label, Consumer<List<RXValidationMessage>> renderer, RXFormItem item) {
+    }
+
+    /**
      * One node and the checks shown on it.
      */
     private final class Target {
@@ -698,13 +726,13 @@ public final class RXValidationFeedback {
         // have not changed since.
         private boolean focusedAtReset;
         private final String helpBefore;
-        private Label label;
+        // Null for the hint card and the icon.
+        private Place place;
         // What the label showed when it was attached, before anything was
         // written into it: shown while the node has no messages, and given back
         // when the place changes. The label's text is never read again, so a
         // message can never become it.
         private String labelText;
-        private Consumer<List<RXValidationMessage>> renderer;
         // The list the renderer was last given, or null when it has not been
         // given this place's list yet. A check notifies its status and its
         // visible messages one after the other; the renderer hears of a list once.
@@ -722,12 +750,12 @@ public final class RXValidationFeedback {
             helpBefore = node.getAccessibleHelp();
         }
 
-        private void add(RXCheck check, Label newLabel, Consumer<List<RXValidationMessage>> newRenderer) {
-            if (newLabel != null || newRenderer != null) {
+        private void add(RXCheck check, Place newPlace) {
+            // The same item again keeps the node's turn among the nodes that share it.
+            if (newPlace != null && (newPlace.item() == null || !newPlace.equals(place))) {
                 clearText();
-                label = newLabel;
-                labelText = newLabel == null ? null : newLabel.getText();
-                renderer = newRenderer;
+                place = newPlace;
+                labelText = newPlace.label() == null ? null : newPlace.label().getText();
                 rendered = null;
             }
             if (!checks.contains(check)) {
@@ -808,7 +836,7 @@ public final class RXValidationFeedback {
             }
             // The icon first: the card keeps clear of it.
             if (!gone) {
-                icons.update(node, iconVisible ? iconKind : null, lines());
+                icons.update(node, iconVisible ? iconKind : null, cardLines());
             }
             if (!gone && hints != null) {
                 hints.fieldChanged(node);
@@ -863,7 +891,7 @@ public final class RXValidationFeedback {
             mark(node, invalid, warningShown, waiting, validShown);
             this.visible = List.copyOf(visible);
             iconKind = null;
-            if (label == null && renderer == null) {
+            if (place == null) {
                 if (failingNow) {
                     iconKind = ValidationIconSupport.Kind.ERROR;
                 } else if (waiting) {
@@ -882,6 +910,10 @@ public final class RXValidationFeedback {
                 node.setAccessibleHelp(first == null ? helpBefore : first.text());
             }
 
+            if (place == null) {
+                return;
+            }
+            Label label = place.label();
             if (label != null) {
                 List<String> lines = new ArrayList<>();
                 for (RXValidationMessage message : visible) {
@@ -896,24 +928,26 @@ public final class RXValidationFeedback {
                 boolean ownText = lines.isEmpty();
                 mark(label, invalid && !ownText, warningShown && !ownText, waiting, validShown);
                 label.setText(ownText ? labelText : String.join("\n", lines));
-            } else if (renderer != null && !this.visible.equals(rendered)) {
+            } else if (place.item() != null) {
+                FormItemAccess.show(place.item(), this, lines());
+            } else if (!this.visible.equals(rendered)) {
                 // Written first: a renderer that changes an input renders again
                 // from within, and is compared with the newer list.
                 rendered = this.visible;
-                renderer.accept(rendered);
+                place.renderer().accept(rendered);
             }
         }
 
-        // A node with a label or a renderer shows its messages there, not in the
-        // card or an icon's tooltip.
+        // A node with a place of its own for the text shows its messages there, not in
+        // the card or an icon's tooltip.
+        private List<ValidationMessages.Line> cardLines() {
+            return place == null ? lines() : List.of();
+        }
+
         private List<ValidationMessages.Line> lines() {
-            if (label != null || renderer != null) {
-                return List.of();
-            }
             List<ValidationMessages.Line> lines = new ArrayList<>();
             for (RXValidationMessage message : visible) {
-                lines.add(new ValidationMessages.Line(message.text(), message.isError()
-                        ? ValidationMessages.Kind.ERROR : ValidationMessages.Kind.WARNING));
+                lines.add(ValidationMessages.Line.of(message));
             }
             if (waitingShown) {
                 lines.add(new ValidationMessages.Line(pendingText, ValidationMessages.Kind.PENDING));
@@ -931,11 +965,16 @@ public final class RXValidationFeedback {
         // Takes back the messages the current place shows, before the place
         // changes: a label gets its own text back.
         private void clearText() {
-            if (label != null) {
-                mark(label, false, false, false, false);
-                label.setText(labelText);
-            } else if (renderer != null) {
-                renderer.accept(List.of());
+            if (place == null) {
+                return;
+            }
+            if (place.label() != null) {
+                mark(place.label(), false, false, false, false);
+                place.label().setText(labelText);
+            } else if (place.item() != null) {
+                FormItemAccess.show(place.item(), this, null);
+            } else {
+                place.renderer().accept(List.of());
             }
         }
 
