@@ -61,8 +61,10 @@ import java.util.Set;
  *
  * <p>The label belongs to the input: a click on it moves the keyboard focus
  * there, and a screen reader reads it as the name of the input. With a layout
- * as the content, that is the first input in it. An input that names itself,
- * such as a text field with a floating label, needs no label here.</p>
+ * as the content, that is the first input in it that is visible; where two
+ * inputs take turns, change {@code managed} along with {@code visible}. An
+ * input that names itself, such as a text field with a floating label, needs
+ * no label here.</p>
  *
  * <p>An input fills the width there is for inputs up to its maximum width, as
  * a text field does. A combo box, a choice box, a spinner or a picker, whose
