@@ -94,7 +94,7 @@ public final class RXFormPaneSamples {
                 new RXFormItem(ui("RXFormPane.customer"), customer),
                 new RXFormItem(ui("RXFormPane.status"), status),
                 new RXFormItem(ui("RXFormPane.issuedBetween"), issued),
-                new RXFormItem(ui("RXFormPane.responsibleDepartment"), department),
+                new RXFormItem(ui("RXFormPane.department"), department),
                 buttons);
         form.setMaxColumns(2);
         return widthFrame(form, 270.0);

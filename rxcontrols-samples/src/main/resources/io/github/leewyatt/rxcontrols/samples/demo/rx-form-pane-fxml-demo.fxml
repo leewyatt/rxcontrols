@@ -42,7 +42,7 @@
             <RXFormItem fx:id="created" label="Created between">
                 <RXDateRangePicker minWidth="220.0"/>
             </RXFormItem>
-            <RXFormItem fx:id="department" label="Responsible department">
+            <RXFormItem fx:id="department" label="Department">
                 <TextField/>
             </RXFormItem>
             <HBox alignment="CENTER" spacing="8.0">
@@ -52,7 +52,7 @@
         </RXFormPane>
         <HBox alignment="CENTER_LEFT" spacing="16.0">
             <ChoiceBox fx:id="language"/>
-            <CheckBox fx:id="departmentShown" selected="true" text="Department field"/>
+            <CheckBox fx:id="datesShown" selected="true" text="Date field"/>
         </HBox>
     </VBox>
     <StackPane>

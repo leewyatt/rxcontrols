@@ -25,10 +25,10 @@ public class RXFormPaneFXMLDemo extends Application {
     public static final class Controller {
 
         private static final Map<String, List<String>> LABELS = Map.of(
-                "English", List.of("Keyword", "Status", "Created between", "Responsible department"),
-                "Deutsch", List.of("Suchbegriff", "Status", "Erstellt zwischen", "Verantwortliche Abteilung"),
+                "English", List.of("Keyword", "Status", "Created between", "Department"),
+                "Deutsch", List.of("Suchbegriff", "Status", "Erstellt zwischen", "Abteilung"),
                 "\u4E2D\u6587", List.of("\u5173\u952E\u5B57", "\u72B6\u6001", "\u521B\u5EFA\u65E5\u671F",
-                        "\u8D1F\u8D23\u90E8\u95E8"));
+                        "\u90E8\u95E8"));
 
         @FXML
         private RXFormItem keyword;
@@ -41,7 +41,7 @@ public class RXFormPaneFXMLDemo extends Application {
         @FXML
         private ChoiceBox<String> language;
         @FXML
-        private CheckBox departmentShown;
+        private CheckBox datesShown;
 
         @FXML
         private void initialize() {
@@ -55,8 +55,8 @@ public class RXFormPaneFXMLDemo extends Application {
                 department.setLabel(labels.get(3));
             });
             // An item that is not managed takes no space, and its label no longer counts.
-            department.visibleProperty().bind(departmentShown.selectedProperty());
-            department.managedProperty().bind(departmentShown.selectedProperty());
+            created.visibleProperty().bind(datesShown.selectedProperty());
+            created.managedProperty().bind(datesShown.selectedProperty());
         }
     }
 
