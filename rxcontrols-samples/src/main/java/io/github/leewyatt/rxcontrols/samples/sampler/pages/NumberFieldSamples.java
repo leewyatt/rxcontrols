@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXDecimalField;
 import io.github.leewyatt.rxcontrols.RXDoubleField;
 import io.github.leewyatt.rxcontrols.RXIntegerField;
 import io.github.leewyatt.rxcontrols.RXLongField;
+import io.github.leewyatt.rxcontrols.RXSlider;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.binding.Bindings;
@@ -12,6 +13,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 
 import java.math.BigDecimal;
 import java.text.NumberFormat;
@@ -22,8 +24,8 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
- * The number fields page: one card per field type, each with a value that suits it, and
- * a card on when a typed value is committed.
+ * The number fields page: one card per field type, each with a value that suits it, a
+ * card on when a typed value is committed and a field that shares its value with a slider.
  */
 public final class NumberFieldSamples {
 
@@ -53,9 +55,12 @@ public final class NumberFieldSamples {
                         SampleCard.medium("RXDecimalField",
                                 example("NumberField.rxDecimalField.hint"),
                                 decimalField()).forType(RXDecimalField.class),
-                        SampleCard.wide(example("NumberField.commitOnEnterOrFocus.title"),
+                        SampleCard.medium(example("NumberField.commitOnEnterOrFocus.title"),
                                 example("NumberField.commitOnEnterOrFocus.hint"),
-                                committedValue())),
+                                committedValue()),
+                        SampleCard.medium(example("NumberField.withASlider.title"),
+                                example("NumberField.withASlider.hint"),
+                                fieldWithSlider())),
                 SampleContent.class.getResource("rx-number-field-samples.css").toExternalForm());
     }
 
@@ -99,7 +104,27 @@ public final class NumberFieldSamples {
         value.textProperty().bind(Bindings.createStringBinding(
                 () -> "value = " + (field.getValue() == null ? "null" : field.getValue()),
                 field.valueProperty()));
-        HBox row = new HBox(16.0, sized(field), value);
+        VBox box = new VBox(10.0, sized(field), value);
+        box.setAlignment(Pos.CENTER);
+        return box;
+    }
+
+    private static Node fieldWithSlider() {
+        RXSlider slider = new RXSlider(0.0, 100.0, 65.0);
+        slider.setPrefWidth(160.0);
+        RXIntegerField field = new RXIntegerField(65);
+        field.setRange(0, 100);
+        field.setTrailing(FieldSlots.trailingAddon(field, "%"));
+        field.setPrefWidth(88.0);
+        field.setMinWidth(Region.USE_PREF_SIZE);
+        slider.valueProperty().addListener((obs, old, value) ->
+                field.setValue((int) Math.round(value.doubleValue())));
+        field.valueProperty().addListener((obs, old, value) -> {
+            if (value != null) {
+                slider.setValue(value);
+            }
+        });
+        HBox row = new HBox(14.0, slider, field);
         row.setAlignment(Pos.CENTER);
         return row;
     }

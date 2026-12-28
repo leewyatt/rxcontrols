@@ -40,6 +40,7 @@ import java.util.stream.IntStream;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.text;
 
@@ -97,7 +98,10 @@ public final class RXSpatialViewSamples {
     }
 
     private static Node page(RXSpatialView<?> view, Node... bar) {
+        Label howToMove = text(ui("RXSpatialView.dragToMoveAround"), "hint");
+        howToMove.setGraphic(icon("move-icon"));
         HBox top = new HBox(GAP, bar);
+        top.getChildren().addAll(DataViewKit.spacer(), howToMove);
         top.setAlignment(Pos.CENTER_LEFT);
         view.setPrefSize(0.0, HEIGHT);
         view.setMinHeight(HEIGHT);

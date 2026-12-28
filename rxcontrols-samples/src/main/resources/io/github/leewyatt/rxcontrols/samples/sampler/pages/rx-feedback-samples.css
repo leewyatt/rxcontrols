@@ -242,6 +242,23 @@
 
 /*******************************************************************************
  *                                                                             *
+ * RXPopover                                                                   *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .product-tag {
+    -fx-font-size: 12px;
+    -fx-padding: 4px 10px;
+    -fx-background-color: -sampler-count-background;
+    -fx-background-radius: 999px;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.example-card .product-tag:filtered-out {
+    -fx-opacity: 0.35;
+}
+
+/*******************************************************************************
+ *                                                                             *
  * Icons                                                                       *
  *                                                                             *
  ******************************************************************************/
@@ -771,19 +788,10 @@
  * RXSkeleton                                                                  *
  *                                                                             *
  ******************************************************************************/
-.example-card .rx-skeleton.on-dark {
-    -rx-base-fill: rgba(255, 255, 255, 0.12);
-}
-
-.example-card .dark-card {
-    -fx-padding: 18px;
-    -fx-background-color: #1e1b4b;
-    -fx-background-radius: 12px;
-}
-
-.example-card .on-dark-text {
-    -fx-font-size: 13px;
-    -fx-text-fill: rgba(255, 255, 255, 0.85);
+.example-card .song-icon {
+    -fx-background-color: white;
+    -fx-shape: "M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z";
+    -fx-pref-width: 12px;
 }
 
 /*******************************************************************************

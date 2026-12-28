@@ -18,7 +18,8 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The RXMaterialTextField page: the floating label, a check shown with the validation
- * feedback, icons with the built-in clear button, a character counter and a unit.
+ * feedback, icons with the built-in clear button, a character counter, a unit and labels
+ * that always stay above the field.
  */
 public final class RXMaterialTextFieldSamples {
 
@@ -52,7 +53,10 @@ public final class RXMaterialTextFieldSamples {
                                 counterField()),
                         SampleCard.medium(example("RXMaterialTextField.unit.title"),
                                 example("RXMaterialTextField.unit.hint"),
-                                unitField())),
+                                unitField()),
+                        SampleCard.medium(example("RXMaterialTextField.fixedLabel.title"),
+                                example("RXMaterialTextField.fixedLabel.hint"),
+                                fixedLabels())),
                 SampleContent.class.getResource("rx-material-field-samples.css").toExternalForm());
     }
 
@@ -109,6 +113,16 @@ public final class RXMaterialTextFieldSamples {
         field.setClearable(false);
         field.setTrailing(FieldSlots.unit("kg"));
         return field;
+    }
+
+    private static Node fixedLabels() {
+        RXMaterialTextField name = field(ui("common.fullName"));
+        name.setFloatingLabel(false);
+        RXMaterialTextField city = field(ui("common.city"));
+        city.setText("Lisbon");
+        city.setFloatingLabel(false);
+        city.setLabelFloatScale(1.0);
+        return new VBox(16.0, name, city);
     }
 
     private static RXMaterialTextField field(String label) {

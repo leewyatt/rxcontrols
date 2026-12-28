@@ -4,13 +4,22 @@ import io.github.leewyatt.rxcontrols.RXImageFit;
 import io.github.leewyatt.rxcontrols.RXAvatar;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXImageView;
+import io.github.leewyatt.rxcontrols.RXListCell;
+import io.github.leewyatt.rxcontrols.RXListView;
+import io.github.leewyatt.rxcontrols.RXListView.VisibleRange;
 import io.github.leewyatt.rxcontrols.RXSkeleton;
 import io.github.leewyatt.rxcontrols.RXSkeleton.Variant;
 import io.github.leewyatt.rxcontrols.RXSkeletonPane;
 import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.animation.PauseTransition;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -19,26 +28,44 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.stream.IntStream;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.solid;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.text;
 
 /**
- * The RXSkeleton page: a post that loads, an inbox that refreshes, the three variants
- * forming a comment, a photo grid whose tiles load one by one and skeletons recolored
- * for a dark card.
+ * The RXSkeleton page: a post that loads, an inbox that refreshes, a photo grid whose
+ * tiles load one by one and a long list whose rows load as they come into view.
  */
 public final class RXSkeletonSamples {
 
     private static final Duration LOAD_TIME = Duration.seconds(1.6);
+
+    private static final int SONG_COUNT = 200;
+    private static final int PAGE_SIZE = 20;
+    private static final List<String> ADJECTIVES = List.of("Silver", "Midnight", "Golden", "Quiet", "Electric",
+            "Paper", "Distant", "Velvet", "Winter", "Neon", "Lonely", "Crystal", "Burning", "Hidden", "Summer",
+            "Broken", "Endless", "Copper", "Gentle", "Wild");
+    private static final List<String> NOUNS = List.of("Harbor", "Rain", "Avenue", "Letters", "Horizon", "Garden",
+            "Signals", "Mirrors", "River", "Lanterns");
+    private static final List<String> ARTISTS = List.of("The Paper Boats", "Nora Vale", "Low Tide Club",
+            "Harbor Lights", "Milo & June", "Cassette Weather", "Ivory Static");
+    private static final List<Color> COVERS = List.of(Color.web("#8b5cf6"), Color.web("#0ea5e9"), Color.web("#f43f5e"),
+            Color.web("#14b8a6"), Color.web("#f97316"), Color.web("#6366f1"));
 
     private RXSkeletonSamples() {
     }
@@ -58,15 +85,12 @@ public final class RXSkeletonSamples {
                         SampleCard.large(example("RXSkeleton.inbox.title"),
                                 example("RXSkeleton.inbox.hint"),
                                 inbox()),
-                        SampleCard.wide(example("RXSkeleton.variants.title"),
-                                example("RXSkeleton.variants.hint"),
-                                variants()),
                         SampleCard.large(example("RXSkeleton.photoGrid.title"),
                                 example("RXSkeleton.photoGrid.hint"),
                                 photos()),
-                        SampleCard.large(example("RXSkeleton.onADarkCard.title"),
-                                example("RXSkeleton.onADarkCard.hint"),
-                                darkCard())),
+                        SampleCard.large(example("RXSkeleton.songList.title"),
+                                example("RXSkeleton.songList.hint"),
+                                songs())),
                 FeedbackKit.STYLESHEET);
     }
 
@@ -173,30 +197,6 @@ public final class RXSkeletonSamples {
         return row;
     }
 
-    // ==================== Variants ====================
-
-    private static Node variants() {
-        RXSkeleton avatar = new RXSkeleton(Variant.CIRCULAR);
-        avatar.setPrefSize(56.0, 56.0);
-        avatar.setMaxSize(56.0, 56.0);
-        RXSkeleton name = new RXSkeleton();
-        name.setPrefSize(160.0, 16.0);
-        name.setMaxWidth(160.0);
-        RXSkeleton paragraph = new RXSkeleton(Variant.TEXT);
-        paragraph.setLineCount(3);
-        paragraph.setLastLineFillPercent(55.0);
-        RXSkeleton picture = new RXSkeleton();
-        picture.setRectangleRadius(10.0);
-        picture.setPrefSize(180.0, 104.0);
-        picture.setMaxSize(180.0, 104.0);
-        VBox texts = new VBox(12.0, name, paragraph);
-        HBox.setHgrow(texts, Priority.ALWAYS);
-        HBox row = new HBox(18.0, avatar, texts, picture);
-        row.setPrefWidth(540.0);
-        row.setMaxWidth(Region.USE_PREF_SIZE);
-        return row;
-    }
-
     // ==================== Photo grid ====================
 
     private static Node photos() {
@@ -241,29 +241,122 @@ public final class RXSkeletonSamples {
         return box;
     }
 
-    // ==================== On a dark card ====================
+    // ==================== Song list ====================
 
-    private static Node darkCard() {
-        RXSkeleton cover = new RXSkeleton();
-        cover.getStyleClass().add("on-dark");
-        cover.setRectangleRadius(8.0);
-        cover.setPrefSize(72.0, 72.0);
-        cover.setMaxSize(72.0, 72.0);
-        cover.setShimmerFill(RXSkeleton.createShimmerGradient(Color.web("#ffffff", 0.18)));
-        RXSkeleton lines = new RXSkeleton(Variant.TEXT);
-        lines.getStyleClass().add("on-dark");
-        lines.setLineCount(3);
-        lines.setLineHeight(11.0);
-        lines.setShimmerFill(RXSkeleton.createShimmerGradient(Color.web("#ffffff", 0.18)));
-        HBox.setHgrow(lines, Priority.ALWAYS);
-        HBox row = new HBox(16.0, cover, lines);
-        row.setAlignment(Pos.CENTER_LEFT);
+    private record Song(String title, String artist, String length) {
+    }
 
-        Label title = text(ui("RXSkeleton.upNext"), "on-dark-text");
-        StackPane card = new StackPane(new VBox(14.0, title, row));
-        card.getStyleClass().add("dark-card");
-        card.setPrefWidth(340.0);
-        card.setMaxWidth(Region.USE_PREF_SIZE);
-        return card;
+    /** A row of the list; its song is {@code null} until the page it is on has arrived. */
+    private record SongRow(int index, Song song) {
+    }
+
+    private static Node songs() {
+        ObservableList<SongRow> rows = FXCollections.observableArrayList(emptyRows());
+        RXListView<SongRow> list = new RXListView<>(rows);
+        list.setFixedCellSize(52.0);
+        list.setCellFactory(view -> new SongCell());
+        list.setPrefSize(360.0, 260.0);
+        list.setMinHeight(Region.USE_PREF_SIZE);
+        list.setMaxWidth(Region.USE_PREF_SIZE);
+
+        // Pretends to ask a server for each page the first time one of its rows comes into view.
+        Set<Integer> requested = new HashSet<>();
+        IntegerProperty pending = new SimpleIntegerProperty();
+        Consumer<VisibleRange> loader = range -> {
+            for (int row = range.firstIndex(); !range.isEmpty() && row <= range.lastIndex(); row++) {
+                int first = row / PAGE_SIZE * PAGE_SIZE;
+                if (requested.add(first)) {
+                    pending.set(pending.get() + 1);
+                    PauseTransition wait = new PauseTransition(LOAD_TIME);
+                    wait.setOnFinished(event -> {
+                        for (int index = first; index < first + PAGE_SIZE; index++) {
+                            rows.set(index, new SongRow(index, song(index)));
+                        }
+                        pending.set(pending.get() - 1);
+                    });
+                    wait.play();
+                }
+            }
+        };
+        list.visibleRangeProperty().addListener((obs, old, range) -> loader.accept(range));
+
+        RXButton reload = plain(ui("RXSkeleton.reload"));
+        reload.disableProperty().bind(pending.greaterThan(0));
+        reload.setOnAction(event -> {
+            requested.clear();
+            rows.setAll(emptyRows());
+            loader.accept(list.getVisibleRange());
+        });
+        VBox box = new VBox(14.0, list, reload);
+        FocusHandOff.onDisable(reload, box);
+        box.setAlignment(Pos.CENTER);
+        return box;
+    }
+
+    private static List<SongRow> emptyRows() {
+        return IntStream.range(0, SONG_COUNT).mapToObj(index -> new SongRow(index, null)).toList();
+    }
+
+    // The noun moves on by one with every round of the adjectives, so no title comes twice.
+    private static Song song(int index) {
+        String title = ADJECTIVES.get(index % ADJECTIVES.size()) + " "
+                + NOUNS.get((index + index / ADJECTIVES.size()) % NOUNS.size());
+        int seconds = 150 + index * 37 % 140;
+        return new Song(title, ARTISTS.get(index % ARTISTS.size()),
+                String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60));
+    }
+
+    /**
+     * A row that shows a skeleton of itself until its song has arrived.
+     */
+    private static final class SongCell extends RXListCell<SongRow> {
+
+        private final Rectangle cover = new Rectangle(36.0, 36.0);
+        private final Label title = text("", "copy-strong");
+        private final Label artist = text("", "muted");
+        private final Label length = text("", "muted");
+        private final RXSkeletonPane row;
+
+        private SongCell() {
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            cover.setArcWidth(12.0);
+            cover.setArcHeight(12.0);
+            length.setMinWidth(Region.USE_PREF_SIZE);
+            row = new RXSkeletonPane(
+                    line(bone(36.0, 36.0), new VBox(8.0, bone(130.0, 12.0), bone(80.0, 10.0)), bone(28.0, 10.0)),
+                    line(new StackPane(cover, icon("song-icon")), new VBox(1.0, title, artist), length));
+        }
+
+        private static HBox line(Node cover, VBox texts, Node length) {
+            texts.setAlignment(Pos.CENTER_LEFT);
+            HBox line = new HBox(12.0, cover, texts, spacer(), length);
+            line.setAlignment(Pos.CENTER_LEFT);
+            return line;
+        }
+
+        private static RXSkeleton bone(double width, double height) {
+            RXSkeleton bone = new RXSkeleton();
+            bone.setPrefSize(width, height);
+            RXSizing.lockToPrefSize(bone);
+            return bone;
+        }
+
+        @Override
+        protected void updateItem(SongRow item, boolean empty) {
+            super.updateItem(item, empty);
+            if (empty || item == null) {
+                setGraphic(null);
+                return;
+            }
+            Song song = item.song();
+            row.setLoading(song == null);
+            if (song != null) {
+                cover.setFill(COVERS.get(item.index() % COVERS.size()));
+                title.setText(song.title());
+                artist.setText(song.artist());
+                length.setText(song.length());
+            }
+            setGraphic(row);
+        }
     }
 }
