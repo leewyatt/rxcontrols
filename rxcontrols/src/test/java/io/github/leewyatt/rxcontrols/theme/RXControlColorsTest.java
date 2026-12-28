@@ -1298,6 +1298,39 @@ public class RXControlColorsTest {
         }
     }
 
+    /**
+     * A light window whose field color alone is dark leaves the data views light: their text
+     * goes by the window.
+     *
+     * @throws Exception if the FX action fails
+     */
+    @Test
+    public void darkFieldsInALightWindowLeaveTheDataViewsLight() throws Exception {
+        runOnFx(() -> {
+            Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            RXSpatialView<String> spatial = new RXSpatialView<>(FXCollections.observableArrayList("alpha"));
+            spatial.setItemBoundsFactory(item -> new Rectangle2D(0, 0, 80, 40));
+            RXListView<String> list = new RXListView<>();
+            list.getItems().add("alpha");
+            RXTileView<String> tile = new RXTileView<>();
+            tile.getItems().add("alpha");
+            RXMasonryView<String> masonry = new RXMasonryView<>();
+            masonry.getItems().add("alpha");
+            StackPane pane = new StackPane(list, tile, masonry, spatial, new RXTreeView<>(new TreeItem<>("alpha")));
+            pane.setStyle("-fx-control-inner-background: #202020;");
+            new Scene(pane, 300, 200);
+            pane.applyCss();
+            pane.layout();
+            pane.applyCss();
+            for (String view : List.of("list", "tile", "masonry", "spatial", "tree")) {
+                Labeled cell = (Labeled) pane.lookup(".rx-" + view + "-cell");
+                List<BackgroundFill> layers = ((Region) pane.lookup(".rx-" + view + "-view")).getBackground().getFills();
+                double ratio = contrastRatio((Color) cell.getTextFill(), (Color) layers.get(layers.size() - 1).getFill());
+                assertTrue(ratio >= WCAG_AA_CONTRAST, view + " text contrast " + ratio);
+            }
+        });
+    }
+
     @Test
     public void menuButtonFrameMatchesModenasMenuButton() throws Exception {
         List<String> states = List.of("idle", "hover", "armed", "focused");

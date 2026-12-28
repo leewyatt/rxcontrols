@@ -88,11 +88,11 @@
 }
 
 /* As light as a text field, like a Modena ListView or TreeView. The text colors go by
-   -fx-background: where that is dark and the field color is not, the window color stays. */
+   -fx-background: where only one of it and the field color is dark, the window color stays. */
 .rx-list-view, .rx-masonry-view, .rx-spatial-view, .rx-tile-view, .rx-tree-view {
     -rx-surface: ladder(-fx-background,
         ladder(-fx-control-inner-background, -fx-control-inner-background 45%, -fx-background 46%) 45%,
-        -fx-control-inner-background 46%);
+        ladder(-fx-control-inner-background, -fx-background 45%, -fx-control-inner-background 46%) 46%);
 }
 
 /* The section headers are one step off the rows. */
