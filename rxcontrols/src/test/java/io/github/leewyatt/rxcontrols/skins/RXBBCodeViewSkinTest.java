@@ -24,7 +24,6 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TitledPane;
-import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.KeyCode;
@@ -310,6 +309,23 @@ public class RXBBCodeViewSkinTest {
             assertEquals("Courier New", runs.get(7).getFont().getFamily());
             assertTrue(runs.get(7).getFont().getSize() < size);
             assertEquals(Color.WHITE, runs.get(8).getFill());
+        });
+    }
+
+    @Test
+    public void whatIsBehindTheTextEndsWithTheLine() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = show("[icode]" + "word ".repeat(40) + "end[/icode]");
+            for (NodeOrientation orientation : NodeOrientation.values()) {
+                view.setNodeOrientation(orientation);
+                for (int width = 100; width < 200; width++) {
+                    view.setMaxWidth(width);
+                    layout(view);
+                    BBCodeFlow flow = flows(view).get(0);
+                    Bounds background = flow.lookup(".code-background").getBoundsInParent();
+                    assertTrue(background.getMinX() >= -3 && background.getMaxX() <= width + 3, "at " + width);
+                }
+            }
         });
     }
 
@@ -892,7 +908,8 @@ public class RXBBCodeViewSkinTest {
     @Test
     public void aWideImageInAScrollPaneNeedsNoMoreLayoutInTheEnd() throws Exception {
         onFx(() -> {
-            for (String content : List.of("%s", "[list][*]%s[/list]", "[quote]%s[/quote]", "[table][tr][td]%s[/table]")) {
+            for (String content : List.of("%s", "[list][*]%s[/list]", "[quote]%s[/quote]",
+                    "[table][tr][td]%s[/table]")) {
                 RXBBCodeView view = new RXBBCodeView("line\n\n".repeat(20)
                         + content.formatted("[img]https://a.org/wide.png[/img]"));
                 view.setImageFactory(source -> new WritableImage(800, 200));

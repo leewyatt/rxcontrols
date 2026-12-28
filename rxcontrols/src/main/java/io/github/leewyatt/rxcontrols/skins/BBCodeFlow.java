@@ -831,19 +831,25 @@ final class BBCodeFlow extends TextFlow {
         Box box = null;
         for (PathElement element : rangeShape(start, end)) {
             if (element instanceof MoveTo move) {
-                addBox(boxes, box);
+                addBox(boxes, box, width);
                 box = new Box();
                 box.include(isRightToLeft ? width - move.getX() : move.getX(), move.getY());
             } else if (element instanceof LineTo line && box != null) {
                 box.include(isRightToLeft ? width - line.getX() : line.getX(), line.getY());
             }
         }
-        addBox(boxes, box);
+        addBox(boxes, box, width);
         return boxes;
     }
 
-    private static void addBox(List<Box> boxes, Box box) {
-        if (box == null || box.right - box.left <= 0) {
+    private static void addBox(List<Box> boxes, Box box, double width) {
+        if (box == null) {
+            return;
+        }
+        // The space at which a line wraps can be outside
+        box.left = Math.max(0, box.left);
+        box.right = Math.min(width, box.right);
+        if (box.right <= box.left) {
             return;
         }
         if (!boxes.isEmpty() && box.continues(boxes.get(boxes.size() - 1))) {
