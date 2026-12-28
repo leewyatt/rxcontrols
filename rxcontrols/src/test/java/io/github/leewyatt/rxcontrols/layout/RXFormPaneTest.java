@@ -392,6 +392,70 @@ public class RXFormPaneTest {
     }
 
     @Test
+    public void thePaddingOfAnItemIsNotTakenFromItsInput() throws Exception {
+        runOnFx(() -> {
+            RXFormItem name = item("Name");
+            RXFormItem code = item("Code");
+            name.setPadding(new Insets(0.0, 12.0, 0.0, 12.0));
+            RXFormPane form = new RXFormPane(name, code);
+            form.setPrefLabelWidth(60.0);
+            form.setMaxColumns(2);
+
+            // Two columns take 2 * (12 + 60 + 12 + 160 + 12) + 24.
+            assertEquals(536.0, form.prefWidth(-1.0), EPSILON);
+            layout(form, 536.0);
+            assertEquals(top(name), top(code), EPSILON);
+            assertEquals(160.0, ((TextField) name.getContent()).getWidth(), EPSILON);
+            layout(form, 535.0);
+            assertTrue(top(code) > top(name), "one column");
+            layout(form, 256.0);
+            assertEquals(84.0, left(name.getContent()), EPSILON, "the label is beside");
+            layout(form, 255.0);
+            assertEquals(12.0, left(name.getContent()), EPSILON, "the label is above");
+        });
+    }
+
+    @Test
+    public void theInputsKeepNoMoreThanTheirWidthBetweenPixels() throws Exception {
+        runOnFx(() -> {
+            RXFormPane form = new RXFormPane(item("A"), item("B"));
+            form.setMaxColumns(2);
+            form.setMinContentWidth(150.0);
+            Stage stage = new Stage();
+            stage.setScene(new Scene(new Pane(form)));
+            stage.setRenderScaleX(2.25);
+            layout(form, 900.0);
+            for (int i = 50; i < 150; i++) {
+                form.setPrefLabelWidth(i / 2.25);
+                double column = form.snapSizeX(i / 2.25) + form.snapSpaceX(12.0) + form.snapSizeX(150.0);
+                assertEquals(2.0 * column + form.snapSpaceX(24.0), form.prefWidth(-1.0), EPSILON, "label of " + i);
+            }
+            stage.setScene(null);
+        });
+    }
+
+    @Test
+    public void anyOtherChildOfOneColumnCountsWithItsMinimumWidth() throws Exception {
+        runOnFx(() -> {
+            TextField search = new TextField();
+            search.setMinWidth(300.0);
+            RXFormPane.setColumnSpan(search, 1);
+            RXFormItem name = item("Name");
+            RXFormPane form = new RXFormPane(search, name);
+            form.setPrefLabelWidth(60.0);
+            form.setMaxColumns(2);
+
+            assertEquals(300.0, form.prefWidth(-1.0), EPSILON);
+            layout(form, 624.0);
+            assertEquals(top(search), top(name), EPSILON);
+            assertTrue(right(search) <= left(name));
+            layout(form, 623.0);
+            assertTrue(top(name) > bottom(search), "one column");
+            assertEquals(72.0, left(name.getContent()), EPSILON, "the label is beside");
+        });
+    }
+
+    @Test
     public void aContentOverAllColumnsDoesNotCountForOneOfThem() throws Exception {
         runOnFx(() -> {
             RXFormItem address = item("Address");

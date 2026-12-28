@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.layout;
 
 import io.github.leewyatt.rxcontrols.RXDatePicker;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -12,6 +13,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -153,6 +155,7 @@ public class RXFormItemTest {
             layout(new RXFormPane(former, next), 400.0);
             assertNull(label(former).getLabelFor());
             assertSame(field, label(next).getLabelFor());
+            assertSame(label(next), field.queryAccessibleAttribute(AccessibleAttribute.LABELED_BY));
         });
     }
 
@@ -170,6 +173,47 @@ public class RXFormItemTest {
         assertNull(label(unlabeled).getLabelFor(), "a label that is not shown names nothing");
         unlabeled.setLabel("Action");
         assertSame(button, label(unlabeled).getLabelFor());
+    }
+
+    @Test
+    public void theLabelPassesOverInputsThatAreHidden() throws Exception {
+        runOnFx(() -> {
+            TextField areaCode = new TextField();
+            TextField number = new TextField();
+            RXFormItem item = new RXFormItem("Phone", new HBox(areaCode, number));
+            TextField other = new TextField();
+            RXFormPane form = new RXFormPane(new RXFormItem("Name", other), item);
+            layout(form, 500.0);
+            assertSame(areaCode, label(item).getLabelFor());
+
+            areaCode.setVisible(false);
+            areaCode.setManaged(false);
+            form.layout();
+            assertSame(number, label(item).getLabelFor());
+            areaCode.setVisible(true);
+            areaCode.setManaged(true);
+            form.layout();
+            assertSame(areaCode, label(item).getLabelFor());
+        });
+    }
+
+    @Test
+    public void aClickOnTheLabelFocusesTheInputThatIsShownNow() throws Exception {
+        runOnFx(() -> {
+            TextField text = new TextField();
+            TextField secret = new TextField();
+            secret.setVisible(false);
+            RXFormItem item = new RXFormItem("Key", new StackPane(secret, text));
+            RXFormPane form = new RXFormPane(item);
+            layout(form, 400.0);
+            click(label(item), MouseButton.PRIMARY);
+            assertSame(text, form.getScene().getFocusOwner());
+
+            secret.setVisible(true);
+            text.setVisible(false);
+            click(label(item), MouseButton.PRIMARY);
+            assertSame(secret, form.getScene().getFocusOwner(), "no layout has run since");
+        });
     }
 
     @Test

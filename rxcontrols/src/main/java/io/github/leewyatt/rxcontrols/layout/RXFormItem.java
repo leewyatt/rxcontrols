@@ -13,6 +13,7 @@ import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import javafx.beans.DefaultProperty;
 import javafx.beans.InvalidationListener;
+import javafx.beans.Observable;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -159,6 +160,9 @@ public class RXFormItem extends Region {
         helpLabel.getStyleClass().add("help-label");
         helpLabel.setWrapText(true);
         getChildren().addAll(formLabel, requiredMark, helpLabel, validationMessages);
+        // At once when another item takes the content over: a label that lets go of an input
+        // only later takes the name of the new label off it.
+        getChildren().addListener((Observable observable) -> updateLabelTarget());
         messages.addListener((InvalidationListener) observable -> updateMessages());
         updateLabel();
         updateHelp();
@@ -423,7 +427,6 @@ public class RXFormItem extends Region {
         } finally {
             updatingContent = false;
         }
-        updateLabelTarget();
     }
 
     // A node another parent has taken since, or that the child list rejected, is not
@@ -436,6 +439,8 @@ public class RXFormItem extends Region {
     // ==================== Label Target ====================
 
     private void labelClicked(MouseEvent event) {
+        // An input that was hidden or shown since may not have asked for a layout.
+        updateLabelTarget();
         Node target = formLabel.getLabelFor();
         if (event.getButton() == MouseButton.PRIMARY && target != null) {
             target.requestFocus();
@@ -449,9 +454,12 @@ public class RXFormItem extends Region {
 
     // Some controls of this library are no stop for the focus themselves and pass it on
     // to a node inside them, so being a control counts as well; a label beside an input
-    // does not.
+    // does not. An input that is hidden cannot take the focus.
     private static Node firstInput(Node node) {
-        if (node == null || node.isFocusTraversable() || node instanceof Control && !(node instanceof Label)) {
+        if (node == null || !node.isVisible()) {
+            return null;
+        }
+        if (node.isFocusTraversable() || node instanceof Control && !(node instanceof Label)) {
             return node;
         }
         if (node instanceof Parent parent) {
@@ -488,22 +496,24 @@ public class RXFormItem extends Region {
     /**
      * Returns the width the content prefers, with the item's own insets.
      *
+     * @param kept the width kept for the content in any case
      * @return the width
      */
-    double contentPrefWidth() {
+    double contentPrefWidth(double kept) {
         Node node = managedContent();
-        return snappedLeftInset() + (node == null ? 0.0
+        return snappedLeftInset() + Math.max(kept, node == null ? 0.0
                 : PixelGrid.ceilSizeX(this, Math.max(node.minWidth(-1.0), node.prefWidth(-1.0)))) + snappedRightInset();
     }
 
     /**
      * Returns the least width of the content, with the item's own insets.
      *
+     * @param kept the width kept for the content in any case
      * @return the width
      */
-    double contentMinWidth() {
+    double contentMinWidth(double kept) {
         Node node = managedContent();
-        return snappedLeftInset() + (node == null ? 0.0 : PixelGrid.ceilSizeX(this, node.minWidth(-1.0)))
+        return snappedLeftInset() + Math.max(kept, node == null ? 0.0 : PixelGrid.ceilSizeX(this, node.minWidth(-1.0)))
                 + snappedRightInset();
     }
 
@@ -689,13 +699,13 @@ public class RXFormItem extends Region {
     /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
-        return contentMinWidth();
+        return contentMinWidth(0.0);
     }
 
     /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
-        double width = contentPrefWidth();
+        double width = contentPrefWidth(0.0);
         if (hasLabel()) {
             width = Math.max(width, snappedLeftInset() + labelPrefWidth() + snappedRightInset());
         }

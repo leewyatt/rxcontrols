@@ -776,10 +776,12 @@ public class RXFormPane extends Pane {
         double labelColumn = placement == LabelPlacement.TOP ? 0.0 : labelColumn(children);
         double gap = labelColumn > 0.0 ? snapSpaceX(sizeOrDefault(getLabelGap(), DEFAULT_LABEL_GAP)) : 0.0;
         double beside = labelColumn + gap;
+        double kept = snappedMinContentWidth();
         int most = maxColumnsOrDefault();
         int count = 0;
         while (count < most && !PixelGrid.exceedsX(this, widthOf(children, count + 1, beside,
-                child -> child instanceof RXFormItem item ? beside + item.contentMinWidth() : 0.0), width)) {
+                child -> child instanceof RXFormItem item ? beside + item.contentMinWidth(kept) : childMinWidth(child)),
+                width)) {
             count++;
         }
         boolean onTop = placement == LabelPlacement.TOP || placement == LabelPlacement.AUTO && count == 0;
@@ -799,7 +801,7 @@ public class RXFormPane extends Pane {
             if (span == columns) {
                 row = Math.max(row, asked);
             } else {
-                column = Math.max(column, snapSizeX((asked - (span - 1) * hgap) / span));
+                column = Math.max(column, PixelGrid.ceilSizeX(this, (asked - (span - 1) * hgap) / span));
             }
         }
         return Math.max(row, columns * column + (columns - 1) * hgap);
@@ -857,12 +859,16 @@ public class RXFormPane extends Pane {
             return new Cell(child, x, child.getLayoutBounds().getWidth(),
                     snapSizeY(child.getLayoutBounds().getHeight()), null);
         }
-        double childWidth = boundedSize(PixelGrid.ceilSizeX(this, child.minWidth(-1.0)), available,
+        double childWidth = boundedSize(childMinWidth(child), available,
                 PixelGrid.ceilSizeX(this, child.maxWidth(-1.0)));
         double hint = child.getContentBias() == Orientation.HORIZONTAL ? childWidth : -1.0;
         double childHeight = PixelGrid.ceilSizeY(this,
                 boundedSize(child.minHeight(hint), child.prefHeight(hint), child.maxHeight(hint)));
         return new Cell(child, x, childWidth, childHeight, null);
+    }
+
+    private double childMinWidth(Node child) {
+        return PixelGrid.ceilSizeX(this, child.minWidth(-1.0));
     }
 
     private static double boundedSize(double min, double pref, double max) {
@@ -952,7 +958,7 @@ public class RXFormPane extends Pane {
         double width = 0.0;
         for (Node child : children) {
             width = Math.max(width, child instanceof RXFormItem item
-                    ? beside + item.contentMinWidth() : PixelGrid.ceilSizeX(this, child.minWidth(-1.0)));
+                    ? beside + item.contentMinWidth(0.0) : childMinWidth(child));
         }
         return PixelGrid.ceilX(this, snappedLeftInset() + width + snappedRightInset());
     }
@@ -965,9 +971,11 @@ public class RXFormPane extends Pane {
         List<Node> children = getManagedChildren();
         int columns = Math.min(maxColumnsOrDefault(), itemColumns(children));
         double beside = labelPlacementOrDefault() == LabelPlacement.TOP ? 0.0 : besideWidth(children);
+        double kept = snappedMinContentWidth();
         return PixelGrid.ceilX(this, snappedLeftInset()
                 + widthOf(children, columns, beside, child -> child instanceof RXFormItem item
-                        ? beside + item.contentPrefWidth() : PixelGrid.ceilSizeX(this, child.prefWidth(-1.0)))
+                        ? beside + item.contentPrefWidth(kept)
+                        : Math.max(childMinWidth(child), PixelGrid.ceilSizeX(this, child.prefWidth(-1.0))))
                 + snappedRightInset());
     }
 
