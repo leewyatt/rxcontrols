@@ -27,9 +27,9 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.sp
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.text;
 
 /**
- * The RXBBCodeView page: a forum post with links, an editor with a live preview, a text that
- * arrives in pieces, an activity feed with tags of the application, release notes with code and a
- * table, and a quiz whose answers are hidden.
+ * The RXBBCodeView page: a forum post with a photo and links, an editor with a live preview, a
+ * text that arrives in pieces, an activity feed with tags of the application, release notes with
+ * code and a table, and a quiz whose answers are hidden.
  */
 public final class RXBBCodeViewSamples {
 
@@ -74,7 +74,12 @@ public final class RXBBCodeViewSamples {
     // ==================== Forum post ====================
 
     private static Node post() {
-        RXBBCodeView view = new RXBBCodeView(ui("RXBBCodeView.post"));
+        RXBBCodeView view = new RXBBCodeView();
+        // The photo comes with the samples, so nothing is loaded from the address in the text
+        view.setImageFactory(address -> SampleImages.scenery(1));
+        view.setMaxImageWidth(260.0);
+        view.setMaxImageHeight(160.0);
+        view.setContent(ui("RXBBCodeView.post"));
         return column(view, linkTarget(view));
     }
 
