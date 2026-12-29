@@ -27,9 +27,9 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.sp
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.text;
 
 /**
- * The RXBBCodeView page: a forum post with a photo and links, an editor with a live preview, a
- * text that arrives in pieces, an activity feed with tags of the application, release notes with
- * code and a table, and a quiz whose answers are hidden.
+ * The RXBBCodeView page: release notes with code and a table, a quiz whose answers are hidden, a
+ * text that arrives in pieces, an activity feed with tags of the application, a forum post with a
+ * photo and links, and an editor with a live preview.
  */
 public final class RXBBCodeViewSamples {
 
@@ -50,24 +50,24 @@ public final class RXBBCodeViewSamples {
         return new SampleContent(
                 example("RXBBCodeView.description"),
                 List.of(
-                        SampleCard.large(example("RXBBCodeView.forumPost.title"),
-                                example("RXBBCodeView.forumPost.hint"),
-                                post()),
-                        SampleCard.large(example("RXBBCodeView.livePreview.title"),
-                                example("RXBBCodeView.livePreview.hint"),
-                                editor()),
+                        SampleCard.large(example("RXBBCodeView.releaseNotes.title"),
+                                example("RXBBCodeView.releaseNotes.hint"),
+                                column(new RXBBCodeView(ui("RXBBCodeView.releaseNotes")))),
+                        SampleCard.large(example("RXBBCodeView.quiz.title"),
+                                example("RXBBCodeView.quiz.hint"),
+                                column(new RXBBCodeView(ui("RXBBCodeView.quiz")))),
                         SampleCard.large(example("RXBBCodeView.textInPieces.title"),
                                 example("RXBBCodeView.textInPieces.hint"),
                                 answer()),
                         SampleCard.large(example("RXBBCodeView.ownTags.title"),
                                 example("RXBBCodeView.ownTags.hint"),
                                 feed()),
-                        SampleCard.large(example("RXBBCodeView.releaseNotes.title"),
-                                example("RXBBCodeView.releaseNotes.hint"),
-                                column(new RXBBCodeView(ui("RXBBCodeView.releaseNotes")))),
-                        SampleCard.large(example("RXBBCodeView.quiz.title"),
-                                example("RXBBCodeView.quiz.hint"),
-                                column(new RXBBCodeView(ui("RXBBCodeView.quiz"))))),
+                        SampleCard.large(example("RXBBCodeView.forumPost.title"),
+                                example("RXBBCodeView.forumPost.hint"),
+                                post()),
+                        SampleCard.large(example("RXBBCodeView.livePreview.title"),
+                                example("RXBBCodeView.livePreview.hint"),
+                                editor())),
                 DataViewKit.STYLESHEET);
     }
 
