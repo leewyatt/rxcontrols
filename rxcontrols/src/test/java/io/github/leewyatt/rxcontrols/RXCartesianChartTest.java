@@ -318,6 +318,20 @@ public class RXCartesianChartTest {
     }
 
     @Test
+    public void aBarOfZeroHasALabelAndAMissingValueHasNone() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXBarSeries series = new RXBarSeries("s", 0, null, 5);
+            series.setValueLabelsVisible(true);
+            RXCartesianChart chart = chart(series);
+            assertEquals(1, bars(chart).size());
+            assertEquals(List.of("0", "5"), ChartTestSupport.texts(chart, ".value-label"));
+            series.setStackGroup("one");
+            ChartTestSupport.layout(chart);
+            assertEquals(List.of("5"), ChartTestSupport.texts(chart, ".value-label"));
+        });
+    }
+
+    @Test
     public void theRoomForValueLabelsFollowsTheFont() throws Exception {
         PulseTestSupport.runFx(() -> {
             for (int size : new int[] {9, 24}) {

@@ -90,11 +90,11 @@ final class BarMark extends CartesianMark {
         int used = 0;
         for (int i = 0; i < top.length; i++) {
             Region region = (Region) root.getChildren().get(i);
-            if (Double.isNaN(top[i]) || top[i] == base[i] || width <= 0.0) {
+            if (Double.isNaN(top[i]) || width <= 0.0) {
                 region.setVisible(false);
                 continue;
             }
-            boolean upward = top[i] > base[i];
+            boolean upward = top[i] >= base[i];
             double start = axis.position(base[i] == 0.0 ? baseline : base[i], frame, shown);
             double end = axis.position(top[i], frame, shown);
             if (stack != null && base[i] != 0.0) {
@@ -112,17 +112,15 @@ final class BarMark extends CartesianMark {
             } else {
                 high = Math.min(high, frame.top + frame.height);
             }
-            double length = high - low;
-            region.setVisible(length > 0.0);
-            if (length <= 0.0) {
-                continue;
-            }
+            double length = Math.max(0.0, high - low);
+            region.setVisible(length > 0.0 && top[i] != base[i]);
             if (frame.horizontal) {
                 region.resizeRelocate(low, place, length, size);
             } else {
                 region.resizeRelocate(place, low, size, length);
             }
             region.setBackground(!outermost[i] ? plain : upward ? up : down);
+            // A bar of 0 cannot be seen, but its label tells it from a missing value.
             if (bar.isValueLabelsVisible() && i >= lead) {
                 Text text = label(used++, texts.apply(i - lead), stack != null);
                 text.setOpacity(labels.applyAsDouble(i - lead) * weight.at(shown));
