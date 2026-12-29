@@ -324,4 +324,18 @@ public class RXCartesianChartTest {
             PulseTestSupport.runFx(stage::close);
         }
     }
+
+    /** Names of the same length are not equally wide. */
+    @Test
+    public void namesBesideHorizontalBarsAreNotCutOff() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianChart chart = new RXCartesianChart(new RXBarSeries("s", 1, 2, 3));
+            chart.getCategories().setAll("iii", "WWW", "lll");
+            chart.setOrientation(Orientation.HORIZONTAL);
+            ChartTestSupport.place(chart, 400.0, 300.0);
+            for (Node label : ChartTestSupport.parts(chart, ".category-label")) {
+                assertTrue(label.getLayoutBounds().getWidth() >= label.prefWidth(-1.0) - 0.01, "" + label);
+            }
+        });
+    }
 }

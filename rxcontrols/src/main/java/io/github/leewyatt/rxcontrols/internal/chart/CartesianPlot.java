@@ -14,11 +14,13 @@ import javafx.scene.shape.Line;
 import javafx.scene.shape.Rectangle;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.ToDoubleBiFunction;
 
@@ -31,6 +33,7 @@ public final class CartesianPlot extends ChartPlot {
     private static final double DIMMED = 0.25;
     private static final double LABEL_GAP = 8.0;
     private static final double LABEL_DISTANCE = 12.0;
+    private static final int MEASURED_NAMES = 20;
 
     /** The part of a category that its bars take at most. */
     private static final double BAR_SHARE = 0.78;
@@ -76,6 +79,7 @@ public final class CartesianPlot extends ChartPlot {
     private final Group valueLabels = new Group();
     private final Group categoryLabels = new Group();
     private final Label sizer = new Label();
+    private List<String> measuredNames = List.of();
     private int hovered = -1;
     private Object emphasized;
 
@@ -144,7 +148,10 @@ public final class CartesianPlot extends ChartPlot {
         if (!changed) {
             names = nextNames;
         }
-        sizer.setText(longest(nextNames));
+        if (!nextNames.equals(measuredNames)) {
+            measureNames(nextNames);
+            measuredNames = nextNames;
+        }
         applyCss();
         return changed;
     }
@@ -313,14 +320,26 @@ public final class CartesianPlot extends ChartPlot {
         return 0;
     }
 
-    private static String longest(List<String> names) {
-        String longest = "";
-        for (String name : names) {
-            if (name != null && name.length() > longest.length()) {
-                longest = name;
+    /** Leaves the widest name in the label that all names get their room from. */
+    private void measureNames(List<String> names) {
+        // Measuring a text is slow, and the widest name is among the longest ones.
+        List<String> longest = names.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .sorted(Comparator.comparingInt(String::length).reversed())
+                .limit(MEASURED_NAMES)
+                .toList();
+        String widest = "";
+        double width = 0.0;
+        for (String name : longest) {
+            sizer.setText(name);
+            double nameWidth = sizer.prefWidth(-1.0);
+            if (nameWidth > width) {
+                widest = name;
+                width = nameWidth;
             }
         }
-        return longest;
+        sizer.setText(widest);
     }
 
     /** {@inheritDoc} */

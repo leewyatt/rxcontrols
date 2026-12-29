@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.internal.chart;
 
 import io.github.leewyatt.rxcontrols.RXChartSeries;
 import io.github.leewyatt.rxcontrols.RXRadarChart;
+import javafx.geometry.NodeOrientation;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -63,6 +64,8 @@ public final class RadarPlot extends ChartPlot {
     public RadarPlot(RXRadarChart chart, ChartContext context) {
         super(context);
         this.chart = chart;
+        // Like a clock face, the web is not mirrored.
+        setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         rings.getStyleClass().add("grid-line");
         spokes.getStyleClass().add("grid-line");
         crosshair.getStyleClass().add("crosshair");
