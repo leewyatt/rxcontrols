@@ -79,6 +79,7 @@ final class BBCodeFlow extends TextFlow {
     private final int passage;
     private final boolean isCode;
     private final String codeFamily;
+    private final String coverName;
 
     private final List<Part> parts = new ArrayList<>();
     private int length;
@@ -101,11 +102,13 @@ final class BBCodeFlow extends TextFlow {
      * @param passage    the number of the passage among those of the block, or -1 if it cannot be selected
      * @param isCode     whether all of the text is code
      * @param codeFamily the font family of code
+     * @param coverName  what assistive technologies say for text that is still concealed
      */
-    BBCodeFlow(int passage, boolean isCode, String codeFamily) {
+    BBCodeFlow(int passage, boolean isCode, String codeFamily, String coverName) {
         this.passage = passage;
         this.isCode = isCode;
         this.codeFamily = codeFamily;
+        this.coverName = coverName == null ? "" : coverName;
     }
 
     int passage() {
@@ -151,6 +154,13 @@ final class BBCodeFlow extends TextFlow {
 
         private boolean canHaveFocus() {
             return node instanceof Run || node instanceof BBCodeImage;
+        }
+
+        private String text() {
+            if (node instanceof Run run) {
+                return run.getText();
+            }
+            return node instanceof BBCodeImage image ? image.description() : "";
         }
 
         private int toLayout(int offset) {
@@ -565,14 +575,24 @@ final class BBCodeFlow extends TextFlow {
 
         private final String link;
         private final List<Part> parts;
-        // What gets the focus: the first characters or image
-        private final Part target;
+        // What gets the focus: the first characters or image, for a link the first that can be seen
+        private Part target;
         private Layer cover;
 
         private Zone(String link, List<Part> parts) {
             this.link = link;
             this.parts = List.copyOf(parts);
-            target = this.parts.stream().filter(Part::canHaveFocus).findFirst().orElse(null);
+        }
+
+        private void updateTarget() {
+            if (target == null) {
+                target = parts.stream().filter(part -> part.canHaveFocus() && (link == null || part.cover == null))
+                        .findFirst().orElse(null);
+            }
+        }
+
+        private String text() {
+            return parts.stream().map(Part::text).collect(Collectors.joining());
         }
 
         private int layoutStart() {
@@ -587,6 +607,18 @@ final class BBCodeFlow extends TextFlow {
         String link() {
             return link;
         }
+
+        /** Returns what a press on this is for. */
+        Purpose purpose() {
+            return new Purpose(link, link == null ? text() : null);
+        }
+    }
+
+    /**
+     * The link to follow or the text to show. It is the same after the nodes were replaced, and does not
+     * keep them in memory.
+     */
+    record Purpose(String link, String concealedText) {
     }
 
     private void addZones(Consumer<String> onAction) {
@@ -618,15 +650,18 @@ final class BBCodeFlow extends TextFlow {
             zone.cover.parts.addAll(zone.parts);
             layers.add(zone.cover);
             zone.parts.forEach(part -> part.cover = zone);
+            zone.updateTarget();
             setContentVisible(zone, false);
         }
-        // Nobody can know where a link leads that is still concealed
-        if (zone.target != null && (zone.link == null || zone.target.cover == null)) {
-            addTabStop(onAction, zone);
-        }
+        updateTabStop(onAction, zone);
     }
 
-    private void addTabStop(Consumer<String> onAction, Zone zone) {
+    /** A link that is still concealed as a whole has none: nobody can know where it leads. */
+    private void updateTabStop(Consumer<String> onAction, Zone zone) {
+        zone.updateTarget();
+        if (zone.target == null) {
+            return;
+        }
         Node node = zone.target.node;
         Runnable action = () -> {
             Zone current = zoneOf(node);
@@ -641,7 +676,8 @@ final class BBCodeFlow extends TextFlow {
         }
         if (zone.link != null) {
             node.setAccessibleRole(AccessibleRole.HYPERLINK);
-            node.setAccessibleText(accessibleTextOf(zone));
+            node.setAccessibleText(zone.parts.stream().filter(part -> part.cover == null).map(Part::text)
+                    .collect(Collectors.joining()));
         } else {
             node.setAccessibleRole(AccessibleRole.BUTTON);
         }
@@ -649,18 +685,6 @@ final class BBCodeFlow extends TextFlow {
             node.setFocusTraversable(true);
             node.focusedProperty().addListener((observable, oldValue, focused) -> updateFocusRing(node));
         }
-    }
-
-    private static String accessibleTextOf(Zone zone) {
-        StringBuilder text = new StringBuilder();
-        for (Part part : zone.parts) {
-            if (part.node instanceof Run run) {
-                text.append(run.getText());
-            } else if (part.node instanceof BBCodeImage image) {
-                text.append(image.getAccessibleText());
-            }
-        }
-        return text.toString();
     }
 
     /** Returns the link or concealed text of what has the focus, or {@code null}. */
@@ -688,8 +712,8 @@ final class BBCodeFlow extends TextFlow {
             return;
         }
         for (Zone link : zones) {
-            if (link.link != null && link.target != null && zone.parts.contains(link.target)) {
-                addTabStop(onAction, link);
+            if (link.link != null) {
+                updateTabStop(onAction, link);
             }
         }
         Node node = zone.target.node;
@@ -706,10 +730,29 @@ final class BBCodeFlow extends TextFlow {
             if (part.canHaveFocus()) {
                 // An invisible node could not have the focus, and the opacity is up to the style sheets
                 part.node.setClip(visible ? null : new Rectangle());
+                String name = part == zone.target ? coverName : "";
+                part.node.setAccessibleText(visible ? part.text() : name);
             } else {
                 part.node.setVisible(visible);
             }
         }
+    }
+
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute != AccessibleAttribute.TEXT) {
+            return super.queryAccessibleAttribute(attribute, parameters);
+        }
+        StringBuilder text = new StringBuilder();
+        for (Part part : parts) {
+            if (part.canHaveFocus()) {
+                text.append(part.cover == null ? part.text() : part.node.getAccessibleText());
+            } else if (part.cover == null) {
+                Object nodeText = part.node.queryAccessibleAttribute(attribute, parameters);
+                text.append(nodeText == null ? "" : nodeText);
+            }
+        }
+        return text.toString();
     }
 
     /** Returns the link or concealed text at a point of this flow, or {@code null}. */

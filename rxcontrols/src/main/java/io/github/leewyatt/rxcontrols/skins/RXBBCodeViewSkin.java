@@ -17,6 +17,7 @@ import javafx.geometry.Point2D;
 import javafx.geometry.VPos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.IndexRange;
@@ -36,7 +37,6 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * Skin for {@link RXBBCodeView}. Each block of the document has its own node. When the document
@@ -59,8 +59,9 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
     private Node placeholder;
 
     private BBCodeFlow hoveredFlow;
-    private BBCodeFlow.Zone pressedZone;
+    private BBCodeFlow.Purpose pressedPurpose;
     private boolean isSelecting;
+    private int dragAnchor;
     private Point2D dragPoint;
     private HorizontalScroller dragScroller;
     private final ScrollTimer scrollTimer = new ScrollTimer();
@@ -133,14 +134,35 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
     // ==================== Blocks ====================
 
     private void recreateBlocks() {
+        Node focused = focusOwnerInBlocks();
         blocks.setSpacing(getSkinnable().getParagraphSpacing());
         blocks.getChildren().clear();
         renderedBlocks.clear();
         updateBlocks();
+        keepFocus(focused);
+    }
+
+    private Node focusOwnerInBlocks() {
+        Scene scene = getSkinnable().getScene();
+        Node focusOwner = scene == null ? null : scene.getFocusOwner();
+        for (Node node = focusOwner; node != null; node = node.getParent()) {
+            if (node == blocks) {
+                return focusOwner;
+            }
+        }
+        return null;
+    }
+
+    // Otherwise the focus would go to another control, and the next key would be for that one
+    private void keepFocus(Node focused) {
+        if (focused != null && focused.getScene() == null) {
+            getSkinnable().requestFocus();
+        }
     }
 
     private void updateBlocks() {
         RXBBCodeView control = getSkinnable();
+        Node focused = focusOwnerInBlocks();
         text = BBCodeViewAccess.text(control);
         List<BBCodeBlock> newBlocks = control.getDocument().blocks();
         int oldSize = renderedBlocks.size();
@@ -180,6 +202,7 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
         renderer.retainImages(newBlocks);
         updatePlaceholder();
         updateSelection();
+        keepFocus(focused);
     }
 
     // ==================== Placeholder ====================
@@ -387,7 +410,8 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
     private void onMousePressed(MouseEvent event) {
         RXBBCodeView control = getSkinnable();
         hideContextMenu();
-        pressedZone = zoneAt(flowOf(event), event);
+        BBCodeFlow.Zone zone = zoneAt(flowOf(event), event);
+        pressedPurpose = zone == null ? null : zone.purpose();
         if (event.getButton() != MouseButton.PRIMARY || !control.isSelectable() || isOnFocusable(event)) {
             return;
         }
@@ -413,6 +437,7 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
             control.positionCaret(place.caret);
         }
         isSelecting = true;
+        dragAnchor = control.getAnchor();
         dragScroller = scrollerOf(event);
         event.consume();
     }
@@ -444,21 +469,26 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
             return;
         }
         dragPoint = new Point2D(event.getSceneX(), event.getSceneY());
+        event.consume();
         extendToDragPoint();
-        if (isOutside()) {
+        if (isSelecting && isOutside()) {
             scrollTimer.start();
         } else {
             scrollTimer.stop();
         }
-        event.consume();
     }
 
     private void extendToDragPoint() {
+        RXBBCodeView control = getSkinnable();
+        if (control.getAnchor() != dragAnchor) {
+            // The text has changed, and with it the selection is gone
+            stopSelecting();
+            return;
+        }
         Place place = placeAt(dragPoint);
         if (place != null) {
             // Not extendSelection: the end where the drag began has to stay
-            RXBBCodeView control = getSkinnable();
-            control.selectRange(control.getAnchor(), place.caret);
+            control.selectRange(dragAnchor, place.caret);
         }
     }
 
@@ -474,8 +504,8 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
         }
         BBCodeFlow flow = flowOf(event);
         BBCodeFlow.Zone zone = zoneAt(flow, event);
-        // Text that arrives can move another link under the mouse after the press
-        if (zone != null && pressedZone != null && Objects.equals(zone.link(), pressedZone.link())) {
+        // Text that arrives can move something else under the mouse after the press
+        if (zone != null && zone.purpose().equals(pressedPurpose)) {
             event.consume();
             flow.activate(zone, this::fireLink);
             if (zone.link() == null) {

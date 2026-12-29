@@ -335,9 +335,9 @@ final class BBCodeRenderer {
 
     private BBCodeFlow newFlow(Position position, boolean isCode) {
         if (position == null) {
-            return new BBCodeFlow(-1, isCode, codeFamily());
+            return new BBCodeFlow(-1, isCode, codeFamily(), view.getSpoilerTitle());
         }
-        BBCodeFlow flow = new BBCodeFlow(position.passage++, isCode, codeFamily());
+        BBCodeFlow flow = new BBCodeFlow(position.passage++, isCode, codeFamily(), view.getSpoilerTitle());
         position.block.flows.add(flow);
         return flow;
     }

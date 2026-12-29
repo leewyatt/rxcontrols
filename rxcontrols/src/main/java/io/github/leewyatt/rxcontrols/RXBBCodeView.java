@@ -346,7 +346,8 @@ public class RXBBCodeView extends Control {
      * <p>Without a factory, or for tags for which it returns {@code null}, what is between the tags is
      * shown as if they were not there. Default {@code null}.
      *
-     * <p>A link that contains nothing but such nodes can be clicked, but is no Tab stop.
+     * <p>A link that contains nothing but such nodes can be clicked, but is no Tab stop. A click on a
+     * control among them that has an action of its own, like a button, is for that.
      *
      * @return the tag-factory property
      */
@@ -498,6 +499,8 @@ public class RXBBCodeView extends Control {
     /**
      * The title of spoilers for which the text does not give one. The default is the word "Spoiler" in
      * the default locale at the time the view is created. {@code null} and an empty text show no title.
+     *
+     * <p>Assistive technologies also get it for text in a line that is still concealed.
      *
      * @return the spoiler-title property
      */

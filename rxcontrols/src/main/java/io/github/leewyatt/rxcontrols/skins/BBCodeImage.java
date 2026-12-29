@@ -93,6 +93,10 @@ final class BBCodeImage extends Region {
         requestLayout();
     }
 
+    String description() {
+        return description;
+    }
+
     /** Sets what assistive technologies do to activate the link around this. */
     void setAction(Runnable action) {
         this.action = action;
