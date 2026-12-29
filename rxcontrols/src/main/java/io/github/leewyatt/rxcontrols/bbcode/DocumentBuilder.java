@@ -440,8 +440,8 @@ final class DocumentBuilder {
         }
         String description = token.attributes.containsKey("alt") ? token.attributes.get("alt")
                 : token.attributes.get("title");
-        if (description == null && size == null && token.valueOr("src") != null
-                && !token.meaning.equals(token.body.trim())) {
+        if (description == null && !token.meaning.equals(token.body.trim())) {
+            // Empty if it was the address
             description = token.body.trim();
         }
         appendPart(new BBCodeInline.Image((String) token.meaning,

@@ -50,7 +50,9 @@ record AutoLink(int start, int end) {
         boolean isLatinLabel = false;
         while (end < text.length()) {
             char c = text.charAt(end);
-            if (Character.isWhitespace(c) || Character.isISOControl(c) || ENDS_ADDRESS.indexOf(c) >= 0) {
+            // Only isSpaceChar knows the no-break space, which text copied from a web page often has
+            if (Character.isWhitespace(c) || Character.isSpaceChar(c) || Character.isISOControl(c)
+                    || ENDS_ADDRESS.indexOf(c) >= 0) {
                 break;
             }
             if (isInHost) {

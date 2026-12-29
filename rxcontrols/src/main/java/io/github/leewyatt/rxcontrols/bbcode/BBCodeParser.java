@@ -160,12 +160,12 @@ public final class BBCodeParser {
 
     /** Returns the complete address of a link, or {@code null} if it is not allowed. */
     String resolveLink(String value) {
-        return resolve(value, linkSchemes);
+        return resolve(value, linkSchemes, false);
     }
 
     /** Returns the complete address of an image, or {@code null} if it is not allowed. */
     String resolveImage(String value) {
-        return resolve(value, imageSchemes);
+        return resolve(value, imageSchemes, true);
     }
 
     /** Returns the {@code mailto:} address, or {@code null} if it is not allowed. */
@@ -180,7 +180,7 @@ public final class BBCodeParser {
         return MAIL_ADDRESS.matcher(address).matches() ? MAILTO + ":" + address : null;
     }
 
-    private String resolve(String value, Set<String> schemes) {
+    private String resolve(String value, Set<String> schemes, boolean isFile) {
         if (value == null) {
             return null;
         }
@@ -198,7 +198,8 @@ public final class BBCodeParser {
         String complete = null;
         if (address.startsWith("//")) {
             complete = "https:" + address;
-        } else if (HOST.matcher(address).matches()) {
+        } else if (HOST.matcher(address).matches() && (!isFile || address.indexOf('/') > 0)) {
+            // The name of a file, like logo.png, only looks like a host
             complete = "https://" + address;
         } else if (baseUrl != null) {
             try {

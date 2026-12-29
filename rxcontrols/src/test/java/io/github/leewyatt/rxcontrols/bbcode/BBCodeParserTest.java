@@ -104,6 +104,7 @@ class BBCodeParserTest {
             "see http://a.com. | p(see <->http://a.com>http://a.com.)",
             "(http://a.com/x_(y)) | p((<->http://a.com/x_(y)>http://a.com/x_(y)))",
             "www.a.com, b | p(<->https://www.a.com>www.a.com, b)",
+            "www.a.com\u00a0b | p(<->https://www.a.com>www.a.com\u00a0b)",
             "HTTPS://A.com | p(<->HTTPS://A.com>HTTPS://A.com)",
             "见http://a.com/b，好 | p(见<->http://a.com/b>http://a.com/b，好)",
             "看http://a.com这个网站 | p(看<->http://a.com>http://a.com这个网站)",
@@ -359,7 +360,28 @@ class BBCodeParserTest {
         assertEquals("p(<->https://forum.example.com/u/2>a<->https://forum.example.com/t/3>b)",
                 BBCodeText.of(parser.parse("[url=/u/2]a[/url][url=3]b[/url]")));
         assertEquals("p({img https://forum.example.com/i.png})", BBCodeText.of(parser.parse("[img]/i.png[/img]")));
+        assertEquals("p({img https://forum.example.com/t/i.png})", BBCodeText.of(parser.parse("[img]i.png[/img]")));
         assertThrows(IllegalArgumentException.class, () -> BBCodeParser.builder().baseUrl("/t"));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "[img src=a/i.png]Map[/img] | p({img http://b.org/t/a/i.png=Map})",
+            "[img=a/i.png]Map[/img] | p({img http://b.org/t/a/i.png=Map})",
+            "[img=i.png]Map[/img] | p({img http://b.org/t/i.png=Map})",
+            "[img=http://a/i.png]Map[/img] | p({img http://a/i.png=Map})",
+            "[img=80x60]a/i.png[/img] | p({img http://b.org/t/a/i.png 80x60})",
+            "[img=left]a/i.png[/img] | p({img http://b.org/t/a/i.png})",
+            "[img=a.b]http://a/i.png[/img] | p({img http://a/i.png})"})
+    void tellsTheAddressOfAnImageFromItsDescription(String text, String expected) {
+        assertEquals(expected,
+                BBCodeText.of(BBCodeParser.builder().baseUrl("http://b.org/t/1").build().parse(text)));
+    }
+
+    @Test
+    void aFileNameAloneIsNoAddress() {
+        assertEquals("p([img]logo.png[/img])", parse("[img]logo.png[/img]"));
+        assertEquals("p({img https://a.org/logo.png})", parse("[img]a.org/logo.png[/img]"));
     }
 
     @Test

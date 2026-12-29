@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Finds the tags of a text and the ones that belong together. The time is proportional to the
@@ -21,6 +22,9 @@ import java.util.Map;
 final class TagScanner {
 
     private static final int MAX_TAG_LENGTH = 2048;
+    private static final Pattern WITH_SCHEME = Pattern.compile("(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//).*", Pattern.DOTALL);
+    // Neither a size nor a word like left
+    private static final Pattern PATH = Pattern.compile("\\S*(?:/|\\.\\p{L})\\S*");
 
     private final BBCodeParser parser;
     private final String text;
@@ -162,13 +166,16 @@ final class TagScanner {
             return;
         }
         String address = null;
+        boolean isInTag = false;
         // An image can be written into its address, which is long then, but has no brackets
         if (closing - token.end <= MAX_TAG_LENGTH || text.indexOf('[', token.end) == closing) {
             String content = text.substring(token.end, closing);
-            address = parser.resolveImage(content);
-            if (address == null && !content.toLowerCase(Locale.ROOT).contains("[" + nameOf(token))) {
-                // [img=address]description[/img] or [img src=address][/img]
-                address = parser.resolveImage(token.valueOr("src"));
+            String ownAddress = addressInTag(token, content);
+            isInTag = ownAddress != null;
+            if (!isInTag) {
+                address = parser.resolveImage(content);
+            } else if (!content.toLowerCase(Locale.ROOT).contains("[" + nameOf(token))) {
+                address = parser.resolveImage(ownAddress);
             }
         }
         if (address == null) {
@@ -177,7 +184,24 @@ final class TagScanner {
         } else {
             token.meaning = address;
             readBody(token);
+            if (!isInTag) {
+                token.body = "";
+            }
         }
+    }
+
+    /**
+     * Returns the address that is in the tag of an image, as in {@code [img=address]description[/img]},
+     * or {@code null} if it is between the tags, as in {@code [img=80x60]address[/img]}.
+     */
+    private static String addressInTag(TagToken token, String content) {
+        String source = token.attributes.get("src");
+        if (source != null || token.value == null) {
+            return source;
+        }
+        boolean isAddress = WITH_SCHEME.matcher(token.value).matches()
+                || PATH.matcher(token.value).matches() && !WITH_SCHEME.matcher(content.trim()).matches();
+        return isAddress ? token.value : null;
     }
 
     private void openCustom(TagToken token) {
