@@ -227,7 +227,8 @@ public final class DonutPlot extends ChartPlot {
             if (offset < 0.0) {
                 offset += 360.0;
             }
-            if (slice.sweep != 0.0 && offset <= Math.abs(slice.sweep)) {
+            // A slice that is closing no longer counts for the shares.
+            if (slice.value.target() > 0.0 && offset <= Math.abs(slice.sweep)) {
                 return slice;
             }
         }

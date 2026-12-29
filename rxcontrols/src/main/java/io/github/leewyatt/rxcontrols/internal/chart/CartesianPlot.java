@@ -426,7 +426,7 @@ public final class CartesianPlot extends ChartPlot {
     protected void commit() {
         double progress = progress();
         double slideNow = slide.at(progress);
-        int newLead = Math.min(lead + shift, (int) Math.ceil(slideNow + shift));
+        int newLead = names.isEmpty() ? 0 : Math.min(lead + shift, (int) Math.ceil(slideNow + shift));
         List<String> shown = new ArrayList<>(leadNames);
         shown.addAll(names);
         leadNames = names.isEmpty() ? new ArrayList<>()

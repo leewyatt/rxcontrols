@@ -49,10 +49,13 @@ public final class ChartTexts {
      * Adds the share of the whole to the text of a value, unless the text already is that share.
      *
      * @param value the text of the value
-     * @param share the share, from 0 to 1
+     * @param share the share, from 0 to 1, or not finite if there is no whole
      * @return the text of both
      */
     static String withShare(String value, double share) {
+        if (!Double.isFinite(share)) {
+            return value;
+        }
         String percent = RXFormat.percent(share, 1);
         return percent.equals(value) ? percent : value + "  (" + percent + ")";
     }

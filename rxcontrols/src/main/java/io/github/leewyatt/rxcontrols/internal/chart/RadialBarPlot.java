@@ -199,7 +199,7 @@ public final class RadialBarPlot extends ChartPlot {
         // The round ends reach beyond the angle of the bar.
         double sweep = RXMath.clamp(chart.getSweepAngle(), 90.0, 360.0);
         for (Bar bar : bars) {
-            if (!bar.item.isVisible()) {
+            if (bar.weight.target() == 0.0) {
                 continue;
             }
             double cap = Math.toDegrees(thickness / 2.0 / Math.max(1.0, bar.radius));

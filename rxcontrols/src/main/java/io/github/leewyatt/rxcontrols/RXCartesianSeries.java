@@ -80,8 +80,9 @@ public abstract class RXCartesianSeries extends RXChartSeries {
 
     /**
      * Gives the text of a value in the tooltip and the value labels; it must not return
-     * {@code null}. With {@code null}, the default, it is the one of the {@linkplain RXChart#valueTextFactoryProperty() chart}, or
-     * else the {@linkplain RXValueAxis#tickLabelFormatterProperty() tick label} of the axis.
+     * {@code null}. With {@code null}, the default, it is the one of the
+     * {@linkplain RXChart#valueTextFactoryProperty() chart}, or else the
+     * {@linkplain RXValueAxis#tickLabelFormatterProperty() tick label} of the axis.
      *
      * @return the value-text-factory property
      */

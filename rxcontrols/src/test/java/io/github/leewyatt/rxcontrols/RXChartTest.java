@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXChartActionEvent;
 import javafx.collections.FXCollections;
 import javafx.css.CssMetaData;
+import javafx.geometry.Bounds;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.chart.Chart;
@@ -23,6 +24,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -394,6 +396,80 @@ public class RXChartTest {
                 int series = cartesian.lookupAll(".bar-series").size();
                 assertTrue(series <= 10, "series: " + series);
             });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    /** Shows the chart, waits for the end of the entrance and makes the next transitions long. */
+    private static Stage showSettled(RXChart<?> chart) throws Exception {
+        Stage stage = PulseTestSupport.onFx(() -> {
+            chart.setAnimationDuration(Duration.millis(50.0));
+            return PulseTestSupport.show(new StackPane(chart));
+        });
+        PulseTestSupport.waitPulses(400L);
+        PulseTestSupport.runFx(() -> chart.setAnimationDuration(Duration.seconds(5.0)));
+        return stage;
+    }
+
+    /** The name in the tooltip after it had the time to fade in or out, or {@code null} without one. */
+    private static String pointedName(RXChart<?> chart) throws Exception {
+        PulseTestSupport.waitPulses(250L);
+        return PulseTestSupport.onFx(() -> ChartTestSupport.texts(chart, ".chart-tooltip .name").stream()
+                .findFirst().orElse(null));
+    }
+
+    @Test
+    public void aRingUnderThePointerCanRunEmptyAndFillAgain() throws Exception {
+        RXDonutChart chart = PulseTestSupport.onFx(() -> new RXDonutChart(new RXChartItem("a", 1.0),
+                new RXChartItem("b", 2.0)));
+        Stage stage = showSettled(chart);
+        try {
+            PulseTestSupport.runFx(() -> pointAtTheBottom(chart));
+            assertEquals("b", pointedName(chart));
+            PulseTestSupport.runFx(() -> {
+                chart.getData().forEach(item -> item.setValue(0.0));
+                // The pointer may move before the next layout, too.
+                pointAtTheBottom(chart);
+                ChartTestSupport.layout(chart);
+            });
+            assertNull(pointedName(chart));
+            PulseTestSupport.runFx(() -> {
+                chart.getData().get(0).setValue(5.0);
+                ChartTestSupport.layout(chart);
+                chart.getData().clear();
+                ChartTestSupport.layout(chart);
+                chart.setAnimated(false);
+                chart.getData().setAll(new RXChartItem("c", 7.0));
+                ChartTestSupport.layout(chart);
+                assertEquals("7", total(chart));
+            });
+            assertEquals("c", pointedName(chart));
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    private static void pointAtTheBottom(RXDonutChart chart) {
+        Bounds plot = chart.lookup(".plot").getLayoutBounds();
+        double diameter = Math.min(plot.getWidth(), plot.getHeight());
+        ChartTestSupport.mouse(chart, MouseEvent.MOUSE_MOVED, plot.getWidth() / 2.0,
+                (plot.getHeight() + diameter * 0.85) / 2.0);
+    }
+
+    @Test
+    public void thePointerNeverMeansAnItemThatIsLeaving() throws Exception {
+        RXRadialBarChart chart = PulseTestSupport.onFx(() -> new RXRadialBarChart(new RXChartItem("old", 60.0)));
+        Stage stage = showSettled(chart);
+        try {
+            PulseTestSupport.runFx(() -> {
+                Bounds track = chart.lookup(".track").getBoundsInParent();
+                ChartTestSupport.mouse(chart, MouseEvent.MOUSE_MOVED, track.getMaxX() - chart.getBarThickness() / 2.0,
+                        track.getCenterY());
+            });
+            assertEquals("old", pointedName(chart));
+            PulseTestSupport.runFx(() -> chart.getData().setAll(new RXChartItem("new", 70.0)));
+            assertNotEquals("old", pointedName(chart));
         } finally {
             PulseTestSupport.runFx(stage::close);
         }

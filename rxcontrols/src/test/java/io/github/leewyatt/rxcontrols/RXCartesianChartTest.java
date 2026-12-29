@@ -625,4 +625,35 @@ public class RXCartesianChartTest {
             PulseTestSupport.runFx(stage::close);
         }
     }
+
+    @Test
+    public void aMovingWindowCanBeEmptiedAndFilledAgain() throws Exception {
+        RXBarSeries series = PulseTestSupport.onFx(() -> new RXBarSeries("s", 1, 2, 3, 4));
+        RXCartesianChart chart = PulseTestSupport.onFx(() -> {
+            RXCartesianChart created = new RXCartesianChart(series);
+            created.getCategories().setAll("a", "b", "c", "d");
+            created.setAnimationDuration(Duration.millis(50.0));
+            return created;
+        });
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(400L);
+            PulseTestSupport.runFx(() -> {
+                chart.setAnimationDuration(Duration.seconds(5.0));
+                chart.getCategories().remove(0);
+                chart.getCategories().add("e");
+                series.getValues().setAll(2, 3, 4, 5);
+                ChartTestSupport.layout(chart);
+                chart.getCategories().clear();
+                series.getValues().clear();
+                ChartTestSupport.layout(chart);
+                chart.getCategories().setAll("x", "y");
+                series.getValues().setAll(8, 9);
+                ChartTestSupport.layout(chart);
+                assertEquals(List.of("x", "y"), ChartTestSupport.texts(chart, ".category-label"));
+            });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
 }
