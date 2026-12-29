@@ -1,0 +1,264 @@
+package io.github.leewyatt.rxcontrols.internal.chart;
+
+import io.github.leewyatt.rxcontrols.RXValueAxis;
+import javafx.geometry.VPos;
+import javafx.scene.Group;
+import javafx.scene.shape.Line;
+import javafx.scene.text.Text;
+import javafx.util.StringConverter;
+
+import java.text.NumberFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * A value axis on the screen: its range, its tick labels and the grid lines. Range and
+ * labels move with the transition of the plot; ticks that stay slide to their new place,
+ * the others fade.
+ */
+final class CartesianAxis {
+
+    private static final int INTERVALS = 5;
+    private static final int MAX_INTERVALS = 100;
+    private static final double LABEL_GAP = 8.0;
+    private static final double TITLE_GAP = 8.0;
+    private static final double MIN_LABEL_DISTANCE = 1.3;
+
+    /** How far beyond the end of the axis a tick that slides in or out is gone. */
+    private static final double FADE_DISTANCE = 12.0;
+
+    final Group gridLines = new Group();
+    final Group labels = new Group();
+
+    private final RXValueAxis axis;
+    private final boolean secondary;
+    private final Text title = new Text();
+    private final Map<Double, Tick> ticks = new LinkedHashMap<>();
+    private final Tween lower = new Tween(0.0);
+    private final Tween upper = new Tween(1.0);
+    private final Tween presence = new Tween(0.0);
+    private NiceScale scale;
+    private double spaceFrom;
+    private double space;
+
+    CartesianAxis(RXValueAxis axis, boolean secondary) {
+        this.axis = axis;
+        this.secondary = secondary;
+        title.getStyleClass().add("axis-title");
+        title.setTextOrigin(VPos.TOP);
+        labels.getChildren().add(title);
+    }
+
+    // ==================== Range ====================
+
+    /**
+     * Aims the axis at the values of its series.
+     *
+     * @param extent the lowest and the highest value, or {@code null} if no visible series uses the axis
+     * @param grid   the axis whose grid this one shares, or {@code null}
+     * @param shown  whether the axis shows
+     * @return whether anything changes
+     */
+    boolean aim(double[] extent, CartesianAxis grid, boolean shown) {
+        NiceScale next = scale;
+        if (extent != null || scale == null) {
+            next = range(extent == null ? new double[] {Double.NaN, Double.NaN} : extent, grid);
+        }
+        boolean first = scale == null;
+        boolean changed = !next.equals(scale);
+        scale = next;
+        changed |= lower.aim(next.lower()) | upper.aim(next.upper()) | presence.aim(shown ? 1.0 : 0.0);
+        title.setText(axis.getLabel() == null ? "" : axis.getLabel());
+        if (first) {
+            lower.commit(1.0);
+            upper.commit(1.0);
+        }
+        Map<Double, Boolean> wanted = new LinkedHashMap<>();
+        for (int i = 0; i <= next.intervals(); i++) {
+            wanted.put(next.tick(i), true);
+        }
+        for (Double value : wanted.keySet()) {
+            Tick tick = ticks.computeIfAbsent(value, this::createTick);
+            tick.text.setText(text(value));
+        }
+        for (Map.Entry<Double, Tick> entry : ticks.entrySet()) {
+            changed |= entry.getValue().opacity.aim(wanted.containsKey(entry.getKey()) ? 1.0 : 0.0);
+        }
+        return changed;
+    }
+
+    private NiceScale range(double[] extent, CartesianAxis grid) {
+        double low = axis.getLowerBound();
+        double high = axis.getUpperBound();
+        if (!axis.isAutoRanging() && high > low && Double.isFinite(high - low)) {
+            double unit = axis.getTickUnit();
+            boolean usable = unit > 0.0 && (high - low) / unit <= MAX_INTERVALS;
+            return new NiceScale(low, high, usable ? unit : NiceScale.of(low, high, false, INTERVALS).unit());
+        }
+        boolean zero = axis.isForceZeroInRange();
+        if (grid == null) {
+            return NiceScale.of(extent[0], extent[1], zero, INTERVALS);
+        }
+        NiceScale other = grid.scale;
+        boolean sharesZero = zero && other.lower() <= 0.0 && other.upper() >= 0.0;
+        int below = sharesZero ? (int) Math.round(-other.lower() / other.unit()) : -1;
+        return NiceScale.aligned(extent[0], extent[1], zero, other.intervals(), below);
+    }
+
+    private Tick createTick(double value) {
+        Tick tick = new Tick();
+        labels.getChildren().add(tick.text);
+        gridLines.getChildren().add(tick.line);
+        return tick;
+    }
+
+    void commit(double progress) {
+        lower.commit(progress);
+        upper.commit(progress);
+        presence.commit(progress);
+        ticks.values().forEach(tick -> tick.opacity.commit(progress));
+        spaceFrom = space;
+    }
+
+    /** Stands still at the targets. */
+    void arrive() {
+        lower.startFrom(lower.target());
+        upper.startFrom(upper.target());
+        presence.startFrom(presence.target());
+        ticks.values().forEach(tick -> tick.opacity.startFrom(tick.opacity.target()));
+        spaceFrom = Double.NaN;
+    }
+
+    void settle() {
+        ticks.values().removeIf(tick -> {
+            boolean gone = tick.opacity.target() == 0.0;
+            if (gone) {
+                labels.getChildren().remove(tick.text);
+                gridLines.getChildren().remove(tick.line);
+            }
+            return gone;
+        });
+    }
+
+    boolean isShown() {
+        return presence.target() > 0.0;
+    }
+
+    /**
+     * Returns the text of a value as the axis writes it.
+     */
+    String text(double value) {
+        StringConverter<Number> formatter = axis.getTickLabelFormatter();
+        return formatter == null ? NumberFormat.getInstance().format(value) : formatter.toString(value);
+    }
+
+    boolean hasFormatter() {
+        return axis.getTickLabelFormatter() != null;
+    }
+
+    // ==================== Drawing ====================
+
+    /**
+     * Returns the room the labels take across the axis.
+     */
+    double measure(boolean horizontal, double progress) {
+        double size = 0.0;
+        if (axis.isTickLabelsVisible()) {
+            for (Tick tick : ticks.values()) {
+                if (tick.opacity.target() > 0.0) {
+                    size = Math.max(size, horizontal ? tick.text.getLayoutBounds().getHeight()
+                            : tick.text.getLayoutBounds().getWidth());
+                }
+            }
+            size += LABEL_GAP;
+        }
+        double target = Math.ceil(size) * presence.target();
+        space = progress >= 1.0 || Double.isNaN(spaceFrom) ? target : spaceFrom + (target - spaceFrom) * progress;
+        return space;
+    }
+
+    /**
+     * Returns the height of the row with the title.
+     */
+    double titleHeight() {
+        return title.getText().isEmpty() || presence.target() == 0.0 ? 0.0
+                : title.getLayoutBounds().getHeight() + TITLE_GAP;
+    }
+
+    double position(double value, CartesianFrame frame, double progress) {
+        return frame.value(value, lower.at(progress), upper.at(progress));
+    }
+
+    /** The place bars and areas start from: zero, or the end of the axis next to it. */
+    double baseline(double progress) {
+        double low = lower.at(progress);
+        double high = upper.at(progress);
+        return Math.max(low, Math.min(high, 0.0));
+    }
+
+    void draw(CartesianFrame frame, double progress, boolean grid, double fullWidth, double fullHeight) {
+        double shown = presence.at(progress);
+        labels.setVisible(shown > 0.0);
+        gridLines.setVisible(grid && shown > 0.0);
+        double length = frame.horizontal ? frame.width : frame.height;
+        double low = lower.at(progress);
+        double high = upper.at(progress);
+        double distance = high > low ? length * scale.unit() / (high - low) : length;
+        int every = 1;
+        for (Tick tick : ticks.values()) {
+            double size = frame.horizontal ? tick.text.getLayoutBounds().getWidth() + LABEL_GAP
+                    : tick.text.getLayoutBounds().getHeight() * MIN_LABEL_DISTANCE;
+            every = Math.max(every, (int) Math.ceil(size / Math.max(1.0, distance) - 0.01));
+        }
+        int index = 0;
+        for (Map.Entry<Double, Tick> entry : ticks.entrySet()) {
+            Tick tick = entry.getValue();
+            double value = entry.getKey();
+            double position = frame.value(value, low, high);
+            boolean fits = tick.opacity.target() == 0.0 || index++ % every == 0;
+            double start = frame.horizontal ? frame.left : frame.top;
+            double beyond = Math.max(start - position, position - start - length);
+            double opacity = tick.opacity.at(progress) * shown * Math.max(0.0, 1.0 - Math.max(0.0, beyond) / FADE_DISTANCE);
+            tick.text.setOpacity(opacity);
+            tick.text.setVisible(axis.isTickLabelsVisible() && fits);
+            tick.line.setOpacity(opacity);
+            double crisp = Math.floor(position) + 0.5;
+            if (frame.horizontal) {
+                tick.line(crisp, frame.top, crisp, frame.top + frame.height);
+                tick.text.setX(position - tick.text.getLayoutBounds().getWidth() / 2.0);
+                tick.text.setY(secondary ? frame.top - LABEL_GAP - tick.text.getLayoutBounds().getHeight() / 2.0
+                        : frame.top + frame.height + LABEL_GAP + tick.text.getLayoutBounds().getHeight() / 2.0);
+            } else {
+                tick.line(frame.left, crisp, frame.left + frame.width, crisp);
+                tick.text.setX(secondary ? frame.left + frame.width + LABEL_GAP
+                        : frame.left - LABEL_GAP - tick.text.getLayoutBounds().getWidth());
+                tick.text.setY(position);
+            }
+        }
+        title.setOpacity(shown);
+        double titleWidth = title.getLayoutBounds().getWidth();
+        boolean end = secondary || frame.horizontal;
+        title.setX(end ? fullWidth - titleWidth : 0.0);
+        title.setY(frame.horizontal && !secondary ? fullHeight - title.getLayoutBounds().getHeight() : 0.0);
+    }
+
+    private static final class Tick {
+
+        private final Text text = new Text();
+        private final Line line = new Line();
+        private final Tween opacity = new Tween(0.0);
+
+        private Tick() {
+            text.getStyleClass().add("tick-label");
+            text.setTextOrigin(VPos.CENTER);
+            line.getStyleClass().add("grid-line");
+        }
+
+        private void line(double x1, double y1, double x2, double y2) {
+            line.setStartX(x1);
+            line.setStartY(y1);
+            line.setEndX(x2);
+            line.setEndY(y2);
+        }
+    }
+}

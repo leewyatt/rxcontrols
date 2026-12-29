@@ -1,0 +1,273 @@
+package io.github.leewyatt.rxcontrols;
+
+import io.github.leewyatt.rxcontrols.event.RXChartActionEvent;
+import javafx.collections.FXCollections;
+import javafx.css.CssMetaData;
+import javafx.scene.Node;
+import javafx.scene.chart.Chart;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Path;
+import javafx.stage.Stage;
+import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Tests what all charts have in common, on a donut chart: following the data, the legend, the
+ * colors, the tooltip, the action event and the transitions.
+ */
+public class RXChartTest {
+
+    @BeforeAll
+    public static void startToolkit() throws InterruptedException {
+        PulseTestSupport.startToolkit();
+    }
+
+    private static RXDonutChart chart(double... values) {
+        RXDonutChart chart = new RXDonutChart();
+        for (int i = 0; i < values.length; i++) {
+            chart.getData().add(new RXChartItem("item " + i, values[i]));
+        }
+        return ChartTestSupport.place(chart, 400.0, 300.0);
+    }
+
+    private static String total(RXChart<?> chart) {
+        return ChartTestSupport.texts(chart, ".total > .value").get(0);
+    }
+
+    // ==================== Data ====================
+
+    @Test
+    public void followsItsDataWithTheNextLayout() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXDonutChart chart = chart(10.0, 20.0);
+            assertEquals("30", total(chart));
+            chart.getData().get(0).setValue(40.0);
+            chart.getData().add(new RXChartItem("new", 5.0));
+            ChartTestSupport.layout(chart);
+            assertEquals("65", total(chart));
+            chart.getData().get(2).setValue(6.0);
+            chart.getData().remove(1);
+            ChartTestSupport.layout(chart);
+            assertEquals("46", total(chart));
+        });
+    }
+
+    @Test
+    public void followsOnlyTheCurrentList() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXDonutChart chart = chart(10.0);
+            RXChartItem former = chart.getData().get(0);
+            chart.setData(FXCollections.observableArrayList(new RXChartItem("other", 7.0)));
+            ChartTestSupport.layout(chart);
+            assertEquals("7", total(chart));
+            former.setValue(99.0);
+            assertFalse(chart.isNeedsLayout(), "a former item is not watched any more");
+            chart.setData(null);
+            ChartTestSupport.layout(chart);
+            assertTrue(ChartTestSupport.parts(chart, ".legend > .item").isEmpty());
+        });
+    }
+
+    @Test
+    public void itemsCanBeBound() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXDonutChart chart = chart(10.0, 1.0);
+            chart.getData().get(1).valueProperty().bind(chart.getData().get(0).valueProperty().multiply(2.0));
+            ChartTestSupport.layout(chart);
+            assertEquals("30", total(chart));
+            chart.getData().get(0).setValue(20.0);
+            ChartTestSupport.layout(chart);
+            assertEquals("60", total(chart));
+        });
+    }
+
+    @Test
+    public void theDataDoesNotKeepTheChart() throws Exception {
+        RXChartItem item = new RXChartItem("kept", 1.0);
+        WeakReference<RXDonutChart> reference = PulseTestSupport.onFx(() ->
+                new WeakReference<>(ChartTestSupport.place(new RXDonutChart(item), 300.0, 200.0)));
+        for (int i = 0; i < 50 && reference.get() != null; i++) {
+            System.gc();
+            Thread.sleep(20L);
+        }
+        assertNull(reference.get());
+    }
+
+    // ==================== Legend ====================
+
+    @Test
+    public void aClickOnTheLegendSwitchesTheItem() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXDonutChart chart = chart(10.0, 20.0);
+            Node entry = ChartTestSupport.parts(chart, ".legend > .item").get(0);
+            ChartTestSupport.click(entry);
+            assertFalse(chart.getData().get(0).isVisible());
+            ChartTestSupport.layout(chart);
+            assertEquals("20", total(chart));
+            ChartTestSupport.click(entry);
+            assertTrue(chart.getData().get(0).isVisible());
+
+            chart.setLegendToggleEnabled(false);
+            ChartTestSupport.click(entry);
+            assertTrue(chart.getData().get(0).isVisible());
+
+            chart.setLegendToggleEnabled(true);
+            chart.getData().get(0).visibleProperty().bind(chart.getData().get(1).visibleProperty());
+            ChartTestSupport.click(entry);
+            assertTrue(chart.getData().get(0).isVisible(), "a bound item is left alone");
+        });
+    }
+
+    @Test
+    public void theLegendWrapsInsteadOfLeavingTheChart() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXDonutChart chart = new RXDonutChart();
+            for (int i = 0; i < 12; i++) {
+                chart.getData().add(new RXChartItem("a rather long name " + i, 1.0));
+            }
+            ChartTestSupport.place(chart, 420.0, 500.0);
+            List<Node> entries = ChartTestSupport.parts(chart, ".legend > .item");
+            Node legend = chart.lookup(".legend");
+            assertEquals(12, entries.size());
+            assertTrue(entries.stream().allMatch(entry -> legend.getLayoutBounds().contains(entry.getBoundsInParent())));
+        });
+    }
+
+    // ==================== Colors ====================
+
+    @Test
+    public void colorsBelongToThePositionAndCanBeSet() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXDonutChart chart = chart(1.0, 1.0, 1.0);
+            chart.setStyle("-rx-chart-color-2: red; -rx-chart-color-3: lime;");
+            chart.getData().get(2).setColor(Color.BLUE);
+            chart.getData().get(0).setVisible(false);
+            ChartTestSupport.layout(chart);
+            List<Node> slices = new ArrayList<>(chart.lookupAll(".slice"));
+            assertEquals(Color.RED, ((Path) slices.get(1)).getFill());
+            assertEquals(Color.BLUE, ((Path) slices.get(2)).getFill());
+        });
+    }
+
+    @Test
+    public void metaDataExtendsThatOfTheJavaFXChart() {
+        List<String> names = RXDonutChart.getClassCssMetaData().stream().map(CssMetaData::getProperty).toList();
+        assertEquals(names.size(), names.stream().distinct().count());
+        assertTrue(names.containsAll(Chart.getClassCssMetaData().stream().map(CssMetaData::getProperty).toList()));
+        assertTrue(names.containsAll(List.of("-rx-animation-duration", "-rx-tooltip-visible", "-rx-chart-color-1",
+                "-rx-chart-color-8", "-rx-chart-track-color", "-fx-start-angle", "-rx-hole-ratio")));
+    }
+
+    // ==================== Pointer ====================
+
+    @Test
+    public void theTooltipShowsAndHides() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXDonutChart chart = chart(10.0, 30.0);
+            chart.setValueTextFactory(value -> value.intValue() + " kg");
+            ChartTestSupport.layout(chart);
+            Node plot = chart.lookup(".plot");
+            double centerX = plot.getLayoutBounds().getWidth() / 2.0;
+            double centerY = plot.getLayoutBounds().getHeight() / 2.0;
+            double radius = Math.min(centerX, centerY) * 0.85;
+            double diagonal = radius * Math.sqrt(0.5);
+
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_MOVED, centerX + diagonal, centerY - diagonal);
+            assertEquals(List.of("item 0"), ChartTestSupport.texts(chart, ".chart-tooltip .name"));
+            assertEquals(List.of("10 kg  (25%)"), ChartTestSupport.texts(chart, ".chart-tooltip .value"));
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_MOVED, centerX, centerY);
+            assertTrue(ChartTestSupport.parts(chart, ".chart-tooltip").isEmpty(), "nothing at the hole");
+
+            chart.setTooltipVisible(false);
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_MOVED, centerX + diagonal, centerY - diagonal);
+            assertTrue(ChartTestSupport.parts(chart, ".chart-tooltip").isEmpty());
+        });
+    }
+
+    @Test
+    public void aClickOnASliceFiresTheAction() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXDonutChart chart = chart(10.0, 30.0);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            Node plot = chart.lookup(".plot");
+            double centerX = plot.getLayoutBounds().getWidth() / 2.0;
+            double centerY = plot.getLayoutBounds().getHeight() / 2.0;
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, centerX, centerY);
+            assertTrue(events.isEmpty());
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, centerX, centerY * 1.85);
+            assertEquals(1, events.size());
+            assertSame(chart.getData().get(1), events.get(0).getElement());
+            assertEquals(-1, events.get(0).getIndex());
+            assertSame(chart, events.get(0).getSource());
+        });
+    }
+
+    // ==================== Transitions ====================
+
+    @Test
+    public void aShownChartMovesToTheNewStateAndAHiddenOneJumps() throws Exception {
+        RXDonutChart chart = PulseTestSupport.onFx(() -> new RXDonutChart(new RXChartItem("a", 100.0)));
+        Stage stage = PulseTestSupport.onFx(() -> {
+            chart.setAnimationDuration(Duration.millis(600.0));
+            return PulseTestSupport.show(new StackPane(chart));
+        });
+        try {
+            PulseTestSupport.waitPulses(200L);
+            assertTrue(PulseTestSupport.onFx(() -> Double.parseDouble(total(chart))) < 100.0, "the entrance counts up");
+            PulseTestSupport.waitPulses(900L);
+            assertEquals("100", PulseTestSupport.onFx(() -> total(chart)));
+
+            PulseTestSupport.runFx(() -> chart.getData().get(0).setValue(200.0));
+            PulseTestSupport.waitPulses(150L);
+            double middle = PulseTestSupport.onFx(() -> Double.parseDouble(total(chart)));
+            assertTrue(middle > 100.0 && middle < 200.0, "on the way: " + middle);
+            PulseTestSupport.runFx(() -> chart.getData().get(0).setValue(0.0));
+            PulseTestSupport.waitPulses(60L);
+            double turned = PulseTestSupport.onFx(() -> Double.parseDouble(total(chart)));
+            assertTrue(turned > 0.0 && turned < 200.0, "goes on from there: " + turned);
+            PulseTestSupport.waitPulses(900L);
+            assertEquals("0", PulseTestSupport.onFx(() -> total(chart)));
+
+            PulseTestSupport.runFx(() -> {
+                chart.setAnimated(false);
+                chart.getData().get(0).setValue(50.0);
+                ChartTestSupport.layout(chart);
+                assertEquals("50", total(chart));
+            });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    @Test
+    public void unusableDurationsJump() throws Exception {
+        for (Duration duration : new Duration[] {null, Duration.ZERO, Duration.millis(-5.0), Duration.UNKNOWN,
+                Duration.INDEFINITE}) {
+            RXDonutChart chart = PulseTestSupport.onFx(() -> new RXDonutChart(new RXChartItem("a", 100.0)));
+            Stage stage = PulseTestSupport.onFx(() -> {
+                chart.setAnimationDuration(duration);
+                return PulseTestSupport.show(new StackPane(chart));
+            });
+            try {
+                PulseTestSupport.waitPulses(60L);
+                assertEquals("100", PulseTestSupport.onFx(() -> total(chart)), "duration " + duration);
+            } finally {
+                PulseTestSupport.runFx(stage::close);
+            }
+        }
+    }
+}

@@ -15,7 +15,7 @@
  *                                                                             *
  ******************************************************************************/
 .rx-accordion, .rx-audio-spectrum, .rx-auto-complete-field, .rx-avatar, .rx-backdrop, .rx-badge, .rx-bar-spinner, .rx-bbcode-view, .rx-border-beam, .rx-box, .rx-breadcrumb-bar, .rx-button,
-.rx-calendar-view, .rx-carousel, .rx-cascader, .rx-cascader-view, .rx-check-box, .rx-chip, .rx-chip-set, .rx-chip-input, .rx-circular-progress-indicator,
+.rx-calendar-view, .rx-carousel, .rx-cartesian-chart, .rx-radial-bar-chart, .rx-donut-chart, .rx-cascader, .rx-cascader-view, .rx-check-box, .rx-chip, .rx-chip-set, .rx-chip-input, .rx-circular-progress-indicator,
 .rx-clip-path-image-view, .rx-col, .rx-color-picker, .rx-color-view, .rx-command-palette, .rx-content-pane, .rx-copy-button, .rx-dashboard-card, .rx-dashboard-pane, .rx-dialog, .rx-dialog-content, .rx-digit, .rx-dot-pulse, .rx-drawer-pane,
 .rx-date-picker, .rx-date-range-picker, .rx-date-range-view, .rx-date-time-picker, .rx-date-time-range-picker, .rx-date-time-view, .rx-dual-pane, .rx-file-upload-view, .rx-fill-button, .rx-fill-label, .rx-filter-field, .rx-flow-pane, .rx-form-item, .rx-form-pane,
 .rx-decimal-field, .rx-double-field, .rx-floating-action-button, .rx-hierarchy-view, .rx-highlight-text-view, .rx-hold-button,
@@ -133,6 +133,8 @@
 .rx-theme-atlantafx.rx-calendar-view,
 .rx-theme-atlantafx .rx-carousel,
 .rx-theme-atlantafx.rx-carousel,
+.rx-theme-atlantafx .rx-cartesian-chart,
+.rx-theme-atlantafx.rx-cartesian-chart,
 .rx-theme-atlantafx .rx-cascader,
 .rx-theme-atlantafx.rx-cascader,
 .rx-theme-atlantafx .rx-cascader-view,
@@ -171,6 +173,8 @@
 .rx-theme-atlantafx.rx-dialog-content,
 .rx-theme-atlantafx .rx-digit,
 .rx-theme-atlantafx.rx-digit,
+.rx-theme-atlantafx .rx-donut-chart,
+.rx-theme-atlantafx.rx-donut-chart,
 .rx-theme-atlantafx .rx-dot-pulse,
 .rx-theme-atlantafx.rx-dot-pulse,
 .rx-theme-atlantafx .rx-drawer-pane,
@@ -277,6 +281,8 @@
 .rx-theme-atlantafx.rx-quarter-range-view,
 .rx-theme-atlantafx .rx-quarter-view,
 .rx-theme-atlantafx.rx-quarter-view,
+.rx-theme-atlantafx .rx-radial-bar-chart,
+.rx-theme-atlantafx.rx-radial-bar-chart,
 .rx-theme-atlantafx .rx-radio-button,
 .rx-theme-atlantafx.rx-radio-button,
 .rx-theme-atlantafx .rx-radio-toggle-button,
@@ -9660,4 +9666,203 @@
 .rx-bbcode-view .image:failed > .label,
 .rx-bbcode-view > .placeholder {
     -fx-text-fill: -rx-on-surface-secondary;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXChart                                                                     *
+ *                                                                             *
+ ******************************************************************************/
+
+/* Neighbors in this order stay apart for color-blind readers, too, and so do the first and
+   the last slice of a ring; blue next to violet would not. */
+.rx-chart {
+    -rx-chart-color-1: ladder(-rx-surface, #548bff 49%, #346cdf 50%);
+    -rx-chart-color-2: ladder(-rx-surface, #ff996d 49%, #f47b40 50%);
+    -rx-chart-color-3: ladder(-rx-surface, #36dac3 49%, #0bab98 50%);
+    -rx-chart-color-4: ladder(-rx-surface, #ffc65a 49%, #e0a21a 50%);
+    -rx-chart-color-5: ladder(-rx-surface, #f06fa7 49%, #e04787 50%);
+    -rx-chart-color-6: ladder(-rx-surface, #8fd16a 49%, #5f9e35 50%);
+    -rx-chart-color-7: ladder(-rx-surface, #aa84ff 49%, #8950e5 50%);
+    -rx-chart-color-8: ladder(-rx-surface, #61c7ff 49%, #249ddd 50%);
+    -rx-chart-track-color: ladder(-rx-surface, derive(-rx-surface, 16%) 49%, derive(-rx-surface, -7%) 50%);
+    -rx-chart-grid-color: ladder(-rx-surface, derive(-rx-surface, 22%) 49%, derive(-rx-surface, -11%) 50%);
+    -fx-padding: 0;
+}
+
+.rx-chart > .chart-title {
+    -fx-font-size: 1.166667em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rx-on-surface;
+    -fx-padding: 0.333333em 0 0.333333em 0; /* 4 0 4 0 */
+}
+
+.rx-chart > .chart-content {
+    -fx-padding: 0.666667em; /* 8 */
+}
+
+.rx-chart > .legend {
+    -fx-padding: 0.333333em 0.666667em 0.5em 0.666667em; /* 4 8 6 8 */
+}
+
+.rx-chart > .legend > .item {
+    -fx-text-fill: -rx-on-surface;
+    -fx-graphic-text-gap: 0.5em; /* 6 */
+}
+
+.rx-chart > .legend > .item:switchable {
+    -fx-cursor: hand;
+}
+
+.rx-chart > .legend > .item > .symbol {
+    -fx-pref-width: 0.75em; /* 9 */
+    -fx-pref-height: 0.75em; /* 9 */
+}
+
+.rx-chart > .legend > .item:off {
+    -fx-opacity: 0.4;
+}
+
+.rx-chart > .chart-content > .chart-tooltip {
+    -fx-background-color: -rx-outline-variant, -rx-surface;
+    -fx-background-insets: 0, 1px;
+    -fx-background-radius: 8px, 7px;
+    -fx-effect: dropshadow(three-pass-box, -rx-elevation-umbra-color, 12, 0, 0, 3);
+    -fx-padding: 0.666667em 0.833333em 0.666667em 0.833333em; /* 8 10 8 10 */
+    -fx-spacing: 0.5em; /* 6 */
+}
+
+.rx-chart > .chart-content > .chart-tooltip > .title {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-chart > .chart-content > .chart-tooltip > .rows {
+    -fx-spacing: 0.333333em; /* 4 */
+}
+
+.rx-chart > .chart-content > .chart-tooltip > .rows > .row {
+    -fx-alignment: center-left;
+    -fx-spacing: 0.5em; /* 6 */
+}
+
+.rx-chart > .chart-content > .chart-tooltip > .rows > .row > .key {
+    -fx-pref-width: 0.833333em; /* 10 */
+    -fx-pref-height: 0.333333em; /* 4 */
+}
+
+.rx-chart > .chart-content > .chart-tooltip > .rows > .row > .name {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-chart > .chart-content > .chart-tooltip > .rows > .row > .value {
+    -fx-text-fill: -rx-on-surface;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 0 0.833333em; /* 0 0 0 10 */
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXDonutChart                                                                *
+ *                                                                             *
+ ******************************************************************************/
+.rx-donut-chart > .chart-content > .plot > .track {
+    -fx-fill: -rx-chart-track-color;
+    -fx-stroke: null;
+}
+
+.rx-donut-chart > .chart-content > .plot > .total {
+    -fx-alignment: center;
+    -fx-spacing: 0.166667em; /* 2 */
+}
+
+.rx-donut-chart > .chart-content > .plot > .total > .value {
+    -fx-font-size: 2em;
+    -fx-font-weight: bold;
+    -fx-fill: -rx-on-surface;
+}
+
+.rx-donut-chart > .chart-content > .plot > .total > .caption {
+    -fx-fill: -rx-on-surface-secondary;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXRadialBarChart                                                            *
+ *                                                                             *
+ ******************************************************************************/
+.rx-radial-bar-chart > .chart-content > .plot > .bar > .symbol {
+    -fx-pref-width: 0.666667em; /* 8 */
+    -fx-pref-height: 0.666667em; /* 8 */
+}
+
+.rx-radial-bar-chart > .chart-content > .plot > .bar > .name {
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-radial-bar-chart > .chart-content > .plot > .bar > .value {
+    -fx-text-fill: -rx-on-surface;
+    -fx-font-weight: bold;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXCartesianChart                                                            *
+ *                                                                             *
+ ******************************************************************************/
+.rx-cartesian-chart > .chart-content > .plot .tick-label,
+.rx-cartesian-chart > .chart-content > .plot .axis-title {
+    -fx-font-size: 0.916667em;
+    -fx-fill: -rx-on-surface-secondary;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .category-label {
+    -fx-font-size: 0.916667em;
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .value-label {
+    -fx-font-size: 0.916667em;
+    -fx-fill: -rx-on-surface;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .grid-line {
+    -fx-stroke: -rx-chart-grid-color;
+    -fx-stroke-dash-array: 4 5;
+}
+
+.rx-cartesian-chart > .chart-content > .plot > .axis-line {
+    -fx-stroke: -rx-outline-variant;
+}
+
+.rx-cartesian-chart > .chart-content > .plot > .crosshair {
+    -fx-stroke: -rx-on-surface-secondary;
+    -fx-stroke-dash-array: 4 4;
+}
+
+.rx-cartesian-chart > .chart-content > .plot > .band {
+    -fx-background-color: -rx-state-overlay-color;
+    -fx-background-radius: 4px;
+    -fx-opacity: 0.06;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .line {
+    -fx-stroke-width: 2.5px;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .separator {
+    -fx-stroke: -rx-surface;
+    -fx-stroke-width: 1.8px;
+    -fx-stroke-line-join: round;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .symbols {
+    -fx-stroke: -rx-surface;
+    -fx-stroke-width: 2px;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .marker > .dot {
+    -fx-stroke: -rx-surface;
+    -fx-stroke-width: 2.5px;
 }

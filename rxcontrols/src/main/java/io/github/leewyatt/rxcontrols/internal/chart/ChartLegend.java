@@ -1,0 +1,188 @@
+package io.github.leewyatt.rxcontrols.internal.chart;
+
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import javafx.css.PseudoClass;
+import javafx.geometry.Insets;
+import javafx.scene.control.Label;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.BackgroundFill;
+import javafx.scene.layout.CornerRadii;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
+
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * The legend of a chart: its entries in centered rows, or in a column at the side of the
+ * chart. A click on an entry switches its data element on and off.
+ */
+public final class ChartLegend extends Pane {
+
+    private static final PseudoClass OFF = PseudoClass.getPseudoClass("off");
+    private static final PseudoClass SWITCHABLE = PseudoClass.getPseudoClass("switchable");
+    private static final CornerRadii SYMBOL_RADII = new CornerRadii(3.0);
+    private static final double HGAP = 18.0;
+    private static final double VGAP = 6.0;
+
+    private final Consumer<Object> emphasis;
+    private boolean vertical;
+    private boolean toggleEnabled = true;
+
+    /**
+     * Creates an empty legend.
+     *
+     * @param emphasis is told the data element whose entry the pointer is on, or {@code null}
+     */
+    public ChartLegend(Consumer<Object> emphasis) {
+        this.emphasis = emphasis;
+        getStyleClass().add("legend");
+    }
+
+    /**
+     * Shows the given entries.
+     *
+     * @param entries the entries
+     */
+    public void setEntries(List<LegendEntry> entries) {
+        while (getChildren().size() > entries.size()) {
+            getChildren().remove(getChildren().size() - 1);
+        }
+        boolean grown = getChildren().size() < entries.size();
+        while (getChildren().size() < entries.size()) {
+            getChildren().add(new Entry());
+        }
+        for (int i = 0; i < entries.size(); i++) {
+            ((Entry) getChildren().get(i)).show(entries.get(i));
+        }
+        if (grown) {
+            // The chart measures the legend in the same layout pass, before the next CSS pass.
+            applyCss();
+        }
+    }
+
+    /**
+     * Sets whether the entries stand in a column.
+     *
+     * @param vertical whether they do
+     */
+    public void setVertical(boolean vertical) {
+        this.vertical = vertical;
+        requestLayout();
+    }
+
+    /**
+     * Sets whether a click switches the data element of an entry.
+     *
+     * @param enabled whether it does
+     */
+    public void setToggleEnabled(boolean enabled) {
+        toggleEnabled = enabled;
+        getChildren().forEach(node -> ((Entry) node).updateSwitchable());
+    }
+
+    // ==================== Layout ====================
+
+    /** {@inheritDoc} */
+    @Override
+    protected double computePrefWidth(double height) {
+        double width = 0.0;
+        for (Region entry : getManagedChildrenAsRegions()) {
+            double entryWidth = snapSizeX(entry.prefWidth(-1.0));
+            width = vertical ? Math.max(width, entryWidth) : width + (width > 0.0 ? HGAP : 0.0) + entryWidth;
+        }
+        return snappedLeftInset() + width + snappedRightInset();
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected double computePrefHeight(double width) {
+        double inner = width < 0.0 ? Double.MAX_VALUE : width - snappedLeftInset() - snappedRightInset();
+        return snappedTopInset() + place(inner, false) + snappedBottomInset();
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected void layoutChildren() {
+        place(getWidth() - snappedLeftInset() - snappedRightInset(), true);
+    }
+
+    private double place(double width, boolean move) {
+        List<Region> entries = getManagedChildrenAsRegions();
+        double y = 0.0;
+        int from = 0;
+        while (from < entries.size()) {
+            int to = from;
+            double rowWidth = 0.0;
+            double rowHeight = 0.0;
+            while (to < entries.size()) {
+                double entryWidth = snapSizeX(entries.get(to).prefWidth(-1.0));
+                double next = rowWidth + (to > from ? HGAP : 0.0) + entryWidth;
+                // The half pixel keeps a row that was measured on its own from wrapping in its own width.
+                if (to > from && (vertical || next > width + 0.5)) {
+                    break;
+                }
+                rowWidth = next;
+                rowHeight = Math.max(rowHeight, snapSizeY(entries.get(to).prefHeight(-1.0)));
+                to++;
+            }
+            if (move) {
+                double x = snappedLeftInset() + (vertical ? 0.0 : snapPositionX(Math.max(0.0, (width - rowWidth) / 2.0)));
+                for (int i = from; i < to; i++) {
+                    double entryWidth = Math.min(width, snapSizeX(entries.get(i).prefWidth(-1.0)));
+                    entries.get(i).resizeRelocate(x, snappedTopInset() + y, entryWidth, rowHeight);
+                    x += entryWidth + HGAP;
+                }
+            }
+            y += rowHeight + (to < entries.size() ? VGAP : 0.0);
+            from = to;
+        }
+        return y;
+    }
+
+    private List<Region> getManagedChildrenAsRegions() {
+        return getChildren().stream().map(Region.class::cast).toList();
+    }
+
+    private final class Entry extends Label {
+
+        private final Region symbol = RXSizing.lockToPrefSize(new Region());
+        private LegendEntry entry;
+        private Color color;
+
+        private Entry() {
+            getStyleClass().add("item");
+            symbol.getStyleClass().add("symbol");
+            setGraphic(symbol);
+            addEventHandler(MouseEvent.MOUSE_ENTERED, event -> emphasis.accept(entry.key()));
+            addEventHandler(MouseEvent.MOUSE_EXITED, event -> emphasis.accept(null));
+            addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
+                if (isSwitchable() && event.getButton() == MouseButton.PRIMARY && !entry.visible().isBound()) {
+                    entry.visible().set(!entry.visible().get());
+                }
+            });
+        }
+
+        private void show(LegendEntry entry) {
+            this.entry = entry;
+            setText(entry.name());
+            if (entry.color() != null && !entry.color().equals(color)) {
+                color = entry.color();
+                symbol.setBackground(new Background(new BackgroundFill(color, SYMBOL_RADII, Insets.EMPTY)));
+            }
+            pseudoClassStateChanged(OFF, entry.visible() != null && !entry.visible().get());
+            updateSwitchable();
+        }
+
+        private boolean isSwitchable() {
+            return toggleEnabled && entry.visible() != null;
+        }
+
+        private void updateSwitchable() {
+            pseudoClassStateChanged(SWITCHABLE, isSwitchable());
+        }
+    }
+}

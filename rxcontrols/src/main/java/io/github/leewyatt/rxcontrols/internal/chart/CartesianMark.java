@@ -1,0 +1,191 @@
+package io.github.leewyatt.rxcontrols.internal.chart;
+
+import io.github.leewyatt.rxcontrols.RXCartesianSeries;
+import javafx.collections.ObservableList;
+import javafx.geometry.VPos;
+import javafx.scene.Group;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.Stop;
+import javafx.scene.text.Text;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntToDoubleFunction;
+
+/**
+ * What the plot keeps for a series of a Cartesian chart: the shown values and the nodes.
+ */
+abstract class CartesianMark {
+
+    /** The distance of a value label from its mark. */
+    static final double LABEL_GAP = 5.0;
+
+    final RXCartesianSeries series;
+    final Group root = new Group();
+    final Group labels = new Group();
+
+    /** 1 for a visible series, 0 for one that is off or gone. */
+    final Tween weight = new Tween(0.0);
+    final TweenRow values = new TweenRow();
+    final CartesianAxis axis;
+    final boolean secondary;
+
+    /** The group of series this one is piled up with, or {@code null}. */
+    String stack;
+    Color color;
+
+    /** Whether the series is no longer in the data. */
+    boolean gone;
+
+    /** Whether nothing of it was shown before. */
+    boolean fresh = true;
+
+    /** Where each value starts and ends, stacked; index 0 is the first category that is drawn. */
+    double[] base = {};
+    double[] top = {};
+
+    /** Whether a value is the last one of its stack in its direction. */
+    boolean[] outermost = {};
+
+    CartesianMark(RXCartesianSeries series, CartesianAxis axis, boolean secondary) {
+        this.series = series;
+        this.axis = axis;
+        this.secondary = secondary;
+        root.setAutoSizeChildren(false);
+        root.setUserData(series);
+        labels.setAutoSizeChildren(false);
+    }
+
+    /** Whether the settings still suit this mark; otherwise the plot builds a new one. */
+    boolean suits(RXCartesianSeries series) {
+        return series.isSecondaryAxis() == secondary;
+    }
+
+    /** Reads the series; the color is already set. */
+    abstract void readLook();
+
+    boolean aim(int count) {
+        boolean visible = !gone && series.isVisible();
+        return values.aim(row(series.getValues(), count)) | weight.aim(visible ? 1.0 : 0.0);
+    }
+
+    static double[] row(ObservableList<Number> numbers, int count) {
+        double[] row = new double[count];
+        for (int i = 0; i < count; i++) {
+            Number number = i < numbers.size() ? numbers.get(i) : null;
+            double value = number == null ? Double.NaN : number.doubleValue();
+            row[i] = Double.isFinite(value) ? value : Double.NaN;
+        }
+        return row;
+    }
+
+    void commit(int shift, int lead, IntToDoubleFunction progress, double overall) {
+        values.commit(shift, lead, progress, fresh ? freshStart() : Double.NaN);
+        weight.commit(overall);
+        fresh = false;
+    }
+
+    /** The value a new series starts from, or {@code NaN} to start at the values. */
+    abstract double freshStart();
+
+    /** Sets the start of the entrance. */
+    abstract void enter();
+
+    void trim() {
+        values.trim();
+    }
+
+    /** The lowest target value of a category, for the range of the axis. */
+    double lowTarget(int index) {
+        return values.aimed(index);
+    }
+
+    /** Prepares the drawing of the given number of categories. */
+    void size(int count) {
+        if (base.length != count) {
+            base = new double[count];
+            top = new double[count];
+            outermost = new boolean[count];
+        }
+    }
+
+    /** Whether the series takes a part of the width of each category. */
+    abstract boolean isColumn();
+
+    // ==================== Value labels ====================
+
+    /**
+     * Returns a label node, styled and with the text.
+     */
+    final Text label(int position, String content) {
+        while (labels.getChildren().size() <= position) {
+            Text text = new Text();
+            text.getStyleClass().add("value-label");
+            text.setTextOrigin(VPos.CENTER);
+            labels.getChildren().add(text);
+            text.applyCss();
+        }
+        Text text = (Text) labels.getChildren().get(position);
+        text.setText(content);
+        text.setVisible(true);
+        return text;
+    }
+
+    final void hideLabels(int from) {
+        for (int i = from; i < labels.getChildren().size(); i++) {
+            labels.getChildren().get(i).setVisible(false);
+        }
+    }
+
+    /**
+     * Places a label at the end of a mark.
+     *
+     * @param text     the label
+     * @param frame    the frame
+     * @param category the position along the categories
+     * @param end      the position of the end of the mark
+     * @param up       whether the mark points to higher values
+     * @param distance the free room between them
+     */
+    static void placeAtEnd(Text text, CartesianFrame frame, double category, double end, boolean up, double distance) {
+        double width = text.getLayoutBounds().getWidth();
+        double height = text.getLayoutBounds().getHeight();
+        if (frame.horizontal) {
+            text.setX(up ? end + distance : end - distance - width);
+            text.setY(category);
+        } else {
+            text.setX(category - width / 2.0);
+            text.setY(up ? end - distance - height / 2.0 : end + distance + height / 2.0);
+            text.setVisible(text.isVisible() && width <= frame.step());
+        }
+    }
+
+    // ==================== Paint ====================
+
+    /**
+     * Returns a gradient along the value axis.
+     *
+     * @param high       the color at the end of higher values
+     * @param low        the color at the other end
+     * @param horizontal whether the values run from left to right
+     * @return the paint
+     */
+    static LinearGradient gradient(Color high, Color low, boolean horizontal) {
+        return horizontal
+                ? new LinearGradient(1.0, 0.0, 0.0, 0.0, true, CycleMethod.NO_CYCLE, stops(high, low))
+                : new LinearGradient(0.0, 0.0, 0.0, 1.0, true, CycleMethod.NO_CYCLE, stops(high, low));
+    }
+
+    private static List<Stop> stops(Color high, Color low) {
+        List<Stop> stops = new ArrayList<>(2);
+        stops.add(new Stop(0.0, high));
+        stops.add(new Stop(1.0, low));
+        return stops;
+    }
+
+    static Color fade(Color color, double opacity) {
+        return color.deriveColor(0.0, 1.0, 1.0, opacity);
+    }
+}
