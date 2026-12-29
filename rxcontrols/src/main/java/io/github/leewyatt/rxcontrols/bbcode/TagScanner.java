@@ -194,13 +194,16 @@ final class TagScanner {
      * Returns the address that is in the tag of an image, as in {@code [img=address]description[/img]},
      * or {@code null} if it is between the tags, as in {@code [img=80x60]address[/img]}.
      */
-    private static String addressInTag(TagToken token, String content) {
+    private String addressInTag(TagToken token, String content) {
         String source = token.attributes.get("src");
         if (source != null || token.value == null) {
             return source;
         }
+        // A description can begin like an address: "Photo: Paris"
+        boolean isAddressBetween = WITH_SCHEME.matcher(content.trim()).matches()
+                && parser.resolveImage(content) != null;
         boolean isAddress = WITH_SCHEME.matcher(token.value).matches()
-                || PATH.matcher(token.value).matches() && !WITH_SCHEME.matcher(content.trim()).matches();
+                || PATH.matcher(token.value).matches() && !isAddressBetween;
         return isAddress ? token.value : null;
     }
 

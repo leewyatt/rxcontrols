@@ -372,14 +372,33 @@ class BBCodeParserTest {
             "[img=http://a/i.png]Map[/img] | p({img http://a/i.png=Map})",
             "[img=80x60]a/i.png[/img] | p({img http://b.org/t/a/i.png 80x60})",
             "[img=left]a/i.png[/img] | p({img http://b.org/t/a/i.png})",
-            "[img=a.b]http://a/i.png[/img] | p({img http://a/i.png})"})
+            "[img=a.b]http://a/i.png[/img] | p({img http://a/i.png})",
+            "[img=a/i.png]Photo: Rome[/img] | p({img http://b.org/t/a/i.png=Photo: Rome})",
+            "[img=/i/23]Photo:Rome[/img] | p({img http://b.org/i/23=Photo:Rome})",
+            "[img=/i/23]http://a/i.png[/img] | p({img http://a/i.png})"})
     void tellsTheAddressOfAnImageFromItsDescription(String text, String expected) {
+        assertEquals(expected,
+                BBCodeText.of(BBCodeParser.builder().baseUrl("http://b.org/t/1").build().parse(text)));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "[img]i.png?v=2026/12/29[/img] | p({img http://b.org/t/i.png?v=2026/12/29})",
+            "[img]thumb.php?src=/i.png[/img] | p({img http://b.org/t/thumb.php?src=/i.png})",
+            "[img]a.org/i.png?v=1/2[/img] | p({img https://a.org/i.png?v=1/2})",
+            "[url=viewtopic.php?t=5]a[/url] | p(<->http://b.org/t/viewtopic.php?t=5>a)",
+            "[url=index.php/topic/5]a[/url] | p(<->http://b.org/t/index.php/topic/5>a)",
+            "[url=Page.HTML#top]a[/url] | p(<->http://b.org/t/Page.HTML#top>a)",
+            "[url=a.org?q=/index.php]a[/url] | p(<->https://a.org?q=/index.php>a)",
+            "[url=a.org/index.php]a[/url] | p(<->https://a.org/index.php>a)"})
+    void tellsFilesFromHosts(String text, String expected) {
         assertEquals(expected,
                 BBCodeText.of(BBCodeParser.builder().baseUrl("http://b.org/t/1").build().parse(text)));
     }
 
     @Test
     void aFileNameAloneIsNoAddress() {
+        assertEquals("p([url=index.php]a[/url])", parse("[url=index.php]a[/url]"));
         assertEquals("p([img]logo.png[/img])", parse("[img]logo.png[/img]"));
         assertEquals("p({img https://a.org/logo.png})", parse("[img]a.org/logo.png[/img]"));
     }

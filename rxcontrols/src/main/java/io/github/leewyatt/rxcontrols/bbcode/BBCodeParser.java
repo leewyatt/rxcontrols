@@ -69,6 +69,10 @@ public final class BBCodeParser {
     // The possessive quantifier keeps the matcher from a recursion for each part of the host.
     private static final Pattern HOST =
             Pattern.compile("(?:[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]{0,62})\\.)++\\p{L}{2,24}(?::\\d{1,5})?(?:[/?#].*)?");
+    private static final Pattern WITH_PATH = Pattern.compile("[^/?#]+/.*");
+    // Relative addresses like viewtopic.php?t=5: none of these is the end of a host
+    private static final Pattern PAGE = Pattern.compile("[^/?#]+\\.(?:php|html?|aspx?|jsp)(?:[/?#].*)?",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern MAIL_ADDRESS = Pattern.compile("[^\\s@:/?]+@[^\\s@:/?]+");
     private static final Pattern NOT_IN_ADDRESS = Pattern.compile("[\\s\\p{Cntrl}]");
     private static final String MAILTO = "mailto";
@@ -198,8 +202,7 @@ public final class BBCodeParser {
         String complete = null;
         if (address.startsWith("//")) {
             complete = "https:" + address;
-        } else if (HOST.matcher(address).matches() && (!isFile || address.indexOf('/') > 0)) {
-            // The name of a file, like logo.png, only looks like a host
+        } else if (isWithHost(address, isFile)) {
             complete = "https://" + address;
         } else if (baseUrl != null) {
             try {
@@ -210,6 +213,12 @@ public final class BBCodeParser {
         }
         // The scheme that was added has to be allowed as well
         return complete == null || !schemes.contains(complete.substring(0, complete.indexOf(':'))) ? null : complete;
+    }
+
+    // The name of a file, like logo.png, only looks like a host
+    private static boolean isWithHost(String address, boolean isFile) {
+        return HOST.matcher(address).matches() && !PAGE.matcher(address).matches()
+                && (!isFile || WITH_PATH.matcher(address).matches());
     }
 
     // ==================== Builder ====================
@@ -266,8 +275,9 @@ public final class BBCodeParser {
         }
 
         /**
-         * Sets the address against which relative addresses like {@code /topic/42} are resolved. By
-         * default there is none, and tags with such an address are shown as text.
+         * Sets the address against which relative addresses like {@code /topic/42} or
+         * {@code viewtopic.php?t=42} are resolved. By default there is none, and tags with such an
+         * address are shown as text.
          *
          * @param url an absolute address, or {@code null} for none
          * @return this builder
