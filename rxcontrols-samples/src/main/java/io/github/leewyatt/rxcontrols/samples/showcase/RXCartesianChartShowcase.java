@@ -1,0 +1,209 @@
+package io.github.leewyatt.rxcontrols.samples.showcase;
+
+import io.github.leewyatt.rxcontrols.RXBarSeries;
+import io.github.leewyatt.rxcontrols.RXCartesianChart;
+import io.github.leewyatt.rxcontrols.RXCartesianSeries;
+import io.github.leewyatt.rxcontrols.RXLineSeries;
+import io.github.leewyatt.rxcontrols.RXRangeSeries;
+import io.github.leewyatt.rxcontrols.RXValueAxis;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.geometry.Orientation;
+import javafx.scene.Node;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.util.Duration;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.stream.IntStream;
+
+/**
+ * Showcase for {@link RXCartesianChart}: bars, lines, areas and ranges, alone, stacked or mixed. The
+ * panel covers the orientation, the bars, the lines, both axes, moving data and what all charts share.
+ */
+public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, RXCartesianChart> {
+
+    private enum Kind {
+        MIXED("Bars and line"), BARS("Bars"), STACKED_BARS("Stacked bars"), LINES("Lines"),
+        STACKED_AREAS("Stacked areas"), RANGES("Ranges"), DUMBBELLS("Ranges with two ends");
+
+        private final String label;
+
+        Kind(String label) {
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    private static final int CATEGORIES = 12;
+
+    private final ChoiceBox<Kind> kind = new ChoiceBox<>();
+    private final Timeline stream = new Timeline(new KeyFrame(Duration.seconds(1.0), event -> moveOn()));
+    private int last = CATEGORIES;
+
+    /**
+     * Creates the showcase.
+     */
+    public RXCartesianChartShowcase() {
+        super(new RXCartesianChart(), "Lines, areas, bars and ranges over common categories");
+        IntStream.rangeClosed(1, CATEGORIES).forEach(i -> chart.getCategories().add("#" + i));
+        stream.setCycleCount(Animation.INDEFINITE);
+        kind.getItems().setAll(Kind.values());
+        kind.valueProperty().addListener((obs, old, value) -> showKind(value));
+        kind.setValue(Kind.MIXED);
+    }
+
+    @Override
+    List<Section> chartSections() {
+        ToggleButton move = new ToggleButton("A new value every second");
+        move.selectedProperty().addListener((obs, was, selected) -> {
+            if (selected) {
+                stream.play();
+            } else {
+                stream.stop();
+            }
+        });
+        // The data stands still while the page is not shown.
+        chart.sceneProperty().addListener((obs, old, scene) -> move.setSelected(move.isSelected() && scene != null));
+        return List.of(
+                section("Series", createGrid(
+                        row("Kind", kind),
+                        row("Orientation", choice(chart.orientationProperty(), Orientation.values())),
+                        row(forAll("Value labels", (series, on) -> series.setValueLabelsVisible(on), false)),
+                        row(move))),
+                section("Lines", createGrid(
+                        row(forLines("Smooth", RXLineSeries::setSmooth, true)),
+                        row(forLines("Symbols", RXLineSeries::setSymbolsVisible, false)),
+                        row(forLines("Areas", RXLineSeries::setAreaVisible, false)),
+                        row(forLines("Dashed", RXLineSeries::setDashed, false)))),
+                section("Bars", createGrid(
+                        number("Widest", chart.maxBarWidthProperty(), 2.0, 80.0, "%.0f px"),
+                        number("Gap", chart.barGapProperty(), 0.0, 20.0, "%.0f px"),
+                        number("Corners", chart.barRadiusProperty(), 0.0, 20.0, "%.0f px"))),
+                section("Value axis", axisGrid(chart.getValueAxis())),
+                section("Secondary axis", axisGrid(chart.getSecondaryAxis())),
+                section("Grid and categories", createGrid(
+                        row(checkBox("Grid lines", chart.gridLinesVisibleProperty())),
+                        row(checkBox("Category names", chart.categoryLabelsVisibleProperty())))));
+    }
+
+    private Node axisGrid(RXValueAxis axis) {
+        TextField label = new TextField();
+        axis.labelProperty().bind(label.textProperty());
+        return createGrid(
+                row("Label", label),
+                row(checkBox("Range of the values (autoRanging)", axis.autoRangingProperty())),
+                row(checkBox("Starts at zero", axis.forceZeroInRangeProperty())),
+                number("Lower bound", axis.lowerBoundProperty(), -100.0, 100.0, "%.0f"),
+                number("Upper bound", axis.upperBoundProperty(), 0.0, 400.0, "%.0f"),
+                number("Tick unit (0 = auto)", axis.tickUnitProperty(), 0.0, 100.0, "%.0f"),
+                row(checkBox("Tick labels", axis.tickLabelsVisibleProperty())));
+    }
+
+    private Node forAll(String text, BiConsumer<RXCartesianSeries, Boolean> setter, boolean initial) {
+        CheckBox checkBox = new CheckBox(text);
+        checkBox.setSelected(initial);
+        checkBox.selectedProperty().addListener((obs, was, selected) ->
+                chart.getData().forEach(series -> setter.accept(series, selected)));
+        return checkBox;
+    }
+
+    private Node forLines(String text, BiConsumer<RXLineSeries, Boolean> setter, boolean initial) {
+        return forAll(text, (series, on) -> {
+            if (series instanceof RXLineSeries line) {
+                setter.accept(line, on);
+            }
+        }, initial);
+    }
+
+    // ==================== Data ====================
+
+    private void showKind(Kind value) {
+        chart.getData().clear();
+        for (String name : List.of("One", "Two", "Three")) {
+            chart.getData().add(create(value, name, chart.getData().size()));
+        }
+    }
+
+    private RXCartesianSeries create(Kind value, String name, int position) {
+        int count = chart.getCategories().size();
+        switch (value) {
+            case LINES:
+                return new RXLineSeries(name, values(count));
+            case STACKED_AREAS:
+                RXLineSeries area = new RXLineSeries(name, values(count));
+                area.setAreaVisible(true);
+                area.setStackGroup("all");
+                return area;
+            case STACKED_BARS:
+                RXBarSeries stacked = new RXBarSeries(name, values(count));
+                stacked.setStackGroup("all");
+                return stacked;
+            case RANGES:
+            case DUMBBELLS:
+                RXRangeSeries range = new RXRangeSeries(name);
+                range.setShape(value == Kind.RANGES ? RXRangeSeries.Shape.BAR : RXRangeSeries.Shape.DUMBBELL);
+                change(range, count);
+                return range;
+            case MIXED:
+                if (position == 2) {
+                    RXLineSeries line = new RXLineSeries(name, values(count));
+                    line.setSecondaryAxis(true);
+                    line.setSymbolsVisible(true);
+                    return line;
+                }
+                return new RXBarSeries(name, values(count));
+            default:
+                return new RXBarSeries(name, values(count));
+        }
+    }
+
+    @Override
+    RXCartesianSeries newElement(String name) {
+        return create(kind.getValue(), name, chart.getData().size());
+    }
+
+    @Override
+    void change(RXCartesianSeries element) {
+        if (element instanceof RXRangeSeries range) {
+            change(range, chart.getCategories().size());
+        } else {
+            element.getValues().setAll(values(element.getValues().size()));
+        }
+    }
+
+    private void change(RXRangeSeries range, int count) {
+        List<Number> low = Arrays.asList(values(count));
+        range.getLowValues().setAll(low);
+        range.getValues().setAll(low.stream()
+                .map(value -> (Number) (value.doubleValue() + 10 + random.nextInt(60))).toList());
+    }
+
+    /** Drops the first category and appends one, as live data does. */
+    private void moveOn() {
+        chart.getCategories().remove(0);
+        chart.getCategories().add("#" + ++last);
+        for (RXCartesianSeries series : chart.getData()) {
+            Number next = values(1)[0];
+            if (series instanceof RXRangeSeries range) {
+                range.getLowValues().remove(0);
+                range.getLowValues().add(next.doubleValue() - 30.0);
+            }
+            series.getValues().remove(0);
+            series.getValues().add(next);
+        }
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+}
