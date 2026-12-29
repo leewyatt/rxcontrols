@@ -1,0 +1,125 @@
+# 图表
+
+[← 返回 README](../../README_zh.md#指南) · [English](../charts.md) | 中文
+
+七种用于仪表盘和报表的图表，外加一个仪表。图表继承 JavaFX 的 `Chart`，所以标题、`titleSide`、`legendSide`、`legendVisible` 和 `animated` 都是熟悉的用法；另外增加了提示框、可以隐藏和显示数据的图例，以及统一的过渡动画。`RXGauge` 是一个独立的控件。
+
+| 想展示什么 | 用哪个 |
+|---|---|
+| 几个部分占整体的比例 | `RXDonutChart` |
+| 很多部分占整体的比例 | `RXTreemapChart` |
+| 随时间的变化，或各分类的数量 | `RXCartesianChart`，配合 `RXLineSeries`、`RXBarSeries` 和 `RXRangeSeries` |
+| 一张数值表里的高峰和低谷 | `RXHeatmapChart` |
+| 从多个方面比较少数几个对象 | `RXRadarChart` |
+| 实际值与目标值对比 | `RXBulletChart` |
+| 紧凑地展示几个百分比 | `RXRadialBarChart` |
+| 上下限之间的单个数值 | `RXGauge` |
+
+散点图、气泡图，以及横轴是数字或日期的图，请用 JavaFX 自带的图表：`RXCartesianChart` 的横轴是分类。
+
+## 数据
+
+展示单个数值的图表用条目，展示多行数值的图表用系列加分类：
+
+```java
+RXDonutChart sources = new RXDonutChart(
+        new RXChartItem("直接访问", 5200),
+        new RXChartItem("搜索", 3300),
+        new RXChartItem("社交媒体", 2400));
+sources.setTotalText("访问量");
+
+RXLineSeries orders = new RXLineSeries("订单", 32, 45, 39, 56, 71, 53);
+orders.setAreaVisible(true);
+RXCartesianChart trend = new RXCartesianChart(orders);
+trend.getCategories().setAll("1月", "2月", "3月", "4月", "5月", "6月");
+```
+
+有新数据时，直接改条目、数值或列表。下一次布局之前的所有改动会合成一次动画；动画途中再改，图表会从当前画面接着变：
+
+```java
+sources.getData().get(0).setValue(6100);
+sources.getData().add(new RXChartItem("邮件", 900));
+orders.getValues().setAll(40, 42, 51, 60, 66, 70);
+```
+
+系列里的 `null` 表示缺失的值：折线在那里断开，热力图没有格子。`setAnimated(false)` 关闭动画，`animationDuration` 设置时长。
+
+## 线、柱和区间画在一张图里
+
+`RXCartesianChart` 可以任意混用各种系列。设了 `secondaryAxis` 的系列使用对侧的第二条数值轴，`stackGroup` 相同的系列会叠加：
+
+```java
+RXBarSeries visits = new RXBarSeries("访问量", 43, 59, 48, 76);
+RXLineSeries rate = new RXLineSeries("转化率", 11, 23, 19, 27);
+rate.setSecondaryAxis(true);
+rate.setValueTextFactory(value -> value + "%");
+
+RXCartesianChart chart = new RXCartesianChart(visits, rate);
+chart.getCategories().setAll("一季度", "二季度", "三季度", "四季度");
+```
+
+`setOrientation(Orientation.HORIZONTAL)` 把整张图横过来，分类名很长时更放得下。数值轴的范围跟随数据；想固定范围，关掉 `autoRanging`：
+
+```java
+chart.getValueAxis().setAutoRanging(false);
+chart.getValueAxis().setUpperBound(100);
+```
+
+`RXRangeSeries` 从低值画到高值，例如一天的气温。
+
+### 实时数据
+
+删掉开头的分类和数值，在末尾加上新的。图表会认出这种改动，整体向前平移：
+
+```java
+chart.getCategories().remove(0);
+chart.getCategories().add("12:31");
+load.getValues().remove(0);
+load.getValues().add(57);
+```
+
+请在 JavaFX 应用线程上更新，图表不再显示时停掉自己的定时器。
+
+## 文字与点击
+
+`valueTextFactory` 决定提示框、标签和圆环中间的数值怎么显示。`onAction` 告诉您点中了哪个条目或数值，例如用来打开详情：
+
+```java
+sources.setValueTextFactory(value -> "%,d 次访问".formatted(value.longValue()));
+sources.setOnAction(event -> {
+    if (event.getElement() instanceof RXChartItem item) {
+        openDetails(item.getName());
+    }
+});
+```
+
+点击图例可以隐藏或显示对应的数据。`setLegendToggleEnabled(false)` 关闭这个功能；在代码里用 `visible` 达到同样效果。
+
+## 颜色
+
+颜色来自主题，浅色和深色背景各有一套，相邻的颜色对色觉障碍的读者也能分清。可以在条目或系列上单独设颜色，也可以在样式表里换掉整套颜色：
+
+```css
+.rx-chart {
+    -rx-chart-color-1: #6d28d9;
+    -rx-chart-color-2: #0891b2;
+}
+```
+
+一共八种颜色，更多的元素从第一种开始重复使用。圆环的份数快到这么多时，把小的几份合并成"其他"。各图表的内部结构见 [CSS 参考页](../../rxcontrols-samples/src/main/resources/html/css-reference.html)。
+
+## 仪表
+
+```java
+RXGauge gauge = new RXGauge(76);
+gauge.setCaption("目标达成率");
+gauge.setValueTextFactory(value -> value.intValue() + "%");
+```
+
+默认范围是 0 到 100，可以用 `min` 和 `max` 修改。`segmentCount` 设为 0 时画连续的弧线，`sweepAngle` 可以把它变成半圆或整圆。`value` 绑定到滑块这类自己会动的东西时，关掉 `animated`，弧线就会立即跟随。
+
+## 限制
+
+图表不支持缩放和滚动，也不能用键盘选到单个数值。一条线有几千个点也能画，但点数已经超过像素数，请先合并数据。
+
+RXSampler 里每个图表都有一页。[画廊 Demo](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/ChartGalleryDemo.java) 把十二张图表放在一起，可以换数据、重播入场动画和切换深色主题。

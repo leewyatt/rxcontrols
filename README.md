@@ -38,6 +38,7 @@
 - **Every date and time value.** Inline views and popup pickers for dates, weeks, months, quarters, years, times and their ranges.
 - **Forms that check themselves.** Labels and inputs lined up in columns, synchronous and server-side rules, hint cards and field icons, wizard steps that wait for their checks, and a record of what was edited.
 - **Large collections.** Virtualized lists, tables, trees, tile grids, masonry walls and free-form canvases. The table adds frozen columns, sorting and cell editing.
+- **Charts.** Donuts, radial bars, lines, bars, ranges, radar, heatmap, treemap and bullet charts and a gauge that move from one state of the data to the next.
 - **Motion.** 70+ page transitions, particle bursts, border beams, ripples, animated fills and smooth scrolling.
 - **Plain JavaFX.** Standard properties, JavaFX CSS and replaceable skins, for Modena and every AtlantaFX theme. A named Java module whose only JavaFX dependency is `javafx-controls`.
 
@@ -317,6 +318,22 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
+<summary><b>Charts</b> · 8 · donuts, rings, lines, bars and ranges, radar, heatmap, treemap and bullet charts, and a gauge</summary>
+
+| Component | Purpose |
+|---|---|
+| `RXDonutChart` | Shares of a whole as a ring with the total or a node of your own in the middle, or as a pie. |
+| `RXRadialBarChart` | A few values as rings on their tracks, labeled where they start. |
+| `RXCartesianChart` | [Lines, areas, bars and ranges](docs/charts.md) over common categories, mixed or stacked, upright or lying, with a second value axis and live data. |
+| `RXRadarChart` | A few series compared in several respects, on a polygonal or round grid. |
+| `RXHeatmapChart` | Table of values as colored cells with a color scale. |
+| `RXTreemapChart` | Shares of a whole as tiles, also when there are many. |
+| `RXBulletChart` | Values against their targets, one bar per row. |
+| `RXGauge` | A single value on a segmented or continuous arc, up to a full circle. |
+
+</details>
+
+<details>
 <summary><b>Feedback &amp; status</b> · 12 · badges, ribbons, progress rings and bars, spinners, skeletons and empty states</summary>
 
 | Component | Purpose |
@@ -445,6 +462,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 - [Layouts](docs/layouts.md): forms, dashboard layouts you can save and restore, and animated adds and removals.
 - [Selection and text input](docs/selection-and-input.md): restoring saved choices, and choosing between `RXFilterField` and `RXSearchField`.
 - [Data views and paging](docs/data-views.md): trees, tables, hierarchy charts, virtualized canvases, transfer lists, cells for custom rendering, pagination and paged loading.
+- [Charts](docs/charts.md): choosing a chart, changing data, mixed and live charts, colors, and the gauge.
 - [Formatted text from BBCode](docs/bbcode.md): the supported tags, live previews, tags of your own and text from strangers.
 - [Dialogs and overlays](docs/overlays.md): dialogs, popovers, the command palette and where overlays are shown.
 - [Form validation](docs/form-validation.md): checks, rules that ask a server, messages under the inputs, hint cards, validated wizard steps, and saving only what was edited.
