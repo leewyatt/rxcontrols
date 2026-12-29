@@ -7,8 +7,10 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -26,6 +28,7 @@ final class DocumentBuilder {
     // [quote=Ada;123], [quote=Ada;n123] and [quote="Ada, post: 1, member: 2"]
     private static final Pattern AUTHOR_SUFFIX =
             Pattern.compile(";n?\\d+$|,\\s*(?:post|member|topic|full|username)\\s*:.*$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SPACES = Pattern.compile("\\s+");
     private static final Pattern TAG = Pattern.compile("\\[/?([a-zA-Z][a-zA-Z0-9_-]*+)[^\\[\\]]*+]");
 
     private final BBCodeParser parser;
@@ -81,6 +84,7 @@ final class DocumentBuilder {
     // ==================== Tags ====================
 
     private void open(TagToken token) {
+        readStyle(token);
         switch (token.kind()) {
             case URL, EMAIL, LINK -> {
                 if (token.body == null) {
@@ -126,6 +130,7 @@ final class DocumentBuilder {
                     openFrame(FrameKind.INDENT, token);
                 }
             }
+            case DIV -> openFrame(FrameKind.DIV, token);
             case BLOCK_TAG -> {
                 if (token.body != null) {
                     addBlock(new BBCodeBlock.Custom(tag(token, token.body), List.of()));
@@ -167,16 +172,44 @@ final class DocumentBuilder {
         return new BBCodeTag(token.definition.name(), value, token.attributes, text);
     }
 
+    /** Reads the style classes and the inline style of a tag, as far as the parser allows them. */
+    private void readStyle(TagToken token) {
+        if (token.definition.styleClass() != null) {
+            token.styleClasses = List.of(token.definition.styleClass());
+            return;
+        }
+        boolean isUrl = token.kind() == TagDefinition.Kind.URL;
+        if (!isUrl && token.kind() != TagDefinition.Kind.STYLED && token.kind() != TagDefinition.Kind.DIV) {
+            return;
+        }
+        // [span=note] is short for [span class=note]
+        String names = isUrl || token.value == null ? "" : token.value + " ";
+        names = (names + token.attributes.getOrDefault("class", "")).trim();
+        String css = token.attributes.getOrDefault("style", "").trim();
+        if (!names.isEmpty() && parser.allowsStyleClasses()) {
+            token.styleClasses = List.of(SPACES.split(names));
+        }
+        if (!css.isEmpty() && parser.allowsInlineStyles()) {
+            token.inlineStyle = css;
+        }
+        if (!names.isEmpty() && token.styleClasses.isEmpty() || !css.isEmpty() && token.inlineStyle == null) {
+            warn(BBCodeWarning.Type.STYLE_NOT_ALLOWED, token);
+        }
+    }
+
     private void appendSource(TagToken token) {
         appendText(source.substring(token.start, token.end), false);
     }
 
     private void misplaced(TagToken token) {
-        if (warnings.size() < BBCodeDocument.MAX_WARNINGS) {
-            warnings.add(new BBCodeWarning(BBCodeWarning.Type.MISPLACED_TAG, token.start,
-                    source.substring(token.start, token.end)));
-        }
+        warn(BBCodeWarning.Type.MISPLACED_TAG, token);
         appendSource(token);
+    }
+
+    private void warn(BBCodeWarning.Type type, TagToken token) {
+        if (warnings.size() < BBCodeDocument.MAX_WARNINGS) {
+            warnings.add(new BBCodeWarning(type, token.start, source.substring(token.start, token.end)));
+        }
     }
 
     /** Whether there is something next to a tag in its line, from the first to the last of two. */
@@ -253,7 +286,13 @@ final class DocumentBuilder {
         String fontFamily = null;
         TagValues.FontSize fontSize = null;
         String link = null;
+        List<String> styleClasses = List.of();
+        String inlineStyle = null;
         for (TagToken span : spans) {
+            styleClasses = join(styleClasses, span.styleClasses);
+            if (span.inlineStyle != null) {
+                inlineStyle = inlineStyle == null ? span.inlineStyle : inlineStyle + "; " + span.inlineStyle;
+            }
             switch (span.kind()) {
                 case BOLD -> bold = true;
                 case ITALIC -> italic = true;
@@ -269,13 +308,25 @@ final class DocumentBuilder {
                 }
                 case FONT -> fontFamily = (String) span.meaning;
                 case SIZE -> fontSize = (TagValues.FontSize) span.meaning;
+                case STYLED -> {
+                    // Has nothing but the style
+                }
                 default -> link = (String) span.meaning;
             }
         }
         style = spans.isEmpty() ? BBCodeStyle.PLAIN
                 : new BBCodeStyle(bold, italic, underline, strikethrough, false, concealed, script, color,
                 highlighted, highlight, fontFamily, fontSize == null ? 1 : fontSize.scale(),
-                fontSize == null ? 0 : fontSize.pixels(), link);
+                fontSize == null ? 0 : fontSize.pixels(), link, styleClasses, inlineStyle);
+    }
+
+    private static List<String> join(List<String> first, List<String> second) {
+        if (first.isEmpty() || second.isEmpty()) {
+            return first.isEmpty() ? second : first;
+        }
+        Set<String> all = new LinkedHashSet<>(first);
+        all.addAll(second);
+        return List.copyOf(all);
     }
 
     // ==================== Lines ====================
@@ -340,7 +391,8 @@ final class DocumentBuilder {
     private static BBCodeStyle withLink(BBCodeStyle style, String link) {
         return new BBCodeStyle(style.bold(), style.italic(), style.underline(), style.strikethrough(),
                 style.code(), style.concealed(), style.script(), style.color(), style.highlighted(),
-                style.highlight(), style.fontFamily(), style.fontScale(), style.fontSize(), link);
+                style.highlight(), style.fontFamily(), style.fontScale(), style.fontSize(), link,
+                style.styleClasses(), style.inlineStyle());
     }
 
     private void appendCode(String code) {
@@ -351,7 +403,7 @@ final class DocumentBuilder {
         appendRun(code.strip(), new BBCodeStyle(style.bold(), style.italic(), style.underline(),
                 style.strikethrough(), true, style.concealed(), style.script(), style.color(),
                 style.highlighted(), style.highlight(), style.fontFamily(), style.fontScale(),
-                style.fontSize(), style.link()));
+                style.fontSize(), style.link(), style.styleClasses(), style.inlineStyle()));
     }
 
     private void appendRun(String text, BBCodeStyle textStyle) {
@@ -471,7 +523,7 @@ final class DocumentBuilder {
     // ==================== Blocks ====================
 
     private enum FrameKind {
-        ROOT, QUOTE, SPOILER, INDENT, CUSTOM, LIST, ITEM, TABLE, ROW, CELL,
+        ROOT, QUOTE, SPOILER, INDENT, DIV, CUSTOM, LIST, ITEM, TABLE, ROW, CELL,
         /** Changes the paragraphs in it without being a block of its own. */
         FORMAT
     }
@@ -729,6 +781,9 @@ final class DocumentBuilder {
                 yield content.isEmpty() && title == null ? null : new BBCodeBlock.Spoiler(title, content);
             }
             case INDENT -> content.isEmpty() ? null : new BBCodeBlock.Indent(content);
+            // Without content it can still be a colored bar
+            case DIV -> content.isEmpty() && token.styleClasses.isEmpty() && token.inlineStyle == null ? null
+                    : new BBCodeBlock.Div(token.styleClasses, token.inlineStyle, content);
             case LIST -> frame.items.isEmpty() ? null : listOf(token, frame.items);
             case TABLE -> frame.rows.isEmpty() ? null : new BBCodeBlock.Table(frame.rows);
             default -> new BBCodeBlock.Custom(tag(token, DocumentText.of(content).text()), content);

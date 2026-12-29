@@ -123,6 +123,27 @@ public sealed interface BBCodeBlock {
     }
 
     /**
+     * Content that the text gives a look of its own.
+     *
+     * @param styleClasses the style classes; never {@code null}
+     * @param inlineStyle  CSS, as for {@link javafx.scene.Node#setStyle}, or {@code null}
+     * @param blocks       the content
+     */
+    record Div(List<String> styleClasses, String inlineStyle, List<BBCodeBlock> blocks) implements BBCodeBlock {
+
+        /**
+         * Creates a block with a look of its own.
+         *
+         * @throws NullPointerException if {@code styleClasses} or {@code blocks} is or contains
+         *                              {@code null}
+         */
+        public Div {
+            styleClasses = List.copyOf(styleClasses);
+            blocks = List.copyOf(blocks);
+        }
+    }
+
+    /**
      * A horizontal line.
      */
     record Rule() implements BBCodeBlock {

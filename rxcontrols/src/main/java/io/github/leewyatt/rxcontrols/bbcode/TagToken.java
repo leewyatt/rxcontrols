@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols.bbcode;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -20,6 +21,12 @@ final class TagToken {
 
     /** What the value stands for: a color, a font size, an address. */
     Object meaning;
+
+    /** The style classes that the tag gives its content. */
+    List<String> styleClasses = List.of();
+
+    /** The CSS that the tag gives its content, or {@code null}. */
+    String inlineStyle;
 
     /** The opening tag of a closing one, once it is known. */
     TagToken opening;

@@ -164,6 +164,12 @@ final class BBCodeRenderer {
         if (block instanceof BBCodeBlock.Indent indent) {
             return box("indent", indent.blocks(), spacing, position);
         }
+        if (block instanceof BBCodeBlock.Div div) {
+            BlockBox box = box("div", div.blocks(), spacing, position);
+            box.getStyleClass().addAll(div.styleClasses());
+            box.setStyle(div.inlineStyle());
+            return box;
+        }
         if (block instanceof BBCodeBlock.ItemList list) {
             return listNode(list, spacing, position);
         }
@@ -475,6 +481,8 @@ final class BBCodeRenderer {
                 collectSources(spoiler.blocks(), sources);
             } else if (block instanceof BBCodeBlock.Indent indent) {
                 collectSources(indent.blocks(), sources);
+            } else if (block instanceof BBCodeBlock.Div div) {
+                collectSources(div.blocks(), sources);
             } else if (block instanceof BBCodeBlock.Custom custom) {
                 collectSources(custom.blocks(), sources);
             } else if (block instanceof BBCodeBlock.ItemList list) {

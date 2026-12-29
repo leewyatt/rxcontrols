@@ -393,6 +393,64 @@ class BBCodeParserTest {
     }
 
     @Test
+    void leavesStylesOutUnlessTheyAreAllowed() {
+        String text = "[span=warn]a [b]b[/b][/span] [span style=\"-fx-fill: green\"]c[/span] "
+                + "[url=http://a.com class=warn style=\"-fx-fill: green\"]d[/url][div=\"note wide\"]e[/div]";
+        BBCodeDocument document = BBCodeParser.getDefault().parse(text);
+
+        assertEquals("p(a <b>b c <->http://a.com>d) div(p(e))", BBCodeText.of(document));
+        assertEquals(List.of("[span=warn]", "[span style=\"-fx-fill: green\"]",
+                "[url=http://a.com class=warn style=\"-fx-fill: green\"]", "[div=\"note wide\"]"),
+                document.warnings().stream().map(BBCodeWarning::source).toList());
+        assertTrue(document.warnings().stream()
+                .allMatch(warning -> warning.type() == BBCodeWarning.Type.STYLE_NOT_ALLOWED));
+        assertTrue(BBCodeParser.getDefault().parse("[span]a[/span][div]b[/div]").warnings().isEmpty());
+        assertEquals("p([span=warn]a)", parse("[span=warn]a"));
+    }
+
+    @Test
+    void readsStylesThatAreAllowed() {
+        BBCodeParser classes = BBCodeParser.builder().styleClasses(true).build();
+        BBCodeParser css = BBCodeParser.builder().inlineStyles(true).build();
+        BBCodeParser both = BBCodeParser.builder().styleClasses(true).inlineStyles(true).build();
+
+        String text = "[span=a style=\"x: 1\"]b[/span]";
+        assertEquals("p(<.a>b)", BBCodeText.of(classes.parse(text)));
+        assertEquals("p(<{x: 1}>b)", BBCodeText.of(css.parse(text)));
+        assertEquals("p(<.a{x: 1}>b)", BBCodeText.of(both.parse(text)));
+        assertEquals(List.of(1, 1, 0), List.of(classes, css, both).stream()
+                .map(parser -> parser.parse(text).warnings().size()).toList());
+
+        assertEquals("p(<.a.b>x)", BBCodeText.of(both.parse("[span class=\"a  b\"]x[/span]")));
+        assertEquals("p(<.a>x<.a.b>y<.a>z)", BBCodeText.of(both.parse("[span=a]x[span=\"b a\"]y[/span]z[/span]")));
+        assertEquals("p(<{x: 1; y: 2}>x)",
+                BBCodeText.of(both.parse("[span style=\"x: 1\"][span style=\"y: 2\"]x[/span][/span]")));
+        assertEquals("p(<.a>x) quote(p(<.a>y))", BBCodeText.of(both.parse("[span=a]x[quote]y[/quote][/span]")));
+        assertEquals("p(<->http://a.com.b>x <code.a>y<.a> <->http://c.com.a>http://c.com)", BBCodeText.of(
+                both.parse("[url=http://a.com class=b]x[/url] [span=a][icode]y[/icode] http://c.com[/span]")));
+    }
+
+    @Test
+    void readsBlocksWithALook() {
+        BBCodeParser parser = BBCodeParser.builder().styleClasses(true).inlineStyles(true).build();
+
+        assertEquals("p(a) div.note.wide{x: 1}(p(b) quote(p(c))) p(d)", BBCodeText.of(
+                parser.parse("a[div class=\"note wide\" style=\"x: 1\"]b[quote]c[/quote][/div]d")));
+        assertEquals("disc[div.note(p(a))]", BBCodeText.of(parser.parse("[list][*][div=note]a[/div][/list]")));
+        assertEquals("div.bar()", BBCodeText.of(parser.parse("[div=bar][/div][div][/div]")));
+    }
+
+    @Test
+    void aLinkTagCanHaveAStyleClass() {
+        BBCodeParser parser = BBCodeParser.builder().linkTag("user", "user-link", id -> "app:" + id).build();
+
+        assertEquals("p(<->app:1.user-link>Ada <->http://a.com>b)",
+                BBCodeText.of(parser.parse("[user=1]Ada[/user] [url=http://a.com]b[/url]")));
+        assertTrue(parser.parse("[user=1]Ada[/user]").warnings().isEmpty());
+        assertThrows(NullPointerException.class, () -> BBCodeParser.builder().linkTag("user", null, id -> id));
+    }
+
+    @Test
     void turnsTagsIntoLinks() {
         BBCodeParser parser = BBCodeParser.builder()
                 .linkTag("user", id -> id.matches("\\d+") ? "app:user/" + id : null).build();

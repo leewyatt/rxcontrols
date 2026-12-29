@@ -26,6 +26,7 @@ view.setOnLinkActivated(event -> getHostServices().showDocument(event.getHref())
 | 点击后才显示 | `[spoiler=标题]` 是可以展开的块，`[ispoiler]` 用在一行文字里 |
 | 段落 | `[p]`，或者直接空一行 |
 | 对齐和间隔 | `[left]` `[center]` `[right]` `[justify]` `[indent]` `[indent=2]` `[hr]` |
+| 自己的样式 | 句子里用 `[span=warning]`，单独一块用 `[div=note]`；只用于可信的文字，见[下文](#在文字里使用样式类和-css) |
 | 不解析标签 | `[noparse]` 之间的内容按原文显示 |
 
 `[size=…]` 写 1 到 7 时是论坛的七档字号，3 是正常大小；再大的数字，49 及以下是像素，50 及以上是百分比。
@@ -61,6 +62,8 @@ view.setOnLinkActivated(event -> open(event.getHref()));
 view.setContent("[user=42]Ada[/user] closed [issue]17[/issue].");
 ```
 
+想让这些链接和普通链接不一样，可以带上样式类：`linkTag("user", "user-link", id -> …)`，然后在样式表里写 `.user-link { -fx-fill: purple; }` 就行。
+
 其他标签先加到解析器里，再由 `tagFactory` 创建节点。`inlineTag` 放在一行文字里，`blockTag` 自成一块：
 
 ```java
@@ -83,9 +86,51 @@ view.setContent("Nice! [emoji]tada[/emoji]\n[note]Saved in [b]Drafts[/b].[/note]
 
 `context.getContent()` 返回一个节点，里面是标签之间的内容，它的文字可以和其他文字一起选中。`alias` 给标签加别名，`disable` 去掉标签。解析器创建后不会再变，整个应用的控件可以共用一个。
 
+## 在文字里使用样式类和 CSS
+
+自己写的文字，比如公告、更新说明，可以使用应用里的样式。在解析器里开启，两个设置默认都是关闭的：
+
+```java
+BBCodeParser announcements = BBCodeParser.builder()
+        .styleClasses(true)
+        .inlineStyles(true)
+        .build();
+view.setParser(announcements);
+```
+
+```text
+[span=warning]句子里的几个字[/span]
+[span class="warning big"]两个样式类[/span]
+[span style="-fx-fill: green"]直接写 CSS[/span]
+[div=note]单独的一块，里面可以有[b]任何[/b]内容[/div]
+[url=https://example.com class=more]链接[/url]
+```
+
+```css
+.warning {
+    -fx-fill: #b91c1c;
+    -fx-font-weight: bold;
+}
+
+.note {
+    -fx-background-color: #ecfdf5;
+    -fx-padding: 8px 12px;
+    -rx-on-surface: #065f46;
+}
+```
+
+> [!WARNING]
+> 只对可信的文字开启，不要用于用户写的内容。有了样式类，文字可以做成应用里任何部分的样子。内联样式能做的更多：把文字移到窗口的其他位置，冒充提示或按钮；把文字藏起来；从任何地址加载图片，解析器禁止图片时也一样。这些内容不做任何检查。
+
+可信的文字单独用一个解析器，显示其他人内容的解析器保持关闭。关闭时只忽略 `class` 和 `style`，文字和其他格式都照常显示，`warnings()` 里会有一条 `STYLE_NOT_ALLOWED`。
+
+- 优先用样式类：颜色可以跟着主题变，内联样式里写死的颜色不会变。
+- 句子里文字的颜色是 `-fx-fill`。在 `[div]` 块里，重新定义 `-rx-on-surface` 改文字颜色，`-rx-on-surface-secondary` 改列表标记，`-rx-bbcode-link-color` 改链接。
+- 格式标签优先于样式：`[color=red][span=warning]文字[/span][/color]` 显示为红色。
+
 ## 来自陌生人的文字
 
-链接只能指向 `http`、`https` 和 `mailto` 地址，图片只能来自 `http` 和 `https`，可以用 `linkSchemes` 和 `imageSchemes` 修改。标签里的值从不当作 CSS 使用，字号也有上下限。图片的高度默认不限，可以用 `maxImageHeight` 限制。
+链接只能指向 `http`、`https` 和 `mailto` 地址，图片只能来自 `http` 和 `https`，可以用 `linkSchemes` 和 `imageSchemes` 修改。标签里的值不会当作 CSS 使用（除非[主动开启](#在文字里使用样式类和-css)），字号也有上下限。图片的高度默认不限，可以用 `maxImageHeight` 限制。
 
 控件会加载文字里的图片，图片所在的服务器因此会知道用户的网络地址。想从缓存加载，或者通过自己的服务器中转，可以设置 `imageFactory`。完全不想显示图片时，创建解析器时写上 `disable("img")`。
 

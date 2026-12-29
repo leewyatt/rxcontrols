@@ -96,6 +96,10 @@ import java.util.function.Supplier;
  * of the text. The view never opens a link by itself. It does load the images of the text, which
  * tells their server the address of the reader; set an {@link #imageFactoryProperty() imageFactory}
  * to load them in another way or not at all.
+ *
+ * <p>A parser that allows {@link BBCodeParser.Builder#styleClasses(boolean) style classes} or
+ * {@link BBCodeParser.Builder#inlineStyles(boolean) inline styles} gives up a part of this. Only use one for
+ * text that you trust, like your own announcements, and never for the text of users.
  */
 public class RXBBCodeView extends Control {
 

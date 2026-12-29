@@ -42,15 +42,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 /**
  * A passage of a BBCode document: text in several formats that wraps as one, with images in it.
  *
  * <p>Nothing but text and images takes part in the layout. What is drawn behind the text (highlights,
- * the selection) and in front of it (the cover of concealed text) are unmanaged paths. The runs take
- * their font and color from the flow and not from a style sheet, which would cost more than all the
- * rest of a long document.
+ * the selection) and in front of it (the cover of concealed text) are unmanaged paths. Runs without a
+ * style of their own take their font and color from the flow and not from a style sheet, which would
+ * cost more than all the rest of a long document.
  *
  * <p>An offset counts the characters of the text that can be copied. The layout counts differently:
  * for it an image is one character, however long its description is.
@@ -188,49 +190,50 @@ final class BBCodeFlow extends TextFlow {
     }
 
     /**
-     * Characters of a link. The values of the style sheet have properties of their own, for two
-     * reasons: the color that the text asks for goes before them, and JavaFX 17 keeps the values it has
-     * found for one node for all nodes with the same rules, but without those that code has set there.
+     * Characters that take their color and underline from the style sheet, as those of a link do. The
+     * values of the style sheet have properties of their own, for two reasons: what the tags of the text
+     * ask for goes before them, and JavaFX 17 keeps the values it has found for one node for all nodes
+     * with the same rules, but without those that code has set there.
      */
-    private static final class LinkRun extends Run {
+    private class ThemedRun extends Run {
 
-        private static final CssMetaData<LinkRun, Paint> FILL =
-                new CssMetaData<>("-fx-fill", PaintConverter.getInstance(), Color.BLACK) {
+        private static final CssMetaData<ThemedRun, Paint> FILL =
+                new CssMetaData<>("-fx-fill", PaintConverter.getInstance(), null) {
                     @Override
-                    public boolean isSettable(LinkRun node) {
+                    public boolean isSettable(ThemedRun node) {
                         return true;
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Paint> getStyleableProperty(LinkRun node) {
+                    public StyleableProperty<Paint> getStyleableProperty(ThemedRun node) {
                         return (StyleableProperty<Paint>) node.themeFill;
                     }
                 };
 
-        private static final CssMetaData<LinkRun, Boolean> UNDERLINE =
+        private static final CssMetaData<ThemedRun, Boolean> UNDERLINE =
                 new CssMetaData<>("-fx-underline", BooleanConverter.getInstance(), Boolean.FALSE) {
                     @Override
-                    public boolean isSettable(LinkRun node) {
+                    public boolean isSettable(ThemedRun node) {
                         return true;
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Boolean> getStyleableProperty(LinkRun node) {
+                    public StyleableProperty<Boolean> getStyleableProperty(ThemedRun node) {
                         return (StyleableProperty<Boolean>) node.themeUnderline;
                     }
                 };
 
         private static final List<CssMetaData<? extends Styleable, ?>> STYLEABLES = List.of(FILL, UNDERLINE);
 
-        private final BBCodeStyle style;
+        final BBCodeStyle style;
 
         private final ObjectProperty<Paint> themeFill =
-                new SimpleStyleableObjectProperty<>(FILL, this, "themeFill", Color.BLACK) {
+                new SimpleStyleableObjectProperty<>(FILL, this, "themeFill") {
                     @Override
                     protected void invalidated() {
-                        setFill(fillOf(style, get()));
+                        updateFill(ThemedRun.this, style);
                     }
                 };
 
@@ -242,10 +245,82 @@ final class BBCodeFlow extends TextFlow {
                     }
                 };
 
-        private LinkRun(String text, BBCodeStyle style) {
+        private ThemedRun(String text, BBCodeStyle style) {
             super(text);
             this.style = style;
-            getStyleClass().add("link");
+            if (style.link() != null) {
+                getStyleClass().add("link");
+            }
+        }
+
+        @Override
+        public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+            return STYLEABLES;
+        }
+    }
+
+    /** Characters to which the text gives a style class or CSS. All properties of a text can be set. */
+    private final class StyledRun extends ThemedRun {
+
+        private static final CssMetaData<StyledRun, Font> FONT = new FontCssMetaData<>("-fx-font", null) {
+            @Override
+            public boolean isSettable(StyledRun node) {
+                return true;
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public StyleableProperty<Font> getStyleableProperty(StyledRun node) {
+                return (StyleableProperty<Font>) node.themeFont;
+            }
+        };
+
+        private static final CssMetaData<StyledRun, Boolean> STRIKETHROUGH =
+                new CssMetaData<>("-fx-strikethrough", BooleanConverter.getInstance(), Boolean.FALSE) {
+                    @Override
+                    public boolean isSettable(StyledRun node) {
+                        return true;
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Boolean> getStyleableProperty(StyledRun node) {
+                        return (StyleableProperty<Boolean>) node.themeStrikethrough;
+                    }
+                };
+
+        private static final List<CssMetaData<? extends Styleable, ?>> STYLEABLES;
+
+        static {
+            List<CssMetaData<? extends Styleable, ?>> own =
+                    List.of(ThemedRun.FILL, ThemedRun.UNDERLINE, FONT, STRIKETHROUGH);
+            Set<String> names = own.stream().map(CssMetaData::getProperty).collect(Collectors.toSet());
+            List<CssMetaData<? extends Styleable, ?>> styleables = new ArrayList<>(Text.getClassCssMetaData());
+            styleables.removeIf(styleable -> names.contains(styleable.getProperty()));
+            styleables.addAll(own);
+            STYLEABLES = Collections.unmodifiableList(styleables);
+        }
+
+        private final ObjectProperty<Font> themeFont =
+                new SimpleStyleableObjectProperty<>(FONT, this, "themeFont") {
+                    @Override
+                    protected void invalidated() {
+                        updateFont(StyledRun.this, style);
+                    }
+                };
+
+        private final BooleanProperty themeStrikethrough =
+                new SimpleStyleableBooleanProperty(STRIKETHROUGH, this, "themeStrikethrough", false) {
+                    @Override
+                    protected void invalidated() {
+                        setStrikethrough(style.strikethrough() || get());
+                    }
+                };
+
+        private StyledRun(String text, BBCodeStyle style) {
+            super(text, style);
+            getStyleClass().addAll(style.styleClasses());
+            setStyle(style.inlineStyle());
         }
 
         @Override
@@ -256,7 +331,12 @@ final class BBCodeFlow extends TextFlow {
 
     /** Adds characters at the end. */
     void addText(String text, BBCodeStyle style) {
-        Run run = style.link() == null ? new Run(text) : new LinkRun(text, style);
+        Run run;
+        if (!style.styleClasses().isEmpty() || style.inlineStyle() != null) {
+            run = new StyledRun(text, style);
+        } else {
+            run = style.link() == null ? new Run(text) : new ThemedRun(text, style);
+        }
         if (style.underline()) {
             run.setUnderline(true);
         }
@@ -392,18 +472,22 @@ final class BBCodeFlow extends TextFlow {
     }
 
     private void updateFonts() {
-        Font base = fontOrDefault();
         for (Part part : parts) {
             if (part.node instanceof Run run) {
-                run.setFont(fontOf(base, part.style));
-                run.setTranslateY(switch (part.style.script()) {
-                    case SUB -> base.getSize() * SUB_SHIFT;
-                    case SUPER -> base.getSize() * SUPER_SHIFT;
-                    default -> 0;
-                });
+                updateFont(run, part.style);
             } else if (part.node instanceof BBCodeImage image) {
-                image.setFontSize(base.getSize());
+                image.setFontSize(fontOrDefault().getSize());
             }
+        }
+    }
+
+    private void updateFont(Run run, BBCodeStyle style) {
+        Font base = run instanceof StyledRun styled && styled.themeFont.get() != null
+                ? styled.themeFont.get() : fontOrDefault();
+        run.setFont(fontOf(base, style));
+        // A style can move the characters of the others
+        if (style.script() != Script.NONE) {
+            run.setTranslateY(base.getSize() * (style.script() == Script.SUB ? SUB_SHIFT : SUPER_SHIFT));
         }
     }
 
@@ -431,20 +515,22 @@ final class BBCodeFlow extends TextFlow {
     private void updateFills() {
         for (Part part : parts) {
             if (part.node instanceof Run run) {
-                run.setFill(fillOf(part.style, run instanceof LinkRun link ? link.themeFill.get() : textFill.get()));
+                updateFill(run, part.style);
             }
         }
     }
 
-    private static Paint fillOf(BBCodeStyle style, Paint themeFill) {
+    private void updateFill(Run run, BBCodeStyle style) {
+        Paint ownFill = run instanceof ThemedRun themed ? themed.themeFill.get() : null;
+        boolean isChosen = ownFill != null && run instanceof StyledRun && style.link() == null;
         if (style.color() != null) {
-            return style.color();
-        }
-        if (style.highlight() != null) {
+            run.setFill(style.color());
+        } else if (style.highlight() != null && !isChosen) {
             // The color of the theme can be unreadable on one that the text has set
-            return isBright(style.highlight()) ? Color.BLACK : Color.WHITE;
+            run.setFill(isBright(style.highlight()) ? Color.BLACK : Color.WHITE);
+        } else {
+            run.setFill(ownFill == null ? textFill.get() : ownFill);
         }
-        return themeFill;
     }
 
     private static boolean isBright(Color color) {

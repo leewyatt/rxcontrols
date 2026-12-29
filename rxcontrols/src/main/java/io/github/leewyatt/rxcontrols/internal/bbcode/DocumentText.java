@@ -247,6 +247,8 @@ public final class DocumentText {
             append(spoiler.blocks(), BETWEEN_BLOCKS, indent);
         } else if (block instanceof BBCodeBlock.Indent moved) {
             append(moved.blocks(), BETWEEN_BLOCKS, indent);
+        } else if (block instanceof BBCodeBlock.Div div) {
+            append(div.blocks(), BETWEEN_BLOCKS, indent);
         } else if (block instanceof BBCodeBlock.ItemList list) {
             appendList(list, indent);
         } else if (block instanceof BBCodeBlock.Table table) {

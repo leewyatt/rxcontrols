@@ -26,6 +26,7 @@ The view never opens a link on its own. It is as high as its content and has no 
 | Hidden until clicked | `[spoiler=Title]` for a block that opens, `[ispoiler]` for words within a line |
 | Paragraphs | `[p]`, or just an empty line |
 | Alignment and distance | `[left]` `[center]` `[right]` `[justify]` `[indent]` `[indent=2]` `[hr]` |
+| Your own look | `[span=warning]` in a line, `[div=note]` as a block; only for text that you trust, see [below](#style-classes-and-css-in-the-text) |
 | No tags | `[noparse]` shows what is between as it is written |
 
 A size from 1 to 7 is one of the seven sizes of forums, 3 being the normal one. Larger numbers are pixels up to 49 and percent from 50.
@@ -61,6 +62,8 @@ view.setOnLinkActivated(event -> open(event.getHref()));
 view.setContent("[user=42]Ada[/user] closed [issue]17[/issue].");
 ```
 
+To tell these links apart from others, give them a style class: `linkTag("user", "user-link", id -> …)`. In your style sheet, `.user-link { -fx-fill: purple; }` is then enough.
+
 For everything else, add the tag to the parser and create its node in the `tagFactory`. `inlineTag` stands in a line, `blockTag` is a block of its own:
 
 ```java
@@ -83,9 +86,51 @@ The factory gets the text of strangers, so be ready for names that do not exist.
 
 `context.getContent()` is a node with what is between the tags. Users can select its text together with the rest. `alias` adds another name for a tag, and `disable` removes tags. A parser never changes, so one can serve all views of an application.
 
+## Style classes and CSS in the text
+
+Text that you write yourself, like announcements or release notes, can use the styles of your application. Turn that on in the parser; both settings are off by default:
+
+```java
+BBCodeParser announcements = BBCodeParser.builder()
+        .styleClasses(true)
+        .inlineStyles(true)
+        .build();
+view.setParser(announcements);
+```
+
+```text
+[span=warning]Words in a sentence[/span]
+[span class="warning big"]Two classes[/span]
+[span style="-fx-fill: green"]CSS in the text[/span]
+[div=note]A block with [b]any[/b] content[/div]
+[url=https://example.com class=more]A link[/url]
+```
+
+```css
+.warning {
+    -fx-fill: #b91c1c;
+    -fx-font-weight: bold;
+}
+
+.note {
+    -fx-background-color: #ecfdf5;
+    -fx-padding: 8px 12px;
+    -rx-on-surface: #065f46;
+}
+```
+
+> [!WARNING]
+> Only turn these on for text that you trust, never for text of users. With a style class, a text can look like any part of your application. An inline style can do even more: move text over other parts of the window to imitate a message or a button, hide it, and load images from any address, also when the parser allows none. Nothing in it is checked.
+
+Use a parser of its own for trusted text, and leave the settings off in the one for everybody else. There, `class` and `style` are left out: the text and all other formatting stay, and `warnings()` reports it as `STYLE_NOT_ALLOWED`.
+
+- Prefer style classes. Their colors can change together with the theme, those of an inline style stay as they are.
+- The color of words is `-fx-fill`. In a block, redefine `-rx-on-surface` for the text, `-rx-on-surface-secondary` for the markers of lists and `-rx-bbcode-link-color` for links.
+- Formatting tags go before a style: in `[color=red][span=warning]text[/span][/color]` the text is red.
+
 ## Text from strangers
 
-Links only lead to `http`, `https` and `mailto` addresses, and images only come from `http` and `https`; `linkSchemes` and `imageSchemes` change that. Values of tags are never used as CSS, and font sizes stay within limits. An image can be as high as it likes; set `maxImageHeight` to limit that.
+Links only lead to `http`, `https` and `mailto` addresses, and images only come from `http` and `https`; `linkSchemes` and `imageSchemes` change that. Values of tags are never used as CSS, unless you [allow it](#style-classes-and-css-in-the-text), and font sizes stay within limits. An image can be as high as it likes; set `maxImageHeight` to limit that.
 
 The view does load the images of the text, which tells their server the address of the user. To load them from a cache or through your own server, set an `imageFactory`. To show no images at all, build the parser with `disable("img")`.
 

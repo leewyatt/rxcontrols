@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.bbcode;
 
 import javafx.scene.paint.Color;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -21,16 +22,19 @@ import java.util.Objects;
  * @param fontScale     the size of the text as a multiple of the size of its paragraph
  * @param fontSize      the size of the text in pixels, or {@code 0} to go by {@code fontScale}
  * @param link          the address the text leads to, or {@code null} if it is not a link
+ * @param styleClasses  the style classes of the characters; never {@code null}
+ * @param inlineStyle   CSS for the characters, as for {@link javafx.scene.Node#setStyle}, or {@code null}
  */
 public record BBCodeStyle(boolean bold, boolean italic, boolean underline, boolean strikethrough,
                           boolean code, boolean concealed, Script script, Color color, boolean highlighted,
-                          Color highlight, String fontFamily, double fontScale, double fontSize, String link) {
+                          Color highlight, String fontFamily, double fontScale, double fontSize, String link,
+                          List<String> styleClasses, String inlineStyle) {
 
     /**
      * Text without any formatting.
      */
     public static final BBCodeStyle PLAIN = new BBCodeStyle(false, false, false, false, false, false,
-            Script.NONE, null, false, null, null, 1, 0, null);
+            Script.NONE, null, false, null, null, 1, 0, null, List.of(), null);
 
     /**
      * Whether text is raised or lowered.
@@ -50,9 +54,11 @@ public record BBCodeStyle(boolean bold, boolean italic, boolean underline, boole
     /**
      * Creates a style.
      *
-     * @throws NullPointerException if {@code script} is {@code null}
+     * @throws NullPointerException if {@code script} is {@code null}, or {@code styleClasses} is or
+     *                              contains {@code null}
      */
     public BBCodeStyle {
         Objects.requireNonNull(script, "script");
+        styleClasses = List.copyOf(styleClasses);
     }
 }

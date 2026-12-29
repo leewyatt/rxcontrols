@@ -46,6 +46,9 @@ final class BBCodeText {
         if (block instanceof BBCodeBlock.Indent indent) {
             return "indent(" + blocks(indent.blocks()) + ")";
         }
+        if (block instanceof BBCodeBlock.Div div) {
+            return "div" + look(div.styleClasses(), div.inlineStyle()) + "(" + blocks(div.blocks()) + ")";
+        }
         if (block instanceof BBCodeBlock.ItemList list) {
             return list.marker().name().toLowerCase() + (list.start() == 1 ? "" : list.start()) + list.items().stream()
                     .map(item -> "[" + blocks(item.blocks()) + "]").collect(Collectors.joining());
@@ -98,7 +101,13 @@ final class BBCodeText {
                 .append(style.fontFamily() == null ? "" : style.fontFamily())
                 .append(style.fontScale() == 1 ? "" : "x" + style.fontScale())
                 .append(style.fontSize() == 0 ? "" : style.fontSize() + "px")
-                .append(style.link() == null ? "" : "->" + style.link());
+                .append(style.link() == null ? "" : "->" + style.link())
+                .append(look(style.styleClasses(), style.inlineStyle()));
         return result.toString();
+    }
+
+    private static String look(List<String> styleClasses, String inlineStyle) {
+        return styleClasses.stream().map(name -> "." + name).collect(Collectors.joining())
+                + (inlineStyle == null ? "" : "{" + inlineStyle + "}");
     }
 }

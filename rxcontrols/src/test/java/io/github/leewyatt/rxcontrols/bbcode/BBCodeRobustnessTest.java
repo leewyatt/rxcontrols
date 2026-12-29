@@ -22,12 +22,12 @@ class BBCodeRobustnessTest {
             "[/center]", "[h1]", "[/h1]", "[code]", "[/code]", "[spoiler]", "[/spoiler]", "[url]", "[url=http://a.com]",
             "[/url]", "[size=5]", "[/size]", "[color=no]", "[/color]", "[hr]", "[br]", "[badge]", "[/badge]", "[note]",
             "[/note]", "[noparse]", "[/noparse]", "[foo]", "[", "]", "[b", "=\"", "\n", "\n\n", " ",
-            "[indent]", "[indent=3]", "[/indent]"};
+            "[indent]", "[indent=3]", "[/indent]", "[span=a]", "[span style=x:1]", "[/span]", "[div=a]", "[/div]"};
 
     @Test
     void neverLosesOrRepeatsAWord() {
         BBCodeParser parser = BBCodeParser.builder().inlineTag("badge", BBCodeParser.Content.MARKUP)
-                .blockTag("note", BBCodeParser.Content.MARKUP).build();
+                .blockTag("note", BBCodeParser.Content.MARKUP).styleClasses(true).inlineStyles(true).build();
         Random random = new Random(42);
         for (int round = 0; round < 20_000; round++) {
             StringBuilder text = new StringBuilder();
@@ -49,7 +49,7 @@ class BBCodeRobustnessTest {
     @ValueSource(strings = {"[b]", "[quote]", "[list][*]", "[/b]", "[b][/i]", "[table][tr][td]", "[code]", "[url]",
             "[img]",
             "[b=\"", "[quote=a b c ", "[spoiler]x", "[spoiler]x[/spoiler] ", "x[code]y[/code]", "[color=no]", "[",
-            "[b][i][/b]",
+            "[b][i][/b]", "[span=a b c]", "[div=a]", "[span style=\"x",
             "[badge][x]", "[noparse]", "[quote][spoiler][/quote]", "http://", "((((http://a.com/(", "[center][b]x",
             "[url]a.", "www.a.", "a.", "[email]a@", "www.a.\u4e2d", "[b=[", "[b=[]",
             "[quote=\"[aaaaaaaaaaaaaaaaaaaaaaaaaa"})

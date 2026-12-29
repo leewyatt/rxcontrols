@@ -33,6 +33,12 @@ import java.util.regex.Pattern;
  *     {@code td} ({@code colspan=}, {@code align=}), {@code h1} to {@code h6}, {@code heading=}, {@code p},
  *     {@code left}, {@code center} ({@code centre}), {@code right}, {@code justify}, {@code align=},
  *     {@code indent} ({@code indent=2} for two levels), {@code hr}</li>
+ *     <li>{@code span} for text and {@code div} for a block with a look of its own, as in
+ *     {@code [span=warning]}, {@code [div class="note wide"]} and {@code [span style="-fx-fill: green"]};
+ *     {@code url} takes {@code class=} and {@code style=} as well. The look is left out unless
+ *     {@link Builder#styleClasses(boolean) styleClasses} or
+ *     {@link Builder#inlineStyles(boolean) inlineStyles} allows it, which is only for text that can be
+ *     trusted</li>
  *     <li>{@code noparse} ({@code plain}, {@code nobbc}) for text that only looks like a tag, and
  *     {@code br}</li>
  * </ul>
@@ -72,6 +78,8 @@ public final class BBCodeParser {
     private final Set<String> imageSchemes;
     private final URI baseUrl;
     private final boolean autoLinks;
+    private final boolean styleClasses;
+    private final boolean inlineStyles;
 
     /**
      * What is between the opening and the closing tag of a tag of the application.
@@ -94,6 +102,8 @@ public final class BBCodeParser {
         imageSchemes = Set.copyOf(builder.imageSchemes);
         baseUrl = builder.baseUrl;
         autoLinks = builder.autoLinks;
+        styleClasses = builder.styleClasses;
+        inlineStyles = builder.inlineStyles;
     }
 
     /**
@@ -136,6 +146,14 @@ public final class BBCodeParser {
 
     boolean isAutoLinks() {
         return autoLinks;
+    }
+
+    boolean allowsStyleClasses() {
+        return styleClasses;
+    }
+
+    boolean allowsInlineStyles() {
+        return inlineStyles;
     }
 
     // ==================== Addresses ====================
@@ -205,6 +223,8 @@ public final class BBCodeParser {
         private Set<String> imageSchemes = Set.of("http", "https");
         private URI baseUrl;
         private boolean autoLinks = true;
+        private boolean styleClasses;
+        private boolean inlineStyles;
 
         private Builder() {
         }
@@ -274,6 +294,59 @@ public final class BBCodeParser {
         }
 
         /**
+         * Sets whether the text can choose style classes, as in {@code [span=warning]text[/span]},
+         * {@code [div class="note wide"]...[/div]} and {@code [url=https://example.com class=more]}.
+         * The default is {@code false}: a style class is left out and
+         * {@linkplain BBCodeWarning.Type#STYLE_NOT_ALLOWED reported}, and the rest of the tag works.
+         *
+         * <p><b>Only allow this for text that you trust</b>, like the announcements of the application
+         * itself, and not for what its users write. The text can choose every style class of every
+         * style sheet of the scene, also those that are meant for something else, and so hide what it
+         * says or look like a part of the application. Give text from others to a parser that does not
+         * allow it, like the {@link BBCodeParser#getDefault() default} one.
+         *
+         * <p>The characters of {@code span} and {@code url} are {@link javafx.scene.text.Text Text}
+         * nodes, so their color is {@code -fx-fill}. A {@code div} is a
+         * {@link javafx.scene.layout.VBox VBox}. Tags like {@code [color=red]} go before a style.
+         *
+         * @param value whether to allow style classes
+         * @return this builder
+         * @see #inlineStyles(boolean)
+         */
+        public Builder styleClasses(boolean value) {
+            styleClasses = value;
+            return this;
+        }
+
+        /**
+         * Sets whether the text can contain CSS, as in
+         * {@code [span style="-fx-fill: green"]text[/span]}, for the tags {@code span}, {@code div} and
+         * {@code url}. The default is {@code false}: the CSS is left out and
+         * {@linkplain BBCodeWarning.Type#STYLE_NOT_ALLOWED reported}, and the rest of the tag works.
+         *
+         * <p><b>Only allow this for text that you have written or checked yourself, never for text of
+         * users or from a server that others can write to.</b> The CSS is used as it is, without any
+         * check or limit. It can
+         * <ul>
+         *     <li>move text out of the view and over other parts of the window, for example to imitate a
+         *     message or a button of the application</li>
+         *     <li>make text invisible or so large that nothing else has room</li>
+         *     <li>load images from any address, whatever {@link #imageSchemes(String...) imageSchemes}
+         *     allows, which tells their server the address of the reader</li>
+         * </ul>
+         *
+         * <p>{@link #styleClasses(boolean) Style classes} are the better choice where they are enough: the
+         * text only gets a look that is in a style sheet, and it changes together with the theme.
+         *
+         * @param value whether to allow CSS in the text
+         * @return this builder
+         */
+        public Builder inlineStyles(boolean value) {
+            inlineStyles = value;
+            return this;
+        }
+
+        /**
          * Adds another name for a tag.
          *
          * @param name     the new name
@@ -315,7 +388,7 @@ public final class BBCodeParser {
          * Adds a tag that is a link. Its value, or its text if there is no value, is turned into the
          * address: both {@code [user=42]Ada[/user]} and {@code [issue]17[/issue]} are possible.
          *
-         * <p>The addresses do not have to be of an {@link #linkSchemes allowed scheme}, and can be
+         * <p>The addresses do not have to be of an {@link #linkSchemes(String...) allowed scheme}, and can be
          * anything that the application understands when the link is activated.
          *
          * @param name   the name of the tag
@@ -326,7 +399,25 @@ public final class BBCodeParser {
          */
         public Builder linkTag(String name, UnaryOperator<String> target) {
             Objects.requireNonNull(target, "target");
-            return add(name, TagDefinition.Kind.LINK, Content.MARKUP, target);
+            return add(name, TagDefinition.Kind.LINK, Content.MARKUP, target, null);
+        }
+
+        /**
+         * Adds a tag that is a link with a style class, to tell it apart from other links. Apart from
+         * that it is the same as {@link #linkTag(String, UnaryOperator)}. As the class does not come
+         * from the text, it does not depend on {@link #styleClasses(boolean) styleClasses}.
+         *
+         * @param name       the name of the tag
+         * @param styleClass the style class of its characters, in addition to {@code link}
+         * @param target     returns the address for a value, or {@code null} to show the tag as text
+         * @return this builder
+         * @throws NullPointerException     if an argument is {@code null}
+         * @throws IllegalArgumentException if this cannot be the name of a tag
+         */
+        public Builder linkTag(String name, String styleClass, UnaryOperator<String> target) {
+            Objects.requireNonNull(styleClass, "styleClass");
+            Objects.requireNonNull(target, "target");
+            return add(name, TagDefinition.Kind.LINK, Content.MARKUP, target, styleClass);
         }
 
         /**
@@ -341,7 +432,7 @@ public final class BBCodeParser {
          * @throws IllegalArgumentException if this cannot be the name of a tag
          */
         public Builder inlineTag(String name, Content content) {
-            return add(name, TagDefinition.Kind.INLINE_TAG, content, null);
+            return add(name, TagDefinition.Kind.INLINE_TAG, content, null, null);
         }
 
         /**
@@ -357,12 +448,14 @@ public final class BBCodeParser {
          * @throws IllegalArgumentException if this cannot be the name of a tag
          */
         public Builder blockTag(String name, Content content) {
-            return add(name, TagDefinition.Kind.BLOCK_TAG, content, null);
+            return add(name, TagDefinition.Kind.BLOCK_TAG, content, null, null);
         }
 
-        private Builder add(String name, TagDefinition.Kind kind, Content content, UnaryOperator<String> target) {
+        private Builder add(String name, TagDefinition.Kind kind, Content content, UnaryOperator<String> target,
+                            String styleClass) {
             String key = checkName(name);
-            tags.put(key, new TagDefinition(key, kind, null, Objects.requireNonNull(content, "content"), target));
+            tags.put(key, new TagDefinition(key, kind, null, Objects.requireNonNull(content, "content"), target,
+                    styleClass));
             return this;
         }
 

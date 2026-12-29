@@ -4,7 +4,7 @@ import java.util.Objects;
 
 /**
  * A place of a text that a {@link BBCodeParser} could not read as BBCode and shows as it was
- * written.
+ * written, or where it has left something out.
  *
  * @param type     what is wrong
  * @param position where the tag begins in the text that was parsed
@@ -40,6 +40,12 @@ public record BBCodeWarning(Type type, int position, String source) {
         INVALID_VALUE,
 
         /** The tag has no meaning in this place, like a list item outside of a list. */
-        MISPLACED_TAG
+        MISPLACED_TAG,
+
+        /**
+         * The tag asks for a style class or an inline style, which the parser does not
+         * {@linkplain BBCodeParser.Builder#styleClasses(boolean) allow}. The tag works without it.
+         */
+        STYLE_NOT_ALLOWED
     }
 }

@@ -7,23 +7,24 @@ import java.util.function.UnaryOperator;
 /**
  * What a tag means.
  *
- * @param name     the name that an opening and a closing tag have to share; one for all aliases
- * @param kind     the kind of tag
- * @param argument what tells the tags of one kind apart, or {@code null}
- * @param content  what is between the opening and the closing tag of an application
- * @param target   turns the value of a link tag into an address, or {@code null}
+ * @param name       the name that an opening and a closing tag have to share; one for all aliases
+ * @param kind       the kind of tag
+ * @param argument   what tells the tags of one kind apart, or {@code null}
+ * @param content    what is between the opening and the closing tag of an application
+ * @param target     turns the value of a link tag into an address, or {@code null}
+ * @param styleClass the style class of a link tag, or {@code null}
  */
 record TagDefinition(String name, Kind kind, String argument, BBCodeParser.Content content,
-                     UnaryOperator<String> target) {
+                     UnaryOperator<String> target, String styleClass) {
 
     enum Kind {
         // Format the text from the opening to the closing tag, regardless of any blocks
         BOLD, ITALIC, UNDERLINE, STRIKETHROUGH, SUB, SUPER, CONCEAL, COLOR, HIGHLIGHT, SIZE, FONT,
-        URL, EMAIL, LINK, INLINE_TAG,
+        STYLED, URL, EMAIL, LINK, INLINE_TAG,
         // Stand for themselves
         BREAK, IMAGE, INLINE_CODE, PLAIN,
         // Contain blocks and have to be closed inside of the block in which they were opened
-        QUOTE, SPOILER, LIST, TABLE, INDENT, HEADING, PARAGRAPH, ALIGN, BLOCK_TAG,
+        QUOTE, SPOILER, LIST, TABLE, INDENT, DIV, HEADING, PARAGRAPH, ALIGN, BLOCK_TAG,
         // Parts of a list or table; the closing tag can be left out
         ITEM, SECTION, ROW, CELL,
         // Blocks that stand for themselves
@@ -71,6 +72,7 @@ record TagDefinition(String name, Kind kind, String argument, BBCodeParser.Conte
         add(tags, Kind.HIGHLIGHT, null, "highlight", "mark", "background", "bgcolor");
         add(tags, Kind.SIZE, null, "size");
         add(tags, Kind.FONT, null, "font");
+        add(tags, Kind.STYLED, null, "span");
         add(tags, Kind.URL, null, "url");
         add(tags, Kind.EMAIL, null, "email");
         add(tags, Kind.BREAK, null, "br");
@@ -89,6 +91,7 @@ record TagDefinition(String name, Kind kind, String argument, BBCodeParser.Conte
         add(tags, Kind.CELL, null, "td");
         add(tags, Kind.CELL, "header", "th");
         add(tags, Kind.INDENT, null, "indent");
+        add(tags, Kind.DIV, null, "div");
         add(tags, Kind.HEADING, null, "heading");
         for (int level = 1; level <= 6; level++) {
             add(tags, Kind.HEADING, String.valueOf(level), "h" + level);
@@ -114,7 +117,8 @@ record TagDefinition(String name, Kind kind, String argument, BBCodeParser.Conte
             case CODE -> "code";
             default -> names[0];
         };
-        TagDefinition definition = new TagDefinition(shared, kind, argument, BBCodeParser.Content.MARKUP, null);
+        TagDefinition definition = new TagDefinition(shared, kind, argument, BBCodeParser.Content.MARKUP, null,
+                null);
         for (String name : names) {
             tags.put(name, definition);
         }

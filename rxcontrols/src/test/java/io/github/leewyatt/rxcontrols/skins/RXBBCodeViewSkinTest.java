@@ -46,7 +46,9 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -310,6 +312,113 @@ public class RXBBCodeViewSkinTest {
             assertEquals("Courier New", runs.get(7).getFont().getFamily());
             assertTrue(runs.get(7).getFont().getSize() < size);
             assertEquals(Color.WHITE, runs.get(8).getFill());
+        });
+    }
+
+    private static RXBBCodeView showStyled(String content, String... rules) {
+        RXBBCodeView view = new RXBBCodeView();
+        view.setParser(BBCodeParser.builder().styleClasses(true).inlineStyles(true)
+                .linkTag("user", "user", id -> "app:" + id).build());
+        view.setContent(content);
+        show(view, 400);
+        setRules(view, rules);
+        return view;
+    }
+
+    private static void setRules(RXBBCodeView view, String... rules) {
+        view.getScene().getStylesheets().setAll("data:text/css;base64,"
+                + Base64.getEncoder().encodeToString(String.join("\n", rules).getBytes(StandardCharsets.UTF_8)));
+        layout(view);
+    }
+
+    @Test
+    public void stylesOfTheTextAreCombinedWithItsFormats() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = showStyled("a[i][span=warn]b[/span][/i][span=warn]c[color=blue]d[/color][/span]"
+                            + "[span=big]e[/span][span style=\"-fx-fill: green; -fx-underline: true\"]f[/span]"
+                            + "[mark=yellow][span=warn]g[/span][/mark][sub][span=big]h[/span][/sub]",
+                    ".warn { -fx-fill: red; -fx-font-weight: bold; } .big { -fx-font-size: 2em; }");
+            BBCodeFlow flow = flows(view).get(0);
+            // Not only when the rules are found for the first time
+            for (String style : List.of("", "-fx-font-size: 20px;", "")) {
+                view.setStyle(style);
+                layout(view);
+                List<Text> runs = runs(flow);
+                double size = runs.get(0).getFont().getSize();
+                assertEquals(List.of("Regular", "Bold Italic", "Bold", "Bold", "Regular", "Regular", "Bold", "Regular"),
+                        runs.stream().map(run -> run.getFont().getStyle()).toList());
+                assertEquals(List.of(Color.RED, Color.RED, Color.BLUE),
+                        runs.subList(1, 4).stream().map(Text::getFill).toList());
+                assertEquals(2 * size, runs.get(4).getFont().getSize(), 0.01);
+                assertEquals(Color.GREEN, runs.get(5).getFill());
+                assertTrue(runs.get(5).isUnderline());
+                assertEquals(Color.RED, runs.get(6).getFill());
+                assertTrue(runs.get(7).getFont().getSize() > size && runs.get(7).getTranslateY() > 0);
+            }
+            setRules(view, ".warn { -fx-strikethrough: true; }");
+            assertEquals("Italic", runs(flow).get(1).getFont().getStyle());
+            assertEquals(runs(flow).get(0).getFill(), runs(flow).get(1).getFill());
+            assertTrue(runs(flow).get(1).isStrikethrough());
+        });
+    }
+
+    @Test
+    public void textWithAStyleWrapsAndIsSelectedLikeOther() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = showStyled("Before [span=warn]" + "word ".repeat(40) + "end[/span] after",
+                    ".warn { -fx-font-weight: bold; }");
+            BBCodeFlow flow = flows(view).get(0);
+            assertTrue(flow.getHeight() > 3 * flow.firstLineHeight());
+            assertTrue(flow.getWidth() <= 400);
+            view.selectAll();
+            assertEquals(view.getDocument().toPlainText(), view.getSelectedText());
+        });
+    }
+
+    @Test
+    public void linksCanHaveAStyleOfTheirOwn() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = showStyled("[user=1]Ada[/user] [url=http://a.org]b[/url] [url=http://a.org class=x]c[/url]",
+                    ".user { -fx-fill: purple; } .user:hover { -fx-fill: red; } .x { -fx-font-weight: bold; }");
+            view.setStyle("-rx-bbcode-link-color: lime;");
+            layout(view);
+            BBCodeFlow flow = flows(view).get(0);
+            List<Text> links = runs(flow).stream().filter(run -> run.getStyleClass().contains("link")).toList();
+            assertEquals(List.of(Color.PURPLE, Color.LIME, Color.LIME), links.stream().map(Text::getFill).toList());
+            assertEquals("Bold", links.get(2).getFont().getStyle());
+            mouse(MouseEvent.MOUSE_MOVED, flow, sceneMidOf(view, "Ada"), 0, false, true);
+            layout(view);
+            assertEquals(Color.RED, links.get(0).getFill());
+            assertTrue(links.get(0).isUnderline());
+        });
+    }
+
+    @Test
+    public void aBlockWithALookIsAroundItsContent() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = showStyled("a[div=note]b\n\nc[/div][div style=\"-fx-padding: 30\"]d[/div]",
+                    ".note { -fx-padding: 20px; -rx-on-surface: red; }");
+            List<Node> blocks = blocks(view);
+            assertEquals(20, ((Region) blocks.get(1)).getInsets().getLeft());
+            assertEquals(30, ((Region) blocks.get(2)).getInsets().getLeft());
+            assertEquals(2, flows(blocks.get(1)).size());
+            assertEquals(Color.RED, runs(flowWith(view, "c")).get(0).getFill());
+            assertEquals(runs(flowWith(view, "a")).get(0).getFill(), runs(flowWith(view, "d")).get(0).getFill());
+            view.selectAll();
+            assertEquals("a\n\nb\n\nc\n\nd", view.getSelectedText());
+        });
+    }
+
+    @Test
+    public void textWithCssThatMakesNoSenseIsShown() throws Exception {
+        onFx(() -> {
+            for (String css : List.of("}{", "-fx-fill", "-fx-fill: 3px", "-fx-font-size: x", "-fx-fill: -no-color", "/*")) {
+                for (String tag : List.of("span", "div")) {
+                    RXBBCodeView view = showStyled("[" + tag + " style=\"" + css + "\"]word[/" + tag + "]", "");
+                    assertEquals("word", textOf(flows(view).get(0)), css);
+                    assertTrue(view.getHeight() > 0);
+                }
+            }
         });
     }
 
