@@ -49,6 +49,8 @@ and for an answer that arrives in pieces:
 view.setContent(view.getContent() + piece);
 ```
 
+A tag like `[b]` is shown as it is written until its closing tag arrives. If that disturbs, hold back what follows an open tag until it is complete.
+
 ## Tags of the application
 
 A tag that stands for an address needs one line. The address can be anything that the application understands when the link is clicked:

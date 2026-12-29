@@ -98,8 +98,8 @@ import java.util.function.Supplier;
  * to load them in another way or not at all.
  *
  * <p>A parser that allows {@link BBCodeParser.Builder#styleClasses(boolean) style classes} or
- * {@link BBCodeParser.Builder#inlineStyles(boolean) inline styles} gives up a part of this. Only use one for
- * text that you trust, like your own announcements, and never for the text of users.
+ * {@link BBCodeParser.Builder#inlineStyles(boolean) inline styles} gives up a part of this. Only use
+ * one for text that you trust, like your own announcements, and never for the text of users.
  */
 public class RXBBCodeView extends Control {
 
@@ -346,6 +346,8 @@ public class RXBBCodeView extends Control {
      * <p>Without a factory, or for tags for which it returns {@code null}, what is between the tags is
      * shown as if they were not there. Default {@code null}.
      *
+     * <p>A link that contains nothing but such nodes can be clicked, but is no Tab stop.
+     *
      * @return the tag-factory property
      */
     public final ObjectProperty<Callback<TagContext, Node>> tagFactoryProperty() {
@@ -422,7 +424,7 @@ public class RXBBCodeView extends Control {
     /**
      * Loads the images of the text by their address, for example from a cache. An image is asked for
      * once, as long as the text contains it. If the factory returns {@code null}, the description of
-     * the image is shown in its place.
+     * the image is shown in its place, and the factory is asked again when the paragraph changes.
      *
      * <p>{@code null}, the default, loads the images in the background.
      *
@@ -596,7 +598,7 @@ public class RXBBCodeView extends Control {
         paragraphSpacing.set(value);
     }
 
-    // ==================== Image Max Width ====================
+    // ==================== Max Image Width ====================
 
     private final DoubleProperty maxImageWidth =
             new SimpleStyleableDoubleProperty(StyleableProperties.MAX_IMAGE_WIDTH,
@@ -607,7 +609,7 @@ public class RXBBCodeView extends Control {
      * the text. {@code 0} or less, like the default {@link Region#USE_COMPUTED_SIZE}, for no other
      * limit. Styleable via {@code -rx-max-image-width}.
      *
-     * @return the image-max-width property
+     * @return the max-image-width property
      */
     public final DoubleProperty maxImageWidthProperty() {
         return maxImageWidth;
@@ -631,7 +633,7 @@ public class RXBBCodeView extends Control {
         maxImageWidth.set(value);
     }
 
-    // ==================== Image Max Height ====================
+    // ==================== Max Image Height ====================
 
     private final DoubleProperty maxImageHeight =
             new SimpleStyleableDoubleProperty(StyleableProperties.MAX_IMAGE_HEIGHT,
@@ -642,7 +644,7 @@ public class RXBBCodeView extends Control {
      * default {@link Region#USE_COMPUTED_SIZE}, for no limit. Styleable via
      * {@code -rx-max-image-height}.
      *
-     * @return the image-max-height property
+     * @return the max-image-height property
      */
     public final DoubleProperty maxImageHeightProperty() {
         return maxImageHeight;

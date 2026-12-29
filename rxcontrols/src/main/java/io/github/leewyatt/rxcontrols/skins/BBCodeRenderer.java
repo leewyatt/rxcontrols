@@ -304,10 +304,10 @@ final class BBCodeRenderer {
     }
 
     private Node customNode(BBCodeBlock.Custom custom, double spacing, Position position) {
-        Position inside = position.skip(custom.blocks());
+        Position inside = position.skip(List.of(custom));
         TagContext context = new TagContext(custom.tag(), () -> {
             Node node = custom.blocks().isEmpty()
-                    ? textNode(custom.tag().text()) : box("content", custom.blocks(), spacing, inside);
+                    ? textNode(custom.tag().text(), inside) : box("content", custom.blocks(), spacing, inside);
             onContentAdded.accept(node);
             return node;
         });
@@ -315,8 +315,9 @@ final class BBCodeRenderer {
         return node == null ? context.getContent() : node;
     }
 
-    private BBCodeFlow textNode(String text) {
-        BBCodeFlow flow = newFlow(null, false);
+    private BBCodeFlow textNode(String text, Position position) {
+        // Without text there is no passage
+        BBCodeFlow flow = newFlow(text.isEmpty() ? null : position, false);
         flow.getStyleClass().add("paragraph");
         if (!text.isEmpty()) {
             flow.addText(text, BBCodeStyle.PLAIN);
@@ -373,7 +374,7 @@ final class BBCodeRenderer {
                 Node node = createNode(new TagContext(custom.tag(), () -> {
                     BBCodeFlow inner;
                     if (custom.content().isEmpty()) {
-                        inner = textNode(custom.tag().text());
+                        inner = textNode(custom.tag().text(), null);
                     } else {
                         inner = flow(custom.content(), null, null);
                         inner.getStyleClass().add("paragraph");

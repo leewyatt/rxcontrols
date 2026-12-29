@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.skins;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.css.PseudoClass;
+import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleRole;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
@@ -36,6 +37,8 @@ final class BBCodeImage extends Region {
     // The image can belong to the application and live longer than this
     private final InvalidationListener imageListener = observable -> update();
     private final WeakInvalidationListener weakImageListener = new WeakInvalidationListener(imageListener);
+
+    private Runnable action;
 
     private double availableWidth = Double.MAX_VALUE;
     private double fontSize = 12;
@@ -88,6 +91,20 @@ final class BBCodeImage extends Region {
             getChildren().add(label);
         }
         requestLayout();
+    }
+
+    /** Sets what assistive technologies do to activate the link around this. */
+    void setAction(Runnable action) {
+        this.action = action;
+    }
+
+    @Override
+    public void executeAccessibleAction(AccessibleAction accessibleAction, Object... parameters) {
+        if (accessibleAction == AccessibleAction.FIRE && action != null) {
+            action.run();
+        } else {
+            super.executeAccessibleAction(accessibleAction, parameters);
+        }
     }
 
     void setAvailableWidth(double width) {

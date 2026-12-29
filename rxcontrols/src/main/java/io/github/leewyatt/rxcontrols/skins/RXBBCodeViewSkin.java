@@ -30,12 +30,17 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.VBox;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 /**
  * Skin for {@link RXBBCodeView}. Each block of the document has its own node. When the document
- * changes, the blocks at the beginning and at the end that are still the same keep theirs.
+ * changes, the blocks that are still the same keep theirs.
  *
  * <p>The text of the document is spread over many nodes. The selection is a range in the text of the
  * whole document; each passage shows the part of it that it contains. A press between two passages
@@ -54,6 +59,7 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
     private Node placeholder;
 
     private BBCodeFlow hoveredFlow;
+    private BBCodeFlow.Zone pressedZone;
     private boolean isSelecting;
     private Point2D dragPoint;
     private HorizontalScroller dragScroller;
@@ -149,12 +155,17 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
                 && renderedBlocks.get(oldSize - 1 - end).block().equals(newBlocks.get(newSize - 1 - end))) {
             end++;
         }
-        setHovered(null, null);
+        List<RenderedBlock> replaced = renderedBlocks.subList(start, oldSize - end);
+        // What is between two changes can still be the same
+        Map<BBCodeBlock, Deque<RenderedBlock>> reusable = new HashMap<>();
+        for (RenderedBlock block : replaced) {
+            reusable.computeIfAbsent(block.block(), key -> new ArrayDeque<>()).add(block);
+        }
         List<RenderedBlock> created = new ArrayList<>(newSize - end - start);
         for (BBCodeBlock block : newBlocks.subList(start, newSize - end)) {
-            created.add(renderer.render(block));
+            Deque<RenderedBlock> same = reusable.get(block);
+            created.add(same == null || same.isEmpty() ? renderer.render(block) : same.remove());
         }
-        List<RenderedBlock> replaced = renderedBlocks.subList(start, oldSize - end);
         replaced.clear();
         replaced.addAll(created);
         List<Node> replacedNodes = blocks.getChildren().subList(start, oldSize - end);
@@ -162,6 +173,9 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
         replacedNodes.addAll(created.stream().map(RenderedBlock::node).toList());
         for (int i = 0; i < newSize; i++) {
             renderedBlocks.get(i).setFirstPassage(text.firstPassage(i));
+        }
+        if (hoveredFlow != null && hoveredFlow.getScene() == null) {
+            setHovered(null, null);
         }
         renderer.retainImages(newBlocks);
         updatePlaceholder();
@@ -315,6 +329,8 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
     private void addMouseHandlers(Node content) {
         // They go away together with the nodes, all of which belong to this skin
         content.addEventHandler(MouseEvent.MOUSE_MOVED, this::onMouseMoved);
+        // Also without a move, when other text gets under the mouse
+        content.addEventHandler(MouseEvent.MOUSE_ENTERED_TARGET, this::onMouseMoved);
         content.addEventHandler(MouseEvent.MOUSE_EXITED, event -> setHovered(null, null));
         content.addEventHandler(MouseEvent.MOUSE_PRESSED, this::onMousePressed);
         content.addEventHandler(MouseEvent.MOUSE_DRAGGED, this::onMouseDragged);
@@ -328,10 +344,14 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
 
     /** Returns the text that a mouse event is on, or {@code null}. */
     private BBCodeFlow flowOf(MouseEvent event) {
-        if (!(event.getTarget() instanceof Node target)) {
-            return null;
-        }
-        for (Node node = target; node != null && node != blocks; node = node.getParent()) {
+        BBCodeFlow flow = event.getTarget() instanceof Node target ? flowAround(target) : null;
+        // The text can be replaced between the press and the release. The click is then not for the new
+        // one, but for what is around both.
+        return flow != null ? flow : flowAround(event.getPickResult().getIntersectedNode());
+    }
+
+    private BBCodeFlow flowAround(Node start) {
+        for (Node node = start; node != null && node != blocks; node = node.getParent()) {
             if (node instanceof BBCodeFlow flow) {
                 return flow;
             }
@@ -367,6 +387,7 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
     private void onMousePressed(MouseEvent event) {
         RXBBCodeView control = getSkinnable();
         hideContextMenu();
+        pressedZone = zoneAt(flowOf(event), event);
         if (event.getButton() != MouseButton.PRIMARY || !control.isSelectable() || isOnFocusable(event)) {
             return;
         }
@@ -401,7 +422,7 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
     private boolean isOnFocusable(MouseEvent event) {
         boolean isOnText = false;
         for (Node node = (Node) event.getTarget(); node != null && node != blocks; node = node.getParent()) {
-            isOnText |= node instanceof BBCodeFlow;
+            isOnText |= node instanceof BBCodeFlow || node instanceof BBCodeImage;
             if (node.isFocusTraversable() && (!isOnText || node instanceof ButtonBase)) {
                 return true;
             }
@@ -453,7 +474,8 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
         }
         BBCodeFlow flow = flowOf(event);
         BBCodeFlow.Zone zone = zoneAt(flow, event);
-        if (zone != null) {
+        // Text that arrives can move another link under the mouse after the press
+        if (zone != null && pressedZone != null && Objects.equals(zone.link(), pressedZone.link())) {
             event.consume();
             flow.activate(zone, this::fireLink);
             if (zone.link() == null) {

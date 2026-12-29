@@ -29,6 +29,7 @@ import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.PathElement;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
@@ -55,7 +56,8 @@ import java.util.stream.Collectors;
  * cost more than all the rest of a long document.
  *
  * <p>An offset counts the characters of the text that can be copied. The layout counts differently:
- * for it an image is one character, however long its description is.
+ * for it an image is one character, however long its description is, and a {@code Text} of the
+ * application has as many as it shows, which can change.
  *
  * <p>The coordinates of a text flow start at the left also in a view from right to left, unlike those
  * of other nodes.
@@ -80,7 +82,6 @@ final class BBCodeFlow extends TextFlow {
 
     private final List<Part> parts = new ArrayList<>();
     private int length;
-    private int layoutLength;
     private boolean hasImages;
     private boolean hasNodes;
 
@@ -124,16 +125,32 @@ final class BBCodeFlow extends TextFlow {
         private final BBCodeStyle style;
         private final int start;
         private final int end;
-        private final int layoutStart;
-        private final int layoutEnd;
+        private int layoutStart;
+        private int layoutEnd;
+        // The concealed text that this belongs to, until that is shown
+        private Zone cover;
 
         private Part(Node node, BBCodeStyle style, int start, int length, int layoutStart) {
             this.node = node;
             this.style = style;
             this.start = start;
             this.end = start + length;
-            this.layoutStart = layoutStart;
-            this.layoutEnd = layoutStart + (node instanceof Run ? length : 1);
+            moveTo(layoutStart);
+        }
+
+        private void moveTo(int newLayoutStart) {
+            int layoutLength = 1;
+            if (!node.isManaged()) {
+                layoutLength = 0;
+            } else if (node instanceof Text text) {
+                layoutLength = text.getText() == null ? 0 : text.getText().length();
+            }
+            layoutStart = newLayoutStart;
+            layoutEnd = newLayoutStart + layoutLength;
+        }
+
+        private boolean canHaveFocus() {
+            return node instanceof Run || node instanceof BBCodeImage;
         }
 
         private int toLayout(int offset) {
@@ -358,12 +375,15 @@ final class BBCodeFlow extends TextFlow {
     }
 
     private void add(Node node, BBCodeStyle style, int textLength) {
-        Part part = new Part(node, style, length, textLength, layoutLength);
+        Part part = new Part(node, style, length, textLength, layoutLength());
         parts.add(part);
         hasImages |= node instanceof BBCodeImage;
         hasNodes |= !(node instanceof Run) && !(node instanceof BBCodeImage);
         length = part.end;
-        layoutLength = part.layoutEnd;
+    }
+
+    private int layoutLength() {
+        return parts.isEmpty() ? 0 : parts.get(parts.size() - 1).layoutEnd;
     }
 
     /**
@@ -406,7 +426,7 @@ final class BBCodeFlow extends TextFlow {
                 return part.toLayout(offset);
             }
         }
-        return layoutLength;
+        return layoutLength();
     }
 
     // ==================== Font and color ====================
@@ -544,16 +564,23 @@ final class BBCodeFlow extends TextFlow {
     static final class Zone {
 
         private final String link;
-        private final int start;
-        private final int end;
-        private final Run focusRun;
+        private final List<Part> parts;
+        // What gets the focus: the first characters or image
+        private final Part target;
         private Layer cover;
 
-        private Zone(String link, int start, int end, Run focusRun) {
+        private Zone(String link, List<Part> parts) {
             this.link = link;
-            this.start = start;
-            this.end = end;
-            this.focusRun = focusRun;
+            this.parts = List.copyOf(parts);
+            target = this.parts.stream().filter(Part::canHaveFocus).findFirst().orElse(null);
+        }
+
+        private int layoutStart() {
+            return parts.get(0).layoutStart;
+        }
+
+        private int layoutEnd() {
+            return parts.get(parts.size() - 1).layoutEnd;
         }
 
         /** Returns the address, or {@code null} for concealed text. */
@@ -578,53 +605,68 @@ final class BBCodeFlow extends TextFlow {
                         : style.link().equals(parts.get(last + 1).style.link()))) {
                     last++;
                 }
-                addZone(onAction, concealed ? null : style.link(), first, last);
+                addZone(onAction, new Zone(concealed ? null : style.link(), parts.subList(first, last + 1)));
             }
             first = last + 1;
         }
     }
 
-    private void addZone(Consumer<String> onAction, String link, int first, int last) {
-        Run focusRun = null;
-        StringBuilder text = new StringBuilder();
-        for (Part part : parts.subList(first, last + 1)) {
-            if (part.node instanceof Run run) {
-                focusRun = focusRun == null ? run : focusRun;
-                text.append(run.getText());
-            }
-        }
-        Zone zone = new Zone(link, parts.get(first).layoutStart, parts.get(last).layoutEnd, focusRun);
+    private void addZone(Consumer<String> onAction, Zone zone) {
         zones.add(zone);
-        if (link == null) {
+        if (zone.link == null) {
             zone.cover = new Layer(LayerKind.COVER, "cover");
-            zone.cover.add(zone.start, zone.end);
+            zone.cover.parts.addAll(zone.parts);
             layers.add(zone.cover);
+            zone.parts.forEach(part -> part.cover = zone);
             setContentVisible(zone, false);
         }
-        if (focusRun == null || focusRun.isFocusTraversable()) {
-            return;
+        // Nobody can know where a link leads that is still concealed
+        if (zone.target != null && (zone.link == null || zone.target.cover == null)) {
+            addTabStop(onAction, zone);
         }
-        focusRun.setFocusTraversable(true);
-        if (link != null) {
-            focusRun.setAccessibleRole(AccessibleRole.HYPERLINK);
-            focusRun.setAccessibleText(text.toString());
-        } else {
-            focusRun.setAccessibleRole(AccessibleRole.BUTTON);
-        }
-        Run run = focusRun;
-        run.action = () -> {
-            Zone current = zoneOf(run);
+    }
+
+    private void addTabStop(Consumer<String> onAction, Zone zone) {
+        Node node = zone.target.node;
+        Runnable action = () -> {
+            Zone current = zoneOf(node);
             if (current != null) {
                 activate(current, onAction);
             }
         };
-        run.focusedProperty().addListener((observable, oldValue, focused) -> updateFocusRing(run));
+        if (node instanceof Run run) {
+            run.action = action;
+        } else if (node instanceof BBCodeImage image) {
+            image.setAction(action);
+        }
+        if (zone.link != null) {
+            node.setAccessibleRole(AccessibleRole.HYPERLINK);
+            node.setAccessibleText(accessibleTextOf(zone));
+        } else {
+            node.setAccessibleRole(AccessibleRole.BUTTON);
+        }
+        if (!node.isFocusTraversable()) {
+            node.setFocusTraversable(true);
+            node.focusedProperty().addListener((observable, oldValue, focused) -> updateFocusRing(node));
+        }
     }
 
-    /** Returns the link or concealed text of the run that has the focus, or {@code null}. */
-    Zone zoneOf(Node run) {
+    private static String accessibleTextOf(Zone zone) {
+        StringBuilder text = new StringBuilder();
+        for (Part part : zone.parts) {
+            if (part.node instanceof Run run) {
+                text.append(run.getText());
+            } else if (part.node instanceof BBCodeImage image) {
+                text.append(image.getAccessibleText());
+            }
+        }
+        return text.toString();
+    }
+
+    /** Returns the link or concealed text of what has the focus, or {@code null}. */
+    Zone zoneOf(Node node) {
         for (Zone zone : zones) {
-            if (zone.focusRun == run) {
+            if (zone.target != null && zone.target.node == node) {
                 return zone;
             }
         }
@@ -640,24 +682,32 @@ final class BBCodeFlow extends TextFlow {
         zones.remove(zone);
         layers.remove(zone.cover);
         getChildren().remove(zone.cover.path);
+        zone.parts.forEach(part -> part.cover = null);
         setContentVisible(zone, true);
-        if (zone.focusRun != null && zoneOf(zone.focusRun) == null) {
-            zone.focusRun.setFocusTraversable(false);
-            zone.focusRun.setAccessibleRole(AccessibleRole.TEXT);
-            updateFocusRing(zone.focusRun);
+        if (zone.target == null) {
+            return;
         }
+        for (Zone link : zones) {
+            if (link.link != null && link.target != null && zone.parts.contains(link.target)) {
+                addTabStop(onAction, link);
+            }
+        }
+        Node node = zone.target.node;
+        if (zoneOf(node) == null) {
+            node.setFocusTraversable(false);
+            node.setAccessibleRole(node instanceof Run ? AccessibleRole.TEXT : AccessibleRole.IMAGE_VIEW);
+        }
+        updateFocusRing(node);
     }
 
     /** Themes and applications may give the cover a translucent color, so what it covers is not drawn. */
     private void setContentVisible(Zone zone, boolean visible) {
-        for (Part part : parts) {
-            if (part.layoutStart >= zone.start && part.layoutEnd <= zone.end) {
-                if (part.node instanceof Run) {
-                    // An invisible node could not have the focus
-                    part.node.setOpacity(visible ? 1 : 0);
-                } else {
-                    part.node.setVisible(visible);
-                }
+        for (Part part : zone.parts) {
+            if (part.canHaveFocus()) {
+                // An invisible node could not have the focus, and the opacity is up to the style sheets
+                part.node.setClip(visible ? null : new Rectangle());
+            } else {
+                part.node.setVisible(visible);
             }
         }
     }
@@ -669,10 +719,10 @@ final class BBCodeFlow extends TextFlow {
         }
         int index = hit(x, y).getCharIndex();
         for (Zone zone : zones) {
-            if (index >= zone.start && index < zone.end) {
+            if (index >= zone.layoutStart() && index < zone.layoutEnd()) {
                 double contentX = x - snappedLeftInset();
                 double contentY = y - snappedTopInset();
-                for (Box box : boxesOf(zone.start, zone.end)) {
+                for (Box box : boxesOf(zone.layoutStart(), zone.layoutEnd())) {
                     if (contentX >= box.left && contentX <= box.right && contentY >= box.top
                             && contentY <= box.bottom) {
                         return zone;
@@ -697,15 +747,15 @@ final class BBCodeFlow extends TextFlow {
         if (zone == null) {
             return;
         }
-        for (Part part : parts) {
-            if (part.layoutStart >= zone.start && part.layoutEnd <= zone.end && part.node instanceof Run) {
+        for (Part part : zone.parts) {
+            if (part.node instanceof Run) {
                 part.node.pseudoClassStateChanged(pseudoClass, active);
             }
         }
     }
 
-    private void updateFocusRing(Run run) {
-        Zone zone = run.isFocused() ? zoneOf(run) : null;
+    private void updateFocusRing(Node node) {
+        Zone zone = node.isFocused() ? zoneOf(node) : null;
         setPseudoClass(focusedZone, FOCUSED, false);
         focusedZone = zone;
         setPseudoClass(zone, FOCUSED, true);
@@ -717,9 +767,9 @@ final class BBCodeFlow extends TextFlow {
             layers.add(focusRing);
             getChildren().add(focusRing.path);
         }
-        focusRing.ranges.clear();
+        focusRing.parts.clear();
         if (zone != null) {
-            focusRing.add(zone.start, zone.end);
+            focusRing.parts.addAll(zone.parts);
         }
         // Also when it is empty: the style sheet might draw the outline of nothing
         focusRing.path.setVisible(zone != null);
@@ -734,15 +784,14 @@ final class BBCodeFlow extends TextFlow {
         Map<Color, Layer> highlights = new HashMap<>();
         for (Part part : parts) {
             if (part.style.highlighted()) {
-                highlights.computeIfAbsent(part.style.highlight(), this::addHighlight)
-                        .add(part.layoutStart, part.layoutEnd);
+                highlights.computeIfAbsent(part.style.highlight(), this::addHighlight).parts.add(part);
             }
             if (part.style.code()) {
                 if (code == null) {
                     code = new Layer(LayerKind.ROUNDED, "code-background");
                     layers.add(code);
                 }
-                code.add(part.layoutStart, part.layoutEnd);
+                code.parts.add(part);
             }
         }
     }
@@ -775,14 +824,16 @@ final class BBCodeFlow extends TextFlow {
         selectionStart = newStart;
         selectionEnd = newEnd;
         if (selection == null) {
-            selection = new Layer(LayerKind.PLAIN, "selection");
+            selection = new Layer(LayerKind.PLAIN, "selection") {
+                @Override
+                List<int[]> ranges() {
+                    return selectionStart == selectionEnd ? List.of()
+                            : List.of(new int[]{toLayout(selectionStart), toLayout(selectionEnd)});
+                }
+            };
             // Right behind the text
             getChildren().add(parts.isEmpty() ? 0 : getChildren().indexOf(parts.get(0).node), selection.path);
             layers.add(selection);
-        }
-        selection.ranges.clear();
-        if (newEnd > newStart) {
-            selection.add(toLayout(newStart), toLayout(newEnd));
         }
         selection.draw();
         for (Part part : parts) {
@@ -815,12 +866,12 @@ final class BBCodeFlow extends TextFlow {
         }
     }
 
-    /** Shapes that follow some characters through all lines. */
-    private final class Layer {
+    /** Shapes that follow some parts of the text through all lines. */
+    private class Layer {
 
         private final Path path = new Path();
         private final LayerKind kind;
-        private final List<int[]> ranges = new ArrayList<>(1);
+        private final List<Part> parts = new ArrayList<>(1);
 
         private Layer(LayerKind kind, String styleClass) {
             this.kind = kind;
@@ -836,12 +887,19 @@ final class BBCodeFlow extends TextFlow {
             path.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         }
 
-        private void add(int start, int end) {
-            if (!ranges.isEmpty() && ranges.get(ranges.size() - 1)[1] == start) {
-                ranges.get(ranges.size() - 1)[1] = end;
-            } else {
-                ranges.add(new int[]{start, end});
+        /** Returns where the characters to draw are for the layout, those without a gap as one range. */
+        List<int[]> ranges() {
+            List<int[]> ranges = new ArrayList<>();
+            int[] last = null;
+            for (Part part : parts) {
+                if (last != null && last[1] == part.layoutStart) {
+                    last[1] = part.layoutEnd;
+                } else {
+                    last = new int[]{part.layoutStart, part.layoutEnd};
+                    ranges.add(last);
+                }
             }
+            return ranges;
         }
 
         private void draw() {
@@ -850,7 +908,7 @@ final class BBCodeFlow extends TextFlow {
                 return;
             }
             List<PathElement> elements = new ArrayList<>();
-            for (int[] range : ranges) {
+            for (int[] range : ranges()) {
                 for (Box box : boxesOf(range[0], range[1])) {
                     box.addTo(elements, kind.outset, kind.radius);
                 }
@@ -957,7 +1015,7 @@ final class BBCodeFlow extends TextFlow {
 
     /** Returns the height of the first line. */
     double firstLineHeight() {
-        List<Box> boxes = layoutLength == 0 ? List.of() : boxesOf(0, 1);
+        List<Box> boxes = layoutLength() == 0 ? List.of() : boxesOf(0, 1);
         return boxes.isEmpty() ? fontOrDefault().getSize() : boxes.get(0).bottom - boxes.get(0).top;
     }
 
@@ -982,7 +1040,8 @@ final class BBCodeFlow extends TextFlow {
             return 0;
         }
         int index = Math.max(0, hit(x, y).getCharIndex());
-        return Math.min(partAt(index).toText(index), length);
+        Part part = partAt(index);
+        return part.node instanceof Run ? Math.min(part.toText(index), length) : part.start;
     }
 
     /** Which way {@link TextFlow#hitTest} counts in text from right to left; JavaFX has changed that. */
@@ -1047,6 +1106,13 @@ final class BBCodeFlow extends TextFlow {
     protected void layoutChildren() {
         prepare(getWidth());
         super.layoutChildren();
+        if (hasNodes) {
+            int layoutStart = 0;
+            for (Part part : parts) {
+                part.moveTo(layoutStart);
+                layoutStart = part.layoutEnd;
+            }
+        }
         for (Layer layer : layers) {
             layer.draw();
         }

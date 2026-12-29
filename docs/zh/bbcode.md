@@ -49,6 +49,8 @@ preview.contentProperty().bind(editor.textProperty());
 view.setContent(view.getContent() + piece);
 ```
 
+`[b]` 这样的标签，在闭标签到达之前按原文显示。如果觉得碍眼，可以等一对标签到齐了再追加。
+
 ## 应用自己的标签
 
 代表一个地址的标签，一行就能加上。地址可以是任何内容，只要应用在点击时能看懂：

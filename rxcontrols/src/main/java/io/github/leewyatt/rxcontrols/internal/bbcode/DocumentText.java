@@ -255,7 +255,9 @@ public final class DocumentText {
             appendTable(table, indent);
         } else if (block instanceof BBCodeBlock.Custom custom) {
             if (custom.blocks().isEmpty()) {
-                write(custom.tag().text());
+                if (!custom.tag().text().isEmpty()) {
+                    addPassage(custom.tag().text());
+                }
             } else {
                 append(custom.blocks(), BETWEEN_BLOCKS, indent);
             }

@@ -13,8 +13,10 @@ import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.VPos;
-import javafx.scene.Cursor;
+import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -32,6 +34,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -697,6 +700,25 @@ public class RXBBCodeViewSkinTest {
     }
 
     @Test
+    public void blocksBetweenTwoChangesKeepTheirNodes() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = show("one\n[spoiler=a]x[/spoiler]\nsame\n\nsame\n\nlast");
+            List<Node> before = blocks(view);
+            ((RXTitledPane) before.get(1)).setExpanded(true);
+            layout(view);
+            view.setContent("1\n[spoiler=a]x[/spoiler]\nsame\n\nsame\n\nsame\n\nend");
+            layout(view);
+            List<Node> after = blocks(view);
+            assertEquals(6, after.size());
+            assertEquals(before.subList(1, 4), after.subList(1, 4));
+            assertTrue(((RXTitledPane) after.get(1)).isExpanded());
+            press(after.get(4), after.get(4).localToScene(3, 5), 2, false);
+            assertEquals("same", view.getSelectedText());
+            assertEquals(1, selected(view).stream().filter(isSelected -> isSelected).count());
+        });
+    }
+
+    @Test
     public void reusedBlocksKnowWhereTheyAreInTheText() throws Exception {
         onFx(() -> {
             RXBBCodeView view = show("two\n\nthree");
@@ -901,6 +923,48 @@ public class RXBBCodeViewSkinTest {
     }
 
     @Test
+    public void aLinkInTextThatGrowsCanBeClicked() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = show("[url=https://a.org]first[/url] and");
+            List<String> links = new ArrayList<>();
+            view.setOnLinkActivated(event -> links.add(event.getHref()));
+            Point2D point = sceneMidOf(view, "first");
+            press(flows(view).get(0), point, 1, false);
+            view.setContent("[url=https://a.org]first[/url] and more");
+            layout(view);
+            clickedAround(view, point);
+            assertEquals(List.of("https://a.org"), links);
+
+            press(flows(view).get(0), point, 1, false);
+            view.setContent("[url=https://b.org]other[/url] and more");
+            layout(view);
+            clickedAround(view, point);
+            assertEquals(1, links.size());
+        });
+    }
+
+    // What JavaFX sends if the node of the press is gone: the event is for what is around both nodes
+    private static void clickedAround(RXBBCodeView view, Point2D point) {
+        Node target = view.lookup(".blocks");
+        PickResult pick = new PickResult(flows(view).get(0), point.getX(), point.getY());
+        Event.fireEvent(target, new MouseEvent(MouseEvent.MOUSE_CLICKED, point.getX(), point.getY(), point.getX(),
+                point.getY(), MouseButton.PRIMARY, 1, false, false, false, false, false, false, false, false, false,
+                true, pick));
+    }
+
+    @Test
+    public void hoverStaysWhenOtherTextChanges() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = show("[url=https://a.org]link[/url]\n\ntext");
+            BBCodeFlow flow = flows(view).get(0);
+            mouse(MouseEvent.MOUSE_MOVED, flow, sceneMidOf(view, "link"), 0, false, true);
+            view.setContent("[url=https://a.org]link[/url]\n\ntext and more");
+            assertEquals(Cursor.HAND, flow.getCursor());
+            assertTrue(runs(flow).get(0).getPseudoClassStates().contains(HOVER));
+        });
+    }
+
+    @Test
     public void hoverMarksTheWholeLink() throws Exception {
         onFx(() -> {
             RXBBCodeView view = show("See [url=https://a.org]this [b]page[/b][/url] now");
@@ -960,18 +1024,121 @@ public class RXBBCodeViewSkinTest {
             view.setOnLinkActivated(event -> links.incrementAndGet());
             BBCodeFlow flow = flows(view).get(0);
             assertNotNull(flow.lookup(".cover"));
-            assertEquals(List.of(1.0, 0.0, 0.0, 1.0), opacitiesOf(flow));
+            assertEquals(List.of(true, false, false, true), drawnRuns(flow));
             click(flow, sceneMidOf(view, "butler"));
             assertNull(flow.lookup(".cover"));
-            assertEquals(List.of(1.0, 1.0, 1.0, 1.0), opacitiesOf(flow));
+            assertEquals(List.of(true, true, true, true), drawnRuns(flow));
             assertEquals(0, links.get());
             click(flow, sceneMidOf(view, "butler"));
             assertEquals(1, links.get());
         });
     }
 
-    private static List<Double> opacitiesOf(BBCodeFlow flow) {
-        return flow.getChildren().stream().filter(Text.class::isInstance).map(Node::getOpacity).toList();
+    private static List<Boolean> drawnRuns(BBCodeFlow flow) {
+        return runs(flow).stream().map(RXBBCodeViewSkinTest::isDrawn).toList();
+    }
+
+    private static boolean isDrawn(Node node) {
+        return node.getClip() == null;
+    }
+
+    @Test
+    public void aConcealedLinkIsNoTabStop() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = show("It was [ispoiler]the [url=https://a.org]butler[/url][/ispoiler].");
+            AtomicInteger links = new AtomicInteger();
+            view.setOnLinkActivated(event -> links.incrementAndGet());
+            BBCodeFlow flow = flows(view).get(0);
+            assertEquals(List.of("the "), tabStops(flow));
+            key(runs(flow).get(1), KeyCode.ENTER, false);
+            assertEquals(List.of("butler"), tabStops(flow));
+            assertEquals(AccessibleRole.HYPERLINK, runs(flow).get(2).getAccessibleRole());
+            assertEquals(0, links.get());
+            key(runs(flow).get(2), KeyCode.ENTER, false);
+            assertEquals(1, links.get());
+        });
+    }
+
+    @Test
+    public void aLinkAtTheBeginningOfConcealedTextIsForTheSecondKey() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = show("[ispoiler][url=https://a.org]butler[/url][/ispoiler].");
+            AtomicInteger links = new AtomicInteger();
+            view.setOnLinkActivated(event -> links.incrementAndGet());
+            Text run = runs(flows(view).get(0)).get(0);
+            assertEquals(AccessibleRole.BUTTON, run.getAccessibleRole());
+            key(run, KeyCode.ENTER, false);
+            assertTrue(isDrawn(run));
+            assertEquals(0, links.get());
+            assertEquals(AccessibleRole.HYPERLINK, run.getAccessibleRole());
+            key(run, KeyCode.ENTER, false);
+            assertEquals(1, links.get());
+        });
+    }
+
+    @Test
+    public void aConcealedNodeOfTheApplicationIsShownWithItsLink() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("[ispoiler]see [url=https://a.org][x][/url][/ispoiler]");
+            view.setParser(BBCodeParser.builder().inlineTag("x", BBCodeParser.Content.NONE).build());
+            Label label = new Label("x");
+            view.setTagFactory(context -> label);
+            List<String> links = new ArrayList<>();
+            view.setOnLinkActivated(event -> links.add(event.getHref()));
+            show(view, 400);
+            assertFalse(label.isVisible());
+            for (int i = 0; i < 2; i++) {
+                assertEquals(List.of(), links);
+                click(label, label.localToScene(3, 5));
+                assertTrue(label.isVisible());
+            }
+            assertEquals(List.of("https://a.org"), links);
+        });
+    }
+
+    private static List<String> tabStops(BBCodeFlow flow) {
+        return runs(flow).stream().filter(Node::isFocusTraversable).map(Text::getText).toList();
+    }
+
+    @Test
+    public void theOpacityOfAStyleIsNotThatOfTheCover() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = showStyled("[ispoiler][span=hint]hidden[/span][/ispoiler]", ".hint{-fx-opacity:0.6;}");
+            BBCodeFlow flow = flows(view).get(0);
+            assertFalse(isDrawn(runs(flow).get(0)));
+            click(flow, sceneMidOf(view, "hidden"));
+            layout(view);
+            assertTrue(isDrawn(runs(flow).get(0)));
+            assertEquals(0.6, runs(flow).get(0).getOpacity(), 0.001);
+        });
+    }
+
+    @Test
+    public void anImageCanBeALinkForTheKeyboard() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("a [url=https://b.org][img alt=Map]https://a.org/1.png[/img][/url]"
+                    + " [ispoiler][img alt=End]https://a.org/2.png[/img][/ispoiler]");
+            view.setImageFactory(source -> new WritableImage(20, 20));
+            List<String> links = new ArrayList<>();
+            view.setOnLinkActivated(event -> links.add(event.getHref()));
+            show(view, 400);
+            List<Node> images = flows(view).get(0).getChildren().stream().filter(BBCodeImage.class::isInstance).toList();
+            Node link = images.get(0);
+            assertTrue(link.isFocusTraversable());
+            assertEquals(AccessibleRole.HYPERLINK, link.getAccessibleRole());
+            assertEquals("Map", link.getAccessibleText());
+            key(link, KeyCode.ENTER, false);
+            link.executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(List.of("https://b.org", "https://b.org"), links);
+
+            Node concealed = images.get(1);
+            assertFalse(isDrawn(concealed));
+            key(concealed, KeyCode.ENTER, false);
+            assertTrue(isDrawn(concealed));
+            assertFalse(concealed.isFocusTraversable());
+            press(link, link.localToScene(18, 10), 1, false);
+            assertEquals("a Map".length(), view.getCaretPosition());
+        });
     }
 
     @Test
@@ -1236,6 +1403,57 @@ public class RXBBCodeViewSkinTest {
             assertTrue(note.getStyleClass().contains("note"));
             press(flowWith(view, "bold"), sceneMidOf(view, "bold"), 2, false);
             assertEquals("bold", view.getSelectedText());
+        });
+    }
+
+    @Test
+    public void aTextOfTheApplicationMovesTheLinkBehindIt() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("[user]7[/user] [url=https://a.org]link[/url]");
+            view.setParser(BBCodeParser.builder().inlineTag("user", BBCodeParser.Content.TEXT).build());
+            Text name = new Text("Contributor");
+            view.setTagFactory(context -> name);
+            List<String> links = new ArrayList<>();
+            view.setOnLinkActivated(event -> links.add(event.getHref()));
+            show(view, 400);
+            BBCodeFlow flow = flows(view).get(0);
+            for (String value : List.of("Contributor", "", "Ada")) {
+                links.clear();
+                name.setText(value);
+                layout(view);
+                if (!value.isEmpty()) {
+                    click(flow, sceneMidOf(view, value));
+                }
+                assertEquals(List.of(), links);
+                click(flow, sceneMidOf(view, "link"));
+                assertEquals(List.of("https://a.org"), links);
+            }
+            press(flow, sceneMidOf(view, "link"), 2, false);
+            assertEquals("link", view.getSelectedText());
+            name.setManaged(false);
+            layout(view);
+            click(flow, sceneEdgeOf(view, "link", 0).add(1, 0));
+            assertEquals(2, links.size());
+        });
+    }
+
+    @Test
+    public void plainTextOfABlockTagIsSelected() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("above\n[raw]some [b]text[/raw]\nbelow");
+            view.setParser(BBCodeParser.builder().blockTag("raw", BBCodeParser.Content.TEXT).build());
+            show(view, 400);
+            press(flowWith(view, "some"), sceneMidOf(view, "some"), 2, false);
+            assertEquals("some", view.getSelectedText());
+            press(flowWith(view, "below"), sceneMidOf(view, "below"), 2, false);
+            assertEquals("below", view.getSelectedText());
+            view.selectAll();
+            assertEquals(List.of(true, true, true), selected(view));
+
+            view.setTagFactory(context -> new Label(context.getTag().text()));
+            layout(view);
+            press(flowWith(view, "below"), sceneMidOf(view, "below"), 2, false);
+            assertEquals("below", view.getSelectedText());
         });
     }
 
