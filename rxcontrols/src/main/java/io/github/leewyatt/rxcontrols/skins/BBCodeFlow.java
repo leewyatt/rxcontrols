@@ -1,7 +1,9 @@
 package io.github.leewyatt.rxcontrols.skins;
 
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeInline;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeStyle;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeStyle.Script;
+import io.github.leewyatt.rxcontrols.internal.bbcode.DocumentText;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.css.CssMetaData;
@@ -125,6 +127,7 @@ final class BBCodeFlow extends TextFlow {
     private static final class Part {
 
         private final Node node;
+        private final BBCodeInline content;
         private final BBCodeStyle style;
         private final int start;
         private final int end;
@@ -133,9 +136,10 @@ final class BBCodeFlow extends TextFlow {
         // The concealed text that this belongs to, until that is shown
         private Zone cover;
 
-        private Part(Node node, BBCodeStyle style, int start, int length, int layoutStart) {
+        private Part(Node node, BBCodeInline content, int start, int length, int layoutStart) {
             this.node = node;
-            this.style = style;
+            this.content = content;
+            style = content.style();
             this.start = start;
             this.end = start + length;
             moveTo(layoutStart);
@@ -161,6 +165,11 @@ final class BBCodeFlow extends TextFlow {
                 return run.getText();
             }
             return node instanceof BBCodeImage image ? image.description() : "";
+        }
+
+        private boolean isBlank() {
+            return node instanceof Run run && run.getText().chars()
+                    .allMatch(c -> Character.isWhitespace(c) || Character.isSpaceChar(c));
         }
 
         private int toLayout(int offset) {
@@ -357,7 +366,9 @@ final class BBCodeFlow extends TextFlow {
     }
 
     /** Adds characters at the end. */
-    void addText(String text, BBCodeStyle style) {
+    void addText(BBCodeInline.Text content) {
+        String text = content.text();
+        BBCodeStyle style = content.style();
         Run run;
         if (!style.styleClasses().isEmpty() || style.inlineStyle() != null) {
             run = new StyledRun(text, style);
@@ -370,22 +381,21 @@ final class BBCodeFlow extends TextFlow {
         if (style.strikethrough()) {
             run.setStrikethrough(true);
         }
-        add(run, style, text.length());
+        add(run, content, text.length());
     }
 
     /**
      * Adds a node at the end.
      *
-     * @param node  the node
-     * @param text  what is copied for the node
-     * @param style the format of the text around it
+     * @param node    the node
+     * @param content what it shows
      */
-    void addNode(Node node, String text, BBCodeStyle style) {
-        add(node, style, text.length());
+    void addNode(Node node, BBCodeInline content) {
+        add(node, content, DocumentText.textOf(content).length());
     }
 
-    private void add(Node node, BBCodeStyle style, int textLength) {
-        Part part = new Part(node, style, length, textLength, layoutLength());
+    private void add(Node node, BBCodeInline content, int textLength) {
+        Part part = new Part(node, content, length, textLength, layoutLength());
         parts.add(part);
         hasImages |= node instanceof BBCodeImage;
         hasNodes |= !(node instanceof Run) && !(node instanceof BBCodeImage);
@@ -399,15 +409,20 @@ final class BBCodeFlow extends TextFlow {
     /**
      * Shows what has been added.
      *
-     * @param onAction is called when a link is activated
+     * @param onAction  is called when a link is activated
+     * @param isCovered whether the text around this one already conceals all of it
      */
-    void complete(Consumer<String> onAction) {
+    void complete(Consumer<String> onAction, boolean isCovered) {
         List<Node> nodes = new ArrayList<>(parts.size());
         for (Part part : parts) {
             nodes.add(part.node);
         }
         addBackgrounds();
-        addZones(onAction);
+        // Concealed text first: it covers the links in it
+        if (!isCovered) {
+            addZones(onAction, true);
+        }
+        addZones(onAction, false);
         for (Layer layer : layers) {
             nodes.add(layer.kind == LayerKind.COVER ? nodes.size() : 0, layer.path);
         }
@@ -585,14 +600,15 @@ final class BBCodeFlow extends TextFlow {
         }
 
         private void updateTarget() {
-            if (target == null) {
+            if (target == null && (link == null || isVisible())) {
                 target = parts.stream().filter(part -> part.canHaveFocus() && (link == null || part.cover == null))
                         .findFirst().orElse(null);
             }
         }
 
-        private String text() {
-            return parts.stream().map(Part::text).collect(Collectors.joining());
+        // Between concealed parts, a space does not show that there is a link
+        private boolean isVisible() {
+            return parts.stream().anyMatch(part -> part.cover == null && !part.isBlank());
         }
 
         private int layoutStart() {
@@ -610,21 +626,15 @@ final class BBCodeFlow extends TextFlow {
 
         /** Returns what a press on this is for. */
         Purpose purpose() {
-            return new Purpose(link, link == null ? text() : null);
+            return new Purpose(link, link == null ? parts.stream().map(part -> part.content).toList() : null);
         }
     }
 
     /**
-     * The link to follow or the text to show. It is the same after the nodes were replaced, and does not
-     * keep them in memory.
+     * The link to follow or the content to show. It is the same after the nodes were replaced, and does
+     * not keep them in memory.
      */
-    record Purpose(String link, String concealedText) {
-    }
-
-    private void addZones(Consumer<String> onAction) {
-        // Concealed text first: it covers the links in it
-        addZones(onAction, true);
-        addZones(onAction, false);
+    record Purpose(String link, List<BBCodeInline> concealed) {
     }
 
     private void addZones(Consumer<String> onAction, boolean concealed) {
@@ -708,13 +718,13 @@ final class BBCodeFlow extends TextFlow {
         getChildren().remove(zone.cover.path);
         zone.parts.forEach(part -> part.cover = null);
         setContentVisible(zone, true);
-        if (zone.target == null) {
-            return;
-        }
         for (Zone link : zones) {
             if (link.link != null) {
                 updateTabStop(onAction, link);
             }
+        }
+        if (zone.target == null) {
+            return;
         }
         Node node = zone.target.node;
         if (zoneOf(node) == null) {
@@ -740,14 +750,22 @@ final class BBCodeFlow extends TextFlow {
 
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
-        if (attribute != AccessibleAttribute.TEXT) {
+        // The application can give a name to the content of its tags
+        boolean isNamed = getAccessibleText() != null && !getAccessibleText().isEmpty();
+        if (attribute != AccessibleAttribute.TEXT || isNamed) {
             return super.queryAccessibleAttribute(attribute, parameters);
         }
         StringBuilder text = new StringBuilder();
+        Zone lastCover = null;
         for (Part part : parts) {
-            if (part.canHaveFocus()) {
-                text.append(part.cover == null ? part.text() : part.node.getAccessibleText());
-            } else if (part.cover == null) {
+            if (part.cover != null) {
+                if (part.cover != lastCover) {
+                    text.append(coverName);
+                    lastCover = part.cover;
+                }
+            } else if (part.canHaveFocus()) {
+                text.append(part.text());
+            } else {
                 Object nodeText = part.node.queryAccessibleAttribute(attribute, parameters);
                 text.append(nodeText == null ? "" : nodeText);
             }

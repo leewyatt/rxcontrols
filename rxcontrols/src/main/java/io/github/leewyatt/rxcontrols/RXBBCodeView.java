@@ -346,8 +346,8 @@ public class RXBBCodeView extends Control {
      * <p>Without a factory, or for tags for which it returns {@code null}, what is between the tags is
      * shown as if they were not there. Default {@code null}.
      *
-     * <p>A link that contains nothing but such nodes can be clicked, but is no Tab stop. A click on a
-     * control among them that has an action of its own, like a button, is for that.
+     * <p>A link or concealed text that contains nothing but such nodes can be clicked, but is no Tab
+     * stop. A click on a control among them that has an action of its own, like a button, is for that.
      *
      * @return the tag-factory property
      */

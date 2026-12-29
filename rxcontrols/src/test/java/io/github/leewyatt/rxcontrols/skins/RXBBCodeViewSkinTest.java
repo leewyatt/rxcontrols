@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXBBCodeView;
+import io.github.leewyatt.rxcontrols.RXBBCodeView.TagContext;
 import io.github.leewyatt.rxcontrols.RXCopyButton;
 import io.github.leewyatt.rxcontrols.RXTitledPane;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeParser;
@@ -966,6 +967,33 @@ public class RXBBCodeViewSkinTest {
         });
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "[img]https://a.org/1/p.png[/img] | [img]https://a.org/2/p.png[/img]",
+            "Winner: [user]Alice[/user] | Winner: [user]Bruno[/user]",
+            "[card=1][/card] | [card=2][/card]"})
+    public void aClickShowsOnlyTheImageOrTagThatWasPressed(String content, String other) throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView();
+            view.setParser(BBCodeParser.builder().inlineTag("user", BBCodeParser.Content.TEXT)
+                    .inlineTag("card", BBCodeParser.Content.TEXT).build());
+            view.setTagFactory(context -> new Label("Somebody"));
+            view.setImageFactory(source -> new WritableImage(40, 20));
+            show(view, 400);
+            for (String next : List.of(content + "[/ispoiler]. More", other + "[/ispoiler]")) {
+                view.setContent("[ispoiler]" + content + "[/ispoiler]");
+                layout(view);
+                BBCodeFlow flow = flows(view).get(0);
+                Point2D point = flow.localToScene(8, flow.getHeight() / 2);
+                press(flow, point, 1, false);
+                view.setContent("[ispoiler]" + next);
+                layout(view);
+                clickedAround(view, point);
+                assertEquals(next.contains("More") ? 0 : 1, view.lookupAll(".cover").size(), next);
+            }
+        });
+    }
+
     // What JavaFX sends if the node of the press is gone: the event is for what is around both nodes
     private static void clickedAround(RXBBCodeView view, Point2D point) {
         Node target = view.lookup(".blocks");
@@ -1014,6 +1042,23 @@ public class RXBBCodeViewSkinTest {
             layout(view);
             assertEquals("", view.getSelectedText());
             mouse(MouseEvent.MOUSE_DRAGGED, flows(view).get(1), sceneEdgeOf(view, "used", 3), 1, false, false);
+            assertEquals("", view.getSelectedText());
+        });
+    }
+
+    @Test
+    public void aDragFromTheBeginningEndsWhenItsTextChanges() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = show("Tom: noon");
+            press(flows(view).get(0), sceneEdgeOf(view, "Tom", 0), 1, false);
+            mouse(MouseEvent.MOUSE_DRAGGED, flows(view).get(0), sceneEdgeOf(view, "noon", 0), 1, false, false);
+            view.setContent("Tom: noon or later");
+            layout(view);
+            mouse(MouseEvent.MOUSE_DRAGGED, flows(view).get(0), sceneEdgeOf(view, "or", 0), 1, false, false);
+            assertEquals("Tom: noon ", view.getSelectedText());
+            view.setContent("Amy: ready\n\nTom: noon or later");
+            layout(view);
+            mouse(MouseEvent.MOUSE_DRAGGED, flows(view).get(0), sceneEdgeOf(view, "ready", 0), 1, false, false);
             assertEquals("", view.getSelectedText());
         });
     }
@@ -1179,6 +1224,74 @@ public class RXBBCodeViewSkinTest {
             assertNull(flow.lookup(".cover"));
             assertEquals(List.of(" read"), tabStops(flow));
             assertEquals("Rosebud read", link.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+        });
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "[ispoiler]Rosebud[/ispoiler]&#32;",
+            "[ispoiler]Rosebud[/ispoiler]&nbsp;",
+            "[ispoiler]Rosebud[/ispoiler] [ispoiler]Kane[/ispoiler]",
+            "[ispoiler][user]Kane[/user][/ispoiler] [ispoiler]Rosebud[/ispoiler]"})
+    public void aSpaceIsNotEnoughToSeeALink(String content) throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("[url=https://a.org]" + content.replace("&#32;", " ")
+                    .replace("&nbsp;", "\u00a0") + "[/url]");
+            view.setParser(BBCodeParser.builder().inlineTag("user", BBCodeParser.Content.TEXT).build());
+            view.setTagFactory(context -> new Label(context.getTag().text()));
+            show(view, 400);
+            BBCodeFlow flow = flows(view).get(0);
+            assertEquals(List.of(), linkStops(flow));
+            while (flow.lookup(".cover") != null) {
+                Bounds cover = flow.lookup(".cover").localToScene(flow.lookup(".cover").getLayoutBounds());
+                click(flow, new Point2D(cover.getCenterX(), cover.getCenterY()));
+                layout(view);
+            }
+            assertEquals(1, linkStops(flow).size());
+        });
+    }
+
+    private static List<Node> linkStops(BBCodeFlow flow) {
+        return flow.getChildren().stream().filter(Node::isFocusTraversable)
+                .filter(node -> node.getAccessibleRole() == AccessibleRole.HYPERLINK).toList();
+    }
+
+    @Test
+    public void theContentOfATagIsConcealedOnce() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("It was [ispoiler][user]the [b]butler[/b][/user][/ispoiler]"
+                    + "[user] or [ispoiler]Bob[/ispoiler][/user]");
+            view.setParser(BBCodeParser.builder().inlineTag("user", BBCodeParser.Content.MARKUP).build());
+            view.setTagFactory(TagContext::getContent);
+            show(view, 400);
+            BBCodeFlow flow = flows(view).get(0);
+            assertEquals(2, view.lookupAll(".cover").size());
+            // Not the one in the second tag
+            Node path = flow.getChildren().stream().filter(node -> node.getStyleClass().contains("cover"))
+                    .findFirst().orElseThrow();
+            Bounds cover = path.localToScene(path.getLayoutBounds());
+            click(flow, new Point2D(cover.getMinX() + 3, cover.getCenterY()));
+            assertEquals(1, view.lookupAll(".cover").size());
+            assertTrue(isDrawn(runs(flowWith(view, "butler")).get(1)));
+            assertFalse(isDrawn(runs(flowWith(view, "Bob")).get(1)));
+        });
+    }
+
+    @Test
+    public void theNodesOfTheApplicationTellTheirName() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("Due [abbr]ETA[/abbr], by [ispoiler][abbr]Bob[/abbr][/ispoiler]");
+            view.setParser(BBCodeParser.builder().inlineTag("abbr", BBCodeParser.Content.TEXT).build());
+            view.setTagFactory(context -> {
+                if (context.getTag().text().equals("ETA")) {
+                    context.getContent().setAccessibleText("time of arrival");
+                }
+                return context.getContent();
+            });
+            view.setSpoilerTitle("Hidden");
+            show(view, 400);
+            BBCodeFlow flow = flows(view).get(0);
+            assertEquals("Due time of arrival, by Hidden", flow.queryAccessibleAttribute(AccessibleAttribute.TEXT));
         });
     }
 
@@ -1430,6 +1543,9 @@ public class RXBBCodeViewSkinTest {
             assertTrue(images.stream().allMatch(image -> image.getPseudoClassStates().contains(FAILED)));
             assertEquals(List.of("A cat", "dog.png"),
                     images.stream().map(image -> ((Label) image.lookup(".label")).getText()).toList());
+            // The image itself has it as its name
+            assertTrue(images.stream().allMatch(image ->
+                    ((List<?>) image.queryAccessibleAttribute(AccessibleAttribute.CHILDREN)).isEmpty()));
         });
     }
 

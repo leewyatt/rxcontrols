@@ -62,6 +62,7 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
     private BBCodeFlow.Purpose pressedPurpose;
     private boolean isSelecting;
     private int dragAnchor;
+    private int dragCaret;
     private Point2D dragPoint;
     private HorizontalScroller dragScroller;
     private final ScrollTimer scrollTimer = new ScrollTimer();
@@ -438,6 +439,7 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
         }
         isSelecting = true;
         dragAnchor = control.getAnchor();
+        dragCaret = control.getCaretPosition();
         dragScroller = scrollerOf(event);
         event.consume();
     }
@@ -480,7 +482,7 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
 
     private void extendToDragPoint() {
         RXBBCodeView control = getSkinnable();
-        if (control.getAnchor() != dragAnchor) {
+        if (control.getAnchor() != dragAnchor || control.getCaretPosition() != dragCaret) {
             // The text has changed, and with it the selection is gone
             stopSelecting();
             return;
@@ -489,6 +491,7 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
         if (place != null) {
             // Not extendSelection: the end where the drag began has to stay
             control.selectRange(dragAnchor, place.caret);
+            dragCaret = control.getCaretPosition();
         }
     }
 

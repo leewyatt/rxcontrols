@@ -2,8 +2,10 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.collections.FXCollections;
 import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
@@ -100,6 +102,13 @@ final class BBCodeImage extends Region {
     /** Sets what assistive technologies do to activate the link around this. */
     void setAction(Runnable action) {
         this.action = action;
+    }
+
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        // The label would tell the description again, also while the image is concealed
+        return attribute == AccessibleAttribute.CHILDREN ? FXCollections.emptyObservableList()
+                : super.queryAccessibleAttribute(attribute, parameters);
     }
 
     @Override

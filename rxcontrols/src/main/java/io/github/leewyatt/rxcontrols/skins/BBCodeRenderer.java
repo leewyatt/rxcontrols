@@ -213,8 +213,8 @@ final class BBCodeRenderer {
         BBCodeFlow text = newFlow(position, true);
         text.getStyleClass().add("code");
         text.setTabSize(CODE_TAB_SIZE);
-        text.addText(code.text(), BBCodeStyle.PLAIN);
-        text.complete(onLink);
+        text.addText(new BBCodeInline.Text(code.text(), BBCodeStyle.PLAIN));
+        text.complete(onLink, false);
         HorizontalScroller scroller = new HorizontalScroller(text, false);
         HBox.setHgrow(scroller, Priority.ALWAYS);
 
@@ -282,8 +282,8 @@ final class BBCodeRenderer {
         }
         BBCodeFlow text = newFlow(null, false);
         text.getStyleClass().add("number");
-        text.addText(DocumentText.format(marker, number) + ".", BBCodeStyle.PLAIN);
-        text.complete(onLink);
+        text.addText(new BBCodeInline.Text(DocumentText.format(marker, number) + ".", BBCodeStyle.PLAIN));
+        text.complete(onLink, false);
         return text;
     }
 
@@ -320,9 +320,9 @@ final class BBCodeRenderer {
         BBCodeFlow flow = newFlow(text.isEmpty() ? null : position, false);
         flow.getStyleClass().add("paragraph");
         if (!text.isEmpty()) {
-            flow.addText(text, BBCodeStyle.PLAIN);
+            flow.addText(new BBCodeInline.Text(text, BBCodeStyle.PLAIN));
         }
-        flow.complete(onLink);
+        flow.complete(onLink, false);
         return flow;
     }
 
@@ -348,7 +348,7 @@ final class BBCodeRenderer {
             flow.setTextAlignment(toLineAlignment(alignment));
         }
         addTo(flow, content);
-        flow.complete(onLink);
+        flow.complete(onLink, false);
         return flow;
     }
 
@@ -367,27 +367,29 @@ final class BBCodeRenderer {
     private void addTo(BBCodeFlow flow, List<BBCodeInline> content) {
         for (BBCodeInline part : content) {
             if (part instanceof BBCodeInline.Text run) {
-                flow.addText(run.text(), run.style());
+                flow.addText(run);
             } else if (part instanceof BBCodeInline.Image image) {
-                flow.addNode(imageNode(image), DocumentText.textOf(image), image.style());
+                flow.addNode(imageNode(image), image);
             } else if (part instanceof BBCodeInline.Custom custom) {
                 Node node = createNode(new TagContext(custom.tag(), () -> {
                     BBCodeFlow inner;
                     if (custom.content().isEmpty()) {
                         inner = textNode(custom.tag().text(), null);
                     } else {
-                        inner = flow(custom.content(), null, null);
+                        inner = newFlow(null, false);
                         inner.getStyleClass().add("paragraph");
+                        addTo(inner, custom.content());
+                        inner.complete(onLink, custom.style().concealed());
                     }
                     onContentAdded.accept(inner);
                     return inner;
                 }));
                 if (node != null) {
-                    flow.addNode(node, DocumentText.textOf(custom), custom.style());
+                    flow.addNode(node, custom);
                 } else if (!custom.content().isEmpty()) {
                     addTo(flow, custom.content());
                 } else if (!custom.tag().text().isEmpty()) {
-                    flow.addText(custom.tag().text(), custom.style());
+                    flow.addText(new BBCodeInline.Text(custom.tag().text(), custom.style()));
                 }
             }
         }
