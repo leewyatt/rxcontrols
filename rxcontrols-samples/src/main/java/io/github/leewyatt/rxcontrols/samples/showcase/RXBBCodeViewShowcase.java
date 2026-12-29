@@ -94,6 +94,8 @@ public class RXBBCodeViewShowcase extends RXShowcaseApplication {
             Nothing gets lost: int[] a = {1}; a[i] = 2; [unknown]tag[/unknown] [b]not closed
             """;
 
+    private static final String STYLESHEET =
+            RXBBCodeViewShowcase.class.getResource("rx-bbcode-view-showcase.css").toExternalForm();
     private static final String SCHEME_OF_SAMPLES = "sample";
     private static final double UNLIMITED = 0.0;
 
@@ -134,14 +136,12 @@ public class RXBBCodeViewShowcase extends RXShowcaseApplication {
 
     @Override
     protected String stylesheetPath() {
-        return getClass().getResource("rx-bbcode-view-showcase.css").toExternalForm();
+        return STYLESHEET;
     }
 
     @Override
     protected Node createPreview() {
-        view = new RXBBCodeView();
-        view.setImageFactory(RXBBCodeViewShowcase::loadImage);
-        view.setTagFactory(this::createTag);
+        view = createView();
         view.setPlaceholder(new Label("No text"));
 
         scrollPane = new ScrollPane(view);
@@ -150,6 +150,29 @@ public class RXBBCodeViewShowcase extends RXShowcaseApplication {
         VBox preview = new VBox(scrollPane);
         preview.getStyleClass().add("bbcode-view-preview");
         return preview;
+    }
+
+    /**
+     * Builds the field notes preview with the bundled photo and custom tags.
+     *
+     * @return the view sized to its content
+     */
+    public static RXBBCodeView createSamplePreview() {
+        BBCodeParser.Builder builder = BBCodeParser.builder().imageSchemes(SCHEME_OF_SAMPLES);
+        registerTags(builder);
+        RXBBCodeView view = createView();
+        view.getStyleClass().add("bbcode-view-preview");
+        view.getStylesheets().add(STYLESHEET);
+        view.setParser(builder.build());
+        view.setContent(SAMPLE);
+        return view;
+    }
+
+    private static RXBBCodeView createView() {
+        RXBBCodeView view = new RXBBCodeView();
+        view.setImageFactory(RXBBCodeViewShowcase::loadImage);
+        view.setTagFactory(RXBBCodeViewShowcase::createTag);
+        return view;
     }
 
     private static Image loadImage(String source) {
@@ -161,7 +184,13 @@ public class RXBBCodeViewShowcase extends RXShowcaseApplication {
         return image == null ? null : new Image(image.toExternalForm(), true);
     }
 
-    private Node createTag(RXBBCodeView.TagContext context) {
+    private static void registerTags(BBCodeParser.Builder builder) {
+        builder.linkTag("user", name -> "https://example.com/members/" + name)
+                .inlineTag("status", BBCodeParser.Content.NONE)
+                .blockTag("note", BBCodeParser.Content.MARKUP);
+    }
+
+    private static Node createTag(RXBBCodeView.TagContext context) {
         if (context.getTag().name().equals("status")) {
             Label status = new Label(context.getTag().value());
             status.getStyleClass().add("status");
@@ -246,9 +275,7 @@ public class RXBBCodeViewShowcase extends RXShowcaseApplication {
                 builder.disable("size", "font", "color", "mark");
             }
             if (ownTags.isSelected()) {
-                builder.linkTag("user", name -> "https://example.com/members/" + name)
-                        .inlineTag("status", BBCodeParser.Content.NONE)
-                        .blockTag("note", BBCodeParser.Content.MARKUP);
+                registerTags(builder);
             }
             view.setParser(builder.build());
         };

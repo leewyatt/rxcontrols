@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXBBCodeView;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeParser;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXBBCodeViewShowcase;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -27,9 +28,9 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.sp
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.text;
 
 /**
- * The RXBBCodeView page: release notes with code and a table, a quiz whose answers are hidden, a
- * text that arrives in pieces, an activity feed with tags of the application, a forum post with a
- * photo and links, and an editor with a live preview.
+ * The RXBBCodeView page shows the showcase's field notes, release notes, a quiz with hidden
+ * answers, text that arrives in pieces, an activity feed with custom tags, a forum post with
+ * a photo and links, and an editor with a live preview.
  */
 public final class RXBBCodeViewSamples {
 
@@ -50,6 +51,7 @@ public final class RXBBCodeViewSamples {
         return new SampleContent(
                 example("RXBBCodeView.description"),
                 List.of(
+                        fieldNotes(),
                         SampleCard.large(example("RXBBCodeView.releaseNotes.title"),
                                 example("RXBBCodeView.releaseNotes.hint"),
                                 column(new RXBBCodeView(ui("RXBBCodeView.releaseNotes")))),
@@ -69,6 +71,20 @@ public final class RXBBCodeViewSamples {
                                 example("RXBBCodeView.livePreview.hint"),
                                 editor())),
                 DataViewKit.STYLESHEET);
+    }
+
+    // ==================== Field notes ====================
+
+    private static SampleCard fieldNotes() {
+        final double maxImageSize = 200.0;
+        RXBBCodeView view = RXBBCodeViewShowcase.createSamplePreview();
+        view.setMaxImageWidth(maxImageSize);
+        view.setMaxImageHeight(maxImageSize);
+        SampleCard fieldNotes = SampleCard.canvas(example("RXBBCodeView.fieldNotes.title"),
+                example("RXBBCodeView.fieldNotes.hint"),
+                new VBox(10.0, view, linkTarget(view)));
+        fieldNotes.getStyleClass().add("field-notes");
+        return fieldNotes;
     }
 
     // ==================== Forum post ====================
