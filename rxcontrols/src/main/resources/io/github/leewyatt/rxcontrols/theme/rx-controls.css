@@ -14,7 +14,7 @@
  * scope further down re-declares every role for the AtlantaFX bridge.         *
  *                                                                             *
  ******************************************************************************/
-.rx-accordion, .rx-audio-spectrum, .rx-auto-complete-field, .rx-avatar, .rx-backdrop, .rx-badge, .rx-bar-spinner, .rx-border-beam, .rx-box, .rx-breadcrumb-bar, .rx-button,
+.rx-accordion, .rx-audio-spectrum, .rx-auto-complete-field, .rx-avatar, .rx-backdrop, .rx-badge, .rx-bar-spinner, .rx-bbcode-view, .rx-border-beam, .rx-box, .rx-breadcrumb-bar, .rx-button,
 .rx-calendar-view, .rx-carousel, .rx-cascader, .rx-cascader-view, .rx-check-box, .rx-chip, .rx-chip-set, .rx-chip-input, .rx-circular-progress-indicator,
 .rx-clip-path-image-view, .rx-col, .rx-color-picker, .rx-color-view, .rx-command-palette, .rx-content-pane, .rx-copy-button, .rx-dashboard-card, .rx-dashboard-pane, .rx-dialog, .rx-dialog-content, .rx-digit, .rx-dot-pulse, .rx-drawer-pane,
 .rx-date-picker, .rx-date-range-picker, .rx-date-range-view, .rx-date-time-picker, .rx-date-time-range-picker, .rx-date-time-view, .rx-dual-pane, .rx-file-upload-view, .rx-fill-button, .rx-fill-label, .rx-filter-field, .rx-flow-pane, .rx-form-item, .rx-form-pane,
@@ -119,6 +119,8 @@
 .rx-theme-atlantafx.rx-badge,
 .rx-theme-atlantafx .rx-bar-spinner,
 .rx-theme-atlantafx.rx-bar-spinner,
+.rx-theme-atlantafx .rx-bbcode-view,
+.rx-theme-atlantafx.rx-bbcode-view,
 .rx-theme-atlantafx .rx-border-beam,
 .rx-theme-atlantafx.rx-border-beam,
 .rx-theme-atlantafx .rx-box,
@@ -9403,4 +9405,259 @@
     -fx-faint-focus-color: -color-warning-muted;
     -rx-outline: -rx-warning;
     -rx-focus: -rx-warning;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXBBCodeView                                                                *
+ *                                                                             *
+ ******************************************************************************/
+/* The view has no background of its own, so what sets a part of it off is translucent
+   and reads on any container. */
+.rx-bbcode-view {
+    -rx-bbcode-tint-color: ladder(-rx-surface, rgba(255, 255, 255, 0.07) 45%, rgba(0, 0, 0, 0.045) 46%);
+    -rx-bbcode-link-color: ladder(-rx-surface, derive(-rx-primary, 65%) 45%, derive(-rx-primary, -24%) 46%);
+}
+
+.rx-theme-atlantafx .rx-bbcode-view,
+.rx-theme-atlantafx.rx-bbcode-view {
+    -rx-bbcode-link-color: -color-accent-fg;
+}
+
+/* Inheriting the color from the view would end at the first block with rules of its own. */
+.rx-bbcode-view .paragraph,
+.rx-bbcode-view .heading,
+.rx-bbcode-view .author,
+.rx-bbcode-view .code {
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-bbcode-view .paragraph,
+.rx-bbcode-view .heading {
+    -fx-line-spacing: 0.25em; /* 3 */
+}
+
+.rx-bbcode-view .paragraph > .link,
+.rx-bbcode-view .heading > .link {
+    -fx-fill: -rx-bbcode-link-color;
+}
+
+.rx-bbcode-view .paragraph > .link:hover,
+.rx-bbcode-view .heading > .link:hover {
+    -fx-underline: true;
+}
+
+.rx-bbcode-view .paragraph > .highlight,
+.rx-bbcode-view .heading > .highlight {
+    -fx-fill: -rx-highlight;
+}
+
+.rx-bbcode-view .paragraph > .code-background,
+.rx-bbcode-view .heading > .code-background {
+    -fx-fill: ladder(-rx-surface, rgba(255, 255, 255, 0.12) 45%, rgba(0, 0, 0, 0.07) 46%);
+}
+
+.rx-bbcode-view .paragraph > .cover,
+.rx-bbcode-view .heading > .cover {
+    -fx-fill: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .paragraph > .focus-ring,
+.rx-bbcode-view .heading > .focus-ring {
+    -fx-stroke: -rx-focus;
+    -fx-stroke-width: 1px;
+}
+
+.rx-bbcode-view .paragraph > .selection,
+.rx-bbcode-view .heading > .selection,
+.rx-bbcode-view .author > .selection,
+.rx-bbcode-view .code > .selection {
+    -fx-fill: -rx-selection;
+}
+
+.rx-bbcode-view .heading {
+    -fx-font-weight: bold;
+}
+
+.rx-bbcode-view .h1,
+.rx-bbcode-view .h2,
+.rx-bbcode-view .h3 {
+    -fx-padding: 0.25em 0 0 0;
+}
+
+.rx-bbcode-view .h1 {
+    -fx-font-size: 1.8em;
+}
+
+.rx-bbcode-view .h2 {
+    -fx-font-size: 1.5em;
+}
+
+.rx-bbcode-view .h3 {
+    -fx-font-size: 1.25em;
+}
+
+.rx-bbcode-view .h4 {
+    -fx-font-size: 1.1em;
+}
+
+.rx-bbcode-view .h6 {
+    -fx-font-size: 0.9em;
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .quote {
+    -fx-background-color: -rx-bbcode-tint-color;
+    -fx-border-color: -rx-outline;
+    -fx-border-width: 0 0 0 3px;
+    -fx-padding: 0.583333em 0.833333em 0.583333em 0.833333em; /* 7 10 7 10 */
+}
+
+.rx-bbcode-view .quote > .author {
+    -fx-font-weight: bold;
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .code-block {
+    -fx-background-color: -rx-bbcode-tint-color;
+    -fx-background-radius: 4px;
+}
+
+.rx-bbcode-view .code-block > .scroller {
+    -fx-padding: 0.666667em 0.833333em 0.666667em 0.833333em; /* 8 10 8 10 */
+}
+
+.rx-bbcode-view .code-block > .scroller .code {
+    -fx-line-spacing: 0.166667em; /* 2 */
+}
+
+.rx-bbcode-view .code-block > .header {
+    -fx-alignment: center-left;
+    -fx-border-color: -rx-bbcode-tint-color;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 0.166667em 0.166667em 0.166667em 0.833333em; /* 2 2 2 10 */
+}
+
+.rx-bbcode-view .code-block > .header > .language {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .code-block > .rx-copy-button,
+.rx-bbcode-view .code-block > .header > .rx-copy-button {
+    -fx-pref-width: 2.333333em; /* 28 */
+    -fx-pref-height: 2.333333em; /* 28 */
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4px;
+    -fx-border-color: transparent;
+    -fx-border-radius: 4px;
+    -fx-padding: 0.333333em; /* 4 */
+    -fx-effect: null;
+    -fx-cursor: hand;
+}
+
+.rx-bbcode-view .code-block > .rx-copy-button:hover,
+.rx-bbcode-view .code-block > .header > .rx-copy-button:hover {
+    -fx-background-color: -rx-bbcode-tint-color;
+}
+
+.rx-bbcode-view .code-block > .rx-copy-button:focused,
+.rx-bbcode-view .code-block > .header > .rx-copy-button:focused {
+    -fx-border-color: -rx-focus;
+}
+
+.rx-bbcode-view .code-block > .rx-copy-button > .pages > .page > .copy-face > .indicator,
+.rx-bbcode-view .code-block > .header > .rx-copy-button > .pages > .page > .copy-face > .indicator {
+    -fx-background-color: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .spoiler {
+    -rx-titled-pane-header-color: transparent;
+    -fx-background-color: -rx-bbcode-tint-color;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4px;
+    -fx-padding: 0;
+}
+
+.rx-bbcode-view .spoiler > .body {
+    -fx-border-width: 0;
+    -fx-padding: 0.333333em 1em 0.833333em 1em; /* 4 12 10 12 */
+}
+
+.rx-bbcode-view .indent {
+    -fx-padding: 0 0 0 2em; /* 24 */
+}
+
+.rx-bbcode-view .rule {
+    -fx-background-color: -rx-outline-variant;
+    -fx-pref-height: 1px;
+}
+
+.rx-bbcode-view .list {
+    -fx-padding: 0 0 0 0.5em; /* 6 */
+}
+
+.rx-bbcode-view .list > .number {
+    -fx-line-spacing: 0.25em; /* 3 */
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .list > .bullet {
+    -fx-pref-width: 0.416667em; /* 5 */
+    -fx-pref-height: 0.416667em; /* 5 */
+    -fx-background-color: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .list > .item {
+    -fx-padding: 0 0 0 0.583333em; /* 7 */
+}
+
+.rx-bbcode-view .list > .disc {
+    -fx-shape: "M5 0 A5 5 0 1 1 5 10 A5 5 0 1 1 5 0 Z";
+}
+
+.rx-bbcode-view .list > .circle {
+    -fx-shape: "M5 0 A5 5 0 1 1 5 10 A5 5 0 1 1 5 0 Z M5 2 A3 3 0 1 0 5 8 A3 3 0 1 0 5 2 Z";
+}
+
+.rx-bbcode-view .list > .square {
+    -fx-shape: "M0 0 H10 V10 H0 Z";
+}
+
+.rx-bbcode-view .table {
+    -fx-border-color: -rx-outline-variant;
+    -fx-border-width: 1px 0 0 1px;
+}
+
+.rx-bbcode-view .table > .cell {
+    -fx-border-color: -rx-outline-variant;
+    -fx-border-width: 0 1px 1px 0;
+    -fx-padding: 0.416667em 0.75em 0.416667em 0.75em; /* 5 9 5 9 */
+}
+
+.rx-bbcode-view .table > .cell.header {
+    -fx-background-color: -rx-bbcode-tint-color;
+    -fx-font-weight: bold;
+}
+
+/* The selection is behind the image and shows through it. */
+.rx-bbcode-view .image:selected {
+    -fx-opacity: 0.6;
+}
+
+.rx-bbcode-view .image:loading {
+    -fx-background-color: -rx-bbcode-tint-color;
+    -fx-background-radius: 4px;
+}
+
+.rx-bbcode-view .image:failed {
+    -fx-border-color: -rx-outline-variant;
+    -fx-border-radius: 4px;
+    -fx-border-style: segments(3, 3);
+    -fx-padding: 0.166667em 0.5em 0.166667em 0.5em; /* 2 6 2 6 */
+}
+
+.rx-bbcode-view .image:failed > .label,
+.rx-bbcode-view > .placeholder {
+    -fx-text-fill: -rx-on-surface-secondary;
 }

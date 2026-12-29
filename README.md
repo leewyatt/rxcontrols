@@ -295,7 +295,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Data views</b> · 13 · virtualized lists, tables, trees, tiles, masonry walls and canvases, hierarchy charts, Kanban boards, timelines, cascaders and selectable text</summary>
+<summary><b>Data views</b> · 14 · virtualized lists, tables, trees, tiles, masonry walls and canvases, hierarchy charts, Kanban boards, timelines, cascaders, and selectable and formatted text</summary>
 
 | Component | Purpose |
 |---|---|
@@ -312,6 +312,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 | `RXCascader<T>` | Field and popup shell around `RXCascaderView<T>`. |
 | `RXTextView` | Selectable and copyable wrapping read-only text. |
 | `RXHighlightTextView` | `RXTextView` with literal or regular-expression keyword highlighting. |
+| `RXBBCodeView` | Formatted, selectable text from BBCode, with links, images, lists, tables, quotes, code and tags of your own. |
 
 </details>
 
@@ -444,6 +445,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 - [Layouts](docs/layouts.md): forms, dashboard layouts you can save and restore, and animated adds and removals.
 - [Selection and text input](docs/selection-and-input.md): restoring saved choices, and choosing between `RXFilterField` and `RXSearchField`.
 - [Data views and paging](docs/data-views.md): trees, tables, hierarchy charts, virtualized canvases, transfer lists, cells for custom rendering, pagination and paged loading.
+- [Formatted text from BBCode](docs/bbcode.md): the supported tags, live previews, tags of your own and text from strangers.
 - [Dialogs and overlays](docs/overlays.md): dialogs, popovers, the command palette and where overlays are shown.
 - [Form validation](docs/form-validation.md): checks, rules that ask a server, messages under the inputs, hint cards, validated wizard steps, and saving only what was edited.
 - [Value streams](docs/value-streams.md): debounced input, stale results and events shared between components.

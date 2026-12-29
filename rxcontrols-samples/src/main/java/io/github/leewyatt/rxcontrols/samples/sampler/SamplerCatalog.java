@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXAudioSpectrum;
 import io.github.leewyatt.rxcontrols.RXAutoCompleteField;
 import io.github.leewyatt.rxcontrols.RXAutoCompletion;
 import io.github.leewyatt.rxcontrols.RXAvatar;
+import io.github.leewyatt.rxcontrols.RXBBCodeView;
 import io.github.leewyatt.rxcontrols.RXBackdrop;
 import io.github.leewyatt.rxcontrols.RXBadge;
 import io.github.leewyatt.rxcontrols.RXBarSpinner;
@@ -141,6 +142,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXAccordionDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXAutoCompleteFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXAutoCompletionDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXAvatarDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXBBCodeViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXBackdropDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXBadgeDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXBarSpinnerDemo;
@@ -300,6 +302,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXAudioSpectrumSample
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXAutoCompleteFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXAutoCompletionSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXAvatarSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXBBCodeViewSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXBackdropSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXBadgeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXBarSpinnerSamples;
@@ -419,6 +422,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXAudioSpectrumShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXAutoCompleteFieldShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXAutoCompletionShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXAvatarShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXBBCodeViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXBackdropShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXBadgeShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXBarSpinnerShowcase;
@@ -804,6 +808,8 @@ final class SamplerCatalog {
                 .withSamples(RXTextViewSamples::create));
         list.add(single(c, RXHighlightTextView.class, RXHighlightTextViewShowcase::new,
                 RXHighlightTextViewDemo.class).withSamples(RXHighlightTextViewSamples::create));
+        list.add(single(c, RXBBCodeView.class, RXBBCodeViewShowcase::new, RXBBCodeViewDemo.class)
+                .withSamples(RXBBCodeViewSamples::create));
 
         c = SamplerCategory.FEEDBACK;
         list.add(single(c, RXBadge.class, RXBadgeShowcase::new, RXBadgeDemo.class)

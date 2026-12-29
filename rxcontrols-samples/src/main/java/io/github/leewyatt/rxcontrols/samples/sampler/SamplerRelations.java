@@ -70,7 +70,7 @@ final class SamplerRelations {
         similar("RXFlowPane", "RXTilePane");
         similar("RXKanbanView", "RXStepper", "RXSegmentedStepIndicator", "RXTimelineView");
         similar("RXSegmentedStepIndicator", "RXSegmentedProgressBar");
-        similar("RXTextView", "RXHighlightTextView");
+        similar("RXTextView", "RXHighlightTextView", "RXBBCodeView");
         similar("RXBadge", "RXRibbonBadge");
         similar("RXCircularProgressIndicator", "RXWaveProgressIndicator", "RXSegmentedProgressBar");
         similar("RXBarSpinner", "RXDotPulse", "RXSkeleton", "RXStatePane", "RXPlaceholder");

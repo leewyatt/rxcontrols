@@ -13,6 +13,7 @@ import io.github.leewyatt.rxcontrols.RXAutoCompleteField;
 import io.github.leewyatt.rxcontrols.RXAvatar;
 import io.github.leewyatt.rxcontrols.RXAvatar.ShapeType;
 import io.github.leewyatt.rxcontrols.RXBadge;
+import io.github.leewyatt.rxcontrols.RXBBCodeView;
 import io.github.leewyatt.rxcontrols.RXBackdrop;
 import io.github.leewyatt.rxcontrols.RXBarSpinner;
 import io.github.leewyatt.rxcontrols.RXBorderBeam;
@@ -244,6 +245,8 @@ final class ThemeGalleryCards {
         list.add(card("RXAvatar", "Image, initials or icon in a circle or rounded square.", buildRXAvatar()));
         list.add(card("RXBackdrop", "Fading scrim that dims the content beneath it.", buildRXBackdrop()));
         list.add(card("RXBadge", "Count, text or dot indicator on a corner of any node.", buildRXBadge()));
+        list.add(card("RXBBCodeView", "Formatted text from BBCode, with links, lists and tables.",
+                buildRXBBCodeView()));
         list.add(card("RXBarSpinner", "Decorative loading bars.", buildRXBarSpinner()));
         list.add(card("RXBorderBeam", "Fading highlight running round a border.", buildRXBorderBeam()));
         list.add(card("RXBreadcrumbBar", "Path trail with sibling menus and overflow.", buildRXBreadcrumbBar()));
@@ -1483,6 +1486,19 @@ final class ThemeGalleryCards {
         textView.setPrefWidth(280.0);
         textView.setMaxWidth(Double.MAX_VALUE);
         return textView;
+    }
+
+    private static Node buildRXBBCodeView() {
+        RXBBCodeView view = new RXBBCodeView("""
+                [quote=Mina]Is the [b]new release[/b] out?[/quote]
+                Yes, see the [url=https://example.com/notes]release notes[/url].
+                [list]
+                [*]Lists can be [color=#f97316]colored[/color]
+                [*]Quotes can be [i]nested[/i]
+                [/list]""");
+        view.setPrefWidth(280.0);
+        view.setMaxWidth(Double.MAX_VALUE);
+        return view;
     }
 
     private static Node buildRXTimelineView() {
