@@ -41,7 +41,7 @@ abstract class ChartShowcase<T extends RXChartElement, C extends RXChart<T>> ext
     final C chart;
     final Random random = new Random(11);
     private final String description;
-    private final Label status = new Label("Click a mark or an entry of the legend");
+    private final Label status = new Label("Click a mark of the chart");
     private int added;
 
     ChartShowcase(C chart, String description) {
@@ -100,6 +100,16 @@ abstract class ChartShowcase<T extends RXChartElement, C extends RXChart<T>> ext
     /** Gives an element new values. */
     abstract void change(T element);
 
+    /** Returns whether the chart draws an element in its color. */
+    boolean usesElementColors() {
+        return true;
+    }
+
+    /** Returns whether the legend lists the elements. */
+    boolean listsElements() {
+        return true;
+    }
+
     // ==================== Shared sections ====================
 
     private Node dataGrid() {
@@ -128,24 +138,30 @@ abstract class ChartShowcase<T extends RXChartElement, C extends RXChart<T>> ext
         CheckBox units = new CheckBox("Values with a unit (valueTextFactory)");
         units.selectedProperty().addListener((obs, was, selected) ->
                 chart.setValueTextFactory(selected ? value -> Math.round(value.doubleValue()) + " kg" : null));
-        return createGrid(
+        List<Node[]> rows = new ArrayList<>(List.of(
                 row(new HBox(8.0, change, add, remove)),
                 row(first),
-                row("Color of first", color),
-                row(units));
+                row(units)));
+        if (usesElementColors()) {
+            rows.add(row("Color of first", color));
+        }
+        return createGrid(rows.toArray(Node[][]::new));
     }
 
     private Node legendGrid() {
         TextField title = new TextField();
         title.setPromptText("No title");
         chart.titleProperty().bind(title.textProperty());
-        return createGrid(
+        List<Node[]> rows = new ArrayList<>(List.of(
                 row("Title", title),
                 row(checkBox("Legend", chart.legendVisibleProperty())),
-                row("Legend side", choice(chart.legendSideProperty(), Side.values())),
-                row(checkBox("A click on the legend shows or hides", chart.legendToggleEnabledProperty())),
-                row(checkBox("Tooltip", chart.tooltipVisibleProperty())),
-                row(rightToLeft()));
+                row("Legend side", choice(chart.legendSideProperty(), Side.values()))));
+        if (listsElements()) {
+            rows.add(row(checkBox("A click on the legend shows or hides", chart.legendToggleEnabledProperty())));
+        }
+        rows.add(row(checkBox("Tooltip", chart.tooltipVisibleProperty())));
+        rows.add(row(rightToLeft()));
+        return createGrid(rows.toArray(Node[][]::new));
     }
 
     private Node rightToLeft() {

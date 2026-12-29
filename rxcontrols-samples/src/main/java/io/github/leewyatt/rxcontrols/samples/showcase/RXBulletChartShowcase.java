@@ -38,6 +38,11 @@ public class RXBulletChartShowcase extends ChartShowcase<RXBulletItem, RXBulletC
     }
 
     @Override
+    boolean listsElements() {
+        return false;
+    }
+
+    @Override
     RXBulletItem newElement(String name) {
         return new RXBulletItem(name, 10 + random.nextInt(91), 10 + random.nextInt(91));
     }

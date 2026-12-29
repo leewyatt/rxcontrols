@@ -52,7 +52,7 @@ orders.getValues().setAll(40, 42, 51, 60, 66, 70);
 RXBarSeries visits = new RXBarSeries("访问量", 43, 59, 48, 76);
 RXLineSeries rate = new RXLineSeries("转化率", 11, 23, 19, 27);
 rate.setSecondaryAxis(true);
-rate.setValueTextFactory(value -> value + "%");
+rate.setValueTextFactory(value -> value.intValue() + "%");
 
 RXCartesianChart chart = new RXCartesianChart(visits, rate);
 chart.getCategories().setAll("一季度", "二季度", "三季度", "四季度");
@@ -82,10 +82,10 @@ load.getValues().add(57);
 
 ## 文字与点击
 
-`valueTextFactory` 决定提示框、标签和圆环中间的数值怎么显示。`onAction` 告诉您点中了哪个条目或数值，例如用来打开详情：
+`valueTextFactory` 决定提示框、标签和圆环中间的数值怎么显示。轴的刻度另有自己的格式 `tickLabelFormatter`；没有设 `valueTextFactory` 时，这条轴上的系列也用它。`onAction` 告诉您点中了哪个条目或数值，例如用来打开详情：
 
 ```java
-sources.setValueTextFactory(value -> "%,d 次访问".formatted(value.longValue()));
+sources.setValueTextFactory(value -> "%.1fk".formatted(value.doubleValue() / 1000));
 sources.setOnAction(event -> {
     if (event.getElement() instanceof RXChartItem item) {
         openDetails(item.getName());
@@ -93,16 +93,25 @@ sources.setOnAction(event -> {
 });
 ```
 
-点击图例可以隐藏或显示对应的数据。`setLegendToggleEnabled(false)` 关闭这个功能；在代码里用 `visible` 达到同样效果。
+点击图例可以隐藏或显示对应的数据。`setLegendToggleEnabled(false)` 关闭这个功能；在代码里用 `visible` 达到同样效果。`RXHeatmapChart` 和 `RXBulletChart` 的图例只作说明，不能点。
 
 ## 颜色
 
 颜色来自主题，浅色和深色背景各有一套，相邻的颜色对色觉障碍的读者也能分清。可以在条目或系列上单独设颜色，也可以在样式表里换掉整套颜色：
 
 ```css
-.rx-chart {
+.rx-chart, .rx-gauge {
     -rx-chart-color-1: #6d28d9;
     -rx-chart-color-2: #0891b2;
+}
+```
+
+背景是深是浅，图表和 JavaFX 的文字都看 `-fx-background`。卡片底色和窗口不同时，在卡片上也设一下：
+
+```css
+.card {
+    -fx-background: #161a24;
+    -fx-background-color: -fx-background;
 }
 ```
 
@@ -120,6 +129,6 @@ gauge.setValueTextFactory(value -> value.intValue() + "%");
 
 ## 限制
 
-图表不支持缩放和滚动，也不能用键盘选到单个数值。一条线有几千个点也能画，但点数已经超过像素数，请先合并数据。
+图表不支持缩放和滚动。键盘选不到单个数值和图例，读屏软件也不会读出数值；有这类需要时，请另外提供文字或表格。一条线的点数超过像素数时，每个像素画出最低和最高的值，峰值不会丢。
 
 RXSampler 里每个图表都有一页。[画廊 Demo](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/ChartGalleryDemo.java) 把十二张图表放在一起，可以换数据、重播入场动画和切换深色主题。

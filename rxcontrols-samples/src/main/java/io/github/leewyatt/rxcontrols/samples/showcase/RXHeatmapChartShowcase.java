@@ -47,6 +47,16 @@ public class RXHeatmapChartShowcase extends ChartShowcase<RXChartSeries, RXHeatm
     }
 
     @Override
+    boolean usesElementColors() {
+        return false;
+    }
+
+    @Override
+    boolean listsElements() {
+        return false;
+    }
+
+    @Override
     RXChartSeries newElement(String name) {
         return new RXChartSeries(name, values(chart.getCategories().size()));
     }

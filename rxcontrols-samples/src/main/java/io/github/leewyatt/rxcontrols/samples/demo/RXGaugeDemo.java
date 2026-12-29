@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.demo;
 
 import io.github.leewyatt.rxcontrols.RXGauge;
 import javafx.application.Application;
+import javafx.beans.InvalidationListener;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Slider;
@@ -21,12 +22,14 @@ public class RXGaugeDemo extends Application {
         gauge.setValueTextFactory(value -> value.intValue() + "%");
 
         Slider slider = new Slider(0.0, 100.0, 76.0);
-        // The arc moves to the new value once the thumb is released.
-        slider.valueChangingProperty().addListener((obs, was, changing) -> {
-            if (!changing) {
+        // While the thumb is dragged the gauge waits, then its arc moves to the new value.
+        InvalidationListener update = observable -> {
+            if (!slider.isValueChanging()) {
                 gauge.setValue(slider.getValue());
             }
-        });
+        };
+        slider.valueProperty().addListener(update);
+        slider.valueChangingProperty().addListener(update);
 
         VBox root = new VBox(16.0, gauge, slider);
         root.setPadding(new Insets(24.0));

@@ -19,7 +19,6 @@ import javafx.util.Duration;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.BiConsumer;
 import java.util.stream.IntStream;
 
 /**
@@ -47,6 +46,11 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
     private static final int CATEGORIES = 12;
 
     private final ChoiceBox<Kind> kind = new ChoiceBox<>();
+    private final CheckBox valueLabels = seriesSwitch("Value labels", false);
+    private final CheckBox smooth = seriesSwitch("Smooth", true);
+    private final CheckBox symbols = seriesSwitch("Symbols", true);
+    private final CheckBox areas = seriesSwitch("Areas", false);
+    private final CheckBox dashed = seriesSwitch("Dashed", false);
     private final Timeline stream = new Timeline(new KeyFrame(Duration.seconds(1.0), event -> moveOn()));
     private int last = CATEGORIES;
 
@@ -78,13 +82,13 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
                 section("Series", createGrid(
                         row("Kind", kind),
                         row("Orientation", choice(chart.orientationProperty(), Orientation.values())),
-                        row(forAll("Value labels", (series, on) -> series.setValueLabelsVisible(on), false)),
+                        row(valueLabels),
                         row(move))),
                 section("Lines", createGrid(
-                        row(forLines("Smooth", RXLineSeries::setSmooth, true)),
-                        row(forLines("Symbols", RXLineSeries::setSymbolsVisible, false)),
-                        row(forLines("Areas", RXLineSeries::setAreaVisible, false)),
-                        row(forLines("Dashed", RXLineSeries::setDashed, false)))),
+                        row(smooth),
+                        row(symbols),
+                        row(areas),
+                        row(dashed))),
                 section("Bars", createGrid(
                         number("Widest", chart.maxBarWidthProperty(), 2.0, 80.0, "%.0f px"),
                         number("Gap", chart.barGapProperty(), 0.0, 20.0, "%.0f px"),
@@ -109,28 +113,32 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
                 row(checkBox("Tick labels", axis.tickLabelsVisibleProperty())));
     }
 
-    private Node forAll(String text, BiConsumer<RXCartesianSeries, Boolean> setter, boolean initial) {
+    private CheckBox seriesSwitch(String text, boolean initial) {
         CheckBox checkBox = new CheckBox(text);
         checkBox.setSelected(initial);
-        checkBox.selectedProperty().addListener((obs, was, selected) ->
-                chart.getData().forEach(series -> setter.accept(series, selected)));
+        checkBox.selectedProperty().addListener(observable -> chart.getData().forEach(this::applySwitches));
         return checkBox;
     }
 
-    private Node forLines(String text, BiConsumer<RXLineSeries, Boolean> setter, boolean initial) {
-        return forAll(text, (series, on) -> {
-            if (series instanceof RXLineSeries line) {
-                setter.accept(line, on);
-            }
-        }, initial);
+    private void applySwitches(RXCartesianSeries series) {
+        series.setValueLabelsVisible(valueLabels.isSelected());
+        if (series instanceof RXLineSeries line) {
+            line.setSmooth(smooth.isSelected());
+            line.setSymbolsVisible(symbols.isSelected());
+            line.setAreaVisible(areas.isSelected());
+            line.setDashed(dashed.isSelected());
+        }
     }
 
     // ==================== Data ====================
 
     private void showKind(Kind value) {
         chart.getData().clear();
+        areas.setSelected(value == Kind.STACKED_AREAS);
         for (String name : List.of("One", "Two", "Three")) {
-            chart.getData().add(create(value, name, chart.getData().size()));
+            RXCartesianSeries series = create(value, name, chart.getData().size());
+            applySwitches(series);
+            chart.getData().add(series);
         }
     }
 
@@ -141,7 +149,6 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
                 return new RXLineSeries(name, values(count));
             case STACKED_AREAS:
                 RXLineSeries area = new RXLineSeries(name, values(count));
-                area.setAreaVisible(true);
                 area.setStackGroup("all");
                 return area;
             case STACKED_BARS:
@@ -158,7 +165,6 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
                 if (position == 2) {
                     RXLineSeries line = new RXLineSeries(name, values(count));
                     line.setSecondaryAxis(true);
-                    line.setSymbolsVisible(true);
                     return line;
                 }
                 return new RXBarSeries(name, values(count));
@@ -169,7 +175,9 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
 
     @Override
     RXCartesianSeries newElement(String name) {
-        return create(kind.getValue(), name, chart.getData().size());
+        RXCartesianSeries series = create(kind.getValue(), name, chart.getData().size());
+        applySwitches(series);
+        return series;
     }
 
     @Override

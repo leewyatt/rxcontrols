@@ -52,7 +52,7 @@ A `null` in a series is a missing value: a line has a gap there, a heatmap no ce
 RXBarSeries visits = new RXBarSeries("Visits", 43, 59, 48, 76);
 RXLineSeries rate = new RXLineSeries("Conversion", 11, 23, 19, 27);
 rate.setSecondaryAxis(true);
-rate.setValueTextFactory(value -> value + "%");
+rate.setValueTextFactory(value -> value.intValue() + "%");
 
 RXCartesianChart chart = new RXCartesianChart(visits, rate);
 chart.getCategories().setAll("Q1", "Q2", "Q3", "Q4");
@@ -82,10 +82,10 @@ Update on the JavaFX application thread, and stop your timer when the chart is n
 
 ## Texts and clicks
 
-`valueTextFactory` formats the values in the tooltip, in labels and in the middle of a ring. `onAction` tells which item or value was clicked, for example to open its details:
+`valueTextFactory` formats the values in the tooltip, in labels and in the middle of a ring. The ticks of an axis have a format of their own, `tickLabelFormatter`; the values of its series follow it as long as they have no `valueTextFactory`. `onAction` tells which item or value was clicked, for example to open its details:
 
 ```java
-sources.setValueTextFactory(value -> "%,d visits".formatted(value.longValue()));
+sources.setValueTextFactory(value -> "%.1fk".formatted(value.doubleValue() / 1000));
 sources.setOnAction(event -> {
     if (event.getElement() instanceof RXChartItem item) {
         openDetails(item.getName());
@@ -93,16 +93,25 @@ sources.setOnAction(event -> {
 });
 ```
 
-A click on an entry of the legend hides or shows its data. `setLegendToggleEnabled(false)` turns that off, and `visible` does the same from code.
+A click on an entry of the legend hides or shows its data. `setLegendToggleEnabled(false)` turns that off, and `visible` does the same from code. The legends of `RXHeatmapChart` and `RXBulletChart` only explain the picture.
 
 ## Colors
 
 The colors come from the theme, are chosen for light and dark backgrounds, and keep neighbors apart for color-blind readers. Set a color on an item or a series, or replace the palette in a stylesheet:
 
 ```css
-.rx-chart {
+.rx-chart, .rx-gauge {
     -rx-chart-color-1: #6d28d9;
     -rx-chart-color-2: #0891b2;
+}
+```
+
+Whether a background is light or dark, the charts and the texts of JavaFX read from `-fx-background`. Where a card has another color than the window, set it there too:
+
+```css
+.card {
+    -fx-background: #161a24;
+    -fx-background-color: -fx-background;
 }
 ```
 
@@ -120,6 +129,6 @@ The range is 0 to 100 unless you set `min` and `max`. `segmentCount` 0 draws a c
 
 ## Limits
 
-The charts have no zoom and no scrolling, and single values cannot be reached from the keyboard. A line with thousands of points is drawn, but its points are more than there are pixels, so join them first.
+The charts have no zoom and no scrolling. Single values and the legend cannot be reached from the keyboard, and screen readers do not read the values, so offer them as text or as a table where that matters. A line with more points than pixels shows the lowest and the highest value of each pixel, so peaks stay visible.
 
 Every chart has a page in RXSampler. The [gallery demo](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/ChartGalleryDemo.java) shows twelve charts side by side with new values, a replay of the entrance and a dark theme.

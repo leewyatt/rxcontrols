@@ -176,7 +176,9 @@ public class ChartGalleryDemo extends Application {
         VBox.setVgrow(chart, Priority.ALWAYS);
         card.setPadding(new Insets(14.0));
         card.setPrefSize(CARD_WIDTH, CARD_HEIGHT);
-        card.setStyle("-fx-background-color: -fx-control-inner-background; -fx-background-radius: 12px;");
+        // The charts choose their colors for the background they are told.
+        card.setStyle("-fx-background: -fx-control-inner-background; -fx-background-color: -fx-background;"
+                + "-fx-background-radius: 12px;");
         cards.getChildren().add(card);
     }
 

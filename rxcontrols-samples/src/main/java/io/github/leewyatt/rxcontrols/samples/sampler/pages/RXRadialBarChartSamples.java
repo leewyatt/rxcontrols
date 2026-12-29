@@ -40,7 +40,7 @@ public final class RXRadialBarChartSamples {
         RXRadialBarChart chart = new RXRadialBarChart(item("ChartKit.compute", 86), item("ChartKit.memory", 72),
                 item("common.storage", 61), item("ChartKit.network", 43));
         chart.setValueTextFactory(ChartKit::percent);
-        return newValues(sized(chart, 340.0, 300.0), () ->
+        return newValues(sized(chart, 400.0, 300.0), () ->
                 chart.getData().forEach(bar -> bar.setValue(Math.min(100.0, ChartKit.changed(bar.getValue())))));
     }
 
