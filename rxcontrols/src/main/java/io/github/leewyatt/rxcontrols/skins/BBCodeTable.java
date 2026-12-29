@@ -5,6 +5,7 @@ import javafx.scene.Node;
 import javafx.scene.layout.Region;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -39,20 +40,30 @@ final class BBCodeTable extends Region {
         List<Cell> row = rows.get(rows.size() - 1);
         int column = row.isEmpty() ? 0 : row.get(row.size() - 1).column + row.get(row.size() - 1).span;
         row.add(new Cell(node, column, span));
-        columnCount = Math.max(columnCount, column + span);
     }
 
     /**
-     * Shows the cells.
+     * Shows the cells. A column in which no cell begins is left out: a cell can ask for many more than
+     * there are, to be as wide as the table.
      *
      * @param emptyCell creates what fills a row that is shorter than others
      */
     void complete(Supplier<Region> emptyCell) {
+        int[] columns = rows.stream().flatMap(List::stream).mapToInt(Cell::column).distinct().sorted().toArray();
+        columnCount = columns.length;
         List<Node> nodes = new ArrayList<>();
         for (List<Cell> row : rows) {
-            int end = row.isEmpty() ? 0 : row.get(row.size() - 1).column + row.get(row.size() - 1).span;
-            for (int column = end; column < columnCount; column++) {
-                row.add(new Cell(emptyCell.get(), column, 1));
+            int end = 0;
+            for (int i = 0; i < row.size(); i++) {
+                Cell cell = row.get(i);
+                int start = end;
+                end = Arrays.binarySearch(columns, cell.column + cell.span);
+                end = end < 0 ? -end - 1 : end;
+                row.set(i, new Cell(cell.node, start, end - start));
+            }
+            if (end < columnCount) {
+                // One for all: many rows with one cell each and a long one are not a grid of nodes
+                row.add(new Cell(emptyCell.get(), end, columnCount - end));
             }
             for (Cell cell : row) {
                 nodes.add(cell.node);

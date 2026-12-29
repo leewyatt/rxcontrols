@@ -17,6 +17,10 @@ final class BBCodeItemList extends Region {
     private final List<Region> markers = new ArrayList<>();
     private final List<Region> items = new ArrayList<>();
 
+    // A layout pass asks several times: without this, each list in a list would double the time
+    private double[] rowHeights;
+    private double rowHeightsWidth;
+
     BBCodeItemList(double spacing) {
         this.spacing = spacing;
         getStyleClass().add("list");
@@ -42,6 +46,12 @@ final class BBCodeItemList extends Region {
     @Override
     public Orientation getContentBias() {
         return Orientation.HORIZONTAL;
+    }
+
+    @Override
+    public void requestLayout() {
+        rowHeights = null;
+        super.requestLayout();
     }
 
     // Snapped, so that the items are measured with the width that they get
@@ -76,8 +86,8 @@ final class BBCodeItemList extends Region {
         double itemWidth = width < 0 ? -1
                 : Math.max(0, width - snappedLeftInset() - snappedRightInset() - markerWidth());
         double height = snapSpaceY(spacing) * Math.max(0, items.size() - 1);
-        for (int i = 0; i < items.size(); i++) {
-            height += rowHeight(i, itemWidth);
+        for (double rowHeight : rowHeightsFor(itemWidth)) {
+            height += rowHeight;
         }
         return snappedTopInset() + height + snappedBottomInset();
     }
@@ -87,8 +97,17 @@ final class BBCodeItemList extends Region {
         return computePrefHeight(width);
     }
 
-    private double rowHeight(int index, double itemWidth) {
-        return snapSizeY(Math.max(items.get(index).prefHeight(itemWidth), markers.get(index).prefHeight(-1)));
+    private double[] rowHeightsFor(double itemWidth) {
+        if (rowHeights != null && rowHeightsWidth == itemWidth) {
+            return rowHeights;
+        }
+        double[] heights = new double[items.size()];
+        for (int i = 0; i < heights.length; i++) {
+            heights[i] = snapSizeY(Math.max(items.get(i).prefHeight(itemWidth), markers.get(i).prefHeight(-1)));
+        }
+        rowHeights = heights;
+        rowHeightsWidth = itemWidth;
+        return heights;
     }
 
     @Override
@@ -96,16 +115,16 @@ final class BBCodeItemList extends Region {
         double markerWidth = markerWidth();
         double itemX = snappedLeftInset() + markerWidth;
         double itemWidth = Math.max(0, getWidth() - itemX - snappedRightInset());
+        double[] heights = rowHeightsFor(itemWidth);
         double y = snappedTopInset();
         for (int i = 0; i < items.size(); i++) {
             Region item = items.get(i);
             Region marker = markers.get(i);
-            double height = rowHeight(i, itemWidth);
-            item.resizeRelocate(itemX, y, itemWidth, height);
+            item.resizeRelocate(itemX, y, itemWidth, heights[i]);
             double width = marker.prefWidth(-1);
             double markerHeight = marker.prefHeight(-1);
             marker.resizeRelocate(itemX - width, y + markerOffset(item, marker), width, markerHeight);
-            y += height + snapSpaceY(spacing);
+            y += heights[i] + snapSpaceY(spacing);
         }
     }
 

@@ -25,6 +25,7 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TitledPane;
+import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.ContextMenuEvent;
 import javafx.scene.input.KeyCode;
@@ -45,8 +46,11 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -62,6 +66,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTimeout;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -547,6 +552,60 @@ public class RXBBCodeViewSkinTest {
             assertFalse(view.getScene().getRoot().isNeedsLayout());
             assertEquals(Cursor.DEFAULT, scrollBar.getCursor());
             assertFalse(scroller.scrollBy(-20) && scroller.scrollBy(-20));
+        });
+    }
+
+    @Test
+    public void aCellIsNotWiderThanTheTable() throws Exception {
+        onFx(() -> {
+            String rows = "[tr][td]a[/td][td]b[/td][/tr][/table]";
+            Region two = (Region) show("[table][tr][td colspan=2]title[/td][/tr]" + rows).lookup(".table");
+            Region many = (Region) show("[table][tr][td colspan=100]title[/td][/tr]" + rows).lookup(".table");
+            assertEquals(two.getWidth(), many.getWidth(), 0.01);
+            assertEquals(3, many.getChildrenUnmodifiable().size());
+        });
+    }
+
+    @Test
+    public void shortRowsAreFilledWithOneCell() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = show("[table][tr]" + "[td]a[/td]".repeat(6) + "[/tr]" + "[tr][td]b[/td][/tr]".repeat(9)
+                    + "[/table]");
+            Region table = (Region) view.lookup(".table");
+            assertEquals(6 + 9 * 2, table.getChildrenUnmodifiable().size());
+            Node filler = table.getChildrenUnmodifiable().get(7);
+            assertEquals(table.getWidth(), filler.getBoundsInParent().getMaxX(), 0.01);
+        });
+    }
+
+    @ParameterizedTest
+    // Not all as deep as they can be: if each level doubles the time again, the test still ends
+    @CsvSource(delimiter = '|', value = {"50|[quote]a", "50|[indent]a", "50|[div=x]a", "50|[table][tr][td]a",
+            "22|[list][*]a", "20|[list][*][img]http://a.org/i.png[/img] [x]", "13|[list][*]a [quote=b]c",
+            "10|[list][*]a [table][tr][td]b [quote]c"})
+    public void blocksInBlocksAreLaidOutInTime(int count, String opening) throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView(opening.repeat(count));
+            view.setParser(BBCodeParser.builder().inlineTag("x", BBCodeParser.Content.NONE).build());
+            view.setImageFactory(source -> new WritableImage(30, 30));
+            view.setTagFactory(context -> new Label("x"));
+            assertTimeout(Duration.ofSeconds(1), () -> show(view, 400));
+        });
+    }
+
+    @Test
+    public void aListGrowsWithAnImageThatArrivesLater() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("[list][*]a[list][*][x] b[/list][*]c[/list]");
+            view.setParser(BBCodeParser.builder().inlineTag("x", BBCodeParser.Content.NONE).build());
+            ImageView image = new ImageView();
+            view.setTagFactory(context -> image);
+            show(view, 400);
+            double before = view.getHeight();
+            image.setImage(new WritableImage(80, 80));
+            layout(view);
+            assertEquals(80, view.getHeight() - before, 20);
+            assertTrue(sceneMidOf(view, "c").getY() > image.localToScene(image.getLayoutBounds()).getMaxY());
         });
     }
 
