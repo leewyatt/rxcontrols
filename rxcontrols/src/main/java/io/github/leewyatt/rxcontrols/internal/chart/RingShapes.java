@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.internal.chart;
 
 import javafx.scene.shape.ArcTo;
 import javafx.scene.shape.ClosePath;
+import javafx.scene.shape.FillRule;
 import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
@@ -69,6 +70,8 @@ final class RingShapes {
         }
         if (extent >= 360.0 - 1e-6) {
             path.setStrokeWidth(0.0);
+            // Leaves out the inner circle.
+            path.setFillRule(FillRule.EVEN_ODD);
             path.getElements().setAll(ring(cx, cy, inner, outer));
             return;
         }
@@ -97,7 +100,8 @@ final class RingShapes {
             elements.add(new ArcTo(near, near, 0.0, x(cx, near, b0), y(cy, near, b0), nearExtent > 180.0, sign > 0.0));
         } else if (extent > 180.0) {
             // The edges of such a slice meet far beyond the center, so each ends where it is closest to it.
-            elements.add(new LineTo(x(cx, edge, start + sweep - sign * 90.0), y(cy, edge, start + sweep - sign * 90.0)));
+            elements.add(new LineTo(x(cx, edge, start + sweep - sign * 90.0),
+                    y(cy, edge, start + sweep - sign * 90.0)));
             elements.add(new LineTo(x(cx, edge, start + sign * 90.0), y(cy, edge, start + sign * 90.0)));
         } else {
             double tip = edge / Math.sin(Math.toRadians(extent / 2.0));
@@ -118,7 +122,8 @@ final class RingShapes {
         return elements;
     }
 
-    private static void circle(List<PathElement> elements, double cx, double cy, double radius) {
+    /** Adds a circle to a path. */
+    static void circle(List<PathElement> elements, double cx, double cy, double radius) {
         elements.add(new MoveTo(cx + radius, cy));
         elements.add(new ArcTo(radius, radius, 0.0, cx - radius, cy, false, true));
         elements.add(new ArcTo(radius, radius, 0.0, cx + radius, cy, false, true));

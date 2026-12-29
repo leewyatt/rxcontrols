@@ -286,28 +286,34 @@ public class RXCartesianChart extends RXChart<RXCartesianSeries> {
     private static final class StyleableProperties {
 
         private static final CssMetaData<RXCartesianChart, Orientation> ORIENTATION = new PropertyMetaData<>(
-                "-fx-orientation", StyleConverter.getEnumConverter(Orientation.class), Orientation.VERTICAL, RXCartesianChart::orientationProperty);
+                "-fx-orientation", StyleConverter.getEnumConverter(Orientation.class), Orientation.VERTICAL,
+                RXCartesianChart::orientationProperty);
 
         private static final CssMetaData<RXCartesianChart, Number> MAX_BAR_WIDTH = new PropertyMetaData<>(
-                "-rx-max-bar-width", StyleConverter.getSizeConverter(), DEFAULT_MAX_BAR_WIDTH, RXCartesianChart::maxBarWidthProperty);
+                "-rx-max-bar-width", StyleConverter.getSizeConverter(), DEFAULT_MAX_BAR_WIDTH,
+                RXCartesianChart::maxBarWidthProperty);
 
         private static final CssMetaData<RXCartesianChart, Number> BAR_GAP = new PropertyMetaData<>(
                 "-fx-bar-gap", StyleConverter.getSizeConverter(), DEFAULT_BAR_GAP, RXCartesianChart::barGapProperty);
 
         private static final CssMetaData<RXCartesianChart, Number> BAR_RADIUS = new PropertyMetaData<>(
-                "-rx-bar-radius", StyleConverter.getSizeConverter(), DEFAULT_BAR_RADIUS, RXCartesianChart::barRadiusProperty);
+                "-rx-bar-radius", StyleConverter.getSizeConverter(), DEFAULT_BAR_RADIUS,
+                RXCartesianChart::barRadiusProperty);
 
         private static final CssMetaData<RXCartesianChart, Boolean> GRID_LINES_VISIBLE = new PropertyMetaData<>(
-                "-rx-grid-lines-visible", StyleConverter.getBooleanConverter(), true, RXCartesianChart::gridLinesVisibleProperty);
+                "-rx-grid-lines-visible", StyleConverter.getBooleanConverter(), true,
+                RXCartesianChart::gridLinesVisibleProperty);
 
         private static final CssMetaData<RXCartesianChart, Boolean> CATEGORY_LABELS_VISIBLE = new PropertyMetaData<>(
-                "-rx-category-labels-visible", StyleConverter.getBooleanConverter(), true, RXCartesianChart::categoryLabelsVisibleProperty);
+                "-rx-category-labels-visible", StyleConverter.getBooleanConverter(), true,
+                RXCartesianChart::categoryLabelsVisibleProperty);
 
         private static final List<CssMetaData<? extends Styleable, ?>> STYLEABLES = createStyleables();
 
         private static List<CssMetaData<? extends Styleable, ?>> createStyleables() {
             List<CssMetaData<? extends Styleable, ?>> styleables = new ArrayList<>(RXChart.getClassCssMetaData());
-            Collections.addAll(styleables, ORIENTATION, MAX_BAR_WIDTH, BAR_GAP, BAR_RADIUS, GRID_LINES_VISIBLE, CATEGORY_LABELS_VISIBLE);
+            Collections.addAll(styleables, ORIENTATION, MAX_BAR_WIDTH, BAR_GAP, BAR_RADIUS, GRID_LINES_VISIBLE,
+                    CATEGORY_LABELS_VISIBLE);
             return List.copyOf(styleables);
         }
     }

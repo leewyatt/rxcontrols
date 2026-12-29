@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.chart.ChartContext;
 import io.github.leewyatt.rxcontrols.internal.chart.ChartLegend;
 import io.github.leewyatt.rxcontrols.internal.chart.ChartPlot;
+import io.github.leewyatt.rxcontrols.internal.chart.ChartTexts;
 import io.github.leewyatt.rxcontrols.internal.chart.ChartTooltip;
 import io.github.leewyatt.rxcontrols.internal.chart.PropertyMetaData;
 import io.github.leewyatt.rxcontrols.internal.chart.TooltipRow;
@@ -34,7 +35,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.util.Duration;
 
-import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -307,15 +307,6 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
         valueTextFactory.set(value);
     }
 
-    /**
-     * Returns the text of a value without a factory of its own.
-     */
-    static String defaultValueText(double value) {
-        NumberFormat format = NumberFormat.getInstance();
-        format.setMaximumFractionDigits(2);
-        return format.format(value);
-    }
-
     // ==================== On action ====================
 
     private final ObjectProperty<EventHandler<RXChartActionEvent>> onAction = new ObjectPropertyBase<>() {
@@ -397,7 +388,7 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
         @Override
         public String valueText(double value) {
             Function<Number, String> factory = getValueTextFactory();
-            return factory == null ? defaultValueText(value) : factory.apply(value);
+            return factory == null ? ChartTexts.number(value) : factory.apply(value);
         }
 
         @Override

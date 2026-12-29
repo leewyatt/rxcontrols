@@ -147,7 +147,8 @@ public final class DonutPlot extends ChartPlot {
         List<LegendEntry> entries = new ArrayList<>();
         for (int i = 0; i < items.size(); i++) {
             RXChartItem item = items.get(i);
-            entries.add(new LegendEntry(item, item.getName(), context.color(i, item.getColor()), item.visibleProperty()));
+            entries.add(new LegendEntry(item, item.getName(), context.color(i, item.getColor()),
+                    item.visibleProperty()));
         }
         return entries;
     }
@@ -194,13 +195,19 @@ public final class DonutPlot extends ChartPlot {
             center.relocate(centerX - center.getLayoutBounds().getWidth() / 2.0,
                     centerY - center.getLayoutBounds().getHeight() / 2.0);
         } else if (total.isVisible()) {
-            totalValue.setText(context.valueText(isSettled() ? sum : sum * sweep.at(progress) / 360.0));
+            totalValue.setText(context.valueText(shownTotal(sum, progress)));
             double w = total.prefWidth(-1.0);
             double h = total.prefHeight(-1.0);
             // The hole of a small ring, or of a pie, has no room for a text.
             total.setOpacity(w <= inner * 2.0 && h <= box ? 1.0 : 0.0);
             total.resizeRelocate(snapPositionX(centerX - w / 2.0), snapPositionY(centerY - h / 2.0), w, h);
         }
+    }
+
+    /** The sum of the moment, counting up while the ring opens. */
+    private double shownTotal(double sum, double progress) {
+        double target = slices.stream().mapToDouble(slice -> slice.value.target()).sum();
+        return isSettled() ? target : ChartTexts.counting(sum * sweep.at(progress) / 360.0, target);
     }
 
     // ==================== Pointer ====================

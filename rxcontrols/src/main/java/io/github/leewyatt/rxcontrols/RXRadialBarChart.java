@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.internal.chart.PropertyMetaData;
 import io.github.leewyatt.rxcontrols.internal.chart.RadialBarPlot;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
@@ -69,8 +70,7 @@ public class RXRadialBarChart extends RXChart<RXChartItem> {
 
     // ==================== Max value ====================
 
-    private final DoubleProperty maxValue = new SimpleStyleableDoubleProperty(
-            StyleableProperties.MAX_VALUE, this, "maxValue", DEFAULT_MAX_VALUE) {
+    private final DoubleProperty maxValue = new SimpleDoubleProperty(this, "maxValue", DEFAULT_MAX_VALUE) {
         @Override
         protected void invalidated() {
             refresh();
@@ -78,8 +78,8 @@ public class RXRadialBarChart extends RXChart<RXChartItem> {
     };
 
     /**
-     * The value of a full bar. A higher value fills the bar, too. The initial value is 100; while
-     * it is 0 or lower, the bars stay empty.
+     * The value of a full bar. A higher value fills the bar, too. The initial value is 100; 0 or
+     * lower chooses a round value above the highest one.
      *
      * @return the max-value property
      */
@@ -212,26 +212,26 @@ public class RXRadialBarChart extends RXChart<RXChartItem> {
 
     private static final class StyleableProperties {
 
-        private static final CssMetaData<RXRadialBarChart, Number> MAX_VALUE = new PropertyMetaData<>(
-                "-rx-max-value", StyleConverter.getSizeConverter(), DEFAULT_MAX_VALUE, RXRadialBarChart::maxValueProperty);
-
         private static final CssMetaData<RXRadialBarChart, Number> SWEEP_ANGLE = new PropertyMetaData<>(
-                "-rx-sweep-angle", StyleConverter.getSizeConverter(), DEFAULT_SWEEP_ANGLE, RXRadialBarChart::sweepAngleProperty);
+                "-rx-sweep-angle", StyleConverter.getSizeConverter(), DEFAULT_SWEEP_ANGLE,
+                RXRadialBarChart::sweepAngleProperty);
 
         private static final CssMetaData<RXRadialBarChart, Number> BAR_THICKNESS = new PropertyMetaData<>(
-                "-rx-bar-thickness", StyleConverter.getSizeConverter(), DEFAULT_BAR_THICKNESS, RXRadialBarChart::barThicknessProperty);
+                "-rx-bar-thickness", StyleConverter.getSizeConverter(), DEFAULT_BAR_THICKNESS,
+                RXRadialBarChart::barThicknessProperty);
 
         private static final CssMetaData<RXRadialBarChart, Number> BAR_GAP = new PropertyMetaData<>(
                 "-fx-bar-gap", StyleConverter.getSizeConverter(), DEFAULT_BAR_GAP, RXRadialBarChart::barGapProperty);
 
         private static final CssMetaData<RXRadialBarChart, Boolean> LABELS_VISIBLE = new PropertyMetaData<>(
-                "-rx-labels-visible", StyleConverter.getBooleanConverter(), true, RXRadialBarChart::labelsVisibleProperty);
+                "-rx-labels-visible", StyleConverter.getBooleanConverter(), true,
+                RXRadialBarChart::labelsVisibleProperty);
 
         private static final List<CssMetaData<? extends Styleable, ?>> STYLEABLES = createStyleables();
 
         private static List<CssMetaData<? extends Styleable, ?>> createStyleables() {
             List<CssMetaData<? extends Styleable, ?>> styleables = new ArrayList<>(RXChart.getClassCssMetaData());
-            Collections.addAll(styleables, MAX_VALUE, SWEEP_ANGLE, BAR_THICKNESS, BAR_GAP, LABELS_VISIBLE);
+            Collections.addAll(styleables, SWEEP_ANGLE, BAR_THICKNESS, BAR_GAP, LABELS_VISIBLE);
             return List.copyOf(styleables);
         }
     }

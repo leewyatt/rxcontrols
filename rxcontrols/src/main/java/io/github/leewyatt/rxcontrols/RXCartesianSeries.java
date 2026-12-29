@@ -75,7 +75,8 @@ public abstract class RXCartesianSeries extends RXChartSeries {
 
     // ==================== Value text factory ====================
 
-    private final ObjectProperty<Function<Number, String>> valueTextFactory = new SimpleObjectProperty<>(this, "valueTextFactory");
+    private final ObjectProperty<Function<Number, String>> valueTextFactory =
+            new SimpleObjectProperty<>(this, "valueTextFactory");
 
     /**
      * Gives the text of a value in the tooltip and the value labels. With {@code null}, the

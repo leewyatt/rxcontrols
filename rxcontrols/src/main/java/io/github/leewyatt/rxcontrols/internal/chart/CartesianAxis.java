@@ -7,7 +7,6 @@ import javafx.scene.shape.Line;
 import javafx.scene.text.Text;
 import javafx.util.StringConverter;
 
-import java.text.NumberFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -18,7 +17,6 @@ import java.util.Map;
  */
 final class CartesianAxis {
 
-    private static final int INTERVALS = 5;
     private static final int MAX_INTERVALS = 100;
     private static final double LABEL_GAP = 8.0;
     private static final double TITLE_GAP = 8.0;
@@ -93,11 +91,11 @@ final class CartesianAxis {
         if (!axis.isAutoRanging() && high > low && Double.isFinite(high - low)) {
             double unit = axis.getTickUnit();
             boolean usable = unit > 0.0 && (high - low) / unit <= MAX_INTERVALS;
-            return new NiceScale(low, high, usable ? unit : NiceScale.of(low, high, false, INTERVALS).unit());
+            return new NiceScale(low, high, usable ? unit : NiceScale.of(low, high, false, NiceScale.INTERVALS).unit());
         }
         boolean zero = axis.isForceZeroInRange();
         if (grid == null) {
-            return NiceScale.of(extent[0], extent[1], zero, INTERVALS);
+            return NiceScale.of(extent[0], extent[1], zero, NiceScale.INTERVALS);
         }
         NiceScale other = grid.scale;
         boolean sharesZero = zero && other.lower() <= 0.0 && other.upper() >= 0.0;
@@ -149,7 +147,7 @@ final class CartesianAxis {
      */
     String text(double value) {
         StringConverter<Number> formatter = axis.getTickLabelFormatter();
-        return formatter == null ? NumberFormat.getInstance().format(value) : formatter.toString(value);
+        return formatter == null ? ChartTexts.tick(value, scale.unit()) : formatter.toString(value);
     }
 
     boolean hasFormatter() {
@@ -218,7 +216,8 @@ final class CartesianAxis {
             boolean fits = tick.opacity.target() == 0.0 || index++ % every == 0;
             double start = frame.horizontal ? frame.left : frame.top;
             double beyond = Math.max(start - position, position - start - length);
-            double opacity = tick.opacity.at(progress) * shown * Math.max(0.0, 1.0 - Math.max(0.0, beyond) / FADE_DISTANCE);
+            double opacity = tick.opacity.at(progress) * shown * Math.max(0.0, 1.0 - Math.max(0.0, beyond)
+                    / FADE_DISTANCE);
             tick.text.setOpacity(opacity);
             tick.text.setVisible(axis.isTickLabelsVisible() && fits);
             tick.line.setOpacity(opacity);

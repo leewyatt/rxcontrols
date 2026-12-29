@@ -1,0 +1,162 @@
+package io.github.leewyatt.rxcontrols;
+
+import io.github.leewyatt.rxcontrols.skins.RXGaugeSkin;
+import javafx.geometry.Bounds;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.layout.StackPane;
+import javafx.scene.shape.ClosePath;
+import javafx.scene.shape.Path;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Tests the arc, the texts and the transitions of {@link RXGauge}. */
+public class RXGaugeTest {
+
+    @BeforeAll
+    public static void startToolkit() throws InterruptedException {
+        PulseTestSupport.startToolkit();
+    }
+
+    private static long segments(RXGauge gauge, String part) {
+        return ((Path) gauge.lookup(".arc > ." + part)).getElements().stream().filter(ClosePath.class::isInstance).count();
+    }
+
+    private static String text(RXGauge gauge) {
+        return ((Label) gauge.lookup(".value")).getText();
+    }
+
+    @Test
+    public void segmentsLightUpInProportion() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXGauge gauge = ChartTestSupport.place(new RXGauge(25.0), 300.0, 300.0);
+            assertEquals(15, segments(gauge, "bar"));
+            assertEquals(45, segments(gauge, "track"));
+            gauge.setMin(20.0);
+            gauge.setMax(30.0);
+            gauge.setSegmentCount(10);
+            ChartTestSupport.layout(gauge);
+            assertEquals(5, segments(gauge, "bar"));
+            gauge.setSegmentCount(0);
+            ChartTestSupport.layout(gauge);
+            assertEquals(1, segments(gauge, "bar"));
+            assertEquals(1, segments(gauge, "track"));
+        });
+    }
+
+    @Test
+    public void unusableValuesLeaveTheArcEmptyOrFull() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXGauge gauge = ChartTestSupport.place(new RXGauge(250.0), 300.0, 300.0);
+            assertEquals(60, segments(gauge, "bar"));
+            assertEquals("250", text(gauge));
+            gauge.setValue(-5.0);
+            ChartTestSupport.layout(gauge);
+            assertEquals(0, segments(gauge, "bar"));
+            gauge.setValue(Double.NaN);
+            ChartTestSupport.layout(gauge);
+            assertEquals(0, segments(gauge, "bar"));
+            assertEquals("", text(gauge));
+            gauge.setValue(5.0);
+            gauge.setMax(0.0);
+            ChartTestSupport.layout(gauge);
+            assertEquals(0, segments(gauge, "bar"));
+        });
+    }
+
+    @Test
+    public void everythingStaysInsideAtAnyAngleAndSize() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXGauge gauge = new RXGauge(60.0);
+            gauge.setCaption("Load");
+            for (double sweep : new double[] {10.0, 100.0, 180.0, 230.0, 300.0, 400.0}) {
+                for (double[] size : new double[][] {{300.0, 300.0}, {400.0, 120.0}, {90.0, 300.0}}) {
+                    gauge.setSweepAngle(sweep);
+                    ChartTestSupport.place(gauge, size[0], size[1]);
+                    Bounds arc = gauge.lookup(".arc > .track").getBoundsInParent();
+                    assertTrue(arc.getMinX() >= -1.5 && arc.getMaxX() <= size[0] + 1.5 && arc.getMinY() >= -1.5
+                            && arc.getMaxY() <= size[1] + 1.5, sweep + " in " + size[0] + "x" + size[1] + ": " + arc);
+                }
+            }
+        });
+    }
+
+    @Test
+    public void textsFollowTheFactoryAndTheCaption() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXGauge gauge = ChartTestSupport.place(new RXGauge(76.0), 300.0, 300.0);
+            gauge.setValueTextFactory(value -> value.intValue() + "%");
+            gauge.setCaption("Goal");
+            ChartTestSupport.layout(gauge);
+            assertEquals("76%", text(gauge));
+            assertEquals(List.of("0%", "100%"), ChartTestSupport.texts(gauge, ".bound-label"));
+            assertEquals(List.of("Goal"), ChartTestSupport.texts(gauge, ".caption"));
+            gauge.setBoundLabelsVisible(false);
+            gauge.setCaption(null);
+            ChartTestSupport.layout(gauge);
+            assertTrue(ChartTestSupport.parts(gauge, ".bound-label").isEmpty());
+            assertTrue(ChartTestSupport.parts(gauge, ".caption").isEmpty());
+        });
+    }
+
+    @Test
+    public void displayOnlyControl() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXGauge gauge = new RXGauge(40.0);
+            assertFalse(gauge.isFocusTraversable());
+            assertEquals(40.0, gauge.queryAccessibleAttribute(AccessibleAttribute.VALUE));
+            assertEquals(100.0, gauge.queryAccessibleAttribute(AccessibleAttribute.MAX_VALUE));
+        });
+    }
+
+    @Test
+    public void movesToANewValueFromTheShownOne() throws Exception {
+        RXGauge gauge = PulseTestSupport.onFx(() -> new RXGauge(100.0));
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(gauge)));
+        try {
+            PulseTestSupport.waitPulses(150L);
+            double first = PulseTestSupport.onFx(() -> Double.parseDouble(text(gauge)));
+            assertTrue(first < 100.0, "fills up from the start: " + first);
+            PulseTestSupport.waitPulses(900L);
+            PulseTestSupport.runFx(() -> {
+                assertEquals("100", text(gauge));
+                gauge.setValue(0.0);
+            });
+            PulseTestSupport.waitPulses(120L);
+            double middle = PulseTestSupport.onFx(() -> Double.parseDouble(text(gauge)));
+            assertTrue(middle > 0.0 && middle < 100.0, "on the way: " + middle);
+            PulseTestSupport.runFx(() -> gauge.setAnimated(false));
+            PulseTestSupport.waitPulses(60L);
+            assertEquals("0", PulseTestSupport.onFx(() -> text(gauge)));
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    @Test
+    public void aReplacedSkinLeavesNothingBehind() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXGauge gauge = ChartTestSupport.place(new RXGauge(50.0), 300.0, 300.0);
+            Node former = gauge.lookup(".dial");
+            new RXGaugeSkin(gauge);
+            assertEquals(1, gauge.getChildrenUnmodifiable().size(), "a skin that is not installed adds nothing");
+            gauge.setSkin(new RXGaugeSkin(gauge) { });
+            ChartTestSupport.layout(gauge);
+            assertEquals(1, gauge.getChildrenUnmodifiable().size());
+            assertFalse(gauge.getChildrenUnmodifiable().contains(former));
+            gauge.setValue(75.0);
+            ChartTestSupport.layout(gauge);
+            assertEquals("75", text(gauge));
+            gauge.setSkin(null);
+            gauge.setValue(10.0);
+        });
+    }
+}

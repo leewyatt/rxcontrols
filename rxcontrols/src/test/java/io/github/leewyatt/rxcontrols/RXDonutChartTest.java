@@ -134,4 +134,15 @@ public class RXDonutChartTest {
             assertTrue(ChartTestSupport.parts(chart, ".total").isEmpty());
         });
     }
+
+    @Test
+    public void theTrackLeavesTheHoleOpen() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXDonutChart chart = ChartTestSupport.place(new RXDonutChart(new RXChartItem("a", 1.0)), 400.0, 300.0);
+            Node track = chart.lookup(".plot .track");
+            Bounds bounds = track.getBoundsInLocal();
+            assertFalse(track.contains(bounds.getCenterX(), bounds.getCenterY()));
+            assertTrue(track.contains(bounds.getMinX() + 4.0, bounds.getCenterY()));
+        });
+    }
 }

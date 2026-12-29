@@ -189,7 +189,8 @@ public final class RXValueAxis {
 
     // ==================== Tick label formatter ====================
 
-    private final ObjectProperty<StringConverter<Number>> tickLabelFormatter = new SimpleObjectProperty<>(this, "tickLabelFormatter");
+    private final ObjectProperty<StringConverter<Number>> tickLabelFormatter =
+            new SimpleObjectProperty<>(this, "tickLabelFormatter");
 
     /**
      * Gives the texts of the tick labels. Only {@code toString} is used; {@code fromString} is

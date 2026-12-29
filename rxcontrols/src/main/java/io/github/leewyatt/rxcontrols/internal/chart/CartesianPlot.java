@@ -335,7 +335,8 @@ public final class CartesianPlot extends ChartPlot {
                 : new ArrayList<>(shown.subList(lead + shift - newLead, lead + shift));
         int before = count;
         for (CartesianMark mark : marks) {
-            mark.commit(shift, newLead, mark.isColumn() ? index -> progress(index, before) : index -> progress, progress);
+            mark.commit(shift, newLead, mark.isColumn() ? index -> progress(index, before) : index -> progress,
+                    progress);
         }
         slide.commit(progress);
         slide.startFrom(slideNow + shift);

@@ -84,14 +84,14 @@ public final class RadialBarPlot extends ChartPlot {
         if (changed) {
             showNodes(bars.stream().map(bar -> bar.root).toList());
         }
-        double max = chart.getMaxValue();
+        double max = NiceScale.maximum(chart.getMaxValue(), items.stream().mapToDouble(ItemMark::drawnValue));
         for (Bar bar : bars) {
             int index = items.indexOf(bar.item);
             if (index >= 0) {
                 bar.show(context.color(index, bar.item.getColor()), context.trackColor(),
                         context.valueText(bar.item.getValue()));
             }
-            double share = max > 0.0 ? RXMath.clamp(ItemMark.drawnValue(bar.item) / max, 0.0, 1.0) : 0.0;
+            double share = Math.min(1.0, ItemMark.drawnValue(bar.item) / max);
             changed |= bar.value.aim(index < 0 ? 0.0 : share);
             changed |= bar.weight.aim(index >= 0 && bar.item.isVisible() ? 1.0 : 0.0);
         }
@@ -131,7 +131,8 @@ public final class RadialBarPlot extends ChartPlot {
         List<LegendEntry> entries = new ArrayList<>();
         for (int i = 0; i < items().size(); i++) {
             RXChartItem item = items().get(i);
-            entries.add(new LegendEntry(item, item.getName(), context.color(i, item.getColor()), item.visibleProperty()));
+            entries.add(new LegendEntry(item, item.getName(), context.color(i, item.getColor()),
+                    item.visibleProperty()));
         }
         return entries;
     }

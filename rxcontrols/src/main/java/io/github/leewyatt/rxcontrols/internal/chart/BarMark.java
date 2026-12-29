@@ -6,7 +6,6 @@ import javafx.scene.layout.Background;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
-import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
 import javafx.scene.text.Text;
 
@@ -19,8 +18,6 @@ final class BarMark extends CartesianMark {
 
     private static final double LOW_OPACITY = 0.65;
     private static final double STACK_GAP = 2.0;
-    private static final Color LIGHT_INK = Color.WHITE;
-    private static final Color DARK_INK = Color.web("#121a30");
 
     private final RXBarSeries bar;
     private final boolean horizontal;
@@ -46,15 +43,11 @@ final class BarMark extends CartesianMark {
     @Override
     void readLook() {
         String group = bar.getStackGroup();
-        String next = group == null ? null : "bar/" + secondary + "/" + group;
-        if ((next == null) != (stack == null)) {
-            // The labels inside a stack have a color of their own, the others that of the stylesheet.
-            labels.getChildren().clear();
-        }
-        stack = next;
+        stack = group == null ? null : "bar/" + secondary + "/" + group;
         // A gradient in every part of a stack would blur where one ends and the next starts.
-        upFill = stack != null ? color : gradient(color, fade(color, LOW_OPACITY), horizontal);
-        downFill = stack != null ? color : gradient(fade(color, LOW_OPACITY), color, horizontal);
+        upFill = stack != null ? color : ChartColors.gradient(color, ChartColors.fade(color, LOW_OPACITY), horizontal);
+        downFill = stack != null ? color : ChartColors.gradient(ChartColors.fade(color, LOW_OPACITY), color,
+                horizontal);
         radius = -1.0;
     }
 
@@ -120,7 +113,7 @@ final class BarMark extends CartesianMark {
             }
             region.setBackground(!outermost[i] ? plain : upward ? up : down);
             if (bar.isValueLabelsVisible() && i >= lead) {
-                Text text = label(used++, texts.apply(i - lead));
+                Text text = label(used++, texts.apply(i - lead), stack != null);
                 text.setOpacity(own.at(i - lead) * weight.at(shown));
                 if (stack == null) {
                     placeAtEnd(text, frame, c + width / 2.0, end, upward, LABEL_GAP);
@@ -137,7 +130,7 @@ final class BarMark extends CartesianMark {
         double textHeight = text.getLayoutBounds().getHeight();
         text.setX(frame.x(c, middle) - textWidth / 2.0);
         text.setY(frame.y(c, middle));
-        text.setFill(ink(color));
+        text.setFill(ChartColors.ink(color));
         double along = frame.horizontal ? textWidth : textHeight;
         double across = frame.horizontal ? textHeight : textWidth;
         text.setVisible(along + 4.0 <= length && across <= width + 2.0);
@@ -155,21 +148,6 @@ final class BarMark extends CartesianMark {
         up = new Background(new BackgroundFill(upFill, high, Insets.EMPTY));
         down = new Background(new BackgroundFill(downFill, low, Insets.EMPTY));
         plain = new Background(new BackgroundFill(color, CornerRadii.EMPTY, Insets.EMPTY));
-    }
-
-    /**
-     * Returns the text color that reads better on a fill.
-     */
-    static Color ink(Color fill) {
-        double luminance = 0.2126 * linear(fill.getRed()) + 0.7152 * linear(fill.getGreen())
-                + 0.0722 * linear(fill.getBlue());
-        // Where white and the dark ink have the same contrast; a little higher, since white reads
-        // better on a saturated fill than the formula says.
-        return luminance > 0.3 ? DARK_INK : LIGHT_INK;
-    }
-
-    private static double linear(double channel) {
-        return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
     }
 
     /** The progress of a category. */

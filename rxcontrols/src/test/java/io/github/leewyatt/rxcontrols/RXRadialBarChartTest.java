@@ -41,9 +41,18 @@ public class RXRadialBarChartTest {
             chart.setSweepAngle(360.0);
             ChartTestSupport.layout(chart);
             assertEquals(-90.0, arcs(chart, "arc").get(0).getLength(), 1e-9);
+        });
+    }
+
+    @Test
+    public void withoutAMaximumTheLongestBarIsNearlyFull() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXRadialBarChart chart = chart(65.0, 130.0);
             chart.setMaxValue(0.0);
             ChartTestSupport.layout(chart);
-            assertTrue(arcs(chart, "arc").isEmpty());
+            List<Double> lengths = arcs(chart, "arc").stream().map(Arc::getLength).toList();
+            assertTrue(lengths.get(1) <= -0.8 * 270.0 && lengths.get(1) >= -270.0, "" + lengths);
+            assertEquals(lengths.get(1) / 2.0, lengths.get(0), 1e-9);
         });
     }
 
@@ -55,7 +64,8 @@ public class RXRadialBarChartTest {
             double innermost = tracks.get(14).getRadiusX() - tracks.get(14).getStrokeWidth() / 2.0;
             assertTrue(innermost > 0.0);
             for (int i = 1; i < tracks.size(); i++) {
-                assertTrue(tracks.get(i - 1).getRadiusX() - tracks.get(i).getRadiusX() > tracks.get(i).getStrokeWidth());
+                assertTrue(tracks.get(i - 1).getRadiusX() - tracks.get(i).getRadiusX()
+                        > tracks.get(i).getStrokeWidth());
             }
         });
     }

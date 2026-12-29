@@ -5,13 +5,8 @@ import javafx.collections.ObservableList;
 import javafx.geometry.VPos;
 import javafx.scene.Group;
 import javafx.scene.paint.Color;
-import javafx.scene.paint.CycleMethod;
-import javafx.scene.paint.LinearGradient;
-import javafx.scene.paint.Stop;
 import javafx.scene.text.Text;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.IntToDoubleFunction;
 
 /**
@@ -35,6 +30,8 @@ abstract class CartesianMark {
     /** The group of series this one is piled up with, or {@code null}. */
     String stack;
     Color color;
+
+    private boolean labelsInside;
 
     /** Whether the series is no longer in the data. */
     boolean gone;
@@ -118,11 +115,20 @@ abstract class CartesianMark {
 
     /**
      * Returns a label node, styled and with the text.
+     *
+     * @param position the position of the label in the series
+     * @param content  the text
+     * @param inside   whether it stands on its mark, in a color the caller sets
+     * @return the node
      */
-    final Text label(int position, String content) {
+    final Text label(int position, String content, boolean inside) {
+        if (inside != labelsInside) {
+            labelsInside = inside;
+            labels.getChildren().clear();
+        }
         while (labels.getChildren().size() <= position) {
             Text text = new Text();
-            text.getStyleClass().add("value-label");
+            text.getStyleClass().addAll("value-label", inside ? "inside" : "outside");
             text.setTextOrigin(VPos.CENTER);
             labels.getChildren().add(text);
             text.applyCss();
@@ -160,32 +166,5 @@ abstract class CartesianMark {
             text.setY(up ? end - distance - height / 2.0 : end + distance + height / 2.0);
             text.setVisible(text.isVisible() && width <= frame.step());
         }
-    }
-
-    // ==================== Paint ====================
-
-    /**
-     * Returns a gradient along the value axis.
-     *
-     * @param high       the color at the end of higher values
-     * @param low        the color at the other end
-     * @param horizontal whether the values run from left to right
-     * @return the paint
-     */
-    static LinearGradient gradient(Color high, Color low, boolean horizontal) {
-        return horizontal
-                ? new LinearGradient(1.0, 0.0, 0.0, 0.0, true, CycleMethod.NO_CYCLE, stops(high, low))
-                : new LinearGradient(0.0, 0.0, 0.0, 1.0, true, CycleMethod.NO_CYCLE, stops(high, low));
-    }
-
-    private static List<Stop> stops(Color high, Color low) {
-        List<Stop> stops = new ArrayList<>(2);
-        stops.add(new Stop(0.0, high));
-        stops.add(new Stop(1.0, low));
-        return stops;
-    }
-
-    static Color fade(Color color, double opacity) {
-        return color.deriveColor(0.0, 1.0, 1.0, opacity);
     }
 }

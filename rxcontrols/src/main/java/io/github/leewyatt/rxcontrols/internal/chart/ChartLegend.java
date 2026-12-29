@@ -23,6 +23,7 @@ import java.util.function.Consumer;
 public final class ChartLegend extends Pane {
 
     private static final PseudoClass OFF = PseudoClass.getPseudoClass("off");
+    private static final PseudoClass NEUTRAL = PseudoClass.getPseudoClass("neutral");
     private static final PseudoClass SWITCHABLE = PseudoClass.getPseudoClass("switchable");
     private static final CornerRadii SYMBOL_RADII = new CornerRadii(3.0);
     private static final double HGAP = 18.0;
@@ -130,7 +131,8 @@ public final class ChartLegend extends Pane {
                 to++;
             }
             if (move) {
-                double x = snappedLeftInset() + (vertical ? 0.0 : snapPositionX(Math.max(0.0, (width - rowWidth) / 2.0)));
+                double x = snappedLeftInset() + (vertical ? 0.0
+                        : snapPositionX(Math.max(0.0, (width - rowWidth) / 2.0)));
                 for (int i = from; i < to; i++) {
                     double entryWidth = Math.min(width, snapSizeX(entries.get(i).prefWidth(-1.0)));
                     entries.get(i).resizeRelocate(x, snappedTopInset() + y, entryWidth, rowHeight);
@@ -169,10 +171,12 @@ public final class ChartLegend extends Pane {
         private void show(LegendEntry entry) {
             this.entry = entry;
             setText(entry.name());
+            // Only for this state the stylesheet has a color, which would replace one set here.
+            pseudoClassStateChanged(NEUTRAL, entry.color() == null);
             if (entry.color() != null && !entry.color().equals(color)) {
-                color = entry.color();
-                symbol.setBackground(new Background(new BackgroundFill(color, SYMBOL_RADII, Insets.EMPTY)));
+                symbol.setBackground(new Background(new BackgroundFill(entry.color(), SYMBOL_RADII, Insets.EMPTY)));
             }
+            color = entry.color();
             pseudoClassStateChanged(OFF, entry.visible() != null && !entry.visible().get());
             updateSwitchable();
         }

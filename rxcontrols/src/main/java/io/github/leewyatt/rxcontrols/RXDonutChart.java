@@ -296,19 +296,22 @@ public class RXDonutChart extends RXChart<RXChartItem> {
     private static final class StyleableProperties {
 
         private static final CssMetaData<RXDonutChart, Number> START_ANGLE = new PropertyMetaData<>(
-                "-fx-start-angle", StyleConverter.getSizeConverter(), DEFAULT_START_ANGLE, RXDonutChart::startAngleProperty);
+                "-fx-start-angle", StyleConverter.getSizeConverter(), DEFAULT_START_ANGLE,
+                RXDonutChart::startAngleProperty);
 
         private static final CssMetaData<RXDonutChart, Boolean> CLOCKWISE = new PropertyMetaData<>(
                 "-fx-clockwise", StyleConverter.getBooleanConverter(), true, RXDonutChart::clockwiseProperty);
 
         private static final CssMetaData<RXDonutChart, Number> HOLE_RATIO = new PropertyMetaData<>(
-                "-rx-hole-ratio", StyleConverter.getSizeConverter(), DEFAULT_HOLE_RATIO, RXDonutChart::holeRatioProperty);
+                "-rx-hole-ratio", StyleConverter.getSizeConverter(), DEFAULT_HOLE_RATIO,
+                RXDonutChart::holeRatioProperty);
 
         private static final CssMetaData<RXDonutChart, Number> SLICE_GAP = new PropertyMetaData<>(
                 "-rx-slice-gap", StyleConverter.getSizeConverter(), DEFAULT_SLICE_GAP, RXDonutChart::sliceGapProperty);
 
         private static final CssMetaData<RXDonutChart, Number> SLICE_RADIUS = new PropertyMetaData<>(
-                "-rx-slice-radius", StyleConverter.getSizeConverter(), DEFAULT_SLICE_RADIUS, RXDonutChart::sliceRadiusProperty);
+                "-rx-slice-radius", StyleConverter.getSizeConverter(), DEFAULT_SLICE_RADIUS,
+                RXDonutChart::sliceRadiusProperty);
 
         private static final CssMetaData<RXDonutChart, Boolean> TOTAL_VISIBLE = new PropertyMetaData<>(
                 "-rx-total-visible", StyleConverter.getBooleanConverter(), true, RXDonutChart::totalVisibleProperty);

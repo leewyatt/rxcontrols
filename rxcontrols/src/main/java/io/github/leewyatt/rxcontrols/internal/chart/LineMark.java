@@ -2,7 +2,6 @@ package io.github.leewyatt.rxcontrols.internal.chart;
 
 import io.github.leewyatt.rxcontrols.RXLineSeries;
 import javafx.scene.Group;
-import javafx.scene.shape.ArcTo;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.ClosePath;
 import javafx.scene.shape.CubicCurveTo;
@@ -69,7 +68,8 @@ final class LineMark extends CartesianMark {
         filledStack = stack != null && line.isAreaVisible();
         area.setVisible(line.isAreaVisible());
         area.setStroke(null);
-        area.setFill(filledStack ? color : gradient(fade(color, AREA_OPACITY), fade(color, 0.02), horizontal));
+        area.setFill(filledStack ? color : ChartColors.gradient(ChartColors.fade(color, AREA_OPACITY),
+                ChartColors.fade(color, 0.02), horizontal));
         stroke.setVisible(!filledStack);
         stroke.setStroke(color);
         stroke.setFill(null);
@@ -81,7 +81,7 @@ final class LineMark extends CartesianMark {
         separator.setVisible(filledStack);
         separator.setFill(null);
         symbols.setFill(color);
-        halo.setFill(fade(color, 0.2));
+        halo.setFill(ChartColors.fade(color, 0.2));
         halo.setStroke(null);
         dot.setFill(color);
     }
@@ -130,7 +130,7 @@ final class LineMark extends CartesianMark {
         if (line.isValueLabelsVisible() && shown > 0.0) {
             for (int i = lead; i < top.length; i++) {
                 if (!Double.isNaN(top[i])) {
-                    Text text = label(used++, texts.apply(i - lead));
+                    Text text = label(used++, texts.apply(i - lead), false);
                     placeAtEnd(text, frame, frame.category(i - lead), axis.position(top[i], frame, progress), true,
                             LABEL_GAP + SYMBOL_RADIUS);
                     text.setOpacity(shown);
@@ -174,7 +174,7 @@ final class LineMark extends CartesianMark {
         // A point without a neighbor has no line to show it.
         if (line.isSymbolsVisible() && !dense || count == 1) {
             for (int i = 0; i < count; i++) {
-                circle(symbolElements, frame.x(c[i], v[i]), frame.y(c[i], v[i]));
+                RingShapes.circle(symbolElements, frame.x(c[i], v[i]), frame.y(c[i], v[i]), SYMBOL_RADIUS);
             }
         }
     }
@@ -231,13 +231,6 @@ final class LineMark extends CartesianMark {
             row[i] = row[count - 1 - i];
             row[count - 1 - i] = other;
         }
-    }
-
-    private static void circle(List<PathElement> elements, double x, double y) {
-        elements.add(new MoveTo(x + SYMBOL_RADIUS, y));
-        elements.add(new ArcTo(SYMBOL_RADIUS, SYMBOL_RADIUS, 0.0, x - SYMBOL_RADIUS, y, false, true));
-        elements.add(new ArcTo(SYMBOL_RADIUS, SYMBOL_RADIUS, 0.0, x + SYMBOL_RADIUS, y, false, true));
-        elements.add(new ClosePath());
     }
 
     /** Puts the marker on a category, or hides it with {@code -1}. */

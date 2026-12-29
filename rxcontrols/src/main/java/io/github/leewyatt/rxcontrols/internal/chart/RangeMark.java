@@ -44,9 +44,9 @@ final class RangeMark extends CartesianMark {
 
     @Override
     void readLook() {
-        lowColor = range.getLowColor() != null ? range.getLowColor() : fade(color, LOW_OPACITY);
+        lowColor = range.getLowColor() != null ? range.getLowColor() : ChartColors.fade(color, LOW_OPACITY);
         dumbbell = range.getShape() == RXRangeSeries.Shape.DUMBBELL;
-        background = new Background(new BackgroundFill(gradient(color, lowColor, horizontal),
+        background = new Background(new BackgroundFill(ChartColors.gradient(color, lowColor, horizontal),
                 new CornerRadii(1000.0), Insets.EMPTY));
     }
 
@@ -115,10 +115,10 @@ final class RangeMark extends CartesianMark {
             node.place(frame, c, high, low, width);
             if (range.isValueLabelsVisible() && i >= lead) {
                 double distance = LABEL_GAP + (dumbbell ? Math.min(MAX_DOT_RADIUS, width / 2.0) : 0.0);
-                Text highText = label(used++, highTexts.apply(i - lead));
+                Text highText = label(used++, highTexts.apply(i - lead), false);
                 placeAtEnd(highText, frame, c, high, true, distance);
                 highText.setOpacity(own.at(i - lead) * weight.at(shown));
-                Text lowText = label(used++, lowTexts.apply(i - lead));
+                Text lowText = label(used++, lowTexts.apply(i - lead), false);
                 placeAtEnd(lowText, frame, c, low, false, distance);
                 lowText.setOpacity(own.at(i - lead) * weight.at(shown));
             }

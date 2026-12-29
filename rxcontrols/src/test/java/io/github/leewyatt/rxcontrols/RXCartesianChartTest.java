@@ -123,7 +123,8 @@ public class RXCartesianChartTest {
             assertEquals("category 0", ChartTestSupport.texts(chart, ".category-label").get(0));
             assertTrue(labels.size() > 2 && labels.size() < 10, "labels: " + labels.size());
             for (int i = 1; i < labels.size(); i++) {
-                assertTrue(labels.get(i - 1).getBoundsInParent().getMaxX() <= labels.get(i).getBoundsInParent().getMinX());
+                assertTrue(labels.get(i - 1).getBoundsInParent().getMaxX()
+                        <= labels.get(i).getBoundsInParent().getMinX());
             }
         });
     }

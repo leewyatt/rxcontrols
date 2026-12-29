@@ -142,7 +142,8 @@ public class RXChartTest {
             List<Node> entries = ChartTestSupport.parts(chart, ".legend > .item");
             Node legend = chart.lookup(".legend");
             assertEquals(12, entries.size());
-            assertTrue(entries.stream().allMatch(entry -> legend.getLayoutBounds().contains(entry.getBoundsInParent())));
+            assertTrue(entries.stream()
+                    .allMatch(entry -> legend.getLayoutBounds().contains(entry.getBoundsInParent())));
         });
     }
 

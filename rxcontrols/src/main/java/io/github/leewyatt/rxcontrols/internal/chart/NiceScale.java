@@ -1,5 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
+import java.util.stream.DoubleStream;
+
 /**
  * The range of a value axis with round ticks.
  *
@@ -11,6 +13,9 @@ public record NiceScale(double lower, double upper, double unit) {
 
     private static final double[] STEPS = {1.0, 2.0, 2.5, 5.0, 10.0};
     private static final double[] ALIGNED_STEPS = {1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0};
+
+    /** The usual number of intervals. */
+    static final int INTERVALS = 5;
 
     /** Rounding noise, as a part of a step. */
     private static final double NOISE = 1e-9;
@@ -27,7 +32,8 @@ public record NiceScale(double lower, double upper, double unit) {
     public static NiceScale of(double min, double max, boolean zero, int intervals) {
         double[] range = widen(min, max, zero);
         double unit = roundUp((range[1] - range[0]) / Math.max(1, intervals), STEPS);
-        return new NiceScale(Math.floor(range[0] / unit + NOISE) * unit, Math.ceil(range[1] / unit - NOISE) * unit, unit);
+        return new NiceScale(Math.floor(range[0] / unit + NOISE) * unit, Math.ceil(range[1] / unit - NOISE) * unit,
+                unit);
     }
 
     /**
@@ -60,6 +66,17 @@ public record NiceScale(double lower, double upper, double unit) {
             lower = Math.floor(range[0] / unit + NOISE) * unit;
         }
         return new NiceScale(lower, lower + count * unit, unit);
+    }
+
+    /**
+     * Returns the value at the full length of a bar.
+     *
+     * @param set    the value set by the application
+     * @param values the values to cover if that is not positive
+     * @return the set value, or a round one above the highest value
+     */
+    static double maximum(double set, DoubleStream values) {
+        return set > 0.0 && Double.isFinite(set) ? set : of(0.0, values.max().orElse(0.0), true, INTERVALS).upper();
     }
 
     /**
