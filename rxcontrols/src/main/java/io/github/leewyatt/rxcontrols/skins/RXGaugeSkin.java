@@ -87,7 +87,7 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
         disposer.registerListener(gauge.valueTextFactoryProperty(), this::updateTexts);
         disposer.registerListener(gauge.boundLabelsVisibleProperty(), this::updateTexts);
         disposer.registerListener(gauge.sweepAngleProperty(), this::updateTexts);
-        disposer.registerListener(gauge.barThicknessProperty(), dial::requestLayout);
+        disposer.registerListener(gauge.barThicknessProperty(), this::updateSize);
         disposer.registerListener(gauge.segmentCountProperty(), dial::requestLayout);
         disposer.registerListener(gauge.lowColorProperty(), dial::requestLayout);
         disposer.registerListener(gauge.highColorProperty(), dial::requestLayout);
@@ -117,6 +117,7 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
     private void moveToValue() {
         RXGauge gauge = getSkinnable();
         double target = gauge.getValue();
+        boolean empty = Double.isNaN(shown.target());
         if (treeShowing.get() && !appeared) {
             // The first appearance fills the arc from its start.
             appeared = true;
@@ -133,6 +134,9 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
             jump();
         } else if (changed) {
             shown.commit(EASE.interpolate(0.0, 1.0, progress));
+            if (empty) {
+                shown.startFrom(gauge.getMin());
+            }
             clock.play(duration);
         }
     }
@@ -153,7 +157,11 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
         caption.setText(gauge.getCaption());
         minLabel.setText(text(gauge.getMin()));
         maxLabel.setText(text(gauge.getMax()));
-        gauge.requestLayout();
+        updateSize();
+    }
+
+    private void updateSize() {
+        getSkinnable().requestLayout();
         dial.requestLayout();
     }
 
@@ -174,7 +182,8 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
     }
 
     private double labelHeight() {
-        return getSkinnable().isBoundLabelsVisible() ? minLabel.prefHeight(-1.0) + LABEL_GAP : 0.0;
+        // A full circle has no ends to label.
+        return getSkinnable().isBoundLabelsVisible() && sweep() < 360.0 ? minLabel.prefHeight(-1.0) + LABEL_GAP : 0.0;
     }
 
     /** How far the arc reaches below its center; negative if it ends above. */

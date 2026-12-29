@@ -191,8 +191,8 @@ public class RXRadialBarChart extends RXChart<RXChartItem> {
 
     /**
      * Whether the name and the value stand in front of the start of each bar, if the
-     * {@link #sweepAngleProperty() sweep angle} leaves the room. The initial value is
-     * {@code true}.
+     * {@link #sweepAngleProperty() sweep angle} leaves the room and the bars are not too close
+     * together for a line of text. The initial value is {@code true}.
      *
      * @return the labels-visible property
      */

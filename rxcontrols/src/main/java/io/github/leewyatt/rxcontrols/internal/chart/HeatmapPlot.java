@@ -271,7 +271,8 @@ public final class HeatmapPlot extends ChartPlot {
         valueSizer.setText(text);
         if (valueSizer.getLayoutBounds().getWidth() + 2.0 * VALUE_INSET <= width
                 && valueSizer.getLayoutBounds().getHeight() <= height) {
-            graphics.setFill(ChartColors.fade(ChartColors.ink(fill), progress(column, columns)));
+            graphics.setFill(ChartColors.fade(ChartColors.ink(fill),
+                    isEntering() ? progress(column, columns) : 1.0));
             graphics.fillText(text, x + width / 2.0, y + height / 2.0);
         }
     }
@@ -405,14 +406,14 @@ public final class HeatmapPlot extends ChartPlot {
     protected void click(double x, double y) {
         int row = cellAt(y - top, cellHeight, rows.size());
         int column = cellAt(x - left, cellWidth, columns);
-        if (row >= 0 && column >= 0) {
+        if (row >= 0 && column >= 0 && !Double.isNaN(rows.get(row).valueAt(column))) {
             context.fireAction(rows.get(row).series, column);
         }
     }
 
     /** {@inheritDoc} */
     @Override
-    public void emphasize(Object key) {
+    protected void showEmphasis(Object key) {
         // The legend has no entries.
     }
 

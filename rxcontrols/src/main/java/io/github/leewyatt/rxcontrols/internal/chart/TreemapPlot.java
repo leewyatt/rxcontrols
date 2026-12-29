@@ -2,7 +2,6 @@ package io.github.leewyatt.rxcontrols.internal.chart;
 
 import io.github.leewyatt.rxcontrols.RXChartItem;
 import io.github.leewyatt.rxcontrols.RXTreemapChart;
-import io.github.leewyatt.rxcontrols.utils.RXFormat;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.scene.Group;
@@ -15,6 +14,7 @@ import javafx.scene.paint.Color;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Draws the tiles of an {@link RXTreemapChart}.
@@ -33,7 +33,6 @@ public final class TreemapPlot extends ChartPlot {
 
     private final RXTreemapChart chart;
     private final List<Tile> tiles = new ArrayList<>();
-    private RXChartItem hovered;
 
     /**
      * Creates the plot.
@@ -83,6 +82,7 @@ public final class TreemapPlot extends ChartPlot {
         for (int i = 0; i < tiles.size(); i++) {
             tiles.get(i).commit(progress(i, tiles.size()));
         }
+        drop(tile -> tile.gone && tile.presence.isFaded());
     }
 
     /** {@inheritDoc} */
@@ -97,7 +97,11 @@ public final class TreemapPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected void settle() {
-        if (tiles.removeIf(tile -> !items().contains(tile.item))) {
+        drop(tile -> tile.gone);
+    }
+
+    private void drop(Predicate<Tile> condition) {
+        if (tiles.removeIf(condition)) {
             showNodes(tiles.stream().map(tile -> tile.root).toList());
         }
     }
@@ -164,9 +168,9 @@ public final class TreemapPlot extends ChartPlot {
         }
         emphasize(tile.item);
         double sum = items().stream().mapToDouble(ItemMark::drawnValue).sum();
-        String share = RXFormat.percent(ItemMark.drawnValue(tile.item) / sum, 1);
+        double value = tile.item.getValue();
         context.showTooltip(null, List.of(new TooltipRow(tile.color, tile.item.getName(),
-                context.valueText(tile.item.getValue()) + "  (" + share + ")")), x, y);
+                ChartTexts.withShare(context.valueText(value), value / sum))), x, y);
     }
 
     /** {@inheritDoc} */
@@ -187,13 +191,10 @@ public final class TreemapPlot extends ChartPlot {
 
     /** {@inheritDoc} */
     @Override
-    public void emphasize(Object key) {
-        if (key == hovered) {
-            return;
-        }
-        hovered = (RXChartItem) key;
+    protected void showEmphasis(Object key) {
+        boolean all = !(key instanceof RXChartItem item) || !item.isVisible();
         fade(tiles.stream().map(tile -> tile.pane).toList(),
-                node -> hovered == null || !hovered.isVisible() || node.getUserData() == hovered ? 1.0 : DIMMED);
+                node -> all || node.getUserData() == key ? 1.0 : DIMMED);
     }
 
     private final class Tile extends ItemMark {

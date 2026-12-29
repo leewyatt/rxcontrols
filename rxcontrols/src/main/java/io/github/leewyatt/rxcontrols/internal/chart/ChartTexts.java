@@ -1,5 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
+import io.github.leewyatt.rxcontrols.utils.RXFormat;
+
 import java.text.NumberFormat;
 
 /**
@@ -44,6 +46,18 @@ public final class ChartTexts {
     }
 
     /**
+     * Adds the share of the whole to the text of a value, unless the text already is that share.
+     *
+     * @param value the text of the value
+     * @param share the share, from 0 to 1
+     * @return the text of both
+     */
+    static String withShare(String value, double share) {
+        String percent = RXFormat.percent(share, 1);
+        return percent.equals(value) ? percent : value + "  (" + percent + ")";
+    }
+
+    /**
      * Returns the number to show while a text counts up or down: with the decimals of the
      * last one, so that they do not come and go.
      *
@@ -55,7 +69,8 @@ public final class ChartTexts {
         double factor = 1.0;
         for (int i = 0; i <= DECIMALS; i++) {
             if (Math.abs(target * factor - Math.rint(target * factor)) < ROUNDING_NOISE) {
-                return Math.rint(shown * factor) / factor;
+                // Adding 0 turns the negative zero, which would be written "-0", into 0.
+                return Math.rint(shown * factor) / factor + 0.0;
             }
             factor *= 10.0;
         }

@@ -87,6 +87,11 @@ final class LineMark extends CartesianMark {
     }
 
     @Override
+    double labelDistance() {
+        return LABEL_GAP + SYMBOL_RADIUS;
+    }
+
+    @Override
     double freshStart() {
         return Double.NaN;
     }
@@ -129,10 +134,12 @@ final class LineMark extends CartesianMark {
         int used = 0;
         if (line.isValueLabelsVisible() && shown > 0.0) {
             for (int i = lead; i < top.length; i++) {
-                if (!Double.isNaN(top[i])) {
+                // A stacked line goes on over a missing value, which has no label.
+                double c = frame.category(i - lead);
+                if (!Double.isNaN(top[i]) && !Double.isNaN(values.target(i - lead))
+                        && c <= frame.categoryStart() + frame.uncovered * frame.categoryLength()) {
                     Text text = label(used++, texts.apply(i - lead), false);
-                    placeAtEnd(text, frame, frame.category(i - lead), axis.position(top[i], frame, progress), true,
-                            LABEL_GAP + SYMBOL_RADIUS);
+                    placeAtEnd(text, frame, c, axis.position(top[i], frame, progress), true, labelDistance());
                     text.setOpacity(shown);
                 }
             }
@@ -149,7 +156,7 @@ final class LineMark extends CartesianMark {
         for (int i = 0; i < count; i++) {
             c[i] = frame.category(from + i - lead);
             v[i] = axis.position(top[from + i], frame, progress);
-            b[i] = axis.position(base[from + i], frame, progress);
+            b[i] = axis.position(base[from + i] == 0.0 ? axis.baseline(progress) : base[from + i], frame, progress);
         }
         boolean dense = count > DENSE * Math.max(1.0, c[count - 1] - c[0]) && count > 4;
         if (dense) {
@@ -241,6 +248,7 @@ final class LineMark extends CartesianMark {
         if (shown) {
             double c = frame.category(index);
             double v = axis.position(top[lead + index], frame, progress);
+            marker.setVisible(frame.covers(c, v));
             marker.setLayoutX(frame.x(c, v));
             marker.setLayoutY(frame.y(c, v));
         }

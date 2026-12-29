@@ -10,6 +10,7 @@ import javafx.scene.paint.Paint;
 import javafx.scene.text.Text;
 
 import java.util.function.IntFunction;
+import java.util.function.IntToDoubleFunction;
 
 /**
  * Draws a bar series, one node per bar.
@@ -72,11 +73,11 @@ final class BarMark extends CartesianMark {
      * @param width  the width of the bar
      * @param corner the radius of the free end
      * @param shown  the progress of the axis
-     * @param own    the progress of each category
+     * @param labels the opacity of the value label of each category
      * @param texts  the texts of the value labels
      */
-    void draw(CartesianFrame frame, int lead, double offset, double width, double corner, double shown, Progress own,
-              IntFunction<String> texts) {
+    void draw(CartesianFrame frame, int lead, double offset, double width, double corner, double shown,
+              IntToDoubleFunction labels, IntFunction<String> texts) {
         prepare(Math.min(corner, width / 2.0));
         while (root.getChildren().size() < top.length) {
             Region region = new Region();
@@ -89,9 +90,8 @@ final class BarMark extends CartesianMark {
         int used = 0;
         for (int i = 0; i < top.length; i++) {
             Region region = (Region) root.getChildren().get(i);
-            boolean present = !Double.isNaN(top[i]) && top[i] != base[i] && width > 0.0;
-            region.setVisible(present);
-            if (!present) {
+            if (Double.isNaN(top[i]) || top[i] == base[i] || width <= 0.0) {
+                region.setVisible(false);
                 continue;
             }
             boolean upward = top[i] > base[i];
@@ -104,8 +104,19 @@ final class BarMark extends CartesianMark {
             double c = frame.category(i - lead) + offset;
             double place = still ? Math.round(c) : c;
             double size = still ? Math.max(1.0, Math.round(width)) : width;
+            // The names of the categories are right behind the lower end of the axis.
             double low = Math.min(start, end);
-            double length = Math.abs(end - start);
+            double high = Math.max(start, end);
+            if (frame.horizontal) {
+                low = Math.max(low, frame.left);
+            } else {
+                high = Math.min(high, frame.top + frame.height);
+            }
+            double length = high - low;
+            region.setVisible(length > 0.0);
+            if (length <= 0.0) {
+                continue;
+            }
             if (frame.horizontal) {
                 region.resizeRelocate(low, place, length, size);
             } else {
@@ -114,9 +125,9 @@ final class BarMark extends CartesianMark {
             region.setBackground(!outermost[i] ? plain : upward ? up : down);
             if (bar.isValueLabelsVisible() && i >= lead) {
                 Text text = label(used++, texts.apply(i - lead), stack != null);
-                text.setOpacity(own.at(i - lead) * weight.at(shown));
+                text.setOpacity(labels.applyAsDouble(i - lead) * weight.at(shown));
                 if (stack == null) {
-                    placeAtEnd(text, frame, c + width / 2.0, end, upward, LABEL_GAP);
+                    placeAtEnd(text, frame, c + width / 2.0, end, upward, labelDistance());
                 } else {
                     placeInside(text, frame, c + width / 2.0, low + length / 2.0, length, width);
                 }
@@ -133,7 +144,7 @@ final class BarMark extends CartesianMark {
         text.setFill(ChartColors.ink(color));
         double along = frame.horizontal ? textWidth : textHeight;
         double across = frame.horizontal ? textHeight : textWidth;
-        text.setVisible(along + 4.0 <= length && across <= width + 2.0);
+        text.setVisible(along + 4.0 <= length && across <= width + 2.0 && frame.covers(c, middle));
     }
 
     private void prepare(double corner) {
@@ -148,11 +159,5 @@ final class BarMark extends CartesianMark {
         up = new Background(new BackgroundFill(upFill, high, Insets.EMPTY));
         down = new Background(new BackgroundFill(downFill, low, Insets.EMPTY));
         plain = new Background(new BackgroundFill(color, CornerRadii.EMPTY, Insets.EMPTY));
-    }
-
-    /** The progress of a category. */
-    interface Progress {
-
-        double at(int index);
     }
 }

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * The legend of a chart: its entries in centered rows, or in a column at the side of the
+ * The legend of a chart: its entries in centered rows, or in columns at the side of the
  * chart. A click on an entry switches its data element on and off.
  */
 public final class ChartLegend extends Pane {
@@ -66,7 +66,7 @@ public final class ChartLegend extends Pane {
     }
 
     /**
-     * Sets whether the entries stand in a column.
+     * Sets whether the entries stand in columns.
      *
      * @param vertical whether they do
      */
@@ -91,9 +91,13 @@ public final class ChartLegend extends Pane {
     @Override
     protected double computePrefWidth(double height) {
         double width = 0.0;
-        for (Region entry : getManagedChildrenAsRegions()) {
-            double entryWidth = snapSizeX(entry.prefWidth(-1.0));
-            width = vertical ? Math.max(width, entryWidth) : width + (width > 0.0 ? HGAP : 0.0) + entryWidth;
+        if (vertical) {
+            width = placeColumns(height < 0.0 ? Double.MAX_VALUE : height - snappedTopInset() - snappedBottomInset(),
+                    false);
+        } else {
+            for (Region entry : getManagedChildrenAsRegions()) {
+                width += (width > 0.0 ? HGAP : 0.0) + snapSizeX(entry.prefWidth(-1.0));
+            }
         }
         return snappedLeftInset() + width + snappedRightInset();
     }
@@ -101,17 +105,53 @@ public final class ChartLegend extends Pane {
     /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
-        double inner = width < 0.0 ? Double.MAX_VALUE : width - snappedLeftInset() - snappedRightInset();
-        return snappedTopInset() + place(inner, false) + snappedBottomInset();
+        // The chart gives a legend at its side the height that is there, and asks for the width before.
+        double inner = vertical ? 0.0
+                : width < 0.0 ? Double.MAX_VALUE : width - snappedLeftInset() - snappedRightInset();
+        return snappedTopInset() + placeRows(inner, false) + snappedBottomInset();
     }
 
     /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
-        place(getWidth() - snappedLeftInset() - snappedRightInset(), true);
+        if (vertical) {
+            placeColumns(getHeight() - snappedTopInset() - snappedBottomInset(), true);
+        } else {
+            placeRows(getWidth() - snappedLeftInset() - snappedRightInset(), true);
+        }
     }
 
-    private double place(double width, boolean move) {
+    /** Returns the width of the columns. */
+    private double placeColumns(double height, boolean move) {
+        List<Region> entries = getManagedChildrenAsRegions();
+        double x = 0.0;
+        int from = 0;
+        while (from < entries.size()) {
+            int to = from;
+            double y = 0.0;
+            double width = 0.0;
+            while (to < entries.size()) {
+                Region entry = entries.get(to);
+                double entryHeight = snapSizeY(entry.prefHeight(-1.0));
+                if (to > from && y + entryHeight > height + 0.5) {
+                    break;
+                }
+                double entryWidth = snapSizeX(entry.prefWidth(-1.0));
+                if (move) {
+                    entry.resizeRelocate(snappedLeftInset() + x, snappedTopInset() + y, entryWidth, entryHeight);
+                }
+                width = Math.max(width, entryWidth);
+                y += entryHeight + VGAP;
+                to++;
+            }
+            x += width + (to < entries.size() ? HGAP : 0.0);
+            from = to;
+        }
+        return x;
+    }
+
+    /** Returns the height of the rows. */
+    private double placeRows(double width, boolean move) {
         List<Region> entries = getManagedChildrenAsRegions();
         double y = 0.0;
         int from = 0;
@@ -123,7 +163,7 @@ public final class ChartLegend extends Pane {
                 double entryWidth = snapSizeX(entries.get(to).prefWidth(-1.0));
                 double next = rowWidth + (to > from ? HGAP : 0.0) + entryWidth;
                 // The half pixel keeps a row that was measured on its own from wrapping in its own width.
-                if (to > from && (vertical || next > width + 0.5)) {
+                if (to > from && next > width + 0.5) {
                     break;
                 }
                 rowWidth = next;
@@ -131,8 +171,7 @@ public final class ChartLegend extends Pane {
                 to++;
             }
             if (move) {
-                double x = snappedLeftInset() + (vertical ? 0.0
-                        : snapPositionX(Math.max(0.0, (width - rowWidth) / 2.0)));
+                double x = snappedLeftInset() + snapPositionX(Math.max(0.0, (width - rowWidth) / 2.0));
                 for (int i = from; i < to; i++) {
                     double entryWidth = Math.min(width, snapSizeX(entries.get(i).prefWidth(-1.0)));
                     entries.get(i).resizeRelocate(x, snappedTopInset() + y, entryWidth, rowHeight);

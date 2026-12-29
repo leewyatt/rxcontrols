@@ -2,7 +2,6 @@ package io.github.leewyatt.rxcontrols.internal.chart;
 
 import io.github.leewyatt.rxcontrols.RXChartItem;
 import io.github.leewyatt.rxcontrols.RXDonutChart;
-import io.github.leewyatt.rxcontrols.utils.RXFormat;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.collections.ObservableList;
 import javafx.geometry.NodeOrientation;
@@ -14,6 +13,7 @@ import javafx.scene.text.Text;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Draws the slices of an {@link RXDonutChart} and the total in its hole.
@@ -31,7 +31,6 @@ public final class DonutPlot extends ChartPlot {
     private final List<Slice> slices = new ArrayList<>();
     private final Tween sweep = new Tween(360.0);
     private Node center;
-    private RXChartItem hovered;
     private boolean itemsChanged;
 
     // The drawn ring, for finding the slice under the pointer.
@@ -119,6 +118,8 @@ public final class DonutPlot extends ChartPlot {
     protected void commit() {
         slices.forEach(slice -> slice.value.commit(progress()));
         sweep.commit(progress());
+        double shown = slices.stream().mapToDouble(slice -> slice.value.at(0.0)).sum();
+        drop(slice -> slice.gone && slice.value.at(0.0) <= shown * Tween.FADED);
     }
 
     /** {@inheritDoc} */
@@ -131,8 +132,11 @@ public final class DonutPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected void settle() {
-        ObservableList<RXChartItem> items = chart.getData();
-        if (slices.removeIf(slice -> items == null || !items.contains(slice.item))) {
+        drop(slice -> slice.gone);
+    }
+
+    private void drop(Predicate<Slice> condition) {
+        if (slices.removeIf(condition)) {
             showSlices();
         }
     }
@@ -241,9 +245,8 @@ public final class DonutPlot extends ChartPlot {
         emphasize(slice.item);
         double sum = slices.stream().mapToDouble(mark -> mark.value.target()).sum();
         double value = slice.item.getValue();
-        String share = sum > 0.0 ? RXFormat.percent(value / sum, 1) : "";
         context.showTooltip(null, List.of(new TooltipRow(slice.color, slice.item.getName(),
-                context.valueText(value) + "  (" + share + ")")), x, y);
+                ChartTexts.withShare(context.valueText(value), value / sum))), x, y);
     }
 
     /** {@inheritDoc} */
@@ -264,13 +267,10 @@ public final class DonutPlot extends ChartPlot {
 
     /** {@inheritDoc} */
     @Override
-    public void emphasize(Object key) {
-        if (key == hovered) {
-            return;
-        }
-        hovered = (RXChartItem) key;
+    protected void showEmphasis(Object key) {
+        boolean all = !(key instanceof RXChartItem item) || !item.isVisible();
         fade(slices.stream().map(slice -> slice.path).toList(),
-                node -> hovered == null || !hovered.isVisible() || node.getUserData() == hovered ? 1.0 : DIMMED);
+                node -> all || node.getUserData() == key ? 1.0 : DIMMED);
     }
 
     private static final class Slice extends ItemMark {

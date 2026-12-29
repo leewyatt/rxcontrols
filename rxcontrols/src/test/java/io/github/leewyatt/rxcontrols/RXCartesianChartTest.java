@@ -5,6 +5,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.ClosePath;
 import javafx.scene.shape.CubicCurveTo;
@@ -13,6 +14,7 @@ import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -111,6 +114,133 @@ public class RXCartesianChartTest {
     }
 
     @Test
+    public void whatIsBeyondAFixedRangeStaysInsideTheChart() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXBarSeries bars = new RXBarSeries("s", 160, -30, 50);
+            RXCartesianChart chart = chart(bars, new RXLineSeries("t", 40, 250, 20));
+            chart.getData().forEach(series -> series.setValueLabelsVisible(true));
+            chart.getValueAxis().setAutoRanging(false);
+            chart.getValueAxis().setUpperBound(100.0);
+            ChartTestSupport.layout(chart);
+            Bounds plot = chart.lookup(".plot").getLayoutBounds();
+            Node content = chart.lookup(".bar-series").getParent();
+            while (content.getClip() == null && !content.getStyleClass().contains("plot")) {
+                content = content.getParent();
+            }
+            assertTrue(plot.contains(content.getBoundsInParent()), "drawn at " + content.getBoundsInParent());
+            assertTrue(content.getBoundsInParent().getMaxY() <= nameBounds(chart).get(0).getMinY() + 1.0);
+            assertEquals(List.of("50", "40", "20"), ChartTestSupport.texts(chart, ".value-label"));
+            assertEquals(2, bars(chart).size(), "a bar below the axis is not drawn");
+        });
+    }
+
+    @Test
+    public void theSecondaryTicksShareTheGridOfAnyFixedRange() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXLineSeries second = new RXLineSeries("t", 3, 17, 8);
+            second.setSecondaryAxis(true);
+            RXCartesianChart chart = chart(new RXBarSeries("s", 10, 80, 40), second);
+            chart.getValueAxis().setAutoRanging(false);
+            chart.getValueAxis().setUpperBound(95.0);
+            ChartTestSupport.layout(chart);
+            double center = chart.lookup(".plot").getLayoutBounds().getWidth() / 2.0;
+            List<Long> left = tickHeights(chart, center, true);
+            assertTrue(left.size() > 3);
+            assertEquals(left, tickHeights(chart, center, false));
+        });
+    }
+
+    private static List<Long> tickHeights(RXCartesianChart chart, double center, boolean left) {
+        return ChartTestSupport.parts(chart, ".tick-label").stream().map(Node::getBoundsInParent)
+                .filter(bounds -> bounds.getMinX() < center == left)
+                .map(bounds -> Math.round(bounds.getCenterY())).sorted().toList();
+    }
+
+    @Test
+    public void tickLabelsAreTheSameHoweverTheRangeCameAbout() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianChart changed = lying(870000, 500000, 120000);
+            changed.getData().get(0).getValues().setAll(390000, 200000, 120000);
+            ChartTestSupport.layout(changed);
+            RXCartesianChart fresh = lying(390000, 200000, 120000);
+            assertEquals(ticks(fresh).stream().sorted().toList(), ticks(changed).stream().sorted().toList());
+        });
+    }
+
+    private static RXCartesianChart lying(Number... values) {
+        RXCartesianChart chart = new RXCartesianChart(new RXBarSeries("s", values));
+        chart.getCategories().setAll("a", "b", "c");
+        chart.setOrientation(Orientation.HORIZONTAL);
+        return ChartTestSupport.place(chart, 240.0, 200.0);
+    }
+
+    @Test
+    public void theAxisFormatIsAlsoThatOfTheValuesUntilTheyHaveTheirOwn() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXBarSeries bars = new RXBarSeries("s", 10, 20, 30);
+            bars.setValueLabelsVisible(true);
+            RXCartesianChart chart = chart(bars);
+            chart.getValueAxis().setTickLabelFormatter(new StringConverter<>() {
+                @Override
+                public String toString(Number value) {
+                    return value.intValue() + " GB";
+                }
+
+                @Override
+                public Number fromString(String text) {
+                    throw new UnsupportedOperationException();
+                }
+            });
+            ChartTestSupport.layout(chart);
+            assertEquals("0 GB", ticks(chart).get(0));
+            assertEquals(List.of("10 GB", "20 GB", "30 GB"), ChartTestSupport.texts(chart, ".value-label"));
+            chart.setValueTextFactory(value -> value.intValue() + " of the chart");
+            ChartTestSupport.layout(chart);
+            assertEquals("0 GB", ticks(chart).get(0));
+            assertEquals("10 of the chart", ChartTestSupport.texts(chart, ".value-label").get(0));
+            bars.setValueTextFactory(value -> value.intValue() + "!");
+            ChartTestSupport.layout(chart);
+            assertEquals("10!", ChartTestSupport.texts(chart, ".value-label").get(0));
+        });
+    }
+
+    private static List<Bounds> nameBounds(RXCartesianChart chart) {
+        return ChartTestSupport.parts(chart, ".category-label").stream().map(Node::getBoundsInParent).toList();
+    }
+
+    @Test
+    public void namesAreWholeEvenWithMoreCategoriesThanPixels() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianChart chart = new RXCartesianChart(new RXLineSeries("s"));
+            for (int i = 0; i < 1500; i++) {
+                chart.getCategories().add("" + i);
+                chart.getData().get(0).getValues().add(i % 100);
+            }
+            ChartTestSupport.place(chart, 400.0, 300.0);
+            List<Node> names = ChartTestSupport.parts(chart, ".category-label");
+            assertTrue(names.size() > 3, "names: " + names.size());
+            for (Node name : names) {
+                assertTrue(((Region) name).getWidth() >= ((Region) name).prefWidth(-1.0) - 1.0);
+            }
+        });
+    }
+
+    @Test
+    public void longNamesOfTheOuterCategoriesStayInsideThePlot() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianChart chart = new RXCartesianChart(new RXBarSeries("s", 1, 2, 3, 4, 5, 6, 7, 8));
+            for (int i = 0; i < 8; i++) {
+                chart.getCategories().add("Research and development");
+            }
+            ChartTestSupport.place(chart, 360.0, 260.0);
+            double width = chart.lookup(".plot").getLayoutBounds().getWidth();
+            for (Bounds name : nameBounds(chart)) {
+                assertTrue(name.getMinX() >= -1.0 && name.getMaxX() <= width + 1.0, name + " in " + width);
+            }
+        });
+    }
+
+    @Test
     public void namesThatDoNotFitAreLeftOutEvenly() throws Exception {
         PulseTestSupport.runFx(() -> {
             RXCartesianChart chart = new RXCartesianChart(new RXBarSeries("s"));
@@ -154,6 +284,61 @@ public class RXCartesianChartTest {
             assertEquals(1, bars(chart).size());
             assertEquals(firstName(chart), bars(chart).get(0).getCenterX(), 1.0);
         });
+    }
+
+    @Test
+    public void valueLabelsNeitherOverlapNorLeaveThePlot() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXBarSeries first = new RXBarSeries("a", 14900, 15100, 20000);
+            RXBarSeries second = new RXBarSeries("b", 15100, -20000, 9000);
+            first.setValueLabelsVisible(true);
+            second.setValueLabelsVisible(true);
+            RXCartesianChart chart = chart(first, second);
+            for (Orientation orientation : Orientation.values()) {
+                chart.setOrientation(orientation);
+                for (double width : new double[] {260.0, 400.0, 900.0}) {
+                    ChartTestSupport.place(chart, width, 300.0);
+                    List<Bounds> boxes = new ArrayList<>(ChartTestSupport.parts(chart, ".value-label").stream()
+                            .map(Node::getBoundsInParent).toList());
+                    // Of the first two bars, almost as long as each other, only one has room for its label.
+                    int expected = orientation == Orientation.VERTICAL ? 5 : 6;
+                    assertTrue(width < 900.0 || boxes.size() == expected, orientation + ": " + boxes.size());
+                    boxes.addAll(nameBounds(chart));
+                    double plotWidth = chart.lookup(".plot").getLayoutBounds().getWidth();
+                    for (int i = 0; i < boxes.size(); i++) {
+                        Bounds box = boxes.get(i);
+                        assertTrue(box.getMinX() >= -1.0 && box.getMaxX() <= plotWidth + 1.0 && box.getMinY() >= -1.0);
+                        for (int j = 0; j < i; j++) {
+                            assertFalse(overlaps(box, boxes.get(j)), orientation + ", " + width + ": " + box);
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    @Test
+    public void theRoomForValueLabelsFollowsTheFont() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            for (int size : new int[] {9, 24}) {
+                RXBarSeries series = new RXBarSeries("s", 1000000, 640000, 380000);
+                series.setValueLabelsVisible(true);
+                RXCartesianChart chart = new RXCartesianChart(series);
+                chart.getCategories().setAll("a", "b", "c");
+                chart.setOrientation(Orientation.HORIZONTAL);
+                chart.setStyle("-fx-font-size: " + size + "px;");
+                ChartTestSupport.place(chart, 700.0, 300.0);
+                double right = ChartTestSupport.parts(chart, ".value-label").stream()
+                        .mapToDouble(node -> node.getBoundsInParent().getMaxX()).max().orElseThrow();
+                assertEquals(chart.lookup(".plot").getLayoutBounds().getWidth(), right, 2.0, size + "px");
+            }
+        });
+    }
+
+    /** Whether two boxes share more than the room above and below the letters. */
+    private static boolean overlaps(Bounds box, Bounds other) {
+        return Math.min(box.getMaxX(), other.getMaxX()) - Math.max(box.getMinX(), other.getMinX()) > 1.0
+                && Math.min(box.getMaxY(), other.getMaxY()) - Math.max(box.getMinY(), other.getMinY()) > 4.0;
     }
 
     @Test
@@ -337,5 +522,93 @@ public class RXCartesianChartTest {
                 assertTrue(label.getLayoutBounds().getWidth() >= label.prefWidth(-1.0) - 0.01, "" + label);
             }
         });
+    }
+
+    @Test
+    public void anAreaAwayFromZeroEndsAtTheAxis() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXLineSeries series = new RXLineSeries("s", 70, 95, 85);
+            series.setAreaVisible(true);
+            RXCartesianChart chart = chart(series);
+            chart.getValueAxis().setForceZeroInRange(false);
+            ChartTestSupport.layout(chart);
+            assertTrue(chart.lookup(".area").getBoundsInParent().getMaxY()
+                    <= chart.lookup(".axis-line").getBoundsInParent().getMaxY() + 1.0);
+        });
+    }
+
+    @Test
+    public void aMissingValueOfAStackedLineHasNoLabel() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXLineSeries low = new RXLineSeries("a", 1, null, 3);
+            RXLineSeries high = new RXLineSeries("b", 4, 5, 6);
+            for (RXLineSeries series : List.of(low, high)) {
+                series.setStackGroup("one");
+                series.setValueLabelsVisible(true);
+            }
+            assertEquals(List.of("1", "3", "4", "5", "6"), ChartTestSupport.texts(chart(low, high), ".value-label"));
+        });
+    }
+
+    @Test
+    public void theLabelsOfALineKeepClearOfTheAxis() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXLineSeries series = new RXLineSeries("s", 32000, 45000, 39000);
+            series.setValueLabelsVisible(true);
+            RXCartesianChart chart = chart(series);
+            double axis = ChartTestSupport.parts(chart, ".tick-label").stream()
+                    .mapToDouble(node -> node.getBoundsInParent().getMaxX()).max().orElseThrow();
+            for (Node label : ChartTestSupport.parts(chart, ".value-label")) {
+                assertTrue(label.getBoundsInParent().getMinX() > axis);
+            }
+        });
+    }
+
+    @Test
+    public void aClickOnALineInFrontOfABarMeansTheLine() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXLineSeries line = new RXLineSeries("line", 50, 50, 50);
+            RXBarSeries bars = new RXBarSeries("bars", 100, 100, 100);
+            RXCartesianChart chart = chart(line, bars);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            Bounds bar = bars(chart).get(1);
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, bar.getCenterX() + 2.0, bar.getCenterY() + 2.0);
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, bar.getCenterX(), bar.getMinY() + 20.0);
+            assertSame(line, events.get(0).getElement());
+            assertSame(bars, events.get(1).getElement());
+        });
+    }
+
+    @Test
+    public void aSeriesThatLeavesStartsFromItsPlace() throws Exception {
+        RXCartesianChart chart = PulseTestSupport.onFx(() -> {
+            RXBarSeries last = new RXBarSeries("c", 3, 3, 3);
+            last.setValueLabelsVisible(true);
+            RXCartesianChart created = new RXCartesianChart(new RXBarSeries("a", 1, 1, 1), new RXBarSeries("b", 2, 2, 2),
+                    last);
+            created.setAnimationDuration(Duration.millis(200.0));
+            return created;
+        });
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(600L);
+            PulseTestSupport.runFx(() -> {
+                List<Double> places = bars(chart).stream().map(Bounds::getMinX).sorted().toList();
+                int labels = ChartTestSupport.parts(chart, ".value-label").size();
+                assertEquals(3, labels);
+                chart.setAnimationDuration(Duration.seconds(5.0));
+                Bounds second = bars(chart).get(3);
+                chart.getData().remove(0);
+                ChartTestSupport.layout(chart);
+                assertEquals(places, bars(chart).stream().map(Bounds::getMinX).sorted().toList());
+                assertEquals(second.getMinX(), chart.lookupAll(".bar-series").stream()
+                        .filter(node -> node.getUserData() == chart.getData().get(0)).findFirst().orElseThrow()
+                        .lookup(".bar").getBoundsInParent().getMinX(), 0.01);
+                assertEquals(labels, ChartTestSupport.parts(chart, ".value-label").size(), "labels do not blink");
+            });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
     }
 }

@@ -20,6 +20,7 @@ import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * Draws the grid, the names and the outlines of an {@link RXRadarChart}.
@@ -48,7 +49,6 @@ public final class RadarPlot extends ChartPlot {
     private final Tween max = new Tween(1.0);
     private int count;
     private int hovered = -1;
-    private Object emphasized;
 
     // The drawn grid, for finding the category under the pointer.
     private double centerX;
@@ -188,6 +188,7 @@ public final class RadarPlot extends ChartPlot {
             outline.weight.commit(progress);
         }
         max.commit(progress);
+        drop(outline -> outline.gone && outline.weight.isFaded());
     }
 
     /** {@inheritDoc} */
@@ -203,7 +204,11 @@ public final class RadarPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected void settle() {
-        if (outlines.removeIf(outline -> outline.gone)) {
+        drop(outline -> outline.gone);
+    }
+
+    private void drop(Predicate<Outline> condition) {
+        if (outlines.removeIf(condition)) {
             showOutlines();
         }
     }
@@ -401,11 +406,7 @@ public final class RadarPlot extends ChartPlot {
 
     /** {@inheritDoc} */
     @Override
-    public void emphasize(Object key) {
-        if (key == emphasized) {
-            return;
-        }
-        emphasized = key;
+    protected void showEmphasis(Object key) {
         boolean all = !(key instanceof RXChartSeries series) || !series.isVisible();
         fade(outlinesGroup.getChildren(), node -> all || node.getUserData() == key ? 1.0 : DIMMED);
     }

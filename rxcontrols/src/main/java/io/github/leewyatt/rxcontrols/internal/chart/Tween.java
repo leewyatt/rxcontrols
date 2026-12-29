@@ -6,6 +6,9 @@ package io.github.leewyatt.rxcontrols.internal.chart;
  */
 public final class Tween {
 
+    /** The part of a whole that cannot be seen any more. */
+    static final double FADED = 0.01;
+
     private double from;
     private double to;
     private double aim;
@@ -62,6 +65,15 @@ public final class Tween {
             return to;
         }
         return from + (to - from) * progress;
+    }
+
+    /**
+     * Returns whether an opacity or a share on its way to 0 has all but arrived there.
+     *
+     * @return whether nothing more can be seen of it
+     */
+    public boolean isFaded() {
+        return to == 0.0 && from < FADED;
     }
 
     /**

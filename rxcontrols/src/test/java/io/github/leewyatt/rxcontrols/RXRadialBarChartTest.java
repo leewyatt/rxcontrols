@@ -99,4 +99,15 @@ public class RXRadialBarChartTest {
             assertFalse(chart.isLegendVisible());
         });
     }
+
+    @Test
+    public void labelsOfNarrowBarsAreLeftOut() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXRadialBarChart chart = chart(50, 51, 52, 53, 54, 55, 56, 57, 58, 59);
+            ChartTestSupport.place(chart, 320.0, 240.0);
+            assertTrue(ChartTestSupport.parts(chart, ".bar > .label").isEmpty());
+            ChartTestSupport.place(chart, 900.0, 900.0);
+            assertEquals(20, ChartTestSupport.parts(chart, ".bar > .label").size());
+        });
+    }
 }

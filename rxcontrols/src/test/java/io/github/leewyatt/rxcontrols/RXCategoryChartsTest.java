@@ -192,6 +192,24 @@ public class RXCategoryChartsTest {
 
     /** The last name is moved inwards; where that brings it to the one before, it is left out. */
     @Test
+    public void anEmptyPlaceOfTheHeatmapIsNoElement() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXHeatmapChart chart = heatmap(new RXChartSeries("x", null, null));
+            chart.getCategories().setAll("a", "b");
+            ChartTestSupport.layout(chart);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            Bounds plot = chart.lookup(".plot").getLayoutBounds();
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, plot.getWidth() * 0.75, plot.getHeight() / 2.0);
+            assertTrue(events.isEmpty());
+            chart.getData().get(0).getValues().set(1, 5);
+            ChartTestSupport.layout(chart);
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, plot.getWidth() * 0.75, plot.getHeight() / 2.0);
+            assertEquals(1, events.size());
+        });
+    }
+
+    @Test
     public void heatmapColumnNamesNeverOverlap() throws Exception {
         PulseTestSupport.runFx(() -> {
             RXChartSeries row = new RXChartSeries("x");

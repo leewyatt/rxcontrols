@@ -39,5 +39,6 @@ public class ChartTextsTest {
         assertEquals(37.0, ChartTexts.counting(36.6123, 50.0));
         assertEquals(36.6, ChartTexts.counting(36.6123, 41.5));
         assertEquals(36.6123, ChartTexts.counting(36.6123, 41.123));
+        assertEquals("0", ChartTexts.number(ChartTexts.counting(-0.3, -4.0)), "no negative zero");
     }
 }

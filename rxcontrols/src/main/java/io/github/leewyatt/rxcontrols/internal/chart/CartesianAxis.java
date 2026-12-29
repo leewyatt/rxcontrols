@@ -9,6 +9,8 @@ import javafx.util.StringConverter;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.Predicate;
 
 /**
  * A value axis on the screen: its range, its tick labels and the grid lines. Range and
@@ -31,7 +33,7 @@ final class CartesianAxis {
     private final RXValueAxis axis;
     private final boolean secondary;
     private final Text title = new Text();
-    private final Map<Double, Tick> ticks = new LinkedHashMap<>();
+    private final Map<Double, Tick> ticks = new TreeMap<>();
     private final Tween lower = new Tween(0.0);
     private final Tween upper = new Tween(1.0);
     private final Tween presence = new Tween(0.0);
@@ -100,7 +102,10 @@ final class CartesianAxis {
         NiceScale other = grid.scale;
         boolean sharesZero = zero && other.lower() <= 0.0 && other.upper() >= 0.0;
         int below = sharesZero ? (int) Math.round(-other.lower() / other.unit()) : -1;
-        return NiceScale.aligned(extent[0], extent[1], zero, other.intervals(), below);
+        NiceScale next = NiceScale.aligned(extent[0], extent[1], zero, other.intervals(), below);
+        // A set range need not end at a tick; this axis then ends as far behind its last one.
+        return new NiceScale(next.lower(), next.lower() + (other.upper() - other.lower()) / other.unit() * next.unit(),
+                next.unit());
     }
 
     private Tick createTick(double value) {
@@ -115,6 +120,7 @@ final class CartesianAxis {
         upper.commit(progress);
         presence.commit(progress);
         ticks.values().forEach(tick -> tick.opacity.commit(progress));
+        drop(tick -> tick.opacity.isFaded());
         spaceFrom = space;
     }
 
@@ -128,8 +134,12 @@ final class CartesianAxis {
     }
 
     void settle() {
+        drop(tick -> tick.opacity.target() == 0.0);
+    }
+
+    private void drop(Predicate<Tick> condition) {
         ticks.values().removeIf(tick -> {
-            boolean gone = tick.opacity.target() == 0.0;
+            boolean gone = condition.test(tick);
             if (gone) {
                 labels.getChildren().remove(tick.text);
                 gridLines.getChildren().remove(tick.line);

@@ -24,6 +24,9 @@ class ItemMark {
     /** The color. */
     Color color;
 
+    /** Whether the item is no longer in the data. */
+    boolean gone;
+
     ItemMark(RXChartItem item) {
         this.item = item;
     }
@@ -47,7 +50,7 @@ class ItemMark {
      * @param items  the items
      * @param create creates a mark
      * @param <M>    the type of the marks
-     * @return whether marks were added or lost their item
+     * @return whether marks were added, lost their item or got it back
      */
     static <M extends ItemMark> boolean match(List<M> marks, List<? extends RXChartItem> items,
                                               Function<RXChartItem, M> create) {
@@ -61,6 +64,8 @@ class ItemMark {
                 mark = create.apply(item);
                 changed = true;
             }
+            changed |= mark.gone;
+            mark.gone = false;
             next.add(mark);
         }
         for (int i = 0; i < marks.size(); i++) {
@@ -68,7 +73,8 @@ class ItemMark {
             if (known.containsKey(mark.item)) {
                 int before = i == 0 ? -1 : next.indexOf(marks.get(i - 1));
                 next.add(before + 1, mark);
-                changed = true;
+                changed |= !mark.gone;
+                mark.gone = true;
             }
         }
         marks.clear();

@@ -2,6 +2,8 @@ package io.github.leewyatt.rxcontrols.internal.chart;
 
 import io.github.leewyatt.rxcontrols.RXCartesianSeries;
 import javafx.collections.ObservableList;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.geometry.VPos;
 import javafx.scene.Group;
 import javafx.scene.paint.Color;
@@ -16,6 +18,9 @@ abstract class CartesianMark {
 
     /** The distance of a value label from its mark. */
     static final double LABEL_GAP = 5.0;
+
+    /** The part of the line height that the digits take. */
+    private static final double LINE_SHARE = 0.75;
 
     final RXCartesianSeries series;
     final Group root = new Group();
@@ -145,8 +150,13 @@ abstract class CartesianMark {
         }
     }
 
+    /** Returns the free room between a mark and its label. */
+    double labelDistance() {
+        return LABEL_GAP;
+    }
+
     /**
-     * Places a label at the end of a mark.
+     * Places a label at the end of a mark, or hides it where it does not fit.
      *
      * @param text     the label
      * @param frame    the frame
@@ -164,7 +174,15 @@ abstract class CartesianMark {
         } else {
             text.setX(category - width / 2.0);
             text.setY(up ? end - distance - height / 2.0 : end + distance + height / 2.0);
-            text.setVisible(text.isVisible() && width <= frame.step());
         }
+        text.setVisible((frame.horizontal ? height * LINE_SHARE : width) <= frame.step()
+                && frame.covers(category, end)
+                && frame.holds(text.getX(), text.getY() - height / 2.0, width, height));
+    }
+
+    /** Returns the box around the digits of a label. */
+    static Bounds digits(Text text) {
+        double height = text.getLayoutBounds().getHeight() * LINE_SHARE;
+        return new BoundingBox(text.getX(), text.getY() - height / 2.0, text.getLayoutBounds().getWidth(), height);
     }
 }

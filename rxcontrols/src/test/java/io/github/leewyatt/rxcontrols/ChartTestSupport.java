@@ -58,6 +58,10 @@ final class ChartTestSupport {
         send(plot, type, plot.localToScene(x, y));
     }
 
+    static void enter(Node node) {
+        send(node, MouseEvent.MOUSE_ENTERED, node.localToScene(1.0, 1.0));
+    }
+
     static void click(Node node) {
         send(node, MouseEvent.MOUSE_CLICKED, node.localToScene(1.0, 1.0));
     }

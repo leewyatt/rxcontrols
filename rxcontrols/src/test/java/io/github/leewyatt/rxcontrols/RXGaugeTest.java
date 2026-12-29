@@ -69,6 +69,32 @@ public class RXGaugeTest {
     }
 
     @Test
+    public void aFullCircleHasNoRoomForBounds() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXGauge gauge = new RXGauge(25.0);
+            gauge.setSweepAngle(360.0);
+            ChartTestSupport.place(gauge, 260.0, 260.0);
+            Bounds track = gauge.lookup(".arc > .track").getBoundsInParent();
+            assertEquals(130.0, track.getCenterY(), 1.5);
+        });
+    }
+
+    @Test
+    public void theFirstValueAfterNoneFillsTheArcFromItsStart() throws Exception {
+        RXGauge gauge = PulseTestSupport.onFx(() -> new RXGauge(Double.NaN));
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(gauge)));
+        try {
+            PulseTestSupport.waitPulses(100L);
+            PulseTestSupport.runFx(() -> gauge.setValue(100.0));
+            PulseTestSupport.waitPulses(100L);
+            double shown = PulseTestSupport.onFx(() -> Double.parseDouble(text(gauge)));
+            assertTrue(shown < 100.0, "on the way: " + shown);
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    @Test
     public void unusableValuesLeaveTheArcEmptyOrFull() throws Exception {
         PulseTestSupport.runFx(() -> {
             RXGauge gauge = ChartTestSupport.place(new RXGauge(250.0), 300.0, 300.0);

@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXCartesianChart;
 import io.github.leewyatt.rxcontrols.RXCartesianSeries;
 import io.github.leewyatt.rxcontrols.RXLineSeries;
 import io.github.leewyatt.rxcontrols.RXRangeSeries;
+import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.scene.Group;
 import javafx.scene.Node;
@@ -12,8 +13,10 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Text;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -22,7 +25,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.ToDoubleBiFunction;
+import java.util.function.ToDoubleFunction;
+import java.util.stream.IntStream;
 
 /**
  * Draws an {@link RXCartesianChart}: the axes, the series and the marks at the category
@@ -33,7 +39,7 @@ public final class CartesianPlot extends ChartPlot {
     private static final double DIMMED = 0.25;
     private static final double LABEL_GAP = 8.0;
     private static final double LABEL_DISTANCE = 12.0;
-    private static final int MEASURED_NAMES = 20;
+    private static final int MEASURED_TEXTS = 20;
 
     /** The part of a category that its bars take at most. */
     private static final double BAR_SHARE = 0.78;
@@ -44,7 +50,15 @@ public final class CartesianPlot extends ChartPlot {
     /** The largest part of the width that the names of lying bars take. */
     private static final double MAX_NAME_SHARE = 0.4;
 
-    /** Room for strokes and dots at the edges of the area that is cut off while it moves. */
+    /** The largest part of the length of the value axis that value labels take beyond each end. */
+    private static final double MAX_LABEL_SHARE = 0.25;
+
+    private static final int OVERHANG_ROUNDS = 4;
+
+    /** The least distance of two categories that the choice of the names is worked out for. */
+    private static final double MIN_STEP = 1e-3;
+
+    /** Room for strokes and dots at the edges of the area; what is farther out is cut off. */
     private static final double CLIP_MARGIN = 8.0;
 
     private final RXCartesianChart chart;
@@ -66,6 +80,8 @@ public final class CartesianPlot extends ChartPlot {
     private final Tween span = new Tween(0.0);
     private final Tween pad = new Tween(0.5);
     private final Tween reveal = new Tween(1.0);
+    private final Tween highRoom = new Tween(0.0);
+    private final Tween lowRoom = new Tween(0.0);
 
     private final Region band = new Region();
     private final Group columns = new Group();
@@ -79,9 +95,9 @@ public final class CartesianPlot extends ChartPlot {
     private final Group valueLabels = new Group();
     private final Group categoryLabels = new Group();
     private final Label sizer = new Label();
+    private final Text labelSizer = new Text();
     private List<String> measuredNames = List.of();
     private int hovered = -1;
-    private Object emphasized;
 
     /**
      * Creates the plot.
@@ -102,12 +118,15 @@ public final class CartesianPlot extends ChartPlot {
         sizer.getStyleClass().add("category-label");
         sizer.setVisible(false);
         categoryLabels.getChildren().add(sizer);
+        labelSizer.getStyleClass().addAll("value-label", "outside");
+        labelSizer.setVisible(false);
+        content.setClip(contentClip);
         for (Group group : List.of(primary.gridLines, secondary.gridLines, columns, lines, content, markers,
                 valueLabels, primary.labels, secondary.labels, categoryLabels)) {
             group.setAutoSizeChildren(false);
         }
         getChildren().addAll(band, primary.gridLines, secondary.gridLines, content, baseline, crosshair, markers,
-                valueLabels, primary.labels, secondary.labels, categoryLabels);
+                labelSizer, valueLabels, primary.labels, secondary.labels, categoryLabels);
     }
 
     // ==================== Data ====================
@@ -136,15 +155,16 @@ public final class CartesianPlot extends ChartPlot {
         }
         shift = findShift(names, nextNames);
         boolean changed = matchMarks(data, lying) | shift > 0;
-        boolean barsShown = false;
+        boolean roomy = nextCount == 1;
         for (CartesianMark mark : marks) {
             changed |= mark.aim(nextCount);
-            barsShown |= mark.isColumn() && !mark.gone && mark.series.isVisible();
+            roomy |= isVisible(mark) && (mark.isColumn() || mark.series.isValueLabelsVisible());
         }
         changed |= readAxes();
+        changed |= readLabelRoom();
         changed |= span.aim(nextCount);
-        // Lines alone reach from edge to edge; bars need room around the first and the last category.
-        changed |= pad.aim(barsShown || nextCount == 1 ? 0.5 : 0.0);
+        // Lines alone reach from edge to edge; bars and labels need room around the first and the last category.
+        changed |= pad.aim(roomy ? 0.5 : 0.0);
         if (!changed) {
             names = nextNames;
         }
@@ -154,6 +174,51 @@ public final class CartesianPlot extends ChartPlot {
         }
         applyCss();
         return changed;
+    }
+
+    private static boolean isVisible(CartesianMark mark) {
+        return !mark.gone && mark.series.isVisible();
+    }
+
+    /** Works out how much room the value labels need beyond the ends of the value axis. */
+    private boolean readLabelRoom() {
+        double high = 0.0;
+        double low = 0.0;
+        for (CartesianMark mark : marks) {
+            boolean inside = mark.isColumn() && mark.stack != null;
+            if (!isVisible(mark) || !mark.series.isValueLabelsVisible() || inside) {
+                continue;
+            }
+            List<String> highTexts = new ArrayList<>();
+            List<String> lowTexts = new ArrayList<>();
+            for (int i = 0; i < nextCount; i++) {
+                double value = mark.values.aimed(i);
+                if (Double.isNaN(value)) {
+                    continue;
+                }
+                (mark instanceof BarMark && value < 0.0 ? lowTexts : highTexts).add(text(mark.series, value));
+                if (mark instanceof RangeMark && !Double.isNaN(mark.lowTarget(i))) {
+                    lowTexts.add(text(mark.series, mark.lowTarget(i)));
+                }
+            }
+            high = Math.max(high, labelRoom(mark, highTexts));
+            low = Math.max(low, labelRoom(mark, lowTexts));
+        }
+        return highRoom.aim(high) | lowRoom.aim(low);
+    }
+
+    private double labelRoom(CartesianMark mark, List<String> texts) {
+        if (texts.isEmpty()) {
+            return 0.0;
+        }
+        labelSizer.setText(widest(texts, this::labelWidth));
+        Bounds bounds = labelSizer.getLayoutBounds();
+        return Math.ceil(horizontal ? bounds.getWidth() : bounds.getHeight()) + mark.labelDistance();
+    }
+
+    private double labelWidth(String text) {
+        labelSizer.setText(text);
+        return labelSizer.getLayoutBounds().getWidth();
     }
 
     private boolean matchMarks(List<RXCartesianSeries> data, boolean lying) {
@@ -181,10 +246,15 @@ public final class CartesianPlot extends ChartPlot {
             mark.readLook();
             next.add(mark);
         }
-        for (CartesianMark mark : known.values()) {
-            changed |= !mark.gone;
-            mark.gone = true;
-            next.add(mark);
+        for (int i = 0; i < marks.size(); i++) {
+            CartesianMark mark = marks.get(i);
+            if (known.get(mark.series) == mark) {
+                // One that goes stays with its former neighbor, so that the others do not change places.
+                int before = i == 0 ? -1 : next.indexOf(marks.get(i - 1));
+                next.add(before + 1, mark);
+                changed |= !mark.gone;
+                mark.gone = true;
+            }
         }
         if (changed || !next.equals(marks)) {
             marks.clear();
@@ -314,7 +384,10 @@ public final class CartesianPlot extends ChartPlot {
         for (int shift = 0; shift < former.size(); shift++) {
             int common = Math.min(former.size() - shift, next.size());
             if (former.subList(shift, shift + common).equals(next.subList(0, common))) {
-                return shift;
+                // Another order of the same names may begin with the last one, too.
+                boolean moved = common * 2 >= next.size()
+                        || Collections.disjoint(former, next.subList(common, next.size()));
+                return moved ? shift : 0;
             }
         }
         return 0;
@@ -322,24 +395,30 @@ public final class CartesianPlot extends ChartPlot {
 
     /** Leaves the widest name in the label that all names get their room from. */
     private void measureNames(List<String> names) {
-        // Measuring a text is slow, and the widest name is among the longest ones.
-        List<String> longest = names.stream()
+        sizer.setText(widest(names, name -> {
+            sizer.setText(name);
+            return sizer.prefWidth(-1.0);
+        }));
+    }
+
+    private static String widest(List<String> texts, ToDoubleFunction<String> measure) {
+        // Measuring a text is slow, and the widest one is among the longest.
+        List<String> longest = texts.stream()
                 .filter(Objects::nonNull)
                 .distinct()
                 .sorted(Comparator.comparingInt(String::length).reversed())
-                .limit(MEASURED_NAMES)
+                .limit(MEASURED_TEXTS)
                 .toList();
         String widest = "";
         double width = 0.0;
-        for (String name : longest) {
-            sizer.setText(name);
-            double nameWidth = sizer.prefWidth(-1.0);
-            if (nameWidth > width) {
-                widest = name;
-                width = nameWidth;
+        for (String text : longest) {
+            double textWidth = measure.applyAsDouble(text);
+            if (textWidth > width) {
+                widest = text;
+                width = textWidth;
             }
         }
-        sizer.setText(widest);
+        return widest;
     }
 
     /** {@inheritDoc} */
@@ -362,8 +441,11 @@ public final class CartesianPlot extends ChartPlot {
         span.commit(progress);
         pad.commit(progress);
         reveal.commit(progress);
+        highRoom.commit(progress);
+        lowRoom.commit(progress);
         primary.commit(progress);
         secondary.commit(progress);
+        drop(mark -> mark.gone && mark.weight.isFaded());
         if (count == 0) {
             arrive();
         }
@@ -379,6 +461,8 @@ public final class CartesianPlot extends ChartPlot {
         slide.startFrom(0.0);
         span.startFrom(span.target());
         pad.startFrom(pad.target());
+        highRoom.startFrom(highRoom.target());
+        lowRoom.startFrom(lowRoom.target());
         primary.arrive();
         secondary.arrive();
     }
@@ -409,7 +493,11 @@ public final class CartesianPlot extends ChartPlot {
         dropLead();
         primary.settle();
         secondary.settle();
-        if (marks.removeIf(mark -> mark.gone)) {
+        drop(mark -> mark.gone);
+    }
+
+    private void drop(Predicate<CartesianMark> condition) {
+        if (marks.removeIf(condition)) {
             showMarks();
         }
     }
@@ -450,7 +538,7 @@ public final class CartesianPlot extends ChartPlot {
                 line.draw(frame, lead, progress, index -> text(mark.series, mark.values.target(index)));
             }
         }
-        clip(progress);
+        clip();
         drawCategories(progress);
         drawHover(progress);
     }
@@ -459,31 +547,38 @@ public final class CartesianPlot extends ChartPlot {
         return mark.values.at(index, mark.isColumn() ? progress(index, count) : progress());
     }
 
-
     private void measure(double width, double height, double progress) {
         frame.horizontal = horizontal;
         frame.slide = slide.at(progress);
         frame.span = span.at(progress);
         frame.pad = pad.at(progress);
+        frame.uncovered = reveal.at(progress);
+        double most = (horizontal ? width : height) * MAX_LABEL_SHARE;
+        frame.highRoom = Math.max(horizontal ? LABEL_GAP * 2.0 : LABEL_GAP, Math.min(highRoom.at(progress), most));
+        frame.lowRoom = Math.min(lowRoom.at(progress), most);
         double first = primary.measure(horizontal, progress);
         double second = secondary.measure(horizontal, progress);
         boolean named = chart.isCategoryLabelsVisible() && !sizer.getText().isEmpty();
         double nameWidth = named ? Math.ceil(sizer.prefWidth(-1.0)) : 0.0;
         double nameHeight = named ? Math.ceil(sizer.prefHeight(-1.0)) : 0.0;
         if (horizontal) {
-            frame.left = named ? Math.min(nameWidth, width * MAX_NAME_SHARE) + LABEL_GAP : 0.0;
-            // The last tick label sticks out by half its width.
-            frame.width = Math.max(0.0, width - frame.left - LABEL_GAP * 2.0);
+            frame.left = (named ? Math.min(nameWidth, width * MAX_NAME_SHARE) + LABEL_GAP : 0.0) + frame.lowRoom;
+            frame.width = Math.max(0.0, width - frame.left - frame.highRoom);
             frame.top = second + secondary.titleHeight();
             frame.height = Math.max(0.0, height - frame.top - first - primary.titleHeight());
         } else {
-            // Without room around the first and the last category, half of their names stick out.
-            double overhang = nameWidth / 2.0 * (1.0 - 2.0 * frame.pad);
-            frame.left = Math.max(first, Math.min(overhang, width / 4.0));
-            double right = Math.max(second, Math.min(overhang, width / 4.0));
-            frame.width = Math.max(0.0, width - frame.left - right);
-            frame.top = LABEL_GAP + Math.max(primary.titleHeight(), secondary.titleHeight());
-            frame.height = Math.max(0.0, height - frame.top - (named ? nameHeight + LABEL_GAP : LABEL_GAP));
+            frame.left = first;
+            frame.width = Math.max(0.0, width - first - second);
+            // Half of the first and the last name may be wider than the room around their categories. More
+            // room for them moves the categories closer together, a little less with each round.
+            for (int i = 0; i < OVERHANG_ROUNDS; i++) {
+                double overhang = Math.min(nameWidth / 2.0 - frame.pad * frame.step(), width / 4.0);
+                frame.left = Math.max(first, overhang);
+                frame.width = Math.max(0.0, width - frame.left - Math.max(second, overhang));
+            }
+            frame.top = frame.highRoom + Math.max(primary.titleHeight(), secondary.titleHeight());
+            frame.height = Math.max(0.0, height - frame.top - frame.lowRoom
+                    - (named ? nameHeight + LABEL_GAP : LABEL_GAP));
         }
     }
 
@@ -529,38 +624,96 @@ public final class CartesianPlot extends ChartPlot {
             double own = width * slots.get(slot);
             if (mark instanceof BarMark bar) {
                 bar.draw(frame, lead, offsets.get(slot), own, Math.max(0.0, chart.getBarRadius()), progress,
-                        index -> progress(index, count), index -> text(mark.series, mark.values.target(index)));
+                        this::labelOpacity, index -> text(mark.series, mark.values.target(index)));
             } else {
                 RangeMark range = (RangeMark) mark;
-                range.draw(frame, lead, offsets.get(slot), own, progress, index -> progress(index, count),
+                range.draw(frame, lead, offsets.get(slot), own, progress, this::labelOpacity,
                         index -> text(mark.series, mark.values.target(index)),
                         index -> text(mark.series, range.low(index, 1.0)));
             }
         }
+        separateLabels();
     }
 
-    private void clip(double progress) {
-        boolean moving = frame.slide != 0.0 || frame.span != span.target();
-        content.setClip(moving ? contentClip : null);
-        double across = CLIP_MARGIN;
-        contentClip.setX(frame.left - (horizontal ? across : 0.0));
-        contentClip.setY(frame.top - (horizontal ? 0.0 : across));
-        contentClip.setWidth(frame.width + (horizontal ? 2.0 * across : 0.0));
-        contentClip.setHeight(frame.height + (horizontal ? 0.0 : 2.0 * across));
+    /** Hides the labels of the columns that would cover another label or a column beside them. */
+    private void separateLabels() {
+        if (marks.stream().noneMatch(CartesianPlot::isLabeledColumn)) {
+            return;
+        }
+        Map<Integer, List<Bounds>> taken = new HashMap<>();
+        for (CartesianMark mark : marks) {
+            if (mark.isColumn()) {
+                for (Node node : mark.root.getChildren()) {
+                    if (node.isVisible()) {
+                        Bounds box = node.getBoundsInParent();
+                        taken.computeIfAbsent(place(box), key -> new ArrayList<>()).add(box);
+                    }
+                }
+            }
+        }
+        for (CartesianMark mark : marks) {
+            if (!isLabeledColumn(mark)) {
+                continue;
+            }
+            for (Node node : mark.labels.getChildren()) {
+                if (node.isVisible()) {
+                    Bounds box = CartesianMark.digits((Text) node);
+                    int place = place(box);
+                    // A label is not wider than a category, so it does not reach beyond the next one.
+                    boolean free = IntStream.rangeClosed(place - 1, place + 1)
+                            .mapToObj(near -> taken.getOrDefault(near, List.of()))
+                            .flatMap(List::stream)
+                            .noneMatch(other -> overlaps(box, other));
+                    node.setVisible(free);
+                    if (free) {
+                        taken.computeIfAbsent(place, key -> new ArrayList<>()).add(box);
+                    }
+                }
+            }
+        }
+    }
 
-        double uncovered = reveal.at(progress);
-        lines.setClip(uncovered < 1.0 ? lineClip : null);
-        lineClip.setX(frame.left - across);
-        lineClip.setY(frame.top - across);
-        lineClip.setWidth((frame.width + 2.0 * across) * (horizontal ? 1.0 : uncovered));
-        lineClip.setHeight((frame.height + 2.0 * across) * (horizontal ? uncovered : 1.0));
+    private static boolean isLabeledColumn(CartesianMark mark) {
+        return mark.isColumn() && mark.stack == null && mark.series.isValueLabelsVisible();
+    }
+
+    private int place(Bounds box) {
+        double center = horizontal ? box.getCenterY() : box.getCenterX();
+        return (int) Math.floor((center - frame.categoryStart()) / Math.max(MIN_STEP, frame.step()));
+    }
+
+    private static boolean overlaps(Bounds box, Bounds other) {
+        return Math.min(box.getMaxX(), other.getMaxX()) - Math.max(box.getMinX(), other.getMinX()) > 0.5
+                && Math.min(box.getMaxY(), other.getMaxY()) - Math.max(box.getMinY(), other.getMinY()) > 0.5;
+    }
+
+    /** In the entrance the labels come with their bars; later only their texts change. */
+    private double labelOpacity(int index) {
+        return isEntering() ? progress(index, count) : 1.0;
+    }
+
+    private void clip() {
+        // Beyond the first and the last category there are the dots of a line, and parts that move in or out.
+        double along = frame.slide != 0.0 || frame.span != span.target() ? 0.0 : CLIP_MARGIN;
+        double sideways = horizontal ? CLIP_MARGIN : along;
+        double upwards = horizontal ? along : CLIP_MARGIN;
+        contentClip.setX(Math.floor(frame.left - sideways));
+        contentClip.setY(Math.floor(frame.top - upwards));
+        contentClip.setWidth(Math.ceil(frame.width + 2.0 * sideways));
+        contentClip.setHeight(Math.ceil(frame.height + 2.0 * upwards));
+
+        lines.setClip(frame.uncovered < 1.0 ? lineClip : null);
+        lineClip.setX(frame.left - CLIP_MARGIN);
+        lineClip.setY(frame.top - CLIP_MARGIN);
+        lineClip.setWidth((frame.width + 2.0 * CLIP_MARGIN) * (horizontal ? 1.0 : frame.uncovered));
+        lineClip.setHeight((frame.height + 2.0 * CLIP_MARGIN) * (horizontal ? frame.uncovered : 1.0));
     }
 
     private void drawCategories(double progress) {
         int used = 1;
         if (chart.isCategoryLabelsVisible() && !names.isEmpty()) {
             double size = horizontal ? sizer.prefHeight(-1.0) : sizer.prefWidth(-1.0) + LABEL_DISTANCE;
-            int every = Math.max(1, (int) Math.ceil(size / Math.max(1.0, frame.step()) - 0.01));
+            int every = Math.max(1, (int) Math.ceil(size / Math.max(MIN_STEP, frame.step()) - 0.01));
             for (int i = -lead; i < count; i++) {
                 if (Math.floorMod(origin + i, every) != 0) {
                     continue;
@@ -592,13 +745,14 @@ public final class CartesianPlot extends ChartPlot {
         label.setVisible(true);
         label.setOpacity(Math.max(0.0, Math.min(1.0, opacity)));
         double labelHeight = label.prefHeight(-1.0);
-        double limit = horizontal ? frame.left - LABEL_GAP : Math.max(room, frame.width / Math.max(1, count));
+        double nameEnd = frame.left - frame.lowRoom - LABEL_GAP;
+        double limit = horizontal ? nameEnd : Math.max(room, frame.width / Math.max(1, count));
         double labelWidth = Math.min(limit, Math.ceil(label.prefWidth(-1.0)));
         if (horizontal) {
-            label.resizeRelocate(frame.left - LABEL_GAP - labelWidth, snapPositionY(c - labelHeight / 2.0), labelWidth,
-                    labelHeight);
+            label.resizeRelocate(nameEnd - labelWidth, snapPositionY(c - labelHeight / 2.0), labelWidth, labelHeight);
         } else {
-            label.resizeRelocate(c - labelWidth / 2.0, frame.top + frame.height + LABEL_GAP, labelWidth, labelHeight);
+            label.resizeRelocate(c - labelWidth / 2.0, frame.top + frame.height + frame.lowRoom + LABEL_GAP, labelWidth,
+                    labelHeight);
         }
     }
 
@@ -675,16 +829,17 @@ public final class CartesianPlot extends ChartPlot {
             }
         }
         band.setVisible(shown && barsShown);
-        crosshair.setVisible(shown && linesShown && !barsShown);
+        crosshair.setVisible(shown && linesShown && !barsShown && frame.covers(frame.category(hovered)));
         if (!shown) {
             return;
         }
         double c = frame.category(hovered);
-        double step = frame.step();
+        double from = Math.max(frame.categoryStart(), c - frame.step() / 2.0);
+        double to = Math.min(frame.categoryStart() + frame.categoryLength(), c + frame.step() / 2.0);
         if (horizontal) {
-            band.resizeRelocate(frame.left, c - step / 2.0, frame.width, step);
+            band.resizeRelocate(frame.left, from, frame.width, Math.max(0.0, to - from));
         } else {
-            band.resizeRelocate(c - step / 2.0, frame.top, step, frame.height);
+            band.resizeRelocate(from, frame.top, Math.max(0.0, to - from), frame.height);
         }
         crosshair.setStartX(horizontal ? frame.left : c);
         crosshair.setEndX(horizontal ? frame.left + frame.width : c);
@@ -709,37 +864,54 @@ public final class CartesianPlot extends ChartPlot {
         if (index < 0) {
             return;
         }
+        // The lines are drawn above the bars. Beside the bars, the height of a line is enough.
+        CartesianMark best = lineAt(index, x, y, Math.abs((horizontal ? y : x) - frame.category(index)));
+        if (best == null) {
+            best = columnAt(index, x, y);
+        }
+        if (best == null) {
+            best = lineAt(index, x, y, 0.0);
+        }
+        context.fireAction(best == null ? null : best.series, index);
+    }
+
+    private boolean isDrawn(CartesianMark mark, int index) {
+        int at = lead + index;
+        return isVisible(mark) && at < mark.top.length && !Double.isNaN(mark.top[at]);
+    }
+
+    /** Finds the nearest line; of two at the same place the later one, which is drawn above. */
+    private CartesianMark lineAt(int index, double x, double y, double beside) {
         CartesianMark best = null;
         double bestDistance = CLIP_MARGIN;
-        double value = horizontal ? x : y;
-        double progress = progress();
         for (CartesianMark mark : marks) {
-            int at = lead + index;
-            if (mark.gone || !mark.series.isVisible() || at >= mark.top.length || Double.isNaN(mark.top[at])) {
+            if (mark.isColumn() || !isDrawn(mark, index)) {
                 continue;
             }
-            double distance;
-            if (mark.isColumn()) {
-                distance = mark.root.getChildren().get(at).getBoundsInParent().contains(x, y) ? 0.0 : Double.MAX_VALUE;
-            } else {
-                distance = Math.abs(mark.axis.position(mark.top[at], frame, progress) - value);
-            }
-            // The later mark is drawn above the earlier one.
+            double position = mark.axis.position(mark.top[lead + index], frame, progress());
+            double distance = Math.hypot(beside, position - (horizontal ? x : y));
             if (distance <= bestDistance) {
                 best = mark;
                 bestDistance = distance;
             }
         }
-        context.fireAction(best == null ? null : best.series, index);
+        return best;
+    }
+
+    private CartesianMark columnAt(int index, double x, double y) {
+        CartesianMark best = null;
+        for (CartesianMark mark : marks) {
+            if (mark.isColumn() && isDrawn(mark, index)) {
+                Node node = mark.root.getChildren().get(lead + index);
+                best = node.isVisible() && node.getBoundsInParent().contains(x, y) ? mark : best;
+            }
+        }
+        return best;
     }
 
     /** {@inheritDoc} */
     @Override
-    public void emphasize(Object key) {
-        if (key == emphasized) {
-            return;
-        }
-        emphasized = key;
+    protected void showEmphasis(Object key) {
         boolean all = !(key instanceof RXCartesianSeries series) || !series.isVisible();
         fade(marks.stream().map(mark -> mark.root).toList(),
                 node -> all || node.getUserData() == key ? 1.0 : DIMMED);

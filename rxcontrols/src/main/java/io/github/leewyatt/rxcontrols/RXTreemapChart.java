@@ -22,9 +22,9 @@ import java.util.List;
  *
  * <pre>{@code
  * RXTreemapChart chart = new RXTreemapChart(
- *         new RXChartItem("East", 40),
- *         new RXChartItem("South", 24),
- *         new RXChartItem("North", 16));
+ *         new RXChartItem("East", 50),
+ *         new RXChartItem("South", 30),
+ *         new RXChartItem("North", 20));
  * chart.setValueTextFactory(value -> value.intValue() + "%");
  * }</pre>
  *

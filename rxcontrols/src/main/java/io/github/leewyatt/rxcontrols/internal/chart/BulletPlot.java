@@ -2,7 +2,6 @@ package io.github.leewyatt.rxcontrols.internal.chart;
 
 import io.github.leewyatt.rxcontrols.RXBulletChart;
 import io.github.leewyatt.rxcontrols.RXBulletItem;
-import io.github.leewyatt.rxcontrols.RXChartItem;
 import javafx.geometry.Insets;
 import javafx.scene.Group;
 import javafx.scene.control.Label;
@@ -14,6 +13,7 @@ import javafx.scene.paint.Color;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.stream.DoubleStream;
 
 /**
@@ -40,7 +40,6 @@ public final class BulletPlot extends ChartPlot {
     private final RXBulletChart chart;
     private final List<Row> rows = new ArrayList<>();
     private final Tween max = new Tween(1.0);
-    private RXChartItem hovered;
     private double rowHeight;
 
     /**
@@ -107,6 +106,7 @@ public final class BulletPlot extends ChartPlot {
             row.target.commit(progress);
             row.weight.commit(progress);
         }
+        drop(row -> row.gone && row.weight.isFaded());
     }
 
     /** {@inheritDoc} */
@@ -123,7 +123,11 @@ public final class BulletPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected void settle() {
-        if (rows.removeIf(row -> !items().contains(row.bullet))) {
+        drop(row -> row.gone);
+    }
+
+    private void drop(Predicate<Row> condition) {
+        if (rows.removeIf(condition)) {
             showNodes(rows.stream().map(row -> row.root).toList());
         }
     }
@@ -222,13 +226,9 @@ public final class BulletPlot extends ChartPlot {
 
     /** {@inheritDoc} */
     @Override
-    public void emphasize(Object key) {
-        if (key == hovered) {
-            return;
-        }
-        hovered = (RXChartItem) key;
+    protected void showEmphasis(Object key) {
         fade(rows.stream().map(row -> row.bar).toList(),
-                node -> hovered == null || node.getUserData() == hovered ? 1.0 : DIMMED);
+                node -> key == null || node.getUserData() == key ? 1.0 : DIMMED);
     }
 
     private final class Row extends ItemMark {

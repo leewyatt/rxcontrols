@@ -35,7 +35,6 @@ public final class ChartTooltip extends VBox {
     public ChartTooltip() {
         getStyleClass().add("chart-tooltip");
         title.getStyleClass().add("title");
-        title.setMinWidth(USE_PREF_SIZE);
         rows.getStyleClass().add("rows");
         getChildren().addAll(title, rows);
         setManaged(false);
@@ -74,7 +73,8 @@ public final class ChartTooltip extends VBox {
         setVisible(true);
         // The size is needed now, and new lines have no style yet.
         applyCss();
-        double w = snapSizeX(prefWidth(-1.0));
+        // Long names end in an ellipsis rather than push the values out of the chart.
+        double w = Math.min(snapSizeX(prefWidth(-1.0)), width);
         double h = snapSizeY(prefHeight(w));
         double left = x + DISTANCE + w <= width ? x + DISTANCE : x - DISTANCE - w;
         double top = y - DISTANCE - h >= 0.0 ? y - DISTANCE - h : y + DISTANCE;
@@ -117,7 +117,6 @@ public final class ChartTooltip extends VBox {
             getStyleClass().add("row");
             key.getStyleClass().add("key");
             name.getStyleClass().add("name");
-            name.setMinWidth(USE_PREF_SIZE);
             name.setMaxWidth(Double.MAX_VALUE);
             setHgrow(name, Priority.ALWAYS);
             value.getStyleClass().add("value");

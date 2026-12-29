@@ -3,10 +3,13 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXChartActionEvent;
 import javafx.collections.FXCollections;
 import javafx.css.CssMetaData;
+import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.chart.Chart;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Path;
 import javafx.stage.Stage;
@@ -147,6 +150,40 @@ public class RXChartTest {
         });
     }
 
+    @Test
+    public void aLegendAtTheSideStaysInsideTheChart() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXDonutChart chart = new RXDonutChart();
+            chart.setLegendSide(Side.RIGHT);
+            for (int i = 0; i < 20; i++) {
+                chart.getData().add(new RXChartItem("item " + i, 1.0));
+            }
+            ChartTestSupport.place(chart, 500.0, 260.0);
+            Node legend = chart.lookup(".legend");
+            List<Node> entries = ChartTestSupport.parts(chart, ".legend > .item");
+            assertEquals(20, entries.size());
+            for (Node entry : entries) {
+                assertTrue(legend.getBoundsInParent().getMinY() + entry.getBoundsInParent().getMaxY()
+                        <= chart.getHeight(), "below the chart: " + entry);
+                assertTrue(legend.getLayoutBounds().contains(entry.getBoundsInParent()));
+            }
+        });
+    }
+
+    @Test
+    public void switchingOffTheEntryUnderThePointerEndsItsEmphasis() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXDonutChart chart = chart(1.0, 1.0, 1.0);
+            Node entry = ChartTestSupport.parts(chart, ".legend > .item").get(0);
+            ChartTestSupport.enter(entry);
+            List<Node> slices = new ArrayList<>(chart.lookupAll(".slice"));
+            assertTrue(slices.get(1).getOpacity() < 1.0);
+            ChartTestSupport.click(entry);
+            ChartTestSupport.layout(chart);
+            assertEquals(1.0, slices.get(1).getOpacity());
+        });
+    }
+
     // ==================== Colors ====================
 
     @Test
@@ -195,6 +232,44 @@ public class RXChartTest {
             chart.setTooltipVisible(false);
             ChartTestSupport.mouse(chart, MouseEvent.MOUSE_MOVED, centerX + diagonal, centerY - diagonal);
             assertTrue(ChartTestSupport.parts(chart, ".chart-tooltip").isEmpty());
+        });
+    }
+
+    @Test
+    public void theTooltipFollowsTheDataUnderARestingPointer() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXDonutChart chart = chart(10.0, 30.0);
+            Node plot = chart.lookup(".plot");
+            double centerX = plot.getLayoutBounds().getWidth() / 2.0;
+            double bottom = plot.getLayoutBounds().getHeight() * 0.92;
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_MOVED, centerX, bottom);
+            assertEquals(List.of("30  (75%)"), ChartTestSupport.texts(chart, ".chart-tooltip .value"));
+            chart.getData().get(1).setValue(90.0);
+            ChartTestSupport.layout(chart);
+            assertEquals(List.of("90  (90%)"), ChartTestSupport.texts(chart, ".chart-tooltip .value"));
+            chart.setValueTextFactory(value -> value.intValue() + "%");
+            ChartTestSupport.layout(chart);
+            assertEquals(List.of("90%"), ChartTestSupport.texts(chart, ".chart-tooltip .value"), "the share once");
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_EXITED, -5.0, bottom);
+            chart.getData().get(1).setValue(50.0);
+            ChartTestSupport.layout(chart);
+            assertTrue(ChartTestSupport.parts(chart, ".chart-tooltip").isEmpty());
+        });
+    }
+
+    @Test
+    public void aLongNameKeepsTheValueInsideTheChart() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXDonutChart chart = chart(10.0);
+            chart.getData().get(0).setName("a name as long as a sentence ".repeat(6));
+            ChartTestSupport.layout(chart);
+            Node plot = chart.lookup(".plot");
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_MOVED, plot.getLayoutBounds().getWidth() / 2.0,
+                    plot.getLayoutBounds().getHeight() * 0.92);
+            ChartTestSupport.layout(chart);
+            Node value = ChartTestSupport.parts(chart, ".chart-tooltip .value").get(0);
+            assertTrue(value.localToScene(value.getLayoutBounds()).getMaxX() <= chart.getWidth());
+            assertTrue(((Region) value).getWidth() >= ((Region) value).prefWidth(-1.0) - 1.0);
         });
     }
 
@@ -269,6 +344,58 @@ public class RXChartTest {
             } finally {
                 PulseTestSupport.runFx(stage::close);
             }
+        }
+    }
+
+    @Test
+    public void anEntranceAskedForInAHiddenChartWaitsUntilItShows() throws Exception {
+        RXDonutChart chart = PulseTestSupport.onFx(() -> new RXDonutChart(new RXChartItem("a", 100.0)));
+        Stage stage = PulseTestSupport.onFx(() -> {
+            chart.setVisible(false);
+            return PulseTestSupport.show(new StackPane(chart));
+        });
+        try {
+            PulseTestSupport.waitPulses(60L);
+            PulseTestSupport.runFx(() -> {
+                chart.playEntrance();
+                chart.setVisible(true);
+            });
+            PulseTestSupport.waitPulses(150L);
+            assertTrue(PulseTestSupport.onFx(() -> Double.parseDouble(total(chart))) < 100.0);
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    @Test
+    public void whatLeavesDuringSteadyUpdatesDoesNotPileUp() throws Exception {
+        RXDonutChart donut = PulseTestSupport.onFx(() -> new RXDonutChart());
+        RXTreemapChart treemap = PulseTestSupport.onFx(() -> new RXTreemapChart());
+        RXCartesianChart cartesian = PulseTestSupport.onFx(() -> new RXCartesianChart());
+        Stage stage = PulseTestSupport.onFx(() -> {
+            for (RXChart<?> chart : List.of(donut, treemap, cartesian)) {
+                chart.setAnimationDuration(Duration.millis(300.0));
+            }
+            return PulseTestSupport.show(new VBox(donut, treemap, cartesian));
+        });
+        try {
+            for (int i = 0; i < 12; i++) {
+                double top = 100.0 + 37.0 * i;
+                PulseTestSupport.runFx(() -> {
+                    donut.getData().setAll(new RXChartItem("a", 1.0), new RXChartItem("b", 2.0));
+                    treemap.getData().setAll(new RXChartItem("a", 1.0), new RXChartItem("b", 2.0));
+                    cartesian.getData().setAll(new RXBarSeries("a", 1.0, top), new RXBarSeries("b", top, 2.0));
+                });
+                PulseTestSupport.waitPulses(180L);
+            }
+            PulseTestSupport.runFx(() -> {
+                assertTrue(donut.lookupAll(".slice").size() <= 10, "slices: " + donut.lookupAll(".slice").size());
+                assertTrue(treemap.lookupAll(".tile").size() <= 10, "tiles: " + treemap.lookupAll(".tile").size());
+                int series = cartesian.lookupAll(".bar-series").size();
+                assertTrue(series <= 10, "series: " + series);
+            });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
         }
     }
 }

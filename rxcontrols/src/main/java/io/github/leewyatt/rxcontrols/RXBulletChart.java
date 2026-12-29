@@ -78,8 +78,9 @@ public class RXBulletChart extends RXChart<RXBulletItem> {
     };
 
     /**
-     * The value of a full bar. A higher value fills the bar, too. 0 or lower, the initial value,
-     * chooses a round value above the highest value and target.
+     * The value of a full bar. A higher value fills the bar, too, and a higher target has no
+     * mark. 0 or lower, the initial value, chooses a round value above the highest value and
+     * target.
      *
      * @return the max-value property
      */
@@ -189,7 +190,7 @@ public class RXBulletChart extends RXChart<RXBulletItem> {
 
     /**
      * The name of the bars in the legend and in the tooltip. The initial value comes from the
-     * translations.
+     * translations; {@code null} and an empty text leave the place of the name empty.
      *
      * @return the actual-text property
      */
@@ -217,7 +218,7 @@ public class RXBulletChart extends RXChart<RXBulletItem> {
 
     /**
      * The name of the target marks in the legend and in the tooltip. The initial value comes from
-     * the translations.
+     * the translations; {@code null} and an empty text leave the place of the name empty.
      *
      * @return the target-text property
      */

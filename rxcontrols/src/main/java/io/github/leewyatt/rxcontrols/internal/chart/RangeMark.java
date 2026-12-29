@@ -67,6 +67,11 @@ final class RangeMark extends CartesianMark {
     }
 
     @Override
+    double labelDistance() {
+        return LABEL_GAP + (dumbbell ? MAX_DOT_RADIUS : 0.0);
+    }
+
+    @Override
     double freshStart() {
         return Double.NaN;
     }
@@ -95,8 +100,8 @@ final class RangeMark extends CartesianMark {
 
     // ==================== Drawing ====================
 
-    void draw(CartesianFrame frame, int lead, double offset, double width, double shown, BarMark.Progress own,
-              IntFunction<String> highTexts, IntFunction<String> lowTexts) {
+    void draw(CartesianFrame frame, int lead, double offset, double width, double shown,
+              IntToDoubleFunction labels, IntFunction<String> highTexts, IntFunction<String> lowTexts) {
         while (root.getChildren().size() < top.length) {
             root.getChildren().add(new Range());
         }
@@ -117,10 +122,10 @@ final class RangeMark extends CartesianMark {
                 double distance = LABEL_GAP + (dumbbell ? Math.min(MAX_DOT_RADIUS, width / 2.0) : 0.0);
                 Text highText = label(used++, highTexts.apply(i - lead), false);
                 placeAtEnd(highText, frame, c, high, true, distance);
-                highText.setOpacity(own.at(i - lead) * weight.at(shown));
+                highText.setOpacity(labels.applyAsDouble(i - lead) * weight.at(shown));
                 Text lowText = label(used++, lowTexts.apply(i - lead), false);
                 placeAtEnd(lowText, frame, c, low, false, distance);
-                lowText.setOpacity(own.at(i - lead) * weight.at(shown));
+                lowText.setOpacity(labels.applyAsDouble(i - lead) * weight.at(shown));
             }
         }
         hideLabels(used);

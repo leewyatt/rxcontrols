@@ -38,6 +38,10 @@ public abstract class ChartPlot extends Pane {
     private double progress = 1.0;
     private boolean appeared;
     private boolean entering;
+    private boolean pointed;
+    private double pointerX;
+    private double pointerY;
+    private Object emphasized;
     private Timeline emphasis;
 
     /**
@@ -49,9 +53,12 @@ public abstract class ChartPlot extends Pane {
         this.context = context;
         getStyleClass().add("plot");
         clock.setOnFinished(event -> finish());
-        addEventHandler(MouseEvent.MOUSE_MOVED, event -> hover(event.getX(), event.getY()));
-        addEventHandler(MouseEvent.MOUSE_DRAGGED, event -> hover(event.getX(), event.getY()));
-        addEventHandler(MouseEvent.MOUSE_EXITED, event -> endHover());
+        addEventHandler(MouseEvent.MOUSE_MOVED, this::point);
+        addEventHandler(MouseEvent.MOUSE_DRAGGED, this::point);
+        addEventHandler(MouseEvent.MOUSE_EXITED, event -> {
+            pointed = false;
+            endHover();
+        });
         addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
             if (event.getButton() == MouseButton.PRIMARY && event.isStillSincePress()) {
                 click(event.getX(), event.getY());
@@ -66,26 +73,28 @@ public abstract class ChartPlot extends Pane {
      */
     public final void sync() {
         boolean changed = read();
-        if (!appeared && context.isShowing() && hasData()) {
-            if (changed) {
-                commit();
-            }
-            playEntrance();
-            return;
-        }
         if (changed) {
             commit();
+        }
+        if (!appeared && context.isShowing() && hasData()) {
+            playEntrance();
+        } else if (changed) {
             entering = false;
             run();
         }
+        refreshEmphasis();
         requestLayout();
     }
 
     /**
-     * Plays the first appearance, or jumps to the end where nothing may move.
+     * Plays the first appearance, or jumps to the end where nothing may move. While there is
+     * nothing to see, it waits for the next {@link #sync} that has something to show.
      */
     public final void playEntrance() {
-        appeared = true;
+        appeared = context.isShowing() && hasData();
+        if (!appeared) {
+            return;
+        }
         entering = true;
         enter();
         run();
@@ -136,6 +145,15 @@ public abstract class ChartPlot extends Pane {
     }
 
     /**
+     * Returns whether the entrance is under way.
+     *
+     * @return whether it is
+     */
+    protected final boolean isEntering() {
+        return entering && progress < 1.0;
+    }
+
+    /**
      * Returns whether nothing is moving.
      *
      * @return whether the plot shows its targets
@@ -160,7 +178,9 @@ public abstract class ChartPlot extends Pane {
     protected abstract boolean read();
 
     /**
-     * Makes the aimed numbers the targets, starting from what is shown now.
+     * Makes the aimed numbers the targets, starting from what is shown now. It also drops what
+     * has left the data and faded, since {@link #settle} may not come for long while the data
+     * keeps changing.
      */
     protected abstract void commit();
 
@@ -207,9 +227,20 @@ public abstract class ChartPlot extends Pane {
     @Override
     protected final void layoutChildren() {
         draw(getWidth(), getHeight());
+        if (pointed) {
+            // The data under a resting pointer has moved or has a new value.
+            hover(pointerX, pointerY);
+        }
     }
 
     // ==================== Pointer ====================
+
+    private void point(MouseEvent event) {
+        pointed = true;
+        pointerX = event.getX();
+        pointerY = event.getY();
+        hover(pointerX, pointerY);
+    }
 
     /**
      * Reacts to the pointer at a position of the plot.
@@ -233,11 +264,34 @@ public abstract class ChartPlot extends Pane {
     protected abstract void click(double x, double y);
 
     /**
-     * Brings a data element out against the others, while the pointer is on its legend entry.
+     * Brings a data element out against the others, while the pointer is on it or on its legend
+     * entry.
      *
      * @param key the data element, or {@code null} to end
      */
-    public abstract void emphasize(Object key);
+    public final void emphasize(Object key) {
+        if (key != emphasized) {
+            emphasized = key;
+            showEmphasis(key);
+        }
+    }
+
+    private void refreshEmphasis() {
+        if (emphasized == null) {
+            return;
+        }
+        if (legendEntries().stream().noneMatch(entry -> entry.key() == emphasized && entry.visible().get())) {
+            emphasized = null;
+        }
+        showEmphasis(emphasized);
+    }
+
+    /**
+     * Fades the others for a data element that shows, and brings all back for any other key.
+     *
+     * @param key the data element, or {@code null}
+     */
+    protected abstract void showEmphasis(Object key);
 
     /**
      * Fades nodes to the opacity the emphasis gives them.

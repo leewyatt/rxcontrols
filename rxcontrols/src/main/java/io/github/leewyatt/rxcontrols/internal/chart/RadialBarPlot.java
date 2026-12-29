@@ -24,6 +24,7 @@ import javafx.scene.shape.StrokeLineCap;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Draws the bars of an {@link RXRadialBarChart} and the labels in front of them.
@@ -33,6 +34,9 @@ public final class RadialBarPlot extends ChartPlot {
     private static final double START = 90.0;
     private static final double DIMMED = 0.45;
     private static final double MAX_LABELED_SWEEP = 270.0;
+
+    /** The least distance of two rings with labels, in line heights. */
+    private static final double MIN_LABEL_PITCH = 0.8;
     private static final double LABEL_GAP = 12.0;
     private static final double SYMBOL_GAP = 10.0;
 
@@ -41,7 +45,6 @@ public final class RadialBarPlot extends ChartPlot {
 
     private final RXRadialBarChart chart;
     private final List<Bar> bars = new ArrayList<>();
-    private RXChartItem hovered;
 
     // The drawn rings, for finding the bar under the pointer.
     private double centerX;
@@ -106,6 +109,7 @@ public final class RadialBarPlot extends ChartPlot {
             bars.get(i).value.commit(progress);
             bars.get(i).weight.commit(progress);
         }
+        drop(bar -> bar.gone && bar.weight.isFaded());
     }
 
     /** {@inheritDoc} */
@@ -120,7 +124,11 @@ public final class RadialBarPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected void settle() {
-        if (bars.removeIf(bar -> !items().contains(bar.item))) {
+        drop(bar -> bar.gone);
+    }
+
+    private void drop(Predicate<Bar> condition) {
+        if (bars.removeIf(condition)) {
             showNodes(bars.stream().map(bar -> bar.root).toList());
         }
     }
@@ -156,7 +164,8 @@ public final class RadialBarPlot extends ChartPlot {
         thickness = wanted * scale;
         pitch = (wanted + gap) * scale;
         double sweep = RXMath.clamp(chart.getSweepAngle(), 90.0, 360.0);
-        boolean labeled = chart.isLabelsVisible() && sweep <= MAX_LABELED_SWEEP;
+        boolean labeled = chart.isLabelsVisible() && sweep <= MAX_LABELED_SWEEP && !bars.isEmpty()
+                && pitch >= bars.get(0).name.prefHeight(-1.0) * MIN_LABEL_PITCH;
 
         double nameWidth = 0.0;
         double valueWidth = 0.0;
@@ -236,13 +245,10 @@ public final class RadialBarPlot extends ChartPlot {
 
     /** {@inheritDoc} */
     @Override
-    public void emphasize(Object key) {
-        if (key == hovered) {
-            return;
-        }
-        hovered = (RXChartItem) key;
+    protected void showEmphasis(Object key) {
+        boolean all = !(key instanceof RXChartItem item) || !item.isVisible();
         fade(bars.stream().map(bar -> bar.arc).toList(),
-                node -> hovered == null || !hovered.isVisible() || node.getUserData() == hovered ? 1.0 : DIMMED);
+                node -> all || node.getUserData() == key ? 1.0 : DIMMED);
     }
 
     private final class Bar extends ItemMark {

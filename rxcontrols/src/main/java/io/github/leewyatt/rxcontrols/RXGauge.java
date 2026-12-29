@@ -96,7 +96,12 @@ public class RXGauge extends Control {
 
     // ==================== Value ====================
 
-    private final DoubleProperty value = new SimpleDoubleProperty(this, "value");
+    private final DoubleProperty value = new SimpleDoubleProperty(this, "value") {
+        @Override
+        protected void invalidated() {
+            notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE);
+        }
+    };
 
     /**
      * The value to show. It may lie outside the range: the arc is then empty or full, and the
@@ -350,7 +355,9 @@ public class RXGauge extends Control {
 
     /**
      * Whether the arc moves to a new value, and fills up when the gauge first appears. The
-     * initial value is {@code true}.
+     * initial value is {@code true}. Turn it off while {@link #valueProperty() value} is bound to
+     * something that moves by itself, such as the progress of a task: every change starts a new
+     * transition, and the arc would lag behind.
      *
      * @return the animated property
      */

@@ -49,7 +49,7 @@ import java.util.stream.IntStream;
  * <p>Changes of the data are drawn with the next layout. However many values change until
  * then, the chart moves once from what it shows to the new state; a change during a
  * transition goes on from there. The first time the chart shows in a window it plays an
- * entrance. A chart that is not showing goes straight to the new state.</p>
+ * entrance. A chart that is hidden goes straight to the new state.</p>
  *
  * <p>The colors come from the looked-up colors {@code -rx-chart-color-1} to
  * {@code -rx-chart-color-8} and {@code -rx-chart-track-color}, which a stylesheet can set on
@@ -98,9 +98,9 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
     }
 
     /**
-     * Plays the entrance again, for example when the page with the chart comes back.
-     * Does nothing visible while the chart is not showing or not {@link #animatedProperty()
-     * animated}.
+     * Plays the entrance again, for example when the page with the chart comes back. While the
+     * chart is not showing, it waits until the chart does. It does nothing while the chart is
+     * not {@link #animatedProperty() animated}.
      */
     public final void playEntrance() {
         plot.playEntrance();
@@ -263,7 +263,9 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
 
     /**
      * Whether a click on a legend entry switches its element on and off, see
-     * {@link RXChartElement#visibleProperty()}. The initial value is {@code true}.
+     * {@link RXChartElement#visibleProperty()}. The initial value is {@code true}. It has no
+     * effect in {@link RXHeatmapChart} and {@link RXBulletChart}, whose legends do not list the
+     * elements.
      *
      * @return the legend-toggle-enabled property
      */
@@ -290,8 +292,11 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
     };
 
     /**
-     * Gives the text of a value, wherever the chart shows one. With {@code null}, the
-     * default, it is the number in the format of the default locale with up to two decimals.
+     * Gives the text of a value in the tooltip, in labels and in the middle of a ring; it must
+     * not return {@code null}. The ticks of an {@link RXCartesianChart} have their own
+     * {@link RXValueAxis#tickLabelFormatterProperty() format}. With {@code null}, the default,
+     * it is the number in the format of the default locale with up to two decimals, or more for
+     * a number close to zero.
      *
      * @return the value-text-factory property
      */
