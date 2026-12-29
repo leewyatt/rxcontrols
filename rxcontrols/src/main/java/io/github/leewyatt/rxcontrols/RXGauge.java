@@ -212,8 +212,8 @@ public class RXGauge extends Control {
             StyleableProperties.SWEEP_ANGLE, this, "sweepAngle", DEFAULT_SWEEP_ANGLE);
 
     /**
-     * The angle of the full arc in degrees, clamped to 60 to 360. The arc opens downwards. The
-     * initial value is 230.
+     * The angle of the full arc in degrees, clamped to 60 to 360. The arc opens downwards; a full
+     * circle starts at its top. The initial value is 230.
      *
      * @return the sweep-angle property
      */

@@ -43,7 +43,7 @@ public final class GaugeArc extends Pane {
     }
 
     /**
-     * Draws the arc, open downwards.
+     * Draws the arc, open downwards, or a full circle from its top.
      *
      * @param cx        the x position of the center
      * @param cy        the y position of the center
@@ -56,7 +56,8 @@ public final class GaugeArc extends Pane {
     public void draw(double cx, double cy, double radius, double thickness, double sweep, int segments, double share) {
         List<PathElement> full = new ArrayList<>();
         List<PathElement> filled = new ArrayList<>();
-        double start = TOP + sweep / 2.0;
+        // A full circle has no opening and starts at its top, as other rings do.
+        double start = sweep < 360.0 ? TOP + sweep / 2.0 : TOP;
         double inner = Math.max(0.0, radius - thickness);
         if (radius > 0.0 && thickness > 0.0) {
             if (segments <= 0) {

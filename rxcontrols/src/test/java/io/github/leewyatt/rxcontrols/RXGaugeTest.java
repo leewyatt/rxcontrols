@@ -53,6 +53,22 @@ public class RXGaugeTest {
     }
 
     @Test
+    public void aFullCircleStartsAtItsTop() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXGauge gauge = new RXGauge(25.0);
+            gauge.setSweepAngle(360.0);
+            gauge.setSegmentCount(0);
+            ChartTestSupport.place(gauge, 300.0, 300.0);
+            Bounds bar = gauge.lookup(".arc > .bar").getBoundsInParent();
+            Bounds track = gauge.lookup(".arc > .track").getBoundsInParent();
+            assertEquals(track.getMinY(), bar.getMinY(), 0.5);
+            assertEquals(track.getMaxX(), bar.getMaxX(), 0.5);
+            assertTrue(bar.getMinX() > track.getCenterX() - gauge.getBarThickness());
+            assertTrue(bar.getMaxY() < track.getCenterY() + gauge.getBarThickness());
+        });
+    }
+
+    @Test
     public void unusableValuesLeaveTheArcEmptyOrFull() throws Exception {
         PulseTestSupport.runFx(() -> {
             RXGauge gauge = ChartTestSupport.place(new RXGauge(250.0), 300.0, 300.0);

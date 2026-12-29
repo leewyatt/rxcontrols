@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.event.RXChartActionEvent;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.control.Label;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
@@ -186,6 +187,31 @@ public class RXCategoryChartsTest {
             ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, x, y);
             assertSame(chart.getData().get(1), events.get(0).getElement());
             assertEquals(2, events.get(0).getIndex());
+        });
+    }
+
+    /** The last name is moved inwards; where that brings it to the one before, it is left out. */
+    @Test
+    public void heatmapColumnNamesNeverOverlap() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXChartSeries row = new RXChartSeries("x");
+            List<String> names = new ArrayList<>();
+            for (int i = 0; i < 53; i++) {
+                row.getValues().add(i);
+                names.add("2026-01-" + (10 + i));
+            }
+            RXHeatmapChart chart = heatmap(row);
+            chart.getCategories().setAll(names);
+            for (double width = 200.0; width < 1200.0; width += 23.0) {
+                ChartTestSupport.place(chart, width, 200.0);
+                double end = Double.NEGATIVE_INFINITY;
+                for (Node label : ChartTestSupport.parts(chart, ".category-label")) {
+                    if (((Label) label).getText().startsWith("2026")) {
+                        assertTrue(label.getBoundsInParent().getMinX() > end, "overlap at a width of " + width);
+                        end = label.getBoundsInParent().getMaxX();
+                    }
+                }
+            }
         });
     }
 

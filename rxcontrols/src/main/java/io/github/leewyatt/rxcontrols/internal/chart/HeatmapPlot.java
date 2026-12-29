@@ -301,12 +301,18 @@ public final class HeatmapPlot extends ChartPlot {
         }
         int every = every(widest + LABEL_DISTANCE, cellWidth + gap);
         int used = 0;
+        double end = Double.NEGATIVE_INFINITY;
         for (int i = 0; i < names.size(); i += every) {
-            Label label = label(columnNames, used++, names.get(i));
+            Label label = label(columnNames, used, names.get(i));
             double labelWidth = Math.min(width - left, Math.ceil(label.prefWidth(-1.0)));
             double x = left + cellX(i) + cellWidth / 2.0 - labelWidth / 2.0;
-            label.resizeRelocate(Math.max(0.0, Math.min(x, width - labelWidth)), 0.0, labelWidth,
-                    label.prefHeight(-1.0));
+            x = Math.max(0.0, Math.min(x, width - labelWidth));
+            // Kept inside the plot, the last name may come too close to the one before it.
+            if (x - end >= LABEL_DISTANCE / 2.0) {
+                label.resizeRelocate(x, 0.0, labelWidth, label.prefHeight(-1.0));
+                end = x + labelWidth;
+                used++;
+            }
         }
         columnNames.getChildren().remove(used, columnNames.getChildren().size());
     }
