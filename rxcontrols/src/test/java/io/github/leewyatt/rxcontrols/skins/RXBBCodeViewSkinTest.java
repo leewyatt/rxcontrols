@@ -1236,7 +1236,7 @@ public class RXBBCodeViewSkinTest {
     public void aSpaceIsNotEnoughToSeeALink(String content) throws Exception {
         onFx(() -> {
             RXBBCodeView view = new RXBBCodeView("[url=https://a.org]" + content.replace("&#32;", " ")
-                    .replace("&nbsp;", "\u00a0") + "[/url]");
+                    .replace("&nbsp;", "\u00a0") + "[/url] end");
             view.setParser(BBCodeParser.builder().inlineTag("user", BBCodeParser.Content.TEXT).build());
             view.setTagFactory(context -> new Label(context.getTag().text()));
             show(view, 400);
