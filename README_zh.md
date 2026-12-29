@@ -499,6 +499,8 @@ RXControls 包含源自两个开源项目的代码：
 
 部分组件的设计受到以下作品的启发：[Gleidson28](https://github.com/Gleidson28)（轮播和填充按钮）、[Yuichi Sakuraba](https://gist.github.com/skrb/1c62b77ef7ddb3c7adf4)（柔和页面转场）和 [Swiper](https://swiperjs.com/)（轮播）。
 
+感谢 [AtlantaFX](https://github.com/mkpaz/atlantafx)：RXControls 适配了它的全部主题，它对 BBCode 的支持也让我们有了制作 `RXBBCodeView` 的想法。
+
 Sampler 和示例中的图片均由 AI 生成。
 
 ## 许可证

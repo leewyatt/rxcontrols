@@ -499,6 +499,8 @@ Their license texts are in [NOTICE](NOTICE) and [licenses](licenses), and the ja
 
 The designs of some components were inspired by the work of [Gleidson28](https://github.com/Gleidson28) (the carousel and the fill button), [Yuichi Sakuraba](https://gist.github.com/skrb/1c62b77ef7ddb3c7adf4) (the soft page transition) and [Swiper](https://swiperjs.com/) (the carousel).
 
+Thanks to [AtlantaFX](https://github.com/mkpaz/atlantafx): RXControls supports all of its themes, and its BBCode support gave us the idea to make `RXBBCodeView`.
+
 The pictures in the Sampler and the demos are AI-generated.
 
 ## License
