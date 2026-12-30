@@ -160,6 +160,28 @@ public class RXGaugeTest {
     }
 
     @Test
+    public void textsStayInsideAtTheLeastHeight() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXGauge gauge = new RXGauge(76.0);
+            gauge.setCaption("Goal");
+            StackPane root = new StackPane(gauge);
+            new Scene(root);
+            for (double sweep : new double[] {90.0, 180.0, 230.0, 300.0}) {
+                for (double thickness : new double[] {18.0, 36.0, 40.0, 55.0}) {
+                    gauge.setSweepAngle(sweep);
+                    gauge.setBarThickness(thickness);
+                    ChartTestSupport.layout(gauge);
+                    root.resize(200.0, gauge.minHeight(-1.0));
+                    ChartTestSupport.layout(gauge);
+                    double end = gauge.lookup(".caption").getBoundsInParent().getMaxY();
+                    assertTrue(end <= gauge.getHeight() + 1.0, sweep + ", " + thickness + ": " + end + " of "
+                            + gauge.getHeight());
+                }
+            }
+        });
+    }
+
+    @Test
     public void textsFollowTheFactoryAndTheCaption() throws Exception {
         PulseTestSupport.runFx(() -> {
             RXGauge gauge = ChartTestSupport.place(new RXGauge(76.0), 300.0, 300.0);

@@ -233,7 +233,8 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset,
                                       double leftInset) {
-        return topInset + heightFor(MIN_RADIUS) + bottomInset;
+        // Below a thick bar the texts hang lower, as soon as the arc is wide enough for all of it.
+        return topInset + heightFor(RXMath.clamp(barThickness(), MIN_RADIUS, PREF_RADIUS)) + bottomInset;
     }
 
     /** {@inheritDoc} */
