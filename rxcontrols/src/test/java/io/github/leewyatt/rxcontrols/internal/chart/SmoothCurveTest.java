@@ -93,6 +93,25 @@ public class SmoothCurveTest {
                 SmoothCurve.slopes(new double[] {0.0, 1.0}, new double[] {0.0, 4.0}, 2), 1e-9);
     }
 
+    @Test
+    public void theHighestValueAndTheValueAtAPositionAreThoseOfTheCurve() {
+        Random random = new Random(3);
+        double[] x = {2.0, 3.0};
+        for (int round = 0; round < 200; round++) {
+            double[] y = {random.nextGaussian(), random.nextGaussian()};
+            double[] slopes = {round % 5 == 0 ? 0.0 : random.nextGaussian() * 5.0, random.nextGaussian() * 5.0};
+            double highest = Double.NEGATIVE_INFINITY;
+            for (int i = 0; i <= 1000; i++) {
+                double value = hermite(y[0], y[1], slopes[0], slopes[1], i / 1000.0);
+                assertEquals(value, SmoothCurve.at(x, y, slopes, 2, 2.0 + i / 1000.0), 1e-9);
+                highest = Math.max(highest, value);
+            }
+            assertEquals(highest, SmoothCurve.highest(y[0], y[1], slopes[0], slopes[1]), 1e-4);
+        }
+        assertEquals(5.0, SmoothCurve.at(x, new double[] {5.0, 7.0}, new double[2], 2, 0.0));
+        assertEquals(7.0, SmoothCurve.at(x, new double[] {5.0, 7.0}, new double[2], 2, 9.0));
+    }
+
     private static double hermite(double from, double to, double startSlope, double endSlope, double t) {
         double t2 = t * t;
         double t3 = t2 * t;

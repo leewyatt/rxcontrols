@@ -15,7 +15,7 @@
  *                                                                             *
  ******************************************************************************/
 .rx-accordion, .rx-audio-spectrum, .rx-auto-complete-field, .rx-avatar, .rx-backdrop, .rx-badge, .rx-bar-spinner, .rx-bbcode-view, .rx-border-beam, .rx-box, .rx-breadcrumb-bar, .rx-button,
-.rx-calendar-view, .rx-carousel, .rx-gauge, .rx-bullet-chart, .rx-treemap-chart, .rx-funnel-chart, .rx-sparkline, .rx-heatmap-chart, .rx-radar-chart, .rx-cartesian-chart, .rx-radial-bar-chart, .rx-donut-chart, .rx-rose-chart, .rx-cascader, .rx-cascader-view, .rx-check-box, .rx-chip, .rx-chip-set, .rx-chip-input, .rx-circular-progress-indicator,
+.rx-calendar-view, .rx-carousel, .rx-gauge, .rx-bullet-chart, .rx-treemap-chart, .rx-funnel-chart, .rx-sparkline, .rx-heatmap-chart, .rx-radar-chart, .rx-stream-chart, .rx-cartesian-chart, .rx-radial-bar-chart, .rx-donut-chart, .rx-rose-chart, .rx-cascader, .rx-cascader-view, .rx-check-box, .rx-chip, .rx-chip-set, .rx-chip-input, .rx-circular-progress-indicator,
 .rx-clip-path-image-view, .rx-col, .rx-color-picker, .rx-color-view, .rx-command-palette, .rx-content-pane, .rx-copy-button, .rx-dashboard-card, .rx-dashboard-pane, .rx-dialog, .rx-dialog-content, .rx-digit, .rx-dot-pulse, .rx-drawer-pane,
 .rx-date-picker, .rx-date-range-picker, .rx-date-range-view, .rx-date-time-picker, .rx-date-time-range-picker, .rx-date-time-view, .rx-dual-pane, .rx-file-upload-view, .rx-fill-button, .rx-fill-label, .rx-filter-field, .rx-flow-pane, .rx-form-item, .rx-form-pane,
 .rx-decimal-field, .rx-double-field, .rx-floating-action-button, .rx-hierarchy-view, .rx-highlight-text-view, .rx-hold-button,
@@ -289,6 +289,8 @@
 .rx-theme-atlantafx.rx-quarter-view,
 .rx-theme-atlantafx .rx-radar-chart,
 .rx-theme-atlantafx.rx-radar-chart,
+.rx-theme-atlantafx .rx-stream-chart,
+.rx-theme-atlantafx.rx-stream-chart,
 .rx-theme-atlantafx .rx-radial-bar-chart,
 .rx-theme-atlantafx.rx-radial-bar-chart,
 .rx-theme-atlantafx .rx-radio-button,
@@ -10015,6 +10017,27 @@
     -fx-pref-height: 0.333333em; /* 4 */
     -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M 0 0 L 6 0 L 3 4 Z";
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXStreamChart                                                               *
+ *                                                                             *
+ ******************************************************************************/
+.rx-stream-chart > .chart-content > .plot .band > .area {
+    -fx-stroke: -rx-surface;
+    -fx-stroke-width: 1px;
+    -fx-stroke-line-join: round;
+}
+
+.rx-stream-chart > .chart-content > .plot > .crosshair {
+    -fx-stroke: -rx-on-surface-secondary;
+    -fx-stroke-dash-array: 4 4;
+}
+
+.rx-stream-chart > .chart-content > .plot .category-label {
+    -fx-font-size: 0.916667em;
+    -fx-text-fill: -rx-on-surface-secondary;
 }
 
 /*******************************************************************************

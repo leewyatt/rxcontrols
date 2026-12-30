@@ -1,5 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
+import java.util.Arrays;
+
 /**
  * Slopes for a cubic curve through points of increasing position that never overshoots
  * them: between two points the curve only rises or only falls (monotone cubic
@@ -76,6 +78,62 @@ public final class SmoothCurve {
                 slopes[i] = rises[i] - allowed;
             }
         }
+    }
+
+    /**
+     * Returns the highest value of a curve between two points that are 1 apart.
+     *
+     * @param from  the value of the first point
+     * @param to    the value of the second point
+     * @param rise  the slope in the first point
+     * @param slope the slope in the second point
+     * @return the highest value
+     */
+    static double highest(double from, double to, double rise, double slope) {
+        // The curve is ((a * t + b) * t + rise) * t + from.
+        double a = 2.0 * (from - to) + rise + slope;
+        double b = 3.0 * (to - from) - 2.0 * rise - slope;
+        double highest = Math.max(from, to);
+        double root = b * b - 3.0 * a * rise;
+        if (root >= 0.0) {
+            // This form of the solutions of 3 * a * t * t + 2 * b * t + rise = 0 also holds for a = 0.
+            double q = -(b + Math.copySign(Math.sqrt(root), b));
+            for (double t : new double[] {q / (3.0 * a), rise / q}) {
+                if (t > 0.0 && t < 1.0) {
+                    highest = Math.max(highest, ((a * t + b) * t + rise) * t + from);
+                }
+            }
+        }
+        return highest;
+    }
+
+    /**
+     * Returns the value of a curve at a position; before the first and behind the last point it
+     * is flat.
+     *
+     * @param x      the positions of the points, increasing
+     * @param y      the values
+     * @param slopes the slopes
+     * @param count  the number of points, at least 1
+     * @param at     the position
+     * @return the value
+     */
+    static double at(double[] x, double[] y, double[] slopes, int count, double at) {
+        int found = Arrays.binarySearch(x, 0, count, at);
+        if (found >= 0) {
+            return y[found];
+        }
+        int next = -found - 1;
+        if (next == 0 || next == count) {
+            return y[next == 0 ? 0 : count - 1];
+        }
+        double run = x[next] - x[next - 1];
+        double t = (at - x[next - 1]) / run;
+        double rise = slopes[next - 1] * run;
+        double slope = slopes[next] * run;
+        double a = 2.0 * (y[next - 1] - y[next]) + rise + slope;
+        double b = 3.0 * (y[next] - y[next - 1]) - 2.0 * rise - slope;
+        return ((a * t + b) * t + rise) * t + y[next - 1];
     }
 
     private static double steepest(double apart, double run) {
