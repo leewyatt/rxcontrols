@@ -27,6 +27,12 @@ class ItemMark {
     /** Whether the item is no longer in the data. */
     boolean gone;
 
+    /** The position among the marks before they were last matched, which the picture still goes by. */
+    int formerIndex;
+
+    /** The number of marks before they were last matched. */
+    int formerCount;
+
     ItemMark(RXChartItem item) {
         this.item = item;
     }
@@ -55,7 +61,12 @@ class ItemMark {
     static <M extends ItemMark> boolean match(List<M> marks, List<? extends RXChartItem> items,
                                               Function<RXChartItem, M> create) {
         Map<RXChartItem, M> known = new IdentityHashMap<>();
-        marks.forEach(mark -> known.put(mark.item, mark));
+        for (int i = 0; i < marks.size(); i++) {
+            M mark = marks.get(i);
+            mark.formerIndex = i;
+            mark.formerCount = marks.size();
+            known.put(mark.item, mark);
+        }
         List<M> next = new ArrayList<>();
         boolean changed = false;
         for (RXChartItem item : items) {

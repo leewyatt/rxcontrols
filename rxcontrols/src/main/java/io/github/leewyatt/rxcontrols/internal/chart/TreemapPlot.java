@@ -79,8 +79,8 @@ public final class TreemapPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected void commit() {
-        for (int i = 0; i < tiles.size(); i++) {
-            tiles.get(i).commit(progress(i, tiles.size()));
+        for (Tile tile : tiles) {
+            tile.commit(progress(tile.formerIndex, tile.formerCount));
         }
         drop(tile -> tile.gone && tile.presence.isFaded());
     }

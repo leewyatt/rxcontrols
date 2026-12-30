@@ -104,10 +104,10 @@ public final class RadialBarPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected void commit() {
-        for (int i = 0; i < bars.size(); i++) {
-            double progress = progress(i, bars.size());
-            bars.get(i).amount.commit(progress);
-            bars.get(i).weight.commit(progress);
+        for (Bar bar : bars) {
+            double progress = progress(bar.formerIndex, bar.formerCount);
+            bar.amount.commit(progress);
+            bar.weight.commit(progress);
         }
         drop(bar -> bar.gone && bar.weight.isFaded());
     }

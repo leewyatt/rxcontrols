@@ -8,11 +8,14 @@ import javafx.scene.control.Label;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.ClosePath;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.PathElement;
+import javafx.stage.Stage;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -142,7 +145,8 @@ public class RXCategoryChartsTest {
                 .filter(Canvas.class::isInstance).findFirst().orElseThrow();
         WritableImage image = canvas.snapshot(null, null);
         int rows = chart.getData().size();
-        return image.getPixelReader().getColor((int) (image.getWidth() * (column + 0.5) / 3.0),
+        int columns = chart.getCategories().size();
+        return image.getPixelReader().getColor((int) (image.getWidth() * (column + 0.5) / columns),
                 (int) (image.getHeight() * (row + 0.5) / rows));
     }
 
@@ -163,6 +167,25 @@ public class RXCategoryChartsTest {
             assertEquals(Color.BLUE, cell(chart, 0, 1));
             assertEquals(Color.RED, cell(chart, 0, 2));
         });
+    }
+
+    @Test
+    public void columnsAddedInTheEntranceLeaveTheOthersAsTheyAre() throws Exception {
+        RXHeatmapChart chart = PulseTestSupport.onFx(() -> heatmap(new RXChartSeries("s", 4, 4, 4)));
+        PulseTestSupport.runFx(() -> chart.setAnimationDuration(Duration.seconds(5.0)));
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(1000L);
+            PulseTestSupport.runFx(() -> {
+                Color second = cell(chart, 0, 1);
+                chart.getCategories().addAll("d", "e", "f");
+                chart.getData().get(0).getValues().addAll(4, 4, 4);
+                ChartTestSupport.layout(chart);
+                assertEquals(second, cell(chart, 0, 1));
+            });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
     }
 
     @Test

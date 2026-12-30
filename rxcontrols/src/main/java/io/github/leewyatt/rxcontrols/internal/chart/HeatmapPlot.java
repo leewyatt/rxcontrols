@@ -51,6 +51,7 @@ public final class HeatmapPlot extends ChartPlot {
     private double low;
     private double high;
     private int columns;
+    private int formerColumns;
     private int hoveredRow = -1;
     private int hoveredColumn = -1;
 
@@ -103,6 +104,7 @@ public final class HeatmapPlot extends ChartPlot {
     @Override
     protected boolean read() {
         matchRows();
+        formerColumns = columns;
         columns = chart.getCategories().size();
         if (columns == 0) {
             for (Row row : rows) {
@@ -182,7 +184,7 @@ public final class HeatmapPlot extends ChartPlot {
     @Override
     protected void commit() {
         for (Row row : rows) {
-            row.levels.commit(0, 0, index -> progress(index, columns), 0.0);
+            row.levels.commit(0, 0, index -> progress(index, formerColumns), 0.0);
         }
     }
 

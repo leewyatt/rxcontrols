@@ -122,9 +122,8 @@ public final class DonutPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected void commit() {
-        for (int i = 0; i < slices.size(); i++) {
-            Slice slice = slices.get(i);
-            slice.opening.commit(progress(i, slices.size()));
+        for (Slice slice : slices) {
+            slice.opening.commit(progress(slice.formerIndex, slice.formerCount));
             slice.amount.commit(progress());
             slice.place.commit(progress());
         }

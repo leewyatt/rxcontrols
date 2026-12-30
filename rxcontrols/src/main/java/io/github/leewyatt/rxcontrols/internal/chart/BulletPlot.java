@@ -99,9 +99,8 @@ public final class BulletPlot extends ChartPlot {
     @Override
     protected void commit() {
         max.commit(progress());
-        for (int i = 0; i < rows.size(); i++) {
-            Row row = rows.get(i);
-            double progress = progress(i, rows.size());
+        for (Row row : rows) {
+            double progress = progress(row.formerIndex, row.formerCount);
             row.amount.commit(progress);
             row.goal.commit(progress);
             row.weight.commit(progress);

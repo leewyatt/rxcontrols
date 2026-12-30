@@ -5,18 +5,30 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
+import javafx.stage.Stage;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiFunction;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Tests the tiles of {@link RXTreemapChart} and the rows of {@link RXBulletChart}. */
+/**
+ * Tests the tiles of {@link RXTreemapChart}, the rows of {@link RXBulletChart} and the entrance of all charts
+ * whose items appear one after another.
+ */
 public class RXItemChartsTest {
 
     @BeforeAll
@@ -26,6 +38,63 @@ public class RXItemChartsTest {
 
     private static List<Bounds> bounds(Node chart, String selector) {
         return ChartTestSupport.parts(chart, selector).stream().map(Node::getBoundsInParent).toList();
+    }
+
+    // ==================== Entrance ====================
+
+    private static Stream<Arguments> chartsOfItems() {
+        return Stream.of(
+                Arguments.of("rose", (Supplier<RXChart<RXChartItem>>) RXRoseChart::new, ".slice"),
+                Arguments.of("radial bars", (Supplier<RXChart<RXChartItem>>) RXRadialBarChart::new, ".arc"),
+                Arguments.of("funnel", (Supplier<RXChart<RXChartItem>>) RXFunnelChart::new, ".shape"),
+                Arguments.of("treemap", (Supplier<RXChart<RXChartItem>>) RXTreemapChart::new, ".tile"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("chartsOfItems")
+    public void itemsAddedInTheEntranceLeaveTheOthersWhereTheyAre(String name, Supplier<RXChart<RXChartItem>> create,
+                                                                  String selector) throws Exception {
+        checkAddingInTheEntrance(create, selector, RXChartItem::new);
+    }
+
+    @Test
+    public void rowsAddedInTheEntranceLeaveTheOthersWhereTheyAre() throws Exception {
+        checkAddingInTheEntrance(RXBulletChart::new, ".row > .bar",
+                (item, value) -> new RXBulletItem(item, value, 80.0));
+    }
+
+    private static <T extends RXChartElement> void checkAddingInTheEntrance(
+            Supplier<RXChart<T>> create, String selector, BiFunction<String, Double, T> item) throws Exception {
+        RXChart<T> chart = PulseTestSupport.onFx(() -> {
+            RXChart<T> created = create.get();
+            for (int i = 0; i < 6; i++) {
+                created.getData().add(item.apply("0" + i, 90.0 - 10.0 * i));
+            }
+            created.setLegendVisible(false);
+            created.setAnimationDuration(Duration.seconds(5.0));
+            return created;
+        });
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(1200L);
+            PulseTestSupport.runFx(() -> {
+                List<Node> marks = List.copyOf(chart.lookupAll(selector));
+                List<Bounds> before = marks.stream().map(Node::getBoundsInParent).toList();
+                assertEquals(6, marks.size());
+                chart.getData().add(0, item.apply("10", 50.0));
+                for (int i = 1; i < 6; i++) {
+                    chart.getData().add(item.apply("1" + i, 50.0));
+                }
+                ChartTestSupport.layout(chart);
+                for (int i = 0; i < marks.size(); i++) {
+                    Bounds after = marks.get(i).getBoundsInParent();
+                    assertEquals(before.get(i).getWidth(), after.getWidth(), 0.5);
+                    assertEquals(before.get(i).getHeight(), after.getHeight(), 0.5);
+                }
+            });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
     }
 
     // ==================== Treemap ====================

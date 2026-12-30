@@ -111,11 +111,11 @@ public final class FunnelPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected void commit() {
-        for (int i = 0; i < stages.size(); i++) {
-            double progress = progress(i, stages.size());
-            stages.get(i).amount.commit(progress);
-            stages.get(i).weight.commit(progress);
-            stages.get(i).linked.commit(progress);
+        for (Stage stage : stages) {
+            double progress = progress(stage.formerIndex, stage.formerCount);
+            stage.amount.commit(progress);
+            stage.weight.commit(progress);
+            stage.linked.commit(progress);
         }
         drop(stage -> stage.gone && stage.weight.isFaded());
     }
