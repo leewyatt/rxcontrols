@@ -12,6 +12,7 @@ import io.github.leewyatt.rxcontrols.RXCommandPalette;
 import io.github.leewyatt.rxcontrols.RXDonutChart;
 import io.github.leewyatt.rxcontrols.RXFileItem;
 import io.github.leewyatt.rxcontrols.RXFileUploadView;
+import io.github.leewyatt.rxcontrols.RXFunnelChart;
 import io.github.leewyatt.rxcontrols.RXGauge;
 import io.github.leewyatt.rxcontrols.RXHeatmapChart;
 import io.github.leewyatt.rxcontrols.RXImageFit;
@@ -124,6 +125,7 @@ import io.github.leewyatt.rxcontrols.RXSkeletonPane;
 import io.github.leewyatt.rxcontrols.RXSlider;
 import io.github.leewyatt.rxcontrols.RXSnackbars;
 import io.github.leewyatt.rxcontrols.RXSpatialCell;
+import io.github.leewyatt.rxcontrols.RXSparkline;
 import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.RXSpeedDial;
 import io.github.leewyatt.rxcontrols.RXSpeedDialAction;
@@ -299,6 +301,7 @@ final class ThemeGalleryCards {
         list.add(card("RXFilterField", "Filter box that lists earlier filters only on request.", buildRXFilterField()));
         list.add(card("RXFloatingActionButton", "Circular button for the primary action.", buildRXFloatingActionButton()));
         list.add(card("RXFormPane", "Labels, inputs, help and messages that line up.", buildRXFormPane()));
+        list.add(card("RXFunnelChart", "How many get to each stage.", buildRXFunnelChart()));
         list.add(card("RXGauge", "A value on a segmented or continuous arc.", buildRXGauge()));
         list.add(card("RXHeatmapChart", "A table of values as colored cells.", buildRXHeatmapChart()));
         list.add(card("RXHierarchyView", "Cards and lines that show a hierarchy.", buildRXHierarchyView()));
@@ -354,6 +357,7 @@ final class ThemeGalleryCards {
         list.add(card("RXSkeletonPane", "Swaps a skeleton for the content once loaded.", buildRXSkeletonPane()));
         list.add(card("RXSlider", "Material slider with a value bubble.", buildRXSlider()));
         list.add(card("RXSnackbarHost", "Short, auto-hiding notices.", buildRXSnackbarHost()));
+        list.add(card("RXSparkline", "The course of a row of numbers in one line.", buildRXSparkline()));
         list.add(card("RXSpatialView", "Cards at positions of their own on a large plane.", buildRXSpatialView()));
         list.add(card("RXSpeedDial", "Floating button that fans out related actions.", buildRXSpeedDial()));
         list.add(card("RXStatePane", "Loading overlay over content.", buildRXStatePane()));
@@ -506,6 +510,20 @@ final class ThemeGalleryCards {
                 new RXChartItem("Other", 40));
         chart.setTotalText("Visits");
         return sizedChart(chart);
+    }
+
+    private static Node buildRXFunnelChart() {
+        RXFunnelChart chart = new RXFunnelChart(new RXChartItem("Visits", 120), new RXChartItem("Carts", 74),
+                new RXChartItem("Orders", 41));
+        return sizedChart(chart);
+    }
+
+    private static Node buildRXSparkline() {
+        RXSparkline sparkline = new RXSparkline(12, 18, 15, 22, 19, 27, 24, 31);
+        sparkline.setType(RXSparkline.Type.AREA);
+        sparkline.setPrefSize(200.0, 40.0);
+        sparkline.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        return sparkline;
     }
 
     private static Node buildRXGauge() {

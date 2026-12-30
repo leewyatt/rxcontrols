@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.RXCartesianSeries;
 import io.github.leewyatt.rxcontrols.RXLineSeries;
 import io.github.leewyatt.rxcontrols.RXRangeSeries;
 import io.github.leewyatt.rxcontrols.RXValueAxis;
+import io.github.leewyatt.rxcontrols.RXWaterfallSeries;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -13,23 +14,28 @@ import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ColorPicker;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.paint.Color;
 import javafx.util.Duration;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.stream.IntStream;
 
 /**
- * Showcase for {@link RXCartesianChart}: bars, lines, areas and ranges, alone, stacked or mixed. The
- * panel covers the orientation, the bars, the lines, both axes, moving data and what all charts share.
+ * Showcase for {@link RXCartesianChart}: bars, lines, areas, ranges and waterfalls, alone, stacked or
+ * mixed. The panel covers the orientation, the bars, the lines, the waterfall, both axes, moving data and
+ * what all charts share.
  */
 public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, RXCartesianChart> {
 
     private enum Kind {
         MIXED("Bars and line"), BARS("Bars"), STACKED_BARS("Stacked bars"), LINES("Lines"),
-        STACKED_AREAS("Stacked areas"), RANGES("Ranges"), DUMBBELLS("Ranges with two ends");
+        STACKED_AREAS("Stacked areas"), RANGES("Ranges"), DUMBBELLS("Ranges with two ends"),
+        WATERFALL("Waterfall");
 
         private final String label;
 
@@ -51,6 +57,7 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
     private final CheckBox symbols = seriesSwitch("Symbols", true);
     private final CheckBox areas = seriesSwitch("Areas", false);
     private final CheckBox dashed = seriesSwitch("Dashed", false);
+    private final CheckBox connectors = seriesSwitch("Connectors", true);
     private final Timeline stream = new Timeline(new KeyFrame(Duration.seconds(1.0), event -> moveOn()));
     private int last = CATEGORIES;
 
@@ -58,7 +65,7 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
      * Creates the showcase.
      */
     public RXCartesianChartShowcase() {
-        super(new RXCartesianChart(), "Lines, areas, bars and ranges over common categories");
+        super(new RXCartesianChart(), "Lines, areas, bars, ranges and waterfalls over common categories");
         IntStream.rangeClosed(1, CATEGORIES).forEach(i -> chart.getCategories().add("#" + i));
         stream.setCycleCount(Animation.INDEFINITE);
         kind.getItems().setAll(Kind.values());
@@ -93,6 +100,12 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
                         number("Widest", chart.maxBarWidthProperty(), 2.0, 80.0, "%.0f px"),
                         number("Gap", chart.barGapProperty(), 0.0, 20.0, "%.0f px"),
                         number("Corners", chart.barRadiusProperty(), 0.0, 20.0, "%.0f px"))),
+                section("Waterfall", createGrid(
+                        row(connectors),
+                        row("Color of an increase",
+                                waterfallColor("#0bab98", RXWaterfallSeries::setIncreaseColor)),
+                        row("Color of a decrease",
+                                waterfallColor("#f57c41", RXWaterfallSeries::setDecreaseColor)))),
                 section("Value axis", axisGrid(chart.getValueAxis())),
                 section("Secondary axis", axisGrid(chart.getSecondaryAxis())),
                 section("Grid and categories", createGrid(
@@ -120,6 +133,17 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
         return checkBox;
     }
 
+    // Until a color is chosen the series has those of the theme.
+    private ColorPicker waterfallColor(String color, BiConsumer<RXWaterfallSeries, Color> setter) {
+        ColorPicker colorPicker = new ColorPicker(Color.web(color));
+        colorPicker.setOnAction(event -> chart.getData().forEach(series -> {
+            if (series instanceof RXWaterfallSeries waterfall) {
+                setter.accept(waterfall, colorPicker.getValue());
+            }
+        }));
+        return colorPicker;
+    }
+
     private void applySwitches(RXCartesianSeries series) {
         series.setValueLabelsVisible(valueLabels.isSelected());
         if (series instanceof RXLineSeries line) {
@@ -127,6 +151,8 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
             line.setSymbolsVisible(symbols.isSelected());
             line.setAreaVisible(areas.isSelected());
             line.setDashed(dashed.isSelected());
+        } else if (series instanceof RXWaterfallSeries waterfall) {
+            waterfall.setConnectorsVisible(connectors.isSelected());
         }
     }
 
@@ -135,7 +161,9 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
     private void showKind(Kind value) {
         chart.getData().clear();
         areas.setSelected(value == Kind.STACKED_AREAS);
-        for (String name : List.of("One", "Two", "Three")) {
+        // The bars of one waterfall are read from left to right; three of them side by side are not.
+        List<String> names = value == Kind.WATERFALL ? List.of("One") : List.of("One", "Two", "Three");
+        for (String name : names) {
             RXCartesianSeries series = create(value, name, chart.getData().size());
             applySwitches(series);
             chart.getData().add(series);
@@ -161,6 +189,10 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
                 range.setShape(value == Kind.RANGES ? RXRangeSeries.Shape.BAR : RXRangeSeries.Shape.DUMBBELL);
                 change(range, count);
                 return range;
+            case WATERFALL:
+                RXWaterfallSeries waterfall = new RXWaterfallSeries(name, changes(count));
+                waterfall.getTotalIndices().add(count - 1);
+                return waterfall;
             case MIXED:
                 if (position == 2) {
                     RXLineSeries line = new RXLineSeries(name, values(count));
@@ -184,9 +216,19 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
     void change(RXCartesianSeries element) {
         if (element instanceof RXRangeSeries range) {
             change(range, chart.getCategories().size());
+        } else if (element instanceof RXWaterfallSeries) {
+            element.getValues().setAll(changes(element.getValues().size()));
         } else {
             element.getValues().setAll(values(element.getValues().size()));
         }
+    }
+
+    /** Returns steps up and down that end at a total. */
+    private Number[] changes(int count) {
+        Number[] changes = Arrays.stream(values(count)).map(value -> value.intValue() - 45).toArray(Number[]::new);
+        changes[0] = 150;
+        changes[count - 1] = null;
+        return changes;
     }
 
     private void change(RXRangeSeries range, int count) {
@@ -207,7 +249,12 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
                 range.getLowValues().add(next.doubleValue() - 30.0);
             }
             series.getValues().remove(0);
-            series.getValues().add(next);
+            if (series instanceof RXWaterfallSeries) {
+                // The change before the total is the new one.
+                series.getValues().add(series.getValues().size() - 1, next.intValue() - 45);
+            } else {
+                series.getValues().add(next);
+            }
         }
     }
 

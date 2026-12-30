@@ -7,6 +7,7 @@ import io.github.leewyatt.rxcontrols.RXLineSeries;
 import io.github.leewyatt.rxcontrols.RXRangeSeries;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
+import io.github.leewyatt.rxcontrols.RXWaterfallSeries;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -31,7 +32,8 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ChartKit.sized
 
 /**
  * The RXCartesianChart page: two months compared, bars with a line that has an axis of its own, bars that
- * stand or lie, stacked areas, ranges, and data that moves on every second.
+ * stand or lie, stacked areas, ranges, the steps from the sales to the profit, and data that moves on every
+ * second.
  */
 public final class RXCartesianChartSamples {
 
@@ -63,6 +65,9 @@ public final class RXCartesianChartSamples {
                         SampleCard.medium(example("RXCartesianChart.ranges.title"),
                                 example("RXCartesianChart.ranges.hint"),
                                 ranges()),
+                        SampleCard.canvas(example("RXCartesianChart.waterfall.title"),
+                                example("RXCartesianChart.waterfall.hint"),
+                                waterfall()),
                         SampleCard.canvas(example("RXCartesianChart.liveData.title"),
                                 example("RXCartesianChart.liveData.hint"),
                                 liveData(life))),
@@ -128,6 +133,19 @@ public final class RXCartesianChartSamples {
                 List.of(8, 9, 12, 11, 7, 10, 13), List.of(17, 21, 24, 19, 15, 22, 26));
         temperature.setValueTextFactory(value -> value.intValue() + " \u00b0C");
         return sized(chart(weekdays(), temperature), 440.0, 300.0);
+    }
+
+    private static Node waterfall() {
+        RXWaterfallSeries profit = new RXWaterfallSeries(ui("ChartKit.profit"),
+                820, 145, null, -240, -190, -62, null, 38, -95, null);
+        // Sales, the revenue, the operating result and the profit are totals.
+        profit.getTotalIndices().addAll(List.of(0, 2, 6, 9));
+        profit.setValueLabelsVisible(true);
+        RXCartesianChart chart = chart(List.of(ui("ChartKit.shop"), ui("ChartKit.service"), ui("common.revenue"),
+                ui("ChartKit.materials"), ui("ChartKit.staff"), ui("ChartKit.rent"), ui("ChartKit.result"),
+                ui("ChartKit.interest"), ui("ChartKit.taxes"), ui("ChartKit.profit")), profit);
+        chart.setLegendVisible(false);
+        return sized(chart, 0.0, 300.0);
     }
 
     private static Node liveData(SampleLifecycle life) {

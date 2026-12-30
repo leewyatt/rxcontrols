@@ -10,14 +10,17 @@ import io.github.leewyatt.rxcontrols.RXChartElement;
 import io.github.leewyatt.rxcontrols.RXChartItem;
 import io.github.leewyatt.rxcontrols.RXChartSeries;
 import io.github.leewyatt.rxcontrols.RXDonutChart;
+import io.github.leewyatt.rxcontrols.RXFunnelChart;
 import io.github.leewyatt.rxcontrols.RXGauge;
 import io.github.leewyatt.rxcontrols.RXHeatmapChart;
 import io.github.leewyatt.rxcontrols.RXLineSeries;
 import io.github.leewyatt.rxcontrols.RXRadarChart;
 import io.github.leewyatt.rxcontrols.RXRadialBarChart;
 import io.github.leewyatt.rxcontrols.RXRangeSeries;
+import io.github.leewyatt.rxcontrols.RXSparkline;
 import io.github.leewyatt.rxcontrols.RXSwitchButton;
 import io.github.leewyatt.rxcontrols.RXTreemapChart;
+import io.github.leewyatt.rxcontrols.RXWaterfallSeries;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -51,6 +54,7 @@ public class ChartGalleryDemo extends Application {
 
     private final Random random = new Random(5);
     private final List<RXChart<?>> charts = new ArrayList<>();
+    private final List<RXSparkline> sparklines = new ArrayList<>();
     private final RXGauge gauge = new RXGauge(76);
     private final TilePane cards = new TilePane(16.0, 16.0);
 
@@ -65,7 +69,10 @@ public class ChartGalleryDemo extends Application {
         Button change = new Button("New values");
         change.setOnAction(event -> changeValues());
         Button replay = new Button("Replay");
-        replay.setOnAction(event -> charts.forEach(RXChart::playEntrance));
+        replay.setOnAction(event -> {
+            charts.forEach(RXChart::playEntrance);
+            sparklines.forEach(RXSparkline::playEntrance);
+        });
         RXSwitchButton dark = new RXSwitchButton("Dark");
         dark.selectedProperty().addListener((obs, was, selected) -> root.setStyle(selected ? DARK : ""));
         HBox bar = new HBox(12.0, change, replay, dark);
@@ -143,6 +150,35 @@ public class ChartGalleryDemo extends Application {
 
         add("Temperature", cartesian(days, new RXRangeSeries("Temperature", List.of(8, 15, 23, 18, 9, 21, 14),
                 List.of(33, 48, 54, 44, 39, 58, 50))));
+
+        RXWaterfallSeries profit = new RXWaterfallSeries("Profit", 820, -240, -190, 110, -95, null);
+        profit.getTotalIndices().addAll(List.of(0, 5));
+        profit.setValueLabelsVisible(true);
+        RXCartesianChart steps = cartesian("Sales Goods Staff Other Taxes Profit", profit);
+        steps.setLegendVisible(false);
+        add("From sales to profit", steps);
+
+        add("Orders", new RXFunnelChart(
+                items("Visits", 12000, "Product pages", 8640, "Carts", 4210, "Checkouts", 2380, "Orders", 1905)));
+
+        VBox figures = new VBox(14.0, figure("Visits", RXSparkline.Type.AREA), figure("Orders", RXSparkline.Type.LINE),
+                figure("Refunds", RXSparkline.Type.BAR));
+        figures.setAlignment(Pos.CENTER);
+        addCard("At a glance", figures);
+    }
+
+    private Region figure(String name, RXSparkline.Type type) {
+        RXSparkline sparkline = new RXSparkline(IntStream.range(0, 12)
+                .mapToObj(i -> (Number) (30 + 4 * i + random.nextInt(30))).toArray(Number[]::new));
+        sparkline.setType(type);
+        sparkline.setPrefSize(200.0, 48.0);
+        sparklines.add(sparkline);
+        Label label = new Label(name);
+        label.setPrefWidth(80.0);
+        HBox row = new HBox(16.0, label, sparkline);
+        HBox.setHgrow(sparkline, Priority.ALWAYS);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return row;
     }
 
     private static RXChartItem[] items(Object... namesAndValues) {
@@ -194,12 +230,13 @@ public class ChartGalleryDemo extends Application {
                 }
             }
         }
+        sparklines.forEach(sparkline -> sparkline.getData().replaceAll(this::changed));
         gauge.setValue(20.0 + random.nextInt(80));
     }
 
     // Up to a quarter more or less, in whole numbers.
-    private double changed(Number value) {
-        return Math.rint(value.doubleValue() * (0.75 + random.nextDouble() / 2.0));
+    private Double changed(Number value) {
+        return value == null ? null : Math.rint(value.doubleValue() * (0.75 + random.nextDouble() / 2.0));
     }
 
     public static void main(String[] args) {
