@@ -159,25 +159,28 @@ public final class SankeyPlot extends LinkPlot<SankeyPlot.Box, SankeyPlot.Ribbon
     @Override
     protected void commit() {
         double moved = moved();
-        for (Box box : nodes) {
-            box.from = box.goal != null && box.presence.at(progress()) > 0.0 ? box.at(moved) : null;
-        }
+        // The way of a new link depends on where its boxes come from, so these go on last.
         for (Ribbon link : links) {
-            Course course = link.goal == null || link.moved ? null : link.at(moved);
+            Course course = link.goal == null ? null : link.at(moved);
             link.from = course == null || course.thickness == 0.0 ? null : course;
             link.goal = null;
+        }
+        for (Box box : nodes) {
+            box.from = box.goal != null && box.presence.at(progress()) > 0.0 ? box.at(moved) : null;
         }
         reveal.commit(progress());
         super.commit();
         alignment = alignmentOrDefault();
         drawn = links.stream().filter(link -> link.amount.target() > 0.0).toList();
+        List<Box> former = placed;
         placed = nodes.stream().filter(box -> box.presence.target() > 0.0).toList();
+        int[] formerly = placed.stream().mapToInt(former::indexOf).toArray();
         for (int i = 0; i < placed.size(); i++) {
             placed.get(i).index = i;
         }
         layout = drawn.isEmpty() ? null : new SankeyLayout(placed.size(), ends(placed, drawn, link -> link.source),
-                ends(placed, drawn, link -> link.target), drawn.stream().mapToDouble(link -> link.amount.target()).toArray(),
-                alignment, layout);
+                ends(placed, drawn, link -> link.target),
+                drawn.stream().mapToDouble(link -> link.amount.target()).toArray(), alignment, layout, formerly);
     }
 
     /** {@inheritDoc} */
@@ -273,16 +276,20 @@ public final class SankeyPlot extends LinkPlot<SankeyPlot.Box, SankeyPlot.Ribbon
     private void chooseLabels(int layer, double free, double nameHeight, double valueHeight) {
         List<Box> boxes = Arrays.stream(layout.nodes(layer)).mapToObj(placed::get).toList();
         double both = nameHeight + valueHeight;
+        boolean outside = layer == 0 || layer == layout.layerCount() - 1;
         boolean valued = true;
-        for (int i = 1; i < boxes.size() && valued; i++) {
-            valued = labelTop(boxes.get(i).goal, both) - labelTop(boxes.get(i - 1).goal, both) >= both - TOLERANCE;
+        for (int i = 0; i < boxes.size() && valued; i++) {
+            Box box = boxes.get(i);
+            double room = outside || free >= box.labelWidth() ? free : roomAfter(box, layer, both);
+            // A number that is cut off could be taken for a smaller one.
+            valued = Math.ceil(box.value.prefWidth(-1.0)) <= room + TOLERANCE && (i == 0
+                    || labelTop(box.goal, both) - labelTop(boxes.get(i - 1).goal, both) >= both - TOLERANCE);
         }
         List<Double> taken = new ArrayList<>();
         List<Box> largestFirst = new ArrayList<>(boxes);
         largestFirst.sort(Comparator.comparingDouble((Box box) -> -box.goal.height));
         for (Box box : largestFirst) {
             double top = labelTop(box.goal, nameHeight);
-            boolean outside = layer == 0 || layer == layout.layerCount() - 1;
             box.free = outside || free >= box.labelWidth() ? free : roomAfter(box, layer, valued ? both : nameHeight);
             boolean fits = valued || taken.stream().allMatch(other -> Math.abs(other - top) >= nameHeight - TOLERANCE);
             boolean readable = box.free >= Math.min(MIN_LABEL_WIDTH, box.labelWidth());
@@ -465,7 +472,7 @@ public final class SankeyPlot extends LinkPlot<SankeyPlot.Box, SankeyPlot.Ribbon
         }
 
         private Place at(double progress) {
-            return from == null ? goal : from.towards(goal, progress);
+            return from == null || progress >= 1.0 ? goal : from.towards(goal, progress);
         }
 
         private void draw(double edge) {

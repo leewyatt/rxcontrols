@@ -81,6 +81,8 @@ abstract class LinkPlot<N extends LinkPlot.NodeMark, L extends LinkPlot.LinkMark
     protected boolean read() {
         List<RXChartNode> elements = graph.nodes();
         List<N> formerNodes = List.copyOf(nodes);
+        nodes.forEach(this::follow);
+        links.forEach(this::follow);
         List<L> formerLinks = List.copyOf(links);
         boolean changed = ElementMark.match(nodes, elements, this::createNode)
                 | ElementMark.match(links, chart.getData() == null ? List.of() : chart.getData(), this::createLink);
@@ -95,8 +97,8 @@ abstract class LinkPlot<N extends LinkPlot.NodeMark, L extends LinkPlot.LinkMark
         }
         for (L link : links) {
             if (!link.gone) {
-                changed |= link.connect(marks.get(graph.node(link.element.getSource())),
-                        marks.get(graph.node(link.element.getTarget())));
+                link.source = marks.get(graph.node(link.element.getSource()));
+                link.target = marks.get(graph.node(link.element.getTarget()));
             }
             boolean drawn = link.isShown() && link.isConnected() && link.source.isShown() && link.target.isShown();
             link.next = drawn ? ItemMark.drawnValue(link.element.getValue()) : 0.0;
@@ -115,6 +117,24 @@ abstract class LinkPlot<N extends LinkPlot.NodeMark, L extends LinkPlot.LinkMark
             orderLinks();
         }
         return changed;
+    }
+
+    /** Lets a mark go on with the node that now has its name, such as one given for the sake of its color. */
+    private void follow(N mark) {
+        RXChartNode node = graph.node(mark.name.getText());
+        if (node != null && node != mark.element && nodes.stream().noneMatch(other -> other.element == node)) {
+            mark.element = node;
+        }
+    }
+
+    /** Lets a mark whose link is between other nodes now fade where it is; the link gets another one. */
+    private void follow(L mark) {
+        RXChartLink link = mark.element;
+        if (!mark.gone && mark.isConnected() && (graph.node(link.getSource()) != mark.source.element
+                || graph.node(link.getTarget()) != mark.target.element)) {
+            mark.element = new RXChartLink(link.getSource(), link.getTarget(), link.getValue());
+            mark.element.setColor(link.getColor());
+        }
     }
 
     private void showMarks() {
@@ -140,11 +160,6 @@ abstract class LinkPlot<N extends LinkPlot.NodeMark, L extends LinkPlot.LinkMark
         double progress = progress();
         for (L link : links) {
             link.amount.commit(progress);
-            if (link.moved) {
-                // From one pair of nodes to another there is no way, so the link grows at its new place.
-                link.amount.startFrom(0.0);
-                link.moved = false;
-            }
         }
         nodes.forEach(node -> node.presence.commit(progress));
         double shown = links.stream().mapToDouble(link -> link.amount.at(0.0)).sum();
@@ -361,9 +376,6 @@ abstract class LinkPlot<N extends LinkPlot.NodeMark, L extends LinkPlot.LinkMark
         /** The amount shown now. */
         double shown;
 
-        /** Whether the link is between other nodes than before. */
-        boolean moved;
-
         LinkMark(RXChartLink link) {
             super(link);
             root.setAutoSizeChildren(false);
@@ -371,14 +383,6 @@ abstract class LinkPlot<N extends LinkPlot.NodeMark, L extends LinkPlot.LinkMark
             root.setOpacity(LINK_OPACITY);
             ribbon.getStyleClass().add("ribbon");
             ribbon.setStroke(null);
-        }
-
-        final boolean connect(N from, N to) {
-            boolean other = from != source || to != target;
-            moved |= other;
-            source = from;
-            target = to;
-            return other;
         }
 
         final boolean isConnected() {

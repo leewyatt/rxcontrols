@@ -16,8 +16,8 @@ import java.util.function.Function;
  */
 class ElementMark<E extends RXChartElement> {
 
-    /** The data element. */
-    final E element;
+    /** The data element. A plot may let another one take its place. */
+    E element;
 
     /** Whether the element is no longer in the data. */
     boolean gone;

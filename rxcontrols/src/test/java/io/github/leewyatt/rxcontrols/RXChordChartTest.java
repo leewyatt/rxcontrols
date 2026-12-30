@@ -11,11 +11,14 @@ import javafx.scene.shape.ArcTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.QuadCurveTo;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -232,6 +235,21 @@ public class RXChordChartTest {
         });
     }
 
+    @Test
+    public void aNodeMayGetItsNameLater() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXChordChart chart = chart(new RXChartLink("A", "B", 1));
+            RXChartNode node = new RXChartNode();
+            node.setColor(Color.BLACK);
+            chart.getNodes().add(node);
+            ChartTestSupport.layout(chart);
+            node.setName("B");
+            ChartTestSupport.layout(chart);
+            assertEquals(List.of("B", "A"), names(chart));
+            assertEquals(Color.BLACK, paths(chart, ".node > .shape").get(0).getFill());
+        });
+    }
+
     // ==================== Names ====================
 
     @Test
@@ -254,6 +272,122 @@ public class RXChordChartTest {
             chart.setLabelsVisible(false);
             ChartTestSupport.layout(chart);
             assertTrue(ChartTestSupport.parts(chart, ".node > .name").isEmpty());
+        });
+    }
+
+    private static RXChordChart airports(int count, double width, double height) {
+        RXChordChart chart = new RXChordChart();
+        for (int i = 0; i < count; i++) {
+            chart.getData().add(new RXChartLink("Airport " + i, "Airport " + (i * 5 + 1) % count, 4 + i % 3));
+        }
+        chart.setAnimated(false);
+        chart.setLegendVisible(false);
+        return ChartTestSupport.place(chart, width, height);
+    }
+
+    @Test
+    public void theFirstLayoutShowsAllNamesThatFit() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            for (int count = 6; count < 24; count++) {
+                RXChordChart chart = airports(count, 320.0, 300.0);
+                List<String> first = ChartTestSupport.texts(chart, ".node > .name");
+                chart.setNodeRadius(1.0);
+                ChartTestSupport.layout(chart);
+                assertEquals(ChartTestSupport.texts(chart, ".node > .name"), first, count + " nodes");
+            }
+        });
+    }
+
+    @Test
+    public void aWideNameKeepsItsDistanceFromTheRing() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXChordChart chart = ChartTestSupport.place(new RXChordChart(
+                    new RXChartLink("San Francisco International", "B", 1)), 700.0, 400.0);
+            for (double angle = 0.0; angle < 360.0; angle += 15.0) {
+                chart.setStartAngle(angle);
+                ChartTestSupport.layout(chart);
+                Bounds name = ChartTestSupport.parts(chart, ".node > .name").get(0).getBoundsInParent();
+                Point2D center = center(chart);
+                double x = Math.max(name.getMinX(), Math.min(name.getMaxX(), center.getX()));
+                double y = Math.max(name.getMinY(), Math.min(name.getMaxY(), center.getY()));
+                assertTrue(center.distance(x, y) > radius(chart, 0) + 6.0, "at " + angle);
+            }
+        });
+    }
+
+    // ==================== Transition ====================
+
+    private static double radius(RXChordChart chart, int node) {
+        MoveTo start = (MoveTo) paths(chart, ".node > .shape").get(node).getElements().get(0);
+        return center(chart).distance(start.getX(), start.getY());
+    }
+
+    /** Shows a chart, makes the change and hands over the arcs before it and after the first steps. */
+    private static void change(Consumer<RXChordChart> change, BiConsumer<RXChordChart, List<Bounds>> check)
+            throws Exception {
+        RXChordChart chart = PulseTestSupport.onFx(() -> {
+            RXChordChart created = new RXChordChart(new RXChartLink("A", "B", 3), new RXChartLink("C", "D", 4),
+                    new RXChartLink("D", "A", 2), new RXChartLink("D", "A very long name of a node", 1));
+            created.setPrefSize(400.0, 400.0);
+            created.setLegendVisible(false);
+            created.setAnimated(false);
+            PulseTestSupport.show(created);
+            return created;
+        });
+        PulseTestSupport.waitPulses(200L);
+        List<Bounds> before = PulseTestSupport.onFx(() -> {
+            List<Bounds> arcs = arcs(chart);
+            chart.setAnimated(true);
+            chart.setAnimationDuration(Duration.seconds(100.0));
+            change.accept(chart);
+            return arcs;
+        });
+        PulseTestSupport.waitPulses(150L);
+        PulseTestSupport.runFx(() -> {
+            check.accept(chart, before);
+            chart.getScene().getWindow().hide();
+        });
+    }
+
+    private static List<Bounds> arcs(RXChordChart chart) {
+        return paths(chart, ".node > .shape").stream().map(Node::getBoundsInParent).toList();
+    }
+
+    private static void assertNear(Bounds expected, Bounds actual) {
+        assertEquals(expected.getCenterX(), actual.getCenterX(), 3.0);
+        assertEquals(expected.getCenterY(), actual.getCenterY(), 3.0);
+        assertEquals(expected.getWidth(), actual.getWidth(), 3.0);
+        assertEquals(expected.getHeight(), actual.getHeight(), 3.0);
+    }
+
+    @Test
+    public void theRingGrowsBitByBitWhenALongNameLeaves() throws Exception {
+        change(chart -> chart.getData().remove(3), (chart, before) -> {
+            assertEquals(5, arcs(chart).size());
+            for (int i = 0; i < 4; i++) {
+                assertNear(before.get(i), arcs(chart).get(i));
+            }
+        });
+    }
+
+    @Test
+    public void aNodeGivenLaterTakesOverTheArcOfItsNameAndMovesToItsPlace() throws Exception {
+        change(chart -> chart.getNodes().add(new RXChartNode("C", Color.BLACK)), (chart, before) -> {
+            List<Path> shapes = paths(chart, ".node > .shape");
+            assertEquals(Color.BLACK, shapes.get(0).getFill());
+            assertNear(before.get(2), shapes.get(0).getBoundsInParent());
+            assertNear(before.get(0), shapes.get(1).getBoundsInParent());
+            assertEquals(4, paths(chart, ".link > .ribbon").size());
+        });
+    }
+
+    @Test
+    public void aLinkBetweenOtherNodesFadesWhereItWas() throws Exception {
+        change(chart -> chart.getData().get(0).setTarget("C"), (chart, before) -> {
+            assertEquals(5, paths(chart, ".link > .ribbon").size());
+            for (int i = 0; i < 5; i++) {
+                assertNear(before.get(i), arcs(chart).get(i));
+            }
         });
     }
 

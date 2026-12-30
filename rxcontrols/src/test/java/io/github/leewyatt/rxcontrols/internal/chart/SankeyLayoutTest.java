@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXSankeyChart.NodeAlignment;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Random;
 import java.util.stream.IntStream;
 
@@ -22,7 +23,8 @@ public class SankeyLayoutTest {
 
     private static SankeyLayout layout(SankeyLayout former, int nodes, NodeAlignment alignment, double[]... links) {
         return new SankeyLayout(nodes, ends(links, 0), ends(links, 1),
-                Arrays.stream(links).mapToDouble(link -> link[2]).toArray(), alignment, former);
+                Arrays.stream(links).mapToDouble(link -> link[2]).toArray(), alignment, former,
+                IntStream.range(0, nodes).toArray());
     }
 
     private static SankeyLayout layout(int nodes, double[]... links) {
@@ -89,6 +91,55 @@ public class SankeyLayoutTest {
         assertEquals(100.0, next.crossings());
         assertEquals(81.0, crossed(null, 9, 10).crossings());
         assertEquals(1.0, crossed(first, 1, 9).crossings(), "much better the other way round");
+    }
+
+    /** A value may fall to 0 for a while, which leaves the link out of the layout. */
+    @Test
+    public void nodesKeepTheirPlacesWhenALinkLeaves() {
+        int pairs = 0;
+        int swapped = 0;
+        for (int seed = 0; seed < 200; seed++) {
+            Random random = new Random(seed);
+            // Five columns of three nodes.
+            double[][] links = IntStream.range(0, 20).mapToObj(i -> {
+                int column = i % 4;
+                return link(column * 3 + random.nextInt(3), column * 3 + 3 + random.nextInt(3),
+                        2 + random.nextInt(40));
+            }).toArray(double[][]::new);
+            int[] names = names(links);
+            SankeyLayout former = layout(names.length, renamed(links, names));
+            double[][] fewer = Arrays.copyOf(links, links.length - 1);
+            int[] left = names(fewer);
+            int[] formerly = Arrays.stream(left).map(name -> Arrays.binarySearch(names, name)).toArray();
+            double[][] next = renamed(fewer, left);
+            SankeyLayout layout = new SankeyLayout(left.length, ends(next, 0), ends(next, 1),
+                    Arrays.stream(next).mapToDouble(link -> link[2]).toArray(), NodeAlignment.JUSTIFY, former, formerly);
+            for (int i = 0; i < left.length; i++) {
+                for (int j = 0; j < i; j++) {
+                    if (layout.layer(i) == layout.layer(j) && former.layer(formerly[i]) == former.layer(formerly[j])) {
+                        pairs++;
+                        swapped += isAbove(layout, i, j) == isAbove(former, formerly[i], formerly[j]) ? 0 : 1;
+                    }
+                }
+            }
+        }
+        assertTrue(swapped < pairs * 0.05, swapped + " of " + pairs);
+    }
+
+    private static int[] names(double[][] links) {
+        return Arrays.stream(links).flatMapToInt(link -> IntStream.of((int) link[0], (int) link[1])).distinct().sorted()
+                .toArray();
+    }
+
+    /** The links with the positions of the names instead of the names. */
+    private static double[][] renamed(double[][] links, int[] names) {
+        return Arrays.stream(links).map(link -> link(Arrays.binarySearch(names, (int) link[0]),
+                Arrays.binarySearch(names, (int) link[1]), link[2])).toArray(double[][]::new);
+    }
+
+    private static boolean isAbove(SankeyLayout layout, int node, int other) {
+        List<Integer> row = Arrays.stream(layout.nodes(layout.layer(node))).boxed().toList();
+        return row.indexOf(node) < row.indexOf(other);
     }
 
     private static SankeyLayout crossed(SankeyLayout former, double straight, double across) {

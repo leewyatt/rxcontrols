@@ -5,8 +5,11 @@ import io.github.leewyatt.rxcontrols.RXSankeyChart.NodeAlignment;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.stream.IntStream;
 
 /**
  * Places the nodes and links of a flow from left to right. Nodes stand in layers, one above the
@@ -30,7 +33,7 @@ final class SankeyLayout {
     private static final int REACH = 24;
 
     /** How much more crossing keeps the former order. */
-    private static final double KEPT_ORDER = 1.25;
+    private static final double KEPT_ORDER = 1.5;
 
     private static final int PLACE_ROUNDS = 40;
     private static final int SCALE_ROUNDS = 40;
@@ -104,11 +107,11 @@ final class SankeyLayout {
      * @param target    the node each link ends at; the links form no loop
      * @param value     the values of the links, above 0
      * @param alignment how nodes with a choice of layers are placed
-     * @param former    the layout before, or {@code null}; if only the values are others now, its
-     *                  order stays as long as it is about as good
+     * @param former    the layout before, or {@code null}; its order stays as long as it is about as good
+     * @param formerly  the number of each node in the layout before, or a negative one for a new node
      */
     SankeyLayout(int nodeCount, int[] source, int[] target, double[] value, NodeAlignment alignment,
-                 SankeyLayout former) {
+                 SankeyLayout former, int[] formerly) {
         this.nodeCount = nodeCount;
         this.source = source;
         this.target = target;
@@ -161,9 +164,8 @@ final class SankeyLayout {
         }
         layers = firstOrder(slots);
         reduceCrossings();
-        if (former != null && Arrays.equals(source, former.source) && Arrays.equals(target, former.target)
-                && Arrays.equals(layer, former.layer)) {
-            keepOrder(former);
+        if (former != null) {
+            keepOrder(former, formerSlots(former, formerly));
         }
         placePorts();
     }
@@ -341,13 +343,78 @@ final class SankeyLayout {
         }
     }
 
-    /** Goes back to the order of a former layout, unless that is much worse now. */
-    private void keepOrder(SankeyLayout former) {
+    /** Finds what each node and lane was in a former layout, a negative number for a new one. */
+    private int[] formerSlots(SankeyLayout former, int[] formerly) {
+        int[] slots = Arrays.copyOf(formerly, layer.length);
+        Arrays.fill(slots, nodeCount, slots.length, -1);
+        Map<List<Integer>, List<Integer>> links = new HashMap<>();
+        for (int i = 0; i < former.source.length; i++) {
+            links.computeIfAbsent(List.of(former.source[i], former.target[i]), ends -> new ArrayList<>()).add(i);
+        }
+        for (int i = 0; i < source.length; i++) {
+            List<Integer> same = links.get(List.of(formerly[source[i]], formerly[target[i]]));
+            if (same == null || same.isEmpty()) {
+                continue;
+            }
+            for (Segment segment : former.courses[same.remove(0)]) {
+                int step = former.layer[segment.right] - layer[source[i]] - 1;
+                if (segment.right >= former.nodeCount && step >= 0 && step < courses[i].length - 1) {
+                    slots[courses[i][step].right] = segment.right;
+                }
+            }
+        }
+        return slots;
+    }
+
+    /**
+     * Goes back to the order of a former layout, or to one near it, unless the links cross much more
+     * then. What is new or comes from another layer goes to the best place between the others.
+     */
+    private void keepOrder(SankeyLayout former, int[] formerSlots) {
         double least = crossings();
         int[][] found = copy(layers);
-        use(copy(former.layers));
-        if (crossings() > least * KEPT_ORDER) {
+        double[] place = new double[layer.length];
+        List<Integer> free = new ArrayList<>();
+        for (int slot = 0; slot < place.length; slot++) {
+            int known = formerSlots[slot];
+            place[slot] = known < 0 ? 1.0 : (former.position[known] + 0.5) / former.layers[former.layer[known]].length;
+            if (known < 0 || former.layer[known] != layer[slot]) {
+                free.add(slot);
+            }
+        }
+        if (free.size() == place.length) {
+            return;
+        }
+        use(Arrays.stream(found).map(row -> Arrays.stream(row).boxed()
+                .sorted(Comparator.comparingDouble(slot -> place[slot])).mapToInt(Integer::intValue).toArray())
+                .toArray(int[][]::new));
+        boolean moved = true;
+        for (int round = 0; round < MOVE_ROUNDS && moved; round++) {
+            moved = false;
+            for (int slot : free) {
+                moved |= move(layers[layer[slot]], slot, REACH);
+            }
+        }
+        if (crossings() > least * KEPT_ORDER && settle(true) > least * KEPT_ORDER) {
             use(found);
+            turnOver(formerSlots, place);
+        }
+    }
+
+    /** Turns the picture upside down, with the same crossings, if more nodes are where they were then. */
+    private void turnOver(int[] formerSlots, double[] place) {
+        int balance = 0;
+        for (int[] row : layers) {
+            int[] known = Arrays.stream(row).filter(slot -> formerSlots[slot] >= 0).toArray();
+            for (int i = 0; i < known.length; i++) {
+                for (int j = i + 1; j < known.length; j++) {
+                    balance += place[known[i]] <= place[known[j]] ? 1 : -1;
+                }
+            }
+        }
+        if (balance < 0) {
+            use(Arrays.stream(layers).map(row -> IntStream.range(0, row.length).map(i -> row[row.length - 1 - i])
+                    .toArray()).toArray(int[][]::new));
         }
     }
 

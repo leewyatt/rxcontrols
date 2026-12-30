@@ -18,7 +18,9 @@ import javafx.css.Styleable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Base of the charts that show amounts between nodes. The data are the {@linkplain RXChartLink
@@ -31,6 +33,9 @@ import java.util.List;
  * <pre>{@code
  * chart.getNodes().setAll(new RXChartNode("Tokyo"), new RXChartNode("Osaka", Color.TEAL));
  * }</pre>
+ *
+ * <p>The theme colors go by the order of the nodes, too. If the links are loaded again in another
+ * sequence, the nodes keep their colors only if {@link #getNodes()} lists them all.</p>
  *
  * <p>While the pointer is on a node, its links and the nodes at their other ends stand out. A
  * click on a link or a node fires the {@linkplain #onActionProperty() action} with the
@@ -61,7 +66,10 @@ public abstract class RXLinkChart extends RXChart<RXChartLink> {
     @Override
     List<? extends RXChartElement> furtherElements() {
         graph.read(getData() == null ? List.of() : getData(), nodes);
-        return graph.nodes();
+        // A node that does not count yet may still get the name of one.
+        Set<RXChartNode> elements = new LinkedHashSet<>(graph.nodes());
+        elements.addAll(nodes);
+        return List.copyOf(elements);
     }
 
     // ==================== Nodes ====================
@@ -242,8 +250,9 @@ public abstract class RXLinkChart extends RXChart<RXChartLink> {
     };
 
     /**
-     * What the tooltip of a node calls the sum of the links that end at it. The initial value comes
-     * from the translations; {@code null} and an empty text leave the place of the name empty.
+     * What the tooltip of a node calls the sum of the links that end at it. The tooltip has this sum
+     * and that of the links that start there only if they differ. The initial value comes from the
+     * translations; {@code null} and an empty text leave the place of the name empty.
      *
      * @return the incoming-text property
      */
@@ -280,8 +289,9 @@ public abstract class RXLinkChart extends RXChart<RXChartLink> {
     };
 
     /**
-     * What the tooltip of a node calls the sum of the links that start at it. The initial value comes
-     * from the translations; {@code null} and an empty text leave the place of the name empty.
+     * What the tooltip of a node calls the sum of the links that start at it. The tooltip has this sum
+     * and that of the links that end there only if they differ. The initial value comes from the
+     * translations; {@code null} and an empty text leave the place of the name empty.
      *
      * @return the outgoing-text property
      */

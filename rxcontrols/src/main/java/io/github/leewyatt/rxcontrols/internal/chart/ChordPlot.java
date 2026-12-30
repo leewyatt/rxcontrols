@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.internal.chart;
 import io.github.leewyatt.rxcontrols.RXChartLink;
 import io.github.leewyatt.rxcontrols.RXChartNode;
 import io.github.leewyatt.rxcontrols.RXChordChart;
+import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.control.Label;
@@ -90,9 +91,46 @@ public final class ChordPlot extends LinkPlot<ChordPlot.Arc, ChordPlot.Chord> {
 
     /** {@inheritDoc} */
     @Override
+    protected boolean read() {
+        List<Arc> former = List.copyOf(nodes);
+        // The arcs move to another order, too.
+        return super.read() | !nodes.equals(former);
+    }
+
+    /** {@inheritDoc} */
+    @Override
     protected void commit() {
         opening.commit(progress());
         super.commit();
+        turnFromFormerPlaces();
+    }
+
+    /** Lets arcs and ends of ribbons that have another place in the order now come from where they are drawn. */
+    private void turnFromFormerPlaces() {
+        for (Arc arc : nodes) {
+            arc.former = arc.sweep == 0.0 ? Double.NaN : arc.start;
+            arc.turn.startFrom(0.0);
+        }
+        for (Chord chord : links) {
+            chord.formerSource = chord.sourceSweep == 0.0 ? Double.NaN : chord.sourceStart;
+            chord.formerTarget = chord.targetSweep == 0.0 ? Double.NaN : chord.targetStart;
+            chord.sourceTurn.startFrom(0.0);
+            chord.targetTurn.startFrom(0.0);
+        }
+        measureNodes(0.0);
+        placeArcs(0.0);
+        nodes.forEach(arc -> arc.turn.startFrom(turn(arc.former, arc.start)));
+        placeArcs(0.0);
+        placeEnds(0.0);
+        for (Chord chord : links) {
+            chord.sourceTurn.startFrom(turn(chord.formerSource, chord.sourceStart));
+            chord.targetTurn.startFrom(turn(chord.formerTarget, chord.targetStart));
+        }
+    }
+
+    /** The shorter way back to a former angle, 0 without one. */
+    private static double turn(double former, double angle) {
+        return Double.isNaN(former) ? 0.0 : Math.IEEEremainder(former - angle, 360.0);
     }
 
     /** {@inheritDoc} */
@@ -100,6 +138,11 @@ public final class ChordPlot extends LinkPlot<ChordPlot.Arc, ChordPlot.Chord> {
     protected void enter() {
         super.enter();
         opening.startFrom(0.0);
+        nodes.forEach(arc -> arc.turn.startFrom(0.0));
+        links.forEach(chord -> {
+            chord.sourceTurn.startFrom(0.0);
+            chord.targetTurn.startFrom(0.0);
+        });
     }
 
     // ==================== Drawing ====================
@@ -108,12 +151,11 @@ public final class ChordPlot extends LinkPlot<ChordPlot.Arc, ChordPlot.Chord> {
     @Override
     protected void draw(double width, double height) {
         double progress = progress();
-        double open = opening.at(progress);
-        double appeared = Math.max(0.0, (open - RING_FIRST) / (1.0 - RING_FIRST));
+        double appeared = Math.max(0.0, (opening.at(progress) - RING_FIRST) / (1.0 - RING_FIRST));
         measureNodes(progress);
-        measureRing(width, height);
-        placeArcs(progress, open);
-        placeEnds();
+        measureRing(width, height, progress);
+        placeArcs(progress);
+        placeEnds(progress);
         for (Arc arc : nodes) {
             RingShapes.slice(arc.shape, centerX, centerY, inner, outer, arc.start, arc.sweep, 0.0,
                     Math.max(0.0, chart.getNodeRadius()));
@@ -128,24 +170,25 @@ public final class ChordPlot extends LinkPlot<ChordPlot.Arc, ChordPlot.Chord> {
         placeNames(width, height, progress, appeared);
     }
 
-    private void measureRing(double width, double height) {
+    private void measureRing(double width, double height, double progress) {
         centerX = width / 2.0;
         centerY = height / 2.0;
         double room = Math.max(0.0, Math.min(width, height) / 2.0);
         outer = room;
         if (chart.isLabelsVisible()) {
             for (Arc arc : nodes) {
-                if (arc.presence.target() > 0.0) {
-                    outer = Math.min(outer, Math.min(width / 2.0 - Math.ceil(arc.name.prefWidth(-1.0)),
-                            height / 2.0 - arc.name.prefHeight(-1.0)) - NAME_GAP);
-                }
+                double left = Math.min(width / 2.0 - Math.ceil(arc.name.prefWidth(-1.0)),
+                        height / 2.0 - arc.name.prefHeight(-1.0)) - NAME_GAP;
+                // The ring grows and shrinks as the names come and go.
+                outer = Math.min(outer, room - (room - left) * arc.presence.at(progress));
             }
             outer = Math.max(outer, room * MIN_RADIUS_SHARE);
         }
         inner = outer - Math.max(0.0, Math.min(chart.getNodeWidth(), outer * MAX_RING_SHARE));
     }
 
-    private void placeArcs(double progress, double open) {
+    private void placeArcs(double progress) {
+        double open = opening.at(progress);
         double total = 0.0;
         double present = 0.0;
         for (Arc arc : nodes) {
@@ -161,9 +204,9 @@ public final class ChordPlot extends LinkPlot<ChordPlot.Arc, ChordPlot.Chord> {
         double angle = chart.getStartAngle();
         for (Arc arc : nodes) {
             double gap = present > 0.0 ? gaps * arc.presence.at(progress) / present : 0.0;
-            arc.start = angle - open * gap / 2.0;
+            arc.start = angle - open * gap / 2.0 + arc.turn.at(progress);
             arc.sweep = -open * unit * (arc.incoming + arc.outgoing);
-            angle = arc.start + arc.sweep - open * gap / 2.0;
+            angle += arc.sweep - open * gap;
         }
     }
 
@@ -172,13 +215,15 @@ public final class ChordPlot extends LinkPlot<ChordPlot.Arc, ChordPlot.Chord> {
      * of the arc and one to the node before it at the start, so that ribbons do not cross right
      * at the ring.
      */
-    private void placeEnds() {
+    private void placeEnds(double progress) {
         for (int i = 0; i < nodes.size(); i++) {
             nodes.get(i).position = i;
             nodes.get(i).ends.clear();
         }
         for (int i = 0; i < links.size(); i++) {
             Chord chord = links.get(i);
+            chord.sourceSweep = 0.0;
+            chord.targetSweep = 0.0;
             if (chord.isConnected() && chord.shown > 0.0) {
                 chord.source.ends.add(new End(chord, true, away(chord.source, chord.target), i));
                 chord.target.ends.add(new End(chord, false, away(chord.target, chord.source), i));
@@ -193,10 +238,10 @@ public final class ChordPlot extends LinkPlot<ChordPlot.Arc, ChordPlot.Chord> {
             for (End end : arc.ends) {
                 double sweep = arc.sweep * end.chord.shown / sum;
                 if (end.source) {
-                    end.chord.sourceStart = angle;
+                    end.chord.sourceStart = angle + end.chord.sourceTurn.at(progress);
                     end.chord.sourceSweep = sweep;
                 } else {
-                    end.chord.targetStart = angle;
+                    end.chord.targetStart = angle + end.chord.targetTurn.at(progress);
                     end.chord.targetSweep = sweep;
                 }
                 angle += sweep;
@@ -230,10 +275,19 @@ public final class ChordPlot extends LinkPlot<ChordPlot.Arc, ChordPlot.Chord> {
             double free = (width / 2.0 - Math.abs(x - centerX)) * 2.0 / (1.0 + Math.abs(cos));
             double nameWidth = Math.max(0.0, Math.min(Math.ceil(name.prefWidth(-1.0)), free));
             double nameHeight = name.prefHeight(-1.0);
-            name.resizeRelocate(x + (cos - 1.0) * nameWidth / 2.0,
-                    snapPositionY(Math.max(0.0, Math.min(height - nameHeight, y - (sin + 1.0) * nameHeight / 2.0))),
-                    nameWidth, nameHeight);
-            Bounds box = name.getBoundsInParent();
+            double left = x + (cos - 1.0) * nameWidth / 2.0;
+            double top = y - (sin + 1.0) * nameHeight / 2.0;
+            // A corner of a wide name may still be inside the circle: farther out in the same direction.
+            double nearX = Math.max(left, Math.min(left + nameWidth, centerX)) - centerX;
+            double nearY = Math.max(top, Math.min(top + nameHeight, centerY)) - centerY;
+            double along = nearX * cos - nearY * sin;
+            double missing = Math.pow(outer + NAME_GAP, 2.0) - nearX * nearX - nearY * nearY;
+            double out = Math.sqrt(Math.max(0.0, along * along + missing)) - along;
+            left = Math.max(0.0, Math.min(width - nameWidth, left + out * cos));
+            top = snapPositionY(Math.max(0.0, Math.min(height - nameHeight, top - out * sin)));
+            name.resizeRelocate(left, top, nameWidth, nameHeight);
+            // The label itself does not know its bounds before its own layout.
+            Bounds box = new BoundingBox(left, top, nameWidth, nameHeight);
             if (taken.stream().noneMatch(other -> other.intersects(box.getMinX() - NAME_DISTANCE, box.getMinY(),
                     box.getWidth() + 2.0 * NAME_DISTANCE, box.getHeight()))) {
                 taken.add(box);
@@ -281,6 +335,10 @@ public final class ChordPlot extends LinkPlot<ChordPlot.Arc, ChordPlot.Chord> {
         private double start;
         private double sweep;
 
+        /** How far the arc still is from its place in the order. */
+        private final Tween turn = new Tween(0.0);
+        private double former;
+
         private Arc(RXChartNode node) {
             super(node);
             shape.setStrokeLineJoin(StrokeLineJoin.ROUND);
@@ -302,6 +360,12 @@ public final class ChordPlot extends LinkPlot<ChordPlot.Arc, ChordPlot.Chord> {
         private double sourceSweep;
         private double targetStart;
         private double targetSweep;
+
+        /** How far the ends still are from their places in the arcs. */
+        private final Tween sourceTurn = new Tween(0.0);
+        private final Tween targetTurn = new Tween(0.0);
+        private double formerSource;
+        private double formerTarget;
 
         private Chord(RXChartLink link) {
             super(link);

@@ -10,6 +10,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.shape.Path;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -301,6 +302,23 @@ public class RXSankeyChartTest {
         });
     }
 
+    /** A number that is cut off could be taken for a smaller one. */
+    @Test
+    public void aValueWithoutRoomIsLeftOut() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXSankeyChart chart = chart(new RXChartLink("Rent", "Costs", 387500),
+                    new RXChartLink("Food", "Costs", 90100));
+            chart.setValueTextFactory(value -> "USD " + value.intValue() + " per month");
+            ChartTestSupport.layout(chart);
+            assertEquals(3, texts(chart, ".node > .value").size());
+            chart.setPrefSize(240.0, 180.0);
+            chart.getScene().getRoot().resize(240.0, 180.0);
+            ChartTestSupport.layout(chart);
+            assertEquals(3, texts(chart, ".node > .name").size());
+            assertEquals(List.of(), texts(chart, ".node > .value"));
+        });
+    }
+
     // ==================== Pointer ====================
 
     @Test
@@ -404,6 +422,36 @@ public class RXSankeyChartTest {
         PulseTestSupport.runFx(() -> {
             assertEquals(3, ChartTestSupport.parts(chart, ".node").size());
             assertEquals(2, paths(chart, ".link > .ribbon").size());
+            chart.getScene().getWindow().hide();
+        });
+    }
+
+    @Test
+    public void aChangeInTheMiddleOfATransitionGoesOnFromThere() throws Exception {
+        RXSankeyChart chart = PulseTestSupport.onFx(() -> {
+            RXSankeyChart created = new RXSankeyChart(new RXChartLink("A", "B", 3), new RXChartLink("A", "C", 3));
+            created.setPrefSize(600.0, 400.0);
+            created.setAnimated(false);
+            PulseTestSupport.show(created);
+            return created;
+        });
+        PulseTestSupport.waitPulses(200);
+        PulseTestSupport.runFx(() -> {
+            chart.setAnimated(true);
+            chart.setAnimationDuration(Duration.millis(1500.0));
+            chart.getData().add(0, new RXChartLink("D", "C", 6));
+        });
+        PulseTestSupport.waitPulses(500);
+        PulseTestSupport.runFx(() -> {
+            List<Bounds> before = paths(chart, ".link > .ribbon").stream().map(Path::getBoundsInParent).toList();
+            chart.getData().get(1).setValue(5);
+            ChartTestSupport.layout(chart);
+            List<Bounds> after = paths(chart, ".link > .ribbon").stream().map(Path::getBoundsInParent).toList();
+            assertEquals(3, before.size());
+            for (int i = 0; i < 3; i++) {
+                assertEquals(before.get(i).getMinY(), after.get(i).getMinY(), 0.5);
+                assertEquals(before.get(i).getMaxY(), after.get(i).getMaxY(), 0.5);
+            }
             chart.getScene().getWindow().hide();
         });
     }
