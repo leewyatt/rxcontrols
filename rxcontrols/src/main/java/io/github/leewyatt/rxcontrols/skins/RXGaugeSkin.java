@@ -17,6 +17,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.util.Duration;
 
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -30,6 +31,7 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
     private static final double PREF_RADIUS = 110.0;
     private static final double MIN_RADIUS = 30.0;
     private static final double LABEL_GAP = 8.0;
+    private static final double TEXT_GAP = 2.0;
 
     /** The part of the hole that the texts in it take at most. */
     private static final double MAX_TEXT_SHARE = 0.9;
@@ -197,8 +199,27 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
         return Math.max(0.0, getSkinnable().getBarThickness());
     }
 
+    private boolean isCaptioned() {
+        return caption.getText() != null && !caption.getText().isEmpty();
+    }
+
+    private double textHeight() {
+        return value.prefHeight(-1.0) + (isCaptioned() ? caption.prefHeight(-1.0) : 0.0);
+    }
+
+    /** How far below the center of the arc the texts start; negative if they start above. */
+    private double textTop(double radius) {
+        double height = textHeight();
+        double reach = reach(radius);
+        if (reach >= height / 2.0) {
+            return -height / 2.0;
+        }
+        // In a half circle or less, the texts stand on the line between the ends, or hang below a flat arc.
+        return Math.max(reach - height, Math.min(barThickness(), radius) + TEXT_GAP - radius);
+    }
+
     private double heightFor(double radius) {
-        return radius + reach(radius) + labelHeight();
+        return radius + Math.max(reach(radius) + labelHeight(), textTop(radius) + textHeight());
     }
 
     /** {@inheritDoc} */
@@ -248,7 +269,7 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
         double radius = Math.max(0.0, Math.min(width / 2.0 / halfWidth(sweep), free / (1.0 + depth)));
         double thickness = Math.min(barThickness(), radius);
         double cx = width / 2.0;
-        double cy = (height - heightFor(radius)) / 2.0 + radius;
+        double cy = Math.max(0.0, (height - heightFor(radius)) / 2.0) + radius;
         double at = shown.at(EASE.interpolate(0.0, 1.0, progress));
         double range = gauge.getMax() - gauge.getMin();
         double share = range > 0.0 ? RXMath.clamp((at - gauge.getMin()) / range, 0.0, 1.0) : 0.0;
@@ -257,31 +278,35 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
         arc.paint(gauge.getLowColor() == null ? high : gauge.getLowColor(), high, cx, radius);
 
         value.setText(text(ChartTexts.counting(at, shown.target())));
-        double end = cy + reach(radius);
-        placeTexts(cx, cy, end, (radius - thickness) * 2.0 * MAX_TEXT_SHARE);
-        placeBounds(cx, end, radius - thickness / 2.0, sweep);
+        placeTexts(cx, cy + textTop(radius), Math.min(width, (radius - thickness) * 2.0 * MAX_TEXT_SHARE));
+        placeBounds(cx, cy + reach(radius) + LABEL_GAP,
+                (radius - thickness / 2.0) * Math.sin(Math.toRadians(sweep / 2.0)), width);
     }
 
-    private void placeTexts(double cx, double cy, double end, double room) {
-        boolean captioned = caption.getText() != null && !caption.getText().isEmpty();
-        caption.setVisible(captioned);
-        double valueHeight = value.prefHeight(-1.0);
-        double captionHeight = captioned ? caption.prefHeight(-1.0) : 0.0;
-        double textHeight = valueHeight + captionHeight;
-        // In a half circle or less, the texts stand on the line between the ends.
-        double top = Math.min(cy, end - textHeight / 2.0) - textHeight / 2.0;
+    private void placeTexts(double cx, double top, double room) {
+        caption.setVisible(isCaptioned());
         place(value, cx, top, room);
-        place(caption, cx, top + valueHeight, room);
+        place(caption, cx, top + value.prefHeight(-1.0), room);
     }
 
-    private void placeBounds(double cx, double end, double radius, double sweep) {
-        double offset = radius * Math.sin(Math.toRadians(sweep / 2.0));
-        double needed = (minBoundLabel.prefWidth(-1.0) + maxBoundLabel.prefWidth(-1.0)) / 2.0 + LABEL_GAP;
-        boolean labeled = getSkinnable().isBoundLabelsVisible() && 2.0 * offset >= needed;
+    /** Centers the labels below the ends of the arc, or moves them in where they would reach beyond the gauge. */
+    private void placeBounds(double cx, double top, double offset, double width) {
+        double minWidth = Math.ceil(minBoundLabel.prefWidth(-1.0));
+        double maxWidth = Math.ceil(maxBoundLabel.prefWidth(-1.0));
+        double minCenter = Math.max(cx - offset, minWidth / 2.0);
+        double maxCenter = Math.min(cx + offset, width - maxWidth / 2.0);
+        double from = minCenter + minWidth / 2.0;
+        double to = maxCenter - maxWidth / 2.0;
+        boolean free = from + LABEL_GAP <= to;
+        for (Label text : List.of(value, caption)) {
+            boolean beside = text.isVisible() && text.getLayoutY() + text.getHeight() > top;
+            free &= !beside || from <= text.getLayoutX() && text.getLayoutX() + text.getWidth() <= to;
+        }
+        boolean labeled = getSkinnable().isBoundLabelsVisible() && free;
         minBoundLabel.setVisible(labeled);
         maxBoundLabel.setVisible(labeled);
-        place(minBoundLabel, cx - offset, end + LABEL_GAP, Double.MAX_VALUE);
-        place(maxBoundLabel, cx + offset, end + LABEL_GAP, Double.MAX_VALUE);
+        place(minBoundLabel, minCenter, top, Double.MAX_VALUE);
+        place(maxBoundLabel, maxCenter, top, Double.MAX_VALUE);
     }
 
     private static void place(Label label, double centerX, double y, double maxWidth) {

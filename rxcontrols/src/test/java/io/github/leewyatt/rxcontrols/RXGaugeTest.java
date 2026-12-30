@@ -4,7 +4,9 @@ import io.github.leewyatt.rxcontrols.skins.RXGaugeSkin;
 import javafx.geometry.Bounds;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.ClosePath;
 import javafx.scene.shape.Path;
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -127,6 +130,31 @@ public class RXGaugeTest {
                     assertTrue(arc.getMinX() >= -1.5 && arc.getMaxX() <= size[0] + 1.5 && arc.getMinY() >= -1.5
                             && arc.getMaxY() <= size[1] + 1.5, sweep + " in " + size[0] + "x" + size[1] + ": " + arc);
                 }
+            }
+        });
+    }
+
+    @Test
+    public void textsStayInsideAtThePreferredSize() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            for (double sweep : new double[] {60.0, 90.0, 120.0, 180.0, 230.0, 300.0, 360.0}) {
+                RXGauge gauge = new RXGauge(76.0);
+                gauge.setCaption("Load");
+                gauge.setSweepAngle(sweep);
+                gauge.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+                new Scene(new StackPane(gauge), 500.0, 500.0);
+                ChartTestSupport.layout(gauge);
+                List<Node> labels = Stream.of(".value", ".caption", ".bound-label")
+                        .flatMap(selector -> ChartTestSupport.parts(gauge, selector).stream()).toList();
+                assertEquals(sweep < 360.0 ? 4 : 2, labels.size(), "labels at " + sweep);
+                for (Node label : labels) {
+                    Bounds bounds = label.getBoundsInParent();
+                    assertTrue(bounds.getMinX() >= -1.0 && bounds.getMaxX() <= gauge.getWidth() + 1.0
+                            && bounds.getMinY() >= -1.0 && bounds.getMaxY() <= gauge.getHeight() + 1.0,
+                            sweep + " in " + gauge.getWidth() + "x" + gauge.getHeight() + ": " + bounds);
+                }
+                assertFalse(labels.get(0).getBoundsInParent().intersects(labels.get(labels.size() - 1)
+                        .getBoundsInParent()) && sweep < 360.0, "the value covers a bound at " + sweep);
             }
         });
     }
