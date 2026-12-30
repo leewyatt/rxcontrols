@@ -136,19 +136,17 @@
     -fx-text-fill: ladder(-fx-control-inner-background, #e2e8f0 49%, #475569 50%);
 }
 
-.example-card .activity-bar {
-    -fx-pref-width: 6px;
-    -fx-background-color: -fx-accent;
-    -fx-background-radius: 1.5px;
+.example-card .rx-table-view .rx-sparkline {
+    -rx-chart-color-1: -fx-accent;
 }
 
 /* Modena fills the selected rows of a focused table with the accent color itself. */
-.example-card .rx-table-view:focused .rx-table-row:selected .activity-bar {
-    -fx-background-color: -fx-text-background-color;
+.example-card .rx-table-view:focused .rx-table-row:selected .rx-sparkline {
+    -rx-chart-color-1: -fx-text-background-color;
 }
 
-.rx-theme-atlantafx .example-card .rx-table-view:focused .rx-table-row:selected .activity-bar {
-    -fx-background-color: -fx-accent;
+.rx-theme-atlantafx .example-card .rx-table-view:focused .rx-table-row:selected .rx-sparkline {
+    -rx-chart-color-1: -fx-accent;
 }
 
 /*******************************************************************************
