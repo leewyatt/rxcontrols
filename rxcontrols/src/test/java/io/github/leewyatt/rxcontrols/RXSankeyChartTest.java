@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.event.RXChartActionEvent;
 import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.LinearGradient;
@@ -240,6 +241,26 @@ public class RXSankeyChartTest {
             assertTrue(texts(chart, ".node > .name").isEmpty());
             assertTrue(texts(chart, ".node > .value").isEmpty());
             assertEquals(0.0, box(chart, 0).getMinX(), 0.01, "the boxes take the room of the names");
+        });
+    }
+
+    @Test
+    public void aNameGoesOnUntilSomethingIsInItsWay() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXSankeyChart chart = chart(new RXChartLink("All", "Talks with the whole team", 168),
+                    new RXChartLink("All", "Out", 252), new RXChartLink("Talks with the whole team", "Offers", 74),
+                    new RXChartLink("Talks with the whole team", "Withdrawn by the applicant", 94),
+                    new RXChartLink("Offers", "Hires", 51), new RXChartLink("Offers", "Declined", 23));
+            chart.setNodeAlignment(NodeAlignment.START);
+            chart.resize(420.0, 300.0);
+            chart.layout();
+            List<Node> names = ChartTestSupport.parts(chart, ".node > .name");
+            assertEquals("Withdrawn by the applicant", ((Label) names.get(4)).getText());
+            assertTrue(names.get(4).getBoundsInParent().getWidth() > box(chart, 3).getMinX() - box(chart, 1).getMaxX(),
+                    "nothing is at its right");
+            assertTrue(names.get(4).getBoundsInParent().getMaxX()
+                    <= chart.lookup(".plot").getLayoutBounds().getWidth() + 0.01);
+            assertTrue(names.get(1).getBoundsInParent().getMaxX() < box(chart, 3).getMinX(), "the offers are");
         });
     }
 

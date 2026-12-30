@@ -256,7 +256,8 @@ public final class SankeyPlot extends LinkPlot<SankeyPlot.Box, SankeyPlot.Ribbon
             box.goal = new Place(x / width, (layout.center(box.index) - boxHeight / 2.0) / height,
                     boxHeight / height);
         }
-        for (int layer = 0; layer < count; layer++) {
+        // From right to left: how far a name can go on depends on what is at its right.
+        for (int layer = count - 1; layer >= 0; layer--) {
             double free = layer == 0 ? left - LABEL_GAP : layer == count - 1 ? right - LABEL_GAP
                     : (full - nodeWidth) / steps - nodeWidth - 2.0 * LABEL_GAP;
             chooseLabels(layer, free, nameHeight, valueHeight);
@@ -281,16 +282,32 @@ public final class SankeyPlot extends LinkPlot<SankeyPlot.Box, SankeyPlot.Ribbon
         largestFirst.sort(Comparator.comparingDouble((Box box) -> -box.goal.height));
         for (Box box : largestFirst) {
             double top = labelTop(box.goal, nameHeight);
+            boolean outside = layer == 0 || layer == layout.layerCount() - 1;
+            box.free = outside || free >= box.labelWidth() ? free : roomAfter(box, layer, valued ? both : nameHeight);
             boolean fits = valued || taken.stream().allMatch(other -> Math.abs(other - top) >= nameHeight - TOLERANCE);
-            boolean readable = free >= Math.min(MIN_LABEL_WIDTH, box.labelWidth());
+            boolean readable = box.free >= Math.min(MIN_LABEL_WIDTH, box.labelWidth());
             box.labeled = chart.isLabelsVisible() && fits && readable;
             box.valued = valued;
             box.before = layer == 0;
-            box.free = free;
             if (box.labeled) {
                 taken.add(top);
             }
         }
+    }
+
+    /** Returns the width up to the first box or text at the right of a box, or up to the edge of the chart. */
+    private double roomAfter(Box box, int layer, double labelHeight) {
+        double top = labelTop(box.goal, labelHeight);
+        double start = box.goal.x * frame.width + nodeWidth + LABEL_GAP;
+        for (int next = layer + 1; next < layout.layerCount(); next++) {
+            for (int index : layout.nodes(next)) {
+                Box other = placed.get(index);
+                if (other.top() < top + labelHeight && other.bottom() > top) {
+                    return other.goal.x * frame.width - LABEL_GAP - start;
+                }
+            }
+        }
+        return frame.width - start;
     }
 
     /** A text is beside the middle of its box, as far as the edges of the chart allow. */
@@ -432,6 +449,21 @@ public final class SankeyPlot extends LinkPlot<SankeyPlot.Box, SankeyPlot.Ribbon
             return Math.ceil(Math.max(name.prefWidth(-1.0), value.prefWidth(-1.0)));
         }
 
+        private double labelHeight() {
+            return name.prefHeight(-1.0) + (valued ? value.prefHeight(-1.0) : 0.0);
+        }
+
+        /** Where the box or its text begins, whichever is higher. */
+        private double top() {
+            double top = goal.y * frame.height;
+            return labeled ? Math.min(top, labelTop(goal, labelHeight())) : top;
+        }
+
+        private double bottom() {
+            double bottom = (goal.y + goal.height) * frame.height;
+            return labeled ? Math.max(bottom, labelTop(goal, labelHeight()) + labelHeight()) : bottom;
+        }
+
         private Place at(double progress) {
             return from == null ? goal : from.towards(goal, progress);
         }
@@ -451,10 +483,9 @@ public final class SankeyPlot extends LinkPlot<SankeyPlot.Box, SankeyPlot.Ribbon
             double height = Math.max(1.0, now.height * frame.height);
             double y = (now.y + now.height / 2.0) * frame.height - height / 2.0;
             shape.getElements().setAll(outline(x, y, x + nodeWidth, y + height));
-            double nameHeight = name.prefHeight(-1.0);
-            double top = labelTop(now, valued ? nameHeight + value.prefHeight(-1.0) : nameHeight);
+            double top = labelTop(now, labelHeight());
             place(name, labeled, x, top, opacity);
-            place(value, labeled && valued, x, top + nameHeight, opacity);
+            place(value, labeled && valued, x, top + name.prefHeight(-1.0), opacity);
         }
 
         private List<PathElement> outline(double left, double top, double right, double bottom) {
