@@ -14,6 +14,8 @@ public final class ChartTexts {
 
     private static final int DECIMALS = 2;
     private static final double ROUNDING_NOISE = 1e-9;
+    private static final double TICK_NOISE = 1e-6;
+    private static final int MORE_DECIMALS = 3;
     private static final String SIGNS = "+-\u2212";
     private static final char LEFT_TO_RIGHT_MARK = '\u200E';
 
@@ -34,14 +36,28 @@ public final class ChartTexts {
     }
 
     /**
-     * Formats the value of a tick, with the decimals that tell it from its neighbors.
+     * Formats the value of a tick, with the decimals that tell it from its neighbors, or more
+     * if the first tick or the distance has a few more.
      *
      * @param value the value
+     * @param lower the value of the first tick
      * @param unit  the distance between two ticks
      * @return the text
      */
-    static String tick(double value, double unit) {
-        return format(value, Math.max(0, 1 - (int) Math.floor(Math.log10(unit))));
+    static String tick(double value, double lower, double unit) {
+        int least = Math.max(0, 1 - (int) Math.floor(Math.log10(unit)));
+        return format(value, Math.max(decimals(lower, least), decimals(unit, least)));
+    }
+
+    /** The number of decimals that write a number exactly, or the least if that takes many more. */
+    private static int decimals(double number, int least) {
+        for (int decimals = least; decimals <= least + MORE_DECIMALS; decimals++) {
+            double shifted = number * Math.pow(10.0, decimals);
+            if (Math.abs(shifted - Math.rint(shifted)) < TICK_NOISE) {
+                return decimals;
+            }
+        }
+        return least;
     }
 
     private static String format(double value, int decimals) {

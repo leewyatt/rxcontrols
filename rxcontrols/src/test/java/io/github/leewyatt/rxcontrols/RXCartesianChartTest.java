@@ -151,6 +151,54 @@ public class RXCartesianChartTest {
         });
     }
 
+    /** A line on a secondary axis beside bars on an axis from 0 with a tick at every 100. */
+    private static RXCartesianChart besideOneInterval(double upper, Number... values) {
+        RXLineSeries second = new RXLineSeries("t", values);
+        second.setSecondaryAxis(true);
+        RXCartesianChart chart = chart(new RXBarSeries("s", 42, 75, 60), second);
+        chart.getValueAxis().setAutoRanging(false);
+        chart.getValueAxis().setUpperBound(upper);
+        chart.getValueAxis().setTickUnit(100.0);
+        ChartTestSupport.layout(chart);
+        return chart;
+    }
+
+    @Test
+    public void aSecondaryAxisWithOneIntervalShowsBothSidesOfZero() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianChart chart = besideOneInterval(100.0, -10, 0, 10);
+            double height = chart.lookup(".plot").getLayoutBounds().getHeight();
+            assertTrue(line(chart).getBoundsInParent().getHeight() > height / 2.0, "" + line(chart).getBoundsInParent());
+            assertEquals(List.of("-10", "0", "10", "100"), ticks(chart).stream().sorted().toList());
+        });
+    }
+
+    @Test
+    public void aSecondaryAxisCoversItsValuesBesideLessThanOneInterval() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianChart chart = besideOneInterval(80.0, 5, 10, 7);
+            assertTrue(line(chart).getBoundsInParent().getMinY() > -3.0, "" + line(chart).getBoundsInParent());
+        });
+    }
+
+    @Test
+    public void fixedTicksShowTheirExactValues() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianChart chart = chart(new RXLineSeries("s", 1, 2, 3));
+            RXValueAxis axis = chart.getValueAxis();
+            axis.setAutoRanging(false);
+            axis.setUpperBound(50.0);
+            axis.setTickUnit(12.5);
+            ChartTestSupport.layout(chart);
+            assertEquals(List.of("0", "12.5", "25", "37.5", "50"), ticks(chart));
+            axis.setLowerBound(0.25);
+            axis.setUpperBound(3.25);
+            axis.setTickUnit(1.0);
+            ChartTestSupport.layout(chart);
+            assertEquals(List.of("0.25", "1.25", "2.25", "3.25"), ticks(chart));
+        });
+    }
+
     private static List<Long> tickHeights(RXCartesianChart chart, double center, boolean left) {
         return ChartTestSupport.parts(chart, ".tick-label").stream().map(Node::getBoundsInParent)
                 .filter(bounds -> bounds.getMinX() < center == left)

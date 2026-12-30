@@ -59,6 +59,11 @@ public record NiceScale(double lower, double upper, double unit) {
             double unit = roundUp(need > 0.0 ? need : 1.0, ALIGNED_STEPS);
             return new NiceScale(-below * unit, (count - below) * unit, unit);
         }
+        if (count == 1 && range[0] < 0.0 && range[1] > 0.0) {
+            // Zero lies inside the only interval, so its ends cannot be multiples of its length.
+            NiceScale ends = of(range[0], range[1], zero, INTERVALS);
+            return new NiceScale(ends.lower, ends.upper, ends.upper - ends.lower);
+        }
         double unit = roundUp((range[1] - range[0]) / count, ALIGNED_STEPS);
         double lower = Math.floor(range[0] / unit + NOISE) * unit;
         while (lower + count * unit < range[1] - unit * NOISE) {
@@ -96,7 +101,7 @@ public record NiceScale(double lower, double upper, double unit) {
      */
     public double tick(int index) {
         double value = lower + index * unit;
-        double digits = Math.max(1.0, Math.pow(10.0, 3.0 - Math.floor(Math.log10(unit))));
+        double digits = Math.max(1.0, Math.pow(10.0, 6.0 - Math.floor(Math.log10(unit))));
         double rounded = Math.rint(value * digits) / digits;
         return Double.isFinite(rounded) ? rounded + 0.0 : value;
     }

@@ -30,8 +30,16 @@ public class ChartTextsTest {
         assertEquals("0.12", ChartTexts.number(0.1234));
         assertEquals("0.0025", ChartTexts.number(0.0025));
         assertEquals("0", ChartTexts.number(0.0));
-        assertEquals("0.0025", ChartTexts.tick(0.0025, 0.0005));
-        assertEquals("20", ChartTexts.tick(20.0, 5.0));
+    }
+
+    @Test
+    public void ticksHaveTheDecimalsOfTheFirstOneAndOfTheirDistance() {
+        assertEquals("0.0025", ChartTexts.tick(0.0025, 0.0, 0.0005));
+        assertEquals("20", ChartTexts.tick(20.0, 0.0, 5.0));
+        assertEquals("37.5", ChartTexts.tick(37.5, 0.0, 12.5));
+        assertEquals("0.375", ChartTexts.tick(0.375, 0.0, 0.125));
+        assertEquals("5.25", ChartTexts.tick(5.25, 4.25, 1.0));
+        assertEquals("0.67", ChartTexts.tick(2.0 / 3.0, 0.0, 1.0 / 3.0), "no end of decimals");
     }
 
     @Test

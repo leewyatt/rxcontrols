@@ -104,9 +104,10 @@ final class CartesianAxis {
         boolean sharesZero = zero && other.lower() <= 0.0 && other.upper() >= 0.0;
         int below = sharesZero ? (int) Math.round(-other.lower() / other.unit()) : -1;
         NiceScale next = NiceScale.aligned(extent[0], extent[1], zero, other.intervals(), below);
-        // A set range need not end at a tick; this axis then ends as far behind its last one.
-        return new NiceScale(next.lower(), next.lower() + (other.upper() - other.lower()) / other.unit() * next.unit(),
-                next.unit());
+        // A set range need not end at a tick; this axis then ends as far behind its last one. It never
+        // ends before its first interval does, which its values may fill.
+        double intervals = Math.max(1.0, (other.upper() - other.lower()) / other.unit());
+        return new NiceScale(next.lower(), next.lower() + intervals * next.unit(), next.unit());
     }
 
     private Tick createTick(double value) {
@@ -158,7 +159,7 @@ final class CartesianAxis {
      */
     String text(double value) {
         StringConverter<Number> formatter = axis.getTickLabelFormatter();
-        return formatter == null ? ChartTexts.tick(value, scale.unit()) : formatter.toString(value);
+        return formatter == null ? ChartTexts.tick(value, scale.lower(), scale.unit()) : formatter.toString(value);
     }
 
     boolean hasFormatter() {

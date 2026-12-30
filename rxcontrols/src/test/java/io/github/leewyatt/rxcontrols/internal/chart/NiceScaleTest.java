@@ -59,6 +59,15 @@ public class NiceScaleTest {
         assertTrue(scale.upper() >= max);
     }
 
+    @ParameterizedTest
+    @CsvSource({"-10, 10", "-10, 20", "-3, 500", "-0.2, 0.7"})
+    public void oneIntervalCoversBothSidesOfZero(double min, double max) {
+        NiceScale scale = NiceScale.aligned(min, max, true, 1, 0);
+        assertEquals(1, scale.intervals());
+        assertTrue(scale.lower() <= min && scale.upper() >= max, scale.toString());
+        assertTrue(scale.unit() < 2.0 * (max - min), scale.toString());
+    }
+
     @Test
     public void alignedScaleKeepsZeroOnTheSameGridLine() {
         NiceScale scale = NiceScale.aligned(0.0, 38.0, true, 4, 2);
