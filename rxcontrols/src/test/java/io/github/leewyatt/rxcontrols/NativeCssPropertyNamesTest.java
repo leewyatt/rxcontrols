@@ -164,6 +164,9 @@ public class NativeCssPropertyNamesTest {
                 Arguments.of("RXCartesianChart", (Supplier<Node>) RXCartesianChart::new, "orientation", "horizontal",
                         Orientation.HORIZONTAL),
                 Arguments.of("RXCartesianChart", (Supplier<Node>) RXCartesianChart::new, "bar-gap", "17.5", SIZE),
+                Arguments.of("RXFunnelChart", (Supplier<Node>) RXFunnelChart::new, "orientation", "horizontal",
+                        Orientation.HORIZONTAL),
+                Arguments.of("RXSparkline", (Supplier<Node>) RXSparkline::new, "animated", FLIP, null),
                 Arguments.of("RXGauge", (Supplier<Node>) RXGauge::new, "animated", FLIP, null));
     }
 
