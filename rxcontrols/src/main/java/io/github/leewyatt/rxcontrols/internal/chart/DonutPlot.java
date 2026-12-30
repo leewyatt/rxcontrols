@@ -70,7 +70,8 @@ public final class DonutPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected boolean hasData() {
-        return chart.getData() != null && !chart.getData().isEmpty();
+        // Items that all are 0 until the values arrive show nothing yet either.
+        return slices.stream().anyMatch(slice -> slice.amount.target() > 0.0);
     }
 
     /** {@inheritDoc} */

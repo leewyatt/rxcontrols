@@ -3,9 +3,14 @@ package io.github.leewyatt.rxcontrols;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Path;
+import javafx.stage.Stage;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -47,6 +52,29 @@ public class RXDonutChartTest {
             assertTrue(slices(chart).isEmpty());
             assertEquals(1, ChartTestSupport.parts(chart, ".track").size());
         });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    public void theEntranceWaitsForTheFirstValue(boolean rose) throws Exception {
+        RXDonutChart chart = PulseTestSupport.onFx(() -> rose ? new RXRoseChart() : new RXDonutChart());
+        PulseTestSupport.runFx(() -> chart.getData().addAll(new RXChartItem("a", 0.0), new RXChartItem("b", 0.0)));
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(1000L);
+            PulseTestSupport.runFx(() -> {
+                chart.setAnimationDuration(Duration.seconds(5.0));
+                chart.getData().forEach(item -> item.setValue(10.0));
+            });
+            PulseTestSupport.waitPulses(700L);
+            PulseTestSupport.runFx(() -> {
+                // Petals open one after another, the slices of a ring together along its track.
+                assertEquals(rose ? 1 : 2, slices(chart).size());
+                assertEquals(rose ? 0 : 1, ChartTestSupport.parts(chart, ".track").size());
+            });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
     }
 
     @Test
