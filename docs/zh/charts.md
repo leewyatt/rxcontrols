@@ -2,7 +2,7 @@
 
 [← 返回 README](../../README_zh.md#指南) · [English](../charts.md) | 中文
 
-九种用于仪表盘和报表的图表，外加一个仪表和一个迷你趋势图。图表继承 JavaFX 的 `Chart`，所以标题、`titleSide`、`legendSide`、`legendVisible` 和 `animated` 都是熟悉的用法；另外增加了提示框、可以隐藏和显示数据的图例，以及统一的过渡动画。`RXGauge` 和 `RXSparkline` 是独立的控件。
+十二种用于仪表盘和报表的图表，外加一个仪表和一个迷你趋势图。图表继承 JavaFX 的 `Chart`，所以标题、`titleSide`、`legendSide`、`legendVisible` 和 `animated` 都是熟悉的用法；另外增加了提示框、可以隐藏和显示数据的图例，以及统一的过渡动画。`RXGauge` 和 `RXSparkline` 是独立的控件。
 
 | 想展示什么 | 用哪个 |
 |---|---|
@@ -10,11 +10,15 @@
 | 很多部分占整体的比例 | `RXTreemapChart` |
 | 循环出现的数量，例如各月份、各风向 | `RXRoseChart` |
 | 随时间的变化，或各分类的数量 | `RXCartesianChart`，配合 `RXLineSeries`、`RXBarSeries` 和 `RXRangeSeries` |
+| 一条线周围的波动范围，例如分位数或预测区间 | `RXCartesianChart`，配合形状为 `AREA` 的 `RXRangeSeries` |
+| 各部分随时间此消彼长 | `RXStreamChart` |
 | 从一个合计到下一个合计的增减过程 | `RXCartesianChart`，配合 `RXWaterfallSeries` |
 | 一张数值表里的高峰和低谷 | `RXHeatmapChart` |
 | 从多个方面比较少数几个对象 | `RXRadarChart` |
 | 实际值与目标值对比 | `RXBulletChart` |
 | 一个流程里每一步流失了多少 | `RXFunnelChart` |
+| 数量在各阶段之间怎么流动、拆分和汇合 | `RXSankeyChart` |
+| 几个对象之间的联系有多强 | `RXChordChart` |
 | 紧凑地展示几个百分比 | `RXRadialBarChart` |
 | 上下限之间的单个数值 | `RXGauge` |
 | 指标旁边或表格单元格里的走势 | `RXSparkline` |
@@ -23,7 +27,7 @@
 
 ## 数据
 
-展示单个数值的图表用条目，展示多行数值的图表用系列加分类：
+展示单个数值的图表用条目，展示多行数值的图表用系列加分类，展示联系的图表用[连接](#桑基图与和弦图)：
 
 ```java
 RXDonutChart sources = new RXDonutChart(
@@ -70,6 +74,24 @@ chart.getValueAxis().setUpperBound(100);
 ```
 
 `RXRangeSeries` 从低值画到高值，例如一天的气温。
+
+### 区间带
+
+形状设为 `AREA` 时，各个区间连成一条带子，例如画在中位数周围。把线放在带子后面，线就画在上层：
+
+```java
+RXRangeSeries band = new RXRangeSeries("P10–P90",
+        List.of(42, 39, 48, 78, 73, 58),     // 低值
+        List.of(118, 104, 156, 287, 262, 178)); // 高值
+band.setShape(RXRangeSeries.Shape.AREA);
+RXLineSeries median = new RXLineSeries("中位数", 71, 64, 84, 146, 134, 98);
+
+RXCartesianChart times = new RXCartesianChart(band, median);
+times.getCategories().setAll("00:00", "04:00", "08:00", "12:00", "16:00", "20:00");
+times.setStyle("-rx-chart-color-2: -rx-chart-color-1;"); // 线和带子用同一种颜色
+```
+
+图表只画给它的上下限，分位数和置信区间由应用自己计算。边缘默认是曲线，`setSmooth(false)` 改成直线。缺少一端的地方会断开。
 
 ### 瀑布图
 
@@ -169,6 +191,47 @@ RXFunnelChart shop = new RXFunnelChart(
 
 两步之间的数字是继续往下走的比例。提示框还会给出占第一步的比例，两处文字用 `ofPreviousText` 和 `ofFirstText` 修改。各步按数据的顺序排列，宽度始终对应数值，所以请按流程的先后放数据。`setOrientation(Orientation.HORIZONTAL)` 把漏斗横过来，`smooth` 画成曲线。
 
+## 河流图
+
+```java
+RXStreamChart plays = new RXStreamChart(
+        new RXChartSeries("流行", 32, 38, 45, 41, 36, 30),
+        new RXChartSeries("摇滚", 24, 22, 19, 23, 28, 31),
+        new RXChartSeries("爵士", 8, 9, 12, 16, 14, 11));
+plays.getCategories().setAll("1月", "2月", "3月", "4月", "5月", "6月");
+plays.setLabelsVisible(true);
+```
+
+每条带子的高度就是它的数值，所有带子合在一起以中线为中心。河流图没有数值轴，适合看哪些部分在变大、哪些在变小；需要读出准确数值时，请用 `RXCartesianChart` 的堆叠面积。缺失和负的数值按 0 处理。`labelsVisible` 把名称写进放得下的带子里。带子按数据的顺序排列，更新[实时数据](#实时数据)时整体向前平移。
+
+## 桑基图与和弦图
+
+两种图的数据都是从一个名称到另一个名称的连接，节点由这些名称得出：
+
+```java
+RXSankeyChart energy = new RXSankeyChart(
+        new RXChartLink("太阳能", "电力", 38),
+        new RXChartLink("风能", "电力", 52),
+        new RXChartLink("电力", "家庭", 41),
+        new RXChartLink("电力", "工业", 49));
+
+RXChordChart trips = new RXChordChart(
+        new RXChartLink("东京", "大阪", 120),
+        new RXChartLink("大阪", "东京", 95),
+        new RXChartLink("东京", "名古屋", 60));
+```
+
+数量要经过几个阶段时用 `RXSankeyChart`，少数几个对象互相都有联系时用 `RXChordChart`。鼠标停在节点上时，它的连接和另一端的节点会突出显示。
+
+只有要调整节点顺序、单独设颜色或隐藏某个节点时，才需要 `getNodes()`。可以只写其中几个，其余的排在后面：
+
+```java
+energy.getNodes().setAll(new RXChartNode("电力", Color.GOLDENROD));
+```
+
+- **桑基图。** 图表自己安排分层，并找出交叉较少的顺序。一个节点放在哪几层都可以时，由 `nodeAlignment` 决定。连接不能成环：会形成环的那条连接不画，并在日志里给出警告。两层之间放不下的名称会截断或隐藏，提示框里仍然看得到。节点旁边已有名称，所以图例默认不显示。
+- **和弦图。** 连接没有方向时（例如两个城市之间的通话）用 `setDirected(false)`。节点在十个以内时比较容易看清。
+
 ## 仪表
 
 ```java
@@ -217,4 +280,4 @@ trend.setCellFactory(column -> new RXTableCell<>() {
 
 图表不支持缩放和滚动。键盘选不到单个数值和图例，读屏软件也不会读出数值；有这类需要时，请另外提供文字或表格。一条线的点数超过像素数时，每个像素画出最低和最高的值，峰值不会丢。
 
-RXSampler 里每个图表都有一页。[画廊 Demo](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/ChartGalleryDemo.java) 把十六张图表放在一起，可以换数据、重播入场动画和切换深色主题。
+RXSampler 里每个图表都有一页。[画廊 Demo](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/ChartGalleryDemo.java) 把二十张图表放在一起，可以换数据、重播入场动画和切换深色主题。

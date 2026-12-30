@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md#guides) · English | [中文](zh/charts.md)
 
-Nine charts, a gauge and a sparkline for dashboards and reports. The charts extend the JavaFX `Chart`, so the title, `titleSide`, `legendSide`, `legendVisible` and `animated` are the ones you know, and they add a tooltip, a legend that hides and shows data, and one transition for every change. `RXGauge` and `RXSparkline` are controls of their own.
+Twelve charts, a gauge and a sparkline for dashboards and reports. The charts extend the JavaFX `Chart`, so the title, `titleSide`, `legendSide`, `legendVisible` and `animated` are the ones you know, and they add a tooltip, a legend that hides and shows data, and one transition for every change. `RXGauge` and `RXSparkline` are controls of their own.
 
 | To show | Use |
 |---|---|
@@ -10,11 +10,15 @@ Nine charts, a gauge and a sparkline for dashboards and reports. The charts exte
 | Shares of a whole, many of them | `RXTreemapChart` |
 | Amounts that come round again, such as by month or by wind direction | `RXRoseChart` |
 | Change over time, or amounts by category | `RXCartesianChart` with `RXLineSeries`, `RXBarSeries` and `RXRangeSeries` |
+| The spread around a line, such as percentiles or a forecast | `RXCartesianChart` with an `RXRangeSeries` of the shape `AREA` |
+| How the parts of a whole come and go over time | `RXStreamChart` |
 | The steps from one total to the next | `RXCartesianChart` with `RXWaterfallSeries` |
 | Peaks and quiet times in a table of values | `RXHeatmapChart` |
 | A few things in several respects | `RXRadarChart` |
 | Values against their targets | `RXBulletChart` |
 | What is lost from stage to stage of a process | `RXFunnelChart` |
+| How amounts flow from stage to stage, split and join | `RXSankeyChart` |
+| How strongly a few things are connected with each other | `RXChordChart` |
 | A few percentages, compactly | `RXRadialBarChart` |
 | A single value between two bounds | `RXGauge` |
 | A course next to a figure or in a table cell | `RXSparkline` |
@@ -23,7 +27,7 @@ The x axis of `RXCartesianChart` has categories: values stand at equal distances
 
 ## Data
 
-Charts of single values take items, charts of rows take series and categories:
+Charts of single values take items, charts of rows take series and categories, and charts of connections take [links](#sankey-and-chord):
 
 ```java
 RXDonutChart sources = new RXDonutChart(
@@ -70,6 +74,24 @@ chart.getValueAxis().setUpperBound(100);
 ```
 
 `RXRangeSeries` draws from a low to a high value, such as the temperatures of a day.
+
+### Range areas
+
+With the shape `AREA` the ranges become one band, for example around a median. Put the line after the band, so that it is drawn on top:
+
+```java
+RXRangeSeries band = new RXRangeSeries("P10–P90",
+        List.of(42, 39, 48, 78, 73, 58),     // low
+        List.of(118, 104, 156, 287, 262, 178)); // high
+band.setShape(RXRangeSeries.Shape.AREA);
+RXLineSeries median = new RXLineSeries("Median", 71, 64, 84, 146, 134, 98);
+
+RXCartesianChart times = new RXCartesianChart(band, median);
+times.getCategories().setAll("00:00", "04:00", "08:00", "12:00", "16:00", "20:00");
+times.setStyle("-rx-chart-color-2: -rx-chart-color-1;"); // the line in the color of its band
+```
+
+The chart draws the bounds it is given, so percentiles and intervals are computed by the application. The edges are curves; `setSmooth(false)` makes them straight. A missing bound leaves a gap.
 
 ### Waterfalls
 
@@ -169,6 +191,47 @@ RXFunnelChart shop = new RXFunnelChart(
 
 The number between two stages is the part that goes on. The tooltip also tells the part of the first stage; `ofPreviousText` and `ofFirstText` are its words. The stages keep the order of the items and each is as wide as its value, so put them in the order of the process. `setOrientation(Orientation.HORIZONTAL)` lays the funnel on its side, and `smooth` draws curves.
 
+## Stream
+
+```java
+RXStreamChart plays = new RXStreamChart(
+        new RXChartSeries("Pop", 32, 38, 45, 41, 36, 30),
+        new RXChartSeries("Rock", 24, 22, 19, 23, 28, 31),
+        new RXChartSeries("Jazz", 8, 9, 12, 16, 14, 11));
+plays.getCategories().setAll("Jan", "Feb", "Mar", "Apr", "May", "Jun");
+plays.setLabelsVisible(true);
+```
+
+The height of a band is its value, and all bands together are centered on a line through the middle. There is no value axis, so a stream shows which parts grow and shrink; for exact values use stacked areas in an `RXCartesianChart`. Missing and negative values count as 0. `labelsVisible` writes the names into the bands that have room for them. The bands keep the order of the data and move on sideways with [live data](#live-data).
+
+## Sankey and chord
+
+The data of both charts are links from one name to another. The nodes follow from the names:
+
+```java
+RXSankeyChart energy = new RXSankeyChart(
+        new RXChartLink("Solar", "Electricity", 38),
+        new RXChartLink("Wind", "Electricity", 52),
+        new RXChartLink("Electricity", "Homes", 41),
+        new RXChartLink("Electricity", "Industry", 49));
+
+RXChordChart trips = new RXChordChart(
+        new RXChartLink("Tokyo", "Osaka", 120),
+        new RXChartLink("Osaka", "Tokyo", 95),
+        new RXChartLink("Tokyo", "Nagoya", 60));
+```
+
+Use `RXSankeyChart` where amounts pass through stages, and `RXChordChart` where the same few things are connected in all directions. While the pointer is on a node, its links and their other ends stand out.
+
+`getNodes()` is only needed to give nodes another order or a color of their own, or to switch one off. It can name some of them; the others follow:
+
+```java
+energy.getNodes().setAll(new RXChartNode("Electricity", Color.GOLDENROD));
+```
+
+- **Sankey.** The chart finds the layers and an order with few crossings by itself. `nodeAlignment` decides where nodes stand that fit into several layers. The links must not form a loop: a link that closes one is left out, and a warning is logged. A name without room between two layers is cut or left out, and the tooltip still tells it. The legend is off at first because the nodes have names.
+- **Chord.** `setDirected(false)` is for links without a direction, such as calls between two cities. The chart is easy to read with up to about ten nodes.
+
 ## Gauge
 
 ```java
@@ -217,4 +280,4 @@ For a tooltip or a label of your own, `hoveredIndex` tells the value below the p
 
 The charts have no zoom and no scrolling. Single values and the legend cannot be reached from the keyboard, and screen readers do not read the values, so offer them as text or as a table where that matters. A line with more points than pixels shows the lowest and the highest value of each pixel, so peaks stay visible.
 
-Every chart has a page in RXSampler. The [gallery demo](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/ChartGalleryDemo.java) shows sixteen charts side by side with new values, a replay of the entrance and a dark theme.
+Every chart has a page in RXSampler. The [gallery demo](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/ChartGalleryDemo.java) shows twenty charts side by side with new values, a replay of the entrance and a dark theme.
