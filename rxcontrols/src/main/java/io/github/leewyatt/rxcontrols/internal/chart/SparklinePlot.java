@@ -229,6 +229,9 @@ public final class SparklinePlot extends AnimatedPlot {
         current = next;
         if (isEntering()) {
             startValues();
+        } else {
+            // A change of the former list may still be under way.
+            values.startFrom(values::target);
         }
     }
 

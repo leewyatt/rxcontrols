@@ -3,8 +3,10 @@ package io.github.leewyatt.rxcontrols;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Bounds;
+import javafx.scene.Node;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -184,7 +187,41 @@ public class RXSparklineTest {
     }
 
     private static List<String> drawn(RXSparkline sparkline) {
-        return elements(sparkline, ".line").stream().map(Object::toString).toList();
+        String shape = sparkline.getType() == RXSparkline.Type.BAR ? ".bars" : ".line";
+        return elements(sparkline, shape).stream().map(Object::toString).toList();
+    }
+
+    /** Verifies a table cell that gets the list of another row while that of its former row still moves. */
+    @Test
+    public void anotherListShowsAtOnceWhileTheFormerOneIsStillMoving() throws Exception {
+        ObservableList<Number> values = FXCollections.observableArrayList(1, 5, 2, 8, 3);
+        ObservableList<Number> others = FXCollections.observableArrayList(9, 1, 7, 2);
+        List<RXSparkline> sparklines = PulseTestSupport.onFx(() -> Stream.of(RXSparkline.Type.values()).map(type -> {
+            RXSparkline sparkline = new RXSparkline(values);
+            sparkline.setType(type);
+            return sparkline;
+        }).toList());
+        VBox root = PulseTestSupport.onFx(() -> new VBox(sparklines.toArray(new Node[0])));
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(root));
+        try {
+            PulseTestSupport.waitPulses(1000L);
+            PulseTestSupport.runFx(() -> {
+                sparklines.forEach(sparkline -> sparkline.setAnimationDuration(Duration.millis(800.0)));
+                values.remove(0);
+                values.add(6);
+            });
+            PulseTestSupport.waitPulses(150L);
+            List<List<String>> first = PulseTestSupport.onFx(() -> {
+                sparklines.forEach(sparkline -> sparkline.setData(others));
+                ChartTestSupport.layout(root);
+                return sparklines.stream().map(RXSparklineTest::drawn).toList();
+            });
+            PulseTestSupport.waitPulses(1000L);
+            PulseTestSupport.runFx(() ->
+                    assertEquals(first, sparklines.stream().map(RXSparklineTest::drawn).toList()));
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
     }
 
     @Test
