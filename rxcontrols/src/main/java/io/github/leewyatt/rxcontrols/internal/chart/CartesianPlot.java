@@ -309,7 +309,10 @@ public final class CartesianPlot extends ChartPlot {
         return changed | secondary.aim(second, shared ? primary : null, second != null);
     }
 
-    /** The lowest and highest value on an axis, or {@code null} if no visible series is on it. */
+    /**
+     * The lowest and highest value on an axis: {@code NaN} if its series have none, {@code null} if
+     * no visible series is on it.
+     */
     private double[] extent(boolean second) {
         double[] extent = null;
         for (CartesianMark mark : marks) {

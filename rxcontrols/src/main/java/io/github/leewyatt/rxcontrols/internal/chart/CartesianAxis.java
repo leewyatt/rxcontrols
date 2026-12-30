@@ -54,14 +54,15 @@ final class CartesianAxis {
     /**
      * Aims the axis at the values of its series.
      *
-     * @param extent the lowest and the highest value, or {@code null} if no visible series uses the axis
+     * @param extent the lowest and the highest value, {@code NaN} without any value, or {@code null} if
+     *               no visible series uses the axis
      * @param grid   the axis whose grid this one shares, or {@code null}
      * @param shown  whether the axis shows
      * @return whether anything changes
      */
     boolean aim(double[] extent, CartesianAxis grid, boolean shown) {
         NiceScale next = scale;
-        if (extent != null || scale == null || hasSetRange()) {
+        if (needsRange(extent, grid)) {
             next = range(extent == null ? new double[] {Double.NaN, Double.NaN} : extent, grid);
         }
         boolean first = scale == null;
@@ -86,6 +87,15 @@ final class CartesianAxis {
             changed |= entry.getValue().opacity.aim(wanted.containsKey(entry.getKey()) ? 1.0 : 0.0);
         }
         return changed;
+    }
+
+    /** Whether the range is worked out anew. Without any value it stays as long as it has the lines of the grid. */
+    private boolean needsRange(double[] extent, CartesianAxis grid) {
+        if (scale == null || hasSetRange()) {
+            return true;
+        }
+        return extent != null
+                && (!Double.isNaN(extent[0]) || grid != null && grid.scale.intervals() != scale.intervals());
     }
 
     /** Returns whether the application has set the range of the axis. */

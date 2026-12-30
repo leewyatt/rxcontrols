@@ -9,7 +9,6 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.scene.paint.Color;
 import javafx.scene.shape.ClosePath;
 import javafx.scene.shape.CubicCurveTo;
 import javafx.scene.shape.Line;
@@ -24,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -83,6 +83,61 @@ public class RXCartesianChartTest {
             ChartTestSupport.layout(chart);
             assertEquals(List.of("0", "1", "2", "3"), ticks(chart), "with all series off, the axis stays");
         });
+    }
+
+    /** An application may clear the values and load the new ones in the background. */
+    @Test
+    public void anAxisWithoutValuesKeepsItsRange() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXWaterfallSeries totals = new RXWaterfallSeries("totals", 300, 200, null);
+            totals.getTotalIndices().add(2);
+            RXLineSeries second = new RXLineSeries("second", 4, 8, 6);
+            second.setSecondaryAxis(true);
+            RXCartesianChart chart = chart(totals, second);
+            List<String> before = ticks(chart);
+            chart.getData().forEach(series -> series.getValues().clear());
+            ChartTestSupport.layout(chart);
+            assertEquals(before, ticks(chart));
+            second.getValues().setAll(4, 8, 6);
+            ChartTestSupport.layout(chart);
+            assertEquals(before, ticks(chart));
+            totals.getValues().setAll(-300, 200, null);
+            second.getValues().clear();
+            ChartTestSupport.layout(chart);
+            assertEquals(0, ticks(chart).size() % 2, "both axes have a number at each line of the grid");
+        });
+    }
+
+    private static Stream<RXCartesianSeries> seriesOfBars() {
+        RXWaterfallSeries totals = new RXWaterfallSeries("totals");
+        totals.getTotalIndices().add(2);
+        return Stream.of(new RXBarSeries("bars"), totals);
+    }
+
+    @ParameterizedTest
+    @MethodSource("seriesOfBars")
+    public void theEntranceWaitsForTheFirstValue(RXCartesianSeries series) throws Exception {
+        RXCartesianChart chart = PulseTestSupport.onFx(() -> {
+            RXCartesianChart created = new RXCartesianChart(series);
+            created.getCategories().setAll("a", "b", "c");
+            return created;
+        });
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(1000L);
+            PulseTestSupport.runFx(() -> {
+                chart.setAnimationDuration(Duration.seconds(8.0));
+                series.getValues().setAll(300, 200, null);
+            });
+            PulseTestSupport.waitPulses(150L);
+            PulseTestSupport.runFx(() -> {
+                for (Node bar : ChartTestSupport.parts(chart, ".bar")) {
+                    assertTrue(bar.getBoundsInParent().getHeight() < 60.0, "the bars grow from the axis");
+                }
+            });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
     }
 
     @Test
@@ -650,7 +705,8 @@ public class RXCartesianChartTest {
             int y = (int) (vertical ? axis.getCenterY() : axis.getCenterY() + 30.0);
             int away = vertical ? 0 : 4;
             int down = vertical ? 4 : 0;
-            assertNotEquals(Color.WHITE, picture.getPixelReader().getColor(x + away, y - down));
+            assertNotEquals(picture.getPixelReader().getColor(1, 1),
+                    picture.getPixelReader().getColor(x + away, y - down));
             assertEquals(picture.getPixelReader().getColor(1, 1),
                     picture.getPixelReader().getColor(x - away, y + down));
         });
@@ -688,7 +744,8 @@ public class RXCartesianChartTest {
             ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, box.getCenterX() + 30.0, box.getMinY() + 10.0);
             ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, box.getCenterX() + 30.0, box.getCenterY() + 2.0);
             ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, box.getCenterX(), box.getMinY() - 6.0);
-            assertEquals(Arrays.asList(range, line, null), events.stream().map(RXChartActionEvent::getElement).toList());
+            assertEquals(Arrays.asList(range, line, null),
+                    events.stream().map(RXChartActionEvent::getElement).toList());
             assertEquals(1, events.get(0).getIndex());
         });
     }
