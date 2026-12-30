@@ -115,6 +115,19 @@ public class RXCategoryChartsTest {
         });
     }
 
+    @Test
+    public void thePointerMayMoveBeforeOtherSeriesAreDrawn() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXRadarChart chart = radar(new RXChartSeries("a", 100, 50, 20, 10));
+            Bounds plot = chart.lookup(".plot").getLayoutBounds();
+            chart.getData().setAll(List.of(new RXChartSeries("b", 60, 70, 80, 90)));
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_MOVED, plot.getWidth() / 2.0 + 20.0,
+                    plot.getHeight() / 2.0);
+            ChartTestSupport.layout(chart);
+            assertEquals(List.of("70"), ChartTestSupport.texts(chart, ".chart-tooltip .value"));
+        });
+    }
+
     // ==================== Heatmap ====================
 
     private static RXHeatmapChart heatmap(RXChartSeries... rows) {

@@ -337,8 +337,7 @@ public final class RadarPlot extends ChartPlot {
         for (Outline outline : outlines) {
             double value = index < 0 || !outline.isShown() ? Double.NaN : outline.valueAt(index);
             if (!Double.isNaN(value)) {
-                rows.add(new TooltipRow(context.color(data().indexOf(outline.series), outline.series.getColor()),
-                        outline.series.getName(), context.valueText(value)));
+                rows.add(new TooltipRow(outline.color, outline.series.getName(), context.valueText(value)));
             }
         }
         if (rows.isEmpty()) {
@@ -421,6 +420,7 @@ public final class RadarPlot extends ChartPlot {
         private final Path symbols = new Path();
         private final Group root = new Group(area, line, symbols);
         private final Circle marker = new Circle(MARKER_RADIUS);
+        private Color color;
         private double[] distances = {};
         private boolean gone;
 
@@ -447,7 +447,7 @@ public final class RadarPlot extends ChartPlot {
         }
 
         private void show(int slot) {
-            Color color = context.color(slot, series.getColor());
+            color = context.color(slot, series.getColor());
             area.setFill(ChartColors.fade(color, AREA_OPACITY));
             line.setStroke(color);
             symbols.setFill(color);
