@@ -59,7 +59,7 @@ public final class RXSparklineSamples {
      * @return the content
      */
     public static SampleContent create(SampleLifecycle life) {
-        return new SampleContent(
+        return ChartKit.withEntrances(life, new SampleContent(
                 example("RXSparkline.description"),
                 List.of(
                         SampleCard.canvas(example("RXSparkline.figures.title"),
@@ -74,7 +74,7 @@ public final class RXSparklineSamples {
                         SampleCard.canvas(example("RXSparkline.liveData.title"),
                                 example("RXSparkline.liveData.hint"),
                                 liveData(life))),
-                STYLESHEET);
+                STYLESHEET));
     }
 
     // ==================== Figures ====================

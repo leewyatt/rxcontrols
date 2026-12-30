@@ -22,10 +22,11 @@ public final class RXRadarChartSamples {
     /**
      * Builds the page content.
      *
+     * @param life the life of the page
      * @return the content
      */
-    public static SampleContent create() {
-        return new SampleContent(
+    public static SampleContent create(SampleLifecycle life) {
+        return ChartKit.withEntrances(life, new SampleContent(
                 example("RXRadarChart.description"),
                 List.of(
                         SampleCard.medium(example("RXRadarChart.twoDesigns.title"),
@@ -34,7 +35,7 @@ public final class RXRadarChartSamples {
                         SampleCard.medium(example("RXRadarChart.roundGrid.title"),
                                 example("RXRadarChart.roundGrid.hint"),
                                 roundGrid())),
-                null);
+                null));
     }
 
     private static RXRadarChart chart(RXChartSeries... series) {

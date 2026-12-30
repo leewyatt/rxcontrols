@@ -22,16 +22,17 @@ public final class RXBulletChartSamples {
     /**
      * Builds the page content.
      *
+     * @param life the life of the page
      * @return the content
      */
-    public static SampleContent create() {
-        return new SampleContent(
+    public static SampleContent create(SampleLifecycle life) {
+        return ChartKit.withEntrances(life, new SampleContent(
                 example("RXBulletChart.description"),
                 List.of(
                         SampleCard.canvas(example("RXBulletChart.salesTargets.title"),
                                 example("RXBulletChart.salesTargets.hint"),
                                 salesTargets())),
-                null);
+                null));
     }
 
     private static Node salesTargets() {

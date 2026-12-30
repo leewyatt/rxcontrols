@@ -28,10 +28,11 @@ public final class RXHeatmapChartSamples {
     /**
      * Builds the page content.
      *
+     * @param life the life of the page
      * @return the content
      */
-    public static SampleContent create() {
-        return new SampleContent(
+    public static SampleContent create(SampleLifecycle life) {
+        return ChartKit.withEntrances(life, new SampleContent(
                 example("RXHeatmapChart.description"),
                 List.of(
                         SampleCard.canvas(example("RXHeatmapChart.openingHours.title"),
@@ -40,7 +41,7 @@ public final class RXHeatmapChartSamples {
                         SampleCard.canvas(example("RXHeatmapChart.year.title"),
                                 example("RXHeatmapChart.year.hint"),
                                 year())),
-                null);
+                null));
     }
 
     private static Node openingHours() {

@@ -47,7 +47,7 @@ public final class RXCartesianChartSamples {
      * @return the content
      */
     public static SampleContent create(SampleLifecycle life) {
-        return new SampleContent(
+        return ChartKit.withEntrances(life, new SampleContent(
                 example("RXCartesianChart.description"),
                 List.of(
                         SampleCard.canvas(example("RXCartesianChart.trend.title"),
@@ -71,7 +71,7 @@ public final class RXCartesianChartSamples {
                         SampleCard.canvas(example("RXCartesianChart.liveData.title"),
                                 example("RXCartesianChart.liveData.hint"),
                                 liveData(life))),
-                null);
+                null));
     }
 
     private static RXCartesianChart chart(List<String> categories, RXCartesianSeries... series) {

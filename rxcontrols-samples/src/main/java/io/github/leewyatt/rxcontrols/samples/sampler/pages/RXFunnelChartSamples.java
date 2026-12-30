@@ -24,10 +24,11 @@ public final class RXFunnelChartSamples {
     /**
      * Builds the page content.
      *
+     * @param life the life of the page
      * @return the content
      */
-    public static SampleContent create() {
-        return new SampleContent(
+    public static SampleContent create(SampleLifecycle life) {
+        return ChartKit.withEntrances(life, new SampleContent(
                 example("RXFunnelChart.description"),
                 List.of(
                         SampleCard.medium(example("RXFunnelChart.orders.title"),
@@ -36,7 +37,7 @@ public final class RXFunnelChartSamples {
                         SampleCard.medium(example("RXFunnelChart.applications.title"),
                                 example("RXFunnelChart.applications.hint"),
                                 applications())),
-                null);
+                null));
     }
 
     private static Node orders() {

@@ -21,10 +21,11 @@ public final class RXRadialBarChartSamples {
     /**
      * Builds the page content.
      *
+     * @param life the life of the page
      * @return the content
      */
-    public static SampleContent create() {
-        return new SampleContent(
+    public static SampleContent create(SampleLifecycle life) {
+        return ChartKit.withEntrances(life, new SampleContent(
                 example("RXRadialBarChart.description"),
                 List.of(
                         SampleCard.medium(example("RXRadialBarChart.resources.title"),
@@ -33,7 +34,7 @@ public final class RXRadialBarChartSamples {
                         SampleCard.medium(example("RXRadialBarChart.fullRings.title"),
                                 example("RXRadialBarChart.fullRings.hint"),
                                 fullRings())),
-                null);
+                null));
     }
 
     private static Node resources() {

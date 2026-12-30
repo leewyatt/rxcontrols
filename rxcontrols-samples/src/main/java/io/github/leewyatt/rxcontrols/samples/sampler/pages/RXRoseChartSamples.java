@@ -30,10 +30,11 @@ public final class RXRoseChartSamples {
     /**
      * Builds the page content.
      *
+     * @param life the life of the page
      * @return the content
      */
-    public static SampleContent create() {
-        return new SampleContent(
+    public static SampleContent create(SampleLifecycle life) {
+        return ChartKit.withEntrances(life, new SampleContent(
                 example("RXRoseChart.description"),
                 List.of(
                         SampleCard.medium(example("RXRoseChart.months.title"),
@@ -45,7 +46,7 @@ public final class RXRoseChartSamples {
                         SampleCard.medium(example("RXRoseChart.hours.title"),
                                 example("RXRoseChart.hours.hint"),
                                 hours())),
-                null);
+                null));
     }
 
     private static Node months() {

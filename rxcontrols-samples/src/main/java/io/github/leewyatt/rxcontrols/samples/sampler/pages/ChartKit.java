@@ -1,10 +1,14 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXButton;
+import io.github.leewyatt.rxcontrols.RXChart;
 import io.github.leewyatt.rxcontrols.RXChartItem;
+import io.github.leewyatt.rxcontrols.RXGauge;
+import io.github.leewyatt.rxcontrols.RXSparkline;
 import io.github.leewyatt.rxcontrols.utils.RXFormat;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -20,7 +24,7 @@ import java.util.stream.Stream;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
- * Category names and helpers shared by the chart pages.
+ * Category names and helpers shared by the chart pages, among them the entrance on every visit.
  */
 final class ChartKit {
 
@@ -49,6 +53,24 @@ final class ChartKit {
     /** Formats a number that already is a percentage. */
     static String percent(Number value) {
         return RXFormat.percent(value.doubleValue() / 100.0);
+    }
+
+    /** Plays the entrances of the charts on the cards each time the page is shown. */
+    static SampleContent withEntrances(SampleLifecycle life, SampleContent content) {
+        life.whenShown(() -> content.cards().forEach(ChartKit::playEntrances));
+        return content;
+    }
+
+    private static void playEntrances(Node node) {
+        if (node instanceof RXChart<?> chart) {
+            chart.playEntrance();
+        } else if (node instanceof RXSparkline sparkline) {
+            sparkline.playEntrance();
+        } else if (node instanceof RXGauge gauge) {
+            gauge.playEntrance();
+        } else if (node instanceof Parent parent) {
+            parent.getChildrenUnmodifiable().forEach(ChartKit::playEntrances);
+        }
     }
 
     static <R extends Region> R sized(R chart, double width, double height) {

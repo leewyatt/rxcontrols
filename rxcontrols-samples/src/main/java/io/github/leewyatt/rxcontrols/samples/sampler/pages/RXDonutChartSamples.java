@@ -23,10 +23,11 @@ public final class RXDonutChartSamples {
     /**
      * Builds the page content.
      *
+     * @param life the life of the page
      * @return the content
      */
-    public static SampleContent create() {
-        return new SampleContent(
+    public static SampleContent create(SampleLifecycle life) {
+        return ChartKit.withEntrances(life, new SampleContent(
                 example("RXDonutChart.description"),
                 List.of(
                         SampleCard.medium(example("RXDonutChart.trafficSources.title"),
@@ -38,7 +39,7 @@ public final class RXDonutChartSamples {
                         SampleCard.medium(example("RXDonutChart.centerContent.title"),
                                 example("RXDonutChart.centerContent.hint"),
                                 centerContent())),
-                null);
+                null));
     }
 
     private static Node trafficSources() {
