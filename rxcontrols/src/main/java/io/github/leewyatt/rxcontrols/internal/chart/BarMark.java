@@ -85,7 +85,6 @@ final class BarMark extends CartesianMark {
             root.getChildren().add(region);
         }
         root.getChildren().remove(top.length, root.getChildren().size());
-        boolean still = frame.slide == 0.0 && frame.span == Math.rint(frame.span) && width >= 3.0;
         double baseline = axis.baseline(shown);
         int used = 0;
         for (int i = 0; i < top.length; i++) {
@@ -102,23 +101,9 @@ final class BarMark extends CartesianMark {
                 start += Math.signum(end - start) * gap;
             }
             double c = frame.category(i - lead) + offset;
-            double place = still ? Math.round(c) : c;
-            double size = still ? Math.max(1.0, Math.round(width)) : width;
-            // The names of the categories are right behind the lower end of the axis.
-            double low = Math.min(start, end);
-            double high = Math.max(start, end);
-            if (frame.horizontal) {
-                low = Math.max(low, frame.left);
-            } else {
-                high = Math.min(high, frame.top + frame.height);
-            }
-            double length = Math.max(0.0, high - low);
+            placeBar(region, frame, c, width, start, end);
+            double length = frame.horizontal ? region.getWidth() : region.getHeight();
             region.setVisible(length > 0.0 && top[i] != base[i]);
-            if (frame.horizontal) {
-                region.resizeRelocate(low, place, length, size);
-            } else {
-                region.resizeRelocate(place, low, size, length);
-            }
             region.setBackground(!outermost[i] ? plain : upward ? up : down);
             // A bar of 0 cannot be seen, but its label tells it from a missing value.
             if (bar.isValueLabelsVisible() && i >= lead) {
@@ -127,6 +112,7 @@ final class BarMark extends CartesianMark {
                 if (stack == null) {
                     placeAtEnd(text, frame, c + width / 2.0, end, upward, labelDistance());
                 } else {
+                    double low = frame.horizontal ? region.getLayoutX() : region.getLayoutY();
                     placeInside(text, frame, c + width / 2.0, low + length / 2.0, length, width);
                 }
             }

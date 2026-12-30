@@ -2,7 +2,6 @@ package io.github.leewyatt.rxcontrols.internal.chart;
 
 import io.github.leewyatt.rxcontrols.RXChartElement;
 import javafx.scene.paint.Color;
-import javafx.util.Duration;
 
 import java.util.List;
 
@@ -10,7 +9,7 @@ import java.util.List;
  * What a chart offers its plot: the colors and texts it resolves, the tooltip, and the
  * action event.
  */
-public interface ChartContext {
+public interface ChartContext extends PlotMotion {
 
     /**
      * Returns the color of a data element.
@@ -29,33 +28,26 @@ public interface ChartContext {
     Color trackColor();
 
     /**
+     * Returns the color of a value that goes up, where the direction has a color.
+     *
+     * @return the increase color
+     */
+    Color increaseColor();
+
+    /**
+     * Returns the color of a value that goes down, where the direction has a color.
+     *
+     * @return the decrease color
+     */
+    Color decreaseColor();
+
+    /**
      * Returns the text of a value.
      *
      * @param value the value
      * @return the text
      */
     String valueText(double value);
-
-    /**
-     * Returns whether the chart is visible in a showing window.
-     *
-     * @return whether it is
-     */
-    boolean isShowing();
-
-    /**
-     * Returns whether a change may be animated: animation is on, and the chart is showing.
-     *
-     * @return whether to animate
-     */
-    boolean canAnimate();
-
-    /**
-     * Returns the length of a transition.
-     *
-     * @return the duration, longer than zero while {@link #canAnimate()} is {@code true}
-     */
-    Duration animationDuration();
 
     /**
      * Shows the tooltip next to a point.

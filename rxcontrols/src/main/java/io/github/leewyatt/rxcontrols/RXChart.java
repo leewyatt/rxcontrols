@@ -53,7 +53,8 @@ import java.util.stream.IntStream;
  *
  * <p>The colors come from the looked-up colors {@code -rx-chart-color-1} to
  * {@code -rx-chart-color-8} and {@code -rx-chart-track-color}, which a stylesheet can set on
- * {@code .rx-chart}. More than eight elements use them again from the first.</p>
+ * {@code .rx-chart}. More than eight elements use them again from the first. Values that go up
+ * or down have {@code -rx-chart-increase-color} and {@code -rx-chart-decrease-color}.</p>
  *
  * @param <T> the type of the data elements
  */
@@ -62,8 +63,13 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
     private static final String DEFAULT_STYLE_CLASS = "rx-chart";
     private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(700.0);
     private static final int COLOR_COUNT = 8;
+    private static final int TRACK = COLOR_COUNT;
+    private static final int INCREASE = TRACK + 1;
+    private static final int DECREASE = INCREASE + 1;
     private static final Color FALLBACK_COLOR = Color.web("#346cdf");
     private static final Color FALLBACK_TRACK = Color.web("#e9edf5");
+    private static final Color FALLBACK_INCREASE = Color.web("#0bab98");
+    private static final Color FALLBACK_DECREASE = Color.web("#f47b40");
 
     private ChartPlot plot;
     private boolean stale = true;
@@ -350,8 +356,8 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
 
     // ==================== Colors ====================
 
-    // The theme colors and, behind them, the track color. A plot needs them as values: CSS
-    // cannot make a looked-up color translucent, and gradients and washes are.
+    // The theme colors and, behind them, the colors with a role. A plot needs them as values:
+    // CSS cannot make a looked-up color translucent, and gradients and washes are.
     private final List<ObjectProperty<Paint>> colors = StyleableProperties.COLORS.stream()
             .map(this::createColor)
             .toList();
@@ -365,8 +371,8 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
         };
     }
 
-    private Color themeColor(int position, Color fallback) {
-        return colors.get(position).get() instanceof Color color ? color : fallback;
+    private Color themeColor(int position) {
+        return colors.get(position).get() instanceof Color color ? color : StyleableProperties.fallback(position);
     }
 
     // ==================== Context ====================
@@ -382,12 +388,22 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
 
         @Override
         public Color color(int slot, Color own) {
-            return own != null ? own : themeColor(slot % COLOR_COUNT, FALLBACK_COLOR);
+            return own != null ? own : themeColor(slot % COLOR_COUNT);
         }
 
         @Override
         public Color trackColor() {
-            return themeColor(COLOR_COUNT, FALLBACK_TRACK);
+            return themeColor(TRACK);
+        }
+
+        @Override
+        public Color increaseColor() {
+            return themeColor(INCREASE);
+        }
+
+        @Override
+        public Color decreaseColor() {
+            return themeColor(DECREASE);
         }
 
         @Override
@@ -444,17 +460,30 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
                 "-rx-tooltip-visible", StyleConverter.getBooleanConverter(), true,
                 RXChart::tooltipVisibleProperty);
 
-        private static final List<CssMetaData<RXChart<?>, Paint>> COLORS = IntStream.rangeClosed(0, COLOR_COUNT)
+        private static final List<CssMetaData<RXChart<?>, Paint>> COLORS = IntStream.rangeClosed(0, DECREASE)
                 .mapToObj(StyleableProperties::color)
                 .toList();
 
         private static final List<CssMetaData<? extends Styleable, ?>> STYLEABLES = createStyleables();
 
         private static CssMetaData<RXChart<?>, Paint> color(int position) {
-            boolean track = position == COLOR_COUNT;
             Function<RXChart<?>, Property<Paint>> property = chart -> chart.colors.get(position);
-            return new PropertyMetaData<>(track ? "-rx-chart-track-color" : "-rx-chart-color-" + (position + 1),
-                    StyleConverter.getPaintConverter(), track ? FALLBACK_TRACK : FALLBACK_COLOR, property);
+            String name = switch (position) {
+                case TRACK -> "-rx-chart-track-color";
+                case INCREASE -> "-rx-chart-increase-color";
+                case DECREASE -> "-rx-chart-decrease-color";
+                default -> "-rx-chart-color-" + (position + 1);
+            };
+            return new PropertyMetaData<>(name, StyleConverter.getPaintConverter(), fallback(position), property);
+        }
+
+        private static Color fallback(int position) {
+            return switch (position) {
+                case TRACK -> FALLBACK_TRACK;
+                case INCREASE -> FALLBACK_INCREASE;
+                case DECREASE -> FALLBACK_DECREASE;
+                default -> FALLBACK_COLOR;
+            };
         }
 
         private static List<CssMetaData<? extends Styleable, ?>> createStyleables() {

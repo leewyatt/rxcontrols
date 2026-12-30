@@ -17,14 +17,13 @@ import java.util.function.IntToDoubleFunction;
 /**
  * Draws a range series: per category a round bar, or two dots with a line between them.
  */
-final class RangeMark extends CartesianMark {
+final class RangeMark extends FloatingMark {
 
     private static final double LOW_OPACITY = 0.6;
     private static final double STEM = 4.0;
     private static final double MAX_DOT_RADIUS = 6.0;
 
     private final RXRangeSeries range;
-    private final TweenRow lows = new TweenRow();
     private final boolean horizontal;
     private Color lowColor;
     private Background background;
@@ -38,11 +37,6 @@ final class RangeMark extends CartesianMark {
     }
 
     @Override
-    boolean isColumn() {
-        return true;
-    }
-
-    @Override
     void readLook() {
         lowColor = range.getLowColor() != null ? range.getLowColor() : ChartColors.fade(color, LOW_OPACITY);
         dumbbell = range.getShape() == RXRangeSeries.Shape.DUMBBELL;
@@ -53,17 +47,7 @@ final class RangeMark extends CartesianMark {
     @Override
     boolean aim(int count) {
         double[] targets = row(range.getLowValues(), count);
-        return lows.aim(targets) | super.aim(count);
-    }
-
-    @Override
-    void commit(int shift, int lead, IntToDoubleFunction progress, double overall) {
-        boolean first = fresh;
-        lows.commit(shift, lead, progress, Double.NaN);
-        super.commit(shift, lead, progress, overall);
-        if (first) {
-            enter();
-        }
+        return starts.aim(targets) | super.aim(count);
     }
 
     @Override
@@ -72,30 +56,10 @@ final class RangeMark extends CartesianMark {
     }
 
     @Override
-    double freshStart() {
-        return Double.NaN;
-    }
-
-    @Override
     void enter() {
         // Both ends open from the middle.
-        values.startFrom(index -> (values.target(index) + lows.target(index)) / 2.0);
-        lows.startFrom(index -> (values.target(index) + lows.target(index)) / 2.0);
-    }
-
-    @Override
-    void trim() {
-        super.trim();
-        lows.trim();
-    }
-
-    @Override
-    double lowTarget(int index) {
-        return lows.aimed(index);
-    }
-
-    double low(int index, double progress) {
-        return lows.at(index, progress);
+        values.startFrom(index -> (values.target(index) + starts.target(index)) / 2.0);
+        starts.startFrom(index -> (values.target(index) + starts.target(index)) / 2.0);
     }
 
     // ==================== Drawing ====================

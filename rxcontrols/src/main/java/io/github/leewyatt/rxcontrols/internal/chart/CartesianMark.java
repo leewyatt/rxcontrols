@@ -6,9 +6,12 @@ import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.VPos;
 import javafx.scene.Group;
+import javafx.scene.Node;
+import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 
+import java.util.List;
 import java.util.function.IntToDoubleFunction;
 
 /**
@@ -99,7 +102,7 @@ abstract class CartesianMark {
         values.trim();
     }
 
-    /** The lowest target value of a category, for the range of the axis. */
+    /** Where a value starts, for the range of the axis. */
     double lowTarget(int index) {
         return values.aimed(index);
     }
@@ -115,6 +118,37 @@ abstract class CartesianMark {
 
     /** Whether the series takes a part of the width of each category. */
     abstract boolean isColumn();
+
+    /** The nodes of the categories, in their order, if the series is a {@linkplain #isColumn() column}. */
+    List<Node> columns() {
+        return root.getChildren();
+    }
+
+    /**
+     * Places the bar of a category.
+     *
+     * @param region the bar
+     * @param frame  the frame
+     * @param c      the position of its first edge along the categories
+     * @param width  its width
+     * @param start  the position of one end
+     * @param end    the position of the other end
+     */
+    static void placeBar(Region region, CartesianFrame frame, double c, double width, double start, double end) {
+        boolean still = frame.slide == 0.0 && frame.span == Math.rint(frame.span) && width >= 3.0;
+        double place = still ? Math.round(c) : c;
+        double size = still ? Math.max(1.0, Math.round(width)) : width;
+        double low = Math.min(start, end);
+        double high = Math.max(start, end);
+        // The names of the categories are right behind the lower end of the axis.
+        if (frame.horizontal) {
+            low = Math.max(low, frame.left);
+            region.resizeRelocate(low, place, Math.max(0.0, high - low), size);
+        } else {
+            high = Math.min(high, frame.top + frame.height);
+            region.resizeRelocate(place, low, size, Math.max(0.0, high - low));
+        }
+    }
 
     // ==================== Value labels ====================
 

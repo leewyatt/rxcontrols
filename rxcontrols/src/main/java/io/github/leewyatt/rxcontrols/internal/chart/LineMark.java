@@ -4,7 +4,6 @@ import io.github.leewyatt.rxcontrols.RXLineSeries;
 import javafx.scene.Group;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.ClosePath;
-import javafx.scene.shape.CubicCurveTo;
 import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
@@ -22,9 +21,6 @@ final class LineMark extends CartesianMark {
 
     private static final double SYMBOL_RADIUS = 4.0;
     private static final double AREA_OPACITY = 0.5;
-
-    /** Points per pixel from which only the extremes of each pixel are drawn. */
-    private static final double DENSE = 2.0;
 
     /** The dot at the category under the pointer; the plot shows it above all series. */
     final Group marker = new Group();
@@ -158,23 +154,23 @@ final class LineMark extends CartesianMark {
             v[i] = axis.position(top[from + i], frame, progress);
             b[i] = axis.position(base[from + i] == 0.0 ? axis.baseline(progress) : base[from + i], frame, progress);
         }
-        boolean dense = count > DENSE * Math.max(1.0, c[count - 1] - c[0]) && count > 4;
+        boolean dense = LineShapes.isDense(c);
         if (dense) {
-            count = thin(c, v, b);
+            count = LineShapes.thin(c, v, b);
         }
         boolean smooth = line.isSmooth() && !dense;
         double[] slopes = smooth ? SmoothCurve.slopes(c, v, count) : new double[count];
         lineElements.add(new MoveTo(frame.x(c[0], v[0]), frame.y(c[0], v[0])));
-        curve(frame, c, v, slopes, count, smooth, lineElements);
+        LineShapes.curve(frame, c, v, slopes, count, smooth, lineElements);
         if (line.isAreaVisible() && count > 1) {
             areaElements.add(new MoveTo(frame.x(c[0], v[0]), frame.y(c[0], v[0])));
-            curve(frame, c, v, slopes, count, smooth, areaElements);
+            LineShapes.curve(frame, c, v, slopes, count, smooth, areaElements);
             areaElements.add(new LineTo(frame.x(c[count - 1], b[count - 1]), frame.y(c[count - 1], b[count - 1])));
             double[] baseSlopes = smooth && stack != null ? SmoothCurve.slopes(c, b, count) : new double[count];
             reverse(c, count);
             reverse(b, count);
             reverse(baseSlopes, count);
-            curve(frame, c, b, baseSlopes, count, smooth && stack != null, areaElements);
+            LineShapes.curve(frame, c, b, baseSlopes, count, smooth && stack != null, areaElements);
             areaElements.add(new ClosePath());
             reverse(c, count);
         }
@@ -184,52 +180,6 @@ final class LineMark extends CartesianMark {
                 RingShapes.circle(symbolElements, frame.x(c[i], v[i]), frame.y(c[i], v[i]), SYMBOL_RADIUS);
             }
         }
-    }
-
-    private static void curve(CartesianFrame frame, double[] c, double[] v, double[] slopes, int count, boolean smooth,
-                              List<PathElement> elements) {
-        for (int i = 1; i < count; i++) {
-            if (smooth) {
-                double third = (c[i] - c[i - 1]) / 3.0;
-                double c1 = c[i - 1] + third;
-                double v1 = v[i - 1] + slopes[i - 1] * third;
-                double c2 = c[i] - third;
-                double v2 = v[i] - slopes[i] * third;
-                elements.add(new CubicCurveTo(frame.x(c1, v1), frame.y(c1, v1), frame.x(c2, v2), frame.y(c2, v2),
-                        frame.x(c[i], v[i]), frame.y(c[i], v[i])));
-            } else {
-                elements.add(new LineTo(frame.x(c[i], v[i]), frame.y(c[i], v[i])));
-            }
-        }
-    }
-
-    /** Keeps the first, lowest, highest and last point of each pixel, in place. */
-    private static int thin(double[] c, double[] v, double[] b) {
-        int kept = 0;
-        int from = 0;
-        while (from < c.length) {
-            int to = from;
-            int low = from;
-            int high = from;
-            double pixel = Math.floor(c[from]);
-            while (to < c.length && Math.floor(c[to]) == pixel) {
-                low = v[to] < v[low] ? to : low;
-                high = v[to] > v[high] ? to : high;
-                to++;
-            }
-            int last = -1;
-            for (int index : new int[] {from, Math.min(low, high), Math.max(low, high), to - 1}) {
-                if (index > last) {
-                    c[kept] = c[index];
-                    v[kept] = v[index];
-                    b[kept] = b[index];
-                    kept++;
-                    last = index;
-                }
-            }
-            from = to;
-        }
-        return kept;
     }
 
     private static void reverse(double[] row, int count) {

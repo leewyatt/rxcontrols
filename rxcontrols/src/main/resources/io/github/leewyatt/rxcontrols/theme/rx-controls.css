@@ -9695,6 +9695,8 @@
     -rx-chart-color-6: ladder(-rx-surface, #8fd16a 49%, #5f9e35 50%);
     -rx-chart-color-7: ladder(-rx-surface, #aa84ff 49%, #8950e5 50%);
     -rx-chart-color-8: ladder(-rx-surface, #61c7ff 49%, #249ddd 50%);
+    -rx-chart-increase-color: -rx-chart-color-3;
+    -rx-chart-decrease-color: -rx-chart-color-2;
     -rx-chart-track-color: ladder(-rx-surface, derive(-rx-surface, 16%) 49%, derive(-rx-surface, -7%) 50%);
     -rx-chart-grid-color: ladder(-rx-surface, derive(-rx-surface, 22%) 49%, derive(-rx-surface, -11%) 50%);
 }
@@ -9849,6 +9851,12 @@
 .rx-cartesian-chart > .chart-content > .plot .grid-line {
     -fx-stroke: -rx-chart-grid-color;
     -fx-stroke-dash-array: 4 5;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .connectors {
+    -fx-stroke: -rx-on-surface-secondary;
+    -fx-stroke-dash-array: 3 3;
+    -fx-opacity: 0.7;
 }
 
 .rx-cartesian-chart > .chart-content > .plot > .axis-line {

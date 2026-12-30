@@ -5,12 +5,14 @@ import io.github.leewyatt.rxcontrols.RXCartesianChart;
 import io.github.leewyatt.rxcontrols.RXCartesianSeries;
 import io.github.leewyatt.rxcontrols.RXLineSeries;
 import io.github.leewyatt.rxcontrols.RXRangeSeries;
+import io.github.leewyatt.rxcontrols.RXWaterfallSeries;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Text;
@@ -196,7 +198,9 @@ public final class CartesianPlot extends ChartPlot {
                 if (Double.isNaN(value)) {
                     continue;
                 }
-                (mark instanceof BarMark && value < 0.0 ? lowTexts : highTexts).add(text(mark.series, value));
+                String text = mark instanceof WaterfallMark waterfall ? waterfallText(waterfall, i, value)
+                        : text(mark.series, value);
+                (!(mark instanceof RangeMark) && value < 0.0 ? lowTexts : highTexts).add(text);
                 if (mark instanceof RangeMark && !Double.isNaN(mark.lowTarget(i))) {
                     lowTexts.add(text(mark.series, mark.lowTarget(i)));
                 }
@@ -243,6 +247,12 @@ public final class CartesianPlot extends ChartPlot {
             changed |= mark.gone;
             mark.gone = false;
             mark.color = context.color(i, series.getColor());
+            if (series instanceof RXWaterfallSeries waterfall) {
+                Color up = waterfall.getIncreaseColor();
+                Color down = waterfall.getDecreaseColor();
+                ((WaterfallMark) mark).setDirectionColors(up == null ? context.increaseColor() : up,
+                        down == null ? context.decreaseColor() : down);
+            }
             mark.readLook();
             next.add(mark);
         }
@@ -272,6 +282,9 @@ public final class CartesianPlot extends ChartPlot {
         }
         if (series instanceof RXRangeSeries range) {
             return new RangeMark(range, axis, second, horizontal);
+        }
+        if (series instanceof RXWaterfallSeries waterfall) {
+            return new WaterfallMark(waterfall, axis, second, horizontal);
         }
         return new LineMark((RXLineSeries) series, axis, second, horizontal);
     }
@@ -318,7 +331,7 @@ public final class CartesianPlot extends ChartPlot {
                 extent = new double[] {Double.NaN, Double.NaN};
             }
             for (int i = 0; i < nextCount; i++) {
-                boolean start = mark instanceof RangeMark || mark.stack != null;
+                boolean start = mark instanceof FloatingMark || mark.stack != null;
                 for (double value : start ? new double[] {mark.top[i], mark.base[i]} : new double[] {mark.top[i]}) {
                     if (!Double.isNaN(value)) {
                         extent[0] = Double.isNaN(extent[0]) ? value : Math.min(extent[0], value);
@@ -335,7 +348,7 @@ public final class CartesianPlot extends ChartPlot {
      *
      * @param before how many categories before the first are drawn
      * @param value  gives the value of a series in a category
-     * @param low    gives the low end of a range
+     * @param low    gives the start of a value that does not start at zero
      */
     private void pile(int before, ToDoubleBiFunction<CartesianMark, Integer> value,
                       ToDoubleBiFunction<CartesianMark, Integer> low) {
@@ -349,7 +362,7 @@ public final class CartesianPlot extends ChartPlot {
                 double own = value.applyAsDouble(mark, i - before);
                 mark.outermost[i] = true;
                 if (mark.stack == null) {
-                    mark.base[i] = mark instanceof RangeMark ? low.applyAsDouble(mark, i - before) : 0.0;
+                    mark.base[i] = mark instanceof FloatingMark ? low.applyAsDouble(mark, i - before) : 0.0;
                     mark.top[i] = own;
                     continue;
                 }
@@ -526,7 +539,7 @@ public final class CartesianPlot extends ChartPlot {
             mark.size(lead + count);
         }
         pile(lead, (mark, index) -> value(mark, index) * (mark.stack == null ? 1.0 : mark.weight.at(progress)),
-                (mark, index) -> ((RangeMark) mark).low(index, progress(index, count)));
+                (mark, index) -> ((FloatingMark) mark).start(index, progress(index, count)));
 
         boolean primaryGrid = primary.isShown();
         primary.draw(frame, progress, chart.isGridLinesVisible(), width, height);
@@ -625,11 +638,14 @@ public final class CartesianPlot extends ChartPlot {
             if (mark instanceof BarMark bar) {
                 bar.draw(frame, lead, offsets.get(slot), own, Math.max(0.0, chart.getBarRadius()), progress,
                         this::labelOpacity, index -> text(mark.series, mark.values.target(index)));
+            } else if (mark instanceof WaterfallMark waterfall) {
+                waterfall.draw(frame, lead, offsets.get(slot), own, Math.max(0.0, chart.getBarRadius()), progress,
+                        this::labelOpacity, index -> waterfallText(waterfall, index, mark.values.target(index)));
             } else {
                 RangeMark range = (RangeMark) mark;
                 range.draw(frame, lead, offsets.get(slot), own, progress, this::labelOpacity,
                         index -> text(mark.series, mark.values.target(index)),
-                        index -> text(mark.series, range.low(index, 1.0)));
+                        index -> text(mark.series, range.start(index, 1.0)));
             }
         }
         separateLabels();
@@ -643,7 +659,7 @@ public final class CartesianPlot extends ChartPlot {
         Map<Integer, List<Bounds>> taken = new HashMap<>();
         for (CartesianMark mark : marks) {
             if (mark.isColumn()) {
-                for (Node node : mark.root.getChildren()) {
+                for (Node node : mark.columns()) {
                     if (node.isVisible()) {
                         Bounds box = node.getBoundsInParent();
                         taken.computeIfAbsent(place(box), key -> new ArrayList<>()).add(box);
@@ -793,15 +809,30 @@ public final class CartesianPlot extends ChartPlot {
             }
             String text = text(mark.series, value);
             if (mark instanceof RangeMark range) {
-                double low = range.low(index, 1.0);
+                double low = range.start(index, 1.0);
                 if (Double.isNaN(low)) {
                     continue;
                 }
                 text = text(mark.series, low) + " \u2013 " + text;
             }
-            rows.add(new TooltipRow(mark.color, mark.series.getName(), text));
+            if (mark instanceof WaterfallMark waterfall && !waterfall.isTotal(index)) {
+                rows.add(new TooltipRow(waterfall.color(index), mark.series.getName(),
+                        waterfallText(waterfall, index, value)));
+                rows.add(new TooltipRow(null, ((RXWaterfallSeries) mark.series).getTotalText(), text));
+            } else {
+                rows.add(new TooltipRow(mark.color, mark.series.getName(), text));
+            }
         }
         return rows;
+    }
+
+    /** The text of a bar: the total, or the change with its sign. */
+    private String waterfallText(WaterfallMark mark, int index, double total) {
+        if (mark.isTotal(index)) {
+            return text(mark.series, total);
+        }
+        String text = text(mark.series, mark.change(index));
+        return mark.change(index) > 0.0 && !text.startsWith("+") ? "+" + text : text;
     }
 
     private String text(RXCartesianSeries series, double value) {
@@ -902,7 +933,7 @@ public final class CartesianPlot extends ChartPlot {
         CartesianMark best = null;
         for (CartesianMark mark : marks) {
             if (mark.isColumn() && isDrawn(mark, index)) {
-                Node node = mark.root.getChildren().get(lead + index);
+                Node node = mark.columns().get(lead + index);
                 best = node.isVisible() && node.getBoundsInParent().contains(x, y) ? mark : best;
             }
         }

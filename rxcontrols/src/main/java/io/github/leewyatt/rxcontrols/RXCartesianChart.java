@@ -21,8 +21,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Draws lines, areas, bars and ranges over common categories, also mixed in one chart, side
- * by side or stacked, and with a second value axis.
+ * Draws lines, areas, bars, ranges and waterfalls over common categories, also mixed in one
+ * chart, side by side or stacked, and with a second value axis.
  *
  * <pre>{@code
  * RXBarSeries visits = new RXBarSeries("Visits", 43, 59, 48, 76);

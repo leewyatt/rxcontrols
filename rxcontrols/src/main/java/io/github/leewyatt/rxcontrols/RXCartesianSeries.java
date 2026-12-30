@@ -12,8 +12,8 @@ import java.util.function.Function;
 
 /**
  * A series of an {@link RXCartesianChart}. Its kind decides how it is drawn:
- * {@link RXLineSeries}, {@link RXBarSeries} or {@link RXRangeSeries}. One chart can hold all
- * of them.
+ * {@link RXLineSeries}, {@link RXBarSeries}, {@link RXRangeSeries} or {@link RXWaterfallSeries}.
+ * One chart can hold all of them.
  */
 public abstract class RXCartesianSeries extends RXChartSeries {
 
