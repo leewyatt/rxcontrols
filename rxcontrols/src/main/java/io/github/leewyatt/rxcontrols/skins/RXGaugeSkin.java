@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXGauge;
+import io.github.leewyatt.rxcontrols.event.RXAnimationEvent;
 import io.github.leewyatt.rxcontrols.internal.chart.ChartTexts;
 import io.github.leewyatt.rxcontrols.internal.chart.GaugeArc;
 import io.github.leewyatt.rxcontrols.internal.chart.Tween;
@@ -95,6 +96,13 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
         disposer.registerListener(gauge.highColorProperty(), dial::requestLayout);
         disposer.registerListener(gauge.animatedProperty(), this::moveToValue);
         disposer.registerListener(treeShowing, this::onShowingChanged);
+        disposer.registerEventHandler(gauge, RXAnimationEvent.PLAY_ANIMATION, event -> {
+            if (event.getTarget() == gauge) {
+                event.consume();
+                appeared = false;
+                moveToValue();
+            }
+        });
         disposer.registerDisposeTask(clock::stop);
         updateTexts();
         moveToValue();

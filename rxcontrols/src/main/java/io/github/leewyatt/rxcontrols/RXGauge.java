@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.event.RXAnimationEvent;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.chart.PropertyMetaData;
 import io.github.leewyatt.rxcontrols.skins.RXGaugeSkin;
@@ -92,6 +93,17 @@ public class RXGauge extends Control {
     @Override
     protected Boolean getInitialFocusTraversable() {
         return Boolean.FALSE;
+    }
+
+    // ==================== Programmatic Playback ====================
+
+    /**
+     * Fills the arc from its start again, for example when the page with the gauge comes back.
+     * While the gauge is not showing, it waits until the gauge does. It does nothing while the
+     * gauge is not {@link #animatedProperty() animated}.
+     */
+    public final void playEntrance() {
+        fireEvent(new RXAnimationEvent(RXAnimationEvent.PLAY_ANIMATION));
     }
 
     // ==================== Value ====================

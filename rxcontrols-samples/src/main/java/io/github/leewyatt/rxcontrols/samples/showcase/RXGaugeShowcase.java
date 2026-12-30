@@ -96,9 +96,12 @@ public class RXGaugeShowcase extends RXShowcaseApplication {
         Slider duration = createSlider(0.0, 3000.0, gauge.getAnimationDuration().toMillis());
         duration.valueProperty().addListener((obs, old, value) ->
                 gauge.setAnimationDuration(Duration.millis(value.doubleValue())));
+        Button replay = new Button("Replay the entrance");
+        replay.setOnAction(event -> gauge.playEntrance());
         return createGrid(
                 row(ChartShowcase.checkBox("Animated", gauge.animatedProperty())),
-                row("Duration", duration, createValueLabel(duration, "%.0f ms")));
+                row("Duration", duration, createValueLabel(duration, "%.0f ms")),
+                row(replay));
     }
 
     private Node[] number(String label, Property<Number> property, double min, double max, String format) {

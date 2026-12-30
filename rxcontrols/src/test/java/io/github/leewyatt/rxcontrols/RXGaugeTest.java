@@ -254,6 +254,38 @@ public class RXGaugeTest {
     }
 
     @Test
+    public void theEntrancePlaysAgain() throws Exception {
+        RXGauge gauge = PulseTestSupport.onFx(() -> new RXGauge(100.0));
+        StackPane root = PulseTestSupport.onFx(() -> new StackPane(gauge));
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(root));
+        try {
+            PulseTestSupport.waitPulses(1100L);
+            PulseTestSupport.runFx(() -> {
+                assertEquals("100", text(gauge));
+                gauge.playEntrance();
+            });
+            checkFillsUp(gauge, "at once");
+            PulseTestSupport.runFx(() -> {
+                root.setVisible(false);
+                gauge.playEntrance();
+            });
+            PulseTestSupport.waitPulses(900L);
+            PulseTestSupport.runFx(() -> root.setVisible(true));
+            checkFillsUp(gauge, "as soon as it shows");
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    private static void checkFillsUp(RXGauge gauge, String when) throws Exception {
+        PulseTestSupport.waitPulses(120L);
+        double middle = PulseTestSupport.onFx(() -> Double.parseDouble(text(gauge)));
+        assertTrue(middle < 100.0, when + ": " + middle);
+        PulseTestSupport.waitPulses(1000L);
+        assertEquals("100", PulseTestSupport.onFx(() -> text(gauge)));
+    }
+
+    @Test
     public void aReplacedSkinLeavesNothingBehind() throws Exception {
         PulseTestSupport.runFx(() -> {
             RXGauge gauge = ChartTestSupport.place(new RXGauge(50.0), 300.0, 300.0);

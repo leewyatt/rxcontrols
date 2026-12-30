@@ -73,6 +73,7 @@ public class ChartGalleryDemo extends Application {
         replay.setOnAction(event -> {
             charts.forEach(RXChart::playEntrance);
             sparklines.forEach(RXSparkline::playEntrance);
+            gauge.playEntrance();
         });
         RXSwitchButton dark = new RXSwitchButton("Dark");
         dark.selectedProperty().addListener((obs, was, selected) -> root.setStyle(selected ? DARK : ""));
