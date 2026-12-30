@@ -291,7 +291,8 @@ public final class StreamPlot extends ChartPlot {
 
     private Band bandAt(double x, double y) {
         for (Band band : bands) {
-            if (band.isShown() && band.area.contains(x, y)) {
+            // Cleared data may still be moving out.
+            if (categories.count() > 0 && band.isShown() && band.area.contains(x, y)) {
                 return band;
             }
         }

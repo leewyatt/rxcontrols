@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.logging.Logger;
@@ -128,9 +129,8 @@ public final class SankeyPlot extends LinkPlot<SankeyPlot.Box, SankeyPlot.Ribbon
     @Override
     void leaveOut() {
         List<Ribbon> candidates = links.stream().filter(link -> link.next > 0.0).toList();
-        number(nodes);
-        boolean[] closing = SankeyLayout.closing(nodes.size(), ends(candidates, link -> link.source),
-                ends(candidates, link -> link.target));
+        boolean[] closing = SankeyLayout.closing(nodes.size(), ends(nodes, candidates, link -> link.source),
+                ends(nodes, candidates, link -> link.target));
         Set<RXChartLink> without = Collections.newSetFromMap(new IdentityHashMap<>());
         for (int i = 0; i < closing.length; i++) {
             if (closing[i]) {
@@ -146,14 +146,13 @@ public final class SankeyPlot extends LinkPlot<SankeyPlot.Box, SankeyPlot.Ribbon
         leftOut = without;
     }
 
-    private static void number(List<Box> boxes) {
-        for (int i = 0; i < boxes.size(); i++) {
-            boxes.get(i).index = i;
+    /** The positions of the boxes at one end of the links. */
+    private static int[] ends(List<Box> boxes, List<Ribbon> links, Function<Ribbon, Box> end) {
+        Map<Box, Integer> positions = new IdentityHashMap<>();
+        for (Box box : boxes) {
+            positions.put(box, positions.size());
         }
-    }
-
-    private static int[] ends(List<Ribbon> links, Function<Ribbon, Box> end) {
-        return links.stream().mapToInt(link -> end.apply(link).index).toArray();
+        return links.stream().mapToInt(link -> positions.get(end.apply(link))).toArray();
     }
 
     /** {@inheritDoc} */
@@ -173,9 +172,11 @@ public final class SankeyPlot extends LinkPlot<SankeyPlot.Box, SankeyPlot.Ribbon
         alignment = alignmentOrDefault();
         drawn = links.stream().filter(link -> link.amount.target() > 0.0).toList();
         placed = nodes.stream().filter(box -> box.presence.target() > 0.0).toList();
-        number(placed);
-        layout = drawn.isEmpty() ? null : new SankeyLayout(placed.size(), ends(drawn, link -> link.source),
-                ends(drawn, link -> link.target), drawn.stream().mapToDouble(link -> link.amount.target()).toArray(),
+        for (int i = 0; i < placed.size(); i++) {
+            placed.get(i).index = i;
+        }
+        layout = drawn.isEmpty() ? null : new SankeyLayout(placed.size(), ends(placed, drawn, link -> link.source),
+                ends(placed, drawn, link -> link.target), drawn.stream().mapToDouble(link -> link.amount.target()).toArray(),
                 alignment, layout);
     }
 
@@ -339,7 +340,7 @@ public final class SankeyPlot extends LinkPlot<SankeyPlot.Box, SankeyPlot.Ribbon
     @Override
     Ribbon linkAt(double x, double y) {
         for (Ribbon link : frontToBack()) {
-            if (link.now != null && link.amount.target() > 0.0 && link.covers(x, y)) {
+            if (link.amount.target() > 0.0 && link.isDrawn() && link.covers(x, y)) {
                 return link;
             }
         }
@@ -404,6 +405,8 @@ public final class SankeyPlot extends LinkPlot<SankeyPlot.Box, SankeyPlot.Ribbon
     final class Box extends LinkPlot.NodeMark {
 
         private final Label value = new Label();
+
+        /** The position among the boxes of the layout. */
         private int index;
 
         // Where the transition starts and ends, and where the box is now.
@@ -504,9 +507,13 @@ public final class SankeyPlot extends LinkPlot<SankeyPlot.Box, SankeyPlot.Ribbon
             return start.towards(goal, progress);
         }
 
+        private boolean isDrawn() {
+            return now != null && now.thickness > 0.0;
+        }
+
         private void draw() {
             List<PathElement> elements = new ArrayList<>();
-            if (now != null && now.thickness > 0.0) {
+            if (isDrawn()) {
                 double start = source.now.x * frame.width + nodeWidth;
                 double end = Math.max(start + 1.0, target.now.x * frame.width);
                 int count = now.u.length;

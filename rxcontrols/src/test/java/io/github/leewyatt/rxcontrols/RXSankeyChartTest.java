@@ -155,6 +155,25 @@ public class RXSankeyChartTest {
         });
     }
 
+    /** A node that is not drawn comes first, so the drawn ones are not at their places in the data. */
+    @Test
+    public void aRefreshWithoutAChangeKeepsThePicture() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXSankeyChart chart = chart();
+            chart.getNodes().setAll(new RXChartNode("Alone"));
+            chart.getData().setAll(new RXChartLink("A", "B", 3), new RXChartLink("B", "C", 2));
+            ChartTestSupport.layout(chart);
+            List<Bounds> before = paths(chart, ".node > .shape").stream().map(Node::getBoundsInParent).toList();
+            assertEquals(3, before.size());
+            chart.setValueTextFactory(value -> "v");
+            ChartTestSupport.layout(chart);
+            assertEquals(List.of("v", "v", "v"), texts(chart, ".node > .value"));
+            chart.setValueTextFactory(null);
+            ChartTestSupport.layout(chart);
+            assertEquals(before, paths(chart, ".node > .shape").stream().map(Node::getBoundsInParent).toList());
+        });
+    }
+
     // ==================== Loops ====================
 
     @Test
@@ -358,11 +377,35 @@ public class RXSankeyChartTest {
             chart.getData().add(new RXChartLink("A", "D", 2));
         });
         PulseTestSupport.waitPulses(60);
-        PulseTestSupport.runFx(() -> assertEquals(4, ChartTestSupport.parts(chart, ".node").size(), "C is on its way out"));
+        PulseTestSupport.runFx(() -> assertEquals(4, ChartTestSupport.parts(chart, ".node").size(),
+                "C is on its way out"));
         PulseTestSupport.waitPulses(1500);
         PulseTestSupport.runFx(() -> {
             assertEquals(3, ChartTestSupport.parts(chart, ".node").size());
             assertEquals(2, paths(chart, ".link > .ribbon").size());
+            chart.getScene().getWindow().hide();
+        });
+    }
+
+    /** A new ribbon starts without a width, and the pointer is looked up again with every step. */
+    @Test
+    public void aLinkMayComeUnderARestingPointer() throws Exception {
+        RXSankeyChart chart = PulseTestSupport.onFx(() -> {
+            RXSankeyChart created = new RXSankeyChart(new RXChartLink("A", "B", 3));
+            created.setPrefSize(600.0, 400.0);
+            PulseTestSupport.show(created);
+            return created;
+        });
+        PulseTestSupport.waitPulses(1500);
+        PulseTestSupport.runFx(() -> {
+            Bounds first = ribbon(chart, 0);
+            hover(chart, first.getCenterX(), first.getCenterY());
+        });
+        PulseTestSupport.waitPulses(300);
+        PulseTestSupport.runFx(() -> {
+            chart.getData().add(new RXChartLink("A", "C", 2));
+            ChartTestSupport.layout(chart);
+            assertEquals(List.of("A \u2192 B"), texts(chart, ".chart-tooltip .name"));
             chart.getScene().getWindow().hide();
         });
     }

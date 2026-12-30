@@ -268,4 +268,41 @@ public class RXStreamChartTest {
             PulseTestSupport.runFx(stage::close);
         }
     }
+
+    /** While the window moves, the bands still show what has left the data. */
+    @Test
+    public void clearedDataUnderAPointerIsNoTarget() throws Exception {
+        RXStreamChart chart = PulseTestSupport.onFx(() -> {
+            RXStreamChart created = new RXStreamChart(new RXChartSeries("s", 10, 20, 30));
+            created.getCategories().setAll("a", "b", "c");
+            return created;
+        });
+        List<RXChartActionEvent> events = new ArrayList<>();
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(1000L);
+            PulseTestSupport.runFx(() -> {
+                chart.setOnAction(events::add);
+                chart.setAnimationDuration(Duration.seconds(8.0));
+                chart.getCategories().setAll("c", "d", "e");
+                chart.getData().get(0).getValues().setAll(30, 20, 40);
+            });
+            PulseTestSupport.waitPulses(150L);
+            PulseTestSupport.runFx(() -> {
+                chart.getCategories().clear();
+                chart.getData().get(0).getValues().clear();
+                ChartTestSupport.layout(chart);
+                assertEquals(1, areas(chart).size());
+                Node plot = chart.lookup(".plot");
+                for (double x = 0.0; x < plot.getLayoutBounds().getWidth(); x += 10.0) {
+                    double y = plot.getLayoutBounds().getHeight() / 2.0;
+                    ChartTestSupport.mouse(chart, MouseEvent.MOUSE_MOVED, x, y);
+                    ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, x, y);
+                }
+                assertEquals(List.of(), events);
+            });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
 }
