@@ -79,7 +79,8 @@ final class CartesianAxis {
         }
         for (Double value : wanted.keySet()) {
             Tick tick = ticks.computeIfAbsent(value, this::createTick);
-            tick.text.setText(text(value));
+            tick.content = text(value);
+            tick.text.setText(ChartTexts.signInFront(tick.content, labels));
         }
         for (Map.Entry<Double, Tick> entry : ticks.entrySet()) {
             changed |= entry.getValue().opacity.aim(wanted.containsKey(entry.getKey()) ? 1.0 : 0.0);
@@ -228,6 +229,8 @@ final class CartesianAxis {
             double beyond = Math.max(start - position, position - start - length);
             double opacity = tick.opacity.at(progress) * shown * Math.max(0.0, 1.0 - Math.max(0.0, beyond)
                     / FADE_DISTANCE);
+            // The chart may have been turned around since the texts were made.
+            tick.text.setText(ChartTexts.signInFront(tick.content, labels));
             tick.text.setOpacity(opacity);
             tick.text.setVisible(axis.isTickLabelsVisible() && fits);
             tick.line.setOpacity(opacity);
@@ -256,6 +259,7 @@ final class CartesianAxis {
         private final Text text = new Text();
         private final Line line = new Line();
         private final Tween opacity = new Tween(0.0);
+        private String content;
 
         private Tick() {
             text.getStyleClass().add("tick-label");

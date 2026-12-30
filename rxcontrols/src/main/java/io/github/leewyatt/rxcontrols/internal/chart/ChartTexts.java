@@ -2,6 +2,9 @@ package io.github.leewyatt.rxcontrols.internal.chart;
 
 import io.github.leewyatt.rxcontrols.utils.RXFormat;
 
+import javafx.geometry.NodeOrientation;
+import javafx.scene.Node;
+
 import java.text.NumberFormat;
 
 /**
@@ -11,6 +14,8 @@ public final class ChartTexts {
 
     private static final int DECIMALS = 2;
     private static final double ROUNDING_NOISE = 1e-9;
+    private static final String SIGNS = "+-\u2212";
+    private static final char LEFT_TO_RIGHT_MARK = '\u200E';
 
     private ChartTexts() {
     }
@@ -43,6 +48,20 @@ public final class ChartTexts {
         NumberFormat format = NumberFormat.getInstance();
         format.setMaximumFractionDigits(decimals);
         return format.format(value);
+    }
+
+    /**
+     * Keeps the sign of a number in front of it. A {@code Text} in a right-to-left scene, other than
+     * a {@code Label}, moves the sign behind the number.
+     *
+     * @param content the text, may be {@code null}
+     * @param parent  the parent of the {@code Text}
+     * @return the text to set
+     */
+    static String signInFront(String content, Node parent) {
+        boolean signed = content != null && !content.isEmpty() && SIGNS.indexOf(content.charAt(0)) >= 0;
+        return signed && parent.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT
+                ? LEFT_TO_RIGHT_MARK + content : content;
     }
 
     /**

@@ -173,7 +173,7 @@ abstract class CartesianMark {
             text.applyCss();
         }
         Text text = (Text) labels.getChildren().get(position);
-        text.setText(content);
+        text.setText(ChartTexts.signInFront(content, labels));
         text.setVisible(true);
         return text;
     }

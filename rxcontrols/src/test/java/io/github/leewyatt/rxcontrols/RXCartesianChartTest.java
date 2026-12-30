@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXChartActionEvent;
 import javafx.geometry.Bounds;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.input.MouseEvent;
@@ -655,5 +656,21 @@ public class RXCartesianChartTest {
         } finally {
             PulseTestSupport.runFx(stage::close);
         }
+    }
+
+    /** Verifies the direction mark without which a text from right to left ends with the sign. */
+    @Test
+    public void signsStayInFrontOfTheirNumbersFromRightToLeft() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXBarSeries balance = new RXBarSeries("Balance", 20, -40);
+            balance.setValueLabelsVisible(true);
+            RXCartesianChart chart = ChartTestSupport.place(new RXCartesianChart(balance), 400.0, 300.0);
+            assertTrue(ChartTestSupport.texts(chart, ".value-label").contains("-40"));
+            assertTrue(ChartTestSupport.texts(chart, ".tick-label").contains("-20"));
+            chart.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            ChartTestSupport.layout(chart);
+            assertEquals(List.of("20", "\u200E-40"), ChartTestSupport.texts(chart, ".value-label"));
+            assertTrue(ChartTestSupport.texts(chart, ".tick-label").contains("\u200E-20"));
+        });
     }
 }
