@@ -200,7 +200,9 @@ public final class CartesianPlot extends ChartPlot {
                 }
                 String text = mark instanceof WaterfallMark waterfall ? waterfallText(waterfall, i, value)
                         : text(mark.series, value);
-                (!(mark instanceof RangeMark) && value < 0.0 ? lowTexts : highTexts).add(text);
+                // The labels of lines and the upper ones of ranges stand above, also below zero.
+                boolean below = value < 0.0 && (mark instanceof BarMark || mark instanceof WaterfallMark);
+                (below ? lowTexts : highTexts).add(text);
                 if (mark instanceof RangeMark && !Double.isNaN(mark.lowTarget(i))) {
                     lowTexts.add(text(mark.series, mark.lowTarget(i)));
                 }

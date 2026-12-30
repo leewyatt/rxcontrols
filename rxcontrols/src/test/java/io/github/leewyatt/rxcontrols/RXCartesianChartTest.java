@@ -673,4 +673,26 @@ public class RXCartesianChartTest {
             assertTrue(ChartTestSupport.texts(chart, ".tick-label").contains("\u200E-20"));
         });
     }
+
+    /** Verifies that the room for labels lies above a line whose values are all negative. */
+    @Test
+    public void labelsOfNegativeLinesHaveTheirRoomAboveThePoints() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXLineSeries line = new RXLineSeries("Night", -12, -10, -15, -20, -14, -11, -13);
+            RXCartesianChart chart = new RXCartesianChart(line);
+            chart.getValueAxis().setForceZeroInRange(false);
+            ChartTestSupport.place(chart, 330.0, 260.0);
+            double bottom = lowestGridLine(chart);
+            line.setValueLabelsVisible(true);
+            ChartTestSupport.layout(chart);
+            assertEquals(bottom, lowestGridLine(chart), 0.5);
+            assertEquals(List.of("-12", "-10", "-15", "-20", "-14", "-11", "-13"),
+                    ChartTestSupport.texts(chart, ".value-label"));
+        });
+    }
+
+    private static double lowestGridLine(RXCartesianChart chart) {
+        return ChartTestSupport.parts(chart, ".grid-line").stream()
+                .mapToDouble(line -> line.getBoundsInParent().getMaxY()).max().orElseThrow();
+    }
 }
