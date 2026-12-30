@@ -97,7 +97,7 @@ public final class HeatmapPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected boolean hasData() {
-        return columns > 0 && !rows.isEmpty();
+        return rows.stream().anyMatch(row -> !row.levels.isEmpty());
     }
 
     /** {@inheritDoc} */

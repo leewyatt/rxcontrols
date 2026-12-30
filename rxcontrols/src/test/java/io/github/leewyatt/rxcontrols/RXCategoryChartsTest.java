@@ -189,6 +189,22 @@ public class RXCategoryChartsTest {
     }
 
     @Test
+    public void theEntranceWaitsForTheFirstValue() throws Exception {
+        RXChartSeries series = PulseTestSupport.onFx(() -> new RXChartSeries("s"));
+        RXHeatmapChart chart = PulseTestSupport.onFx(() -> heatmap(series));
+        PulseTestSupport.runFx(() -> chart.setAnimationDuration(Duration.seconds(5.0)));
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(300L);
+            PulseTestSupport.runFx(() -> series.getValues().setAll(4, 4, 4));
+            PulseTestSupport.waitPulses(150L);
+            PulseTestSupport.runFx(() -> assertNotEquals(Color.RED, cell(chart, 0, 2)));
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    @Test
     public void theHighestOfNegativeValuesHasTheHighestLevel() throws Exception {
         PulseTestSupport.runFx(() -> {
             RXHeatmapChart chart = heatmap(new RXChartSeries("x", -12, -11, -10));

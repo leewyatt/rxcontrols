@@ -79,6 +79,11 @@ final class TweenRow {
         return to[lead + index];
     }
 
+    /** Whether every category has a missing value for its target. */
+    boolean isEmpty() {
+        return Arrays.stream(to, lead, to.length).allMatch(Double::isNaN);
+    }
+
     /** The next target. */
     double aimed(int index) {
         return aim[index];

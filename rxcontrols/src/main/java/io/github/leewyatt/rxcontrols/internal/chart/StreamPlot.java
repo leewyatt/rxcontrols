@@ -70,7 +70,8 @@ public final class StreamPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected boolean hasData() {
-        return categories.nextCount() > 0 && !bands.isEmpty();
+        // Bands that all are 0 until the values arrive show nothing yet either.
+        return peak.target() > 0.0 && bands.stream().anyMatch(Band::isShown);
     }
 
     /** {@inheritDoc} */
@@ -209,19 +210,23 @@ public final class StreamPlot extends ChartPlot {
     protected void draw(double width, double height) {
         double progress = progress();
         double nameHeight = chart.isCategoryLabelsVisible() ? categories.labels.nameHeight() : 0.0;
-        categories.measure(frame, progress);
-        categories.spread(frame, width, 0.0, 0.0, nameHeight > 0.0);
         frame.height = Math.max(0.0, height - (nameHeight > 0.0 ? nameHeight + CategoryLabels.GAP : 0.0));
-        stack(progress).forEach(Band::draw);
         if (chart.isLabelsVisible()) {
-            stack(1.0);
-            bands.forEach(Band::choosePlace);
-            stack(progress);
+            // The names go to where the bands will be, and slide on with them.
+            spread(1.0, width, nameHeight > 0.0);
+            stack(1.0).forEach(Band::choosePlace);
         }
+        spread(progress, width, nameHeight > 0.0);
+        stack(progress).forEach(Band::draw);
         bands.forEach(band -> band.placeName(reveal.at(progress)));
         clip(height, reveal.at(progress));
         categories.placeLabels(frame, chart.isCategoryLabelsVisible());
         drawHover();
+    }
+
+    private void spread(double progress, double width, boolean named) {
+        categories.measure(frame, progress);
+        categories.spread(frame, width, 0.0, 0.0, named);
     }
 
     /** Works out the edges of all bands. */
@@ -235,7 +240,8 @@ public final class StreamPlot extends ChartPlot {
         for (Band band : bands) {
             double[] row = new double[count];
             double factor = band.weight.at(progress) * scale;
-            Arrays.setAll(row, index -> band.values.at(index - lead, progress) * factor);
+            // A band that comes while the others slide on has no value for the categories that move out.
+            Arrays.setAll(row, index -> ItemMark.drawnValue(band.values.at(index - lead, progress)) * factor);
             rows.add(row);
         }
         if (LineShapes.isDense(c)) {
@@ -372,7 +378,7 @@ public final class StreamPlot extends ChartPlot {
         private double[] lowerSlopes;
         private int count;
 
-        /** Where the name has the most room, or {@code NaN} if it does not fit anywhere. */
+        /** The category, or a fraction between two, where the name has the most room; {@code NaN} without room. */
         private double place = Double.NaN;
 
         private Band(RXChartSeries series) {
@@ -417,7 +423,7 @@ public final class StreamPlot extends ChartPlot {
                     double[] room = room(at - nameWidth / 2.0, nameWidth);
                     if (room[1] - room[0] > best + NAME_TOLERANCE) {
                         best = room[1] - room[0];
-                        place = at;
+                        place = frame.index(at);
                     }
                 }
             }
@@ -425,15 +431,16 @@ public final class StreamPlot extends ChartPlot {
 
         private void placeName(double uncovered) {
             double width = Math.ceil(name.prefWidth(-1.0));
+            double middle = frame.category(place);
             boolean shown = chart.isLabelsVisible() && !Double.isNaN(place)
-                    && place + width / 2.0 <= frame.left + frame.width * uncovered;
+                    && middle + width / 2.0 <= frame.left + frame.width * uncovered;
             name.setVisible(shown);
             if (!shown) {
                 return;
             }
             double height = name.prefHeight(-1.0);
-            double[] room = room(place - width / 2.0, width);
-            name.resizeRelocate(snapPositionX(place - width / 2.0),
+            double[] room = room(middle - width / 2.0, width);
+            name.resizeRelocate(isSettled() ? snapPositionX(middle - width / 2.0) : middle - width / 2.0,
                     snapPositionY((room[0] + room[1] - height) / 2.0), width, height);
             // Where the band is on its way to another height, the name waits until it has room.
             name.setOpacity(Math.max(0.0, Math.min(1.0, (room[1] - room[0]) / height * 2.0 - 1.0)));

@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -264,6 +265,60 @@ public class RXStreamChartTest {
                 assertEquals(7, settled.size());
                 assertEquals(before.get(0)[0], settled.get(0)[0], 0.01);
             });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    /** The new series has no value for the category that moves out. */
+    @Test
+    public void aSeriesMayComeWhileTheWindowMoves() throws Exception {
+        RXStreamChart chart = PulseTestSupport.onFx(() -> {
+            RXStreamChart created = new RXStreamChart(new RXChartSeries("s", 10, 20, 30));
+            created.getCategories().setAll("a", "b", "c");
+            return created;
+        });
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(1000L);
+            PulseTestSupport.runFx(() -> {
+                chart.setAnimationDuration(Duration.seconds(8.0));
+                chart.getCategories().setAll("b", "c", "d");
+                chart.getData().get(0).getValues().setAll(20, 30, 20);
+                chart.getData().add(new RXChartSeries("t", 10, 10, 10));
+            });
+            PulseTestSupport.waitPulses(200L);
+            PulseTestSupport.runFx(() -> {
+                List<Path> areas = areas(chart);
+                assertEquals(2, areas.size());
+                for (Path area : areas) {
+                    List<double[]> edge = edge(area, true);
+                    assertEquals(10, edge.size());
+                    assertTrue(edge.stream().allMatch(point -> Double.isFinite(point[0]) && Double.isFinite(point[1])));
+                }
+            });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    @Test
+    public void theEntranceWaitsForTheFirstValue() throws Exception {
+        RXStreamChart chart = PulseTestSupport.onFx(() -> {
+            RXStreamChart created = new RXStreamChart(new RXChartSeries("s"));
+            created.getCategories().setAll("a", "b", "c");
+            return created;
+        });
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(1000L);
+            PulseTestSupport.runFx(() -> {
+                chart.setAnimationDuration(Duration.seconds(8.0));
+                chart.getData().get(0).getValues().setAll(10, 20, 30);
+            });
+            PulseTestSupport.waitPulses(150L);
+            PulseTestSupport.runFx(() -> assertNotNull(chart.lookup(".band").getParent().getClip(),
+                    "the bands are uncovered bit by bit"));
         } finally {
             PulseTestSupport.runFx(stage::close);
         }

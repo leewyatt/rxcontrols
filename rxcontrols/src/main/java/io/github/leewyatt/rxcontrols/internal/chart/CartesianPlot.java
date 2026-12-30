@@ -67,10 +67,12 @@ public final class CartesianPlot extends ChartPlot {
 
     private final Region band = new Region();
     private final Group columns = new Group();
+    private final Group areas = new Group();
     private final Group lines = new Group();
     private final Group content = new Group(columns, lines);
     private final Rectangle contentClip = new Rectangle();
     private final Rectangle lineClip = new Rectangle();
+    private final Rectangle areaClip = new Rectangle();
     private final Line axisLine = new Line();
     private final Line crosshair = new Line();
     private final Group markers = new Group();
@@ -97,7 +99,8 @@ public final class CartesianPlot extends ChartPlot {
         labelSizer.getStyleClass().addAll("value-label", "outside");
         labelSizer.setVisible(false);
         content.setClip(contentClip);
-        for (Group group : List.of(primary.gridLines, secondary.gridLines, columns, lines, content, markers,
+        areas.setClip(areaClip);
+        for (Group group : List.of(primary.gridLines, secondary.gridLines, columns, areas, lines, content, markers,
                 valueLabels, primary.labels, secondary.labels)) {
             group.setAutoSizeChildren(false);
         }
@@ -114,7 +117,8 @@ public final class CartesianPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected boolean hasData() {
-        return categories.nextCount() > 0 && !marks.isEmpty();
+        // Categories without values, which are still on their way, show nothing yet.
+        return marks.stream().anyMatch(mark -> !mark.gone && mark.series.isVisible() && !mark.values.isEmpty());
     }
 
     /** {@inheritDoc} */
@@ -277,7 +281,8 @@ public final class CartesianPlot extends ChartPlot {
             }
         }
         // A line in the middle of a range is in front of it, whichever comes first in the data.
-        lineNodes.addAll(0, areaNodes);
+        lineNodes.add(0, areas);
+        areas.getChildren().setAll(areaNodes);
         columns.getChildren().setAll(columnNodes);
         lines.getChildren().setAll(lineNodes);
         markers.getChildren().setAll(markerNodes);
@@ -650,6 +655,13 @@ public final class CartesianPlot extends ChartPlot {
         lineClip.setY(frame.top - CLIP_MARGIN);
         lineClip.setWidth((frame.width + 2.0 * CLIP_MARGIN) * (horizontal ? 1.0 : frame.uncovered));
         lineClip.setHeight((frame.height + 2.0 * CLIP_MARGIN) * (horizontal ? frame.uncovered : 1.0));
+
+        // The names of the categories are right behind the lower end of the axis.
+        areaClip.setX(horizontal ? Math.round(frame.left) : contentClip.getX());
+        areaClip.setY(contentClip.getY());
+        areaClip.setWidth(contentClip.getX() + contentClip.getWidth() - areaClip.getX());
+        areaClip.setHeight(horizontal ? contentClip.getHeight()
+                : Math.round(frame.top + frame.height) - contentClip.getY());
     }
 
     // ==================== Pointer ====================

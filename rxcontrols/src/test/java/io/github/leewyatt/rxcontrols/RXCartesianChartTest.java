@@ -5,9 +5,11 @@ import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.ClosePath;
 import javafx.scene.shape.CubicCurveTo;
 import javafx.scene.shape.Line;
@@ -21,6 +23,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -30,6 +33,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -621,9 +625,34 @@ public class RXCartesianChartTest {
         PulseTestSupport.runFx(() -> {
             RXCartesianChart chart = chart(new RXLineSeries("first", 2, 3, 4), area(List.of(1, 2, 3), List.of(3, 4, 5)),
                     new RXLineSeries("last", 2, 3, 4));
-            List<String> classes = chart.lookup(".range-series").getParent().getChildrenUnmodifiable().stream()
-                    .map(node -> node.getStyleClass().get(0)).toList();
-            assertEquals(List.of("range-series", "line-series", "line-series"), classes);
+            List<Node> layers = chart.lookup(".line-series").getParent().getChildrenUnmodifiable();
+            assertSame(chart.lookup(".range-series").getParent(), layers.get(0));
+            assertEquals(List.of("line-series", "line-series"),
+                    layers.stream().skip(1).map(node -> node.getStyleClass().get(0)).toList());
+        });
+    }
+
+    /** The names of the categories are right behind the lower end of the axis. */
+    @ParameterizedTest
+    @EnumSource(Orientation.class)
+    public void aRangeAreaEndsAtTheAxis(Orientation orientation) throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianChart chart = chart(area(List.of(10, 10, 10), List.of(60, 60, 60)));
+            chart.setOrientation(orientation);
+            chart.getValueAxis().setAutoRanging(false);
+            chart.getValueAxis().setLowerBound(30.0);
+            chart.getValueAxis().setUpperBound(70.0);
+            ChartTestSupport.layout(chart);
+            Bounds axis = chart.lookup(".axis-line").localToScene(chart.lookup(".axis-line").getBoundsInLocal());
+            WritableImage picture = chart.getScene().snapshot(null);
+            boolean vertical = orientation == Orientation.VERTICAL;
+            int x = (int) (vertical ? axis.getCenterX() + 30.0 : axis.getCenterX());
+            int y = (int) (vertical ? axis.getCenterY() : axis.getCenterY() + 30.0);
+            int away = vertical ? 0 : 4;
+            int down = vertical ? 4 : 0;
+            assertNotEquals(Color.WHITE, picture.getPixelReader().getColor(x + away, y - down));
+            assertEquals(picture.getPixelReader().getColor(1, 1),
+                    picture.getPixelReader().getColor(x - away, y + down));
         });
     }
 
