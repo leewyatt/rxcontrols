@@ -136,6 +136,29 @@ public final class SmoothCurve {
         return ((a * t + b) * t + rise) * t + y[next - 1];
     }
 
+    /**
+     * Returns the slope of a curve at a position between its first and its last point.
+     *
+     * @param x      the positions of the points, increasing
+     * @param y      the values
+     * @param slopes the slopes in the points
+     * @param count  the number of points, at least 2
+     * @param at     the position
+     * @return the slope
+     */
+    static double slopeAt(double[] x, double[] y, double[] slopes, int count, double at) {
+        int found = Arrays.binarySearch(x, 0, count, at);
+        if (found >= 0) {
+            return slopes[found];
+        }
+        int next = Math.max(1, Math.min(count - 1, -found - 1));
+        double run = x[next] - x[next - 1];
+        double t = (at - x[next - 1]) / run;
+        double secant = (y[next] - y[next - 1]) / run;
+        double middle = 6.0 * t * (1.0 - t);
+        return slopes[next - 1] * (1.0 - t) * (1.0 - 3.0 * t) + middle * secant + slopes[next] * t * (3.0 * t - 2.0);
+    }
+
     private static double steepest(double apart, double run) {
         return run > 0.0 ? 3.0 * apart / run : 0.0;
     }

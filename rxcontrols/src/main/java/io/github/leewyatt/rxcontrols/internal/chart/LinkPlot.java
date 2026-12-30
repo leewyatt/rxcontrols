@@ -3,12 +3,17 @@ package io.github.leewyatt.rxcontrols.internal.chart;
 import io.github.leewyatt.rxcontrols.RXChartLink;
 import io.github.leewyatt.rxcontrols.RXChartNode;
 import io.github.leewyatt.rxcontrols.RXLinkChart;
+import javafx.geometry.NodeOrientation;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.Stop;
 import javafx.scene.shape.Path;
 
+import java.text.Bidi;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
@@ -28,6 +33,7 @@ abstract class LinkPlot<N extends LinkPlot.NodeMark, L extends LinkPlot.LinkMark
     private static final double LINK_OPACITY_IN_FRONT = 0.8;
     private static final double LINK_OPACITY_BEHIND = 0.08;
     private static final double NODE_OPACITY_BEHIND = 0.2;
+    private static final double ROUNDING_NOISE = 1e-9;
 
     /** The marks of the nodes, in the order of the nodes. */
     final List<N> nodes = new ArrayList<>();
@@ -37,7 +43,7 @@ abstract class LinkPlot<N extends LinkPlot.NodeMark, L extends LinkPlot.LinkMark
 
     private final RXLinkChart chart;
     private final LinkGraph graph;
-    private final Group linkLayer = new Group();
+    final Group linkLayer = new Group();
     private final Group nodeLayer = new Group();
 
     LinkPlot(RXLinkChart chart, LinkGraph graph, ChartContext context) {
@@ -231,8 +237,23 @@ abstract class LinkPlot<N extends LinkPlot.NodeMark, L extends LinkPlot.LinkMark
 
     private String name(L link) {
         String name = link.element.getName();
-        return name != null && !name.isEmpty() ? name : link.source.element.getName()
-                + (isDirected() ? " \u2192 " : " \u2013 ") + link.target.element.getName();
+        if (name != null && !name.isEmpty()) {
+            return name;
+        }
+        String from = link.source.element.getName();
+        String to = link.target.element.getName();
+        return from + (!isDirected() ? " \u2013 " : isLeftward(from, to) ? " \u2190 " : " \u2192 ") + to;
+    }
+
+    /** Whether the first of two names is at the right of the second one. */
+    private boolean isLeftward(String from, String to) {
+        boolean first = isRightToLeft(from);
+        return first == isRightToLeft(to) ? first
+                : chart.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
+    }
+
+    private static boolean isRightToLeft(String text) {
+        return !new Bidi(text, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).baseIsLeftToRight();
     }
 
     /** The value of a node, given what comes in and what goes out. */
@@ -246,8 +267,9 @@ abstract class LinkPlot<N extends LinkPlot.NodeMark, L extends LinkPlot.LinkMark
         double value = value(incoming, outgoing);
         List<TooltipRow> rows = new ArrayList<>();
         rows.add(new TooltipRow(node.color, node.element.getName(), context.valueText(value)));
-        // A sum of one side that is the value of the node says nothing new.
-        if (isDirected() && incoming > 0.0 && outgoing > 0.0 && !(incoming == value && outgoing == value)) {
+        // Two sums that both are the value of the node say nothing new.
+        boolean differ = value - Math.min(incoming, outgoing) > value * ROUNDING_NOISE;
+        if (isDirected() && incoming > 0.0 && outgoing > 0.0 && differ) {
             rows.add(new TooltipRow(null, chart.getIncomingText(), context.valueText(incoming)));
             rows.add(new TooltipRow(null, chart.getOutgoingText(), context.valueText(outgoing)));
         }
@@ -370,6 +392,17 @@ abstract class LinkPlot<N extends LinkPlot.NodeMark, L extends LinkPlot.LinkMark
         /** Whether the link is drawn, and is the given data element or starts or ends at it. */
         final boolean isIn(Object key) {
             return amount.target() > 0.0 && (element == key || source.element == key || target.element == key);
+        }
+
+        /** Fills the ribbon with its own color, or from the color of one node to that of the other. */
+        final void paint(double startX, double startY, double endX, double endY) {
+            Color own = element.getColor();
+            if (own != null || source.color.equals(target.color)) {
+                ribbon.setFill(own != null ? own : source.color);
+                return;
+            }
+            ribbon.setFill(new LinearGradient(startX, startY, endX, endY, false, CycleMethod.NO_CYCLE,
+                    new Stop(0.0, source.color), new Stop(1.0, target.color)));
         }
 
         final Color keyColor() {

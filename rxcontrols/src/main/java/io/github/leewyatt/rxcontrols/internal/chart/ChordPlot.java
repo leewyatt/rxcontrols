@@ -6,10 +6,6 @@ import io.github.leewyatt.rxcontrols.RXChordChart;
 import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.control.Label;
-import javafx.scene.paint.Color;
-import javafx.scene.paint.CycleMethod;
-import javafx.scene.paint.LinearGradient;
-import javafx.scene.paint.Stop;
 import javafx.scene.shape.ArcTo;
 import javafx.scene.shape.ClosePath;
 import javafx.scene.shape.MoveTo;
@@ -325,8 +321,10 @@ public final class ChordPlot extends LinkPlot<ChordPlot.Arc, ChordPlot.Chord> {
                 elements.add(new QuadCurveTo(cx, cy, RingShapes.x(cx, sourceRadius, sourceStart),
                         RingShapes.y(cy, sourceRadius, sourceStart)));
                 elements.add(new ClosePath());
-                paint(cx, cy, sourceRadius, sourceStart + sourceSweep / 2.0, targetRadius,
-                        targetStart + targetSweep / 2.0);
+                double from = sourceStart + sourceSweep / 2.0;
+                double to = targetStart + targetSweep / 2.0;
+                paint(RingShapes.x(cx, sourceRadius, from), RingShapes.y(cy, sourceRadius, from),
+                        RingShapes.x(cx, targetRadius, to), RingShapes.y(cy, targetRadius, to));
             }
             ribbon.getElements().setAll(elements);
         }
@@ -335,18 +333,6 @@ public final class ChordPlot extends LinkPlot<ChordPlot.Arc, ChordPlot.Chord> {
         private static ArcTo arc(double cx, double cy, double radius, double angle) {
             return new ArcTo(radius, radius, 0.0, RingShapes.x(cx, radius, angle), RingShapes.y(cy, radius, angle),
                     false, true);
-        }
-
-        private void paint(double cx, double cy, double sourceRadius, double from, double targetRadius, double to) {
-            Color own = element.getColor();
-            if (own != null || source.color.equals(target.color)) {
-                ribbon.setFill(own != null ? own : source.color);
-                return;
-            }
-            ribbon.setFill(new LinearGradient(RingShapes.x(cx, sourceRadius, from),
-                    RingShapes.y(cy, sourceRadius, from), RingShapes.x(cx, targetRadius, to),
-                    RingShapes.y(cy, targetRadius, to), false, CycleMethod.NO_CYCLE, new Stop(0.0, source.color),
-                    new Stop(1.0, target.color)));
         }
     }
 }

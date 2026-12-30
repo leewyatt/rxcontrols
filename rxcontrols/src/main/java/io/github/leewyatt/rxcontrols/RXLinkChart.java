@@ -89,8 +89,9 @@ public abstract class RXLinkChart extends RXChart<RXChartLink> {
     };
 
     /**
-     * The thickness of the nodes in pixels: of the ring of an {@link RXChordChart}. A small chart draws
-     * them thinner. The initial value is 14.
+     * The thickness of the nodes in pixels: of the ring of an {@link RXChordChart}, or the width of
+     * the boxes of an {@link RXSankeyChart}. A small chart draws them thinner. The initial value is
+     * 14, in an {@code RXSankeyChart} 10.
      *
      * @return the node-width property
      */
@@ -128,7 +129,7 @@ public abstract class RXLinkChart extends RXChart<RXChartLink> {
 
     /**
      * The distance between two nodes in pixels. Where many nodes would leave too little room for
-     * themselves it gets smaller. The initial value is 8.
+     * themselves it gets smaller. The initial value is 8, in an {@link RXSankeyChart} 14.
      *
      * @return the node-gap property
      */
@@ -165,7 +166,8 @@ public abstract class RXLinkChart extends RXChart<RXChartLink> {
     };
 
     /**
-     * The radius of the corners of the nodes in pixels. The initial value is 3.
+     * The radius of the corners of the nodes in pixels. The initial value is 3, in an
+     * {@link RXSankeyChart} 2.
      *
      * @return the node-radius property
      */

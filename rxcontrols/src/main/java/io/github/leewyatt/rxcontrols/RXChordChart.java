@@ -32,7 +32,7 @@ import java.util.List;
  * to itself is drawn, too.</p>
  *
  * <p>The chart is easy to read with up to about ten nodes. For amounts that flow from stage to
- * stage, use an {@code RXSankeyChart}.</p>
+ * stage, use an {@link RXSankeyChart}.</p>
  */
 public class RXChordChart extends RXLinkChart {
 
