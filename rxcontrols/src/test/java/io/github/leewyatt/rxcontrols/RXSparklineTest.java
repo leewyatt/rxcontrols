@@ -265,6 +265,35 @@ public class RXSparklineTest {
         }
     }
 
+    /** Verifies a table that is scrolled or sorted right after it opened. */
+    @Test
+    public void anotherListShowsAtOnceDuringTheEntrance() throws Exception {
+        ObservableList<Number> others = FXCollections.observableArrayList(9, 1, 7, 2);
+        List<RXSparkline> sparklines = PulseTestSupport.onFx(() -> Stream.of(RXSparkline.Type.values()).map(type -> {
+            RXSparkline sparkline = new RXSparkline(1, 5, 2, 8, 3);
+            sparkline.setType(type);
+            sparkline.setAnimationDuration(Duration.millis(1200.0));
+            return sparkline;
+        }).toList());
+        VBox root = PulseTestSupport.onFx(() -> new VBox(sparklines.toArray(new Node[0])));
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(root));
+        try {
+            PulseTestSupport.waitPulses(150L);
+            List<List<String>> first = PulseTestSupport.onFx(() -> {
+                assertNotNull(sparklines.get(0).lookup(".plot").getClip(), "the entrance is under way");
+                sparklines.forEach(sparkline -> sparkline.setData(others));
+                ChartTestSupport.layout(root);
+                sparklines.forEach(sparkline -> assertNull(sparkline.lookup(".plot").getClip()));
+                return sparklines.stream().map(RXSparklineTest::drawn).toList();
+            });
+            PulseTestSupport.waitPulses(1400L);
+            PulseTestSupport.runFx(() ->
+                    assertEquals(first, sparklines.stream().map(RXSparklineTest::drawn).toList()));
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
     @Test
     public void aChangedListMovesAndAnotherListShowsAtOnce() throws Exception {
         ObservableList<Number> values = FXCollections.observableArrayList(1, 5, 2, 8, 3);

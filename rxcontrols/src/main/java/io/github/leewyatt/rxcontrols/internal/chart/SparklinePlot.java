@@ -227,12 +227,9 @@ public final class SparklinePlot extends AnimatedPlot {
         }
         arrive();
         current = next;
-        if (isEntering()) {
-            startValues();
-        } else {
-            // A change of the former list may still be under way.
-            values.startFrom(values::target);
-        }
+        // The entrance, or a change of the former list, may still be under way.
+        values.startFrom(values::target);
+        reveal.startFrom(1.0);
     }
 
     private void arrive() {
@@ -247,15 +244,11 @@ public final class SparklinePlot extends AnimatedPlot {
     protected void enter() {
         settle();
         arrive();
-        startValues();
-        reveal.startFrom(type == RXSparkline.Type.BAR ? 1.0 : 0.0);
-    }
-
-    /** Bars grow in the entrance; a line is uncovered from the first value to the last. */
-    private void startValues() {
+        // Bars grow; a line is uncovered from the first value to the last.
         boolean growing = type == RXSparkline.Type.BAR;
         double floor = RXMath.clamp(0.0, lower.target(), upper.target());
         values.startFrom(index -> growing ? floor : values.target(index));
+        reveal.startFrom(growing ? 1.0 : 0.0);
     }
 
     /** {@inheritDoc} */
