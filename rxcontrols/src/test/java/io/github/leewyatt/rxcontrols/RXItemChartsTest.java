@@ -67,6 +67,23 @@ public class RXItemChartsTest {
     }
 
     @Test
+    public void aTileThatBecameTooSmallToSeeIsNotHit() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXTreemapChart chart = treemap(50.0, 50.0);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            Bounds former = bounds(chart, ".tile").get(0);
+            chart.getData().get(0).setValue(0.01);
+            ChartTestSupport.layout(chart);
+            assertEquals(1, bounds(chart, ".tile").size());
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_MOVED, former.getCenterX(), former.getCenterY());
+            assertEquals(List.of("item 1"), ChartTestSupport.texts(chart, ".chart-tooltip .name"));
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, former.getCenterX(), former.getCenterY());
+            assertSame(chart.getData().get(1), events.get(0).getElement());
+        });
+    }
+
+    @Test
     public void labelsShowOnlyWhereTheyFit() throws Exception {
         PulseTestSupport.runFx(() -> {
             double[] values = new double[60];

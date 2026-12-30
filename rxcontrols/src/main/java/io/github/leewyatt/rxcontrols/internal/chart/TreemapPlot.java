@@ -151,7 +151,9 @@ public final class TreemapPlot extends ChartPlot {
 
     private Tile tileAt(double x, double y) {
         for (Tile tile : tiles) {
-            if (tile.presence.target() > 0.0 && tile.root.getBoundsInParent().contains(x, y)) {
+            // A tile that is too small to be drawn keeps the bounds it had before.
+            if (tile.wrapper.isVisible() && tile.presence.target() > 0.0
+                    && tile.root.getBoundsInParent().contains(x, y)) {
                 return tile;
             }
         }
