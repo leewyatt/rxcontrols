@@ -153,7 +153,7 @@ RXFunnelChart shop = new RXFunnelChart(
         new RXChartItem("Orders", 1905));
 ```
 
-The number between two stages is the part that goes on. The tooltip also tells the part of the first stage; `ofPreviousText` and `ofFirstText` are its words. A stage is never drawn wider than the one before it, so put the stages in the order of the process. `setOrientation(Orientation.HORIZONTAL)` lays the funnel on its side, and `smooth` draws curves.
+The number between two stages is the part that goes on. The tooltip also tells the part of the first stage; `ofPreviousText` and `ofFirstText` are its words. The stages keep the order of the items and each is as wide as its value, so put them in the order of the process. `setOrientation(Orientation.HORIZONTAL)` lays the funnel on its side, and `smooth` draws curves.
 
 ## Gauge
 

@@ -153,7 +153,7 @@ RXFunnelChart shop = new RXFunnelChart(
         new RXChartItem("下单", 1905));
 ```
 
-两步之间的数字是继续往下走的比例。提示框还会给出占第一步的比例，两处文字用 `ofPreviousText` 和 `ofFirstText` 修改。后一步不会画得比前一步宽，所以请按流程的顺序排列。`setOrientation(Orientation.HORIZONTAL)` 把漏斗横过来，`smooth` 画成曲线。
+两步之间的数字是继续往下走的比例。提示框还会给出占第一步的比例，两处文字用 `ofPreviousText` 和 `ofFirstText` 修改。各步按数据的顺序排列，宽度始终对应数值，所以请按流程的先后放数据。`setOrientation(Orientation.HORIZONTAL)` 把漏斗横过来，`smooth` 画成曲线。
 
 ## 仪表
 

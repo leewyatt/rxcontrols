@@ -8,8 +8,8 @@ import javafx.scene.paint.Color;
 import java.util.List;
 
 /**
- * A named value of an {@link RXDonutChart}, {@link RXRadialBarChart} or
- * {@link RXTreemapChart}. The chart follows changes of its properties, so the value can be
+ * A named value of an {@link RXDonutChart}, {@link RXRadialBarChart}, {@link RXTreemapChart}
+ * or {@link RXFunnelChart}. The chart follows changes of its properties, so the value can be
  * bound.
  */
 public class RXChartItem extends RXChartElement {

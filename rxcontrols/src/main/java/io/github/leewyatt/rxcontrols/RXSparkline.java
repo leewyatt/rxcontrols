@@ -458,7 +458,8 @@ public class RXSparkline extends Region {
     /**
      * The index of the value under the pointer, which stands out in place of the last one, or
      * -1. There is no room for a tooltip: show the value next to the sparkline, for example in
-     * place of the current figure.
+     * place of the current figure. The index follows a change of the data with the next layout,
+     * so until then it may lie beyond the end of a list that became shorter.
      *
      * @return the read-only hovered-index property
      */
