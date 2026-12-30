@@ -303,6 +303,30 @@ public class RXStreamChartTest {
     }
 
     @Test
+    public void aNameAtTheEndStaysWhileTheWindowMoves() throws Exception {
+        RXStreamChart chart = PulseTestSupport.onFx(() -> {
+            RXStreamChart created = new RXStreamChart(new RXChartSeries("up", 10, 20, 40, 80));
+            created.getCategories().setAll("a", "b", "c", "d");
+            created.setLabelsVisible(true);
+            return created;
+        });
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(1000L);
+            PulseTestSupport.runFx(() -> {
+                assertEquals(List.of("up"), ChartTestSupport.texts(chart, ".name"));
+                chart.setAnimationDuration(Duration.seconds(8.0));
+                chart.getCategories().setAll("b", "c", "d", "e");
+                chart.getData().get(0).getValues().setAll(20, 40, 80, 160);
+            });
+            PulseTestSupport.waitPulses(200L);
+            PulseTestSupport.runFx(() -> assertEquals(List.of("up"), ChartTestSupport.texts(chart, ".name")));
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    @Test
     public void theEntranceWaitsForTheFirstValue() throws Exception {
         RXStreamChart chart = PulseTestSupport.onFx(() -> {
             RXStreamChart created = new RXStreamChart(new RXChartSeries("s"));

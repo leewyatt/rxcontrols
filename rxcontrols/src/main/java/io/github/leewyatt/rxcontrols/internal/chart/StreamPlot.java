@@ -431,7 +431,8 @@ public final class StreamPlot extends ChartPlot {
 
         private void placeName(double uncovered) {
             double width = Math.ceil(name.prefWidth(-1.0));
-            double middle = frame.category(place);
+            // While the window moves on, a name at its end waits there instead of coming in from outside.
+            double middle = Math.min(frame.category(place), frame.left + frame.width - width / 2.0 - NAME_INSET);
             boolean shown = chart.isLabelsVisible() && !Double.isNaN(place)
                     && middle + width / 2.0 <= frame.left + frame.width * uncovered;
             name.setVisible(shown);
