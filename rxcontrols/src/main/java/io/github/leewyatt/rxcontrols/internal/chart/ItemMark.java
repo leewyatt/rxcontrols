@@ -49,6 +49,16 @@ class ItemMark {
     }
 
     /**
+     * Returns whether a mark still has its item.
+     *
+     * @param marks the marks
+     * @return whether there is one
+     */
+    static boolean anyLeft(List<? extends ItemMark> marks) {
+        return marks.stream().anyMatch(mark -> !mark.gone);
+    }
+
+    /**
      * Matches the marks to the items: keeps those of the same item, creates the missing
      * ones, and puts marks without an item behind their former neighbor.
      *

@@ -69,7 +69,7 @@ public final class FunnelPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected boolean hasData() {
-        return !items().isEmpty();
+        return ItemMark.anyLeft(stages);
     }
 
     /** {@inheritDoc} */

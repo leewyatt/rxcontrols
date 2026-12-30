@@ -5,6 +5,7 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
@@ -90,6 +91,55 @@ public class RXItemChartsTest {
                     Bounds after = marks.get(i).getBoundsInParent();
                     assertEquals(before.get(i).getWidth(), after.getWidth(), 0.5);
                     assertEquals(before.get(i).getHeight(), after.getHeight(), 0.5);
+                }
+            });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("chartsOfItems")
+    public void anEntranceAskedForBeforeTheFirstLayoutIsTheUsualOne(
+            String name, Supplier<RXChart<RXChartItem>> create, String selector) throws Exception {
+        checkAskingForTheEntrance(create, selector, RXChartItem::new);
+    }
+
+    @Test
+    public void anEntranceOfRowsAskedForBeforeTheFirstLayoutIsTheUsualOne() throws Exception {
+        checkAskingForTheEntrance(RXBulletChart::new, ".row > .bar",
+                (item, value) -> new RXBulletItem(item, value, 80.0));
+    }
+
+    private static <T extends RXChartElement> void checkAskingForTheEntrance(
+            Supplier<RXChart<T>> create, String selector, BiFunction<String, Double, T> item) throws Exception {
+        List<RXChart<T>> charts = PulseTestSupport.onFx(() -> Stream.of(create.get(), create.get()).toList());
+        HBox root = PulseTestSupport.onFx(() -> new HBox());
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(root));
+        PulseTestSupport.runFx(() -> {
+            for (RXChart<T> chart : charts) {
+                for (int i = 0; i < 6; i++) {
+                    chart.getData().add(item.apply("0" + i, 90.0 - 10.0 * i));
+                }
+                chart.setLegendVisible(false);
+                chart.setAnimationDuration(Duration.seconds(5.0));
+                chart.setPrefSize(300.0, 300.0);
+            }
+            // The window already shows, as when an application switches to a page.
+            StackPane page = new StackPane(charts.get(1));
+            page.sceneProperty().addListener(observable -> charts.get(1).playEntrance());
+            root.getChildren().setAll(charts.get(0), page);
+        });
+        try {
+            PulseTestSupport.waitPulses(1200L);
+            PulseTestSupport.runFx(() -> {
+                List<Bounds> usual = bounds(charts.get(0), selector);
+                List<Bounds> asked = bounds(charts.get(1), selector);
+                assertEquals(usual.size(), asked.size());
+                for (int i = 0; i < usual.size(); i++) {
+                    // The two clocks start a few milliseconds apart.
+                    assertEquals(usual.get(i).getWidth(), asked.get(i).getWidth(), 4.0);
+                    assertEquals(usual.get(i).getHeight(), asked.get(i).getHeight(), 4.0);
                 }
             });
         } finally {

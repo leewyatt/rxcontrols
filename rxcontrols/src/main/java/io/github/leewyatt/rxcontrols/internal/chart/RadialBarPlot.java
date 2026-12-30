@@ -76,7 +76,7 @@ public final class RadialBarPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected boolean hasData() {
-        return !items().isEmpty();
+        return ItemMark.anyLeft(bars);
     }
 
     /** {@inheritDoc} */

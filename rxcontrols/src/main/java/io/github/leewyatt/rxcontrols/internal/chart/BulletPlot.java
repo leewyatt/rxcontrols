@@ -67,7 +67,7 @@ public final class BulletPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected boolean hasData() {
-        return !items().isEmpty();
+        return ItemMark.anyLeft(rows);
     }
 
     /** {@inheritDoc} */

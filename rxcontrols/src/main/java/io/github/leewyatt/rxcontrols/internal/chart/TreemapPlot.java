@@ -54,7 +54,7 @@ public final class TreemapPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected boolean hasData() {
-        return !items().isEmpty();
+        return ItemMark.anyLeft(tiles);
     }
 
     /** {@inheritDoc} */
