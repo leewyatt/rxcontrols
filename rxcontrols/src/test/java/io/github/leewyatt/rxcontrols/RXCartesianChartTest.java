@@ -227,6 +227,19 @@ public class RXCartesianChartTest {
     }
 
     @Test
+    public void aSetRangeShowsWithoutAVisibleSeries() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianChart chart = chart(new RXBarSeries("s", 42, 75, 60));
+            chart.getData().clear();
+            chart.getValueAxis().setAutoRanging(false);
+            chart.getValueAxis().setUpperBound(500.0);
+            chart.getValueAxis().setTickUnit(250.0);
+            ChartTestSupport.layout(chart);
+            assertEquals(List.of("0", "250", "500"), ticks(chart).stream().sorted().toList());
+        });
+    }
+
+    @Test
     public void theGridOfAnAxisFadesWithIt() throws Exception {
         RXBarSeries first = PulseTestSupport.onFx(() -> new RXBarSeries("s", 42, 75, 60));
         RXCartesianChart chart = PulseTestSupport.onFx(() -> {

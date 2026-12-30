@@ -61,7 +61,7 @@ final class CartesianAxis {
      */
     boolean aim(double[] extent, CartesianAxis grid, boolean shown) {
         NiceScale next = scale;
-        if (extent != null || scale == null) {
+        if (extent != null || scale == null || hasSetRange()) {
             next = range(extent == null ? new double[] {Double.NaN, Double.NaN} : extent, grid);
         }
         boolean first = scale == null;
