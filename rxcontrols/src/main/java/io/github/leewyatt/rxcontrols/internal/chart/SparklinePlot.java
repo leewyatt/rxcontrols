@@ -105,6 +105,9 @@ public final class SparklinePlot extends AnimatedPlot {
     public void refresh() {
         stale = true;
         requestLayout();
+        // The request of a node that is not managed goes no further than to a cell of a JavaFX list
+        // that has asked for layout itself; that of the sparkline goes up to the scene.
+        sparkline.requestLayout();
     }
 
     /** {@inheritDoc} */
@@ -261,6 +264,16 @@ public final class SparklinePlot extends AnimatedPlot {
     }
 
     // ==================== Drawing ====================
+
+    /** Draws a step of a transition right away, so that nothing around the sparkline is laid out for it. */
+    @Override
+    protected void redraw() {
+        super.redraw();
+        // New data waits for the layout of this frame, which draws the step as well.
+        if (!stale) {
+            layout();
+        }
+    }
 
     private double valueProgress(int index, int count) {
         return type == RXSparkline.Type.BAR ? progress(Math.max(0, index), count) : progress();

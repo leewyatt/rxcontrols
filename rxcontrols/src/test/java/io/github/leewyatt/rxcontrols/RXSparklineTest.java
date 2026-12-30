@@ -4,7 +4,10 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -15,12 +18,14 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -212,15 +217,88 @@ public class RXSparklineTest {
     }
 
     @Test
-    public void newValuesDoNotLayOutWhatIsAroundTheSparkline() throws Exception {
-        PulseTestSupport.runFx(() -> {
-            RXSparkline sparkline = sparkline(RXSparkline.Type.LINE, 1, 2);
-            sparkline.getData().add(5);
-            assertFalse(sparkline.isNeedsLayout());
-            assertFalse(sparkline.getParent().isNeedsLayout());
-            ChartTestSupport.layout(sparkline);
-            assertEquals(3, elements(sparkline, ".line").size());
+    public void aTransitionDoesNotLayOutWhatIsAroundTheSparkline() throws Exception {
+        AtomicInteger layouts = new AtomicInteger();
+        RXSparkline sparkline = PulseTestSupport.onFx(() -> new RXSparkline(1, 5, 2));
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(sparkline) {
+            @Override
+            protected void layoutChildren() {
+                layouts.incrementAndGet();
+                super.layoutChildren();
+            }
+        }));
+        try {
+            PulseTestSupport.waitPulses(900L);
+            PulseTestSupport.runFx(() -> {
+                sparkline.setAnimationDuration(Duration.millis(800.0));
+                sparkline.getData().set(2, 9);
+            });
+            PulseTestSupport.waitPulses(150L);
+            int before = layouts.get();
+            List<String> early = PulseTestSupport.onFx(() -> drawn(sparkline));
+            PulseTestSupport.waitPulses(200L);
+            PulseTestSupport.runFx(() -> assertNotEquals(early, drawn(sparkline), "the values are moving"));
+            assertEquals(before, layouts.get());
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    /** Verifies that the shown sparklines have reached the end of their last transition. */
+    private static void assertArrived(ListView<?> list, int count) {
+        List<Node> shown = ChartTestSupport.parts(list, ".rx-sparkline");
+        assertEquals(count, shown.size());
+        for (Node node : shown) {
+            RXSparkline sparkline = (RXSparkline) node;
+            Pane plot = (Pane) sparkline.lookup(".plot");
+            assertNull(plot.getClip());
+            List<String> before = drawn(sparkline);
+            plot.requestLayout();
+            plot.layout();
+            assertEquals(drawn(sparkline), before);
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(RXSparkline.Type.class)
+    public void theCellsOfAJavaFXListShowTheEntranceAndEveryChange(RXSparkline.Type type) throws Exception {
+        ObservableList<ObservableList<Number>> rows = FXCollections.observableArrayList();
+        for (int i = 0; i < 4; i++) {
+            rows.add(FXCollections.observableArrayList(1, 5 + i, 2, 8, 3));
+        }
+        ListView<ObservableList<Number>> list = PulseTestSupport.onFx(() -> new ListView<>(rows));
+        list.setCellFactory(view -> new ListCell<>() {
+            private final RXSparkline sparkline = new RXSparkline();
+
+            {
+                sparkline.setType(type);
+                sparkline.setAnimationDuration(Duration.millis(200.0));
+            }
+
+            @Override
+            protected void updateItem(ObservableList<Number> item, boolean empty) {
+                super.updateItem(item, empty);
+                sparkline.setData(item);
+                setGraphic(empty ? null : sparkline);
+            }
         });
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(list));
+        try {
+            PulseTestSupport.waitPulses(600L);
+            PulseTestSupport.runFx(() -> {
+                assertArrived(list, 4);
+                rows.forEach(row -> row.set(2, 20));
+            });
+            PulseTestSupport.waitPulses(500L);
+            PulseTestSupport.runFx(() -> {
+                assertArrived(list, 4);
+                rows.forEach(row -> row.set(3, 40));
+            });
+            PulseTestSupport.waitPulses(500L);
+            PulseTestSupport.runFx(() -> assertArrived(list, 4));
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
     }
 
     private static double end(RXSparkline sparkline) {

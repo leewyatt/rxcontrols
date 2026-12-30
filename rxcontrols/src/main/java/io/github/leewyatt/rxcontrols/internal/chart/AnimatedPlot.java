@@ -180,7 +180,10 @@ public abstract class AnimatedPlot extends Pane {
 
     // ==================== Drawing ====================
 
-    private void redraw() {
+    /**
+     * Draws again after a step of a transition, with the next layout.
+     */
+    protected void redraw() {
         // What changes while the plot gets ready to draw is drawn at once.
         if (!drawing) {
             requestLayout();
