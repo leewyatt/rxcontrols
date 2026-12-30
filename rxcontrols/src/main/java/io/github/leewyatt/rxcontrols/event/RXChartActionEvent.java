@@ -23,9 +23,10 @@ public class RXChartActionEvent extends Event {
      * Creates an event whose source and target are the chart.
      *
      * @param chart   the chart firing the event
-     * @param element the clicked item or series, or {@code null} for a click on a category
-     *                beside its values
-     * @param index   the position of the clicked value in its series, or {@code -1} for an item
+     * @param element the clicked item, series, link or node, or {@code null} for a click on a
+     *                category beside its values
+     * @param index   the position of the clicked value in its series, or {@code -1} for any other
+     *                element
      */
     public RXChartActionEvent(RXChart<?> chart, RXChartElement element, int index) {
         super(chart, chart, ACTION);
@@ -34,7 +35,7 @@ public class RXChartActionEvent extends Event {
     }
 
     /**
-     * Returns the clicked item or series.
+     * Returns the clicked item, series, link or node.
      *
      * @return the data element, or {@code null} for a click on a category beside its values
      */

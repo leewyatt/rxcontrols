@@ -92,10 +92,20 @@ public abstract class ChartPlot extends AnimatedPlot {
         if (emphasized == null) {
             return;
         }
-        if (legendEntries().stream().noneMatch(entry -> entry.key() == emphasized && entry.visible().get())) {
+        if (!canStandOut(emphasized)) {
             emphasized = null;
         }
         showEmphasis(emphasized);
+    }
+
+    /**
+     * Returns whether there still is something of a data element to bring out.
+     *
+     * @param key the data element
+     * @return whether there is
+     */
+    protected boolean canStandOut(Object key) {
+        return legendEntries().stream().anyMatch(entry -> entry.key() == key && entry.visible().get());
     }
 
     /**

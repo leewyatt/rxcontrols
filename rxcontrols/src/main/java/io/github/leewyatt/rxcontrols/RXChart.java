@@ -129,16 +129,22 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
         }
     }
 
+    /**
+     * Returns the elements the chart draws besides those of the data. It is called once before
+     * each reading of the data.
+     */
+    List<? extends RXChartElement> furtherElements() {
+        return List.of();
+    }
+
     private void watchElements() {
         watched.forEach(observable -> observable.removeListener(weakDataListener));
         watched.clear();
-        if (getData() == null) {
-            return;
+        if (getData() != null) {
+            watched.add(getData());
+            getData().forEach(element -> watched.addAll(element.observables()));
         }
-        watched.add(getData());
-        for (T element : getData()) {
-            watched.addAll(element.observables());
-        }
+        furtherElements().forEach(element -> watched.addAll(element.observables()));
         watched.forEach(observable -> observable.addListener(weakDataListener));
     }
 
