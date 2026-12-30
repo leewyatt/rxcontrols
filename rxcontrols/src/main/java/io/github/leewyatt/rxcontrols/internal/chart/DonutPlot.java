@@ -23,6 +23,9 @@ public final class DonutPlot extends ChartPlot {
     private static final double DIMMED = 0.45;
     private static final double MAX_HOLE = 0.95;
 
+    /** The least distance of the total from the slices at its sides. */
+    private static final double TOTAL_MARGIN = 4.0;
+
     private final RXDonutChart chart;
     private final boolean rose;
     private final Path track = new Path();
@@ -224,11 +227,17 @@ public final class DonutPlot extends ChartPlot {
             center.relocate(centerX - center.getLayoutBounds().getWidth() / 2.0,
                     centerY - center.getLayoutBounds().getHeight() / 2.0);
         } else if (total.isVisible()) {
-            totalValue.setText(context.valueText(shownTotal(counted, progress)));
+            double target = slices.stream().mapToDouble(slice -> slice.amount.target()).sum();
+            // The first figures of a total may fit where all of them do not.
+            totalValue.setText(context.valueText(target));
+            boolean fits = totalFits();
+            if (!isSettled()) {
+                double shown = counted * sweep.at(progress) / 360.0;
+                totalValue.setText(context.valueText(ChartTexts.counting(shown, target)));
+            }
+            total.setOpacity(fits && totalFits() ? 1.0 : 0.0);
             double w = total.prefWidth(-1.0);
             double h = total.prefHeight(-1.0);
-            // The hole of a small ring, or of a pie, has no room for a text.
-            total.setOpacity(w <= inner * 2.0 && h <= box ? 1.0 : 0.0);
             total.resizeRelocate(snapPositionX(centerX - w / 2.0), snapPositionY(centerY - h / 2.0), w, h);
         }
     }
@@ -245,10 +254,10 @@ public final class DonutPlot extends ChartPlot {
         return inner + (full - inner) * opening;
     }
 
-    /** The sum of the moment, counting up while the ring or the petals open. */
-    private double shownTotal(double sum, double progress) {
-        double target = slices.stream().mapToDouble(slice -> slice.amount.target()).sum();
-        return isSettled() ? target : ChartTexts.counting(sum * sweep.at(progress) / 360.0, target);
+    /** Whether the hole has room for the total. That of a small ring or of a pie has none. */
+    private boolean totalFits() {
+        return total.prefWidth(-1.0) <= 2.0 * (inner - TOTAL_MARGIN)
+                && total.prefHeight(-1.0) <= inner * Math.sqrt(2.0);
     }
 
     // ==================== Pointer ====================

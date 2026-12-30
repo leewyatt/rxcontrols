@@ -135,6 +135,41 @@ public class RXRoseChartTest {
     }
 
     @Test
+    public void theTotalKeepsItsDistanceFromThePetals() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXRoseChart chart = ChartTestSupport.place(plain(200.0, 217.0), 400.0, 300.0);
+            int shown = 0;
+            for (double ratio = 0.1; ratio < 0.5; ratio += 0.01) {
+                chart.setHoleRatio(ratio);
+                ChartTestSupport.layout(chart);
+                for (Node total : ChartTestSupport.parts(chart, ".total")) {
+                    shown++;
+                    double hole = 2.0 * ratio * Math.min(centerX(chart), centerY(chart));
+                    assertTrue(total.getLayoutBounds().getWidth() <= hole - 8.0, "hole ratio " + ratio);
+                }
+            }
+            assertTrue(shown > 0);
+        });
+    }
+
+    @Test
+    public void aTotalWithoutRoomDoesNotShowItsFirstFigures() throws Exception {
+        RXRoseChart chart = PulseTestSupport.onFx(() -> plain(4_000_000.0, 5_000_000.0));
+        PulseTestSupport.runFx(() -> {
+            chart.setHoleRatio(0.5);
+            chart.setAnimationDuration(Duration.seconds(5.0));
+            chart.setValueTextFactory(value -> "x".repeat(Math.max(1, (int) (value.doubleValue() / 300_000.0))));
+        });
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(200L);
+            PulseTestSupport.runFx(() -> assertEquals(List.of(), ChartTestSupport.texts(chart, ".total > .value")));
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    @Test
     public void withoutAPetalTheRingIsEmpty() throws Exception {
         PulseTestSupport.runFx(() -> {
             RXRoseChart chart = ChartTestSupport.place(plain(0.0, -3.0, Double.NaN), 400.0, 300.0);
