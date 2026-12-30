@@ -157,7 +157,17 @@ public class NativeCssPropertyNamesTest {
                         "animated", FLIP, null),
                 Arguments.of("RXReactionButton", (Supplier<Node>) RXReactionButton::new, "animated", FLIP, null),
                 Arguments.of("RXFileUploadView", (Supplier<Node>) RXFileUploadView::new, "animated", FLIP, null),
-                Arguments.of("RXKanbanView", (Supplier<Node>) RXKanbanView::new, "animated", FLIP, null));
+                Arguments.of("RXKanbanView", (Supplier<Node>) RXKanbanView::new, "animated", FLIP, null),
+                Arguments.of("RXDonutChart", (Supplier<Node>) RXDonutChart::new, "start-angle", "17.5", SIZE),
+                Arguments.of("RXDonutChart", (Supplier<Node>) RXDonutChart::new, "clockwise", FLIP, null),
+                Arguments.of("RXRadialBarChart", (Supplier<Node>) RXRadialBarChart::new, "bar-gap", "17.5", SIZE),
+                Arguments.of("RXCartesianChart", (Supplier<Node>) RXCartesianChart::new, "orientation", "horizontal",
+                        Orientation.HORIZONTAL),
+                Arguments.of("RXCartesianChart", (Supplier<Node>) RXCartesianChart::new, "bar-gap", "17.5", SIZE),
+                Arguments.of("RXFunnelChart", (Supplier<Node>) RXFunnelChart::new, "orientation", "horizontal",
+                        Orientation.HORIZONTAL),
+                Arguments.of("RXSparkline", (Supplier<Node>) RXSparkline::new, "animated", FLIP, null),
+                Arguments.of("RXGauge", (Supplier<Node>) RXGauge::new, "animated", FLIP, null));
     }
 
     /** Verifies the {@code -fx-} name reaches the property and the {@code -rx-} name is gone. */

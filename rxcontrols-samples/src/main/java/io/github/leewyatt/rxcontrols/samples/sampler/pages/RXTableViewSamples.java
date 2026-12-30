@@ -4,11 +4,11 @@ import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXCheckBoxTableCell;
 import io.github.leewyatt.rxcontrols.RXComboBoxTableCell;
 import io.github.leewyatt.rxcontrols.RXPopover;
+import io.github.leewyatt.rxcontrols.RXSparkline;
 import io.github.leewyatt.rxcontrols.RXTableCell;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableView;
 import io.github.leewyatt.rxcontrols.RXTextFieldTableCell;
-import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
@@ -63,9 +63,9 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.sp
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.text;
 
 /**
- * The RXTableView page: projects whose cells hold badges, status tags and progress bars,
- * between a frozen name and a frozen button, with check boxes, sorting, a status filter
- * and a summary row; monthly sales under quarter headers, with the target pinned above the
+ * The RXTableView page: projects whose cells hold badges, status tags, progress bars and
+ * sparklines, between a frozen name and a frozen button, with check boxes, sorting, a status
+ * filter and a summary row; monthly sales under quarter headers, with the target pinned above the
  * teams; and a reading list edited in place through a text field, a combo box and a check
  * box.
  */
@@ -99,7 +99,7 @@ public final class RXTableViewSamples {
 
     // The activity counts the changes of each of the last seven days.
     private record Project(String name, String code, String color, String owner, Status status, double progress,
-                           List<Integer> activity, int budget, LocalDate due) {
+                           ObservableList<Number> activity, int budget, LocalDate due) {
     }
 
     private record Sales(String team, int[] months) {
@@ -176,29 +176,29 @@ public final class RXTableViewSamples {
     private static Node projects() {
         ObservableList<Project> projects = FXCollections.observableArrayList(
                 new Project(ui("common.websiteRedesign"), "WEB-104", "sky", "Clara Dunn", Status.ON_TRACK, 0.72,
-                        List.of(3, 5, 4, 7, 6, 9, 8), 48_000, LocalDate.of(2027, 3, 14)),
+                        days(3, 5, 4, 7, 6, 9, 8), 48_000, LocalDate.of(2027, 3, 14)),
                 new Project(ui("RXTableView.mobileCheckout"), "MOB-221", "violet", "Ravi Patel", Status.AT_RISK, 0.41,
-                        List.of(8, 7, 5, 6, 3, 4, 2), 76_500, LocalDate.of(2027, 4, 2)),
+                        days(8, 7, 5, 6, 3, 4, 2), 76_500, LocalDate.of(2027, 4, 2)),
                 new Project(ui("RXTableView.dataWarehouse"), "DAT-018", "teal", "Hana Sato", Status.ON_TRACK, 0.58,
-                        List.of(2, 4, 5, 5, 7, 6, 8), 132_000, LocalDate.of(2027, 6, 30)),
+                        days(2, 4, 5, 5, 7, 6, 8), 132_000, LocalDate.of(2027, 6, 30)),
                 new Project(ui("RXTableView.helpCenter"), "HLP-077", "amber", "Jonas Reed", Status.IN_REVIEW, 0.94,
-                        List.of(6, 8, 9, 7, 5, 4, 3), 21_400, LocalDate.of(2027, 2, 20)),
+                        days(6, 8, 9, 7, 5, 4, 3), 21_400, LocalDate.of(2027, 2, 20)),
                 new Project(ui("RXTableView.designSystem"), "DSN-009", "pink", "Paula Diaz", Status.ON_TRACK, 0.66,
-                        List.of(4, 4, 6, 7, 7, 8, 9), 39_800, LocalDate.of(2027, 5, 11)),
+                        days(4, 4, 6, 7, 7, 8, 9), 39_800, LocalDate.of(2027, 5, 11)),
                 new Project(ui("RXTableView.paymentGateway"), "PAY-310", "rose", "Omar Haddad", Status.BLOCKED, 0.23,
-                        List.of(7, 6, 3, 2, 1, 1, 1), 98_200, LocalDate.of(2027, 4, 25)),
+                        days(7, 6, 3, 2, 1, 1, 1), 98_200, LocalDate.of(2027, 4, 25)),
                 new Project(ui("RXTableView.siteSearch"), "SRC-142", "indigo", "Mia Chen", Status.IN_REVIEW, 0.88,
-                        List.of(3, 4, 6, 9, 8, 7, 6), 54_300, LocalDate.of(2027, 3, 3)),
+                        days(3, 4, 6, 9, 8, 7, 6), 54_300, LocalDate.of(2027, 3, 3)),
                 new Project(ui("RXTableView.partnerPortal"), "PRT-056", "orange", "Elena Frost", Status.PLANNED, 0.15,
-                        List.of(1, 1, 1, 2, 1, 2, 3), 67_000, LocalDate.of(2027, 8, 18)),
+                        days(1, 1, 1, 2, 1, 2, 3), 67_000, LocalDate.of(2027, 8, 18)),
                 new Project(ui("RXTableView.cloudMigration"), "CLD-033", "lime", "Marco Rossi", Status.AT_RISK, 0.37,
-                        List.of(5, 7, 8, 6, 4, 5, 3), 88_600, LocalDate.of(2027, 7, 9)),
+                        days(5, 7, 8, 6, 4, 5, 3), 88_600, LocalDate.of(2027, 7, 9)),
                 new Project(ui("RXTableView.loyaltyProgram"), "LOY-015", "rose", "Grace Holt", Status.ON_TRACK, 0.49,
-                        List.of(2, 3, 3, 5, 6, 6, 7), 35_200, LocalDate.of(2027, 5, 28)),
+                        days(2, 3, 3, 5, 6, 6, 7), 35_200, LocalDate.of(2027, 5, 28)),
                 new Project(ui("RXTableView.staffOnboarding"), "HRO-062", "teal", "Hugo Lane", Status.PLANNED, 0.12,
-                        List.of(1, 2, 1, 1, 3, 2, 4), 18_900, LocalDate.of(2027, 9, 6)),
+                        days(1, 2, 1, 1, 3, 2, 4), 18_900, LocalDate.of(2027, 9, 6)),
                 new Project(ui("RXTableView.annualReport"), "FIN-027", "sky", "Nora Quinn", Status.IN_REVIEW, 0.81,
-                        List.of(4, 6, 5, 8, 9, 7, 5), 26_700, LocalDate.of(2027, 2, 26)));
+                        days(4, 6, 5, 8, 9, 7, 5), 26_700, LocalDate.of(2027, 2, 26)));
         FilteredList<Project> filtered = new FilteredList<>(projects);
         SortedList<Project> sorted = new SortedList<>(filtered);
         RXTableView<Project> table = sized(new RXTableView<>(sorted), PROJECTS_WIDTH, 452.0);
@@ -233,6 +233,10 @@ public final class RXTableViewSamples {
         return box;
     }
 
+    private static ObservableList<Number> days(Number... changes) {
+        return FXCollections.observableArrayList(changes);
+    }
+
     private static void addProjectColumns(RXTableView<Project> table, FilteredList<Project> filtered,
                                           Consumer<Project> open) {
         RXTableColumn<Project, Project> name = column(ui("RXTableView.projectLabel"), 210.0, Function.identity());
@@ -265,7 +269,8 @@ public final class RXTableViewSamples {
                 rows.stream().mapToInt(Project::budget).sum()));
         budget.setSortType(RXTableColumn.SortType.DESCENDING);
 
-        RXTableColumn<Project, List<Integer>> activity = column(ui("RXTableView.activity"), 100.0, Project::activity);
+        RXTableColumn<Project, ObservableList<Number>> activity = column(ui("RXTableView.activity"), 100.0,
+                Project::activity);
         activity.setCellFactory(column -> new ActivityCell());
         activity.setSortable(false);
 
@@ -414,26 +419,24 @@ public final class RXTableViewSamples {
         }
     }
 
-    // One bar for each day.
-    private static final class ActivityCell extends NodeCell<List<Integer>> {
+    private static final class ActivityCell extends NodeCell<ObservableList<Number>> {
+
+        private final RXSparkline sparkline = new RXSparkline();
 
         private ActivityCell() {
-            content.setSpacing(3.0);
-            content.setAlignment(Pos.BOTTOM_LEFT);
-            content.setMaxHeight(24.0);
-            for (int day = 0; day < 7; day++) {
-                Region bar = new Region();
-                bar.getStyleClass().add("activity-bar");
-                RXSizing.lockToPrefSize(bar);
-                content.getChildren().add(bar);
-            }
+            sparkline.setType(RXSparkline.Type.BAR);
+            // One range for all rows, so that a quiet project looks quiet next to a busy one.
+            sparkline.setAutoRanging(false);
+            sparkline.setUpperBound(10.0);
+            // Ten pixels for each of the seven days, so that all gaps are equally wide.
+            sparkline.setPrefWidth(70.0);
+            sparkline.setMaxHeight(Region.USE_PREF_SIZE);
+            content.getChildren().add(sparkline);
         }
 
         @Override
-        void show(List<Integer> activity) {
-            for (int day = 0; day < activity.size(); day++) {
-                ((Region) content.getChildren().get(day)).setPrefHeight(activity.get(day) * 2.5);
-            }
+        void show(ObservableList<Number> activity) {
+            sparkline.setData(activity);
         }
     }
 
