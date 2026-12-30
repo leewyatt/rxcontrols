@@ -319,7 +319,9 @@ public final class CartesianPlot extends ChartPlot {
         double[] second = extent(true);
         // With all series off, the chart keeps the axis it had.
         boolean changed = primary.aim(first, null, first != null || second == null);
-        return changed | secondary.aim(second, first == null ? null : primary, second != null);
+        // An axis without an interval has no grid to share.
+        boolean shared = first != null && primary.hasInterval();
+        return changed | secondary.aim(second, shared ? primary : null, second != null);
     }
 
     /** The lowest and highest value on an axis, or {@code null} if no visible series is on it. */
@@ -543,10 +545,11 @@ public final class CartesianPlot extends ChartPlot {
         pile(lead, (mark, index) -> value(mark, index) * (mark.stack == null ? 1.0 : mark.weight.at(progress)),
                 (mark, index) -> ((FloatingMark) mark).start(index, progress(index, count)));
 
-        boolean primaryGrid = primary.isShown();
-        primary.draw(frame, progress, chart.isGridLinesVisible(), width, height);
-        secondary.draw(frame, progress, chart.isGridLinesVisible() && !primaryGrid, width, height);
-        drawBaseline(primaryGrid ? primary : secondary, progress);
+        // The secondary axis has lines of its own where the primary one is not there or has no interval.
+        boolean grid = primary.hasInterval() || !secondary.isShown();
+        primary.draw(frame, progress, chart.isGridLinesVisible() && grid, width, height);
+        secondary.draw(frame, progress, chart.isGridLinesVisible() && !(grid && primary.isShown()), width, height);
+        drawBaseline(primary.isShown() ? primary : secondary, progress);
         drawColumns(progress);
         for (CartesianMark mark : marks) {
             if (mark instanceof LineMark line) {

@@ -87,10 +87,10 @@ public record NiceScale(double lower, double upper, double unit) {
     /**
      * Returns the number of intervals between the ticks.
      *
-     * @return the number, at least one
+     * @return the number, 0 if the range is shorter than the distance between two ticks
      */
     public int intervals() {
-        return Math.max(1, (int) Math.floor((upper - lower) / unit + 1e-6));
+        return (int) Math.floor((upper - lower) / unit + 1e-6);
     }
 
     /**

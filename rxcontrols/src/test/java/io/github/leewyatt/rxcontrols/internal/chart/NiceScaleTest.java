@@ -41,6 +41,13 @@ public class NiceScaleTest {
     }
 
     @Test
+    public void aRangeShorterThanTheDistanceOfTheTicksHasNoInterval() {
+        assertEquals(0, new NiceScale(0.0, 80.0, 100.0).intervals());
+        assertEquals(1, new NiceScale(0.0, 100.0, 100.0).intervals());
+        assertEquals(3, new NiceScale(0.1, 0.4, 0.1).intervals());
+    }
+
+    @Test
     public void tickValuesAreFreeOfRoundingNoise() {
         NiceScale scale = NiceScale.of(0.0, 0.7, true, 5);
         assertEquals(0.6, scale.tick(3));

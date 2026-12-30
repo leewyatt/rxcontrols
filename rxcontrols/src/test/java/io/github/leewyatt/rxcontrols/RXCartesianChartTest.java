@@ -10,6 +10,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.ClosePath;
 import javafx.scene.shape.CubicCurveTo;
+import javafx.scene.shape.Line;
 import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
@@ -18,10 +19,13 @@ import javafx.util.Duration;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -180,6 +184,56 @@ public class RXCartesianChartTest {
             RXCartesianChart chart = besideOneInterval(80.0, 5, 10, 7);
             assertTrue(line(chart).getBoundsInParent().getMinY() > -3.0, "" + line(chart).getBoundsInParent());
         });
+    }
+
+    @ParameterizedTest
+    @CsvSource({"80, 1", "96, 1", "99.5, 1", "100, 2", "120, 2", "230, 3"})
+    public void everyTickOfBothAxesHasItsLine(double upper, int primaryTicks) throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianChart chart = besideOneInterval(upper, 5, 10, 7);
+            double center = chart.lookup(".plot").getLayoutBounds().getWidth() / 2.0;
+            List<Long> left = tickHeights(chart, center, true);
+            List<Long> right = tickHeights(chart, center, false);
+            List<Double> lines = ChartTestSupport.parts(chart, ".grid-line").stream()
+                    .map(node -> ((Line) node).getStartY()).toList();
+            assertEquals(primaryTicks, left.size());
+            assertTrue(right.size() > 1);
+            assertEquals(right.size(), lines.size());
+            for (long tick : Stream.concat(left.stream(), right.stream()).toList()) {
+                assertTrue(lines.stream().anyMatch(line -> Math.abs(line - tick) <= 1.0), tick + " in " + lines);
+            }
+        });
+    }
+
+    @Test
+    public void theGridOfAnAxisFadesWithIt() throws Exception {
+        RXBarSeries first = PulseTestSupport.onFx(() -> new RXBarSeries("s", 42, 75, 60));
+        RXCartesianChart chart = PulseTestSupport.onFx(() -> {
+            RXLineSeries second = new RXLineSeries("t", 5, 10, 7);
+            second.setSecondaryAxis(true);
+            RXCartesianChart created = new RXCartesianChart(first, second);
+            created.getCategories().setAll("a", "b", "c");
+            created.setAnimationDuration(Duration.millis(50.0));
+            return created;
+        });
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(400L);
+            PulseTestSupport.runFx(() -> {
+                assertEquals(1, grids(chart));
+                chart.setAnimationDuration(Duration.seconds(5.0));
+                first.setVisible(false);
+            });
+            PulseTestSupport.waitPulses(200L);
+            PulseTestSupport.runFx(() -> assertEquals(2, grids(chart), "one grid goes while the other one comes"));
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    /** The number of axes with visible grid lines. */
+    private static long grids(RXCartesianChart chart) {
+        return ChartTestSupport.parts(chart, ".grid-line").stream().map(Node::getParent).distinct().count();
     }
 
     @Test
