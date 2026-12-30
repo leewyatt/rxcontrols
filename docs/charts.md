@@ -2,20 +2,23 @@
 
 [← Back to README](../README.md#guides) · English | [中文](zh/charts.md)
 
-Seven charts and a gauge for dashboards and reports. The charts extend the JavaFX `Chart`, so the title, `titleSide`, `legendSide`, `legendVisible` and `animated` are the ones you know, and they add a tooltip, a legend that hides and shows data, and one transition for every change. `RXGauge` is a control of its own.
+Eight charts, a gauge and a sparkline for dashboards and reports. The charts extend the JavaFX `Chart`, so the title, `titleSide`, `legendSide`, `legendVisible` and `animated` are the ones you know, and they add a tooltip, a legend that hides and shows data, and one transition for every change. `RXGauge` and `RXSparkline` are controls of their own.
 
 | To show | Use |
 |---|---|
 | Shares of a whole, a few of them | `RXDonutChart` |
 | Shares of a whole, many of them | `RXTreemapChart` |
 | Change over time, or amounts by category | `RXCartesianChart` with `RXLineSeries`, `RXBarSeries` and `RXRangeSeries` |
+| The steps from one total to the next | `RXCartesianChart` with `RXWaterfallSeries` |
 | Peaks and quiet times in a table of values | `RXHeatmapChart` |
 | A few things in several respects | `RXRadarChart` |
 | Values against their targets | `RXBulletChart` |
+| What is lost from stage to stage of a process | `RXFunnelChart` |
 | A few percentages, compactly | `RXRadialBarChart` |
 | A single value between two bounds | `RXGauge` |
+| A course next to a figure or in a table cell | `RXSparkline` |
 
-For scatter and bubble plots and for numbers or dates along the x axis, use the charts of JavaFX: the x axis of `RXCartesianChart` has categories.
+The x axis of `RXCartesianChart` has categories: values stand at equal distances, and dates are names like any other. For scatter and bubble plots and for an x axis of numbers, use the charts of JavaFX.
 
 ## Data
 
@@ -67,6 +70,21 @@ chart.getValueAxis().setUpperBound(100);
 
 `RXRangeSeries` draws from a low to a high value, such as the temperatures of a day.
 
+### Waterfalls
+
+The values of an `RXWaterfallSeries` are changes: each bar starts where the one before it ended. The categories in `totalIndices` show the total instead and need no value. With a value they start from it, such as an opening balance:
+
+```java
+RXWaterfallSeries profit = new RXWaterfallSeries("Profit", 820, -240, -190, 110, -95, null);
+profit.getTotalIndices().add(0);
+profit.getTotalIndices().add(5);
+
+RXCartesianChart chart = new RXCartesianChart(profit);
+chart.getCategories().setAll("Sales", "Material", "Staff", "Services", "Taxes", "Profit");
+```
+
+The totals have the color of the series, increases and decreases have two of the theme. Color-blind readers can tell the three apart, which red and green would not allow.
+
 ### Live data
 
 Remove the first categories and values and add new ones at the end. The chart notices this and moves on sideways:
@@ -100,7 +118,7 @@ A click on an entry of the legend hides or shows its data. `setLegendToggleEnabl
 The colors come from the theme, are chosen for light and dark backgrounds, and keep neighbors apart for color-blind readers. Set a color on an item or a series, or replace the palette in a stylesheet:
 
 ```css
-.rx-chart, .rx-gauge {
+.rx-chart, .rx-gauge, .rx-sparkline {
     -rx-chart-color-1: #6d28d9;
     -rx-chart-color-2: #0891b2;
 }
@@ -117,6 +135,26 @@ Whether a background is light or dark, the charts and the texts of JavaFX read f
 
 There are eight colors; further elements use them again from the first. Before a ring has that many slices, join the small ones as "Other". The [CSS reference](../rxcontrols-samples/src/main/resources/html/css-reference.html) lists the parts of each chart.
 
+Two more variables color what grows and what shrinks in a waterfall. Where less is better, swap them:
+
+```css
+.costs {
+    -rx-chart-increase-color: -rx-chart-color-2;
+    -rx-chart-decrease-color: -rx-chart-color-3;
+}
+```
+
+## Funnel
+
+```java
+RXFunnelChart shop = new RXFunnelChart(
+        new RXChartItem("Visits", 12000),
+        new RXChartItem("Carts", 4210),
+        new RXChartItem("Orders", 1905));
+```
+
+The number between two stages is the part that goes on. The tooltip also tells the part of the first stage; `ofPreviousText` and `ofFirstText` are its words. A stage is never drawn wider than the one before it, so put the stages in the order of the process. `setOrientation(Orientation.HORIZONTAL)` lays the funnel on its side, and `smooth` draws curves.
+
 ## Gauge
 
 ```java
@@ -127,8 +165,42 @@ gauge.setValueTextFactory(value -> value.intValue() + "%");
 
 The range is 0 to 100 unless you set `min` and `max`. `segmentCount` 0 draws a continuous arc, and `sweepAngle` makes it a half or a full circle. When `value` is bound to something that moves by itself, such as a slider, turn `animated` off so that the arc follows at once.
 
+## Sparkline
+
+`RXSparkline` shows a row of numbers in the size of a line of text, without axes, names or legend:
+
+```java
+RXSparkline sparkline = new RXSparkline(12, 18, 15, 22, 19, 27);
+sparkline.setType(RXSparkline.Type.AREA);
+```
+
+Changes in its list are animated, another list shows at once. A table cell can therefore keep one sparkline and give it the list of the row it shows:
+
+```java
+trend.setCellFactory(column -> new RXTableCell<>() {
+    private final RXSparkline sparkline = new RXSparkline();
+
+    @Override
+    protected void updateItem(ObservableList<Number> values, boolean empty) {
+        super.updateItem(values, empty);
+        sparkline.setData(values);
+        setGraphic(empty ? null : sparkline);
+    }
+});
+```
+
+Each sparkline uses its full height for its own values. To compare rows, turn `autoRanging` off and give all of them the same bounds. To tell good news from bad, set the color with a style class:
+
+```css
+.rx-sparkline.falling {
+    -rx-chart-color-1: -rx-chart-decrease-color;
+}
+```
+
+For a tooltip or a label of your own, `hoveredIndex` tells the value below the pointer.
+
 ## Limits
 
 The charts have no zoom and no scrolling. Single values and the legend cannot be reached from the keyboard, and screen readers do not read the values, so offer them as text or as a table where that matters. A line with more points than pixels shows the lowest and the highest value of each pixel, so peaks stay visible.
 
-Every chart has a page in RXSampler. The [gallery demo](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/ChartGalleryDemo.java) shows twelve charts side by side with new values, a replay of the entrance and a dark theme.
+Every chart has a page in RXSampler. The [gallery demo](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/ChartGalleryDemo.java) shows fifteen charts side by side with new values, a replay of the entrance and a dark theme.

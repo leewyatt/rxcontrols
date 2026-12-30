@@ -2,20 +2,23 @@
 
 [← 返回 README](../../README_zh.md#指南) · [English](../charts.md) | 中文
 
-七种用于仪表盘和报表的图表，外加一个仪表。图表继承 JavaFX 的 `Chart`，所以标题、`titleSide`、`legendSide`、`legendVisible` 和 `animated` 都是熟悉的用法；另外增加了提示框、可以隐藏和显示数据的图例，以及统一的过渡动画。`RXGauge` 是一个独立的控件。
+八种用于仪表盘和报表的图表，外加一个仪表和一个迷你趋势图。图表继承 JavaFX 的 `Chart`，所以标题、`titleSide`、`legendSide`、`legendVisible` 和 `animated` 都是熟悉的用法；另外增加了提示框、可以隐藏和显示数据的图例，以及统一的过渡动画。`RXGauge` 和 `RXSparkline` 是独立的控件。
 
 | 想展示什么 | 用哪个 |
 |---|---|
 | 几个部分占整体的比例 | `RXDonutChart` |
 | 很多部分占整体的比例 | `RXTreemapChart` |
 | 随时间的变化，或各分类的数量 | `RXCartesianChart`，配合 `RXLineSeries`、`RXBarSeries` 和 `RXRangeSeries` |
+| 从一个合计到下一个合计的增减过程 | `RXCartesianChart`，配合 `RXWaterfallSeries` |
 | 一张数值表里的高峰和低谷 | `RXHeatmapChart` |
 | 从多个方面比较少数几个对象 | `RXRadarChart` |
 | 实际值与目标值对比 | `RXBulletChart` |
+| 一个流程里每一步流失了多少 | `RXFunnelChart` |
 | 紧凑地展示几个百分比 | `RXRadialBarChart` |
 | 上下限之间的单个数值 | `RXGauge` |
+| 指标旁边或表格单元格里的走势 | `RXSparkline` |
 
-散点图、气泡图，以及横轴是数字或日期的图，请用 JavaFX 自带的图表：`RXCartesianChart` 的横轴是分类。
+`RXCartesianChart` 的横轴是分类：各点间距相等，日期也只是普通的名称。散点图、气泡图，以及横轴是数字的图，请用 JavaFX 自带的图表。
 
 ## 数据
 
@@ -67,6 +70,21 @@ chart.getValueAxis().setUpperBound(100);
 
 `RXRangeSeries` 从低值画到高值，例如一天的气温。
 
+### 瀑布图
+
+`RXWaterfallSeries` 的数值是变化量：每根柱从上一根结束的位置开始。`totalIndices` 里的分类改为显示合计，不需要数值；如果给了数值，就从这个数值开始往下算，例如期初余额：
+
+```java
+RXWaterfallSeries profit = new RXWaterfallSeries("利润", 820, -240, -190, 110, -95, null);
+profit.getTotalIndices().add(0);
+profit.getTotalIndices().add(5);
+
+RXCartesianChart chart = new RXCartesianChart(profit);
+chart.getCategories().setAll("销售", "材料", "人工", "服务", "税费", "利润");
+```
+
+合计使用系列的颜色，增加和减少各用主题里的一种颜色。色觉障碍的读者也能分清这三种颜色，红配绿做不到这一点。
+
 ### 实时数据
 
 删掉开头的分类和数值，在末尾加上新的。图表会认出这种改动，整体向前平移：
@@ -100,7 +118,7 @@ sources.setOnAction(event -> {
 颜色来自主题，浅色和深色背景各有一套，相邻的颜色对色觉障碍的读者也能分清。可以在条目或系列上单独设颜色，也可以在样式表里换掉整套颜色：
 
 ```css
-.rx-chart, .rx-gauge {
+.rx-chart, .rx-gauge, .rx-sparkline {
     -rx-chart-color-1: #6d28d9;
     -rx-chart-color-2: #0891b2;
 }
@@ -117,6 +135,26 @@ sources.setOnAction(event -> {
 
 一共八种颜色，更多的元素从第一种开始重复使用。圆环的份数快到这么多时，把小的几份合并成"其他"。各图表的内部结构见 [CSS 参考页](../../rxcontrols-samples/src/main/resources/html/css-reference.html)。
 
+瀑布图里的增加和减少另有两个颜色变量。越少越好的数据，可以把两者对调：
+
+```css
+.costs {
+    -rx-chart-increase-color: -rx-chart-color-2;
+    -rx-chart-decrease-color: -rx-chart-color-3;
+}
+```
+
+## 漏斗图
+
+```java
+RXFunnelChart shop = new RXFunnelChart(
+        new RXChartItem("访问", 12000),
+        new RXChartItem("加入购物车", 4210),
+        new RXChartItem("下单", 1905));
+```
+
+两步之间的数字是继续往下走的比例。提示框还会给出占第一步的比例，两处文字用 `ofPreviousText` 和 `ofFirstText` 修改。后一步不会画得比前一步宽，所以请按流程的顺序排列。`setOrientation(Orientation.HORIZONTAL)` 把漏斗横过来，`smooth` 画成曲线。
+
 ## 仪表
 
 ```java
@@ -127,8 +165,42 @@ gauge.setValueTextFactory(value -> value.intValue() + "%");
 
 默认范围是 0 到 100，可以用 `min` 和 `max` 修改。`segmentCount` 设为 0 时画连续的弧线，`sweepAngle` 可以把它变成半圆或整圆。`value` 绑定到滑块这类自己会动的东西时，关掉 `animated`，弧线就会立即跟随。
 
+## 迷你趋势图
+
+`RXSparkline` 在一行文字的大小里画出一组数字，没有坐标轴、名称和图例：
+
+```java
+RXSparkline sparkline = new RXSparkline(12, 18, 15, 22, 19, 27);
+sparkline.setType(RXSparkline.Type.AREA);
+```
+
+修改它的列表会有动画，换成另一个列表则立即显示。所以表格单元格可以一直用同一个控件，每次交给它当前行的列表：
+
+```java
+trend.setCellFactory(column -> new RXTableCell<>() {
+    private final RXSparkline sparkline = new RXSparkline();
+
+    @Override
+    protected void updateItem(ObservableList<Number> values, boolean empty) {
+        super.updateItem(values, empty);
+        sparkline.setData(values);
+        setGraphic(empty ? null : sparkline);
+    }
+});
+```
+
+每个趋势图都用满自己的高度。要比较不同的行，请关掉 `autoRanging`，给它们设相同的上下限。想用颜色区分好坏，用样式类设置：
+
+```css
+.rx-sparkline.falling {
+    -rx-chart-color-1: -rx-chart-decrease-color;
+}
+```
+
+想自己做提示框或标签，`hoveredIndex` 会告诉您鼠标停在哪个值上。
+
 ## 限制
 
 图表不支持缩放和滚动。键盘选不到单个数值和图例，读屏软件也不会读出数值；有这类需要时，请另外提供文字或表格。一条线的点数超过像素数时，每个像素画出最低和最高的值，峰值不会丢。
 
-RXSampler 里每个图表都有一页。[画廊 Demo](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/ChartGalleryDemo.java) 把十二张图表放在一起，可以换数据、重播入场动画和切换深色主题。
+RXSampler 里每个图表都有一页。[画廊 Demo](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/ChartGalleryDemo.java) 把十五张图表放在一起，可以换数据、重播入场动画和切换深色主题。
