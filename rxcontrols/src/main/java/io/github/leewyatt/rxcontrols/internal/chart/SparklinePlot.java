@@ -323,13 +323,13 @@ public final class SparklinePlot extends AnimatedPlot {
         double size = Math.max(1.0, Math.min(MAX_BAR_WIDTH, Math.rint(step * BAR_SHARE)));
         double left = frame.category(index) - size / 2.0;
         if (frame.slide == 0.0 && step >= 2.0) {
-            left = Math.rint(left);
+            left = snapPositionX(left);
         }
-        double end = Math.rint(position(value));
-        double start = Math.rint(position(0.0));
-        if (start == end) {
+        double end = snapPositionY(position(value));
+        double start = snapPositionY(position(0.0));
+        if (Math.abs(end - start) < 1.0) {
             // A value of zero is still a value.
-            start = Math.min(frame.height, end + 1.0);
+            start = Math.min(frame.height, start + 1.0);
             end = start - 1.0;
         }
         elements.add(new MoveTo(left, start));

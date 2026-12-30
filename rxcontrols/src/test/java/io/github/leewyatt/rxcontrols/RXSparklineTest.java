@@ -89,6 +89,47 @@ public class RXSparklineTest {
     }
 
     @Test
+    public void barsAreEquallyFarApart() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            for (double width : new double[] {63.0, 77.0}) {
+                RXSparkline sparkline = new RXSparkline(3, 5, 4, 7, 6, 9, 8);
+                sparkline.setType(RXSparkline.Type.BAR);
+                sparkline.setMaxSize(width, 24.0);
+                ChartTestSupport.place(sparkline, width, 24.0);
+                List<Double> lefts = elements(sparkline, ".bars").stream()
+                        .filter(MoveTo.class::isInstance).map(element -> ((MoveTo) element).getX()).toList();
+                assertEquals(7, lefts.size());
+                for (int i = 1; i < lefts.size(); i++) {
+                    assertEquals(width / 7.0, lefts.get(i) - lefts.get(i - 1), 0.01, "bar " + i + " of " + lefts);
+                }
+            }
+        });
+    }
+
+    @Test
+    public void aSmallValueIsAsHighAsZeroOnAScreenWithSmallerPixels() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXSparkline sparkline = sparkline(RXSparkline.Type.BAR, 0, 2, 100);
+            sparkline.setAutoRanging(false);
+            Stage stage = new Stage();
+            stage.setScene(sparkline.getScene());
+            stage.setRenderScaleX(2.0);
+            stage.setRenderScaleY(2.0);
+            sparkline.setData(FXCollections.observableArrayList(0, 2, 100));
+            ChartTestSupport.layout(sparkline);
+            List<PathElement> bars = elements(sparkline, ".bars");
+            Path zero = new Path(bars.subList(0, 5));
+            Path small = new Path(bars.subList(5, 10));
+            zero.setStroke(null);
+            zero.setFill(Color.BLACK);
+            small.setStroke(null);
+            small.setFill(Color.BLACK);
+            assertEquals(1.0, zero.getLayoutBounds().getHeight(), 0.01);
+            assertEquals(1.0, small.getLayoutBounds().getHeight(), 0.01);
+        });
+    }
+
+    @Test
     public void aMissingValueLeavesAGapAndALoneOneHasADot() throws Exception {
         PulseTestSupport.runFx(() -> {
             RXSparkline sparkline = sparkline(RXSparkline.Type.LINE, 1, 2, null, 4, 5, Double.NaN, 3);
