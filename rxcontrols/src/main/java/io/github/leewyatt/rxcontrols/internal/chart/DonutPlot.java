@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * Draws the slices of an {@link RXDonutChart} and the total in its hole.
+ * Draws the slices of an {@link RXDonutChart}, or the petals of a rose, and the total in the hole.
  */
 public final class DonutPlot extends ChartPlot {
 
@@ -24,6 +24,7 @@ public final class DonutPlot extends ChartPlot {
     private static final double MAX_HOLE = 0.95;
 
     private final RXDonutChart chart;
+    private final boolean rose;
     private final Path track = new Path();
     private final VBox total = new VBox();
     private final Text totalValue = new Text();
@@ -43,11 +44,13 @@ public final class DonutPlot extends ChartPlot {
      * Creates the plot.
      *
      * @param chart   the chart
+     * @param rose    whether the radius shows the values instead of the angle
      * @param context what the chart offers
      */
-    public DonutPlot(RXDonutChart chart, ChartContext context) {
+    public DonutPlot(RXDonutChart chart, boolean rose, ChartContext context) {
         super(context);
         this.chart = chart;
+        this.rose = rose;
         // Like a clock face, a ring is not mirrored.
         setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         track.getStyleClass().add("track");
@@ -81,6 +84,9 @@ public final class DonutPlot extends ChartPlot {
                 slice.root.setStroke(slice.color);
             }
             changed |= slice.amount.aim(index < 0 ? 0.0 : ItemMark.drawnValue(slice.item));
+            if (rose) {
+                changed |= slice.place.aim(index >= 0 && slice.item.isVisible() ? 1.0 : 0.0);
+            }
         }
         if (itemsChanged) {
             showSlices();
@@ -116,17 +122,26 @@ public final class DonutPlot extends ChartPlot {
     /** {@inheritDoc} */
     @Override
     protected void commit() {
-        slices.forEach(slice -> slice.amount.commit(progress()));
+        for (int i = 0; i < slices.size(); i++) {
+            Slice slice = slices.get(i);
+            slice.opening.commit(progress(i, slices.size()));
+            slice.amount.commit(progress());
+            slice.place.commit(progress());
+        }
         sweep.commit(progress());
-        double shown = slices.stream().mapToDouble(slice -> slice.amount.at(0.0)).sum();
-        drop(slice -> slice.gone && slice.amount.at(0.0) <= shown * Tween.FADED);
+        double shown = slices.stream().mapToDouble(slice -> share(slice).at(0.0)).sum();
+        drop(slice -> slice.gone && share(slice).at(0.0) <= shown * Tween.FADED);
     }
 
     /** {@inheritDoc} */
     @Override
     protected void enter() {
-        slices.forEach(slice -> slice.amount.startFrom(slice.amount.target()));
-        sweep.startFrom(0.0);
+        for (Slice slice : slices) {
+            slice.amount.startFrom(slice.amount.target());
+            slice.place.startFrom(slice.place.target());
+            slice.opening.startFrom(rose ? 0.0 : 1.0);
+        }
+        sweep.startFrom(rose ? 360.0 : 0.0);
     }
 
     /** {@inheritDoc} */
@@ -168,11 +183,19 @@ public final class DonutPlot extends ChartPlot {
         inner = outer * RXMath.clamp(chart.getHoleRatio(), 0.0, MAX_HOLE);
         double progress = progress();
         double sum = 0.0;
+        double counted = 0.0;
+        double highest = 0.0;
+        double shares = 0.0;
         int drawn = 0;
-        for (Slice slice : slices) {
+        for (int i = 0; i < slices.size(); i++) {
+            Slice slice = slices.get(i);
             double value = slice.amount.at(progress);
+            double share = share(slice).at(progress);
             sum += value;
-            drawn += value > 0.0 ? 1 : 0;
+            counted += value * slice.opening.at(progress(i, slices.size()));
+            highest = Math.max(highest, value);
+            shares += share;
+            drawn += share > 0.0 ? 1 : 0;
         }
 
         RingShapes.slice(track, centerX, centerY, inner, outer, 0.0, 360.0, 0.0, 0.0);
@@ -181,12 +204,15 @@ public final class DonutPlot extends ChartPlot {
         double angle = chart.getStartAngle();
         double gap = drawn > 1 ? Math.max(0.0, chart.getSliceGap()) : 0.0;
         double corner = Math.max(0.0, chart.getSliceRadius());
-        for (Slice slice : slices) {
-            double value = slice.amount.at(progress);
+        for (int i = 0; i < slices.size(); i++) {
+            Slice slice = slices.get(i);
             slice.start = angle;
-            slice.sweep = sum > 0.0 ? turn * value / sum : 0.0;
+            slice.sweep = shares > 0.0 ? turn * share(slice).at(progress) / shares : 0.0;
+            slice.outer = rose ? petalRadius(slice.amount.at(progress), highest,
+                    slice.opening.at(progress(i, slices.size()))) : outer;
             // The edge of a gap fades in with a slice that grows from nothing.
-            RingShapes.slice(slice.root, centerX, centerY, inner, outer, slice.start, slice.sweep, gap, corner);
+            RingShapes.slice(slice.root, centerX, centerY, inner, slice.outer, slice.start,
+                    slice.outer > inner ? slice.sweep : 0.0, gap, corner);
             angle += slice.sweep;
         }
 
@@ -199,7 +225,7 @@ public final class DonutPlot extends ChartPlot {
             center.relocate(centerX - center.getLayoutBounds().getWidth() / 2.0,
                     centerY - center.getLayoutBounds().getHeight() / 2.0);
         } else if (total.isVisible()) {
-            totalValue.setText(context.valueText(shownTotal(sum, progress)));
+            totalValue.setText(context.valueText(shownTotal(counted, progress)));
             double w = total.prefWidth(-1.0);
             double h = total.prefHeight(-1.0);
             // The hole of a small ring, or of a pie, has no room for a text.
@@ -208,7 +234,19 @@ public final class DonutPlot extends ChartPlot {
         }
     }
 
-    /** The sum of the moment, counting up while the ring opens. */
+    /** What the angle of a slice goes by: its value or, in a rose, that it has a place. */
+    private Tween share(Slice slice) {
+        return rose ? slice.place : slice.amount;
+    }
+
+    /** The outer radius of a petal, whose area shows its value. */
+    private double petalRadius(double value, double highest, double opening) {
+        double part = highest > 0.0 ? value / highest : 0.0;
+        double full = Math.sqrt(inner * inner + part * (outer * outer - inner * inner));
+        return inner + (full - inner) * opening;
+    }
+
+    /** The sum of the moment, counting up while the ring or the petals open. */
     private double shownTotal(double sum, double progress) {
         double target = slices.stream().mapToDouble(slice -> slice.amount.target()).sum();
         return isSettled() ? target : ChartTexts.counting(sum * sweep.at(progress) / 360.0, target);
@@ -228,7 +266,7 @@ public final class DonutPlot extends ChartPlot {
                 offset += 360.0;
             }
             // A slice that is closing no longer counts for the shares.
-            if (slice.amount.target() > 0.0 && offset <= Math.abs(slice.sweep)) {
+            if (slice.amount.target() > 0.0 && distance <= slice.outer && offset <= Math.abs(slice.sweep)) {
                 return slice;
             }
         }
@@ -277,8 +315,16 @@ public final class DonutPlot extends ChartPlot {
     private static final class Slice extends ItemMark {
 
         private final Path root = new Path();
+
+        /** The place of a petal in the circle: 1, or 0 for an item that is gone or not visible. */
+        private final Tween place = new Tween(0.0);
+
+        /** How far the petal has opened in the entrance. */
+        private final Tween opening = new Tween(1.0);
+
         private double start;
         private double sweep;
+        private double outer;
 
         private Slice(RXChartItem item) {
             super(item);

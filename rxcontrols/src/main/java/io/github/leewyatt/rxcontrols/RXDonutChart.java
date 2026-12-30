@@ -35,6 +35,8 @@ import java.util.List;
  *
  * <p>An item whose value is 0, negative or {@code NaN} has no slice. Without any slice the
  * chart shows an empty ring.</p>
+ *
+ * @see RXRoseChart
  */
 public class RXDonutChart extends RXChart<RXChartItem> {
 
@@ -66,9 +68,13 @@ public class RXDonutChart extends RXChart<RXChartItem> {
      * @param data the items
      */
     public RXDonutChart(ObservableList<RXChartItem> data) {
+        this(data, false);
+    }
+
+    RXDonutChart(ObservableList<RXChartItem> data, boolean rose) {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         setData(data);
-        setPlot(new DonutPlot(this, context()));
+        setPlot(new DonutPlot(this, rose, context()));
     }
 
     // ==================== Start angle ====================
