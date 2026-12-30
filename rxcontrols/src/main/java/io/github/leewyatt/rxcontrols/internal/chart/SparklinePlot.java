@@ -265,7 +265,7 @@ public final class SparklinePlot extends AnimatedPlot {
 
     // ==================== Drawing ====================
 
-    /** Draws a step of a transition right away, so that nothing around the sparkline is laid out for it. */
+    /** Draws a step of a transition right away, so that no cell around the sparkline is laid out for it. */
     @Override
     protected void redraw() {
         super.redraw();
