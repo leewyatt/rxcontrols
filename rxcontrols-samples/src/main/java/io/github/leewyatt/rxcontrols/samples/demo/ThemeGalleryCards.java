@@ -109,6 +109,7 @@ import io.github.leewyatt.rxcontrols.RXRating;
 import io.github.leewyatt.rxcontrols.RXReactionButton;
 import io.github.leewyatt.rxcontrols.RXRibbonBadge;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
+import io.github.leewyatt.rxcontrols.RXRoseChart;
 import io.github.leewyatt.rxcontrols.RXSearchField;
 import io.github.leewyatt.rxcontrols.RXSeekBar;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
@@ -345,6 +346,7 @@ final class ThemeGalleryCards {
         list.add(card("RXReactionButton", "Like / favorite toggle that bursts when selected.", buildRXReactionButton()));
         list.add(card("RXRibbonBadge", "Text ribbon folded over the edge of a card.", buildRXRibbonBadge()));
         list.add(card("RXRipplePane", "Container with ripple and hover feedback.", buildRXRipplePane()));
+        list.add(card("RXRoseChart", "Amounts as petals of the same angle.", buildRXRoseChart()));
         list.add(card("RXSearchField", "Search field with recent searches and suggestions in one popup.",
                 buildRXSearchField()));
         list.add(card("RXSeekBar", "Seek bar with buffered progress.", buildRXSeekBar()));
@@ -509,6 +511,12 @@ final class ThemeGalleryCards {
         RXDonutChart chart = new RXDonutChart(new RXChartItem("Direct", 52), new RXChartItem("Search", 33),
                 new RXChartItem("Other", 40));
         chart.setTotalText("Visits");
+        return sizedChart(chart);
+    }
+
+    private static Node buildRXRoseChart() {
+        RXRoseChart chart = new RXRoseChart(new RXChartItem("Spring", 42), new RXChartItem("Summer", 61),
+                new RXChartItem("Autumn", 38), new RXChartItem("Winter", 24));
         return sizedChart(chart);
     }
 

@@ -93,6 +93,7 @@ import io.github.leewyatt.rxcontrols.RXRating;
 import io.github.leewyatt.rxcontrols.RXReactionButton;
 import io.github.leewyatt.rxcontrols.RXRibbonBadge;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
+import io.github.leewyatt.rxcontrols.RXRoseChart;
 import io.github.leewyatt.rxcontrols.RXSearchField;
 import io.github.leewyatt.rxcontrols.RXSeekBar;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
@@ -241,6 +242,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXRadioButtonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXRangeSliderDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXRatingDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXReactionButtonDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXRoseChartDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXRowDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXRowFXMLDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSearchFieldDemo;
@@ -402,6 +404,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXRatingSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXReactionButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXRibbonBadgeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXRipplePaneSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXRoseChartSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXRowSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSearchFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSeekBarSamples;
@@ -546,6 +549,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXRatingShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXReactionButtonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXRibbonBadgeShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXRipplePaneShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXRoseChartShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXRowShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSearchFieldShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSeekBarShowcase;
@@ -856,6 +860,8 @@ final class SamplerCatalog {
         c = SamplerCategory.CHARTS;
         list.add(single(c, RXDonutChart.class, RXDonutChartShowcase::new, RXDonutChartDemo.class)
                 .withSamples(RXDonutChartSamples::create));
+        list.add(single(c, RXRoseChart.class, RXRoseChartShowcase::new, RXRoseChartDemo.class)
+                .withSamples(RXRoseChartSamples::create));
         list.add(single(c, RXRadialBarChart.class, RXRadialBarChartShowcase::new, RXRadialBarChartDemo.class)
                 .withSamples(RXRadialBarChartSamples::create));
         list.add(single(c, RXCartesianChart.class, RXCartesianChartShowcase::new,

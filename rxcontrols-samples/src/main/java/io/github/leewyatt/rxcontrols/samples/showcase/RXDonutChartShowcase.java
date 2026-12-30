@@ -17,8 +17,12 @@ public class RXDonutChartShowcase extends ChartShowcase<RXChartItem, RXDonutChar
      * Creates the showcase.
      */
     public RXDonutChartShowcase() {
-        super(new RXDonutChart(new RXChartItem("Direct", 52), new RXChartItem("Search", 33),
+        this(new RXDonutChart(new RXChartItem("Direct", 52), new RXChartItem("Search", 33),
                 new RXChartItem("Social", 24), new RXChartItem("Other", 16)), "Shares of a whole as a ring or a pie");
+    }
+
+    RXDonutChartShowcase(RXDonutChart chart, String description) {
+        super(chart, description);
         chart.setTotalText("Visits");
     }
 

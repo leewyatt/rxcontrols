@@ -71,7 +71,7 @@ final class SamplerRelations {
         similar("RXKanbanView", "RXStepper", "RXSegmentedStepIndicator", "RXTimelineView");
         similar("RXSegmentedStepIndicator", "RXSegmentedProgressBar");
         similar("RXTextView", "RXHighlightTextView", "RXBBCodeView");
-        similar("RXDonutChart", "RXRadialBarChart", "RXTreemapChart");
+        similar("RXDonutChart", "RXRoseChart", "RXRadialBarChart", "RXTreemapChart");
         similar("RXCartesianChart", "RXHeatmapChart", "RXRadarChart", "RXBulletChart");
         similar("RXGauge", "RXBulletChart", "RXRadialBarChart", "RXCircularProgressIndicator");
         similar("RXFunnelChart", "RXBulletChart");

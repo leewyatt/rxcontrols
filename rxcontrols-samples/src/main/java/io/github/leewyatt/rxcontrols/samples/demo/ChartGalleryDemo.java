@@ -17,6 +17,7 @@ import io.github.leewyatt.rxcontrols.RXLineSeries;
 import io.github.leewyatt.rxcontrols.RXRadarChart;
 import io.github.leewyatt.rxcontrols.RXRadialBarChart;
 import io.github.leewyatt.rxcontrols.RXRangeSeries;
+import io.github.leewyatt.rxcontrols.RXRoseChart;
 import io.github.leewyatt.rxcontrols.RXSparkline;
 import io.github.leewyatt.rxcontrols.RXSwitchButton;
 import io.github.leewyatt.rxcontrols.RXTreemapChart;
@@ -160,6 +161,9 @@ public class ChartGalleryDemo extends Application {
 
         add("Orders", new RXFunnelChart(
                 items("Visits", 12000, "Product pages", 8640, "Carts", 4210, "Checkouts", 2380, "Orders", 1905)));
+
+        add("Busy days", new RXRoseChart(
+                items("Mon", 43, "Tue", 59, "Wed", 48, "Thu", 76, "Fri", 68, "Sat", 89, "Sun", 34)));
 
         VBox figures = new VBox(14.0, figure("Visits", RXSparkline.Type.AREA), figure("Orders", RXSparkline.Type.LINE),
                 figure("Refunds", RXSparkline.Type.BAR));
