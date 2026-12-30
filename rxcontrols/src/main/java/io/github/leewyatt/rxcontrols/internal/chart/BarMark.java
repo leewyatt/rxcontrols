@@ -105,8 +105,8 @@ final class BarMark extends CartesianMark {
             double length = frame.horizontal ? region.getWidth() : region.getHeight();
             region.setVisible(length > 0.0 && top[i] != base[i]);
             region.setBackground(!outermost[i] ? plain : upward ? up : down);
-            // A bar of 0 cannot be seen, but its label tells it from a missing value.
-            if (bar.isValueLabelsVisible() && i >= lead) {
+            // A bar of 0 cannot be seen, but its label tells it from a missing value, which has none.
+            if (bar.isValueLabelsVisible() && i >= lead && !Double.isNaN(values.target(i - lead))) {
                 Text text = label(used++, texts.apply(i - lead), stack != null);
                 text.setOpacity(labels.applyAsDouble(i - lead) * weight.at(shown));
                 if (stack == null) {

@@ -19,6 +19,7 @@ import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -597,6 +598,21 @@ public class RXCartesianChartTest {
             ChartTestSupport.layout(chart);
             assertTrue(chart.lookup(".area").getBoundsInParent().getMaxY()
                     <= chart.lookup(".axis-line").getBoundsInParent().getMaxY() + 1.0);
+        });
+    }
+
+    @Test
+    public void aMissingValueOfAStackedBarHasNoLabel() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXBarSeries first = new RXBarSeries("a", 80, null, 60);
+            RXBarSeries second = new RXBarSeries("b", 20, 30);
+            for (RXBarSeries series : List.of(first, second)) {
+                series.setStackGroup("one");
+                series.setValueLabelsVisible(true);
+                series.setValueTextFactory(value -> BigDecimal.valueOf(value.doubleValue()).toPlainString());
+            }
+            RXCartesianChart chart = chart(first, second);
+            assertEquals(List.of("80.0", "60.0", "20.0", "30.0"), ChartTestSupport.texts(chart, ".value-label"));
         });
     }
 
