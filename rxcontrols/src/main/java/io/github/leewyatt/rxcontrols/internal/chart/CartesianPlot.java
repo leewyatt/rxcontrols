@@ -317,6 +317,11 @@ public final class CartesianPlot extends ChartPlot {
                 CartesianMark::lowTarget);
         double[] first = extent(false);
         double[] second = extent(true);
+        if (first != null && second != null && secondary.hasSetRange() && !primary.hasSetRange()) {
+            // A set range stays as it is, so the primary axis takes over the grid of the secondary one.
+            boolean moved = secondary.aim(second, null, true);
+            return moved | primary.aim(first, secondary.hasInterval() ? secondary : null, true);
+        }
         // With all series off, the chart keeps the axis it had.
         boolean changed = primary.aim(first, null, first != null || second == null);
         // An axis without an interval has no grid to share.

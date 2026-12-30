@@ -205,6 +205,27 @@ public class RXCartesianChartTest {
         });
     }
 
+    @ParameterizedTest
+    @CsvSource({"75, 100, 0, 6", "1180, 100, 25, 5", "29, 98, 0, 5", "95, 120, 50, 3"})
+    public void theFirstAxisSharesTheGridOfASetSecondOne(double highest, double upper, double unit, int count)
+            throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXLineSeries second = new RXLineSeries("t", 40, 80, 60);
+            second.setSecondaryAxis(true);
+            RXCartesianChart chart = chart(new RXBarSeries("s", highest / 2.0, highest, highest / 3.0), second);
+            chart.getSecondaryAxis().setAutoRanging(false);
+            chart.getSecondaryAxis().setUpperBound(upper);
+            chart.getSecondaryAxis().setTickUnit(unit);
+            ChartTestSupport.layout(chart);
+            double center = chart.lookup(".plot").getLayoutBounds().getWidth() / 2.0;
+            List<Long> right = tickHeights(chart, center, false);
+            assertEquals(count, right.size());
+            assertEquals(right, tickHeights(chart, center, true));
+            assertEquals(count, ChartTestSupport.parts(chart, ".grid-line").size());
+            assertTrue(bars(chart).stream().allMatch(bar -> bar.getMinY() > -1.0));
+        });
+    }
+
     @Test
     public void theGridOfAnAxisFadesWithIt() throws Exception {
         RXBarSeries first = PulseTestSupport.onFx(() -> new RXBarSeries("s", 42, 75, 60));

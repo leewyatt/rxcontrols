@@ -88,10 +88,16 @@ final class CartesianAxis {
         return changed;
     }
 
+    /** Returns whether the application has set the range of the axis. */
+    boolean hasSetRange() {
+        double length = axis.getUpperBound() - axis.getLowerBound();
+        return !axis.isAutoRanging() && length > 0.0 && Double.isFinite(length);
+    }
+
     private NiceScale range(double[] extent, CartesianAxis grid) {
         double low = axis.getLowerBound();
         double high = axis.getUpperBound();
-        if (!axis.isAutoRanging() && high > low && Double.isFinite(high - low)) {
+        if (hasSetRange()) {
             double unit = axis.getTickUnit();
             boolean usable = unit > 0.0 && (high - low) / unit <= MAX_INTERVALS;
             return new NiceScale(low, high, usable ? unit : NiceScale.of(low, high, false, NiceScale.INTERVALS).unit());

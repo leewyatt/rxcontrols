@@ -38,7 +38,9 @@ import java.util.List;
  * instead of changing every value.</p>
  *
  * <p>The secondary axis shows while a visible series uses it. Both axes range on their own;
- * the secondary one takes over the number of intervals, so its ticks are on the grid.</p>
+ * the secondary one takes over the number of intervals, so its ticks are on the grid. If only
+ * the secondary axis has a set range, the value axis takes over its intervals instead. If both
+ * have one, choose tick units with the same number of intervals.</p>
  */
 public class RXCartesianChart extends RXChart<RXCartesianSeries> {
 
@@ -277,7 +279,8 @@ public class RXCartesianChart extends RXChart<RXCartesianSeries> {
     };
 
     /**
-     * Whether a line runs across the chart at every tick. The initial value is {@code true}.
+     * Whether a line runs across the chart at every tick. If the two axes have a set range with
+     * different ticks, the lines are at those of the value axis. The initial value is {@code true}.
      *
      * @return the grid-lines-visible property
      */
