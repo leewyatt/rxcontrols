@@ -21,7 +21,7 @@ public class RXSankeyChartShowcase extends LinkChartShowcase<RXSankeyChart> {
                 new RXChartLink("Gas", "Electricity", 34), new RXChartLink("Gas", "Heat", 46),
                 new RXChartLink("Oil", "Heat", 12), new RXChartLink("Oil", "Transport", 58),
                 new RXChartLink("Electricity", "Industry", 44), new RXChartLink("Electricity", "Homes", 36),
-                new RXChartLink("Electricity", "Transport", 14), new RXChartLink("Electricity", "Losses", 30),
+                new RXChartLink("Electricity", "Transport", 14), new RXChartLink("Electricity", "Losses", 20),
                 new RXChartLink("Heat", "Homes", 40), new RXChartLink("Heat", "Industry", 18)),
                 List.of("Solar", "Wind", "Gas", "Oil", "Electricity", "Heat", "Industry", "Homes", "Transport",
                         "Losses"),

@@ -119,6 +119,8 @@ load.getValues().remove(0);
 load.getValues().add(57);
 ```
 
+In a Sankey or chord chart, set the new `value` of the links you have instead of replacing them: they then move from the old value to the new one.
+
 Update on the JavaFX application thread, and stop your timer when the chart is no longer shown.
 
 ## Texts and clicks
@@ -226,10 +228,12 @@ Use `RXSankeyChart` where amounts pass through stages, and `RXChordChart` where 
 `getNodes()` is only needed to give nodes another order or a color of their own, or to switch one off. It can name some of them; the others follow:
 
 ```java
-energy.getNodes().setAll(new RXChartNode("Electricity", Color.GOLDENROD));
+energy.getNodes().setAll(new RXChartNode("Electricity", Color.SLATEGRAY));
 ```
 
-- **Sankey.** The chart finds the layers and an order with few crossings by itself. `nodeAlignment` decides where nodes stand that fit into several layers. The links must not form a loop: a link that closes one is left out, and a warning is logged. A name without room between two layers is cut or left out, and the tooltip still tells it. The legend is off at first because the nodes have names.
+The theme colors go by the order of the nodes, so the nodes named here take the first ones. When the links are loaded again and again, perhaps in another sequence each time, name all nodes once: then each of them keeps its color.
+
+- **Sankey.** The chart finds the layers and an order with few crossings by itself. `nodeAlignment` decides where nodes stand that fit into several layers. The links must not form a loop: a link that closes one is left out, and a warning is logged. A name without room between two layers is cut or left out, and so are values that do not fit; the tooltip still tells them. The legend is off at first because the nodes have names.
 - **Chord.** `setDirected(false)` is for links without a direction, such as calls between two cities. The chart is easy to read with up to about ten nodes.
 
 ## Gauge

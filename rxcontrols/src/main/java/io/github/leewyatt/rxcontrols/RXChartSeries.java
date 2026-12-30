@@ -8,8 +8,8 @@ import java.util.List;
 
 /**
  * A named row of values, one for each category of the chart: the outline of an
- * {@link RXRadarChart} or a row of an {@link RXHeatmapChart}. The series of an
- * {@link RXCartesianChart} derive from it.
+ * {@link RXRadarChart}, a row of an {@link RXHeatmapChart} or a band of an {@link RXStreamChart}.
+ * The series of an {@link RXCartesianChart} derive from it.
  */
 public class RXChartSeries extends RXChartElement {
 
