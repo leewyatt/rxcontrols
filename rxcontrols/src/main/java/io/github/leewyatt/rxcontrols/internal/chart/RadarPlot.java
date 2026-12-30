@@ -39,8 +39,8 @@ public final class RadarPlot extends ChartPlot {
     private static final double MIN_RADIUS_SHARE = 0.5;
 
     private final RXRadarChart chart;
-    private final Path rings = new Path();
-    private final Path spokes = new Path();
+    private final Path ringLines = new Path();
+    private final Path spokeLines = new Path();
     private final Line crosshair = new Line();
     private final Group outlinesGroup = new Group();
     private final Group markers = new Group();
@@ -66,14 +66,14 @@ public final class RadarPlot extends ChartPlot {
         this.chart = chart;
         // Like a clock face, the web is not mirrored.
         setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        rings.getStyleClass().add("grid-line");
-        spokes.getStyleClass().add("grid-line");
+        ringLines.getStyleClass().add("grid-line");
+        spokeLines.getStyleClass().add("grid-line");
         crosshair.getStyleClass().add("crosshair");
         crosshair.setVisible(false);
         for (Group group : List.of(outlinesGroup, markers, labels)) {
             group.setAutoSizeChildren(false);
         }
-        getChildren().addAll(rings, spokes, crosshair, outlinesGroup, markers, labels);
+        getChildren().addAll(ringLines, spokeLines, crosshair, outlinesGroup, markers, labels);
     }
 
     // ==================== Data ====================
@@ -290,13 +290,13 @@ public final class RadarPlot extends ChartPlot {
                 polygon(ringElements, sizes);
             }
         }
-        rings.getElements().setAll(ringElements);
+        ringLines.getElements().setAll(ringElements);
         List<PathElement> spokeElements = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             spokeElements.add(new MoveTo(centerX, centerY));
             spokeElements.add(new LineTo(x(i, radius), y(i, radius)));
         }
-        spokes.getElements().setAll(spokeElements);
+        spokeLines.getElements().setAll(spokeElements);
     }
 
     private double x(int index, double distance) {

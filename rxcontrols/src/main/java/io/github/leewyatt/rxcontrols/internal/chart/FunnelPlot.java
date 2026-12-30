@@ -90,11 +90,11 @@ public final class FunnelPlot extends ChartPlot {
             }
             // A stage that leaves keeps its breadth, and the others close the gap.
             double breadth = max > 0.0 ? ItemMark.drawnValue(stage.item) / max : 0.0;
-            changed |= stage.value.aim(shown ? breadth : stage.value.target());
+            changed |= stage.amount.aim(shown ? breadth : stage.amount.target());
             changed |= stage.weight.aim(shown ? 1.0 : 0.0);
             double rate = shown && before != null ? rate(stage.item, before) : Double.NaN;
             if (!Double.isNaN(rate)) {
-                stage.rate.setText(RXFormat.percent(rate, 1));
+                stage.conversion.setText(RXFormat.percent(rate, 1));
             }
             changed |= stage.linked.aim(Double.isNaN(rate) ? 0.0 : 1.0);
             before = shown ? stage.item : before;
@@ -113,7 +113,7 @@ public final class FunnelPlot extends ChartPlot {
     protected void commit() {
         for (int i = 0; i < stages.size(); i++) {
             double progress = progress(i, stages.size());
-            stages.get(i).value.commit(progress);
+            stages.get(i).amount.commit(progress);
             stages.get(i).weight.commit(progress);
             stages.get(i).linked.commit(progress);
         }
@@ -124,7 +124,7 @@ public final class FunnelPlot extends ChartPlot {
     @Override
     protected void enter() {
         for (Stage stage : stages) {
-            stage.value.startFrom(0.0);
+            stage.amount.startFrom(0.0);
             stage.weight.startFrom(stage.weight.target());
             stage.linked.startFrom(0.0);
         }
@@ -167,7 +167,7 @@ public final class FunnelPlot extends ChartPlot {
             Stage stage = stages.get(i);
             double progress = progress(i, stages.size());
             stage.shown = stage.weight.at(progress);
-            stage.share = stage.value.at(progress);
+            stage.share = stage.amount.at(progress);
             stage.link = stage.linked.at(progress);
             weights += stage.shown;
         }
@@ -223,10 +223,10 @@ public final class FunnelPlot extends ChartPlot {
         for (Stage stage : stages) {
             // Weighted, so that the room grows and shrinks with the label that needs it.
             rooms.names = Math.max(rooms.names, stage.shown * Math.ceil(stage.name.prefWidth(-1.0)));
-            rooms.values = Math.max(rooms.values, stage.shown * Math.ceil(stage.text.prefWidth(-1.0)));
+            rooms.values = Math.max(rooms.values, stage.shown * Math.ceil(stage.value.prefWidth(-1.0)));
             lines = Math.max(lines, stage.name.prefHeight(-1.0));
-            double rateWidth = Math.ceil(stage.rate.prefWidth(-1.0));
-            double rateHeight = Math.ceil(stage.rate.prefHeight(-1.0));
+            double rateWidth = Math.ceil(stage.conversion.prefWidth(-1.0));
+            double rateHeight = Math.ceil(stage.conversion.prefHeight(-1.0));
             rateLength = Math.max(rateLength, stage.linked.target() * (horizontal ? rateWidth : rateHeight));
             rateBreadth = Math.max(rateBreadth, stage.link * (horizontal ? rateHeight : rateWidth));
         }
@@ -322,10 +322,10 @@ public final class FunnelPlot extends ChartPlot {
         private final Tween linked = new Tween(0.0);
         private final Path shape = new Path();
         private final Label name = new Label();
-        private final Label text = new Label();
+        private final Label value = new Label();
         private final Region arrow = RXSizing.lockToPrefSize(new Region());
-        private final Label rate = new Label(null, arrow);
-        private final Group root = new Group(shape, name, text, rate);
+        private final Label conversion = new Label(null, arrow);
+        private final Group root = new Group(shape, name, value, conversion);
 
         // What the transition shows now.
         private double shown;
@@ -342,8 +342,8 @@ public final class FunnelPlot extends ChartPlot {
             shape.setStroke(null);
             shape.getStyleClass().add("shape");
             name.getStyleClass().add("name");
-            text.getStyleClass().add("value");
-            rate.getStyleClass().add("conversion");
+            value.getStyleClass().add("value");
+            conversion.getStyleClass().add("conversion");
             arrow.getStyleClass().add("arrow");
         }
 
@@ -351,7 +351,7 @@ public final class FunnelPlot extends ChartPlot {
             color = fill;
             shape.setFill(fill);
             name.setText(item.getName());
-            text.setText(context.valueText(item.getValue()));
+            value.setText(context.valueText(item.getValue()));
         }
 
         /**
@@ -422,29 +422,29 @@ public final class FunnelPlot extends ChartPlot {
         private void placeLabels(Rooms rooms, double pitch, double gap, double breadth) {
             boolean labeled = rooms.labels > 0.0;
             name.setVisible(labeled);
-            text.setVisible(labeled);
+            value.setVisible(labeled);
             if (labeled) {
                 double middle = start + length / 2.0;
                 double line = name.prefHeight(-1.0);
                 double nameWidth = Math.ceil(name.prefWidth(-1.0));
-                double textWidth = Math.ceil(text.prefWidth(-1.0));
+                double textWidth = Math.ceil(value.prefWidth(-1.0));
                 if (horizontal) {
                     double most = Math.max(0.0, pitch - gap);
                     place(name, middle - Math.min(most, nameWidth) / 2.0, line / 2.0, Math.min(most, nameWidth));
-                    place(text, middle - Math.min(most, textWidth) / 2.0, line * 1.5, Math.min(most, textWidth));
+                    place(value, middle - Math.min(most, textWidth) / 2.0, line * 1.5, Math.min(most, textWidth));
                 } else {
                     place(name, 0.0, middle, Math.min(rooms.names, nameWidth));
-                    place(text, rooms.labels - BODY_GAP - textWidth, middle, textWidth);
+                    place(value, rooms.labels - BODY_GAP - textWidth, middle, textWidth);
                 }
             }
-            rate.setVisible(rooms.rates > 0.0 && link > 0.0);
-            if (rate.isVisible()) {
+            conversion.setVisible(rooms.rates > 0.0 && link > 0.0);
+            if (conversion.isVisible()) {
                 arrow.setRotate(horizontal ? -90.0 : 0.0);
-                rate.setOpacity(link);
-                double rateWidth = Math.ceil(rate.prefWidth(-1.0));
+                conversion.setOpacity(link);
+                double rateWidth = Math.ceil(conversion.prefWidth(-1.0));
                 double boundary = start - gap / 2.0;
                 double across = breadth - (rooms.rates - BODY_GAP) / 2.0;
-                place(rate, x(boundary, across) - rateWidth / 2.0, y(boundary, across), rateWidth);
+                place(conversion, x(boundary, across) - rateWidth / 2.0, y(boundary, across), rateWidth);
             }
         }
 

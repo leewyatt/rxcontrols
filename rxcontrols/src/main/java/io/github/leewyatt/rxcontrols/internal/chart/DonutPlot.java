@@ -27,7 +27,7 @@ public final class DonutPlot extends ChartPlot {
     private final Path track = new Path();
     private final VBox total = new VBox();
     private final Text totalValue = new Text();
-    private final Text totalText = new Text();
+    private final Text totalCaption = new Text();
     private final List<Slice> slices = new ArrayList<>();
     private final Tween sweep = new Tween(360.0);
     private Node center;
@@ -53,8 +53,8 @@ public final class DonutPlot extends ChartPlot {
         track.getStyleClass().add("track");
         total.getStyleClass().add("total");
         totalValue.getStyleClass().add("value");
-        totalText.getStyleClass().add("caption");
-        total.getChildren().addAll(totalValue, totalText);
+        totalCaption.getStyleClass().add("caption");
+        total.getChildren().addAll(totalValue, totalCaption);
         total.setMouseTransparent(true);
         getChildren().addAll(track, total);
     }
@@ -77,10 +77,10 @@ public final class DonutPlot extends ChartPlot {
             int index = items == null ? -1 : items.indexOf(slice.item);
             if (index >= 0) {
                 slice.color = context.color(index, slice.item.getColor());
-                slice.path.setFill(slice.color);
-                slice.path.setStroke(slice.color);
+                slice.root.setFill(slice.color);
+                slice.root.setStroke(slice.color);
             }
-            changed |= slice.value.aim(index < 0 ? 0.0 : ItemMark.drawnValue(slice.item));
+            changed |= slice.amount.aim(index < 0 ? 0.0 : ItemMark.drawnValue(slice.item));
         }
         if (itemsChanged) {
             showSlices();
@@ -92,7 +92,7 @@ public final class DonutPlot extends ChartPlot {
     private void showSlices() {
         List<Node> nodes = new ArrayList<>();
         nodes.add(track);
-        slices.forEach(slice -> nodes.add(slice.path));
+        slices.forEach(slice -> nodes.add(slice.root));
         if (center != null) {
             nodes.add(center);
         }
@@ -108,24 +108,24 @@ public final class DonutPlot extends ChartPlot {
         total.setVisible(center == null && chart.isTotalVisible());
         String text = chart.getTotalText();
         boolean named = text != null && !text.isEmpty();
-        totalText.setText(named ? text : "");
-        totalText.setVisible(named);
-        totalText.setManaged(named);
+        totalCaption.setText(named ? text : "");
+        totalCaption.setVisible(named);
+        totalCaption.setManaged(named);
     }
 
     /** {@inheritDoc} */
     @Override
     protected void commit() {
-        slices.forEach(slice -> slice.value.commit(progress()));
+        slices.forEach(slice -> slice.amount.commit(progress()));
         sweep.commit(progress());
-        double shown = slices.stream().mapToDouble(slice -> slice.value.at(0.0)).sum();
-        drop(slice -> slice.gone && slice.value.at(0.0) <= shown * Tween.FADED);
+        double shown = slices.stream().mapToDouble(slice -> slice.amount.at(0.0)).sum();
+        drop(slice -> slice.gone && slice.amount.at(0.0) <= shown * Tween.FADED);
     }
 
     /** {@inheritDoc} */
     @Override
     protected void enter() {
-        slices.forEach(slice -> slice.value.startFrom(slice.value.target()));
+        slices.forEach(slice -> slice.amount.startFrom(slice.amount.target()));
         sweep.startFrom(0.0);
     }
 
@@ -170,7 +170,7 @@ public final class DonutPlot extends ChartPlot {
         double sum = 0.0;
         int drawn = 0;
         for (Slice slice : slices) {
-            double value = slice.value.at(progress);
+            double value = slice.amount.at(progress);
             sum += value;
             drawn += value > 0.0 ? 1 : 0;
         }
@@ -182,11 +182,11 @@ public final class DonutPlot extends ChartPlot {
         double gap = drawn > 1 ? Math.max(0.0, chart.getSliceGap()) : 0.0;
         double corner = Math.max(0.0, chart.getSliceRadius());
         for (Slice slice : slices) {
-            double value = slice.value.at(progress);
+            double value = slice.amount.at(progress);
             slice.start = angle;
             slice.sweep = sum > 0.0 ? turn * value / sum : 0.0;
             // The edge of a gap fades in with a slice that grows from nothing.
-            RingShapes.slice(slice.path, centerX, centerY, inner, outer, slice.start, slice.sweep, gap, corner);
+            RingShapes.slice(slice.root, centerX, centerY, inner, outer, slice.start, slice.sweep, gap, corner);
             angle += slice.sweep;
         }
 
@@ -210,7 +210,7 @@ public final class DonutPlot extends ChartPlot {
 
     /** The sum of the moment, counting up while the ring opens. */
     private double shownTotal(double sum, double progress) {
-        double target = slices.stream().mapToDouble(slice -> slice.value.target()).sum();
+        double target = slices.stream().mapToDouble(slice -> slice.amount.target()).sum();
         return isSettled() ? target : ChartTexts.counting(sum * sweep.at(progress) / 360.0, target);
     }
 
@@ -228,7 +228,7 @@ public final class DonutPlot extends ChartPlot {
                 offset += 360.0;
             }
             // A slice that is closing no longer counts for the shares.
-            if (slice.value.target() > 0.0 && offset <= Math.abs(slice.sweep)) {
+            if (slice.amount.target() > 0.0 && offset <= Math.abs(slice.sweep)) {
                 return slice;
             }
         }
@@ -244,7 +244,7 @@ public final class DonutPlot extends ChartPlot {
             return;
         }
         emphasize(slice.item);
-        double sum = slices.stream().mapToDouble(mark -> mark.value.target()).sum();
+        double sum = slices.stream().mapToDouble(mark -> mark.amount.target()).sum();
         double value = slice.item.getValue();
         context.showTooltip(null, List.of(new TooltipRow(slice.color, slice.item.getName(),
                 ChartTexts.withShare(context.valueText(value), value / sum))), x, y);
@@ -270,21 +270,21 @@ public final class DonutPlot extends ChartPlot {
     @Override
     protected void showEmphasis(Object key) {
         boolean all = !(key instanceof RXChartItem item) || !item.isVisible();
-        fade(slices.stream().map(slice -> slice.path).toList(),
+        fade(slices.stream().map(slice -> slice.root).toList(),
                 node -> all || node.getUserData() == key ? 1.0 : DIMMED);
     }
 
     private static final class Slice extends ItemMark {
 
-        private final Path path = new Path();
+        private final Path root = new Path();
         private double start;
         private double sweep;
 
         private Slice(RXChartItem item) {
             super(item);
-            path.getStyleClass().add("slice");
-            path.setStrokeLineJoin(StrokeLineJoin.ROUND);
-            path.setUserData(item);
+            root.getStyleClass().add("slice");
+            root.setStrokeLineJoin(StrokeLineJoin.ROUND);
+            root.setUserData(item);
         }
     }
 }

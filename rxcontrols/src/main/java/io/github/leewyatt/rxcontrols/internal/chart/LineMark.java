@@ -25,9 +25,9 @@ final class LineMark extends CartesianMark {
     /** The dot at the category under the pointer; the plot shows it above all series. */
     final Group marker = new Group();
 
-    private final RXLineSeries line;
+    private final RXLineSeries lineSeries;
     private final Path area = new Path();
-    private final Path stroke = new Path();
+    private final Path line = new Path();
     private final Path separator = new Path();
     private final Path symbols = new Path();
     private final Circle halo = new Circle(11.0);
@@ -37,10 +37,10 @@ final class LineMark extends CartesianMark {
 
     LineMark(RXLineSeries series, CartesianAxis axis, boolean secondary, boolean horizontal) {
         super(series, axis, secondary);
-        this.line = series;
+        lineSeries = series;
         this.horizontal = horizontal;
         area.getStyleClass().add("area");
-        stroke.getStyleClass().add("line");
+        line.getStyleClass().add("line");
         separator.getStyleClass().add("separator");
         symbols.getStyleClass().add("symbols");
         halo.getStyleClass().add("halo");
@@ -49,7 +49,7 @@ final class LineMark extends CartesianMark {
         marker.getChildren().addAll(halo, dot);
         marker.setVisible(false);
         root.getStyleClass().add("line-series");
-        root.getChildren().addAll(area, stroke, separator, symbols);
+        root.getChildren().addAll(area, line, separator, symbols);
     }
 
     @Override
@@ -59,20 +59,20 @@ final class LineMark extends CartesianMark {
 
     @Override
     void readLook() {
-        String group = line.getStackGroup();
+        String group = lineSeries.getStackGroup();
         stack = group == null ? null : "line/" + secondary + "/" + group;
-        filledStack = stack != null && line.isAreaVisible();
-        area.setVisible(line.isAreaVisible());
+        filledStack = stack != null && lineSeries.isAreaVisible();
+        area.setVisible(lineSeries.isAreaVisible());
         area.setStroke(null);
         area.setFill(filledStack ? color : ChartColors.gradient(ChartColors.fade(color, AREA_OPACITY),
                 ChartColors.fade(color, 0.02), horizontal));
-        stroke.setVisible(!filledStack);
-        stroke.setStroke(color);
-        stroke.setFill(null);
-        if (line.isDashed()) {
-            stroke.getStrokeDashArray().setAll(5.0, 6.0);
+        line.setVisible(!filledStack);
+        line.setStroke(color);
+        line.setFill(null);
+        if (lineSeries.isDashed()) {
+            line.getStrokeDashArray().setAll(5.0, 6.0);
         } else {
-            stroke.getStrokeDashArray().clear();
+            line.getStrokeDashArray().clear();
         }
         separator.setVisible(filledStack);
         separator.setFill(null);
@@ -119,16 +119,16 @@ final class LineMark extends CartesianMark {
                 from = to + 1;
             }
         }
-        for (Path path : List.of(area, stroke, separator, symbols)) {
+        for (Path path : List.of(area, line, separator, symbols)) {
             path.setOpacity(shown);
         }
-        stroke.getElements().setAll(filledStack ? List.of() : lineElements);
+        line.getElements().setAll(filledStack ? List.of() : lineElements);
         separator.getElements().setAll(filledStack ? lineElements : List.of());
         area.getElements().setAll(areaElements);
         symbols.getElements().setAll(symbolElements);
 
         int used = 0;
-        if (line.isValueLabelsVisible() && shown > 0.0) {
+        if (lineSeries.isValueLabelsVisible() && shown > 0.0) {
             for (int i = lead; i < top.length; i++) {
                 // A stacked line goes on over a missing value, which has no label.
                 double c = frame.category(i - lead);
@@ -158,11 +158,11 @@ final class LineMark extends CartesianMark {
         if (dense) {
             count = LineShapes.thin(c, v, b);
         }
-        boolean smooth = line.isSmooth() && !dense;
+        boolean smooth = lineSeries.isSmooth() && !dense;
         double[] slopes = smooth ? SmoothCurve.slopes(c, v, count) : new double[count];
         lineElements.add(new MoveTo(frame.x(c[0], v[0]), frame.y(c[0], v[0])));
         LineShapes.curve(frame, c, v, slopes, count, smooth, lineElements);
-        if (line.isAreaVisible() && count > 1) {
+        if (lineSeries.isAreaVisible() && count > 1) {
             areaElements.add(new MoveTo(frame.x(c[0], v[0]), frame.y(c[0], v[0])));
             LineShapes.curve(frame, c, v, slopes, count, smooth, areaElements);
             areaElements.add(new LineTo(frame.x(c[count - 1], b[count - 1]), frame.y(c[count - 1], b[count - 1])));
@@ -175,7 +175,7 @@ final class LineMark extends CartesianMark {
             reverse(c, count);
         }
         // A point without a neighbor has no line to show it.
-        if (line.isSymbolsVisible() && !dense || count == 1) {
+        if (lineSeries.isSymbolsVisible() && !dense || count == 1) {
             for (int i = 0; i < count; i++) {
                 RingShapes.circle(symbolElements, frame.x(c[i], v[i]), frame.y(c[i], v[i]), SYMBOL_RADIUS);
             }

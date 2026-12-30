@@ -95,7 +95,7 @@ public final class RadialBarPlot extends ChartPlot {
                         context.valueText(bar.item.getValue()));
             }
             double share = Math.min(1.0, ItemMark.drawnValue(bar.item) / max);
-            changed |= bar.value.aim(index < 0 ? 0.0 : share);
+            changed |= bar.amount.aim(index < 0 ? 0.0 : share);
             changed |= bar.weight.aim(index >= 0 && bar.item.isVisible() ? 1.0 : 0.0);
         }
         return changed;
@@ -106,7 +106,7 @@ public final class RadialBarPlot extends ChartPlot {
     protected void commit() {
         for (int i = 0; i < bars.size(); i++) {
             double progress = progress(i, bars.size());
-            bars.get(i).value.commit(progress);
+            bars.get(i).amount.commit(progress);
             bars.get(i).weight.commit(progress);
         }
         drop(bar -> bar.gone && bar.weight.isFaded());
@@ -116,7 +116,7 @@ public final class RadialBarPlot extends ChartPlot {
     @Override
     protected void enter() {
         for (Bar bar : bars) {
-            bar.value.startFrom(0.0);
+            bar.amount.startFrom(0.0);
             bar.weight.startFrom(bar.weight.target());
         }
     }
@@ -172,7 +172,7 @@ public final class RadialBarPlot extends ChartPlot {
         if (labeled) {
             for (Bar bar : bars) {
                 nameWidth = Math.max(nameWidth, bar.name.prefWidth(-1.0));
-                valueWidth = Math.max(valueWidth, bar.text.prefWidth(-1.0));
+                valueWidth = Math.max(valueWidth, bar.value.prefWidth(-1.0));
             }
         }
         double before = 0.0;
@@ -185,7 +185,7 @@ public final class RadialBarPlot extends ChartPlot {
             bar.root.setOpacity(weight);
             bar.root.setVisible(weight > 0.0);
             bar.draw(bar.track, 1.0, sweep);
-            bar.draw(bar.arc, bar.value.at(progress), sweep);
+            bar.draw(bar.arc, bar.amount.at(progress), sweep);
             bar.showLabel(labeled, nameWidth, valueWidth);
         }
     }
@@ -258,7 +258,7 @@ public final class RadialBarPlot extends ChartPlot {
         private final Arc arc = new Arc();
         private final Region symbol = RXSizing.lockToPrefSize(new Region());
         private final Label name = new Label();
-        private final Label text = new Label();
+        private final Label value = new Label();
         private final Group root = new Group();
         private double radius;
 
@@ -271,14 +271,14 @@ public final class RadialBarPlot extends ChartPlot {
             arc.getStyleClass().add("arc");
             symbol.getStyleClass().add("symbol");
             name.getStyleClass().add("name");
-            text.getStyleClass().add("value");
+            value.getStyleClass().add("value");
             for (Arc shape : List.of(track, arc)) {
                 shape.setType(ArcType.OPEN);
                 shape.setFill(null);
                 shape.setStrokeLineCap(StrokeLineCap.ROUND);
                 shape.setStartAngle(START);
             }
-            root.getChildren().addAll(track, arc, symbol, name, text);
+            root.getChildren().addAll(track, arc, symbol, name, value);
         }
 
         private void show(Color fill, Color trackFill, String valueText) {
@@ -290,7 +290,7 @@ public final class RadialBarPlot extends ChartPlot {
                 symbol.setBackground(new Background(new BackgroundFill(fill, new CornerRadii(100.0), Insets.EMPTY)));
             }
             name.setText(item.getName());
-            text.setText(valueText);
+            value.setText(valueText);
         }
 
         private void draw(Arc shape, double share, double sweep) {
@@ -305,7 +305,7 @@ public final class RadialBarPlot extends ChartPlot {
         }
 
         private void showLabel(boolean labeled, double nameWidth, double valueWidth) {
-            for (Node node : List.of(symbol, name, text)) {
+            for (Node node : List.of(symbol, name, value)) {
                 node.setVisible(labeled);
             }
             if (!labeled) {
@@ -313,11 +313,11 @@ public final class RadialBarPlot extends ChartPlot {
             }
             double y = centerY - radius;
             double end = centerX - thickness / 2.0 - LABEL_GAP;
-            double valueX = end - text.prefWidth(-1.0);
+            double valueX = end - value.prefWidth(-1.0);
             double symbolSize = symbol.prefWidth(-1.0);
             double nameEnd = end - valueWidth - LABEL_GAP;
             double nameX = Math.max(symbolSize + SYMBOL_GAP, nameEnd - Math.max(nameWidth, outer * 0.35));
-            place(text, valueX, y, text.prefWidth(-1.0));
+            place(value, valueX, y, value.prefWidth(-1.0));
             place(name, nameX, y, Math.max(0.0, Math.min(name.prefWidth(-1.0), nameEnd - nameX)));
             symbol.resizeRelocate(nameX - SYMBOL_GAP - symbolSize, snapPositionY(y - symbolSize / 2.0),
                     symbolSize, symbolSize);

@@ -39,10 +39,10 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
     private final GaugeArc arc = new GaugeArc();
     private final Label value = new Label();
     private final Label caption = new Label();
-    private final Label minLabel = new Label();
-    private final Label maxLabel = new Label();
+    private final Label minBoundLabel = new Label();
+    private final Label maxBoundLabel = new Label();
     // Like a clock face, the dial is not mirrored.
-    private final Pane dial = new Pane(arc, value, caption, minLabel, maxLabel) {
+    private final Pane dial = new Pane(arc, value, caption, minBoundLabel, maxBoundLabel) {
         @Override
         protected void layoutChildren() {
             layoutDial(getWidth(), getHeight());
@@ -76,8 +76,8 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
         dial.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         value.getStyleClass().add("value");
         caption.getStyleClass().add("caption");
-        minLabel.getStyleClass().add("bound-label");
-        maxLabel.getStyleClass().add("bound-label");
+        minBoundLabel.getStyleClass().add("bound-label");
+        maxBoundLabel.getStyleClass().add("bound-label");
         getChildren().add(dial);
 
         disposer.registerListener(gauge.valueProperty(), this::moveToValue);
@@ -155,8 +155,8 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
     private void updateTexts() {
         RXGauge gauge = getSkinnable();
         caption.setText(gauge.getCaption());
-        minLabel.setText(text(gauge.getMin()));
-        maxLabel.setText(text(gauge.getMax()));
+        minBoundLabel.setText(text(gauge.getMin()));
+        maxBoundLabel.setText(text(gauge.getMax()));
         updateSize();
     }
 
@@ -183,7 +183,8 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
 
     private double labelHeight() {
         // A full circle has no ends to label.
-        return getSkinnable().isBoundLabelsVisible() && sweep() < 360.0 ? minLabel.prefHeight(-1.0) + LABEL_GAP : 0.0;
+        boolean labeled = getSkinnable().isBoundLabelsVisible() && sweep() < 360.0;
+        return labeled ? minBoundLabel.prefHeight(-1.0) + LABEL_GAP : 0.0;
     }
 
     /** How far the arc reaches below its center; negative if it ends above. */
@@ -275,12 +276,12 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
 
     private void placeBounds(double cx, double end, double radius, double sweep) {
         double offset = radius * Math.sin(Math.toRadians(sweep / 2.0));
-        double needed = (minLabel.prefWidth(-1.0) + maxLabel.prefWidth(-1.0)) / 2.0 + LABEL_GAP;
+        double needed = (minBoundLabel.prefWidth(-1.0) + maxBoundLabel.prefWidth(-1.0)) / 2.0 + LABEL_GAP;
         boolean labeled = getSkinnable().isBoundLabelsVisible() && 2.0 * offset >= needed;
-        minLabel.setVisible(labeled);
-        maxLabel.setVisible(labeled);
-        place(minLabel, cx - offset, end + LABEL_GAP, Double.MAX_VALUE);
-        place(maxLabel, cx + offset, end + LABEL_GAP, Double.MAX_VALUE);
+        minBoundLabel.setVisible(labeled);
+        maxBoundLabel.setVisible(labeled);
+        place(minBoundLabel, cx - offset, end + LABEL_GAP, Double.MAX_VALUE);
+        place(maxBoundLabel, cx + offset, end + LABEL_GAP, Double.MAX_VALUE);
     }
 
     private static void place(Label label, double centerX, double y, double maxWidth) {

@@ -80,7 +80,7 @@ final class CartesianAxis {
         for (Double value : wanted.keySet()) {
             Tick tick = ticks.computeIfAbsent(value, this::createTick);
             tick.content = text(value);
-            tick.text.setText(ChartTexts.signInFront(tick.content, labels));
+            tick.label.setText(ChartTexts.signInFront(tick.content, labels));
         }
         for (Map.Entry<Double, Tick> entry : ticks.entrySet()) {
             changed |= entry.getValue().opacity.aim(wanted.containsKey(entry.getKey()) ? 1.0 : 0.0);
@@ -111,8 +111,8 @@ final class CartesianAxis {
 
     private Tick createTick(double value) {
         Tick tick = new Tick();
-        labels.getChildren().add(tick.text);
-        gridLines.getChildren().add(tick.line);
+        labels.getChildren().add(tick.label);
+        gridLines.getChildren().add(tick.gridLine);
         return tick;
     }
 
@@ -142,8 +142,8 @@ final class CartesianAxis {
         ticks.values().removeIf(tick -> {
             boolean gone = condition.test(tick);
             if (gone) {
-                labels.getChildren().remove(tick.text);
-                gridLines.getChildren().remove(tick.line);
+                labels.getChildren().remove(tick.label);
+                gridLines.getChildren().remove(tick.gridLine);
             }
             return gone;
         });
@@ -175,8 +175,8 @@ final class CartesianAxis {
         if (axis.isTickLabelsVisible()) {
             for (Tick tick : ticks.values()) {
                 if (tick.opacity.target() > 0.0) {
-                    size = Math.max(size, horizontal ? tick.text.getLayoutBounds().getHeight()
-                            : tick.text.getLayoutBounds().getWidth());
+                    size = Math.max(size, horizontal ? tick.label.getLayoutBounds().getHeight()
+                            : tick.label.getLayoutBounds().getWidth());
                 }
             }
             size += LABEL_GAP;
@@ -215,8 +215,8 @@ final class CartesianAxis {
         double distance = high > low ? length * scale.unit() / (high - low) : length;
         int every = 1;
         for (Tick tick : ticks.values()) {
-            double size = frame.horizontal ? tick.text.getLayoutBounds().getWidth() + LABEL_GAP
-                    : tick.text.getLayoutBounds().getHeight() * MIN_LABEL_DISTANCE;
+            double size = frame.horizontal ? tick.label.getLayoutBounds().getWidth() + LABEL_GAP
+                    : tick.label.getLayoutBounds().getHeight() * MIN_LABEL_DISTANCE;
             every = Math.max(every, (int) Math.ceil(size / Math.max(1.0, distance) - 0.01));
         }
         int index = 0;
@@ -230,21 +230,21 @@ final class CartesianAxis {
             double opacity = tick.opacity.at(progress) * shown * Math.max(0.0, 1.0 - Math.max(0.0, beyond)
                     / FADE_DISTANCE);
             // The chart may have been turned around since the texts were made.
-            tick.text.setText(ChartTexts.signInFront(tick.content, labels));
-            tick.text.setOpacity(opacity);
-            tick.text.setVisible(axis.isTickLabelsVisible() && fits);
-            tick.line.setOpacity(opacity);
+            tick.label.setText(ChartTexts.signInFront(tick.content, labels));
+            tick.label.setOpacity(opacity);
+            tick.label.setVisible(axis.isTickLabelsVisible() && fits);
+            tick.gridLine.setOpacity(opacity);
             double crisp = Math.floor(position) + 0.5;
             if (frame.horizontal) {
-                tick.line(crisp, frame.top, crisp, frame.top + frame.height);
-                tick.text.setX(position - tick.text.getLayoutBounds().getWidth() / 2.0);
-                tick.text.setY(secondary ? frame.top - LABEL_GAP - tick.text.getLayoutBounds().getHeight() / 2.0
-                        : frame.top + frame.height + LABEL_GAP + tick.text.getLayoutBounds().getHeight() / 2.0);
+                tick.placeLine(crisp, frame.top, crisp, frame.top + frame.height);
+                tick.label.setX(position - tick.label.getLayoutBounds().getWidth() / 2.0);
+                tick.label.setY(secondary ? frame.top - LABEL_GAP - tick.label.getLayoutBounds().getHeight() / 2.0
+                        : frame.top + frame.height + LABEL_GAP + tick.label.getLayoutBounds().getHeight() / 2.0);
             } else {
-                tick.line(frame.left, crisp, frame.left + frame.width, crisp);
-                tick.text.setX(secondary ? frame.left + frame.width + LABEL_GAP
-                        : frame.left - LABEL_GAP - tick.text.getLayoutBounds().getWidth());
-                tick.text.setY(position);
+                tick.placeLine(frame.left, crisp, frame.left + frame.width, crisp);
+                tick.label.setX(secondary ? frame.left + frame.width + LABEL_GAP
+                        : frame.left - LABEL_GAP - tick.label.getLayoutBounds().getWidth());
+                tick.label.setY(position);
             }
         }
         title.setOpacity(shown);
@@ -256,22 +256,22 @@ final class CartesianAxis {
 
     private static final class Tick {
 
-        private final Text text = new Text();
-        private final Line line = new Line();
+        private final Text label = new Text();
+        private final Line gridLine = new Line();
         private final Tween opacity = new Tween(0.0);
         private String content;
 
         private Tick() {
-            text.getStyleClass().add("tick-label");
-            text.setTextOrigin(VPos.CENTER);
-            line.getStyleClass().add("grid-line");
+            label.getStyleClass().add("tick-label");
+            label.setTextOrigin(VPos.CENTER);
+            gridLine.getStyleClass().add("grid-line");
         }
 
-        private void line(double x1, double y1, double x2, double y2) {
-            line.setStartX(x1);
-            line.setStartY(y1);
-            line.setEndX(x2);
-            line.setEndY(y2);
+        private void placeLine(double x1, double y1, double x2, double y2) {
+            gridLine.setStartX(x1);
+            gridLine.setStartY(y1);
+            gridLine.setEndX(x2);
+            gridLine.setEndY(y2);
         }
     }
 }

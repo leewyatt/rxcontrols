@@ -88,8 +88,8 @@ public final class BulletPlot extends ChartPlot {
             }
             boolean shown = present && row.item.isVisible();
             // A row that goes keeps its bar while it fades.
-            changed |= row.value.aim(shown ? ItemMark.drawnValue(row.item) : row.value.target());
-            changed |= row.target.aim(shown ? drawnTarget(row.bullet) : row.target.target());
+            changed |= row.amount.aim(shown ? ItemMark.drawnValue(row.item) : row.amount.target());
+            changed |= row.goal.aim(shown ? drawnTarget(row.bullet) : row.goal.target());
             changed |= row.weight.aim(shown ? 1.0 : 0.0);
         }
         return changed;
@@ -102,8 +102,8 @@ public final class BulletPlot extends ChartPlot {
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
             double progress = progress(i, rows.size());
-            row.value.commit(progress);
-            row.target.commit(progress);
+            row.amount.commit(progress);
+            row.goal.commit(progress);
             row.weight.commit(progress);
         }
         drop(row -> row.gone && row.weight.isFaded());
@@ -114,8 +114,8 @@ public final class BulletPlot extends ChartPlot {
     protected void enter() {
         max.startFrom(max.target());
         for (Row row : rows) {
-            row.value.startFrom(0.0);
-            row.target.startFrom(0.0);
+            row.amount.startFrom(0.0);
+            row.goal.startFrom(0.0);
             row.weight.startFrom(row.weight.target());
         }
     }
@@ -158,7 +158,7 @@ public final class BulletPlot extends ChartPlot {
             Row row = rows.get(i);
             weights += row.weight.at(progress(i, rows.size()));
             nameWidth = Math.max(nameWidth, Math.ceil(row.name.prefWidth(-1.0)));
-            valueWidth = Math.max(valueWidth, Math.ceil(row.text.prefWidth(-1.0)));
+            valueWidth = Math.max(valueWidth, Math.ceil(row.value.prefWidth(-1.0)));
         }
         nameWidth = Math.min(nameWidth, width * MAX_NAME_SHARE);
         double left = nameWidth > 0.0 ? nameWidth + LABEL_GAP : 0.0;
@@ -234,14 +234,14 @@ public final class BulletPlot extends ChartPlot {
     private final class Row extends ItemMark {
 
         private final RXBulletItem bullet;
-        private final Tween target = new Tween(Double.NaN);
+        private final Tween goal = new Tween(Double.NaN);
         private final Tween weight = new Tween(0.0);
         private final Label name = new Label();
-        private final Label text = new Label();
+        private final Label value = new Label();
         private final Region track = new Region();
         private final Region bar = new Region();
-        private final Region mark = new Region();
-        private final Group root = new Group(name, track, bar, mark, text);
+        private final Region target = new Region();
+        private final Group root = new Group(name, track, bar, target, value);
         private double middle;
 
         private Row(RXBulletItem item) {
@@ -250,11 +250,11 @@ public final class BulletPlot extends ChartPlot {
             root.setAutoSizeChildren(false);
             root.getStyleClass().add("row");
             name.getStyleClass().add("name");
-            text.getStyleClass().add("value");
+            value.getStyleClass().add("value");
             track.getStyleClass().add("track");
             bar.getStyleClass().add("bar");
             bar.setUserData(item);
-            mark.getStyleClass().add("target");
+            target.getStyleClass().add("target");
         }
 
         private void show() {
@@ -264,26 +264,26 @@ public final class BulletPlot extends ChartPlot {
             track.setBackground(new Background(new BackgroundFill(context.trackColor(), radii, Insets.EMPTY)));
             bar.setBackground(new Background(new BackgroundFill(fill, radii, Insets.EMPTY)));
             name.setText(item.getName());
-            text.setText(context.valueText(item.getValue()));
-            text.setVisible(chart.isValueLabelsVisible());
+            value.setText(context.valueText(item.getValue()));
+            value.setVisible(chart.isValueLabelsVisible());
         }
 
         private void draw(double progress, double left, double nameWidth, double length, double thickness,
                           double scale) {
             double top = snapPositionY(middle - thickness / 2.0);
             track.resizeRelocate(left, top, length, thickness);
-            double share = Math.min(1.0, value.at(progress) / scale);
+            double share = Math.min(1.0, amount.at(progress) / scale);
             bar.setVisible(share > 0.0);
             bar.resizeRelocate(left, top, share * length, thickness);
-            double at = target.at(progress) / scale;
-            mark.setVisible(at <= 1.0);
-            if (mark.isVisible()) {
+            double at = goal.at(progress) / scale;
+            target.setVisible(at <= 1.0);
+            if (target.isVisible()) {
                 double x = left + at * length - TARGET_WIDTH / 2.0;
-                mark.resizeRelocate(isSettled() ? snapPositionX(x) : x, top - TARGET_OVERHANG, TARGET_WIDTH,
+                target.resizeRelocate(isSettled() ? snapPositionX(x) : x, top - TARGET_OVERHANG, TARGET_WIDTH,
                         thickness + 2.0 * TARGET_OVERHANG);
             }
             place(name, 0.0, nameWidth);
-            place(text, left + length + LABEL_GAP, Math.ceil(text.prefWidth(-1.0)));
+            place(value, left + length + LABEL_GAP, Math.ceil(value.prefWidth(-1.0)));
         }
 
         private void place(Label label, double x, double width) {

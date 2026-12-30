@@ -63,7 +63,7 @@ public final class TreemapPlot extends ChartPlot {
         List<RXChartItem> items = items();
         boolean changed = ItemMark.match(tiles, items, Tile::new);
         if (changed) {
-            showNodes(tiles.stream().map(tile -> tile.root).toList());
+            showNodes(tiles.stream().map(tile -> tile.wrapper).toList());
         }
         for (Tile tile : tiles) {
             int index = items.indexOf(tile.item);
@@ -71,7 +71,7 @@ public final class TreemapPlot extends ChartPlot {
             if (index >= 0) {
                 tile.show(context.color(index, tile.item.getColor()));
             }
-            changed |= tile.value.aim(value) | tile.presence.aim(value > 0.0 ? 1.0 : 0.0);
+            changed |= tile.amount.aim(value) | tile.presence.aim(value > 0.0 ? 1.0 : 0.0);
         }
         return changed;
     }
@@ -102,7 +102,7 @@ public final class TreemapPlot extends ChartPlot {
 
     private void drop(Predicate<Tile> condition) {
         if (tiles.removeIf(condition)) {
-            showNodes(tiles.stream().map(tile -> tile.root).toList());
+            showNodes(tiles.stream().map(tile -> tile.wrapper).toList());
         }
     }
 
@@ -127,7 +127,7 @@ public final class TreemapPlot extends ChartPlot {
         double gap = Math.max(0.0, chart.getTileGap());
         double fullWidth = width + gap;
         double fullHeight = height + gap;
-        double[] values = tiles.stream().mapToDouble(tile -> tile.value.target()).toArray();
+        double[] values = tiles.stream().mapToDouble(tile -> tile.amount.target()).toArray();
         double[][] goals = Squarify.tiles(values, fullWidth, fullHeight);
         for (int i = 0; i < tiles.size(); i++) {
             Tile tile = tiles.get(i);
@@ -151,7 +151,7 @@ public final class TreemapPlot extends ChartPlot {
 
     private Tile tileAt(double x, double y) {
         for (Tile tile : tiles) {
-            if (tile.presence.target() > 0.0 && tile.pane.getBoundsInParent().contains(x, y)) {
+            if (tile.presence.target() > 0.0 && tile.root.getBoundsInParent().contains(x, y)) {
                 return tile;
             }
         }
@@ -193,17 +193,17 @@ public final class TreemapPlot extends ChartPlot {
     @Override
     protected void showEmphasis(Object key) {
         boolean all = !(key instanceof RXChartItem item) || !item.isVisible();
-        fade(tiles.stream().map(tile -> tile.pane).toList(),
+        fade(tiles.stream().map(tile -> tile.root).toList(),
                 node -> all || node.getUserData() == key ? 1.0 : DIMMED);
     }
 
     private final class Tile extends ItemMark {
 
         private final Tween presence = new Tween(0.0);
-        private final Pane pane = new Pane();
+        private final Pane root = new Pane();
         private final Label name = new Label();
-        private final Label text = new Label();
-        private final Group root = new Group(pane);
+        private final Label value = new Label();
+        private final Group wrapper = new Group(root);
         private double radius = -1.0;
         private Boolean compact;
 
@@ -213,14 +213,14 @@ public final class TreemapPlot extends ChartPlot {
 
         private Tile(RXChartItem item) {
             super(item);
-            root.setAutoSizeChildren(false);
-            pane.setUserData(item);
-            pane.getStyleClass().add("tile");
+            wrapper.setAutoSizeChildren(false);
+            root.setUserData(item);
+            root.getStyleClass().add("tile");
             name.getStyleClass().add("name");
-            text.getStyleClass().add("value");
+            value.getStyleClass().add("value");
             name.setManaged(false);
-            text.setManaged(false);
-            pane.getChildren().addAll(name, text);
+            value.setManaged(false);
+            root.getChildren().addAll(name, value);
         }
 
         private void show(Color fill) {
@@ -229,17 +229,17 @@ public final class TreemapPlot extends ChartPlot {
                 radius = -1.0;
                 String style = ChartColors.textFillStyle(ChartColors.ink(fill));
                 name.setStyle(style);
-                text.setStyle(style);
+                value.setStyle(style);
             }
             name.setText(item.getName());
-            text.setText(context.valueText(item.getValue()));
+            value.setText(context.valueText(item.getValue()));
         }
 
         private void commit(double progress) {
             if (goal != null) {
                 from = at(progress);
             }
-            value.commit(progress);
+            amount.commit(progress);
             presence.commit(progress);
         }
 
@@ -254,9 +254,9 @@ public final class TreemapPlot extends ChartPlot {
 
         private void draw(double progress, double fullWidth, double fullHeight, double gap) {
             double shown = presence.at(progress);
-            root.setOpacity(shown);
-            root.setVisible(shown > 0.0 && goal != null);
-            if (!root.isVisible()) {
+            wrapper.setOpacity(shown);
+            wrapper.setVisible(shown > 0.0 && goal != null);
+            if (!wrapper.isVisible()) {
                 return;
             }
             double[] box = at(progress);
@@ -264,15 +264,15 @@ public final class TreemapPlot extends ChartPlot {
             double y = snapPositionY(box[1] * fullHeight);
             double width = snapPositionX((box[0] + box[2]) * fullWidth) - gap - x;
             double height = snapPositionY((box[1] + box[3]) * fullHeight) - gap - y;
-            root.setVisible(width > 0.0 && height > 0.0);
-            if (!root.isVisible()) {
+            wrapper.setVisible(width > 0.0 && height > 0.0);
+            if (!wrapper.isVisible()) {
                 return;
             }
-            pane.resizeRelocate(x, y, width, height);
+            root.resizeRelocate(x, y, width, height);
             double corner = Math.max(0.0, chart.getTileRadius());
             if (corner != radius) {
                 radius = corner;
-                pane.setBackground(new Background(new BackgroundFill(color, new CornerRadii(corner), Insets.EMPTY)));
+                root.setBackground(new Background(new BackgroundFill(color, new CornerRadii(corner), Insets.EMPTY)));
             }
             placeLabels(width, height, goal[2] * fullWidth - gap, goal[3] * fullHeight - gap);
         }
@@ -281,25 +281,25 @@ public final class TreemapPlot extends ChartPlot {
         private void placeLabels(double width, double height, double fullWidth, double fullHeight) {
             double inset = Math.min(MAX_INSET, INSET_SHARE * Math.min(fullWidth, fullHeight));
             setCompact(false);
-            boolean stacked = fits(name.prefHeight(-1.0) + text.prefHeight(-1.0) + LABEL_GAP, fullHeight, inset)
-                    && fits(text.prefWidth(-1.0), fullWidth, inset);
+            boolean stacked = fits(name.prefHeight(-1.0) + value.prefHeight(-1.0) + LABEL_GAP, fullHeight, inset)
+                    && fits(value.prefWidth(-1.0), fullWidth, inset);
             setCompact(!stacked);
             double nameWidth = Math.ceil(name.prefWidth(-1.0));
-            double textWidth = Math.ceil(text.prefWidth(-1.0));
-            double lineHeight = Math.max(name.prefHeight(-1.0), text.prefHeight(-1.0));
+            double textWidth = Math.ceil(value.prefWidth(-1.0));
+            double lineHeight = Math.max(name.prefHeight(-1.0), value.prefHeight(-1.0));
             boolean line = !stacked && fits(lineHeight, fullHeight, 0.0);
             boolean both = line && fits(nameWidth + LABEL_GAP + textWidth, fullWidth, inset);
             boolean labeled = chart.isLabelsVisible();
             name.setVisible(labeled && (stacked || line && fits(nameWidth, fullWidth, inset)));
-            text.setVisible(labeled && (stacked || both));
+            value.setVisible(labeled && (stacked || both));
             if (stacked) {
                 name.resizeRelocate(inset, inset, Math.max(0.0, Math.min(nameWidth, width - 2.0 * inset)),
                         name.prefHeight(-1.0));
-                text.resizeRelocate(inset, height - inset - text.prefHeight(-1.0), textWidth, text.prefHeight(-1.0));
+                value.resizeRelocate(inset, height - inset - value.prefHeight(-1.0), textWidth, value.prefHeight(-1.0));
             } else {
                 double start = (width - nameWidth - (both ? LABEL_GAP + textWidth : 0.0)) / 2.0;
                 name.resizeRelocate(start, (height - lineHeight) / 2.0, nameWidth, lineHeight);
-                text.resizeRelocate(start + nameWidth + LABEL_GAP, (height - lineHeight) / 2.0, textWidth, lineHeight);
+                value.resizeRelocate(start + nameWidth + LABEL_GAP, (height - lineHeight) / 2.0, textWidth, lineHeight);
             }
         }
 
@@ -310,8 +310,8 @@ public final class TreemapPlot extends ChartPlot {
         private void setCompact(boolean value) {
             if (compact == null || compact != value) {
                 compact = value;
-                pane.pseudoClassStateChanged(COMPACT, value);
-                pane.applyCss();
+                root.pseudoClassStateChanged(COMPACT, value);
+                root.applyCss();
             }
         }
     }

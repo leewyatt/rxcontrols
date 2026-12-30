@@ -19,7 +19,7 @@ class ItemMark {
     final RXChartItem item;
 
     /** The shown value; 0 while the item is switched off or its value is not positive. */
-    final Tween value = new Tween(0.0);
+    final Tween amount = new Tween(0.0);
 
     /** The color. */
     Color color;

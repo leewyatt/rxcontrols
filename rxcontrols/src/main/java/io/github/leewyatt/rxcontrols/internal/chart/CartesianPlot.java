@@ -91,7 +91,7 @@ public final class CartesianPlot extends ChartPlot {
     private final Group content = new Group(columns, lines);
     private final Rectangle contentClip = new Rectangle();
     private final Rectangle lineClip = new Rectangle();
-    private final Line baseline = new Line();
+    private final Line axisLine = new Line();
     private final Line crosshair = new Line();
     private final Group markers = new Group();
     private final Group valueLabels = new Group();
@@ -114,7 +114,7 @@ public final class CartesianPlot extends ChartPlot {
         secondary = new CartesianAxis(chart.getSecondaryAxis(), true);
         band.getStyleClass().add("band");
         band.setVisible(false);
-        baseline.getStyleClass().add("axis-line");
+        axisLine.getStyleClass().add("axis-line");
         crosshair.getStyleClass().add("crosshair");
         crosshair.setVisible(false);
         sizer.getStyleClass().add("category-label");
@@ -127,7 +127,7 @@ public final class CartesianPlot extends ChartPlot {
                 valueLabels, primary.labels, secondary.labels, categoryLabels)) {
             group.setAutoSizeChildren(false);
         }
-        getChildren().addAll(band, primary.gridLines, secondary.gridLines, content, baseline, crosshair, markers,
+        getChildren().addAll(band, primary.gridLines, secondary.gridLines, content, axisLine, crosshair, markers,
                 labelSizer, valueLabels, primary.labels, secondary.labels, categoryLabels);
     }
 
@@ -599,10 +599,10 @@ public final class CartesianPlot extends ChartPlot {
 
     private void drawBaseline(CartesianAxis axis, double progress) {
         double position = Math.floor(axis.position(axis.baseline(progress), frame, progress)) + 0.5;
-        baseline.setStartX(horizontal ? position : frame.left);
-        baseline.setEndX(horizontal ? position : frame.left + frame.width);
-        baseline.setStartY(horizontal ? frame.top : position);
-        baseline.setEndY(horizontal ? frame.top + frame.height : position);
+        axisLine.setStartX(horizontal ? position : frame.left);
+        axisLine.setEndX(horizontal ? position : frame.left + frame.width);
+        axisLine.setStartY(horizontal ? frame.top : position);
+        axisLine.setEndY(horizontal ? frame.top + frame.height : position);
     }
 
     private void drawColumns(double progress) {
