@@ -166,6 +166,16 @@ public class RXCategoryChartsTest {
     }
 
     @Test
+    public void theHighestOfNegativeValuesHasTheHighestLevel() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXHeatmapChart chart = heatmap(new RXChartSeries("x", -12, -11, -10));
+            assertEquals(Color.BLUE, cell(chart, 0, 0));
+            assertNotEquals(Color.RED, cell(chart, 0, 1));
+            assertEquals(Color.RED, cell(chart, 0, 2));
+        });
+    }
+
+    @Test
     public void theLegendShowsTheLevels() throws Exception {
         PulseTestSupport.runFx(() -> {
             RXHeatmapChart chart = heatmap(new RXChartSeries("x", 0, 50, 100));

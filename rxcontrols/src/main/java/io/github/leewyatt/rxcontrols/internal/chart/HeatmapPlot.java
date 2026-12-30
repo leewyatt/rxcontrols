@@ -144,7 +144,7 @@ public final class HeatmapPlot extends ChartPlot {
             return;
         }
         low = 0.0;
-        high = 0.0;
+        high = Double.NEGATIVE_INFINITY;
         for (Row row : rows) {
             for (int i = 0; i < columns; i++) {
                 double value = row.valueAt(i);
@@ -154,6 +154,7 @@ public final class HeatmapPlot extends ChartPlot {
                 }
             }
         }
+        high = Math.max(low, high);
     }
 
     private void readPalette() {
