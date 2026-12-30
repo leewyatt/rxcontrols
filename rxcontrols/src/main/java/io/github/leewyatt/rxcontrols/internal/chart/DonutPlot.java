@@ -229,14 +229,15 @@ public final class DonutPlot extends ChartPlot {
                     centerY - center.getLayoutBounds().getHeight() / 2.0);
         } else if (total.isVisible()) {
             double target = slices.stream().mapToDouble(slice -> slice.amount.target()).sum();
-            // The first figures of a total may fit where all of them do not.
+            // The first figures of a total may fit where all of them do not, and some on the way are wider than
+            // the last ones: those may take up the margin, or the total would blink.
             totalValue.setText(context.valueText(target));
-            boolean fits = totalFits();
+            boolean fits = totalFits(TOTAL_MARGIN);
             if (!isSettled()) {
                 double shown = counted * sweep.at(progress) / 360.0;
                 totalValue.setText(context.valueText(ChartTexts.counting(shown, target)));
             }
-            total.setOpacity(fits && totalFits() ? 1.0 : 0.0);
+            total.setOpacity(fits && totalFits(0.0) ? 1.0 : 0.0);
             double w = total.prefWidth(-1.0);
             double h = total.prefHeight(-1.0);
             total.resizeRelocate(snapPositionX(centerX - w / 2.0), snapPositionY(centerY - h / 2.0), w, h);
@@ -256,8 +257,8 @@ public final class DonutPlot extends ChartPlot {
     }
 
     /** Whether the hole has room for the total. That of a small ring or of a pie has none. */
-    private boolean totalFits() {
-        return total.prefWidth(-1.0) <= 2.0 * (inner - TOTAL_MARGIN)
+    private boolean totalFits(double margin) {
+        return total.prefWidth(-1.0) <= 2.0 * (inner - margin)
                 && total.prefHeight(-1.0) <= inner * Math.sqrt(2.0);
     }
 

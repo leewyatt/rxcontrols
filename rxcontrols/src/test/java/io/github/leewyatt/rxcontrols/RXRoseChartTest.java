@@ -6,6 +6,7 @@ import javafx.scene.Node;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Path;
+import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
@@ -164,6 +165,34 @@ public class RXRoseChartTest {
         try {
             PulseTestSupport.waitPulses(200L);
             PulseTestSupport.runFx(() -> assertEquals(List.of(), ChartTestSupport.texts(chart, ".total > .value")));
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    @Test
+    public void aTotalThatJustFitsDoesNotBlinkWhileItCounts() throws Exception {
+        RXRoseChart chart = PulseTestSupport.onFx(() -> plain(200.0, 217.0));
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(1000L);
+            PulseTestSupport.runFx(() -> {
+                chart.setHoleRatio(0.1);
+                ChartTestSupport.layout(chart);
+                while (ChartTestSupport.parts(chart, ".total").isEmpty()) {
+                    chart.setHoleRatio(chart.getHoleRatio() + 0.002);
+                    ChartTestSupport.layout(chart);
+                }
+                chart.playEntrance();
+            });
+            for (int i = 0; i < 30; i++) {
+                PulseTestSupport.runFx(() -> {
+                    ChartTestSupport.layout(chart);
+                    assertEquals(1, ChartTestSupport.parts(chart, ".total").size(),
+                            ((Text) chart.lookup(".total > .value")).getText());
+                });
+                PulseTestSupport.waitPulses(25L);
+            }
         } finally {
             PulseTestSupport.runFx(stage::close);
         }
