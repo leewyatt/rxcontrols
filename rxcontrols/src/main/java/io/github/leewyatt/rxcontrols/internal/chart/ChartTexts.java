@@ -6,6 +6,10 @@ import javafx.geometry.NodeOrientation;
 import javafx.scene.Node;
 
 import java.text.NumberFormat;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Texts of numbers without a format of the application.
@@ -16,6 +20,7 @@ public final class ChartTexts {
     private static final double ROUNDING_NOISE = 1e-9;
     private static final double TICK_NOISE = 1e-6;
     private static final int MORE_DECIMALS = 3;
+    private static final int MEASURED_TEXTS = 20;
     private static final String SIGNS = "+-\u2212";
     private static final char LEFT_TO_RIGHT_MARK = '\u200E';
 
@@ -93,6 +98,33 @@ public final class ChartTexts {
         }
         String percent = RXFormat.percent(share, 1);
         return percent.equals(value) ? percent : value + "  (" + percent + ")";
+    }
+
+    /**
+     * Finds the text that takes the most room.
+     *
+     * @param texts   the texts
+     * @param measure gives the width of a text
+     * @return the widest text, or an empty one if there is none
+     */
+    static String widest(List<String> texts, ToDoubleFunction<String> measure) {
+        // Measuring a text is slow, and the widest one is among the longest.
+        List<String> longest = texts.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .sorted(Comparator.comparingInt(String::length).reversed())
+                .limit(MEASURED_TEXTS)
+                .toList();
+        String widest = "";
+        double width = 0.0;
+        for (String text : longest) {
+            double textWidth = measure.applyAsDouble(text);
+            if (textWidth > width) {
+                widest = text;
+                width = textWidth;
+            }
+        }
+        return widest;
     }
 
     /**

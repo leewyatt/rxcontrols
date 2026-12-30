@@ -5,9 +5,6 @@ import io.github.leewyatt.rxcontrols.RXRangeSeries;
 import javafx.scene.Group;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
-import javafx.scene.shape.ClosePath;
-import javafx.scene.shape.LineTo;
-import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.PathElement;
 
@@ -166,14 +163,7 @@ final class RangeAreaMark extends FloatingMark {
         if (smooth) {
             SmoothCurve.keepApart(c, far, near, farSlopes, nearSlopes, count);
         }
-        elements.add(new MoveTo(frame.x(c[0], far[0]), frame.y(c[0], far[0])));
-        LineShapes.curve(frame, c, far, farSlopes, count, smooth, elements);
-        elements.add(new LineTo(frame.x(c[count - 1], near[count - 1]), frame.y(c[count - 1], near[count - 1])));
-        LineShapes.reverse(c, count);
-        LineShapes.reverse(near, count);
-        LineShapes.reverse(nearSlopes, count);
-        LineShapes.curve(frame, c, near, nearSlopes, count, smooth, elements);
-        elements.add(new ClosePath());
+        LineShapes.area(frame, c, far, farSlopes, near, nearSlopes, count, smooth, elements);
     }
 
     // ==================== Pointer ====================

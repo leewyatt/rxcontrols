@@ -1,9 +1,12 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
+import javafx.scene.shape.ClosePath;
 import javafx.scene.shape.CubicCurveTo;
 import javafx.scene.shape.LineTo;
+import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.PathElement;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -40,6 +43,36 @@ final class LineShapes {
         }
     }
 
+    /**
+     * Adds the outline of the area between two curves over the same positions.
+     *
+     * @param frame       the frame
+     * @param c           the positions
+     * @param first       the values of one curve
+     * @param firstSlopes its slopes
+     * @param other       the values of the other curve
+     * @param otherSlopes its slopes
+     * @param count       the number of points
+     * @param smooth      whether they are curves, or lines from point to point
+     * @param elements    takes the outline
+     */
+    static void area(CartesianFrame frame, double[] c, double[] first, double[] firstSlopes, double[] other,
+                     double[] otherSlopes, int count, boolean smooth, List<PathElement> elements) {
+        double[] back = reversed(c, count);
+        double[] values = reversed(other, count);
+        elements.add(new MoveTo(frame.x(c[0], first[0]), frame.y(c[0], first[0])));
+        curve(frame, c, first, firstSlopes, count, smooth, elements);
+        elements.add(new LineTo(frame.x(back[0], values[0]), frame.y(back[0], values[0])));
+        curve(frame, back, values, reversed(otherSlopes, count), count, smooth, elements);
+        elements.add(new ClosePath());
+    }
+
+    private static double[] reversed(double[] row, int count) {
+        double[] reversed = Arrays.copyOf(row, count);
+        reverse(reversed, count);
+        return reversed;
+    }
+
     /** Joins the ranges of each pixel to one from the lowest to the highest value, in place. */
     static int join(double[] c, double[] high, double[] low) {
         int kept = 0;
@@ -53,6 +86,32 @@ final class LineShapes {
                 low[kept] = low[i];
                 kept++;
             }
+        }
+        return kept;
+    }
+
+    /**
+     * Joins the values of each pixel to their average, in place.
+     *
+     * @param c    the positions
+     * @param rows the rows of values over these positions
+     * @return the number of positions that are left
+     */
+    static int average(double[] c, List<double[]> rows) {
+        int kept = 0;
+        int from = 0;
+        while (from < c.length) {
+            int to = from + 1;
+            while (to < c.length && Math.floor(c[to]) == Math.floor(c[from])) {
+                to++;
+            }
+            // The first and the last position stay at the edges.
+            c[kept] = from == 0 ? c[0] : c[to - 1];
+            for (double[] row : rows) {
+                row[kept] = Arrays.stream(row, from, to).average().orElse(0.0);
+            }
+            kept++;
+            from = to;
         }
         return kept;
     }

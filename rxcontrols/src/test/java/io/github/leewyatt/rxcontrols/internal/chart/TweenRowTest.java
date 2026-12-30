@@ -52,13 +52,13 @@ public class TweenRowTest {
 
     @Test
     public void findsHowFarAWindowMoved() {
-        assertEquals(1, CartesianPlot.findShift(List.of("a", "b", "c"), List.of("b", "c", "d")));
-        assertEquals(2, CartesianPlot.findShift(List.of("a", "b", "c"), List.of("c", "d", "e")));
-        assertEquals(1, CartesianPlot.findShift(List.of("a", "b", "c"), List.of("b", "c")));
-        assertEquals(0, CartesianPlot.findShift(List.of("a", "b"), List.of("a", "b", "c")), "only appended");
-        assertEquals(0, CartesianPlot.findShift(List.of("a", "b", "c", "d"), List.of("d", "c", "b", "a")), "reversed");
-        assertEquals(0, CartesianPlot.findShift(List.of("a", "b"), List.of("x", "y")), "other categories");
-        assertEquals(0, CartesianPlot.findShift(List.of(), List.of("x")));
+        assertEquals(1, CategoryTrack.findShift(List.of("a", "b", "c"), List.of("b", "c", "d")));
+        assertEquals(2, CategoryTrack.findShift(List.of("a", "b", "c"), List.of("c", "d", "e")));
+        assertEquals(1, CategoryTrack.findShift(List.of("a", "b", "c"), List.of("b", "c")));
+        assertEquals(0, CategoryTrack.findShift(List.of("a", "b"), List.of("a", "b", "c")), "only appended");
+        assertEquals(0, CategoryTrack.findShift(List.of("a", "b", "c", "d"), List.of("d", "c", "b", "a")), "reversed");
+        assertEquals(0, CategoryTrack.findShift(List.of("a", "b"), List.of("x", "y")), "other categories");
+        assertEquals(0, CategoryTrack.findShift(List.of(), List.of("x")));
     }
 
     private static TweenRow row(double... values) {
