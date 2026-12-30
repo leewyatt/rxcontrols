@@ -13,8 +13,8 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ChartKit.newVa
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ChartKit.sized;
 
 /**
- * The RXRoseChart page: the rain of a year with a dry month, the days of a week with their total, and
- * the hours of a day in two colors.
+ * The RXRoseChart page: the rain of a year with a dry month, the days of a week with their total,
+ * the hours of a day in two colors, and a wind rose.
  */
 public final class RXRoseChartSamples {
 
@@ -23,6 +23,7 @@ public final class RXRoseChartSamples {
     private static final int[] GUESTS = {8, 6, 5, 5, 7, 12, 24, 46, 58, 41, 38, 52, 84, 88, 57, 40, 43, 55, 82, 90, 86,
             53, 30, 15};
     private static final int BUSY = 80;
+    private static final int[] WIND = {62, 48, 55, 71, 96, 158, 141, 89};
 
     private RXRoseChartSamples() {
     }
@@ -45,7 +46,10 @@ public final class RXRoseChartSamples {
                                 total()),
                         SampleCard.medium(example("RXRoseChart.hours.title"),
                                 example("RXRoseChart.hours.hint"),
-                                hours())),
+                                hours()),
+                        SampleCard.medium(example("RXRoseChart.wind.title"),
+                                example("RXRoseChart.wind.hint"),
+                                wind())),
                 null));
     }
 
@@ -75,6 +79,21 @@ public final class RXRoseChartSamples {
         chart.setTotalText(ui("ChartKit.visits"));
         chart.setSliceGap(2.0);
         chart.setLegendVisible(false);
+        return sized(chart, 340.0, 340.0);
+    }
+
+    private static Node wind() {
+        RXRoseChart chart = new RXRoseChart();
+        for (int i = 0; i < WIND.length; i++) {
+            RXChartItem direction = new RXChartItem(i * 45 + "\u00b0", WIND[i]);
+            direction.setColor(Color.web("#8fd3c8").interpolate(Color.web("#0b7285"), (WIND[i] - 48) / 110.0));
+            chart.getData().add(direction);
+        }
+        chart.setStartAngle(112.5);
+        chart.setSliceGap(4.0);
+        chart.setSliceRadius(8.0);
+        chart.setLegendVisible(false);
+        chart.setValueTextFactory(value -> value.intValue() + " h");
         return sized(chart, 340.0, 340.0);
     }
 

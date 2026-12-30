@@ -14,8 +14,8 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ChartKit.newVa
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ChartKit.sized;
 
 /**
- * The RXGauge page: the progress towards a goal, a half circle for a temperature, and a full ring that
- * follows a slider.
+ * The RXGauge page: the progress towards a goal, a half circle for a temperature, a full ring that
+ * follows a slider, and three small gauges side by side.
  */
 public final class RXGaugeSamples {
 
@@ -40,7 +40,11 @@ public final class RXGaugeSamples {
                                 temperature()),
                         SampleCard.medium(example("RXGauge.fullCircle.title"),
                                 example("RXGauge.fullCircle.hint"),
-                                fullCircle())),
+                                fullCircle()),
+                        SampleCard.medium(example("RXGauge.small.title"),
+                                example("RXGauge.small.hint"),
+                                small("ChartKit.compute", 38), small("ChartKit.memory", 64),
+                                small("ChartKit.network", 91))),
                 null));
     }
 
@@ -77,5 +81,16 @@ public final class RXGaugeSamples {
         VBox box = new VBox(16.0, sized(gauge, 220.0, 220.0), slider);
         box.setAlignment(Pos.CENTER);
         return box;
+    }
+
+    private static Node small(String caption, double value) {
+        RXGauge gauge = new RXGauge(value);
+        gauge.setSweepAngle(270.0);
+        gauge.setSegmentCount(28);
+        gauge.setBarThickness(9.0);
+        gauge.setBoundLabelsVisible(false);
+        gauge.setCaption(ui(caption));
+        gauge.setValueTextFactory(ChartKit::percent);
+        return sized(gauge, 130.0, 130.0);
     }
 }
