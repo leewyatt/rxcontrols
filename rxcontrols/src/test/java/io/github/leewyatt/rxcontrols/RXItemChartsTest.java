@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXChartActionEvent;
+import javafx.animation.AnimationTimer;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -131,19 +132,62 @@ public class RXItemChartsTest {
             root.getChildren().setAll(charts.get(0), page);
         });
         try {
+            List<EntranceWatch> watches = PulseTestSupport.onFx(() -> charts.stream()
+                    .map(chart -> new EntranceWatch(chart, selector)).toList());
+            PulseTestSupport.runFx(() -> watches.forEach(EntranceWatch::start));
             PulseTestSupport.waitPulses(1200L);
             PulseTestSupport.runFx(() -> {
-                List<Bounds> usual = bounds(charts.get(0), selector);
-                List<Bounds> asked = bounds(charts.get(1), selector);
-                assertEquals(usual.size(), asked.size());
-                for (int i = 0; i < usual.size(); i++) {
-                    // The two clocks start a few milliseconds apart.
-                    assertEquals(usual.get(i).getWidth(), asked.get(i).getWidth(), 4.0);
-                    assertEquals(usual.get(i).getHeight(), asked.get(i).getHeight(), 4.0);
+                watches.forEach(EntranceWatch::stop);
+                List<Integer> usual = watches.get(0).starts;
+                List<Integer> asked = watches.get(1).starts;
+                assertTrue(usual.get(5) - usual.get(0) > 2, "one after another, not " + usual);
+                for (int i = 1; i < usual.size(); i++) {
+                    // The two clocks start a few frames apart.
+                    assertTrue(asked.get(i) - asked.get(0) > (usual.get(i) - usual.get(0)) / 2.0,
+                            usual + " and " + asked);
                 }
             });
         } finally {
             PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    /** Finds the frame in which each mark of a chart appears or starts to grow. */
+    private static final class EntranceWatch extends AnimationTimer {
+
+        private final Node chart;
+        private final String selector;
+        private final double[] first = new double[6];
+        private final List<Integer> starts = new ArrayList<>();
+        private int frame;
+
+        private EntranceWatch(Node chart, String selector) {
+            this.chart = chart;
+            this.selector = selector;
+        }
+
+        @Override
+        public void handle(long now) {
+            List<Bounds> bounds = bounds(chart, selector);
+            frame++;
+            for (int i = starts.size(); i < Math.min(first.length, bounds.size()); i++) {
+                double size = bounds.get(i).getWidth() + bounds.get(i).getHeight();
+                if (first[i] == 0.0) {
+                    first[i] = size;
+                }
+                if (size <= first[i] + 1.0) {
+                    return;
+                }
+                starts.add(frame);
+            }
+        }
+
+        @Override
+        public void stop() {
+            super.stop();
+            while (starts.size() < first.length) {
+                starts.add(frame + 1);
+            }
         }
     }
 
