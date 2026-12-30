@@ -77,7 +77,7 @@ chart.getValueAxis().setUpperBound(100);
 
 ### Range areas
 
-With the shape `AREA` the ranges become one band, for example around a median. Put the line after the band, so that it is drawn on top:
+With the shape `AREA` the ranges become one band, for example around a median. Bands are always drawn below the lines:
 
 ```java
 RXRangeSeries band = new RXRangeSeries("P10–P90",

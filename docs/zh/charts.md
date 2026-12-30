@@ -77,7 +77,7 @@ chart.getValueAxis().setUpperBound(100);
 
 ### 区间带
 
-形状设为 `AREA` 时，各个区间连成一条带子，例如画在中位数周围。把线放在带子后面，线就画在上层：
+形状设为 `AREA` 时，各个区间连成一条带子，例如画在中位数周围。带子始终画在线的下面：
 
 ```java
 RXRangeSeries band = new RXRangeSeries("P10–P90",
