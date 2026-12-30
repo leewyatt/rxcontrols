@@ -15,7 +15,7 @@
  *                                                                             *
  ******************************************************************************/
 .rx-accordion, .rx-audio-spectrum, .rx-auto-complete-field, .rx-avatar, .rx-backdrop, .rx-badge, .rx-bar-spinner, .rx-bbcode-view, .rx-border-beam, .rx-box, .rx-breadcrumb-bar, .rx-button,
-.rx-calendar-view, .rx-carousel, .rx-gauge, .rx-bullet-chart, .rx-treemap-chart, .rx-funnel-chart, .rx-heatmap-chart, .rx-radar-chart, .rx-cartesian-chart, .rx-radial-bar-chart, .rx-donut-chart, .rx-cascader, .rx-cascader-view, .rx-check-box, .rx-chip, .rx-chip-set, .rx-chip-input, .rx-circular-progress-indicator,
+.rx-calendar-view, .rx-carousel, .rx-gauge, .rx-bullet-chart, .rx-treemap-chart, .rx-funnel-chart, .rx-sparkline, .rx-heatmap-chart, .rx-radar-chart, .rx-cartesian-chart, .rx-radial-bar-chart, .rx-donut-chart, .rx-cascader, .rx-cascader-view, .rx-check-box, .rx-chip, .rx-chip-set, .rx-chip-input, .rx-circular-progress-indicator,
 .rx-clip-path-image-view, .rx-col, .rx-color-picker, .rx-color-view, .rx-command-palette, .rx-content-pane, .rx-copy-button, .rx-dashboard-card, .rx-dashboard-pane, .rx-dialog, .rx-dialog-content, .rx-digit, .rx-dot-pulse, .rx-drawer-pane,
 .rx-date-picker, .rx-date-range-picker, .rx-date-range-view, .rx-date-time-picker, .rx-date-time-range-picker, .rx-date-time-view, .rx-dual-pane, .rx-file-upload-view, .rx-fill-button, .rx-fill-label, .rx-filter-field, .rx-flow-pane, .rx-form-item, .rx-form-pane,
 .rx-decimal-field, .rx-double-field, .rx-floating-action-button, .rx-hierarchy-view, .rx-highlight-text-view, .rx-hold-button,
@@ -9686,7 +9686,7 @@
 
 /* Neighbors in this order stay apart for color-blind readers, too, and so do the first and
    the last slice of a ring; blue next to violet would not. */
-.rx-chart, .rx-gauge {
+.rx-chart, .rx-gauge, .rx-sparkline {
     -rx-chart-color-1: ladder(-rx-surface, #548bff 49%, #346cdf 50%);
     -rx-chart-color-2: ladder(-rx-surface, #ff996d 49%, #f47b40 50%);
     -rx-chart-color-3: ladder(-rx-surface, #36dac3 49%, #0bab98 50%);
@@ -10028,6 +10028,17 @@
 .rx-bullet-chart > .chart-content > .plot .row > .target {
     -fx-background-color: -rx-on-surface;
     -fx-background-radius: 1.5px;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXSparkline                                                                 *
+ *                                                                             *
+ ******************************************************************************/
+.rx-sparkline > .plot > .line {
+    -fx-stroke-width: 1.5px;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
 }
 
 /*******************************************************************************

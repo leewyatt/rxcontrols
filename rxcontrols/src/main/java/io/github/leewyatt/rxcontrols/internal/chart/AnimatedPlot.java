@@ -28,6 +28,7 @@ public abstract class AnimatedPlot extends Pane {
     private double progress = 1.0;
     private boolean appeared;
     private boolean entering;
+    private boolean drawing;
     private boolean pointed;
     private double pointerX;
     private double pointerY;
@@ -65,7 +66,7 @@ public abstract class AnimatedPlot extends Pane {
             entering = false;
             run();
         }
-        requestLayout();
+        redraw();
     }
 
     /**
@@ -80,7 +81,7 @@ public abstract class AnimatedPlot extends Pane {
         entering = true;
         enter();
         run();
-        requestLayout();
+        redraw();
     }
 
     private void run() {
@@ -97,7 +98,7 @@ public abstract class AnimatedPlot extends Pane {
         progress = 1.0;
         entering = false;
         settle();
-        requestLayout();
+        redraw();
     }
 
     /**
@@ -179,6 +180,19 @@ public abstract class AnimatedPlot extends Pane {
 
     // ==================== Drawing ====================
 
+    private void redraw() {
+        // What changes while the plot gets ready to draw is drawn at once.
+        if (!drawing) {
+            requestLayout();
+        }
+    }
+
+    /**
+     * Gets ready to draw. A plot whose owner does not call {@link #sync} does it here.
+     */
+    protected void prepare() {
+    }
+
     /**
      * Draws the numbers of the moment.
      *
@@ -190,6 +204,9 @@ public abstract class AnimatedPlot extends Pane {
     /** {@inheritDoc} */
     @Override
     protected final void layoutChildren() {
+        drawing = true;
+        prepare();
+        drawing = false;
         draw(getWidth(), getHeight());
         if (pointed) {
             // The data under a resting pointer has moved or has a new value.
@@ -235,7 +252,7 @@ public abstract class AnimatedPlot extends Pane {
             // A transition stopped by another animation of the same frame is still called once.
             if (getStatus() == Animation.Status.RUNNING) {
                 progress = fraction;
-                requestLayout();
+                redraw();
             }
         }
     }

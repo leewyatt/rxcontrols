@@ -1,0 +1,232 @@
+package io.github.leewyatt.rxcontrols;
+
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.geometry.Bounds;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.MoveTo;
+import javafx.scene.shape.Path;
+import javafx.scene.shape.PathElement;
+import javafx.stage.Stage;
+import javafx.util.Duration;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Verifies the course, the range, the points and the updates of a sparkline. */
+public class RXSparklineTest {
+
+    @BeforeAll
+    public static void startToolkit() throws InterruptedException {
+        PulseTestSupport.startToolkit();
+    }
+
+    private static RXSparkline sparkline(RXSparkline.Type type, Number... values) {
+        RXSparkline sparkline = new RXSparkline(values);
+        sparkline.setType(type);
+        sparkline.setLastPointVisible(false);
+        sparkline.setMaxSize(105.0, 25.0);
+        ChartTestSupport.place(sparkline, 105.0, 25.0);
+        return sparkline;
+    }
+
+    private static List<PathElement> elements(RXSparkline sparkline, String part) {
+        return ((Path) sparkline.lookup(part)).getElements();
+    }
+
+    /** The bounds of the line itself, without its stroke. */
+    private static Bounds course(RXSparkline sparkline) {
+        Path path = new Path(elements(sparkline, ".line"));
+        path.setStroke(null);
+        path.setFill(Color.BLACK);
+        return path.getLayoutBounds();
+    }
+
+    /** How many separate figures a path has. */
+    private static long figures(RXSparkline sparkline, String part) {
+        return elements(sparkline, part).stream().filter(MoveTo.class::isInstance).count();
+    }
+
+    private static void hover(RXSparkline sparkline, double x) {
+        ChartTestSupport.mouse(sparkline, MouseEvent.MOUSE_MOVED, x, 5.0);
+    }
+
+    @Test
+    public void aLineReachesFromTheLowestToTheHighestValue() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            Bounds course = course(sparkline(RXSparkline.Type.LINE, 100, 140, 120, 180));
+            assertEquals(2.5, course.getMinX(), 0.01);
+            assertEquals(102.5, course.getMaxX(), 0.01);
+            assertEquals(2.5, course.getMinY(), 0.01);
+            assertEquals(22.5, course.getMaxY(), 0.01);
+        });
+    }
+
+    @Test
+    public void barsStartAtZero() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXSparkline sparkline = sparkline(RXSparkline.Type.BAR, 30, -20);
+            List<PathElement> bars = elements(sparkline, ".bars");
+            assertEquals(2, figures(sparkline, ".bars"));
+            Bounds high = new Path(bars.subList(0, 5)).getLayoutBounds();
+            Bounds low = new Path(bars.subList(5, 10)).getLayoutBounds();
+            assertEquals(high.getMaxY(), low.getMinY(), 2.0);
+            assertTrue(high.getHeight() > low.getHeight());
+        });
+    }
+
+    @Test
+    public void aMissingValueLeavesAGapAndALoneOneHasADot() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXSparkline sparkline = sparkline(RXSparkline.Type.LINE, 1, 2, null, 4, 5, Double.NaN, 3);
+            assertEquals(2, figures(sparkline, ".line"));
+            assertEquals(1, figures(sparkline, ".points"));
+        });
+    }
+
+    @Test
+    public void aFixedRangeMakesSparklinesComparable() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXSparkline sparkline = sparkline(RXSparkline.Type.LINE, 0, 50);
+            sparkline.setAutoRanging(false);
+            ChartTestSupport.layout(sparkline);
+            assertEquals(12.5, course(sparkline).getMinY(), 0.01, "half of 0 to 100");
+            sparkline.getData().set(1, 400);
+            ChartTestSupport.layout(sparkline);
+            assertEquals(2.5, course(sparkline).getMinY(), 0.01, "at the edge");
+            sparkline.getData().set(1, 50);
+            sparkline.setUpperBound(-10.0);
+            ChartTestSupport.layout(sparkline);
+            assertEquals(2.5, course(sparkline).getMinY(), 0.01, "a range of its own, since there is none from 0 to -10");
+        });
+    }
+
+    @Test
+    public void equalValuesRunThroughTheMiddle() throws Exception {
+        PulseTestSupport.runFx(() -> assertEquals(12.5,
+                course(sparkline(RXSparkline.Type.LINE, 7, 7, 7)).getCenterY(), 0.01));
+    }
+
+    @Test
+    public void thePointsThatStandOutCanBeChosen() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXSparkline sparkline = sparkline(RXSparkline.Type.LINE, 3, 9, 1, 4);
+            assertEquals(0, figures(sparkline, ".points"));
+            sparkline.setExtremePointsVisible(true);
+            ChartTestSupport.layout(sparkline);
+            assertEquals(2, figures(sparkline, ".points"));
+            sparkline.setLastPointVisible(true);
+            ChartTestSupport.layout(sparkline);
+            assertEquals(3, figures(sparkline, ".points"));
+        });
+    }
+
+    @Test
+    public void theHoveredIndexFollowsThePointer() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXSparkline sparkline = sparkline(RXSparkline.Type.LINE, 3, 9, 1);
+            assertEquals(-1, sparkline.getHoveredIndex());
+            hover(sparkline, 50.0);
+            assertEquals(1, sparkline.getHoveredIndex());
+            assertEquals(1, figures(sparkline, ".points"));
+            hover(sparkline, 104.0);
+            assertEquals(2, sparkline.getHoveredIndex());
+            sparkline.getData().clear();
+            ChartTestSupport.layout(sparkline);
+            assertEquals(-1, sparkline.getHoveredIndex());
+            sparkline.getData().setAll(1, 2);
+            ChartTestSupport.layout(sparkline);
+            assertEquals(1, sparkline.getHoveredIndex(), "the pointer is still there");
+            ChartTestSupport.mouse(sparkline, MouseEvent.MOUSE_EXITED, 0.0, 0.0);
+            assertEquals(-1, sparkline.getHoveredIndex());
+            assertEquals(0, figures(sparkline, ".points"));
+        });
+    }
+
+    @Test
+    public void theColorComesFromTheStylesheetUnlessItIsSet() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXSparkline sparkline = sparkline(RXSparkline.Type.LINE, 1, 2);
+            Path line = (Path) sparkline.lookup(".line");
+            sparkline.setStyle("-rx-chart-color-1: red;");
+            ChartTestSupport.layout(sparkline);
+            assertEquals(Color.RED, line.getStroke());
+            sparkline.setColor(Color.GREEN);
+            ChartTestSupport.layout(sparkline);
+            assertEquals(Color.GREEN, line.getStroke());
+        });
+    }
+
+    @Test
+    public void newValuesDoNotLayOutWhatIsAroundTheSparkline() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXSparkline sparkline = sparkline(RXSparkline.Type.LINE, 1, 2);
+            sparkline.getData().add(5);
+            assertFalse(sparkline.isNeedsLayout());
+            assertFalse(sparkline.getParent().isNeedsLayout());
+            ChartTestSupport.layout(sparkline);
+            assertEquals(3, elements(sparkline, ".line").size());
+        });
+    }
+
+    private static double end(RXSparkline sparkline) {
+        return course(sparkline).getMaxX();
+    }
+
+    private static List<String> drawn(RXSparkline sparkline) {
+        return elements(sparkline, ".line").stream().map(Object::toString).toList();
+    }
+
+    @Test
+    public void aChangedListMovesAndAnotherListShowsAtOnce() throws Exception {
+        ObservableList<Number> values = FXCollections.observableArrayList(1, 5, 2, 8, 3);
+        ObservableList<Number> others = FXCollections.observableArrayList(9, 1, 7, 2);
+        RXSparkline sparkline = PulseTestSupport.onFx(() -> new RXSparkline(values));
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(sparkline)));
+        try {
+            PulseTestSupport.waitPulses(1000L);
+            double settled = PulseTestSupport.onFx(() -> {
+                sparkline.setAnimationDuration(Duration.millis(800.0));
+                double end = end(sparkline);
+                values.remove(0);
+                values.add(6);
+                return end;
+            });
+            PulseTestSupport.waitPulses(150L);
+            PulseTestSupport.runFx(() -> {
+                assertTrue(end(sparkline) > settled + 1.0, "the new value is still on its way in");
+                assertNotNull(sparkline.lookup(".plot").getClip());
+            });
+            PulseTestSupport.waitPulses(1000L);
+            PulseTestSupport.runFx(() -> {
+                assertEquals(settled, end(sparkline), 0.01);
+                assertNull(sparkline.lookup(".plot").getClip());
+                sparkline.setData(others);
+                ChartTestSupport.layout(sparkline);
+            });
+            List<String> first = PulseTestSupport.onFx(() -> drawn(sparkline));
+            PulseTestSupport.waitPulses(200L);
+            PulseTestSupport.runFx(() -> {
+                assertEquals(first, drawn(sparkline));
+                values.clear();
+                ChartTestSupport.layout(sparkline);
+                assertEquals(first, drawn(sparkline), "the former list is not watched any more");
+                others.set(0, 3);
+            });
+            PulseTestSupport.waitPulses(200L);
+            PulseTestSupport.runFx(() -> assertNotEquals(first, drawn(sparkline)));
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+}
