@@ -134,10 +134,20 @@ public class RXCartesianChart extends RXChart<RXCartesianSeries> {
         return orientation;
     }
 
+    /**
+     * Returns the direction of the values.
+     *
+     * @return the direction of the values
+     */
     public final Orientation getOrientation() {
         return orientation.get();
     }
 
+    /**
+     * Sets the direction of the values.
+     *
+     * @param value the direction of the values
+     */
     public final void setOrientation(Orientation value) {
         orientation.set(value);
     }
@@ -162,10 +172,20 @@ public class RXCartesianChart extends RXChart<RXCartesianSeries> {
         return maxBarWidth;
     }
 
+    /**
+     * Returns the largest width of a bar.
+     *
+     * @return the largest width of a bar in pixels
+     */
     public final double getMaxBarWidth() {
         return maxBarWidth.get();
     }
 
+    /**
+     * Sets the largest width of a bar.
+     *
+     * @param value the largest width of a bar in pixels
+     */
     public final void setMaxBarWidth(double value) {
         maxBarWidth.set(value);
     }
@@ -190,10 +210,20 @@ public class RXCartesianChart extends RXChart<RXCartesianSeries> {
         return barGap;
     }
 
+    /**
+     * Returns the distance between the bars of a category.
+     *
+     * @return the distance between the bars of a category in pixels
+     */
     public final double getBarGap() {
         return barGap.get();
     }
 
+    /**
+     * Sets the distance between the bars of a category.
+     *
+     * @param value the distance between the bars of a category in pixels
+     */
     public final void setBarGap(double value) {
         barGap.set(value);
     }
@@ -218,10 +248,20 @@ public class RXCartesianChart extends RXChart<RXCartesianSeries> {
         return barRadius;
     }
 
+    /**
+     * Returns the radius of the corners of the bars.
+     *
+     * @return the radius of the corners of the bars in pixels
+     */
     public final double getBarRadius() {
         return barRadius.get();
     }
 
+    /**
+     * Sets the radius of the corners of the bars.
+     *
+     * @param value the radius of the corners of the bars in pixels
+     */
     public final void setBarRadius(double value) {
         barRadius.set(value);
     }
@@ -245,10 +285,20 @@ public class RXCartesianChart extends RXChart<RXCartesianSeries> {
         return gridLinesVisible;
     }
 
+    /**
+     * Returns whether a line runs across the chart at every tick.
+     *
+     * @return {@code true} if a line runs across the chart at every tick
+     */
     public final boolean isGridLinesVisible() {
         return gridLinesVisible.get();
     }
 
+    /**
+     * Sets whether a line runs across the chart at every tick.
+     *
+     * @param value whether a line runs across the chart at every tick
+     */
     public final void setGridLinesVisible(boolean value) {
         gridLinesVisible.set(value);
     }
@@ -273,10 +323,20 @@ public class RXCartesianChart extends RXChart<RXCartesianSeries> {
         return categoryLabelsVisible;
     }
 
+    /**
+     * Returns whether the categories are named along their axis.
+     *
+     * @return {@code true} if the categories are named along their axis
+     */
     public final boolean isCategoryLabelsVisible() {
         return categoryLabelsVisible.get();
     }
 
+    /**
+     * Sets whether the categories are named along their axis.
+     *
+     * @param value whether the categories are named along their axis
+     */
     public final void setCategoryLabelsVisible(boolean value) {
         categoryLabelsVisible.set(value);
     }

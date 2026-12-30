@@ -86,10 +86,20 @@ public class RXWaterfallSeries extends RXCartesianSeries {
         return increaseColor;
     }
 
+    /**
+     * Returns the color of the bars that go up.
+     *
+     * @return the color of the bars that go up, or {@code null}
+     */
     public final Color getIncreaseColor() {
         return increaseColor.get();
     }
 
+    /**
+     * Sets the color of the bars that go up.
+     *
+     * @param value the color of the bars that go up, or {@code null}
+     */
     public final void setIncreaseColor(Color value) {
         increaseColor.set(value);
     }
@@ -108,10 +118,20 @@ public class RXWaterfallSeries extends RXCartesianSeries {
         return decreaseColor;
     }
 
+    /**
+     * Returns the color of the bars that go down.
+     *
+     * @return the color of the bars that go down, or {@code null}
+     */
     public final Color getDecreaseColor() {
         return decreaseColor.get();
     }
 
+    /**
+     * Sets the color of the bars that go down.
+     *
+     * @param value the color of the bars that go down, or {@code null}
+     */
     public final void setDecreaseColor(Color value) {
         decreaseColor.set(value);
     }
@@ -130,10 +150,20 @@ public class RXWaterfallSeries extends RXCartesianSeries {
         return connectorsVisible;
     }
 
+    /**
+     * Returns whether a line leads from the end of each bar to the next one.
+     *
+     * @return {@code true} if a line leads from the end of each bar to the next one
+     */
     public final boolean isConnectorsVisible() {
         return connectorsVisible.get();
     }
 
+    /**
+     * Sets whether a line leads from the end of each bar to the next one.
+     *
+     * @param value whether a line leads from the end of each bar to the next one
+     */
     public final void setConnectorsVisible(boolean value) {
         connectorsVisible.set(value);
     }
@@ -154,10 +184,20 @@ public class RXWaterfallSeries extends RXCartesianSeries {
         return totalText;
     }
 
+    /**
+     * Returns the name of the total reached so far.
+     *
+     * @return the name of the total reached so far, or {@code null}
+     */
     public final String getTotalText() {
         return totalText.get();
     }
 
+    /**
+     * Sets the name of the total reached so far.
+     *
+     * @param value the name of the total reached so far, or {@code null}
+     */
     public final void setTotalText(String value) {
         totalText.set(value);
     }

@@ -172,10 +172,20 @@ public class RXSparkline extends Region {
         return data;
     }
 
+    /**
+     * Returns the values.
+     *
+     * @return the values, or {@code null}
+     */
     public final ObservableList<Number> getData() {
         return data.get();
     }
 
+    /**
+     * Sets the values.
+     *
+     * @param value the values, or {@code null}
+     */
     public final void setData(ObservableList<Number> value) {
         data.set(value);
     }
@@ -199,10 +209,20 @@ public class RXSparkline extends Region {
         return type;
     }
 
+    /**
+     * Returns how the values are drawn.
+     *
+     * @return how the values are drawn
+     */
     public final Type getType() {
         return type.get();
     }
 
+    /**
+     * Sets how the values are drawn.
+     *
+     * @param value how the values are drawn
+     */
     public final void setType(Type value) {
         type.set(value);
     }
@@ -227,10 +247,20 @@ public class RXSparkline extends Region {
         return smooth;
     }
 
+    /**
+     * Returns whether the line is a curve.
+     *
+     * @return {@code true} if the line is a curve
+     */
     public final boolean isSmooth() {
         return smooth.get();
     }
 
+    /**
+     * Sets whether the line is a curve.
+     *
+     * @param value whether the line is a curve
+     */
     public final void setSmooth(boolean value) {
         smooth.set(value);
     }
@@ -254,10 +284,20 @@ public class RXSparkline extends Region {
         return color;
     }
 
+    /**
+     * Returns the color.
+     *
+     * @return the color, or {@code null}
+     */
     public final Color getColor() {
         return color.get();
     }
 
+    /**
+     * Sets the color.
+     *
+     * @param value the color, or {@code null}
+     */
     public final void setColor(Color value) {
         color.set(value);
     }
@@ -282,10 +322,20 @@ public class RXSparkline extends Region {
         return lastPointVisible;
     }
 
+    /**
+     * Returns whether the last value stands out.
+     *
+     * @return {@code true} if the last value stands out
+     */
     public final boolean isLastPointVisible() {
         return lastPointVisible.get();
     }
 
+    /**
+     * Sets whether the last value stands out.
+     *
+     * @param value whether the last value stands out
+     */
     public final void setLastPointVisible(boolean value) {
         lastPointVisible.set(value);
     }
@@ -310,10 +360,20 @@ public class RXSparkline extends Region {
         return extremePointsVisible;
     }
 
+    /**
+     * Returns whether the highest and the lowest value stand out.
+     *
+     * @return {@code true} if the highest and the lowest value stand out
+     */
     public final boolean isExtremePointsVisible() {
         return extremePointsVisible.get();
     }
 
+    /**
+     * Sets whether the highest and the lowest value stand out.
+     *
+     * @param value whether the highest and the lowest value stand out
+     */
     public final void setExtremePointsVisible(boolean value) {
         extremePointsVisible.set(value);
     }
@@ -340,10 +400,20 @@ public class RXSparkline extends Region {
         return autoRanging;
     }
 
+    /**
+     * Returns whether the height follows the values.
+     *
+     * @return {@code true} if the height follows the values
+     */
     public final boolean isAutoRanging() {
         return autoRanging.get();
     }
 
+    /**
+     * Sets whether the height follows the values.
+     *
+     * @param value whether the height follows the values
+     */
     public final void setAutoRanging(boolean value) {
         autoRanging.set(value);
     }
@@ -368,10 +438,20 @@ public class RXSparkline extends Region {
         return lowerBound;
     }
 
+    /**
+     * Returns the value at the bottom.
+     *
+     * @return the value at the bottom
+     */
     public final double getLowerBound() {
         return lowerBound.get();
     }
 
+    /**
+     * Sets the value at the bottom.
+     *
+     * @param value the value at the bottom
+     */
     public final void setLowerBound(double value) {
         lowerBound.set(value);
     }
@@ -396,10 +476,20 @@ public class RXSparkline extends Region {
         return upperBound;
     }
 
+    /**
+     * Returns the value at the top.
+     *
+     * @return the value at the top
+     */
     public final double getUpperBound() {
         return upperBound.get();
     }
 
+    /**
+     * Sets the value at the top.
+     *
+     * @param value the value at the top
+     */
     public final void setUpperBound(double value) {
         upperBound.set(value);
     }
@@ -419,10 +509,20 @@ public class RXSparkline extends Region {
         return animated;
     }
 
+    /**
+     * Returns whether the sparkline plays an entrance and moves to new values.
+     *
+     * @return {@code true} if the sparkline plays an entrance and moves to new values
+     */
     public final boolean isAnimated() {
         return animated.get();
     }
 
+    /**
+     * Sets whether the sparkline plays an entrance and moves to new values.
+     *
+     * @param value whether the sparkline plays an entrance and moves to new values
+     */
     public final void setAnimated(boolean value) {
         animated.set(value);
     }
@@ -443,10 +543,20 @@ public class RXSparkline extends Region {
         return animationDuration;
     }
 
+    /**
+     * Returns the length of the transitions.
+     *
+     * @return the length of the transitions, or {@code null}
+     */
     public final Duration getAnimationDuration() {
         return animationDuration.get();
     }
 
+    /**
+     * Sets the length of the transitions.
+     *
+     * @param value the length of the transitions, or {@code null}
+     */
     public final void setAnimationDuration(Duration value) {
         animationDuration.set(value);
     }
@@ -467,6 +577,11 @@ public class RXSparkline extends Region {
         return hoveredIndex.getReadOnlyProperty();
     }
 
+    /**
+     * Returns the index of the value under the pointer.
+     *
+     * @return the index of the value under the pointer, or -1
+     */
     public final int getHoveredIndex() {
         return hoveredIndex.get();
     }

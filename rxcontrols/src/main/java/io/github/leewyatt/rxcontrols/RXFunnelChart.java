@@ -95,10 +95,20 @@ public class RXFunnelChart extends RXChart<RXChartItem> {
         return orientation;
     }
 
+    /**
+     * Returns the direction the stages follow each other in.
+     *
+     * @return the direction the stages follow each other in
+     */
     public final Orientation getOrientation() {
         return orientation.get();
     }
 
+    /**
+     * Sets the direction the stages follow each other in.
+     *
+     * @param value the direction the stages follow each other in
+     */
     public final void setOrientation(Orientation value) {
         orientation.set(value);
     }
@@ -122,10 +132,20 @@ public class RXFunnelChart extends RXChart<RXChartItem> {
         return stageGap;
     }
 
+    /**
+     * Returns the distance between two stages.
+     *
+     * @return the distance between two stages in pixels
+     */
     public final double getStageGap() {
         return stageGap.get();
     }
 
+    /**
+     * Sets the distance between two stages.
+     *
+     * @param value the distance between two stages in pixels
+     */
     public final void setStageGap(double value) {
         stageGap.set(value);
     }
@@ -149,10 +169,20 @@ public class RXFunnelChart extends RXChart<RXChartItem> {
         return stageRadius;
     }
 
+    /**
+     * Returns the radius of the corners of the stages.
+     *
+     * @return the radius of the corners of the stages in pixels
+     */
     public final double getStageRadius() {
         return stageRadius.get();
     }
 
+    /**
+     * Sets the radius of the corners of the stages.
+     *
+     * @param value the radius of the corners of the stages in pixels
+     */
     public final void setStageRadius(double value) {
         stageRadius.set(value);
     }
@@ -177,10 +207,20 @@ public class RXFunnelChart extends RXChart<RXChartItem> {
         return smooth;
     }
 
+    /**
+     * Returns whether the sides of the stages are curves.
+     *
+     * @return {@code true} if the sides of the stages are curves
+     */
     public final boolean isSmooth() {
         return smooth.get();
     }
 
+    /**
+     * Sets whether the sides of the stages are curves.
+     *
+     * @param value whether the sides of the stages are curves
+     */
     public final void setSmooth(boolean value) {
         smooth.set(value);
     }
@@ -205,10 +245,20 @@ public class RXFunnelChart extends RXChart<RXChartItem> {
         return labelsVisible;
     }
 
+    /**
+     * Returns whether the name and the value of each stage are beside it.
+     *
+     * @return {@code true} if the name and the value of each stage are beside it
+     */
     public final boolean isLabelsVisible() {
         return labelsVisible.get();
     }
 
+    /**
+     * Sets whether the name and the value of each stage are beside it.
+     *
+     * @param value whether the name and the value of each stage are beside it
+     */
     public final void setLabelsVisible(boolean value) {
         labelsVisible.set(value);
     }
@@ -233,10 +283,20 @@ public class RXFunnelChart extends RXChart<RXChartItem> {
         return conversionsVisible;
     }
 
+    /**
+     * Returns whether the conversion rate is between each two stages.
+     *
+     * @return {@code true} if the conversion rate is between each two stages
+     */
     public final boolean isConversionsVisible() {
         return conversionsVisible.get();
     }
 
+    /**
+     * Sets whether the conversion rate is between each two stages.
+     *
+     * @param value whether the conversion rate is between each two stages
+     */
     public final void setConversionsVisible(boolean value) {
         conversionsVisible.set(value);
     }
@@ -261,10 +321,20 @@ public class RXFunnelChart extends RXChart<RXChartItem> {
         return ofPreviousText;
     }
 
+    /**
+     * Returns the name of the part of the stage before.
+     *
+     * @return the name of the part of the stage before, or {@code null}
+     */
     public final String getOfPreviousText() {
         return ofPreviousText.get();
     }
 
+    /**
+     * Sets the name of the part of the stage before.
+     *
+     * @param value the name of the part of the stage before, or {@code null}
+     */
     public final void setOfPreviousText(String value) {
         ofPreviousText.set(value);
     }
@@ -290,10 +360,20 @@ public class RXFunnelChart extends RXChart<RXChartItem> {
         return ofFirstText;
     }
 
+    /**
+     * Returns the name of the part of the first stage.
+     *
+     * @return the name of the part of the first stage, or {@code null}
+     */
     public final String getOfFirstText() {
         return ofFirstText.get();
     }
 
+    /**
+     * Sets the name of the part of the first stage.
+     *
+     * @param value the name of the part of the first stage, or {@code null}
+     */
     public final void setOfFirstText(String value) {
         ofFirstText.set(value);
     }

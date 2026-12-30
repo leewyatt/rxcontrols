@@ -49,10 +49,20 @@ public class RXBulletItem extends RXChartItem {
         return target;
     }
 
+    /**
+     * Returns the value to reach.
+     *
+     * @return the value to reach, or {@code NaN}
+     */
     public final double getTarget() {
         return target.get();
     }
 
+    /**
+     * Sets the value to reach.
+     *
+     * @param value the value to reach, or {@code NaN}
+     */
     public final void setTarget(double value) {
         target.set(value);
     }

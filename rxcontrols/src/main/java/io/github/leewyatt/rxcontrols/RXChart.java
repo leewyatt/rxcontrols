@@ -196,10 +196,20 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
         return data;
     }
 
+    /**
+     * Returns the data.
+     *
+     * @return the data, or {@code null}
+     */
     public final ObservableList<T> getData() {
         return data.get();
     }
 
+    /**
+     * Sets the data.
+     *
+     * @param value the data, or {@code null}
+     */
     public final void setData(ObservableList<T> value) {
         data.set(value);
     }
@@ -220,10 +230,20 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
         return animationDuration;
     }
 
+    /**
+     * Returns the length of the transitions.
+     *
+     * @return the length of the transitions, or {@code null}
+     */
     public final Duration getAnimationDuration() {
         return animationDuration.get();
     }
 
+    /**
+     * Sets the length of the transitions.
+     *
+     * @param value the length of the transitions, or {@code null}
+     */
     public final void setAnimationDuration(Duration value) {
         animationDuration.set(value);
     }
@@ -250,10 +270,20 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
         return tooltipVisible;
     }
 
+    /**
+     * Returns whether a tooltip shows at the pointer.
+     *
+     * @return {@code true} if a tooltip shows at the pointer
+     */
     public final boolean isTooltipVisible() {
         return tooltipVisible.get();
     }
 
+    /**
+     * Sets whether a tooltip shows at the pointer.
+     *
+     * @param value whether a tooltip shows at the pointer
+     */
     public final void setTooltipVisible(boolean value) {
         tooltipVisible.set(value);
     }
@@ -279,10 +309,20 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
         return legendToggleEnabled;
     }
 
+    /**
+     * Returns whether a click on a legend entry switches its element on and off.
+     *
+     * @return {@code true} if a click on a legend entry switches its element on and off
+     */
     public final boolean isLegendToggleEnabled() {
         return legendToggleEnabled.get();
     }
 
+    /**
+     * Sets whether a click on a legend entry switches its element on and off.
+     *
+     * @param value whether a click on a legend entry switches its element on and off
+     */
     public final void setLegendToggleEnabled(boolean value) {
         legendToggleEnabled.set(value);
     }
@@ -310,10 +350,20 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
         return valueTextFactory;
     }
 
+    /**
+     * Returns what gives the text of a value.
+     *
+     * @return what gives the text of a value, or {@code null}
+     */
     public final Function<Number, String> getValueTextFactory() {
         return valueTextFactory.get();
     }
 
+    /**
+     * Sets what gives the text of a value.
+     *
+     * @param value what gives the text of a value, or {@code null}
+     */
     public final void setValueTextFactory(Function<Number, String> value) {
         valueTextFactory.set(value);
     }
@@ -346,10 +396,20 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
         return onAction;
     }
 
+    /**
+     * Returns what is called when a data element is clicked.
+     *
+     * @return what is called when a data element is clicked, or {@code null}
+     */
     public final EventHandler<RXChartActionEvent> getOnAction() {
         return onAction.get();
     }
 
+    /**
+     * Sets what is called when a data element is clicked.
+     *
+     * @param value what is called when a data element is clicked, or {@code null}
+     */
     public final void setOnAction(EventHandler<RXChartActionEvent> value) {
         onAction.set(value);
     }

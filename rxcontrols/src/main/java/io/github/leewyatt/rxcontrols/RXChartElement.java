@@ -43,10 +43,20 @@ public abstract class RXChartElement {
         return name;
     }
 
+    /**
+     * Returns the name.
+     *
+     * @return the name, or {@code null}
+     */
     public final String getName() {
         return name.get();
     }
 
+    /**
+     * Sets the name.
+     *
+     * @param value the name, or {@code null}
+     */
     public final void setName(String value) {
         name.set(value);
     }
@@ -66,10 +76,20 @@ public abstract class RXChartElement {
         return color;
     }
 
+    /**
+     * Returns the color.
+     *
+     * @return the color, or {@code null}
+     */
     public final Color getColor() {
         return color.get();
     }
 
+    /**
+     * Sets the color.
+     *
+     * @param value the color, or {@code null}
+     */
     public final void setColor(Color value) {
         color.set(value);
     }
@@ -89,10 +109,20 @@ public abstract class RXChartElement {
         return visible;
     }
 
+    /**
+     * Returns whether the chart draws the element.
+     *
+     * @return {@code true} if the chart draws the element
+     */
     public final boolean isVisible() {
         return visible.get();
     }
 
+    /**
+     * Sets whether the chart draws the element.
+     *
+     * @param value whether the chart draws the element
+     */
     public final void setVisible(boolean value) {
         visible.set(value);
     }

@@ -45,10 +45,20 @@ public final class RXValueAxis {
         return label;
     }
 
+    /**
+     * Returns the text above the axis.
+     *
+     * @return the text above the axis, or {@code null}
+     */
     public final String getLabel() {
         return label.get();
     }
 
+    /**
+     * Sets the text above the axis.
+     *
+     * @param value the text above the axis, or {@code null}
+     */
     public final void setLabel(String value) {
         label.set(value);
     }
@@ -68,10 +78,20 @@ public final class RXValueAxis {
         return autoRanging;
     }
 
+    /**
+     * Returns whether the range follows the visible series.
+     *
+     * @return {@code true} if the range follows the visible series
+     */
     public final boolean isAutoRanging() {
         return autoRanging.get();
     }
 
+    /**
+     * Sets whether the range follows the visible series.
+     *
+     * @param value whether the range follows the visible series
+     */
     public final void setAutoRanging(boolean value) {
         autoRanging.set(value);
     }
@@ -90,10 +110,20 @@ public final class RXValueAxis {
         return forceZeroInRange;
     }
 
+    /**
+     * Returns whether the automatic range always includes zero.
+     *
+     * @return {@code true} if the automatic range always includes zero
+     */
     public final boolean isForceZeroInRange() {
         return forceZeroInRange.get();
     }
 
+    /**
+     * Sets whether the automatic range always includes zero.
+     *
+     * @param value whether the automatic range always includes zero
+     */
     public final void setForceZeroInRange(boolean value) {
         forceZeroInRange.set(value);
     }
@@ -112,10 +142,20 @@ public final class RXValueAxis {
         return lowerBound;
     }
 
+    /**
+     * Returns the lowest value.
+     *
+     * @return the lowest value
+     */
     public final double getLowerBound() {
         return lowerBound.get();
     }
 
+    /**
+     * Sets the lowest value.
+     *
+     * @param value the lowest value
+     */
     public final void setLowerBound(double value) {
         lowerBound.set(value);
     }
@@ -135,10 +175,20 @@ public final class RXValueAxis {
         return upperBound;
     }
 
+    /**
+     * Returns the highest value.
+     *
+     * @return the highest value
+     */
     public final double getUpperBound() {
         return upperBound.get();
     }
 
+    /**
+     * Sets the highest value.
+     *
+     * @param value the highest value
+     */
     public final void setUpperBound(double value) {
         upperBound.set(value);
     }
@@ -158,10 +208,20 @@ public final class RXValueAxis {
         return tickUnit;
     }
 
+    /**
+     * Returns the distance between two tick labels.
+     *
+     * @return the distance between two tick labels
+     */
     public final double getTickUnit() {
         return tickUnit.get();
     }
 
+    /**
+     * Sets the distance between two tick labels.
+     *
+     * @param value the distance between two tick labels
+     */
     public final void setTickUnit(double value) {
         tickUnit.set(value);
     }
@@ -179,10 +239,20 @@ public final class RXValueAxis {
         return tickLabelsVisible;
     }
 
+    /**
+     * Returns whether the axis has tick labels.
+     *
+     * @return {@code true} if the axis has tick labels
+     */
     public final boolean isTickLabelsVisible() {
         return tickLabelsVisible.get();
     }
 
+    /**
+     * Sets whether the axis has tick labels.
+     *
+     * @param value whether the axis has tick labels
+     */
     public final void setTickLabelsVisible(boolean value) {
         tickLabelsVisible.set(value);
     }
@@ -203,10 +273,20 @@ public final class RXValueAxis {
         return tickLabelFormatter;
     }
 
+    /**
+     * Returns what gives the texts of the tick labels.
+     *
+     * @return what gives the texts of the tick labels, or {@code null}
+     */
     public final StringConverter<Number> getTickLabelFormatter() {
         return tickLabelFormatter.get();
     }
 
+    /**
+     * Sets what gives the texts of the tick labels.
+     *
+     * @param value what gives the texts of the tick labels, or {@code null}
+     */
     public final void setTickLabelFormatter(StringConverter<Number> value) {
         tickLabelFormatter.set(value);
     }

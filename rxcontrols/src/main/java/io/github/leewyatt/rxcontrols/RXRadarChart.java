@@ -113,10 +113,20 @@ public class RXRadarChart extends RXChart<RXChartSeries> {
         return maxValue;
     }
 
+    /**
+     * Returns the value at the rim.
+     *
+     * @return the value at the rim
+     */
     public final double getMaxValue() {
         return maxValue.get();
     }
 
+    /**
+     * Sets the value at the rim.
+     *
+     * @param value the value at the rim
+     */
     public final void setMaxValue(double value) {
         maxValue.set(value);
     }
@@ -141,10 +151,20 @@ public class RXRadarChart extends RXChart<RXChartSeries> {
         return gridShape;
     }
 
+    /**
+     * Returns the shape of the grid.
+     *
+     * @return the shape of the grid
+     */
     public final GridShape getGridShape() {
         return gridShape.get();
     }
 
+    /**
+     * Sets the shape of the grid.
+     *
+     * @param value the shape of the grid
+     */
     public final void setGridShape(GridShape value) {
         gridShape.set(value);
     }
@@ -168,10 +188,20 @@ public class RXRadarChart extends RXChart<RXChartSeries> {
         return ringCount;
     }
 
+    /**
+     * Returns the number of rings of the grid.
+     *
+     * @return the number of rings of the grid
+     */
     public final int getRingCount() {
         return ringCount.get();
     }
 
+    /**
+     * Sets the number of rings of the grid.
+     *
+     * @param value the number of rings of the grid
+     */
     public final void setRingCount(int value) {
         ringCount.set(value);
     }
@@ -195,10 +225,20 @@ public class RXRadarChart extends RXChart<RXChartSeries> {
         return areaVisible;
     }
 
+    /**
+     * Returns whether the outlines are filled.
+     *
+     * @return {@code true} if the outlines are filled
+     */
     public final boolean isAreaVisible() {
         return areaVisible.get();
     }
 
+    /**
+     * Sets whether the outlines are filled.
+     *
+     * @param value whether the outlines are filled
+     */
     public final void setAreaVisible(boolean value) {
         areaVisible.set(value);
     }
@@ -222,10 +262,20 @@ public class RXRadarChart extends RXChart<RXChartSeries> {
         return symbolsVisible;
     }
 
+    /**
+     * Returns whether each value has a dot.
+     *
+     * @return {@code true} if each value has a dot
+     */
     public final boolean isSymbolsVisible() {
         return symbolsVisible.get();
     }
 
+    /**
+     * Sets whether each value has a dot.
+     *
+     * @param value whether each value has a dot
+     */
     public final void setSymbolsVisible(boolean value) {
         symbolsVisible.set(value);
     }

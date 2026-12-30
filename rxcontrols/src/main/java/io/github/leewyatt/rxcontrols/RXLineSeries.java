@@ -53,10 +53,20 @@ public class RXLineSeries extends RXCartesianSeries {
         return smooth;
     }
 
+    /**
+     * Returns whether the line is a curve.
+     *
+     * @return {@code true} if the line is a curve
+     */
     public final boolean isSmooth() {
         return smooth.get();
     }
 
+    /**
+     * Sets whether the line is a curve.
+     *
+     * @param value whether the line is a curve
+     */
     public final void setSmooth(boolean value) {
         smooth.set(value);
     }
@@ -75,10 +85,20 @@ public class RXLineSeries extends RXCartesianSeries {
         return areaVisible;
     }
 
+    /**
+     * Returns whether the area below the line is filled.
+     *
+     * @return {@code true} if the area below the line is filled
+     */
     public final boolean isAreaVisible() {
         return areaVisible.get();
     }
 
+    /**
+     * Sets whether the area below the line is filled.
+     *
+     * @param value whether the area below the line is filled
+     */
     public final void setAreaVisible(boolean value) {
         areaVisible.set(value);
     }
@@ -97,10 +117,20 @@ public class RXLineSeries extends RXCartesianSeries {
         return symbolsVisible;
     }
 
+    /**
+     * Returns whether every point has a dot.
+     *
+     * @return {@code true} if every point has a dot
+     */
     public final boolean isSymbolsVisible() {
         return symbolsVisible.get();
     }
 
+    /**
+     * Sets whether every point has a dot.
+     *
+     * @param value whether every point has a dot
+     */
     public final void setSymbolsVisible(boolean value) {
         symbolsVisible.set(value);
     }
@@ -119,10 +149,20 @@ public class RXLineSeries extends RXCartesianSeries {
         return dashed;
     }
 
+    /**
+     * Returns whether the line is dashed.
+     *
+     * @return {@code true} if the line is dashed
+     */
     public final boolean isDashed() {
         return dashed.get();
     }
 
+    /**
+     * Sets whether the line is dashed.
+     *
+     * @param value whether the line is dashed
+     */
     public final void setDashed(boolean value) {
         dashed.set(value);
     }
@@ -141,10 +181,20 @@ public class RXLineSeries extends RXCartesianSeries {
         return stackGroup;
     }
 
+    /**
+     * Returns the stack the series belongs to.
+     *
+     * @return the stack the series belongs to, or {@code null}
+     */
     public final String getStackGroup() {
         return stackGroup.get();
     }
 
+    /**
+     * Sets the stack the series belongs to.
+     *
+     * @param value the stack the series belongs to, or {@code null}
+     */
     public final void setStackGroup(String value) {
         stackGroup.set(value);
     }

@@ -87,10 +87,20 @@ public class RXRadialBarChart extends RXChart<RXChartItem> {
         return maxValue;
     }
 
+    /**
+     * Returns the value of a full bar.
+     *
+     * @return the value of a full bar
+     */
     public final double getMaxValue() {
         return maxValue.get();
     }
 
+    /**
+     * Sets the value of a full bar.
+     *
+     * @param value the value of a full bar
+     */
     public final void setMaxValue(double value) {
         maxValue.set(value);
     }
@@ -116,10 +126,20 @@ public class RXRadialBarChart extends RXChart<RXChartItem> {
         return sweepAngle;
     }
 
+    /**
+     * Returns the angle of a full bar.
+     *
+     * @return the angle of a full bar in degrees
+     */
     public final double getSweepAngle() {
         return sweepAngle.get();
     }
 
+    /**
+     * Sets the angle of a full bar.
+     *
+     * @param value the angle of a full bar in degrees
+     */
     public final void setSweepAngle(double value) {
         sweepAngle.set(value);
     }
@@ -144,10 +164,20 @@ public class RXRadialBarChart extends RXChart<RXChartItem> {
         return barThickness;
     }
 
+    /**
+     * Returns the thickness of the bars.
+     *
+     * @return the thickness of the bars in pixels
+     */
     public final double getBarThickness() {
         return barThickness.get();
     }
 
+    /**
+     * Sets the thickness of the bars.
+     *
+     * @param value the thickness of the bars in pixels
+     */
     public final void setBarThickness(double value) {
         barThickness.set(value);
     }
@@ -171,10 +201,20 @@ public class RXRadialBarChart extends RXChart<RXChartItem> {
         return barGap;
     }
 
+    /**
+     * Returns the distance between two bars.
+     *
+     * @return the distance between two bars in pixels
+     */
     public final double getBarGap() {
         return barGap.get();
     }
 
+    /**
+     * Sets the distance between two bars.
+     *
+     * @param value the distance between two bars in pixels
+     */
     public final void setBarGap(double value) {
         barGap.set(value);
     }
@@ -200,10 +240,20 @@ public class RXRadialBarChart extends RXChart<RXChartItem> {
         return labelsVisible;
     }
 
+    /**
+     * Returns whether the name and the value stand in front of each bar.
+     *
+     * @return {@code true} if the name and the value stand in front of each bar
+     */
     public final boolean isLabelsVisible() {
         return labelsVisible.get();
     }
 
+    /**
+     * Sets whether the name and the value stand in front of each bar.
+     *
+     * @param value whether the name and the value stand in front of each bar
+     */
     public final void setLabelsVisible(boolean value) {
         labelsVisible.set(value);
     }

@@ -50,10 +50,20 @@ public class RXBarSeries extends RXCartesianSeries {
         return stackGroup;
     }
 
+    /**
+     * Returns the stack the series belongs to.
+     *
+     * @return the stack the series belongs to, or {@code null}
+     */
     public final String getStackGroup() {
         return stackGroup.get();
     }
 
+    /**
+     * Sets the stack the series belongs to.
+     *
+     * @param value the stack the series belongs to, or {@code null}
+     */
     public final void setStackGroup(String value) {
         stackGroup.set(value);
     }

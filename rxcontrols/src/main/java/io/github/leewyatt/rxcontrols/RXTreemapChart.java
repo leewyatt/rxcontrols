@@ -85,10 +85,20 @@ public class RXTreemapChart extends RXChart<RXChartItem> {
         return tileGap;
     }
 
+    /**
+     * Returns the distance between two tiles.
+     *
+     * @return the distance between two tiles in pixels
+     */
     public final double getTileGap() {
         return tileGap.get();
     }
 
+    /**
+     * Sets the distance between two tiles.
+     *
+     * @param value the distance between two tiles in pixels
+     */
     public final void setTileGap(double value) {
         tileGap.set(value);
     }
@@ -112,10 +122,20 @@ public class RXTreemapChart extends RXChart<RXChartItem> {
         return tileRadius;
     }
 
+    /**
+     * Returns the radius of the corners of the tiles.
+     *
+     * @return the radius of the corners of the tiles in pixels
+     */
     public final double getTileRadius() {
         return tileRadius.get();
     }
 
+    /**
+     * Sets the radius of the corners of the tiles.
+     *
+     * @param value the radius of the corners of the tiles in pixels
+     */
     public final void setTileRadius(double value) {
         tileRadius.set(value);
     }
@@ -140,10 +160,20 @@ public class RXTreemapChart extends RXChart<RXChartItem> {
         return labelsVisible;
     }
 
+    /**
+     * Returns whether each tile shows its name and value.
+     *
+     * @return {@code true} if each tile shows its name and value
+     */
     public final boolean isLabelsVisible() {
         return labelsVisible.get();
     }
 
+    /**
+     * Sets whether each tile shows its name and value.
+     *
+     * @param value whether each tile shows its name and value
+     */
     public final void setLabelsVisible(boolean value) {
         labelsVisible.set(value);
     }

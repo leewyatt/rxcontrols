@@ -114,10 +114,20 @@ public class RXHeatmapChart extends RXChart<RXChartSeries> {
         return autoRanging;
     }
 
+    /**
+     * Returns whether the color scale follows the values.
+     *
+     * @return {@code true} if the color scale follows the values
+     */
     public final boolean isAutoRanging() {
         return autoRanging.get();
     }
 
+    /**
+     * Sets whether the color scale follows the values.
+     *
+     * @param value whether the color scale follows the values
+     */
     public final void setAutoRanging(boolean value) {
         autoRanging.set(value);
     }
@@ -141,10 +151,20 @@ public class RXHeatmapChart extends RXChart<RXChartSeries> {
         return lowerBound;
     }
 
+    /**
+     * Returns the value of the lowest level.
+     *
+     * @return the value of the lowest level
+     */
     public final double getLowerBound() {
         return lowerBound.get();
     }
 
+    /**
+     * Sets the value of the lowest level.
+     *
+     * @param value the value of the lowest level
+     */
     public final void setLowerBound(double value) {
         lowerBound.set(value);
     }
@@ -168,10 +188,20 @@ public class RXHeatmapChart extends RXChart<RXChartSeries> {
         return upperBound;
     }
 
+    /**
+     * Returns the value of the highest level.
+     *
+     * @return the value of the highest level
+     */
     public final double getUpperBound() {
         return upperBound.get();
     }
 
+    /**
+     * Sets the value of the highest level.
+     *
+     * @param value the value of the highest level
+     */
     public final void setUpperBound(double value) {
         upperBound.set(value);
     }
@@ -196,10 +226,20 @@ public class RXHeatmapChart extends RXChart<RXChartSeries> {
         return levelCount;
     }
 
+    /**
+     * Returns the number of colors.
+     *
+     * @return the number of colors
+     */
     public final int getLevelCount() {
         return levelCount.get();
     }
 
+    /**
+     * Sets the number of colors.
+     *
+     * @param value the number of colors
+     */
     public final void setLevelCount(int value) {
         levelCount.set(value);
     }
@@ -224,10 +264,20 @@ public class RXHeatmapChart extends RXChart<RXChartSeries> {
         return highColor;
     }
 
+    /**
+     * Returns the color of the highest level.
+     *
+     * @return the color of the highest level, or {@code null}
+     */
     public final Color getHighColor() {
         return highColor.get();
     }
 
+    /**
+     * Sets the color of the highest level.
+     *
+     * @param value the color of the highest level, or {@code null}
+     */
     public final void setHighColor(Color value) {
         highColor.set(value);
     }
@@ -252,10 +302,20 @@ public class RXHeatmapChart extends RXChart<RXChartSeries> {
         return cellGap;
     }
 
+    /**
+     * Returns the distance between two cells.
+     *
+     * @return the distance between two cells in pixels
+     */
     public final double getCellGap() {
         return cellGap.get();
     }
 
+    /**
+     * Sets the distance between two cells.
+     *
+     * @param value the distance between two cells in pixels
+     */
     public final void setCellGap(double value) {
         cellGap.set(value);
     }
@@ -279,10 +339,20 @@ public class RXHeatmapChart extends RXChart<RXChartSeries> {
         return cellRadius;
     }
 
+    /**
+     * Returns the radius of the corners of the cells.
+     *
+     * @return the radius of the corners of the cells in pixels
+     */
     public final double getCellRadius() {
         return cellRadius.get();
     }
 
+    /**
+     * Sets the radius of the corners of the cells.
+     *
+     * @param value the radius of the corners of the cells in pixels
+     */
     public final void setCellRadius(double value) {
         cellRadius.set(value);
     }
@@ -307,10 +377,20 @@ public class RXHeatmapChart extends RXChart<RXChartSeries> {
         return valueLabelsVisible;
     }
 
+    /**
+     * Returns whether each cell shows its value.
+     *
+     * @return {@code true} if each cell shows its value
+     */
     public final boolean isValueLabelsVisible() {
         return valueLabelsVisible.get();
     }
 
+    /**
+     * Sets whether each cell shows its value.
+     *
+     * @param value whether each cell shows its value
+     */
     public final void setValueLabelsVisible(boolean value) {
         valueLabelsVisible.set(value);
     }
@@ -335,10 +415,20 @@ public class RXHeatmapChart extends RXChart<RXChartSeries> {
         return lessText;
     }
 
+    /**
+     * Returns the text at the lower end of the color scale.
+     *
+     * @return the text at the lower end of the color scale, or {@code null}
+     */
     public final String getLessText() {
         return lessText.get();
     }
 
+    /**
+     * Sets the text at the lower end of the color scale.
+     *
+     * @param value the text at the lower end of the color scale, or {@code null}
+     */
     public final void setLessText(String value) {
         lessText.set(value);
     }
@@ -363,10 +453,20 @@ public class RXHeatmapChart extends RXChart<RXChartSeries> {
         return moreText;
     }
 
+    /**
+     * Returns the text at the upper end of the color scale.
+     *
+     * @return the text at the upper end of the color scale, or {@code null}
+     */
     public final String getMoreText() {
         return moreText.get();
     }
 
+    /**
+     * Sets the text at the upper end of the color scale.
+     *
+     * @param value the text at the upper end of the color scale, or {@code null}
+     */
     public final void setMoreText(String value) {
         moreText.set(value);
     }

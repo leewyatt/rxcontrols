@@ -65,10 +65,20 @@ public class RXChartItem extends RXChartElement {
         return value;
     }
 
+    /**
+     * Returns the value.
+     *
+     * @return the value
+     */
     public final double getValue() {
         return value.get();
     }
 
+    /**
+     * Sets the value.
+     *
+     * @param value the value
+     */
     public final void setValue(double value) {
         this.value.set(value);
     }

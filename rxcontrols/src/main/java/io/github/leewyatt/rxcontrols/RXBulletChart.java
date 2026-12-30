@@ -88,10 +88,20 @@ public class RXBulletChart extends RXChart<RXBulletItem> {
         return maxValue;
     }
 
+    /**
+     * Returns the value of a full bar.
+     *
+     * @return the value of a full bar
+     */
     public final double getMaxValue() {
         return maxValue.get();
     }
 
+    /**
+     * Sets the value of a full bar.
+     *
+     * @param value the value of a full bar
+     */
     public final void setMaxValue(double value) {
         maxValue.set(value);
     }
@@ -116,10 +126,20 @@ public class RXBulletChart extends RXChart<RXBulletItem> {
         return barThickness;
     }
 
+    /**
+     * Returns the thickness of the bars.
+     *
+     * @return the thickness of the bars in pixels
+     */
     public final double getBarThickness() {
         return barThickness.get();
     }
 
+    /**
+     * Sets the thickness of the bars.
+     *
+     * @param value the thickness of the bars in pixels
+     */
     public final void setBarThickness(double value) {
         barThickness.set(value);
     }
@@ -143,10 +163,20 @@ public class RXBulletChart extends RXChart<RXBulletItem> {
         return barRadius;
     }
 
+    /**
+     * Returns the radius of the corners of the bars.
+     *
+     * @return the radius of the corners of the bars in pixels
+     */
     public final double getBarRadius() {
         return barRadius.get();
     }
 
+    /**
+     * Sets the radius of the corners of the bars.
+     *
+     * @param value the radius of the corners of the bars in pixels
+     */
     public final void setBarRadius(double value) {
         barRadius.set(value);
     }
@@ -170,10 +200,20 @@ public class RXBulletChart extends RXChart<RXBulletItem> {
         return valueLabelsVisible;
     }
 
+    /**
+     * Returns whether the value stands at the end of each bar.
+     *
+     * @return {@code true} if the value stands at the end of each bar
+     */
     public final boolean isValueLabelsVisible() {
         return valueLabelsVisible.get();
     }
 
+    /**
+     * Sets whether the value stands at the end of each bar.
+     *
+     * @param value whether the value stands at the end of each bar
+     */
     public final void setValueLabelsVisible(boolean value) {
         valueLabelsVisible.set(value);
     }
@@ -198,10 +238,20 @@ public class RXBulletChart extends RXChart<RXBulletItem> {
         return actualText;
     }
 
+    /**
+     * Returns the name of the bars.
+     *
+     * @return the name of the bars, or {@code null}
+     */
     public final String getActualText() {
         return actualText.get();
     }
 
+    /**
+     * Sets the name of the bars.
+     *
+     * @param value the name of the bars, or {@code null}
+     */
     public final void setActualText(String value) {
         actualText.set(value);
     }
@@ -226,10 +276,20 @@ public class RXBulletChart extends RXChart<RXBulletItem> {
         return targetText;
     }
 
+    /**
+     * Returns the name of the target marks.
+     *
+     * @return the name of the target marks, or {@code null}
+     */
     public final String getTargetText() {
         return targetText.get();
     }
 
+    /**
+     * Sets the name of the target marks.
+     *
+     * @param value the name of the target marks, or {@code null}
+     */
     public final void setTargetText(String value) {
         targetText.set(value);
     }

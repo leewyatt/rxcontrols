@@ -91,10 +91,20 @@ public class RXDonutChart extends RXChart<RXChartItem> {
         return startAngle;
     }
 
+    /**
+     * Returns the angle of the first slice.
+     *
+     * @return the angle of the first slice in degrees
+     */
     public final double getStartAngle() {
         return startAngle.get();
     }
 
+    /**
+     * Sets the angle of the first slice.
+     *
+     * @param value the angle of the first slice in degrees
+     */
     public final void setStartAngle(double value) {
         startAngle.set(value);
     }
@@ -118,10 +128,20 @@ public class RXDonutChart extends RXChart<RXChartItem> {
         return clockwise;
     }
 
+    /**
+     * Returns whether the slices follow each other clockwise.
+     *
+     * @return {@code true} if the slices follow each other clockwise
+     */
     public final boolean isClockwise() {
         return clockwise.get();
     }
 
+    /**
+     * Sets whether the slices follow each other clockwise.
+     *
+     * @param value whether the slices follow each other clockwise
+     */
     public final void setClockwise(boolean value) {
         clockwise.set(value);
     }
@@ -146,10 +166,20 @@ public class RXDonutChart extends RXChart<RXChartItem> {
         return holeRatio;
     }
 
+    /**
+     * Returns the radius of the hole as a part of the radius of the ring.
+     *
+     * @return the radius of the hole as a part of the radius of the ring
+     */
     public final double getHoleRatio() {
         return holeRatio.get();
     }
 
+    /**
+     * Sets the radius of the hole as a part of the radius of the ring.
+     *
+     * @param value the radius of the hole as a part of the radius of the ring
+     */
     public final void setHoleRatio(double value) {
         holeRatio.set(value);
     }
@@ -174,10 +204,20 @@ public class RXDonutChart extends RXChart<RXChartItem> {
         return sliceGap;
     }
 
+    /**
+     * Returns the distance between two slices.
+     *
+     * @return the distance between two slices in pixels
+     */
     public final double getSliceGap() {
         return sliceGap.get();
     }
 
+    /**
+     * Sets the distance between two slices.
+     *
+     * @param value the distance between two slices in pixels
+     */
     public final void setSliceGap(double value) {
         sliceGap.set(value);
     }
@@ -201,10 +241,20 @@ public class RXDonutChart extends RXChart<RXChartItem> {
         return sliceRadius;
     }
 
+    /**
+     * Returns the radius of the corners of the slices.
+     *
+     * @return the radius of the corners of the slices in pixels
+     */
     public final double getSliceRadius() {
         return sliceRadius.get();
     }
 
+    /**
+     * Sets the radius of the corners of the slices.
+     *
+     * @param value the radius of the corners of the slices in pixels
+     */
     public final void setSliceRadius(double value) {
         sliceRadius.set(value);
     }
@@ -229,10 +279,20 @@ public class RXDonutChart extends RXChart<RXChartItem> {
         return totalVisible;
     }
 
+    /**
+     * Returns whether the hole shows the sum of the visible items.
+     *
+     * @return {@code true} if the hole shows the sum of the visible items
+     */
     public final boolean isTotalVisible() {
         return totalVisible.get();
     }
 
+    /**
+     * Sets whether the hole shows the sum of the visible items.
+     *
+     * @param value whether the hole shows the sum of the visible items
+     */
     public final void setTotalVisible(boolean value) {
         totalVisible.set(value);
     }
@@ -256,10 +316,20 @@ public class RXDonutChart extends RXChart<RXChartItem> {
         return totalText;
     }
 
+    /**
+     * Returns the text below the sum.
+     *
+     * @return the text below the sum, or {@code null}
+     */
     public final String getTotalText() {
         return totalText.get();
     }
 
+    /**
+     * Sets the text below the sum.
+     *
+     * @param value the text below the sum, or {@code null}
+     */
     public final void setTotalText(String value) {
         totalText.set(value);
     }
@@ -283,10 +353,20 @@ public class RXDonutChart extends RXChart<RXChartItem> {
         return centerContent;
     }
 
+    /**
+     * Returns the node in the hole.
+     *
+     * @return the node in the hole, or {@code null}
+     */
     public final Node getCenterContent() {
         return centerContent.get();
     }
 
+    /**
+     * Sets the node in the hole.
+     *
+     * @param value the node in the hole, or {@code null}
+     */
     public final void setCenterContent(Node value) {
         centerContent.set(value);
     }

@@ -114,10 +114,20 @@ public class RXGauge extends Control {
         return value;
     }
 
+    /**
+     * Returns the value to show.
+     *
+     * @return the value to show
+     */
     public final double getValue() {
         return value.get();
     }
 
+    /**
+     * Sets the value to show.
+     *
+     * @param value the value to show
+     */
     public final void setValue(double value) {
         this.value.set(value);
     }
@@ -135,10 +145,20 @@ public class RXGauge extends Control {
         return min;
     }
 
+    /**
+     * Returns the value at the start of the arc.
+     *
+     * @return the value at the start of the arc
+     */
     public final double getMin() {
         return min.get();
     }
 
+    /**
+     * Sets the value at the start of the arc.
+     *
+     * @param value the value at the start of the arc
+     */
     public final void setMin(double value) {
         min.set(value);
     }
@@ -157,10 +177,20 @@ public class RXGauge extends Control {
         return max;
     }
 
+    /**
+     * Returns the value at the end of the arc.
+     *
+     * @return the value at the end of the arc
+     */
     public final double getMax() {
         return max.get();
     }
 
+    /**
+     * Sets the value at the end of the arc.
+     *
+     * @param value the value at the end of the arc
+     */
     public final void setMax(double value) {
         max.set(value);
     }
@@ -179,10 +209,20 @@ public class RXGauge extends Control {
         return caption;
     }
 
+    /**
+     * Returns the text below the value.
+     *
+     * @return the text below the value, or {@code null}
+     */
     public final String getCaption() {
         return caption.get();
     }
 
+    /**
+     * Sets the text below the value.
+     *
+     * @param value the text below the value, or {@code null}
+     */
     public final void setCaption(String value) {
         caption.set(value);
     }
@@ -203,10 +243,20 @@ public class RXGauge extends Control {
         return valueTextFactory;
     }
 
+    /**
+     * Returns what gives the text of a value.
+     *
+     * @return what gives the text of a value, or {@code null}
+     */
     public final Function<Number, String> getValueTextFactory() {
         return valueTextFactory.get();
     }
 
+    /**
+     * Sets what gives the text of a value.
+     *
+     * @param value what gives the text of a value, or {@code null}
+     */
     public final void setValueTextFactory(Function<Number, String> value) {
         valueTextFactory.set(value);
     }
@@ -226,10 +276,20 @@ public class RXGauge extends Control {
         return sweepAngle;
     }
 
+    /**
+     * Returns the angle of the full arc.
+     *
+     * @return the angle of the full arc in degrees
+     */
     public final double getSweepAngle() {
         return sweepAngle.get();
     }
 
+    /**
+     * Sets the angle of the full arc.
+     *
+     * @param value the angle of the full arc in degrees
+     */
     public final void setSweepAngle(double value) {
         sweepAngle.set(value);
     }
@@ -248,10 +308,20 @@ public class RXGauge extends Control {
         return barThickness;
     }
 
+    /**
+     * Returns the thickness of the arc.
+     *
+     * @return the thickness of the arc in pixels
+     */
     public final double getBarThickness() {
         return barThickness.get();
     }
 
+    /**
+     * Sets the thickness of the arc.
+     *
+     * @param value the thickness of the arc in pixels
+     */
     public final void setBarThickness(double value) {
         barThickness.set(value);
     }
@@ -271,10 +341,20 @@ public class RXGauge extends Control {
         return segmentCount;
     }
 
+    /**
+     * Returns the number of segments of the arc.
+     *
+     * @return the number of segments of the arc
+     */
     public final int getSegmentCount() {
         return segmentCount.get();
     }
 
+    /**
+     * Sets the number of segments of the arc.
+     *
+     * @param value the number of segments of the arc
+     */
     public final void setSegmentCount(int value) {
         segmentCount.set(value);
     }
@@ -294,10 +374,20 @@ public class RXGauge extends Control {
         return lowColor;
     }
 
+    /**
+     * Returns the color at the start of the arc.
+     *
+     * @return the color at the start of the arc, or {@code null}
+     */
     public final Color getLowColor() {
         return lowColor.get();
     }
 
+    /**
+     * Sets the color at the start of the arc.
+     *
+     * @param value the color at the start of the arc, or {@code null}
+     */
     public final void setLowColor(Color value) {
         lowColor.set(value);
     }
@@ -317,10 +407,20 @@ public class RXGauge extends Control {
         return highColor;
     }
 
+    /**
+     * Returns the color at the end of the arc.
+     *
+     * @return the color at the end of the arc, or {@code null}
+     */
     public final Color getHighColor() {
         return highColor.get();
     }
 
+    /**
+     * Sets the color at the end of the arc.
+     *
+     * @param value the color at the end of the arc, or {@code null}
+     */
     public final void setHighColor(Color value) {
         highColor.set(value);
     }
@@ -340,10 +440,20 @@ public class RXGauge extends Control {
         return boundLabelsVisible;
     }
 
+    /**
+     * Returns whether the lowest and the highest value stand at the ends of the arc.
+     *
+     * @return {@code true} if the lowest and the highest value stand at the ends of the arc
+     */
     public final boolean isBoundLabelsVisible() {
         return boundLabelsVisible.get();
     }
 
+    /**
+     * Sets whether the lowest and the highest value stand at the ends of the arc.
+     *
+     * @param value whether the lowest and the highest value stand at the ends of the arc
+     */
     public final void setBoundLabelsVisible(boolean value) {
         boundLabelsVisible.set(value);
     }
@@ -365,10 +475,20 @@ public class RXGauge extends Control {
         return animated;
     }
 
+    /**
+     * Returns whether the arc moves to a new value.
+     *
+     * @return {@code true} if the arc moves to a new value
+     */
     public final boolean isAnimated() {
         return animated.get();
     }
 
+    /**
+     * Sets whether the arc moves to a new value.
+     *
+     * @param value whether the arc moves to a new value
+     */
     public final void setAnimated(boolean value) {
         animated.set(value);
     }
@@ -388,10 +508,20 @@ public class RXGauge extends Control {
         return animationDuration;
     }
 
+    /**
+     * Returns how long the arc takes to reach a new value.
+     *
+     * @return how long the arc takes to reach a new value, or {@code null}
+     */
     public final Duration getAnimationDuration() {
         return animationDuration.get();
     }
 
+    /**
+     * Sets how long the arc takes to reach a new value.
+     *
+     * @param value how long the arc takes to reach a new value, or {@code null}
+     */
     public final void setAnimationDuration(Duration value) {
         animationDuration.set(value);
     }

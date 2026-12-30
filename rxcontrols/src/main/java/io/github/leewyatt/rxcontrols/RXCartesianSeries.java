@@ -43,10 +43,20 @@ public abstract class RXCartesianSeries extends RXChartSeries {
         return secondaryAxis;
     }
 
+    /**
+     * Returns whether the values are read off the secondary axis.
+     *
+     * @return {@code true} if the values are read off the secondary axis
+     */
     public final boolean isSecondaryAxis() {
         return secondaryAxis.get();
     }
 
+    /**
+     * Sets whether the values are read off the secondary axis.
+     *
+     * @param value whether the values are read off the secondary axis
+     */
     public final void setSecondaryAxis(boolean value) {
         secondaryAxis.set(value);
     }
@@ -65,10 +75,20 @@ public abstract class RXCartesianSeries extends RXChartSeries {
         return valueLabelsVisible;
     }
 
+    /**
+     * Returns whether every value stands next to its mark.
+     *
+     * @return {@code true} if every value stands next to its mark
+     */
     public final boolean isValueLabelsVisible() {
         return valueLabelsVisible.get();
     }
 
+    /**
+     * Sets whether every value stands next to its mark.
+     *
+     * @param value whether every value stands next to its mark
+     */
     public final void setValueLabelsVisible(boolean value) {
         valueLabelsVisible.set(value);
     }
@@ -90,10 +110,20 @@ public abstract class RXCartesianSeries extends RXChartSeries {
         return valueTextFactory;
     }
 
+    /**
+     * Returns what gives the text of a value.
+     *
+     * @return what gives the text of a value, or {@code null}
+     */
     public final Function<Number, String> getValueTextFactory() {
         return valueTextFactory.get();
     }
 
+    /**
+     * Sets what gives the text of a value.
+     *
+     * @param value what gives the text of a value, or {@code null}
+     */
     public final void setValueTextFactory(Function<Number, String> value) {
         valueTextFactory.set(value);
     }

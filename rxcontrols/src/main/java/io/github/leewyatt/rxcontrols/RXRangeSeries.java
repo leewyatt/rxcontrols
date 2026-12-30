@@ -93,10 +93,20 @@ public class RXRangeSeries extends RXCartesianSeries {
         return lowColor;
     }
 
+    /**
+     * Returns the color of the lower end.
+     *
+     * @return the color of the lower end, or {@code null}
+     */
     public final Color getLowColor() {
         return lowColor.get();
     }
 
+    /**
+     * Sets the color of the lower end.
+     *
+     * @param value the color of the lower end, or {@code null}
+     */
     public final void setLowColor(Color value) {
         lowColor.set(value);
     }
@@ -115,10 +125,20 @@ public class RXRangeSeries extends RXCartesianSeries {
         return shape;
     }
 
+    /**
+     * Returns how a range is drawn.
+     *
+     * @return how a range is drawn
+     */
     public final Shape getShape() {
         return shape.get();
     }
 
+    /**
+     * Sets how a range is drawn.
+     *
+     * @param value how a range is drawn
+     */
     public final void setShape(Shape value) {
         shape.set(value);
     }
