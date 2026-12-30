@@ -203,7 +203,7 @@ public final class CartesianPlot extends ChartPlot {
                 // The labels of lines and the upper ones of ranges stand above, also below zero.
                 boolean below = value < 0.0 && (mark instanceof BarMark || mark instanceof WaterfallMark);
                 (below ? lowTexts : highTexts).add(text);
-                if (mark instanceof RangeMark && !Double.isNaN(mark.lowTarget(i))) {
+                if (mark.series instanceof RXRangeSeries && !Double.isNaN(mark.lowTarget(i))) {
                     lowTexts.add(text(mark.series, mark.lowTarget(i)));
                 }
             }
@@ -283,7 +283,8 @@ public final class CartesianPlot extends ChartPlot {
             return new BarMark(bar, axis, second, horizontal);
         }
         if (series instanceof RXRangeSeries range) {
-            return new RangeMark(range, axis, second, horizontal);
+            return isArea(range) ? new RangeAreaMark(range, axis, second, horizontal)
+                    : new RangeMark(range, axis, second, horizontal);
         }
         if (series instanceof RXWaterfallSeries waterfall) {
             return new WaterfallMark(waterfall, axis, second, horizontal);
@@ -291,18 +292,30 @@ public final class CartesianPlot extends ChartPlot {
         return new LineMark((RXLineSeries) series, axis, second, horizontal);
     }
 
+    private static boolean isArea(RXCartesianSeries series) {
+        return series instanceof RXRangeSeries range && range.getShape() == RXRangeSeries.Shape.AREA;
+    }
+
     private void showMarks() {
         List<Node> columnNodes = new ArrayList<>();
+        List<Node> areaNodes = new ArrayList<>();
         List<Node> lineNodes = new ArrayList<>();
         List<Node> markerNodes = new ArrayList<>();
         List<Node> labelNodes = new ArrayList<>();
         for (CartesianMark mark : marks) {
-            (mark.isColumn() ? columnNodes : lineNodes).add(mark.root);
             labelNodes.add(mark.labels);
             if (mark instanceof LineMark line) {
+                lineNodes.add(line.root);
                 markerNodes.add(line.marker);
+            } else if (mark instanceof RangeAreaMark area) {
+                areaNodes.add(area.root);
+                markerNodes.add(0, area.marker);
+            } else {
+                columnNodes.add(mark.root);
             }
         }
+        // A line in the middle of a range is in front of it, whichever comes first in the data.
+        lineNodes.addAll(0, areaNodes);
         columns.getChildren().setAll(columnNodes);
         lines.getChildren().setAll(lineNodes);
         markers.getChildren().setAll(markerNodes);
@@ -531,8 +544,9 @@ public final class CartesianPlot extends ChartPlot {
         List<RXCartesianSeries> data = data();
         for (int i = 0; i < data.size(); i++) {
             RXCartesianSeries series = data.get(i);
-            entries.add(new LegendEntry(series, series.getName(), context.color(i, series.getColor()),
-                    series.visibleProperty()));
+            Color color = context.color(i, series.getColor());
+            entries.add(new LegendEntry(series, series.getName(),
+                    isArea(series) ? RangeAreaMark.keyColor(color) : color, series.visibleProperty()));
         }
         return entries;
     }
@@ -548,7 +562,7 @@ public final class CartesianPlot extends ChartPlot {
             mark.size(lead + count);
         }
         pile(lead, (mark, index) -> value(mark, index) * (mark.stack == null ? 1.0 : mark.weight.at(progress)),
-                (mark, index) -> ((FloatingMark) mark).start(index, progress(index, count)));
+                (mark, index) -> ((FloatingMark) mark).start(index, valueProgress(mark, index)));
 
         // The secondary axis has lines of its own where the primary one is not there or has no interval.
         boolean grid = primary.hasInterval() || !secondary.isShown();
@@ -559,6 +573,9 @@ public final class CartesianPlot extends ChartPlot {
         for (CartesianMark mark : marks) {
             if (mark instanceof LineMark line) {
                 line.draw(frame, lead, progress, index -> text(mark.series, mark.values.target(index)));
+            } else if (mark instanceof RangeAreaMark area) {
+                area.draw(frame, lead, progress, index -> text(mark.series, highEnd(area, index)),
+                        index -> text(mark.series, lowEnd(area, index)));
             }
         }
         clip();
@@ -567,7 +584,19 @@ public final class CartesianPlot extends ChartPlot {
     }
 
     private double value(CartesianMark mark, int index) {
-        return mark.values.at(index, mark.isColumn() ? progress(index, count) : progress());
+        return mark.values.at(index, valueProgress(mark, index));
+    }
+
+    private double valueProgress(CartesianMark mark, int index) {
+        return mark.isColumn() ? progress(index, count) : progress();
+    }
+
+    private static double highEnd(RangeAreaMark mark, int index) {
+        return Math.max(mark.values.target(index), mark.start(index, 1.0));
+    }
+
+    private static double lowEnd(RangeAreaMark mark, int index) {
+        return Math.min(mark.values.target(index), mark.start(index, 1.0));
     }
 
     private void measure(double width, double height, double progress) {
@@ -818,8 +847,8 @@ public final class CartesianPlot extends ChartPlot {
                 continue;
             }
             String text = text(mark.series, value);
-            if (mark instanceof RangeMark range) {
-                double low = range.start(index, 1.0);
+            if (mark.series instanceof RXRangeSeries) {
+                double low = ((FloatingMark) mark).start(index, 1.0);
                 if (Double.isNaN(low)) {
                     continue;
                 }
@@ -830,7 +859,8 @@ public final class CartesianPlot extends ChartPlot {
                         waterfallText(waterfall, index, value)));
                 rows.add(new TooltipRow(null, ((RXWaterfallSeries) mark.series).getTotalText(), text));
             } else {
-                rows.add(new TooltipRow(mark.color, mark.series.getName(), text));
+                rows.add(new TooltipRow(mark instanceof RangeAreaMark ? RangeAreaMark.keyColor(mark.color) : mark.color,
+                        mark.series.getName(), text));
             }
         }
         return rows;
@@ -867,6 +897,8 @@ public final class CartesianPlot extends ChartPlot {
             linesShown |= visible && !mark.isColumn();
             if (mark instanceof LineMark line) {
                 line.showMarker(frame, hovered, lead, progress);
+            } else if (mark instanceof RangeAreaMark area) {
+                area.showMarker(frame, hovered, lead, progress);
             }
         }
         band.setVisible(shown && barsShown);
@@ -913,6 +945,9 @@ public final class CartesianPlot extends ChartPlot {
         if (best == null) {
             best = lineAt(index, x, y, 0.0);
         }
+        if (best == null) {
+            best = areaAt(x, y);
+        }
         context.fireAction(best == null ? null : best.series, index);
     }
 
@@ -926,7 +961,7 @@ public final class CartesianPlot extends ChartPlot {
         CartesianMark best = null;
         double bestDistance = CLIP_MARGIN;
         for (CartesianMark mark : marks) {
-            if (mark.isColumn() || !isDrawn(mark, index)) {
+            if (!(mark instanceof LineMark) || !isDrawn(mark, index)) {
                 continue;
             }
             double position = mark.axis.position(mark.top[lead + index], frame, progress());
@@ -935,6 +970,14 @@ public final class CartesianPlot extends ChartPlot {
                 best = mark;
                 bestDistance = distance;
             }
+        }
+        return best;
+    }
+
+    private CartesianMark areaAt(double x, double y) {
+        CartesianMark best = null;
+        for (CartesianMark mark : marks) {
+            best = mark instanceof RangeAreaMark area && isVisible(mark) && area.contains(x, y) ? mark : best;
         }
         return best;
     }

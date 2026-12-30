@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
 import io.github.leewyatt.rxcontrols.RXCartesianSeries;
+import javafx.scene.text.Text;
 
 import java.util.function.IntToDoubleFunction;
 
@@ -48,5 +49,28 @@ abstract class FloatingMark extends CartesianMark {
 
     double start(int index, double progress) {
         return starts.at(index, progress);
+    }
+
+    /**
+     * Places the labels at both ends of a range.
+     *
+     * @param first    the position of the first of the two labels in the series
+     * @param frame    the frame
+     * @param category the position along the categories
+     * @param high     the position of the high end
+     * @param low      the position of the low end
+     * @param distance the free room between an end and its label
+     * @param opacity  the opacity of the labels
+     * @param highText the text of the high end
+     * @param lowText  the text of the low end
+     */
+    final void labelEnds(int first, CartesianFrame frame, double category, double high, double low, double distance,
+                         double opacity, String highText, String lowText) {
+        Text above = label(first, highText, false);
+        placeAtEnd(above, frame, category, high, true, distance);
+        above.setOpacity(opacity);
+        Text below = label(first + 1, lowText, false);
+        placeAtEnd(below, frame, category, low, false, distance);
+        below.setOpacity(opacity);
     }
 }

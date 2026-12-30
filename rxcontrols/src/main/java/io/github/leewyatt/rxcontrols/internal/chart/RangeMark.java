@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
+import io.github.leewyatt.rxcontrols.RXCartesianSeries;
 import io.github.leewyatt.rxcontrols.RXRangeSeries;
 import javafx.geometry.Insets;
 import javafx.scene.Group;
@@ -9,7 +10,6 @@ import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
-import javafx.scene.text.Text;
 
 import java.util.function.IntFunction;
 import java.util.function.IntToDoubleFunction;
@@ -34,6 +34,11 @@ final class RangeMark extends FloatingMark {
         this.range = series;
         this.horizontal = horizontal;
         root.getStyleClass().add("range-series");
+    }
+
+    @Override
+    boolean suits(RXCartesianSeries series) {
+        return super.suits(series) && range.getShape() != RXRangeSeries.Shape.AREA;
     }
 
     @Override
@@ -84,12 +89,9 @@ final class RangeMark extends FloatingMark {
             node.place(frame, c, high, low, width);
             if (range.isValueLabelsVisible() && i >= lead) {
                 double distance = LABEL_GAP + (dumbbell ? Math.min(MAX_DOT_RADIUS, width / 2.0) : 0.0);
-                Text highText = label(used++, highTexts.apply(i - lead), false);
-                placeAtEnd(highText, frame, c, high, true, distance);
-                highText.setOpacity(labels.applyAsDouble(i - lead) * weight.at(shown));
-                Text lowText = label(used++, lowTexts.apply(i - lead), false);
-                placeAtEnd(lowText, frame, c, low, false, distance);
-                lowText.setOpacity(labels.applyAsDouble(i - lead) * weight.at(shown));
+                labelEnds(used, frame, c, high, low, distance, labels.applyAsDouble(i - lead) * weight.at(shown),
+                        highTexts.apply(i - lead), lowTexts.apply(i - lead));
+                used += 2;
             }
         }
         hideLabels(used);

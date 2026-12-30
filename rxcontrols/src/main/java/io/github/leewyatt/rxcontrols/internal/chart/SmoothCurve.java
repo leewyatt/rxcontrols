@@ -44,6 +44,44 @@ public final class SmoothCurve {
         return slopes;
     }
 
+    /**
+     * Makes the slopes of two curves over the same positions suit each other, so that the curves
+     * do not cross between two points. Slopes only become flatter, so each curve still rises or
+     * falls all the way from point to point.
+     *
+     * @param x      the positions, increasing
+     * @param upper  the values of one curve
+     * @param lower  the values of the other one, nowhere above the first
+     * @param rises  the slopes of the first curve, changed in place
+     * @param slopes the slopes of the second curve, changed in place
+     * @param count  the number of points
+     */
+    static void keepApart(double[] x, double[] upper, double[] lower, double[] rises, double[] slopes, int count) {
+        for (int i = 0; i < count; i++) {
+            double apart = upper[i] - lower[i];
+            // The control points of the distance between the curves stay at 0 or above.
+            double most = i > 0 ? steepest(apart, x[i] - x[i - 1]) : Double.POSITIVE_INFINITY;
+            double least = i < count - 1 ? -steepest(apart, x[i + 1] - x[i]) : Double.NEGATIVE_INFINITY;
+            double difference = rises[i] - slopes[i];
+            double allowed = Math.max(least, Math.min(most, difference));
+            if (allowed == difference) {
+                continue;
+            }
+            if (rises[i] * slopes[i] <= 0.0) {
+                rises[i] *= allowed / difference;
+                slopes[i] *= allowed / difference;
+            } else if (Math.abs(rises[i]) > Math.abs(slopes[i])) {
+                rises[i] = slopes[i] + allowed;
+            } else {
+                slopes[i] = rises[i] - allowed;
+            }
+        }
+    }
+
+    private static double steepest(double apart, double run) {
+        return run > 0.0 ? 3.0 * apart / run : 0.0;
+    }
+
     private static double end(double secant, double inner) {
         double slope = (3.0 * secant - inner) / 2.0;
         return slope * secant <= 0.0 ? 0.0 : slope;

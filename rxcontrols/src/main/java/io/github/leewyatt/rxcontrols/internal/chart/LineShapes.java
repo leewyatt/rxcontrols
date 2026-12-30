@@ -40,6 +40,32 @@ final class LineShapes {
         }
     }
 
+    /** Joins the ranges of each pixel to one from the lowest to the highest value, in place. */
+    static int join(double[] c, double[] high, double[] low) {
+        int kept = 0;
+        for (int i = 0; i < c.length; i++) {
+            if (kept > 0 && Math.floor(c[i]) == Math.floor(c[kept - 1])) {
+                high[kept - 1] = Math.max(high[kept - 1], high[i]);
+                low[kept - 1] = Math.min(low[kept - 1], low[i]);
+            } else {
+                c[kept] = c[i];
+                high[kept] = high[i];
+                low[kept] = low[i];
+                kept++;
+            }
+        }
+        return kept;
+    }
+
+    /** Turns the first entries of a row around, in place. */
+    static void reverse(double[] row, int count) {
+        for (int i = 0; i < count / 2; i++) {
+            double other = row[i];
+            row[i] = row[count - 1 - i];
+            row[count - 1 - i] = other;
+        }
+    }
+
     /** Keeps the first, lowest, highest and last point of each pixel, in place. */
     static int thin(double[] c, double[] v, double[] b) {
         int kept = 0;

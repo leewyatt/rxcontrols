@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Tests that {@link SmoothCurve} never leaves the range between two neighboring points. */
+/** Tests that {@link SmoothCurve} never leaves the range between two neighboring points, and that two of them do not cross. */
 public class SmoothCurveTest {
 
     @Test
@@ -43,6 +43,47 @@ public class SmoothCurveTest {
                         "segment " + i + " at " + t);
             }
         }
+    }
+
+    @Test
+    public void curvesThatAreKeptApartNeitherCrossNorOvershoot() {
+        Random random = new Random(11);
+        int count = 400;
+        double[] x = new double[count];
+        double[] upper = new double[count];
+        double[] lower = new double[count];
+        for (int i = 0; i < count; i++) {
+            x[i] = (i == 0 ? 0.0 : x[i - 1]) + 0.2 + random.nextDouble() * 5.0;
+            lower[i] = random.nextGaussian() * 100.0;
+            // Many narrow places, some without any distance.
+            upper[i] = lower[i] + (random.nextInt(4) == 0 ? 0.0 : Math.pow(random.nextDouble(), 4.0) * 100.0);
+        }
+        double[] rises = SmoothCurve.slopes(x, upper, count);
+        double[] slopes = SmoothCurve.slopes(x, lower, count);
+        SmoothCurve.keepApart(x, upper, lower, rises, slopes, count);
+        for (int i = 1; i < count; i++) {
+            double run = x[i] - x[i - 1];
+            for (double t = 0.05; t < 1.0; t += 0.05) {
+                double high = hermite(upper[i - 1], upper[i], rises[i - 1] * run, rises[i] * run, t);
+                double low = hermite(lower[i - 1], lower[i], slopes[i - 1] * run, slopes[i] * run, t);
+                String place = "segment " + i + " at " + t;
+                assertTrue(high >= low - 1e-6, place);
+                assertTrue(high >= Math.min(upper[i - 1], upper[i]) - 1e-6
+                        && high <= Math.max(upper[i - 1], upper[i]) + 1e-6, place);
+                assertTrue(low >= Math.min(lower[i - 1], lower[i]) - 1e-6
+                        && low <= Math.max(lower[i - 1], lower[i]) + 1e-6, place);
+            }
+        }
+    }
+
+    @Test
+    public void curvesWithRoomBetweenThemKeepTheirSlopes() {
+        double[] x = {0.0, 1.0, 2.0};
+        double[] rises = {4.0, 4.0, 4.0};
+        double[] slopes = {-1.0, -1.0, -1.0};
+        SmoothCurve.keepApart(x, new double[] {10.0, 14.0, 18.0}, new double[] {5.0, 4.0, 3.0}, rises, slopes, 3);
+        assertArrayEquals(new double[] {4.0, 4.0, 4.0}, rises);
+        assertArrayEquals(new double[] {-1.0, -1.0, -1.0}, slopes);
     }
 
     @Test

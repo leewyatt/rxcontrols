@@ -24,6 +24,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -578,6 +579,88 @@ public class RXCartesianChartTest {
             series.setShape(RXRangeSeries.Shape.DUMBBELL);
             ChartTestSupport.layout(chart);
             assertEquals(4, ChartTestSupport.parts(chart, ".range > .dot").size());
+        });
+    }
+
+    private static RXRangeSeries area(List<Number> lowValues, List<Number> highValues) {
+        RXRangeSeries series = new RXRangeSeries("range", lowValues, highValues);
+        series.setShape(RXRangeSeries.Shape.AREA);
+        return series;
+    }
+
+    private static Path area(RXCartesianChart chart) {
+        return (Path) chart.lookup(".range-series > .area");
+    }
+
+    @Test
+    public void aRangeAreaReachesFromTheLowestToTheHighestValueAndFromEdgeToEdge() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXLineSeries highest = new RXLineSeries("line", 20, 60, 100);
+            RXCartesianChart chart = chart(highest, area(List.of(20, 40, 50), List.of(30, 100, 90)));
+            Bounds line = line(chart).getBoundsInParent();
+            Bounds area = area(chart).getBoundsInParent();
+            assertEquals(line.getMinY(), area.getMinY(), 2.0);
+            assertEquals(line.getMaxY(), area.getMaxY(), 2.0);
+            assertEquals(line.getWidth(), area.getWidth(), 4.0);
+        });
+    }
+
+    @Test
+    public void aMissingEndBreaksTheRangeArea() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianChart chart = chart(area(Arrays.asList(1, 2, null, 2, 1), Arrays.asList(5, 6, 7, 6, null)));
+            chart.getCategories().setAll("a", "b", "c", "d", "e");
+            ChartTestSupport.layout(chart);
+            assertEquals(2, area(chart).getElements().stream().filter(MoveTo.class::isInstance).count(),
+                    "one part before the gap, and one for the category alone behind it");
+        });
+    }
+
+    @Test
+    public void linesAreInFrontOfRangeAreasInAnyOrder() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianChart chart = chart(new RXLineSeries("first", 2, 3, 4), area(List.of(1, 2, 3), List.of(3, 4, 5)),
+                    new RXLineSeries("last", 2, 3, 4));
+            List<String> classes = chart.lookup(".range-series").getParent().getChildrenUnmodifiable().stream()
+                    .map(node -> node.getStyleClass().get(0)).toList();
+            assertEquals(List.of("range-series", "line-series", "line-series"), classes);
+        });
+    }
+
+    @Test
+    public void theShapeOfARangeCanChange() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXRangeSeries series = new RXRangeSeries("s", List.of(1, 2, 3), List.of(3, 4, 5));
+            RXCartesianChart chart = chart(series);
+            assertEquals(3, ChartTestSupport.parts(chart, ".range > .bar").size());
+            series.setShape(RXRangeSeries.Shape.AREA);
+            ChartTestSupport.layout(chart);
+            assertTrue(ChartTestSupport.parts(chart, ".range > .bar").isEmpty());
+            assertFalse(area(chart).getElements().isEmpty());
+            series.setShape(null);
+            ChartTestSupport.layout(chart);
+            assertNull(area(chart));
+            assertEquals(3, ChartTestSupport.parts(chart, ".range > .bar").size());
+        });
+    }
+
+    @Test
+    public void aRangeAreaCanBeHoveredAndClicked() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXRangeSeries range = area(List.of(10, 10, 10), List.of(90, 90, 90));
+            RXLineSeries line = new RXLineSeries("line", 50, 50, 50);
+            RXCartesianChart chart = chart(range, line);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            Bounds box = area(chart).getBoundsInParent();
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_MOVED, box.getCenterX() + 4.0, box.getMinY() + 5.0);
+            assertEquals(List.of("10 \u2013 90", "50"), ChartTestSupport.texts(chart, ".chart-tooltip .value"));
+            assertEquals(2, ChartTestSupport.parts(chart, ".marker").size());
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, box.getCenterX() + 30.0, box.getMinY() + 10.0);
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, box.getCenterX() + 30.0, box.getCenterY() + 2.0);
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, box.getCenterX(), box.getMinY() - 6.0);
+            assertEquals(Arrays.asList(range, line, null), events.stream().map(RXChartActionEvent::getElement).toList());
+            assertEquals(1, events.get(0).getIndex());
         });
     }
 
