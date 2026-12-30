@@ -149,7 +149,7 @@ public class RXChordChart extends RXLinkChart {
     private static final class StyleableProperties {
 
         private static final CssMetaData<RXChordChart, Number> START_ANGLE = new PropertyMetaData<>(
-                "-rx-start-angle", StyleConverter.getSizeConverter(), DEFAULT_START_ANGLE,
+                "-fx-start-angle", StyleConverter.getSizeConverter(), DEFAULT_START_ANGLE,
                 RXChordChart::startAngleProperty);
 
         private static final List<CssMetaData<? extends Styleable, ?>> STYLEABLES = createStyleables();

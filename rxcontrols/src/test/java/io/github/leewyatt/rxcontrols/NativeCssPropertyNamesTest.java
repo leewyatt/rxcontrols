@@ -160,6 +160,7 @@ public class NativeCssPropertyNamesTest {
                 Arguments.of("RXKanbanView", (Supplier<Node>) RXKanbanView::new, "animated", FLIP, null),
                 Arguments.of("RXDonutChart", (Supplier<Node>) RXDonutChart::new, "start-angle", "17.5", SIZE),
                 Arguments.of("RXDonutChart", (Supplier<Node>) RXDonutChart::new, "clockwise", FLIP, null),
+                Arguments.of("RXChordChart", (Supplier<Node>) RXChordChart::new, "start-angle", "17.5", SIZE),
                 Arguments.of("RXRadialBarChart", (Supplier<Node>) RXRadialBarChart::new, "bar-gap", "17.5", SIZE),
                 Arguments.of("RXCartesianChart", (Supplier<Node>) RXCartesianChart::new, "orientation", "horizontal",
                         Orientation.HORIZONTAL),

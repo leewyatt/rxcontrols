@@ -333,7 +333,7 @@ public class RXChordChartTest {
         PulseTestSupport.runFx(() -> {
             RXChordChart chart = ChartTestSupport.place(new RXChordChart(new RXChartLink("A", "B", 1)), 300.0, 300.0);
             chart.setStyle("-rx-node-width: 20; -rx-node-gap: 3; -rx-node-radius: 1; -rx-labels-visible: false;"
-                    + "-rx-start-angle: 0;");
+                    + "-fx-start-angle: 0;");
             ChartTestSupport.layout(chart);
             assertEquals(20.0, chart.getNodeWidth());
             assertEquals(3.0, chart.getNodeGap());
