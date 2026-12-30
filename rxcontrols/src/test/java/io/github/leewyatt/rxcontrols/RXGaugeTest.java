@@ -182,6 +182,26 @@ public class RXGaugeTest {
     }
 
     @Test
+    public void boundLabelsKeepAwayFromTheValue() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXGauge gauge = new RXGauge(7600.0);
+            gauge.setMax(10000.0);
+            gauge.setSweepAngle(90.0);
+            gauge.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            new Scene(new StackPane(gauge), 500.0, 500.0);
+            ChartTestSupport.layout(gauge);
+            assertTrue(ChartTestSupport.parts(gauge, ".bound-label").isEmpty(), "there is no room for a gap");
+            gauge.setSweepAngle(120.0);
+            ChartTestSupport.layout(gauge);
+            List<Node> bounds = ChartTestSupport.parts(gauge, ".bound-label");
+            Bounds value = gauge.lookup(".value").getBoundsInParent();
+            assertEquals(2, bounds.size());
+            assertTrue(value.getMinX() - bounds.get(0).getBoundsInParent().getMaxX() >= 7.0);
+            assertTrue(bounds.get(1).getBoundsInParent().getMinX() - value.getMaxX() >= 7.0);
+        });
+    }
+
+    @Test
     public void textsFollowTheFactoryAndTheCaption() throws Exception {
         PulseTestSupport.runFx(() -> {
             RXGauge gauge = ChartTestSupport.place(new RXGauge(76.0), 300.0, 300.0);

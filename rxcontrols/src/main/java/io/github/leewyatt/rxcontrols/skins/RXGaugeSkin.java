@@ -301,7 +301,8 @@ public class RXGaugeSkin extends RXSkinBase<RXGauge> {
         boolean free = from + LABEL_GAP <= to;
         for (Label text : List.of(value, caption)) {
             boolean beside = text.isVisible() && text.getLayoutY() + text.getHeight() > top;
-            free &= !beside || from <= text.getLayoutX() && text.getLayoutX() + text.getWidth() <= to;
+            free &= !beside || from + LABEL_GAP <= text.getLayoutX()
+                    && text.getLayoutX() + text.getWidth() + LABEL_GAP <= to;
         }
         boolean labeled = getSkinnable().isBoundLabelsVisible() && free;
         minBoundLabel.setVisible(labeled);
