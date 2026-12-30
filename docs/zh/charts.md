@@ -2,12 +2,13 @@
 
 [← 返回 README](../../README_zh.md#指南) · [English](../charts.md) | 中文
 
-八种用于仪表盘和报表的图表，外加一个仪表和一个迷你趋势图。图表继承 JavaFX 的 `Chart`，所以标题、`titleSide`、`legendSide`、`legendVisible` 和 `animated` 都是熟悉的用法；另外增加了提示框、可以隐藏和显示数据的图例，以及统一的过渡动画。`RXGauge` 和 `RXSparkline` 是独立的控件。
+九种用于仪表盘和报表的图表，外加一个仪表和一个迷你趋势图。图表继承 JavaFX 的 `Chart`，所以标题、`titleSide`、`legendSide`、`legendVisible` 和 `animated` 都是熟悉的用法；另外增加了提示框、可以隐藏和显示数据的图例，以及统一的过渡动画。`RXGauge` 和 `RXSparkline` 是独立的控件。
 
 | 想展示什么 | 用哪个 |
 |---|---|
 | 几个部分占整体的比例 | `RXDonutChart` |
 | 很多部分占整体的比例 | `RXTreemapChart` |
+| 循环出现的数量，例如各月份、各风向 | `RXRoseChart` |
 | 随时间的变化，或各分类的数量 | `RXCartesianChart`，配合 `RXLineSeries`、`RXBarSeries` 和 `RXRangeSeries` |
 | 从一个合计到下一个合计的增减过程 | `RXCartesianChart`，配合 `RXWaterfallSeries` |
 | 一张数值表里的高峰和低谷 | `RXHeatmapChart` |
@@ -144,6 +145,19 @@ sources.setOnAction(event -> {
 }
 ```
 
+## 玫瑰图
+
+```java
+RXRoseChart wind = new RXRoseChart(
+        new RXChartItem("北", 62), new RXChartItem("东", 55),
+        new RXChartItem("南", 96), new RXChartItem("西", 141));
+wind.setStartAngle(135); // 让第一片花瓣的中线朝正上方
+```
+
+每片花瓣的角度都一样，面积代表数值。数值为 0 的条目没有花瓣，但位置保留；隐藏的条目则让出位置。`RXRoseChart` 是孔很小的 `RXDonutChart`：把 `holeRatio` 调到 0.4 左右，中间就放得下总数。
+
+玫瑰图适合 5 到 12 个大小相近的条目。面积很难精确比较，需要看清细小差别时请用柱形图。
+
 ## 漏斗图
 
 ```java
@@ -203,4 +217,4 @@ trend.setCellFactory(column -> new RXTableCell<>() {
 
 图表不支持缩放和滚动。键盘选不到单个数值和图例，读屏软件也不会读出数值；有这类需要时，请另外提供文字或表格。一条线的点数超过像素数时，每个像素画出最低和最高的值，峰值不会丢。
 
-RXSampler 里每个图表都有一页。[画廊 Demo](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/ChartGalleryDemo.java) 把十五张图表放在一起，可以换数据、重播入场动画和切换深色主题。
+RXSampler 里每个图表都有一页。[画廊 Demo](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/ChartGalleryDemo.java) 把十六张图表放在一起，可以换数据、重播入场动画和切换深色主题。

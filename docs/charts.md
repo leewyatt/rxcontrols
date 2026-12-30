@@ -2,12 +2,13 @@
 
 [← Back to README](../README.md#guides) · English | [中文](zh/charts.md)
 
-Eight charts, a gauge and a sparkline for dashboards and reports. The charts extend the JavaFX `Chart`, so the title, `titleSide`, `legendSide`, `legendVisible` and `animated` are the ones you know, and they add a tooltip, a legend that hides and shows data, and one transition for every change. `RXGauge` and `RXSparkline` are controls of their own.
+Nine charts, a gauge and a sparkline for dashboards and reports. The charts extend the JavaFX `Chart`, so the title, `titleSide`, `legendSide`, `legendVisible` and `animated` are the ones you know, and they add a tooltip, a legend that hides and shows data, and one transition for every change. `RXGauge` and `RXSparkline` are controls of their own.
 
 | To show | Use |
 |---|---|
 | Shares of a whole, a few of them | `RXDonutChart` |
 | Shares of a whole, many of them | `RXTreemapChart` |
+| Amounts that come round again, such as by month or by wind direction | `RXRoseChart` |
 | Change over time, or amounts by category | `RXCartesianChart` with `RXLineSeries`, `RXBarSeries` and `RXRangeSeries` |
 | The steps from one total to the next | `RXCartesianChart` with `RXWaterfallSeries` |
 | Peaks and quiet times in a table of values | `RXHeatmapChart` |
@@ -144,6 +145,19 @@ Two more variables color what grows and what shrinks in a waterfall. Where less 
 }
 ```
 
+## Rose
+
+```java
+RXRoseChart wind = new RXRoseChart(
+        new RXChartItem("N", 62), new RXChartItem("E", 55),
+        new RXChartItem("S", 96), new RXChartItem("W", 141));
+wind.setStartAngle(135); // the middle of the first petal is at the top
+```
+
+All petals have the same angle, and the area shows the value. An item with the value 0 has no petal but keeps its place; one that is not visible gives it away. `RXRoseChart` is an `RXDonutChart` with a small hole: with a `holeRatio` of about 0.4 the total fits in the middle.
+
+A rose suits 5 to 12 items of similar size. Areas are hard to compare exactly, so use bars where small differences matter.
+
 ## Funnel
 
 ```java
@@ -203,4 +217,4 @@ For a tooltip or a label of your own, `hoveredIndex` tells the value below the p
 
 The charts have no zoom and no scrolling. Single values and the legend cannot be reached from the keyboard, and screen readers do not read the values, so offer them as text or as a table where that matters. A line with more points than pixels shows the lowest and the highest value of each pixel, so peaks stay visible.
 
-Every chart has a page in RXSampler. The [gallery demo](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/ChartGalleryDemo.java) shows fifteen charts side by side with new values, a replay of the entrance and a dark theme.
+Every chart has a page in RXSampler. The [gallery demo](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/ChartGalleryDemo.java) shows sixteen charts side by side with new values, a replay of the entrance and a dark theme.

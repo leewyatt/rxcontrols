@@ -38,7 +38,7 @@
 - **Every date and time value.** Inline views and popup pickers for dates, weeks, months, quarters, years, times and their ranges.
 - **Forms that check themselves.** Labels and inputs lined up in columns, synchronous and server-side rules, hint cards and field icons, wizard steps that wait for their checks, and a record of what was edited.
 - **Large collections.** Virtualized lists, tables, trees, tile grids, masonry walls and free-form canvases. The table adds frozen columns, sorting and cell editing.
-- **Charts.** Donuts, radial bars, lines, bars, ranges, waterfalls, funnels, radar, heatmap, treemap and bullet charts, a gauge and sparklines that move from one state of the data to the next.
+- **Charts.** Donuts, roses, radial bars, lines, bars, ranges, waterfalls, funnels, radar, heatmap, treemap and bullet charts, a gauge and sparklines that move from one state of the data to the next.
 - **Motion.** 70+ page transitions, particle bursts, border beams, ripples, animated fills and smooth scrolling.
 - **Plain JavaFX.** Standard properties, JavaFX CSS and replaceable skins, for Modena and every AtlantaFX theme. A named Java module whose only JavaFX dependency is `javafx-controls`.
 
@@ -318,11 +318,12 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Charts</b> · 10 · donuts, rings, lines, bars, ranges and waterfalls, radar, heatmap, treemap, funnel and bullet charts, a gauge, and sparklines</summary>
+<summary><b>Charts</b> · 11 · donuts, roses, rings, lines, bars, ranges and waterfalls, radar, heatmap, treemap, funnel and bullet charts, a gauge, and sparklines</summary>
 
 | Component | Purpose |
 |---|---|
 | `RXDonutChart` | Shares of a whole as a ring with the total or a node of your own in the middle, or as a pie. |
+| `RXRoseChart` | Amounts as petals of the same angle whose areas show the values, such as the months of a year. |
 | `RXRadialBarChart` | A few values as rings on their tracks, labeled where they start. |
 | `RXCartesianChart` | [Lines, areas, bars, ranges and waterfalls](docs/charts.md) over common categories, mixed or stacked, upright or lying, with a second value axis and live data. |
 | `RXRadarChart` | A few series compared in several respects, on a polygonal or round grid. |
