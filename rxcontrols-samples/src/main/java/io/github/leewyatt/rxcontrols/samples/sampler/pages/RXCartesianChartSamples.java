@@ -31,9 +31,9 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ChartKit.weekd
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ChartKit.sized;
 
 /**
- * The RXCartesianChart page: two months compared, bars with a line that has an axis of its own, bars that
- * stand or lie, stacked areas, ranges, a band of response times with the median, the steps from the sales to
- * the profit, and data that moves on every second.
+ * The RXCartesianChart page: two months compared, stacked areas, ranges, bars with a line that has an axis of
+ * its own, bars that stand or lie, a band of response times with the median, the steps from the sales to the
+ * profit, and data that moves on every second.
  */
 public final class RXCartesianChartSamples {
 
@@ -53,18 +53,18 @@ public final class RXCartesianChartSamples {
                         SampleCard.canvas(example("RXCartesianChart.trend.title"),
                                 example("RXCartesianChart.trend.hint"),
                                 trend()),
-                        SampleCard.medium(example("RXCartesianChart.barsAndLine.title"),
-                                example("RXCartesianChart.barsAndLine.hint"),
-                                barsAndLine()),
-                        SampleCard.medium(example("RXCartesianChart.groupedBars.title"),
-                                example("RXCartesianChart.groupedBars.hint"),
-                                groupedBars()),
                         SampleCard.medium(example("RXCartesianChart.stackedAreas.title"),
                                 example("RXCartesianChart.stackedAreas.hint"),
                                 stackedAreas()),
                         SampleCard.medium(example("RXCartesianChart.ranges.title"),
                                 example("RXCartesianChart.ranges.hint"),
                                 ranges()),
+                        SampleCard.medium(example("RXCartesianChart.barsAndLine.title"),
+                                example("RXCartesianChart.barsAndLine.hint"),
+                                barsAndLine()),
+                        SampleCard.medium(example("RXCartesianChart.groupedBars.title"),
+                                example("RXCartesianChart.groupedBars.hint"),
+                                groupedBars()),
                         SampleCard.canvas(example("RXCartesianChart.responseTimes.title"),
                                 example("RXCartesianChart.responseTimes.hint"),
                                 responseTimes()),
