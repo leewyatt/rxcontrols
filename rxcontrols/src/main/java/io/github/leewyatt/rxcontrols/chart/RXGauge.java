@@ -37,6 +37,9 @@ import java.util.function.Function;
  * Shows a single value on an arc, such as the progress towards a goal or a load, with the
  * value as text in the middle.
  *
+ * <p>The gauge extends {@link Control} so applications can replace the default
+ * {@link RXGaugeSkin} with a custom skin, for example one that draws a needle.</p>
+ *
  * <pre>{@code
  * RXGauge gauge = new RXGauge(76);
  * gauge.setCaption("Goal reached");

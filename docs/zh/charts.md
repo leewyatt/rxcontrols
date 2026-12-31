@@ -2,7 +2,7 @@
 
 [← 返回 README](../../README_zh.md#指南) · [English](../charts.md) | 中文
 
-十二种用于仪表盘和报表的图表，外加一个仪表和一个迷你趋势图。图表继承 JavaFX 的 `Chart`，所以标题、`titleSide`、`legendSide`、`legendVisible` 和 `animated` 都是熟悉的用法；另外增加了提示框、可以隐藏和显示数据的图例，以及统一的过渡动画。`RXGauge` 和 `RXSparkline` 是独立的控件。
+`io.github.leewyatt.rxcontrols.chart` 包提供十二种图表、仪表、迷你趋势图和配套的数据模型。图表继承 JavaFX 的 `Chart`，所以标题、`titleSide`、`legendSide`、`legendVisible` 和 `animated` 都是熟悉的用法。图表还提供提示框、可以隐藏和显示数据的图例，以及统一的过渡动画。`RXGauge` 和 `RXSparkline` 是独立的控件。
 
 | 想展示什么 | 用哪个 |
 |---|---|

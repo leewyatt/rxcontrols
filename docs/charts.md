@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md#guides) · English | [中文](zh/charts.md)
 
-Twelve charts, a gauge and a sparkline for dashboards and reports. The charts extend the JavaFX `Chart`, so the title, `titleSide`, `legendSide`, `legendVisible` and `animated` are the ones you know, and they add a tooltip, a legend that hides and shows data, and one transition for every change. `RXGauge` and `RXSparkline` are controls of their own.
+The `io.github.leewyatt.rxcontrols.chart` package contains twelve charts, a gauge, a sparkline and their data models. The charts extend the JavaFX `Chart`, so the title, `titleSide`, `legendSide`, `legendVisible` and `animated` are the ones you know, and they add a tooltip, a legend that hides and shows data, and one transition for every change. `RXGauge` and `RXSparkline` are controls of their own.
 
 | To show | Use |
 |---|---|
