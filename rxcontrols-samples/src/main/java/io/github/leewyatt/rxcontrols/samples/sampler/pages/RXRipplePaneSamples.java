@@ -2,6 +2,8 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -9,6 +11,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 import java.util.List;
 
@@ -34,15 +37,16 @@ public final class RXRipplePaneSamples {
     /**
      * Builds the page content.
      *
+     * @param life the lifecycle of the page
      * @return the content
      */
-    public static SampleContent create() {
+    public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 example("RXRipplePane.description"),
                 List.of(
                         SampleCard.wide(example("RXRipplePane.projectCards.title"),
                                 example("RXRipplePane.projectCards.hint"),
-                                projects()),
+                                projects(life)),
                         SampleCard.medium(example("RXRipplePane.settingsRows.title"),
                                 example("RXRipplePane.settingsRows.hint"),
                                 settings()),
@@ -60,19 +64,30 @@ public final class RXRipplePaneSamples {
 
     // ==================== Project cards ====================
 
-    private static Node projects() {
+    private static Node projects(SampleLifecycle life) {
         Label status = text(ui("RXRipplePane.pickAProjectToOpenIt"), "muted");
-        HBox row = new HBox(14.0,
+        List<RXRipplePane> cards = List.of(
                 project(ui("common.websiteRedesign"), ui("RXRipplePane.12TasksDueFriday"), "palette-icon", "rose", status),
                 project(ui("common.mobileApp"), ui("RXRipplePane.28TasksInReview"), "phone-icon", "teal", status),
                 project(ui("common.paymentsApi"), ui("RXRipplePane.7TasksOnTrack"), "code-icon", "indigo", status));
+        HBox row = new HBox(14.0);
         row.setAlignment(Pos.CENTER);
+        Timeline preview = new Timeline();
+        Duration start = Duration.millis(400.0);
+        for (RXRipplePane card : cards) {
+            row.getChildren().add(card);
+            preview.getKeyFrames().add(new KeyFrame(start, event -> card.playRipple()));
+            start = start.add(Duration.millis(120.0));
+        }
+        life.whenShown(preview::playFromStart);
+        life.whenHidden(preview::stop);
+
         VBox box = new VBox(12.0, row, status);
         box.setAlignment(Pos.CENTER);
         return box;
     }
 
-    private static Node project(String name, String detail, String iconClass, String color, Label status) {
+    private static RXRipplePane project(String name, String detail, String iconClass, String color, Label status) {
         VBox content = new VBox(10.0, iconBadge(iconClass, color), text(name, "copy-strong"), text(detail, "muted"));
         RXRipplePane card = new RXRipplePane(content);
         card.getStyleClass().addAll("project-card", color);
