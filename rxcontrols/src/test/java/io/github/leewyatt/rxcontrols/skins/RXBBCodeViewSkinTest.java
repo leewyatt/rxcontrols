@@ -1,10 +1,10 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXBBCodeView;
-import io.github.leewyatt.rxcontrols.RXBBCodeView.TagContext;
 import io.github.leewyatt.rxcontrols.RXCopyButton;
 import io.github.leewyatt.rxcontrols.RXTitledPane;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeParser;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeTagContext;
 import io.github.leewyatt.rxcontrols.utils.RXOS;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
@@ -1262,7 +1262,7 @@ public class RXBBCodeViewSkinTest {
             RXBBCodeView view = new RXBBCodeView("It was [ispoiler][user]the [b]butler[/b][/user][/ispoiler]"
                     + "[user] or [ispoiler]Bob[/ispoiler][/user]");
             view.setParser(BBCodeParser.builder().inlineTag("user", BBCodeParser.Content.MARKUP).build());
-            view.setTagFactory(TagContext::getContent);
+            view.setTagFactory(BBCodeTagContext::getContent);
             show(view, 400);
             BBCodeFlow flow = flows(view).get(0);
             assertEquals(2, view.lookupAll(".cover").size());

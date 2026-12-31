@@ -1,9 +1,9 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.RXBBCodeView.TagContext;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeDocument;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeParser;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeTag;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeTagContext;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
@@ -191,7 +191,7 @@ public class RXBBCodeViewTest {
     public void tagContextCreatesTheContentOnce() {
         AtomicInteger calls = new AtomicInteger();
         BBCodeTag tag = new BBCodeTag("note", null, Map.of(), "");
-        TagContext context = new TagContext(tag, () -> {
+        BBCodeTagContext context = new BBCodeTagContext(tag, () -> {
             calls.incrementAndGet();
             return new Region();
         });

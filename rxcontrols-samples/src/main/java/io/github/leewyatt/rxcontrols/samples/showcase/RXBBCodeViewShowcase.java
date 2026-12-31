@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXBBCodeView;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeParser;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeTagContext;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeWarning;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.samples.support.SampleColors;
@@ -190,7 +191,7 @@ public class RXBBCodeViewShowcase extends RXShowcaseApplication {
                 .blockTag("note", BBCodeParser.Content.MARKUP);
     }
 
-    private static Node createTag(RXBBCodeView.TagContext context) {
+    private static Node createTag(BBCodeTagContext context) {
         if (context.getTag().name().equals("status")) {
             Label status = new Label(context.getTag().value());
             status.getStyleClass().add("status");

@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeDocument;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeParser;
-import io.github.leewyatt.rxcontrols.bbcode.BBCodeTag;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeTagContext;
 import io.github.leewyatt.rxcontrols.event.RXBBCodeLinkEvent;
 import io.github.leewyatt.rxcontrols.internal.BBCodeViewAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
@@ -48,9 +48,7 @@ import javafx.util.Callback;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 /**
  * Shows text with BBCode, the markup of forums and game communities, as rich text that the reader
@@ -333,7 +331,7 @@ public class RXBBCodeView extends Control {
 
     // ==================== Tag Factory ====================
 
-    private final ObjectProperty<Callback<TagContext, Node>> tagFactory =
+    private final ObjectProperty<Callback<BBCodeTagContext, Node>> tagFactory =
             new SimpleObjectProperty<>(this, "tagFactory");
 
     /**
@@ -351,7 +349,7 @@ public class RXBBCodeView extends Control {
      *
      * @return the tag-factory property
      */
-    public final ObjectProperty<Callback<TagContext, Node>> tagFactoryProperty() {
+    public final ObjectProperty<Callback<BBCodeTagContext, Node>> tagFactoryProperty() {
         return tagFactory;
     }
 
@@ -360,7 +358,7 @@ public class RXBBCodeView extends Control {
      *
      * @return the factory, or {@code null}
      */
-    public final Callback<TagContext, Node> getTagFactory() {
+    public final Callback<BBCodeTagContext, Node> getTagFactory() {
         return tagFactory.get();
     }
 
@@ -369,52 +367,8 @@ public class RXBBCodeView extends Control {
      *
      * @param value the factory, or {@code null}
      */
-    public final void setTagFactory(Callback<TagContext, Node> value) {
+    public final void setTagFactory(Callback<BBCodeTagContext, Node> value) {
         tagFactory.set(value);
-    }
-
-    /**
-     * A tag that the {@link #tagFactoryProperty() tagFactory} creates a node for.
-     */
-    public static final class TagContext {
-
-        private final BBCodeTag tag;
-        private Supplier<Node> contentFactory;
-        private Node content;
-
-        /**
-         * Creates the context of a tag.
-         *
-         * @param tag            the tag
-         * @param contentFactory creates the node of what is between the tags; called at most once
-         */
-        public TagContext(BBCodeTag tag, Supplier<Node> contentFactory) {
-            this.tag = Objects.requireNonNull(tag, "tag");
-            this.contentFactory = Objects.requireNonNull(contentFactory, "contentFactory");
-        }
-
-        /**
-         * Returns the tag with its values.
-         *
-         * @return the tag
-         */
-        public BBCodeTag getTag() {
-            return tag;
-        }
-
-        /**
-         * Returns a node with what is between the opening and the closing tag, for the node of the tag
-         * to put somewhere. It is always the same node.
-         *
-         * @return the content
-         */
-        public Node getContent() {
-            if (content == null) {
-                content = contentFactory.get();
-                contentFactory = null;
-            }
-            return content;
-        }
     }
 
     // ==================== Image Factory ====================
