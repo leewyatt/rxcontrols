@@ -310,13 +310,6 @@
     -fx-padding: 14px 22px 18px 22px;
 }
 
-.example-card .site-header .brand {
-    -fx-padding: 0 14px 0 0;
-    -fx-font-size: 16px;
-    -fx-font-weight: bold;
-    -fx-text-fill: white;
-}
-
 .example-card .site-header .headline {
     -fx-font-size: 30px;
     -fx-font-weight: bold;

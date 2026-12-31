@@ -652,10 +652,10 @@ final class SamplerCatalog {
         list.add(single(c, RXTransitionButton.class, RXTransitionButtonShowcase::new, RXTransitionButtonDemo.class)
                 .withSamples(RXTransitionButtonSamples::create)
                 .withBadges(SamplerBadge.TRANSITIONS));
-        list.add(single(c, RXFillButton.class, RXFillButtonShowcase::new, RXFillButtonDemo.class)
-                .withSamples(RXFillButtonSamples::create));
         list.add(single(c, RXLineButton.class, RXLineButtonShowcase::new, RXLineButtonDemo.class)
                 .withSamples(RXLineButtonSamples::create));
+        list.add(single(c, RXFillButton.class, RXFillButtonShowcase::new, RXFillButtonDemo.class)
+                .withSamples(RXFillButtonSamples::create));
         list.add(single(c, RXHoldButton.class, RXHoldButtonShowcase::new, RXHoldButtonDemo.class)
                 .withSamples(RXHoldButtonSamples::create)
                 .withBadges(SamplerBadge.TRANSITIONS));

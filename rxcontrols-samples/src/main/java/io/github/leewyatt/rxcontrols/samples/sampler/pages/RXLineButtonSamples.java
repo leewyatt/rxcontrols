@@ -9,7 +9,6 @@ import io.github.leewyatt.rxcontrols.animation.line.LineEdges;
 import io.github.leewyatt.rxcontrols.animation.line.LineOrigin;
 import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import javafx.geometry.Pos;
-import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
@@ -87,10 +86,7 @@ public final class RXLineButtonSamples {
             photo.setContent(photos.get(index));
         };
 
-        Label brand = new Label(ui("common.travel"));
-        brand.getStyleClass().add("brand");
-        RXFlowPane navigation = new RXFlowPane(6.0, 4.0, brand);
-        navigation.setRowValignment(VPos.CENTER);
+        RXFlowPane navigation = new RXFlowPane(6.0, 4.0);
         for (int i = 0; i < places.size(); i++) {
             int index = i;
             RXLineButton place = line(places.get(i), LineAnimation.UNDERLINE_CENTER_OUT);

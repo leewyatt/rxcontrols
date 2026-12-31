@@ -205,15 +205,15 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 以下 17 个分类与 RXSampler 的导航顺序一致。数量按列出的公开类型统计，共用一个示例页的类型分别计数。
 
 <details>
-<summary><b>按钮</b> · 13 · 填充、线条、长按、复制、任务和互动按钮，以及切换按钮、菜单按钮和快速拨号</summary>
+<summary><b>按钮</b> · 13 · 线条、填充、长按、复制、任务和互动按钮，以及切换按钮、菜单按钮和快速拨号</summary>
 
 | 组件 | 用途 |
 |---|---|
 | `RXButton` | 保留 JavaFX Button 语义，并增加 bounded ripple 和状态覆盖层。 |
 | `RXTransitionButton` | 通过页面转场连接普通面和 alternate content 的双面按钮。 |
+| `RXLineButton` | 带可逆线条装饰动画的按钮。 |
 | `RXFloatingActionButton` | 基于 `RXButton` 的浮动操作按钮。 |
 | `RXFillButton` | 带可逆填充装饰动画的按钮。 |
-| `RXLineButton` | 带可逆线条装饰动画的按钮。 |
 | `RXHoldButton` | 用户持续按住到指定时长后才触发。 |
 | `RXCopyButton` | 生成并复制 `ClipboardContent`，随后短暂显示复制成功反馈。 |
 | `RXTaskButton` | 显示外部任务的 pending、succeeded 和 failed 状态面。 |

@@ -205,15 +205,15 @@ The toolbar lets you switch themes and choose how pages change. Its motion butto
 The 17 categories below follow the order in RXSampler. Each listed type counts separately, even when several share a page.
 
 <details>
-<summary><b>Buttons</b> · 13 · fill, line, hold, copy, task and reaction buttons, toggles, menus and speed dials</summary>
+<summary><b>Buttons</b> · 13 · line, fill, hold, copy, task and reaction buttons, toggles, menus and speed dials</summary>
 
 | Component | Purpose |
 |---|---|
 | `RXButton` | Standard JavaFX Button semantics with bounded ripple and state overlay feedback. |
 | `RXTransitionButton` | Button with normal and alternate content faces joined by a page transition. |
+| `RXLineButton` | Button with a reversible line decoration. |
 | `RXFloatingActionButton` | Floating-action-button presentation built on `RXButton`. |
 | `RXFillButton` | Button with a reversible fill decoration. |
-| `RXLineButton` | Button with a reversible line decoration. |
 | `RXHoldButton` | Fires only after the user holds it for a configured duration. |
 | `RXCopyButton` | Copies generated `ClipboardContent` and shows temporary copied feedback. |
 | `RXTaskButton` | Displays pending, succeeded, and failed faces for externally managed work. |
