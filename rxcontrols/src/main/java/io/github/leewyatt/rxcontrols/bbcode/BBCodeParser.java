@@ -57,8 +57,8 @@ import java.util.regex.Pattern;
  * <pre>{@code
  * BBCodeParser parser = BBCodeParser.builder()
  *         .linkTag("user", id -> "https://forum.example.com/members/" + id)
- *         .inlineTag("emoji", BBCodeParser.Content.NONE)
- *         .blockTag("note", BBCodeParser.Content.MARKUP)
+ *         .inlineTag("emoji", BBCodeParser.Content.TEXT, context -> emojiView(context.getTag().text()))
+ *         .blockTag("note", BBCodeParser.Content.MARKUP, context -> new NoteCard(context.getContent()))
  *         .disable("size", "font")
  *         .build();
  * }</pre>
@@ -465,6 +465,10 @@ public final class BBCodeParser {
          * Adds a tag that the application shows within a line, like {@code [emoji]smile[/emoji]}. This
          * can replace a tag that the parser knows; its other spellings stay what they are.
          *
+         * <p>The {@link io.github.leewyatt.rxcontrols.RXBBCodeView#tagFactoryProperty() tagFactory} of the
+         * view creates its node. The node stays in one line and is cut off where the view ends, so it is
+         * for short content. Use {@link #blockTag(String, Content) blockTag} for more than a line.
+         *
          * @param name    the name of the tag
          * @param content what is between the opening and the closing tag; {@link Content#MARKUP
          *                markup} cannot contain blocks
@@ -477,8 +481,9 @@ public final class BBCodeParser {
         }
 
         /**
-         * Adds a tag that the application shows within a line, together with what creates its node.
-         * Everything else is as in {@link #inlineTag(String, Content)}.
+         * Adds a tag that the application shows within a line, together with what creates its node. The
+         * node can be any node. It stays in one line and is cut off where the view ends, so it is for
+         * short content. Use {@link #blockTag(String, Content, Callback) blockTag} for more than a line.
          *
          * <pre>{@code
          * builder.inlineTag("emoji", BBCodeParser.Content.TEXT, context -> {
@@ -486,6 +491,21 @@ public final class BBCodeParser {
          *     return image == null ? null : new ImageView(image);
          * });
          * }</pre>
+         *
+         * <p>The view calls the factory once for each such tag in the text, and again when the paragraph
+         * or block around the tag changes, so a node should not hold a state of its own. If the factory
+         * returns {@code null}, what is between the tags is shown as if they were not there; the
+         * {@link io.github.leewyatt.rxcontrols.RXBBCodeView#tagFactoryProperty() tagFactory} of the view
+         * is not asked.
+         *
+         * <p>The values of a tag are what the author of the text has written: they can be missing or
+         * anything else. Return {@code null} for a value that makes no sense, and do not throw an
+         * exception.
+         *
+         * <p>The parser keeps the factory. If the whole application shares the parser, the factory should
+         * not refer to a page; the {@code tagFactory} of a view is for that. A view that gets a parser with
+         * other factories creates all of its nodes anew, so use a parser again instead of building the
+         * same one twice.
          *
          * @param name    the name of the tag
          * @param content what is between the opening and the closing tag; {@link Content#MARKUP
@@ -506,6 +526,9 @@ public final class BBCodeParser {
          * {@code code}, to show it in another way; its other spellings stay what they are, unless
          * {@link #alias} makes them names of the new tag.
          *
+         * <p>The {@link io.github.leewyatt.rxcontrols.RXBBCodeView#tagFactoryProperty() tagFactory} of the
+         * view creates its node.
+         *
          * @param name    the name of the tag
          * @param content what is between the opening and the closing tag
          * @return this builder
@@ -518,7 +541,15 @@ public final class BBCodeParser {
 
         /**
          * Adds a tag that the application shows as a block of its own, together with what creates its
-         * node. Everything else is as in {@link #blockTag(String, Content)}.
+         * node. Like {@link #blockTag(String, Content)}, this can replace a tag that the parser knows.
+         *
+         * <pre>{@code
+         * builder.blockTag("note", BBCodeParser.Content.MARKUP, context -> new NoteCard(context.getContent()));
+         * }</pre>
+         *
+         * <p>The factory is used as described for {@link #inlineTag(String, Content, Callback) inlineTag}.
+         * The values of the tag can be anything here as well: return {@code null} for one that makes no
+         * sense, and do not throw an exception.
          *
          * @param name    the name of the tag
          * @param content what is between the opening and the closing tag

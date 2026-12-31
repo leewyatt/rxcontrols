@@ -164,20 +164,20 @@ public final class RXBBCodeViewSamples {
         view.setParser(BBCodeParser.builder()
                 .linkTag("user", name -> "app:people/" + name)
                 .linkTag("task", number -> "app:tasks/" + number)
-                .inlineTag("status", BBCodeParser.Content.NONE)
+                .inlineTag("status", BBCodeParser.Content.NONE, context -> statusTag(context.getTag().value()))
                 .build());
-        view.setTagFactory(context -> {
-            String status = context.getTag().value();
-            Label tag = text(switch (status) {
-                case "blocked" -> ui("RXBBCodeView.blocked");
-                case "in-review" -> ui("RXBBCodeView.inReview");
-                default -> ui("common.done");
-            }, "status-tag");
-            tag.pseudoClassStateChanged(PseudoClass.getPseudoClass(status), true);
-            return tag;
-        });
         view.setContent(ui("RXBBCodeView.feed"));
         return column(view, linkTarget(view));
+    }
+
+    private static Node statusTag(String status) {
+        Label tag = text(switch (status) {
+            case "blocked" -> ui("RXBBCodeView.blocked");
+            case "in-review" -> ui("RXBBCodeView.inReview");
+            default -> ui("common.done");
+        }, "status-tag");
+        tag.pseudoClassStateChanged(PseudoClass.getPseudoClass(status), true);
+        return tag;
     }
 
     // ==================== Helpers ====================

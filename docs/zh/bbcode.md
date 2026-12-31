@@ -66,27 +66,31 @@ view.setContent("[user=42]Ada[/user] closed [issue]17[/issue].");
 
 想让这些链接和普通链接不一样，可以带上样式类：`linkTag("user", "user-link", id -> …)`，然后在样式表里写 `.user-link { -fx-fill: purple; }` 就行。
 
-其他标签先加到解析器里，再由 `tagFactory` 创建节点。`inlineTag` 放在一行文字里，`blockTag` 自成一块：
+添加其他标签时，同时写上创建节点的工厂，可以返回任何 JavaFX 节点。`inlineTag` 放在一行文字里，`blockTag` 自成一块：
 
 ```java
 view.setParser(BBCodeParser.builder()
-        .inlineTag("emoji", BBCodeParser.Content.TEXT)
-        .blockTag("note", BBCodeParser.Content.MARKUP)
+        .inlineTag("emoji", BBCodeParser.Content.TEXT, context -> {
+            Image image = emojis.get(context.getTag().text());
+            return image == null ? null : new ImageView(image);
+        })
+        .blockTag("note", BBCodeParser.Content.MARKUP, context -> new NoteCard(context.getContent()))
         .build());
-view.setTagFactory(context -> switch (context.getTag().name()) {
-    case "emoji" -> {
-        Image image = emojis.get(context.getTag().text());
-        yield image == null ? null : new ImageView(image);
-    }
-    case "note" -> new NoteCard(context.getContent());
-    default -> null;
-});
 view.setContent("Nice! [emoji]tada[/emoji]\n[note]Saved in [b]Drafts[/b].[/note]");
 ```
 
-工厂收到的是陌生人写的文字，要考虑名字不存在的情况。返回 `null` 时，控件显示标签之间的文字，这里就是表情的名字。用户复制到的也是这段文字；没有内容的标签（用 `Content.NONE` 添加，比如 `[progress=70]`）不会出现在复制的文字里。
+工厂收到的是陌生人写的文字，值可能没有写，也可能是乱写的。这时返回 `null`，不要抛异常，控件会改为显示标签之间的文字，这里就是表情的名字。用户复制到的也是这段文字；没有内容的标签（用 `Content.NONE` 添加，比如 `[progress=70]`）不会出现在复制的文字里。
 
-`context.getContent()` 返回一个节点，里面是标签之间的内容，它的文字可以和其他文字一起选中。`alias` 给标签加别名，`disable` 去掉标签。解析器创建后不会再变，整个应用的控件可以共用一个。
+`context.getContent()` 返回一个节点，里面是标签之间的内容，它的文字可以和其他文字一起选中。
+
+`inlineTag` 的节点不会换行，超出控件宽度的部分会被切掉，所以只适合短内容，超过一行的用 `blockTag`。如果只是想让几个字换个样子，可以用 `[span]` 加样式类，它和普通文字一样换行；这要先[开启](#在文字里使用样式类和-css)，而且只能用于可信的文字。
+
+`alias` 给标签加别名，`disable` 去掉标签。解析器创建后不会再变，整个应用的控件可以共用一个。解析器会一直保留工厂，所以共用的解析器里，工厂不要引用某个页面。节点需要用到所在页面的内容时，添加标签时不写工厂，改在那个控件的 `tagFactory` 里创建节点：
+
+```java
+view.setParser(sharedParser);   // 其中有 .inlineTag("vote", BBCodeParser.Content.NONE)
+view.setTagFactory(context -> voteButton(context.getTag().value()));
+```
 
 ## 在文字里使用样式类和 CSS
 

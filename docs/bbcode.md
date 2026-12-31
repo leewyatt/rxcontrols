@@ -66,27 +66,31 @@ view.setContent("[user=42]Ada[/user] closed [issue]17[/issue].");
 
 To tell these links apart from others, give them a style class: `linkTag("user", "user-link", id -> …)`. In your style sheet, `.user-link { -fx-fill: purple; }` is then enough.
 
-For everything else, add the tag to the parser and create its node in the `tagFactory`. `inlineTag` stands in a line, `blockTag` is a block of its own:
+For everything else, add the tag together with a factory for its node, which can be any JavaFX node. `inlineTag` stands in a line, `blockTag` is a block of its own:
 
 ```java
 view.setParser(BBCodeParser.builder()
-        .inlineTag("emoji", BBCodeParser.Content.TEXT)
-        .blockTag("note", BBCodeParser.Content.MARKUP)
+        .inlineTag("emoji", BBCodeParser.Content.TEXT, context -> {
+            Image image = emojis.get(context.getTag().text());
+            return image == null ? null : new ImageView(image);
+        })
+        .blockTag("note", BBCodeParser.Content.MARKUP, context -> new NoteCard(context.getContent()))
         .build());
-view.setTagFactory(context -> switch (context.getTag().name()) {
-    case "emoji" -> {
-        Image image = emojis.get(context.getTag().text());
-        yield image == null ? null : new ImageView(image);
-    }
-    case "note" -> new NoteCard(context.getContent());
-    default -> null;
-});
 view.setContent("Nice! [emoji]tada[/emoji]\n[note]Saved in [b]Drafts[/b].[/note]");
 ```
 
-The factory gets the text of strangers, so be ready for names that do not exist. If it returns `null`, the view shows what is between the tags, here the name of the emoji. That text is also what users copy; a tag without content, like `[progress=70]` with `Content.NONE`, leaves nothing in copied text.
+The factory gets the text of strangers: a value can be missing or make no sense. Return `null` then, and do not throw an exception. The view shows what is between the tags instead, here the name of the emoji. That text is also what users copy; a tag without content, like `[progress=70]` with `Content.NONE`, leaves nothing in copied text.
 
-`context.getContent()` is a node with what is between the tags. Users can select its text together with the rest. `alias` adds another name for a tag, and `disable` removes tags. A parser never changes, so one can serve all views of an application.
+`context.getContent()` is a node with what is between the tags. Users can select its text together with the rest.
+
+The node of an `inlineTag` stays in one line and is cut off where the view ends, so keep it short, and use `blockTag` for more than a line. If a few words only need another look, `[span]` with a style class wraps like the rest of the text. It has to be [turned on](#style-classes-and-css-in-the-text), and is only for text that you trust.
+
+`alias` adds another name for a tag, and `disable` removes tags. A parser never changes, so one can serve all views of an application. It keeps its factories, so in such a parser they should not refer to a page. If a node needs something of its page, add the tag without a factory and create the node in the `tagFactory` of the view:
+
+```java
+view.setParser(sharedParser);   // with .inlineTag("vote", BBCodeParser.Content.NONE)
+view.setTagFactory(context -> voteButton(context.getTag().value()));
+```
 
 ## Style classes and CSS in the text
 
