@@ -6272,7 +6272,6 @@
     -rx-selected-fill: -fx-selection-bar-non-focused;
     -rx-row-selected-fill: -fx-selection-bar-non-focused;
     -rx-row-focus-line: -rx-focus-line;
-    -fx-background-color: -rx-outline, -rx-surface-variant;
 }
 
 .rx-transfer-view > .container {
@@ -9468,10 +9467,6 @@
 .rx-bbcode-view .paragraph > .link,
 .rx-bbcode-view .heading > .link {
     -fx-fill: -rx-bbcode-link-color;
-}
-
-.rx-bbcode-view .paragraph > .link:hover,
-.rx-bbcode-view .heading > .link:hover {
     -fx-underline: true;
 }
 

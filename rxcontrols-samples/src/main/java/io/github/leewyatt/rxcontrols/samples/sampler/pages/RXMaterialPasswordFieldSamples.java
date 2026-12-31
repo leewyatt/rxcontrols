@@ -41,7 +41,7 @@ public final class RXMaterialPasswordFieldSamples {
                 List.of(
                         SampleCard.medium(example("RXMaterialPasswordField.builtInButtons.title"),
                                 example("RXMaterialPasswordField.builtInButtons.hint"),
-                                revealField()),
+                                field(ui("common.password"))),
                         SampleCard.medium(example("RXMaterialPasswordField.lengthRule.title"),
                                 example("RXMaterialPasswordField.lengthRule.hint"),
                                 ruleField(life)),
@@ -52,12 +52,6 @@ public final class RXMaterialPasswordFieldSamples {
                                 example("RXMaterialPasswordField.noButtons.hint"),
                                 codeField())),
                 SampleContent.class.getResource("rx-material-field-samples.css").toExternalForm());
-    }
-
-    private static Node revealField() {
-        RXMaterialPasswordField field = field(ui("common.password"));
-        field.setText("open-sesame");
-        return field;
     }
 
     private static Node ruleField(SampleLifecycle life) {

@@ -202,31 +202,31 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 
 ## 组件
 
-大多数组件在 RXSampler 中都有对应页面。展开分类即可查看其中的组件。
+以下 17 个分类与 RXSampler 的导航顺序一致。数量按列出的公开类型统计，共用一个示例页的类型分别计数。
 
 <details>
-<summary><b>按钮</b> · 13 · 填充、线条、长按、复制、任务和互动按钮，以及切换按钮、菜单按钮和快速拨号</summary>
+<summary><b>按钮</b> · 13 · 线条、填充、长按、复制、任务和互动按钮，以及切换按钮、菜单按钮和快速拨号</summary>
 
 | 组件 | 用途 |
 |---|---|
 | `RXButton` | 保留 JavaFX Button 语义，并增加 bounded ripple 和状态覆盖层。 |
+| `RXTransitionButton` | 通过页面转场连接普通面和 alternate content 的双面按钮。 |
+| `RXLineButton` | 带可逆线条装饰动画的按钮。 |
 | `RXFloatingActionButton` | 基于 `RXButton` 的浮动操作按钮。 |
 | `RXFillButton` | 带可逆填充装饰动画的按钮。 |
-| `RXLineButton` | 带可逆线条装饰动画的按钮。 |
 | `RXHoldButton` | 用户持续按住到指定时长后才触发。 |
 | `RXCopyButton` | 生成并复制 `ClipboardContent`，随后短暂显示复制成功反馈。 |
 | `RXTaskButton` | 显示外部任务的 pending、succeeded 和 failed 状态面。 |
 | `RXReactionButton` | 用于 like/favorite/bookmark 的切换按钮，带图标 pop 和粒子 burst。 |
 | `RXToggleButton` | 带 RXControls ripple 和状态反馈的 ToggleButton。 |
 | `RXRadioToggleButton` | Button 外观的单选项，已选中时不会被用户再次点击取消。 |
-| `RXTransitionButton` | 通过页面转场连接普通面和 alternate content 的双面按钮。 |
 | `RXMenuButton` | 打开 RXControls 弹出菜单的按钮。 |
 | `RXSpeedDial` | 主 FAB 展开一组相关次级操作。 |
 
 </details>
 
 <details>
-<summary><b>选择</b> · 12 · 复选框、开关、分段控件、滑块、评分、标签、选择框和穿梭框</summary>
+<summary><b>选择</b> · 12 · 复选框、单选按钮、开关、分段控件、标签、选择框、穿梭框、级联选择和取色</summary>
 
 | 组件 | 用途 |
 |---|---|
@@ -234,19 +234,31 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 | `RXRadioButton` | 保留 JavaFX RadioButton 语义，并提供自定义视觉与反馈。 |
 | `RXSwitchButton` | 用于即时设置的 track/thumb 开关。 |
 | `RXSegmentedControl<T>` | 由 `RXSegmentedItem<T>` 驱动的紧凑分段选择。 |
-| `RXSlider` | 带刻度、halo 和可配置数值气泡的 Material 单值 Slider。 |
-| `RXRangeSlider` | 带整段拖动和最小间距的 low/high 双 thumb 范围编辑器。 |
-| `RXSeekBar` | 带主进度、secondary/buffer 进度和 seeking 状态的归一化媒体进度条。 |
-| `RXRating` | 星级评分：任意小数精确绘制，输入支持整星、半星或任意小数，悬停只预览不提交。 |
 | `RXChip` | 可选择、可触发或可关闭的紧凑标签。 |
 | `RXChipSet` | 一组 `RXChip` 节点的布局和选择管理器。 |
 | `RXSelectBox<T>` | 可搜索的单选或多选框，支持虚拟化弹出列表、分组和自定义选中摘要。 |
 | `RXTransferView<T, K>` | 双向穿梭框，两栏可独立搜索和调序，用稳定键记录目标列表的顺序。 |
+| `RXCascader<T>` | 在 `RXCascaderView<T>` 外提供字段和 popup 外壳。 |
+| `RXCascaderView<T>` | 支持选择、勾选、禁用继承和懒加载的内嵌多列层级浏览器。 |
+| `RXColorPicker` | 色块字段，点击后在弹层中打开 `RXColorView`；编辑实时生效，每次完成的编辑触发一次 `onAction`。 |
+| `RXColorView` | 可嵌入的颜色面板：饱和度/亮度区、色相与透明度滑条、HEX/RGB/HSB 输入、可选清除按钮和可折叠的预设分组。 |
 
 </details>
 
 <details>
-<summary><b>文本与数字输入</b> · 20 · 带节点槽的输入框、强类型数字输入、Material 输入框、自动完成、搜索、标签输入、颜色和文件上传</summary>
+<summary><b>滑块与评分</b> · 4 · 滑块、范围滑块、播放进度调节和评分</summary>
+
+| 组件 | 用途 |
+|---|---|
+| `RXSlider` | 带刻度、halo 和可配置数值气泡的 Material 单值 Slider。 |
+| `RXRangeSlider` | 带整段拖动和最小间距的 low/high 双 thumb 范围编辑器。 |
+| `RXSeekBar` | 带主进度、secondary/buffer 进度和 seeking 状态的归一化媒体进度条。 |
+| `RXRating` | 星级评分：任意小数精确绘制，输入支持整星、半星或任意小数，悬停只预览不提交。 |
+
+</details>
+
+<details>
+<summary><b>表单输入</b> · 14 · 文本、密码与数字输入框及其 Material 版本、标签输入和文件上传</summary>
 
 | 组件 | 用途 |
 |---|---|
@@ -262,41 +274,47 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 | `RXMaterialLongField` | Material `Long` 输入。 |
 | `RXMaterialDoubleField` | Material `Double` 输入。 |
 | `RXMaterialDecimalField` | Material 精确十进制输入。 |
-| `RXAutoCompleteField` | 面向 String、适合 FXML 的本地同步自动完成文本框。 |
-| `RXAutoCompletion<T>` | 泛型、代码优先的 `RXAutoCompleteField` 替代方案，可以把同一套建议弹层附着到任意现有 JavaFX `TextField`。 |
-| `RXSearchField<T>` | 搜索框：在一个可滚动弹窗里列出最近搜索和异步候选源的全部结果。 |
-| `RXFilterField` | 筛选框：页面内容随每次按键筛选；只在用户要求时列出以前用过的筛选词。 |
 | `RXChipInput<T>` | 将用户提交的多个值转换为 Chip 的文本输入控件。 |
 | `RXFileUploadView` | 接收拖放、对话框选择或粘贴的文件，检查类型、大小和数量，并列出每个文件的缩略图和上传状态。可选：展开拖入的文件夹，让用户调整文件顺序。传输由应用提供的函数完成，返回 `CompletionStage`；控件负责排队、取消和重试。 |
-| `RXColorPicker` | 色块字段，点击后在弹层中打开 `RXColorView`；编辑实时生效，每次完成的编辑触发一次 `onAction`。 |
-| `RXColorView` | 可嵌入的颜色面板：饱和度/亮度区、色相与透明度滑条、HEX/RGB/HSB 输入、可选清除按钮和可折叠的预设分组。 |
 
 </details>
 
 <details>
-<summary><b>日期与时间</b> · 26 · 日期、周、月、季度、年、时间及其范围的内嵌视图和弹出选择器</summary>
+<summary><b>搜索与补全</b> · 4 · 搜索框、筛选框、自动补全输入框和可附加到已有输入框的补全功能</summary>
+
+| 组件 | 用途 |
+|---|---|
+| `RXSearchField<T>` | 搜索框：在一个可滚动弹窗里列出最近搜索和异步候选源的全部结果。 |
+| `RXFilterField` | 筛选框：页面内容随每次按键筛选；只在用户要求时列出以前用过的筛选词。 |
+| `RXAutoCompleteField` | 面向 String、适合 FXML 的本地同步自动完成文本框。 |
+| `RXAutoCompletion<T>` | 泛型、代码优先的 `RXAutoCompleteField` 替代方案，可以把同一套建议弹层附着到任意现有 JavaFX `TextField`。 |
+
+</details>
+
+<details>
+<summary><b>日期与时间</b> · 26 · 日期、时间、周、月、季度、年及其范围的内嵌视图和弹出选择器</summary>
 
 | 值 | 内嵌视图 | 选择器 |
 |---|---|---|
 | `LocalDate` | `RXCalendarView` | `RXDatePicker` |
-| 整周，用 `LocalDate` 表示 | `RXWeekView` | `RXWeekPicker` |
-| `YearMonth` | `RXMonthView` | `RXMonthPicker` |
-| `RXYearQuarter` | `RXQuarterView` | `RXQuarterPicker` |
-| `Year` | `RXYearView` | `RXYearPicker` |
-| `LocalTime` | `RXTimeView` | `RXTimePicker` |
-| `LocalDateTime` | `RXDateTimeView` | `RXDateTimePicker` |
 | `RXDateRange` | `RXDateRangeView` | `RXDateRangePicker` |
-| 整周 `RXDateRange` | `RXWeekRangeView` | `RXWeekRangePicker` |
-| `RXMonthRange` | `RXMonthRangeView` | `RXMonthRangePicker` |
-| `RXQuarterRange` | `RXQuarterRangeView` | `RXQuarterRangePicker` |
-| `RXYearRange` | `RXYearRangeView` | `RXYearRangePicker` |
-| `RXTimeRange` | — | `RXTimeRangePicker` |
+| `LocalDateTime` | `RXDateTimeView` | `RXDateTimePicker` |
 | `RXDateTimeRange` | — | `RXDateTimeRangePicker` |
+| `LocalTime` | `RXTimeView` | `RXTimePicker` |
+| `RXTimeRange` | — | `RXTimeRangePicker` |
+| 整周，用 `LocalDate` 表示 | `RXWeekView` | `RXWeekPicker` |
+| 整周 `RXDateRange` | `RXWeekRangeView` | `RXWeekRangePicker` |
+| `YearMonth` | `RXMonthView` | `RXMonthPicker` |
+| `RXMonthRange` | `RXMonthRangeView` | `RXMonthRangePicker` |
+| `RXYearQuarter` | `RXQuarterView` | `RXQuarterPicker` |
+| `RXQuarterRange` | `RXQuarterRangeView` | `RXQuarterRangePicker` |
+| `Year` | `RXYearView` | `RXYearPicker` |
+| `RXYearRange` | `RXYearRangeView` | `RXYearRangePicker` |
 
 </details>
 
 <details>
-<summary><b>数据视图</b> · 14 · 虚拟化列表、表格、树、瓦片、瀑布流和二维画布，层级图、看板、时间线、级联选择，以及可选择的文本和带格式的文本</summary>
+<summary><b>数据视图</b> · 9 · 列表、表格、树、层级图、瓦片、瀑布流、二维画布、看板和时间线</summary>
 
 | 组件 | 用途 |
 |---|---|
@@ -309,19 +327,15 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 | `RXSpatialView<T>` | 虚拟化的二维画布，可在任意位置摆放成千上万张卡片，如平面图、设备墙。 |
 | `RXKanbanView<T>` | 支持卡片操作与移动事件的列式 Kanban 视图。 |
 | `RXTimelineView` | 由 `RXTimelineItem` 驱动的等距事件/顺序/历史时间线。 |
-| `RXCascaderView<T>` | 支持选择、勾选、禁用继承和懒加载的内嵌多列层级浏览器。 |
-| `RXCascader<T>` | 在 `RXCascaderView<T>` 外提供字段和 popup 外壳。 |
-| `RXTextView` | 可选择、可复制、自动换行的只读文本。 |
-| `RXHighlightTextView` | 在 `RXTextView` 上增加字面或正则关键词高亮。 |
-| `RXBBCodeView` | 把 BBCode 显示成带格式、可选择的文本，支持链接、图片、列表、表格、引用、代码和自定义标签。 |
 
 </details>
 
 <details>
-<summary><b>图表</b> · 14 · 环形图、玫瑰图、径向条、折线柱状区间瀑布图、河流图、雷达图、热力图、矩形树图、漏斗图、桑基图、和弦图、子弹图、仪表和迷你趋势图</summary>
+<summary><b>图表</b> · 14 · 和弦图、环形图、玫瑰图、径向条、折线柱状区间瀑布图、河流图、雷达图、热力图、矩形树图、漏斗图、桑基图、子弹图、仪表和迷你趋势图</summary>
 
 | 组件 | 用途 |
 |---|---|
+| `RXChordChart` | 用圆环内的丝带展示几个对象之间的联系有多强。 |
 | `RXDonutChart` | 用圆环展示占比，中间显示总数或自定义节点，也可以画成饼图。 |
 | `RXRoseChart` | 用角度相同的花瓣比较数量，面积代表数值，适合月份、风向这类循环数据。 |
 | `RXRadialBarChart` | 用带底轨的圆环展示几个数值，名称写在起点。 |
@@ -332,10 +346,41 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 | `RXTreemapChart` | 用方块面积展示占比，项目很多时也适用。 |
 | `RXFunnelChart` | 展示一个流程里每一步还剩多少，可以竖着或横着。 |
 | `RXSankeyChart` | 展示数量在各阶段之间的流动、拆分和汇合，自动排布。 |
-| `RXChordChart` | 用圆环内的丝带展示几个对象之间的联系有多强。 |
 | `RXBulletChart` | 实际值与目标值对比，每行一条。 |
 | `RXGauge` | 在分格或连续的弧线上展示单个数值，最大可到整圆。 |
 | `RXSparkline` | 在一行文字的大小里用折线、面积或柱展示一组数字的走势，可以放进表格单元格。 |
+
+</details>
+
+<details>
+<summary><b>文本展示</b> · 7 · 可选择、高亮和带格式的文本、动画标签和数码管</summary>
+
+| 组件 | 用途 |
+|---|---|
+| `RXTextView` | 可选择、可复制、自动换行的只读文本。 |
+| `RXHighlightTextView` | 在 `RXTextView` 上增加字面或正则关键词高亮。 |
+| `RXBBCodeView` | 把 BBCode 显示成带格式、可选择的文本，支持链接、图片、列表、表格、引用、代码和自定义标签。 |
+| `RXTransitionLabel` | 对文本替换播放动画的文本显示控件。 |
+| `RXFillLabel` | 带可逆填充装饰动画的 Label。 |
+| `RXLineLabel` | 带可逆线条装饰动画的 Label。 |
+| `RXDigit` | 纯展示的单个七段数码字形。 |
+
+</details>
+
+<details>
+<summary><b>图片与音频</b> · 9 · 头像、图片、裁剪、缩放平移、音频频谱和同步歌词</summary>
+
+| 组件 | 用途 |
+|---|---|
+| `RXAvatar` | 带图片、首字母和默认图标回退的圆形/圆角头像。 |
+| `RXImageView` | 支持 contain/cover/fill、insets 和圆角的 Region 图片显示区。 |
+| `RXImagePane` | 同时承载图片背景和普通子内容的 Region。 |
+| `RXClipPathImageView` | 使用内置或自定义 SVG path 裁剪的 cover-fit 图片。 |
+| `RXZoomPane` | [缩放和平移](docs/zh/zoom-pane.md)图片或带交互控件的图表，按节点定位。 |
+| `RXZoomNavigator` | 可选的导航图，可拖动可见框，支持轮廓和单次截图。 |
+| `RXAudioSpectrum` | 接收 magnitude 数组并委托可插拔 renderer 的 Canvas 频谱视图。 |
+| `RXLrcView` | 支持手动浏览和恢复跟随的滚动同步歌词视图。 |
+| `RXLrcLineView` | 使用页面转场显示当前单行歌词。 |
 
 </details>
 
@@ -378,7 +423,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 </details>
 
 <details>
-<summary><b>导航与面板</b> · 13 · 侧边栏、导航菜单、标签页、面包屑、步骤条、分页、折叠面板和轮播</summary>
+<summary><b>导航与分页</b> · 8 · 侧边栏、导航菜单、标签页、面包屑、步骤条和分页</summary>
 
 | 组件 | 用途 |
 |---|---|
@@ -390,48 +435,35 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 | `RXStepper` | 把一项长任务分成几步，横向或纵向：步骤头显示当前、已完成和出错的步骤，下面是当前步骤的内容。向前走时通过 `RXStep.Validation` 校验每一步。 |
 | `RXPagination` | 上一页、下一页之间的页码按钮，另有简洁和可编辑简洁两种模式，可显示总数、每页条数选择和快速跳转。 |
 | `RXPagedPane<T>` | 按页加载远程数据，处理加载遮罩、空视图和带重试的错误视图。分页栏可以放在内容上方或下方，两端都能放操作按钮等节点。 |
-| `RXAccordion` | 协调多个 `RXTitledPane` 的单开或多开展开规则。 |
-| `RXTitledPane` | 支持懒内容的独立可折叠 header/body 面板。 |
-| `RXDualPane` | 在两个持久内容面之间切换，并保持稳定首选尺寸。 |
-| `RXCarousel` | 支持直接页面或懒加载 page factory 的索引式轮播。 |
-| `RXTransitionPane` | 每次替换任意 content Node 时播放转场。 |
 
 </details>
 
 <details>
-<summary><b>媒体与展示</b> · 13 · 头像、图片、缩放平移、裁剪图片、音频频谱、歌词和动画标签</summary>
+<summary><b>折叠与切换</b> · 5 · 手风琴、折叠面板、双面切换、页面转场和轮播</summary>
 
 | 组件 | 用途 |
 |---|---|
-| `RXAvatar` | 带图片、首字母和默认图标回退的圆形/圆角头像。 |
-| `RXImageView` | 支持 contain/cover/fill、insets 和圆角的 Region 图片显示区。 |
-| `RXImagePane` | 同时承载图片背景和普通子内容的 Region。 |
-| `RXZoomPane` | [缩放和平移](docs/zh/zoom-pane.md)图片或带交互控件的图表，按节点定位。 |
-| `RXZoomNavigator` | 可选的导航图，可拖动可见框，支持轮廓和单次截图。 |
-| `RXClipPathImageView` | 使用内置或自定义 SVG path 裁剪的 cover-fit 图片。 |
-| `RXAudioSpectrum` | 接收 magnitude 数组并委托可插拔 renderer 的 Canvas 频谱视图。 |
-| `RXLrcView` | 支持手动浏览和恢复跟随的滚动同步歌词视图。 |
-| `RXLrcLineView` | 使用页面转场显示当前单行歌词。 |
-| `RXDigit` | 纯展示的单个七段数码字形。 |
-| `RXTransitionLabel` | 对文本替换播放动画的文本显示控件。 |
-| `RXFillLabel` | 带可逆填充装饰动画的 Label。 |
-| `RXLineLabel` | 带可逆线条装饰动画的 Label。 |
+| `RXAccordion` | 协调多个 `RXTitledPane` 的单开或多开展开规则。 |
+| `RXTitledPane` | 支持懒内容的独立可折叠 header/body 面板。 |
+| `RXDualPane` | 在两个持久内容面之间切换，并保持稳定首选尺寸。 |
+| `RXTransitionPane` | 每次替换任意 content Node 时播放转场。 |
+| `RXCarousel` | 支持直接页面或懒加载 page factory 的索引式轮播。 |
 
 </details>
 
 <details>
-<summary><b>布局</b> · 11 · 盒布局、响应式栅格、表单、流式、瓦片和瀑布流布局，以及可编辑仪表盘</summary>
+<summary><b>布局</b> · 11 · 盒布局、响应式栅格、流式、瓦片和瀑布流布局、表单和可编辑仪表盘</summary>
 
 | 组件 | 用途 |
 |---|---|
 | `RXBox` | 可切换横向/纵向的一维布局，支持 grow、margin、单项 alignment 和 baseline。 |
 | `RXRow` | 根据断点解析列规格的响应式栅格行。 |
 | `RXCol` | 与 `RXRow` 配套使用的栅格列和内容宿主。 |
-| `RXFormPane` | 表单布局：标签列与最长的标签同宽，输入框排成一列或多列，空间不够时标签移到输入框上方。 |
-| `RXFormItem` | `RXFormPane` 里的一项：标签、任意输入控件、必填标记、说明文字和校验消息。 |
 | `RXFlowPane` | 可换行流式布局，分别控制整体、run 和 item 的对齐。 |
 | `RXTilePane` | 面向现有节点的非虚拟化响应式瓦片网格，支持分布与重排动画。 |
 | `RXMasonryPane` | 面向现有节点的非虚拟化瀑布流，支持跨列和响应式列数。 |
+| `RXFormPane` | 表单布局：标签列与最长的标签同宽，输入框排成一列或多列，空间不够时标签移到输入框上方。 |
+| `RXFormItem` | `RXFormPane` 里的一项：标签、任意输入控件、必填标记、说明文字和校验消息。 |
 | `RXDashboardPane` | 可编辑仪表盘：固定列数、固定行高的网格，最终用户拖动、拉伸卡片，布局可保存为快照并恢复。 |
 | `RXDashboardCard` | 与 `RXDashboardPane` 配套的卡片容器：内容、稳定 ID、锁定、跨度上下限和可选的拖动把手。 |
 | `RXContentPane` | 最小化、可绑定的单内容 Region。 |

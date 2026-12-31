@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXBorderBeam;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXRibbonBadge;
 import io.github.leewyatt.rxcontrols.RXSwitchButton;
+import javafx.beans.binding.Bindings;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -93,6 +94,10 @@ public final class RXBorderBeamSamples {
                         List.of(ui("RXBorderBeam.unlimitedProjects"), ui("RXBorderBeam.sharedCalendars"),
                                 ui("RXBorderBeam.prioritySupport")), true),
                 gradient(VIOLET, PINK));
+        pro.cycleDurationProperty().bind(Bindings.when(pro.hoverProperty())
+                .then(Duration.seconds(4.5))
+                .otherwise(RXBorderBeam.DEFAULT_CYCLE_DURATION));
+
         // The ribbon lies over the card instead of in it, so the three plans line up inside.
         RXRibbonBadge recommended = new RXRibbonBadge(pro, ui("common.hot"));
         recommended.setRibbonOffset(15);

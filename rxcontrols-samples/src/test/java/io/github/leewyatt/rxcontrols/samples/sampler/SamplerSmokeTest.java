@@ -13,7 +13,9 @@ import io.github.leewyatt.rxcontrols.RXSidebar;
 import io.github.leewyatt.rxcontrols.RXSidebarItem;
 import io.github.leewyatt.rxcontrols.RXTextView;
 import io.github.leewyatt.rxcontrols.RXTitledPane;
+import io.github.leewyatt.rxcontrols.chart.RXDonutChart;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSpeedDialDemo;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleLifecycle;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSpeedDialShowcase;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.application.Platform;
@@ -43,6 +45,7 @@ import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -69,15 +72,21 @@ public class SamplerSmokeTest {
         }
     }
 
-    /** The home entry comes first and no two entries share a name. */
+    /** The overview stands alone, and the catalog follows the category order used on the home page. */
     @Test
-    public void catalogStartsWithHomeAndHasUniqueNames() {
+    public void catalogGroupsUniquePagesInNavigationOrder() {
         List<SamplerEntry> entries = SamplerCatalog.entries();
         assertTrue(entries.get(0).isHome());
+        assertEquals(1, entries.stream().filter(SamplerEntry::isHome).count());
+        List<SamplerCategory> categories = entries.stream().map(SamplerEntry::category).toList();
+        assertEquals(List.of(SamplerCategory.values()), categories.stream().distinct().toList());
+        assertEquals(categories.stream().sorted().toList(), categories);
+        Set<String> keys = new HashSet<>();
         Set<String> names = new HashSet<>();
         for (SamplerEntry entry : entries) {
+            assertTrue(keys.add(entry.key()), "duplicate key " + entry.key());
             assertTrue(names.add(entry.name()), "duplicate entry " + entry.name());
-            assertTrue(entry.isHome() || !entry.variants().isEmpty());
+            assertEquals(entry.isHome(), entry.category() == SamplerCategory.START);
         }
     }
 
@@ -231,6 +240,8 @@ public class SamplerSmokeTest {
                 assertEquals("", nav.query());
                 checkCategory(nav, "data", SamplerCategory.DATA_VIEWS);
                 checkCategory(nav, "日期", SamplerCategory.DATE_TIME);
+                checkCategory(nav, "media", SamplerCategory.MEDIA);
+                checkCategory(nav, "媒体", SamplerCategory.MEDIA);
                 Locale.setDefault(Locale.JAPAN);
                 SamplerNav japanese = new SamplerNav(SamplerCatalog.entries());
                 checkCategory(japanese, "date", SamplerCategory.DATE_TIME);
@@ -239,22 +250,74 @@ public class SamplerSmokeTest {
         });
     }
 
+    @Test
+    public void sidebarFindsPagesByCategoryAliasAndVariant() throws Exception {
+        runOnFx(() -> {
+            try (SamplerLocale ignored = new SamplerLocale()) {
+                Locale.setDefault(Locale.SIMPLIFIED_CHINESE);
+                SamplerNav chinese = new SamplerNav(SamplerCatalog.entries());
+                checkCategory(chinese, "文本展示", SamplerCategory.TEXT_DISPLAY);
+                checkCategory(chinese, "搜索与补全", SamplerCategory.SEARCH);
+                checkMatches(chinese, "文本", List.of("RXTextField", "RXMaterialTextField", "RXTextView",
+                        "RXHighlightTextView", "RXBBCodeView", "RXTransitionLabel", "RXFillLabel",
+                        "RXLineLabel", "RXDigit"));
+                checkMatches(chinese, "数字输入", List.of("NumberField", "MaterialNumberField"));
+                checkMatches(chinese, "筛选", List.of("RXFilterField"));
+                checkMatches(chinese, "自动完成", List.of("RXAutoCompleteField", "RXAutoCompletion"));
+                checkMatches(chinese, "RXColorPicker", List.of("RXColor"));
+                checkMatches(chinese, "RXCalendarView", List.of("RXDate"));
+            }
+        });
+    }
+
     private static void checkCategory(SamplerNav nav, String text, SamplerCategory category) {
+        checkMatches(nav, text, SamplerCatalog.entries().stream().filter(entry -> entry.category() == category)
+                .map(SamplerEntry::key).toList());
+    }
+
+    private static void checkMatches(SamplerNav nav, String text, List<String> expected) {
         List<SamplerEntry> entries = SamplerCatalog.entries();
-        List<SamplerEntry> expected = entries.stream().filter(entry -> entry.category() == category).toList();
+        List<SamplerEntry> matches = new ArrayList<>();
         nav.restoreQuery(text);
         for (SamplerEntry entry : entries) {
             nav.currentProperty().set(entry);
-            assertEquals(expected.contains(entry), nav.getFilter().test(nav.getSelectedItem()),
-                    text + " / " + entry.name());
+            if (nav.getFilter().test(nav.getSelectedItem())) {
+                matches.add(entry);
+            }
         }
+        assertEquals(expected, matches.stream().map(SamplerEntry::key).toList(), text);
         String count = Messages.msg("nav.matches", expected.size(), entries.size());
         assertTrue(nav.getFooter().lookupAll(".label").stream()
                 .anyMatch(label -> count.equals(((Labeled) label).getText())), count);
-        nav.reveal(expected.get(0));
+        nav.reveal(matches.get(0));
         assertEquals(text, nav.query());
         nav.reveal(entries.get(0));
         assertEquals("", nav.query());
+    }
+
+    @Test
+    public void donutCenterFollowsTheLargestVisibleSlice() throws Exception {
+        runOnFx(() -> {
+            SampleLifecycle life = new SampleLifecycle();
+            try {
+                Node card = entry("RXDonutChart").samples().apply(life).cards().get(2);
+                RXDonutChart chart = (RXDonutChart) card.lookup(".rx-donut-chart");
+                assertEquals(Set.of("62%", Messages.ui("ChartKit.compute")), centerLabels(chart));
+                chart.getData().get(0).setVisible(false);
+                assertEquals(Set.of("65.8%", Messages.ui("ChartKit.memory")), centerLabels(chart));
+                chart.getData().forEach(slice -> slice.setVisible(false));
+                assertEquals(Set.of("—"), centerLabels(chart));
+                chart.getData().get(2).setVisible(true);
+                assertEquals(Set.of("100%", Messages.ui("common.storage")), centerLabels(chart));
+            } finally {
+                life.dispose();
+            }
+        });
+    }
+
+    private static Set<String> centerLabels(RXDonutChart chart) {
+        return chart.getCenterContent().lookupAll(".label").stream().filter(Node::isManaged)
+                .map(node -> ((Labeled) node).getText()).collect(Collectors.toSet());
     }
 
     @Test
