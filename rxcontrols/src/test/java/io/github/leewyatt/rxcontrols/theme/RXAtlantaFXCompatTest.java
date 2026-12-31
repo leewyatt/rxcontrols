@@ -313,6 +313,28 @@ public class RXAtlantaFXCompatTest {
     }
 
     /**
+     * The transfer frame shows the host between the two list panels under every AtlantaFX theme.
+     *
+     * @throws Exception if the FX action fails
+     */
+    @Test
+    public void transferViewKeepsItsOutlineWithoutTintingTheHost() throws Exception {
+        runOnFx(() -> {
+            for (Theme theme : THEMES) {
+                Application.setUserAgentStylesheet(theme.getUserAgentStylesheet());
+                for (boolean nested : List.of(true, false)) {
+                    Region view = focusedView(() -> new RXTransferView<String, String>(Function.identity()), nested);
+                    String context = theme.getName() + (nested ? " nested" : " root");
+                    Background background = view.getBackground();
+                    assertTrue(background == null || background.getFills().stream()
+                            .allMatch(fill -> Color.TRANSPARENT.equals(fill.getFill())), context);
+                    assertTrue(view.getBorder() != null && !view.getBorder().getStrokes().isEmpty(), context);
+                }
+            }
+        });
+    }
+
+    /**
      * AtlantaFX strips the frame of the text fields in a cell, for the rows of a list. A text
      * field on a card of a spatial view looks the same as one outside of it.
      *
