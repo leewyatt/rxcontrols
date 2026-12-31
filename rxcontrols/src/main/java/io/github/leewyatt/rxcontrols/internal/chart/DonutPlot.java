@@ -247,15 +247,22 @@ public final class DonutPlot extends ChartPlot {
                     centerY - center.getLayoutBounds().getHeight() / 2.0);
         } else if (total.isVisible()) {
             double target = slices.stream().mapToDouble(slice -> slice.amount.target()).sum();
-            // The first figures of a total may fit where all of them do not, and some on the way are wider than
-            // the last ones: those may take up the margin, or the total would blink.
-            totalValue.setText(context.valueText(target));
-            boolean fits = totalFits(TOTAL_MARGIN);
-            if (!isSettled()) {
-                double shown = counted * open;
-                totalValue.setText(context.valueText(ChartTexts.counting(shown, target)));
+            // An empty circle has shown a 0, whatever the entrance starts from.
+            double former = ChartTexts.counting((1.0 - blank.at(0.0))
+                    * slices.stream().mapToDouble(slice -> slice.amount.at(0.0)).sum(), target);
+            boolean fitted = totalFits(former);
+            boolean fits = totalFits(target);
+            if (fits && fitted) {
+                // Some numbers on the way are wider than both ends. They may take up the margin, or the total
+                // would blink.
+                totalValue.setText(context.valueText(isSettled() ? target
+                        : ChartTexts.counting(counted * open, target)));
+                total.setOpacity(hasRoom(0.0) ? 1.0 : 0.0);
+            } else {
+                // Without room for both ends, the one that has it fades: the first figures alone say nothing.
+                totalValue.setText(context.valueText(fits ? target : former));
+                total.setOpacity(fits ? progress : fitted ? 1.0 - progress : 0.0);
             }
-            total.setOpacity(fits && totalFits(0.0) ? 1.0 : 0.0);
             double w = total.prefWidth(-1.0);
             double h = total.prefHeight(-1.0);
             total.resizeRelocate(snapPositionX(centerX - w / 2.0), snapPositionY(centerY - h / 2.0), w, h);
@@ -274,8 +281,13 @@ public final class DonutPlot extends ChartPlot {
         return inner + (full - inner) * opening;
     }
 
-    /** Whether the hole has room for the total. That of a small ring or of a pie has none. */
-    private boolean totalFits(double margin) {
+    /** Whether the hole has room for a total. That of a small ring or of a pie has none. */
+    private boolean totalFits(double value) {
+        totalValue.setText(context.valueText(value));
+        return hasRoom(TOTAL_MARGIN);
+    }
+
+    private boolean hasRoom(double margin) {
         return total.prefWidth(-1.0) <= 2.0 * (inner - margin)
                 && total.prefHeight(-1.0) <= inner * Math.sqrt(2.0);
     }

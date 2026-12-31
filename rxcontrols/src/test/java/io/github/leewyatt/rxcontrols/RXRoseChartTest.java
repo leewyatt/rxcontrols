@@ -207,15 +207,20 @@ public class RXRoseChartTest {
         });
     }
 
-    /** Without a value a full circle shows in place of the petals. */
+    /** Without a value a full circle shows in place of the petals, and its hole has room for a 0. */
     @Test
-    public void theCircleOfAnEmptyRoseFadesInAndOut() throws Exception {
-        RXRoseChart chart = PulseTestSupport.onFx(() -> plain(5.0, 5.0));
-        PulseTestSupport.runFx(() -> chart.setAnimationDuration(Duration.millis(50.0)));
+    public void anEmptyRoseFadesInAndOut() throws Exception {
+        RXRoseChart chart = PulseTestSupport.onFx(() -> plain(4_000_000.0, 5_000_000.0));
+        PulseTestSupport.runFx(() -> {
+            chart.setPrefSize(400.0, 300.0);
+            chart.setHoleRatio(0.25);
+            chart.setAnimationDuration(Duration.millis(50.0));
+        });
         Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
         try {
             PulseTestSupport.waitPulses(500L);
-            for (double value : new double[] {0.0, 5.0}) {
+            PulseTestSupport.runFx(() -> assertEquals(0.0, chart.lookup(".total").getOpacity()));
+            for (double value : new double[] {0.0, 5_000_000.0}) {
                 PulseTestSupport.runFx(() -> {
                     chart.setAnimationDuration(Duration.seconds(4.0));
                     chart.getData().forEach(item -> item.setValue(value));
@@ -223,8 +228,11 @@ public class RXRoseChartTest {
                 PulseTestSupport.waitPulses(700L);
                 PulseTestSupport.runFx(() -> {
                     assertEquals(1, ChartTestSupport.parts(chart, ".track").size());
-                    double opacity = chart.lookup(".track").getOpacity();
-                    assertTrue(opacity > 0.0 && opacity < 1.0, "on the way to " + value + ": " + opacity);
+                    assertEquals("0", ((Text) chart.lookup(".total > .value")).getText());
+                    for (String part : List.of(".track", ".total")) {
+                        double opacity = chart.lookup(part).getOpacity();
+                        assertTrue(opacity > 0.0 && opacity < 1.0, part + " on the way to " + value + ": " + opacity);
+                    }
                     chart.setAnimated(false);
                     chart.getData().forEach(item -> item.setValue(value + 1.0));
                     ChartTestSupport.layout(chart);
@@ -232,6 +240,7 @@ public class RXRoseChartTest {
                     ChartTestSupport.layout(chart);
                     assertEquals(value > 0.0 ? 0 : 1, ChartTestSupport.parts(chart, ".track").size());
                     assertEquals(value > 0.0 ? 0.0 : 1.0, chart.lookup(".track").getOpacity());
+                    assertEquals(value > 0.0 ? 0.0 : 1.0, chart.lookup(".total").getOpacity());
                     chart.setAnimated(true);
                 });
             }
