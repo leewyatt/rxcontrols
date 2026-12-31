@@ -258,7 +258,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 </details>
 
 <details>
-<summary><b>表单输入</b> · 14 · 文本、密码与数字输入框及其 Material 版本、标签输入和文件上传</summary>
+<summary><b>表单输入</b> · 15 · 文本、密码与数字输入框及其 Material 版本、数字步进器、标签输入和文件上传</summary>
 
 | 组件 | 用途 |
 |---|---|
@@ -268,6 +268,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 | `RXLongField` | 强类型 `Long` 输入。 |
 | `RXDoubleField` | 强类型 `Double` 输入。 |
 | `RXDecimalField` | 面向精确十进制与本地化格式的 `BigDecimal` 输入。 |
+| `RXNumberSpinner` | 带两个按钮的数字，六种按钮布局：点击或按住来加减，也可以点数字直接输入。支持整数或小数步长、范围和任意 `NumberFormat`，数字滚动到新值。 |
 | `RXMaterialTextField` | 带浮动标签外观的 Material 文本框。 |
 | `RXMaterialPasswordField` | 带浮动标签的 Material 密码框。启用显示密码按钮后，即使密码为空，按钮也保持在输入框末端。 |
 | `RXMaterialIntegerField` | Material `Integer` 输入。 |
@@ -353,7 +354,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 </details>
 
 <details>
-<summary><b>文本展示</b> · 7 · 可选择、高亮和带格式的文本、动画标签和数码管</summary>
+<summary><b>文本展示</b> · 8 · 可选择、高亮和带格式的文本、动画标签、滚动数字和数码管</summary>
 
 | 组件 | 用途 |
 |---|---|
@@ -361,6 +362,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 | `RXHighlightTextView` | 在 `RXTextView` 上增加字面或正则关键词高亮。 |
 | `RXBBCodeView` | 把 BBCode 显示成带格式、可选择的文本，支持链接、图片、列表、表格、引用、代码和自定义标签。 |
 | `RXTransitionLabel` | 对文本替换播放动画的文本显示控件。 |
+| `RXNumberFlow` | 数值变化时只滚动变化的数位，宽度随之变化，支持任意 `NumberFormat`。 |
 | `RXFillLabel` | 带可逆填充装饰动画的 Label。 |
 | `RXLineLabel` | 带可逆线条装饰动画的 Label。 |
 | `RXDigit` | 纯展示的单个七段数码字形。 |
@@ -498,7 +500,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 
 - [主题与 CSS](docs/zh/themes-and-css.md)：style class、`-rx-*` 属性、CSS 参考页和 AtlantaFX 主题桥。
 - [布局](docs/zh/layouts.md)：表单、可保存和恢复的仪表盘布局，以及带动画的添加和移除。
-- [选择与文本输入](docs/zh/selection-and-input.md)：回填已保存的选择，以及在 `RXFilterField` 和 `RXSearchField` 之间怎么选。
+- [选择与文本输入](docs/zh/selection-and-input.md)：回填已保存的选择，在 `RXFilterField` 和 `RXSearchField` 之间怎么选，以及数字步进器和滚动数字。
 - [数据视图与分页](docs/zh/data-views.md)：树、表格、层级图、二维画布、穿梭框、自定义渲染用的 Cell、分页和分页加载。
 - [图表](docs/zh/charts.md)：怎么选图表、更新数据、混合图和实时图、区间带、瀑布图、漏斗图、河流图、桑基图与和弦图、颜色、仪表，以及表格里的迷你趋势图。
 - [用 BBCode 显示带格式的文字](docs/zh/bbcode.md)：支持的标签、实时预览、自定义标签，以及显示来自陌生人的文字。

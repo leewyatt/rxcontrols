@@ -2965,6 +2965,7 @@
 .rx-number-flow {
     -fx-text-fill: -rx-on-surface;
 }
+
 .rx-number-flow:disabled {
     -fx-opacity: 0.4;
 }
