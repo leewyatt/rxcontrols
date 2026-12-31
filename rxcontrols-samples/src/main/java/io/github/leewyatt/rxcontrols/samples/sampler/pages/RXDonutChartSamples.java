@@ -1,8 +1,9 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.chart.RXChartItem;
 import io.github.leewyatt.rxcontrols.chart.RXDonutChart;
+import io.github.leewyatt.rxcontrols.utils.RXFormat;
+import javafx.beans.InvalidationListener;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -18,8 +19,8 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ChartKit.newVa
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ChartKit.sized;
 
 /**
- * The RXDonutChart page: visitors by source with their total, a pie, a ring with a control in its hole,
- * and one that tells more about the slice that was clicked.
+ * Shows visitor totals, a pie chart and two custom centers for the largest visible slice
+ * and the last slice clicked.
  */
 public final class RXDonutChartSamples {
 
@@ -72,9 +73,32 @@ public final class RXDonutChartSamples {
         RXDonutChart chart = new RXDonutChart(item("ChartKit.compute", 62), item("ChartKit.memory", 25),
                 item("common.storage", 13));
         chart.setHoleRatio(0.8);
-        RXButton details = new RXButton(ui("common.details"));
-        chart.setCenterContent(details);
+        Label share = new Label();
+        Label name = new Label();
+        chart.setCenterContent(centerLabels(share, name));
+        InvalidationListener update = obs -> showLargestShare(chart, share, name);
+        for (RXChartItem slice : chart.getData()) {
+            slice.visibleProperty().addListener(update);
+            slice.valueProperty().addListener(update);
+        }
+        showLargestShare(chart, share, name);
         return sized(chart, 340.0, 320.0);
+    }
+
+    private static void showLargestShare(RXDonutChart chart, Label share, Label name) {
+        RXChartItem largest = null;
+        double total = 0.0;
+        for (RXChartItem slice : chart.getData()) {
+            if (slice.isVisible() && slice.getValue() > 0.0) {
+                total += slice.getValue();
+                if (largest == null || slice.getValue() > largest.getValue()) {
+                    largest = slice;
+                }
+            }
+        }
+        share.setText(largest == null ? "—" : RXFormat.percent(largest.getValue() / total, 1));
+        name.setText(largest == null ? "" : largest.getName());
+        name.setManaged(largest != null);
     }
 
     private static Node details() {
@@ -86,10 +110,7 @@ public final class RXDonutChartSamples {
         chart.setValueTextFactory(value -> "$%,d".formatted(value.intValue()));
         Label name = new Label();
         Label cost = new Label();
-        cost.setStyle("-fx-font-size: 2em;");
-        VBox center = new VBox(2.0, cost, name);
-        center.setAlignment(Pos.CENTER);
-        chart.setCenterContent(center);
+        chart.setCenterContent(centerLabels(cost, name));
         Consumer<RXChartItem> show = slice -> {
             name.setText(slice.getName());
             cost.setText(chart.getValueTextFactory().apply(slice.getValue()));
@@ -97,5 +118,12 @@ public final class RXDonutChartSamples {
         chart.setOnAction(event -> show.accept((RXChartItem) event.getElement()));
         show.accept(chart.getData().get(0));
         return sized(chart, 340.0, 320.0);
+    }
+
+    private static VBox centerLabels(Label value, Label name) {
+        value.setStyle("-fx-font-size: 2em;");
+        VBox center = new VBox(2.0, value, name);
+        center.setAlignment(Pos.CENTER);
+        return center;
     }
 }

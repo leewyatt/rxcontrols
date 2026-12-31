@@ -13,7 +13,9 @@ import io.github.leewyatt.rxcontrols.RXSidebar;
 import io.github.leewyatt.rxcontrols.RXSidebarItem;
 import io.github.leewyatt.rxcontrols.RXTextView;
 import io.github.leewyatt.rxcontrols.RXTitledPane;
+import io.github.leewyatt.rxcontrols.chart.RXDonutChart;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSpeedDialDemo;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleLifecycle;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSpeedDialShowcase;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.application.Platform;
@@ -43,6 +45,7 @@ import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -290,6 +293,31 @@ public class SamplerSmokeTest {
         assertEquals(text, nav.query());
         nav.reveal(entries.get(0));
         assertEquals("", nav.query());
+    }
+
+    @Test
+    public void donutCenterFollowsTheLargestVisibleSlice() throws Exception {
+        runOnFx(() -> {
+            SampleLifecycle life = new SampleLifecycle();
+            try {
+                Node card = entry("RXDonutChart").samples().apply(life).cards().get(2);
+                RXDonutChart chart = (RXDonutChart) card.lookup(".rx-donut-chart");
+                assertEquals(Set.of("62%", Messages.ui("ChartKit.compute")), centerLabels(chart));
+                chart.getData().get(0).setVisible(false);
+                assertEquals(Set.of("65.8%", Messages.ui("ChartKit.memory")), centerLabels(chart));
+                chart.getData().forEach(slice -> slice.setVisible(false));
+                assertEquals(Set.of("—"), centerLabels(chart));
+                chart.getData().get(2).setVisible(true);
+                assertEquals(Set.of("100%", Messages.ui("common.storage")), centerLabels(chart));
+            } finally {
+                life.dispose();
+            }
+        });
+    }
+
+    private static Set<String> centerLabels(RXDonutChart chart) {
+        return chart.getCenterContent().lookupAll(".label").stream().filter(Node::isManaged)
+                .map(node -> ((Labeled) node).getText()).collect(Collectors.toSet());
     }
 
     @Test
