@@ -6272,11 +6272,6 @@
     -rx-selected-fill: -fx-selection-bar-non-focused;
     -rx-row-selected-fill: -fx-selection-bar-non-focused;
     -rx-row-focus-line: -rx-focus-line;
-    -fx-background-color: transparent;
-    -fx-border-color: -rx-outline;
-    -fx-border-radius: 3;
-    /* The border now contributes 1px to the inset on each side. */
-    -fx-padding: 0.916667em; /* 11 */
 }
 
 .rx-transfer-view > .container {
