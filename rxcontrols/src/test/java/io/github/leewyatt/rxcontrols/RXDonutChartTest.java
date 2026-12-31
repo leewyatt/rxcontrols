@@ -70,7 +70,8 @@ public class RXDonutChartTest {
             PulseTestSupport.runFx(() -> {
                 // Petals open one after another, the slices of a ring together along its track.
                 assertEquals(rose ? 1 : 2, slices(chart).size());
-                assertEquals(rose ? 0 : 1, ChartTestSupport.parts(chart, ".track").size());
+                double track = chart.lookup(".track").getOpacity();
+                assertTrue(rose ? track > 0.0 && track < 1.0 : track == 1.0, "the petals need no track: " + track);
             });
         } finally {
             PulseTestSupport.runFx(stage::close);

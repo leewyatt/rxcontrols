@@ -37,6 +37,9 @@ public final class DonutPlot extends ChartPlot {
     /** How far the ring is open: 1, or 0 without any value. */
     private final Tween ring = new Tween(0.0);
 
+    /** The opacity of the empty circle of a rose. The first one shows at once: there is nothing to come from. */
+    private final Tween blank = new Tween(Double.NaN);
+
     private Node center;
     private boolean itemsChanged;
 
@@ -98,7 +101,7 @@ public final class DonutPlot extends ChartPlot {
                 changed |= slice.place.aim(index >= 0 && slice.item.isVisible() ? 1.0 : 0.0);
             }
         }
-        changed |= ring.aim(filled ? 1.0 : 0.0);
+        changed |= ring.aim(filled ? 1.0 : 0.0) | blank.aim(filled ? 0.0 : 1.0);
         if (itemsChanged) {
             showSlices();
         }
@@ -139,6 +142,7 @@ public final class DonutPlot extends ChartPlot {
             slice.place.commit(progress());
         }
         ring.commit(progress());
+        blank.commit(progress());
         double shown = slices.stream().mapToDouble(slice -> share(slice).at(0.0)).sum();
         drop(slice -> slice.gone && share(slice).at(0.0) <= shown * Tween.FADED);
     }
@@ -159,6 +163,8 @@ public final class DonutPlot extends ChartPlot {
     @Override
     protected void settle() {
         drop(slice -> slice.gone);
+        // Another entrance does not start from an empty circle.
+        blank.startFrom(blank.target());
     }
 
     private void drop(Predicate<Slice> condition) {
@@ -211,7 +217,10 @@ public final class DonutPlot extends ChartPlot {
 
         RingShapes.slice(track, centerX, centerY, inner, outer, 0.0, 360.0, 0.0, 0.0);
         double open = ring.at(progress);
-        track.setVisible(sum <= 0.0 || !rose && open < 1.0);
+        if (rose) {
+            track.setOpacity(blank.at(progress));
+        }
+        track.setVisible(rose ? blank.at(progress) > 0.0 : sum <= 0.0 || open < 1.0);
         double turn = (chart.isClockwise() ? -360.0 : 360.0) * (rose ? 1.0 : open);
         double angle = chart.getStartAngle();
         double gap = drawn > 1 ? Math.max(0.0, chart.getSliceGap()) : 0.0;

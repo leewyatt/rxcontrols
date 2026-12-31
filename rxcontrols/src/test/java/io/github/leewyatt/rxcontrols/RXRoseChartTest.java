@@ -207,6 +207,44 @@ public class RXRoseChartTest {
         });
     }
 
+    /** Without a value a full circle shows in place of the petals. */
+    @Test
+    public void theCircleOfAnEmptyRoseFadesInAndOut() throws Exception {
+        RXRoseChart chart = PulseTestSupport.onFx(() -> plain(5.0, 5.0));
+        PulseTestSupport.runFx(() -> chart.setAnimationDuration(Duration.millis(50.0)));
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(500L);
+            for (double value : new double[] {0.0, 5.0}) {
+                PulseTestSupport.runFx(() -> {
+                    chart.setAnimationDuration(Duration.seconds(4.0));
+                    chart.getData().forEach(item -> item.setValue(value));
+                });
+                PulseTestSupport.waitPulses(700L);
+                PulseTestSupport.runFx(() -> {
+                    assertEquals(1, ChartTestSupport.parts(chart, ".track").size());
+                    double opacity = chart.lookup(".track").getOpacity();
+                    assertTrue(opacity > 0.0 && opacity < 1.0, "on the way to " + value + ": " + opacity);
+                    chart.setAnimated(false);
+                    chart.getData().forEach(item -> item.setValue(value + 1.0));
+                    ChartTestSupport.layout(chart);
+                    chart.getData().forEach(item -> item.setValue(value));
+                    ChartTestSupport.layout(chart);
+                    assertEquals(value > 0.0 ? 0 : 1, ChartTestSupport.parts(chart, ".track").size());
+                    assertEquals(value > 0.0 ? 0.0 : 1.0, chart.lookup(".track").getOpacity());
+                    chart.setAnimated(true);
+                });
+            }
+            PulseTestSupport.runFx(() -> {
+                chart.playEntrance();
+                ChartTestSupport.layout(chart);
+                assertEquals(List.of(), ChartTestSupport.parts(chart, ".track"), "another entrance starts without it");
+            });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
     @Test
     public void petalsOpenInTheEntranceAndCloseTheGapOfAHiddenOne() throws Exception {
         RXRoseChart chart = PulseTestSupport.onFx(() -> plain(5.0, 5.0, 5.0, 5.0));
