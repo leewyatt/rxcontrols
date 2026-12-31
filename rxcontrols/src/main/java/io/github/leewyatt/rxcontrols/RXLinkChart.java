@@ -28,7 +28,9 @@ import java.util.Set;
  * switched off takes its links with it.
  *
  * <p>The nodes have the order in which the links name them first. To give them another order, a
- * color of their own, or to switch one off, add them to {@link #getNodes()}:</p>
+ * color of their own, or to switch one off, add them to {@link #getNodes()}. The nodes added there
+ * change places only among themselves: one alone stays where it is, and all of them together get the
+ * order of the list.</p>
  *
  * <pre>{@code
  * chart.getNodes().setAll(new RXChartNode("Tokyo"), new RXChartNode("Osaka", Color.TEAL));
@@ -75,10 +77,11 @@ public abstract class RXLinkChart extends RXChart<RXChartLink> {
     // ==================== Nodes ====================
 
     /**
-     * Returns the nodes that have an order, a color or a visibility of their own. It is empty at
-     * first and does not have to be complete: the chart adds the nodes that only links name behind
-     * these. Of several nodes with the same name the first one counts, and one without a name does
-     * not.
+     * Returns the nodes that the application gives an order, a color or a visibility of their own.
+     * The list is empty at first and does not have to be complete. The chart does not add to it, so
+     * the nodes that only links name are not in it. The nodes in it change places only among
+     * themselves; without a link they have one after all others. Of several nodes with the same name
+     * the first one counts, and one without a name does not.
      *
      * @return the live list
      */

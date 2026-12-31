@@ -225,13 +225,13 @@ RXChordChart trips = new RXChordChart(
 
 Use `RXSankeyChart` where amounts pass through stages, and `RXChordChart` where the same few things are connected in all directions. While the pointer is on a node, its links and their other ends stand out.
 
-`getNodes()` is only needed to give nodes another order or a color of their own, or to switch one off. It can name some of them; the others follow:
+`getNodes()` is only needed to give nodes another order or a color of their own, or to switch one off. It can name some of them; the others stay where they are:
 
 ```java
 energy.getNodes().setAll(new RXChartNode("Electricity", Color.SLATEGRAY));
 ```
 
-The theme colors go by the order of the nodes, so the nodes named here take the first ones. When the links are loaded again and again, perhaps in another sequence each time, name all nodes once: then each of them keeps its color.
+The nodes named here change places only among themselves, so name all of them to set the order. The theme colors go by this order. When the links are loaded again and again, perhaps in another sequence each time, name all nodes once: then each of them keeps its color. The chart does not add to the list; the nodes that it finds in the links are not in it.
 
 - **Sankey.** The chart finds the layers and an order with few crossings by itself. `nodeAlignment` decides where nodes stand that fit into several layers. The links must not form a loop: a link that closes one is left out, and a warning is logged. A name without room between two layers is cut or left out, and so are values that do not fit; the tooltip still tells them. The legend is off at first because the nodes have names.
 - **Chord.** `setDirected(false)` is for links without a direction, such as calls between two cities. The chart is easy to read with up to about ten nodes.

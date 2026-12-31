@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -206,14 +207,33 @@ public class RXChordChartTest {
             chart.getNodes().setAll(new RXChartNode("B"), new RXChartNode(), new RXChartNode("B", Color.RED),
                     new RXChartNode("Alone"));
             ChartTestSupport.layout(chart);
-            assertEquals(List.of("B", "Alone", "C", "A"), names(chart));
+            assertEquals(List.of("C", "A", "B", "Alone"), names(chart));
             chart.getNodes().get(0).setName("X");
             ChartTestSupport.layout(chart);
-            assertEquals(List.of("X", "B", "Alone", "C", "A"), names(chart), "the second B counts now");
+            assertEquals(List.of("C", "A", "X", "B", "Alone"), names(chart), "the second B counts now");
             chart.getData().get(0).setTarget("X");
             ChartTestSupport.layout(chart);
             assertEquals(3, paths(chart, ".node > .shape").size() - 1, "A, B, C and X have links");
         });
+    }
+
+    /** The theme colors go by the order, so a color for one node must not change those of the others. */
+    @Test
+    public void listedNodesChangePlacesOnlyAmongThemselves() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXChordChart chart = chart(new RXChartLink("A", "B", 1), new RXChartLink("C", "D", 1));
+            assertEquals(List.of("A", "B", "C", "D"), order(chart, "C"));
+            assertEquals(List.of("A", "B", "C", "D", "none"), order(chart, "none"));
+            assertEquals(List.of("A", "none", "C", "D", "B"), order(chart, "none", "B"));
+            assertEquals(List.of("D", "B", "C", "A"), order(chart, "D", "A"));
+            assertEquals(List.of("D", "none", "C", "B", "A"), order(chart, "D", "none", "C", "B", "A"));
+        });
+    }
+
+    private static List<String> order(RXChordChart chart, String... listed) {
+        chart.getNodes().setAll(Arrays.stream(listed).map(RXChartNode::new).toList());
+        ChartTestSupport.layout(chart);
+        return names(chart);
     }
 
     @Test
@@ -245,8 +265,8 @@ public class RXChordChartTest {
             ChartTestSupport.layout(chart);
             node.setName("B");
             ChartTestSupport.layout(chart);
-            assertEquals(List.of("B", "A"), names(chart));
-            assertEquals(Color.BLACK, paths(chart, ".node > .shape").get(0).getFill());
+            assertEquals(List.of("A", "B"), names(chart));
+            assertEquals(Color.BLACK, paths(chart, ".node > .shape").get(1).getFill());
         });
     }
 
@@ -372,7 +392,8 @@ public class RXChordChartTest {
 
     @Test
     public void aNodeGivenLaterTakesOverTheArcOfItsNameAndMovesToItsPlace() throws Exception {
-        change(chart -> chart.getNodes().add(new RXChartNode("C", Color.BLACK)), (chart, before) -> {
+        change(chart -> chart.getNodes().setAll(new RXChartNode("C", Color.BLACK), new RXChartNode("A"),
+                new RXChartNode("B")), (chart, before) -> {
             List<Path> shapes = paths(chart, ".node > .shape");
             assertEquals(Color.BLACK, shapes.get(0).getFill());
             assertNear(before.get(2), shapes.get(0).getBoundsInParent());

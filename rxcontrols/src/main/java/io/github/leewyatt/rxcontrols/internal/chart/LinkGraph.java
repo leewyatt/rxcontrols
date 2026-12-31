@@ -5,9 +5,12 @@ import io.github.leewyatt.rxcontrols.RXChartNode;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The nodes of a chart with links, found by their names: those the application gives, and one
@@ -20,30 +23,40 @@ public final class LinkGraph {
     private Map<String, RXChartNode> nodes = new LinkedHashMap<>();
 
     /**
-     * Finds the nodes.
+     * Finds the nodes. They have the order in which the links name them first, and those that no
+     * link names come last. The given ones change places among themselves to get their own order.
      *
      * @param links  the links
      * @param listed the nodes the application gives
      */
     public void read(List<RXChartLink> links, List<RXChartNode> listed) {
-        Map<String, RXChartNode> found = new LinkedHashMap<>();
+        Map<String, RXChartNode> given = new LinkedHashMap<>();
         for (RXChartNode node : listed) {
             if (node.getName() != null) {
-                found.putIfAbsent(node.getName(), node);
+                given.putIfAbsent(node.getName(), node);
             }
         }
-        Map<String, RXChartNode> named = new HashMap<>();
+        Set<String> names = new LinkedHashSet<>();
         for (RXChartLink link : links) {
-            if (link.getSource() == null || link.getTarget() == null) {
-                continue;
+            if (link.getSource() != null && link.getTarget() != null) {
+                names.add(link.getSource());
+                names.add(link.getTarget());
             }
-            for (String name : List.of(link.getSource(), link.getTarget())) {
-                if (!found.containsKey(name)) {
-                    RXChartNode node = added.containsKey(name) ? added.get(name) : new RXChartNode(name);
-                    named.put(name, node);
-                    found.put(name, node);
-                }
+        }
+        names.addAll(given.keySet());
+        // The theme colors go by the order, so a node that is given for its own color must not move the others.
+        Iterator<RXChartNode> next = given.values().iterator();
+        Map<String, RXChartNode> named = new HashMap<>();
+        Map<String, RXChartNode> found = new LinkedHashMap<>();
+        for (String name : names) {
+            RXChartNode node;
+            if (given.containsKey(name)) {
+                node = next.next();
+            } else {
+                node = added.containsKey(name) ? added.get(name) : new RXChartNode(name);
+                named.put(name, node);
             }
+            found.put(node.getName(), node);
         }
         added = named;
         nodes = found;
