@@ -12,8 +12,8 @@ import java.util.List;
 
 /**
  * A link of an {@link RXLinkChart}: an amount that goes from one node to another, such as the
- * passengers from one city to another. The nodes are given by their names. The chart follows
- * changes of its properties, so the value can be bound.
+ * passengers from one city to another. The nodes are given by their names; the same name is always
+ * the same node. The chart follows changes of its properties, so the value can be bound.
  *
  * <p>The {@link #nameProperty() name} is optional and replaces the names of the two nodes in the
  * tooltip. Without a {@link #colorProperty() color} the link runs from the color of one node to

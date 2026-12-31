@@ -91,7 +91,7 @@ times.getCategories().setAll("00:00", "04:00", "08:00", "12:00", "16:00", "20:00
 times.setStyle("-rx-chart-color-2: -rx-chart-color-1;"); // the line in the color of its band
 ```
 
-The chart draws the bounds it is given, so percentiles and intervals are computed by the application. The edges are curves; `setSmooth(false)` makes them straight. A missing bound leaves a gap.
+The chart draws the bounds it is given, so percentiles and intervals are computed by the application. The edges are curves; `setSmooth(false)` makes them straight. A missing bound leaves a gap: write `null` for it, in `Arrays.asList(...)`, because `List.of(...)` does not accept `null`.
 
 ### Waterfalls
 
@@ -223,6 +223,8 @@ RXChordChart trips = new RXChordChart(
         new RXChartLink("Tokyo", "Nagoya", 60));
 ```
 
+The same name is the same node everywhere in the chart. Where two stages have a name in common, tell them apart in the names: `Other channels` and `Other categories`, or `Jan · Free` and `Feb · Free`.
+
 Use `RXSankeyChart` where amounts pass through stages, and `RXChordChart` where the same few things are connected in all directions. While the pointer is on a node, its links and their other ends stand out.
 
 `getNodes()` is only needed to give nodes another order or a color of their own, or to switch one off. It can name some of them; the others stay where they are:
@@ -234,7 +236,7 @@ energy.getNodes().setAll(new RXChartNode("Electricity", Color.SLATEGRAY));
 The nodes named here change places only among themselves, so name all of them to set the order. The theme colors go by this order. When the links are loaded again and again, perhaps in another sequence each time, name all nodes once: then each of them keeps its color. The chart does not add to the list; the nodes that it finds in the links are not in it.
 
 - **Sankey.** The chart finds the layers and an order with few crossings by itself. `nodeAlignment` decides where nodes stand that fit into several layers. The links must not form a loop: a link that closes one is left out, and a warning is logged. A name without room between two layers is cut or left out, and so are values that do not fit; the tooltip still tells them. The legend is off at first because the nodes have names.
-- **Chord.** `setDirected(false)` is for links without a direction, such as calls between two cities. The chart is easy to read with up to about ten nodes.
+- **Chord.** `setDirected(false)` is for links without a direction, such as calls between two cities. It only changes how they look: a link from A to B and one from B to A stay two, so add them up first if you want one. The chart is easy to read with up to about ten nodes.
 
 ## Gauge
 

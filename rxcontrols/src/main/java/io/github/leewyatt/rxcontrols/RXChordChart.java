@@ -120,8 +120,8 @@ public class RXChordChart extends RXLinkChart {
     /**
      * Whether the links have a direction, such as journeys from one city to another. Then a link keeps
      * a distance from the node it ends at, and the tooltip shows an arrow and what comes in and goes
-     * out. Otherwise, as with the calls between two cities, both ends look the same. The initial value
-     * is {@code true}.
+     * out. Otherwise, as with the calls between two cities, both ends look the same. Two links that run
+     * in opposite directions stay two links. The initial value is {@code true}.
      *
      * @return the directed property
      */
