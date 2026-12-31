@@ -47,7 +47,7 @@ public class TabStopsTest {
     void tabPassesOverDisplayOnlyControls() throws Exception {
         runFx(() -> {
             for (Control control : List.of(new RXDotPulse(), new RXBarSpinner(), new RXSkeleton(),
-                    new RXDigit(5), new RXSegmentedStepIndicator(3))) {
+                    new RXDigit(5), new RXNumberFlow(5), new RXSegmentedStepIndicator(3))) {
                 Page page = new Page(control);
                 assertEquals(List.of(), page.stops(false), name(control));
                 assertEquals(List.of(), page.stops(true), name(control));
