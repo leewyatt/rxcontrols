@@ -351,8 +351,10 @@ public final class StreamPlot extends ChartPlot {
     @Override
     protected void click(double x, double y) {
         Band band = bandAt(x, y);
-        if (band != null) {
-            context.fireAction(band.element, categories.nearest(frame, x));
+        int index = categories.nearest(frame, x);
+        // On its way to a missing value a band is drawn as if to 0, but there is no value to click.
+        if (band != null && !Double.isNaN(CartesianMark.value(band.element.getValues(), index))) {
+            context.fireAction(band.element, index);
         }
     }
 

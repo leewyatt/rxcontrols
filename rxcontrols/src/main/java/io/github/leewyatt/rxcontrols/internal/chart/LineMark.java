@@ -182,6 +182,15 @@ final class LineMark extends CartesianMark {
         }
     }
 
+    // ==================== Pointer ====================
+
+    /** Whether the line comes as close to a point as the given distance. */
+    boolean passes(double x, double y, double distance) {
+        Path wide = new Path(filledStack ? separator.getElements() : line.getElements());
+        wide.setStrokeWidth(2.0 * distance);
+        return wide.contains(x, y);
+    }
+
     /** Puts the marker on a category, or hides it with {@code -1}. */
     void showMarker(CartesianFrame frame, int index, int lead, double progress) {
         boolean shown = index >= 0 && lead + index < top.length && !Double.isNaN(top[lead + index])

@@ -11,6 +11,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Text;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntToDoubleFunction;
 
@@ -78,12 +79,14 @@ abstract class CartesianMark {
 
     static double[] row(ObservableList<Number> numbers, int count) {
         double[] row = new double[count];
-        for (int i = 0; i < count; i++) {
-            Number number = i < numbers.size() ? numbers.get(i) : null;
-            double value = number == null ? Double.NaN : number.doubleValue();
-            row[i] = Double.isFinite(value) ? value : Double.NaN;
-        }
+        Arrays.setAll(row, index -> value(numbers, index));
         return row;
+    }
+
+    /** The value of a category, or {@code NaN} for a missing one. */
+    static double value(ObservableList<Number> numbers, int index) {
+        Number number = index < numbers.size() ? numbers.get(index) : null;
+        return number == null || !Double.isFinite(number.doubleValue()) ? Double.NaN : number.doubleValue();
     }
 
     void commit(int shift, int lead, IntToDoubleFunction progress, double overall) {

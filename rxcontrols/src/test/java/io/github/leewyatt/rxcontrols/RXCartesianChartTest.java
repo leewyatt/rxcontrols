@@ -29,6 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -791,6 +792,78 @@ public class RXCartesianChartTest {
     }
 
     // ==================== Pointer ====================
+
+    /** Between two values a line is not at the height of either of them. */
+    @ParameterizedTest
+    @EnumSource(Orientation.class)
+    public void aSteepLineAndTheAreaBehindItCanBothBeClicked(Orientation orientation) throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXRangeSeries range = area(List.of(0, 0, 0), List.of(100, 100, 100));
+            RXLineSeries line = new RXLineSeries("line", 10, 90, 10);
+            line.setSmooth(false);
+            RXCartesianChart chart = chart(range, line);
+            chart.setOrientation(orientation);
+            ChartTestSupport.layout(chart);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            MoveTo first = (MoveTo) line(chart).getElements().get(0);
+            LineTo second = (LineTo) line(chart).getElements().get(1);
+            boolean vertical = orientation == Orientation.VERTICAL;
+            for (double part : new double[] {0.0, 0.2, 0.4, 0.6, 0.8, 1.0}) {
+                double x = first.getX() + (second.getX() - first.getX()) * part;
+                double y = first.getY() + (second.getY() - first.getY()) * part;
+                ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, x, y);
+            }
+            assertEquals(Collections.nCopies(6, line), events.stream().map(RXChartActionEvent::getElement).toList());
+            assertEquals(List.of(0, 0, 0, 1, 1, 1), events.stream().map(RXChartActionEvent::getIndex).toList());
+            events.clear();
+            // As high as the first value, but far away from the line.
+            double middle = 0.4;
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED,
+                    vertical ? first.getX() + (second.getX() - first.getX()) * middle : first.getX(),
+                    vertical ? first.getY() : first.getY() + (second.getY() - first.getY()) * middle);
+            assertSame(range, events.get(0).getElement());
+        });
+    }
+
+    @Test
+    public void ofTwoLinesTheOneUnderThePointerIsClicked() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXLineSeries lower = new RXLineSeries("lower", 10, 90, 10);
+            RXLineSeries upper = new RXLineSeries("upper", 12, 92, 12);
+            lower.setSmooth(false);
+            upper.setSmooth(false);
+            RXCartesianChart chart = chart(lower, upper);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            for (Node path : ChartTestSupport.parts(chart, ".line")) {
+                MoveTo first = (MoveTo) ((Path) path).getElements().get(0);
+                LineTo second = (LineTo) ((Path) path).getElements().get(1);
+                ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, (first.getX() + second.getX()) / 2.0,
+                        (first.getY() + second.getY()) / 2.0);
+            }
+            assertEquals(List.of(lower, upper), events.stream().map(RXChartActionEvent::getElement).toList());
+        });
+    }
+
+    /** A stacked line goes on over a missing value as if it were 0, but the series has none there. */
+    @Test
+    public void aMissingValueOfAStackedLineCannotBeClicked() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXLineSeries series = stackedLine("s", 40, 40);
+            series.setSmooth(false);
+            RXCartesianChart chart = chart(series);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            LineTo last = (LineTo) line(chart).getElements().get(2);
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, last.getX(), last.getY());
+            series.getValues().add(0);
+            ChartTestSupport.layout(chart);
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, last.getX(), last.getY());
+            assertEquals(Arrays.asList(null, series), events.stream().map(RXChartActionEvent::getElement).toList());
+            assertEquals(List.of(2, 2), events.stream().map(RXChartActionEvent::getIndex).toList());
+        });
+    }
 
     @Test
     public void theTooltipListsEveryVisibleSeriesOfTheCategory() throws Exception {

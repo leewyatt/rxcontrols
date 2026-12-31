@@ -231,6 +231,33 @@ public class RXStreamChartTest {
         });
     }
 
+    /** An application that reads the value of the event would look behind the end of the series. */
+    @Test
+    public void theEndOfAShorterSeriesCannotBeClicked() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXChartSeries shorter = new RXChartSeries("shorter", 10, 10);
+            RXStreamChart chart = chart(shorter, new RXChartSeries("other", 10, 10, 10));
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            Path area = areas(chart).get(0);
+            double last = edge(area, true).get(6)[0];
+            double x = last - (last - edge(area, true).get(3)[0]) * 0.4;
+            double y = area.getLayoutBounds().getMinY();
+            while (!area.contains(x, y)) {
+                y++;
+            }
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_MOVED, x, y + 5.0);
+            assertEquals(List.of("shorter"), ChartTestSupport.texts(chart, ".chart-tooltip .name"));
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, x, y + 5.0);
+            assertEquals(List.of(), events);
+            shorter.getValues().add(0);
+            ChartTestSupport.layout(chart);
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, x, y + 5.0);
+            assertSame(shorter, events.get(0).getElement());
+            assertEquals(2, events.get(0).getIndex());
+        });
+    }
+
     // ==================== Moving window ====================
 
     @Test

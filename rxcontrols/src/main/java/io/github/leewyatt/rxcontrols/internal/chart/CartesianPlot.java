@@ -53,6 +53,9 @@ public final class CartesianPlot extends ChartPlot {
     /** Room for strokes and dots at the edges of the area; what is farther out is cut off. */
     private static final double CLIP_MARGIN = 8.0;
 
+    /** How far beside a line a click still means it. */
+    private static final double LINE_REACH = 5.0;
+
     private final RXCartesianChart chart;
     private final CartesianAxis primary;
     private final CartesianAxis secondary;
@@ -795,26 +798,31 @@ public final class CartesianPlot extends ChartPlot {
         if (index < 0) {
             return;
         }
-        // The lines are drawn above the bars. Beside the bars, the height of a line is enough.
+        // The lines are drawn above everything else. Beside the bars and areas, the height of a line is enough.
         CartesianMark best = lineAt(index, x, y, Math.abs((horizontal ? y : x) - frame.category(index)));
+        if (best == null) {
+            best = curveAt(index, x, y);
+        }
         if (best == null) {
             best = columnAt(index, x, y);
         }
         if (best == null) {
-            best = lineAt(index, x, y, 0.0);
+            best = areaAt(x, y);
         }
         if (best == null) {
-            best = areaAt(x, y);
+            best = lineAt(index, x, y, 0.0);
         }
         context.fireAction(best == null ? null : best.series, index);
     }
 
+    /** Whether a series has a value in a category that is drawn. In a stack, a missing one is drawn as 0. */
     private boolean isDrawn(CartesianMark mark, int index) {
         int at = categories.lead() + index;
-        return isVisible(mark) && at < mark.top.length && !Double.isNaN(mark.top[at]);
+        return isVisible(mark) && at < mark.top.length && !Double.isNaN(mark.top[at])
+                && !Double.isNaN(mark.values.target(index));
     }
 
-    /** Finds the nearest line; of two at the same place the later one, which is drawn above. */
+    /** Finds the line with the nearest value; of two at the same place the later one, which is drawn above. */
     private CartesianMark lineAt(int index, double x, double y, double beside) {
         CartesianMark best = null;
         double bestDistance = CLIP_MARGIN;
@@ -830,6 +838,18 @@ public final class CartesianPlot extends ChartPlot {
             }
         }
         return best;
+    }
+
+    /** Finds the line that passes a point between two values, the one right under it before one beside it. */
+    private CartesianMark curveAt(int index, double x, double y) {
+        for (double reach : new double[] {1.0, LINE_REACH}) {
+            for (int i = marks.size() - 1; i >= 0; i--) {
+                if (marks.get(i) instanceof LineMark line && isDrawn(line, index) && line.passes(x, y, reach)) {
+                    return line;
+                }
+            }
+        }
+        return null;
     }
 
     private CartesianMark areaAt(double x, double y) {

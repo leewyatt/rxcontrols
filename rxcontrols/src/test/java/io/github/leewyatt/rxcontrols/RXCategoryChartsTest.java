@@ -118,6 +118,21 @@ public class RXCategoryChartsTest {
         });
     }
 
+    /** It is drawn in the center, but the series has no such value. */
+    @Test
+    public void aMissingValueOfARadarCannotBeClicked() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXRadarChart chart = radar(new RXChartSeries("s", 100, 50));
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            Bounds plot = chart.lookup(".plot").getLayoutBounds();
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, plot.getWidth() / 2.0 - 2.0,
+                    plot.getHeight() / 2.0);
+            assertNull(events.get(0).getElement());
+            assertEquals(3, events.get(0).getIndex());
+        });
+    }
+
     @Test
     public void thePointerMayMoveBeforeOtherSeriesAreDrawn() throws Exception {
         PulseTestSupport.runFx(() -> {
