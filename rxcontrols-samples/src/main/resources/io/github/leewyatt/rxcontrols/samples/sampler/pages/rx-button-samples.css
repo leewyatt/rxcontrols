@@ -324,6 +324,14 @@
 /* Lines up with the headline above it. */
 .example-card .site-header .rx-line-button.next-button {
     -fx-padding: 0.5em 0;
+    -fx-graphic-text-gap: 0;
+}
+
+.example-card .site-header .rx-line-button.next-button > .chevron-icon {
+    -fx-pref-width: 1.333333em; /* 16 */
+    -fx-pref-height: 1.333333em; /* 16 */
+    -fx-background-color: -rx-line-color;
+    -fx-shape: "M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6zM0 0L0 0M24 24L24 24";
 }
 
 .example-card .rx-line-button .icon {

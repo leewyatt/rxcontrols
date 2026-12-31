@@ -10,6 +10,7 @@ import io.github.leewyatt.rxcontrols.animation.line.LineOrigin;
 import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
@@ -93,14 +94,16 @@ public final class RXLineButtonSamples {
             place.setOnAction(event -> visit.accept(index));
             navigation.getChildren().add(place);
         }
-        RXLineButton next = line(ui("RXLineButton.nextStop"), LineAnimation.UNDERLINE_LEFT_TO_RIGHT);
-        next.getStyleClass().add("next-button");
-        next.setOnAction(event -> visit.accept((current[0] + 1) % places.size()));
+        RXLineButton nextButton = line(ui("RXLineButton.nextStop"), LineAnimation.UNDERLINE_LEFT_TO_RIGHT);
+        nextButton.getStyleClass().add("next-button");
+        nextButton.setGraphic(ButtonIcons.icon("chevron-icon"));
+        nextButton.setContentDisplay(ContentDisplay.RIGHT);
+        nextButton.setOnAction(event -> visit.accept((current[0] + 1) % places.size()));
 
         BorderPane copy = new BorderPane();
         copy.getStyleClass().add("copy");
         copy.setTop(navigation);
-        copy.setBottom(new VBox(4.0, headline, next));
+        copy.setBottom(new VBox(4.0, headline, nextButton));
         StackPane header = new StackPane(photo, shade, copy);
         header.getStyleClass().add("site-header");
         header.setMinSize(0.0, 300.0);
