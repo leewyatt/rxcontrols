@@ -31,6 +31,9 @@ import java.util.List;
  * and what ends at its node. Two links in opposite directions are two ribbons. A link from a node
  * to itself is drawn, too.</p>
  *
+ * <p>The ring leaves room for the names around it, also for one that is left out because it would
+ * overlap another. With short names the ring is larger.</p>
+ *
  * <p>The chart is easy to read with up to about ten nodes. For amounts that flow from stage to
  * stage, use an {@link RXSankeyChart}.</p>
  */

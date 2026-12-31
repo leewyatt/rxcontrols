@@ -107,6 +107,9 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
      * Plays the entrance again, for example when the page with the chart comes back. While the
      * chart is not showing, it waits until the chart does. It does nothing while the chart is
      * not {@link #animatedProperty() animated}.
+     *
+     * <p>Tooltips and clicks do not wait for the end of the entrance. In a chart that is
+     * uncovered bit by bit, they already work where it is still covered.</p>
      */
     public final void playEntrance() {
         plot.playEntrance();
