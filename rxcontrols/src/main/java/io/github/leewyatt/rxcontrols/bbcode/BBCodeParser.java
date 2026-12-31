@@ -229,6 +229,8 @@ public final class BBCodeParser {
     public static final class Builder {
 
         private final Map<String, TagDefinition> tags = TagDefinition.defaults();
+        // Also those that have been disabled: after "list", "ul" is gone but no mistake
+        private final Set<String> knownNames = new HashSet<>(tags.keySet());
         private Set<String> linkSchemes = Set.of("http", "https", MAILTO);
         private Set<String> imageSchemes = Set.of("http", "https");
         private URI baseUrl;
@@ -372,7 +374,7 @@ public final class BBCodeParser {
             if (definition == null) {
                 throw new IllegalArgumentException("Unknown tag: " + existing);
             }
-            tags.put(checkName(name), definition);
+            put(checkName(name), definition);
             return this;
         }
 
@@ -381,13 +383,18 @@ public final class BBCodeParser {
          * {@code strong} either, without {@code list} no {@code ul} and {@code ol}, and without
          * {@code heading} no {@code h1}. They are shown as they were written, like any unknown tag.
          *
-         * @param names the names of the tags
+         * @param names the names of the tags; those that are disabled already are ignored
          * @return this builder
-         * @throws NullPointerException if a name is {@code null}
+         * @throws NullPointerException     if a name is {@code null}
+         * @throws IllegalArgumentException if a name is not known
          */
         public Builder disable(String... names) {
             for (String name : names) {
-                TagDefinition definition = tags.get(name.toLowerCase(Locale.ROOT));
+                String key = name.toLowerCase(Locale.ROOT);
+                if (!knownNames.contains(key)) {
+                    throw new IllegalArgumentException("Unknown tag: " + name);
+                }
+                TagDefinition definition = tags.get(key);
                 if (definition != null) {
                     tags.values().removeIf(definition::includes);
                 }
@@ -465,9 +472,14 @@ public final class BBCodeParser {
         private Builder add(String name, TagDefinition.Kind kind, Content content, UnaryOperator<String> target,
                             String styleClass) {
             String key = checkName(name);
-            tags.put(key, new TagDefinition(key, kind, null, Objects.requireNonNull(content, "content"), target,
+            put(key, new TagDefinition(key, kind, null, Objects.requireNonNull(content, "content"), target,
                     styleClass));
             return this;
+        }
+
+        private void put(String key, TagDefinition definition) {
+            tags.put(key, definition);
+            knownNames.add(key);
         }
 
         private static String checkName(String name) {

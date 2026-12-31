@@ -417,7 +417,7 @@ class BBCodeParserTest {
                 BBCodeText.of(parser.parse("[bold2]x[/bold2][i]y[/i][size=3]z[/size]")));
         assertEquals("p([em]x[/em])", BBCodeText.of(parser.parse("[em]x[/em]")));
         assertEquals("disc[p(a)]", BBCodeText.of(
-                BBCodeParser.builder().disable("ol", "nothing").build().parse("[ul][*]a[/ul]")));
+                BBCodeParser.builder().disable("ol").build().parse("[ul][*]a[/ul]")));
         for (String name : List.of("code", "list", "heading")) {
             BBCodeDocument document = BBCodeParser.builder().disable(name).build()
                     .parse("[code]a[/code] [pre]b[/pre] [php]c[/php] [ul][*]d[/ul] [ol][*]e[/ol] [h2]f[/h2]");
@@ -431,6 +431,20 @@ class BBCodeParserTest {
         }
         assertThrows(IllegalArgumentException.class, () -> BBCodeParser.builder().alias("x", "unknown"));
         assertThrows(IllegalArgumentException.class, () -> BBCodeParser.builder().alias("1 2", "b"));
+    }
+
+    @Test
+    void onlyDisablesTagsThatItKnows() {
+        for (String name : List.of("image", "[img]", "")) {
+            assertThrows(IllegalArgumentException.class, () -> BBCodeParser.builder().disable("b", name));
+        }
+
+        // Tags that are gone already are no mistake
+        BBCodeParser parser = BBCodeParser.builder().disable("list", "ul").disable("OL").disable("list")
+                .linkTag("user", id -> id).inlineTag("x", BBCodeParser.Content.NONE).alias("y", "x")
+                .disable("User", "y").disable("x").build();
+        String text = "[ul][*]a[/ul] [user]b[/user] [x] [y]";
+        assertEquals(text, parser.parse(text).toPlainText());
     }
 
     @Test
