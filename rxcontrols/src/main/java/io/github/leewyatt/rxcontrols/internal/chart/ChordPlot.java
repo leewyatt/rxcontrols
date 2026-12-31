@@ -45,7 +45,9 @@ public final class ChordPlot extends LinkPlot<ChordPlot.Arc, ChordPlot.Chord> {
     private static final double RING_FIRST = 0.4;
 
     private final RXChordChart chart;
-    private final Tween opening = new Tween(1.0);
+
+    /** How far the ring is open: 1, or 0 without any link. */
+    private final Tween opening = new Tween(0.0);
 
     // The drawn ring, for finding the node under the pointer.
     private double centerX;
@@ -94,7 +96,8 @@ public final class ChordPlot extends LinkPlot<ChordPlot.Arc, ChordPlot.Chord> {
     protected boolean read() {
         List<Arc> former = List.copyOf(nodes);
         // The arcs move to another order, too.
-        return super.read() | !nodes.equals(former);
+        boolean changed = super.read() | !nodes.equals(former);
+        return changed | opening.aim(links.stream().anyMatch(link -> link.next > 0.0) ? 1.0 : 0.0);
     }
 
     /** {@inheritDoc} */

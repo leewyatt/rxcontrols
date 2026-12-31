@@ -33,7 +33,10 @@ public final class DonutPlot extends ChartPlot {
     private final Text totalValue = new Text();
     private final Text totalCaption = new Text();
     private final List<Slice> slices = new ArrayList<>();
-    private final Tween sweep = new Tween(360.0);
+
+    /** How far the ring is open: 1, or 0 without any value. */
+    private final Tween ring = new Tween(0.0);
+
     private Node center;
     private boolean itemsChanged;
 
@@ -80,6 +83,7 @@ public final class DonutPlot extends ChartPlot {
         ObservableList<RXChartItem> items = chart.getData();
         itemsChanged = ItemMark.match(slices, items == null ? List.of() : items, Slice::new);
         boolean changed = itemsChanged;
+        boolean filled = false;
         for (Slice slice : slices) {
             int index = items == null ? -1 : items.indexOf(slice.item);
             if (index >= 0) {
@@ -87,11 +91,14 @@ public final class DonutPlot extends ChartPlot {
                 slice.root.setFill(slice.color);
                 slice.root.setStroke(slice.color);
             }
-            changed |= slice.amount.aim(index < 0 ? 0.0 : ItemMark.drawnValue(slice.item));
+            double value = index < 0 ? 0.0 : ItemMark.drawnValue(slice.item);
+            filled |= value > 0.0;
+            changed |= slice.amount.aim(value);
             if (rose) {
                 changed |= slice.place.aim(index >= 0 && slice.item.isVisible() ? 1.0 : 0.0);
             }
         }
+        changed |= ring.aim(filled ? 1.0 : 0.0);
         if (itemsChanged) {
             showSlices();
         }
@@ -131,7 +138,7 @@ public final class DonutPlot extends ChartPlot {
             slice.amount.commit(progress());
             slice.place.commit(progress());
         }
-        sweep.commit(progress());
+        ring.commit(progress());
         double shown = slices.stream().mapToDouble(slice -> share(slice).at(0.0)).sum();
         drop(slice -> slice.gone && share(slice).at(0.0) <= shown * Tween.FADED);
     }
@@ -144,7 +151,8 @@ public final class DonutPlot extends ChartPlot {
             slice.place.startFrom(slice.place.target());
             slice.opening.startFrom(rose ? 0.0 : 1.0);
         }
-        sweep.startFrom(rose ? 360.0 : 0.0);
+        // The petals of a rose open one after another instead.
+        ring.startFrom(rose ? 1.0 : 0.0);
     }
 
     /** {@inheritDoc} */
@@ -202,8 +210,9 @@ public final class DonutPlot extends ChartPlot {
         }
 
         RingShapes.slice(track, centerX, centerY, inner, outer, 0.0, 360.0, 0.0, 0.0);
-        track.setVisible(sum <= 0.0 || sweep.at(progress) < 360.0);
-        double turn = (chart.isClockwise() ? -1.0 : 1.0) * sweep.at(progress);
+        double open = ring.at(progress);
+        track.setVisible(sum <= 0.0 || !rose && open < 1.0);
+        double turn = (chart.isClockwise() ? -360.0 : 360.0) * (rose ? 1.0 : open);
         double angle = chart.getStartAngle();
         double gap = drawn > 1 ? Math.max(0.0, chart.getSliceGap()) : 0.0;
         double corner = Math.max(0.0, chart.getSliceRadius());
@@ -212,7 +221,7 @@ public final class DonutPlot extends ChartPlot {
             slice.start = angle;
             slice.sweep = shares > 0.0 ? turn * share(slice).at(progress) / shares : 0.0;
             slice.outer = rose ? petalRadius(slice.amount.at(progress), highest,
-                    slice.opening.at(progress(i, slices.size()))) : outer;
+                    open * slice.opening.at(progress(i, slices.size()))) : outer;
             // The edge of a gap fades in with a slice that grows from nothing.
             RingShapes.slice(slice.root, centerX, centerY, inner, slice.outer, slice.start,
                     slice.outer > inner ? slice.sweep : 0.0, gap, corner);
@@ -234,7 +243,7 @@ public final class DonutPlot extends ChartPlot {
             totalValue.setText(context.valueText(target));
             boolean fits = totalFits(TOTAL_MARGIN);
             if (!isSettled()) {
-                double shown = counted * sweep.at(progress) / 360.0;
+                double shown = counted * open;
                 totalValue.setText(context.valueText(ChartTexts.counting(shown, target)));
             }
             total.setOpacity(fits && totalFits(0.0) ? 1.0 : 0.0);

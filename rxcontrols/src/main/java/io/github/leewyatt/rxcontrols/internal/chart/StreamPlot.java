@@ -71,7 +71,7 @@ public final class StreamPlot extends ChartPlot {
     @Override
     protected boolean hasData() {
         // Bands that all are 0 until the values arrive show nothing yet either.
-        return peak.target() > 0.0 && bands.stream().anyMatch(Band::isShown);
+        return aimedPeak(categories.nextCount()) > 0.0;
     }
 
     /** {@inheritDoc} */
@@ -87,9 +87,10 @@ public final class StreamPlot extends ChartPlot {
             changed |= band.weight.aim(band.isShown() ? 1.0 : 0.0);
         }
         changed |= categories.aimPad(count == 1 ? 0.5 : 0.0);
-        // With all series off, the bands that fade keep their scale.
-        if (bands.stream().anyMatch(Band::isShown)) {
-            changed |= peak.aim(aimedPeak(count));
+        // With all series off or without values, the bands that go keep their scale.
+        double highest = aimedPeak(count);
+        if (highest > 0.0) {
+            changed |= peak.aim(highest);
         }
         if (!changed) {
             categories.takeNames();
