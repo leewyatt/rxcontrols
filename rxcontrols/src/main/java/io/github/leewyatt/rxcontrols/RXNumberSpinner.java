@@ -379,8 +379,8 @@ public class RXNumberSpinner extends Control {
      * format. Set the fraction digits to match the {@link #stepProperty() step}: the
      * default, the number format of the default locale, shows three. A typed number is
      * rounded to them; one that is set is not. For whole numbers, use
-     * {@link NumberFormat#getIntegerInstance()}. {@code null} writes all decimals, with a
-     * point and no grouping.
+     * {@link NumberFormat#getIntegerInstance()}, which reads no decimals: typing some
+     * restores the value. {@code null} writes all decimals, with a point and no grouping.
      *
      * <p>A format does not report changes made to it. Set up a format first and then set
      * it here; to change it later, set a changed copy.</p>

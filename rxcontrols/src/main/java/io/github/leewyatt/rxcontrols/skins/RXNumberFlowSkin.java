@@ -139,8 +139,8 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
 
     private void onValueChanged() {
         RXNumberFlow flow = getSkinnable();
-        if (!running && flow.getText().equals(shownText)) {
-            // Nothing to animate, as when a value is polled.
+        if (flow.getText().equals(shownText)) {
+            // As when a value is polled: an animation goes on to its end, and none starts.
             shownValue = flow.getValue();
         } else {
             update();

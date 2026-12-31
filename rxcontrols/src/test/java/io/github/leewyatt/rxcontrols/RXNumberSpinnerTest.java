@@ -18,6 +18,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
 import javafx.scene.input.InputMethodEvent;
+import javafx.scene.input.InputMethodHighlight;
+import javafx.scene.input.InputMethodTextRun;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -98,11 +100,15 @@ public class RXNumberSpinnerTest {
             RXNumberSpinner spinner = new RXNumberSpinner(null, null, 5);
             spinner.minProperty().bind(low);
             spinner.maxProperty().bind(high);
-            low.set(20);
-            high.set(30);
+            assertNoException(() -> {
+                low.set(20);
+                high.set(30);
+            });
             assertValue(20, spinner);
-            high.set(3);
-            low.set(1);
+            assertNoException(() -> {
+                high.set(3);
+                low.set(1);
+            });
             assertValue(3, spinner);
         });
     }
@@ -206,11 +212,35 @@ public class RXNumberSpinnerTest {
         runFx(() -> {
             RXNumberSpinner spinner = laidOut(new RXNumberSpinner(0, 100, 5));
             press(editor(spinner), KeyCode.UP);
-            Event.fireEvent(editor(spinner), new InputMethodEvent(
-                    InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, List.of(), "8", 1));
+            compose(spinner, "8", "");
+            compose(spinner, "82", "");
+            compose(spinner, "", "82");
             assertEditing(spinner, true);
             press(editor(spinner), KeyCode.ENTER);
-            assertValue(8, spinner);
+            assertValue(82, spinner);
+        });
+    }
+
+    @Test
+    void aLetterOfAnInputMethodLeavesTheNumberAlone() throws Exception {
+        runFx(() -> {
+            for (String committed : List.of("", "\u554a")) {
+                RXNumberSpinner spinner = laidOut(new RXNumberSpinner(0, 1000, 122));
+                press(editor(spinner), KeyCode.UP);
+                compose(spinner, "a", "");
+                compose(spinner, "", committed);
+                press(editor(spinner), KeyCode.ENTER);
+                assertValue(123, spinner);
+
+                // As after Tab.
+                editor(spinner).selectAll();
+                compose(spinner, "a", "");
+                compose(spinner, "", committed);
+                assertEquals("123", editor(spinner).getText());
+                keys(spinner, "8");
+                press(editor(spinner), KeyCode.ENTER);
+                assertValue(8, spinner);
+            }
         });
     }
 
@@ -316,13 +346,14 @@ public class RXNumberSpinnerTest {
         runFx(() -> {
             for (String[] row : new String[][] {
                     {"0", "2.6", "3", "3"}, {"0.00 kg", "1.239", "1.24 kg", "1.24"},
+                    {"0.00 kg", "2", "2.00 kg", "2"},
                     {"0%", "12.6", "13%", "0.13"}, {"#,##0.###", "1234.5678", "1,234.568", "1234.568"}}) {
                 RXNumberSpinner spinner = laidOut(new RXNumberSpinner(null, null, 5));
                 spinner.setNumberFormat(new DecimalFormat(row[0], DecimalFormatSymbols.getInstance(Locale.US)));
                 type(spinner, row[1]);
                 press(editor(spinner), KeyCode.ENTER);
                 assertEquals(row[2], flow(spinner).getText());
-                assertValue(Double.parseDouble(row[3]), spinner);
+                assertEquals(row[3], spinner.getValue().toString());
             }
         });
     }
@@ -731,7 +762,7 @@ public class RXNumberSpinnerTest {
             TextField replaced = editor(spinner);
             spinner.setSkin(null);
             // As the field does by itself when it loses the focus on the next pulse.
-            replaced.commitValue();
+            assertNoException(replaced::commitValue);
             assertValue(5, spinner);
         });
     }
@@ -778,6 +809,27 @@ public class RXNumberSpinnerTest {
             editor(spinner).fireEvent(new KeyEvent(KeyEvent.KEY_TYPED, digit, "", KeyCode.UNDEFINED,
                     false, false, false, false));
         }
+    }
+
+    private static void compose(RXNumberSpinner spinner, String composed, String committed) {
+        List<InputMethodTextRun> runs = composed.isEmpty() ? List.of()
+                : List.of(new InputMethodTextRun(composed, InputMethodHighlight.UNSELECTED_RAW));
+        Event.fireEvent(editor(spinner), new InputMethodEvent(
+                InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, runs, committed, composed.length()));
+    }
+
+    // JavaFX hands an exception of a listener to the thread and goes on.
+    private static void assertNoException(Runnable action) {
+        Thread thread = Thread.currentThread();
+        Thread.UncaughtExceptionHandler handler = thread.getUncaughtExceptionHandler();
+        List<Throwable> exceptions = new ArrayList<>();
+        thread.setUncaughtExceptionHandler((on, exception) -> exceptions.add(exception));
+        try {
+            action.run();
+        } finally {
+            thread.setUncaughtExceptionHandler(handler);
+        }
+        assertEquals(List.of(), exceptions);
     }
 
     private static boolean press(Node node, KeyCode code) {

@@ -31,7 +31,7 @@ weight.setButtonLayout(RXNumberSpinner.ButtonLayout.END_VERTICAL);
 weight.valueProperty().addListener((observable, before, now) -> updatePrice(now.doubleValue()));
 ```
 
-A typed number is committed once, on Enter, when the focus leaves the field or by `commitValue()`, for example when a shortcut saves the form. It is rounded to what the format shows; for whole numbers, set `NumberFormat.getIntegerInstance()`. Every step while a button is held is a change of its own, so start expensive work with a delay. Use a [typed number field](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/NumberFieldSamples.java) such as `RXIntegerField` instead when numbers are mostly typed, when the field may be empty, or when the model needs one number type.
+A typed number is committed once, on Enter, when the focus leaves the field or by `commitValue()`, for example when a shortcut saves the form. It is rounded to what the format shows; for whole numbers, set `NumberFormat.getIntegerInstance()`, which accepts no decimals. Every step while a button is held is a change of its own, so start expensive work with a delay. Use a [typed number field](../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/NumberFieldSamples.java) such as `RXIntegerField` instead when numbers are mostly typed, when the field may be empty, or when the model needs one number type.
 
 `RXNumberFlow` only shows a number. For parts of a time, set `wrapAt`, so that a step from 00 to 59 takes the short way:
 

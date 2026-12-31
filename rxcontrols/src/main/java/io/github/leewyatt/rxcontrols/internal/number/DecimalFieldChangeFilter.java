@@ -38,7 +38,13 @@ public final class DecimalFieldChangeFilter implements UnaryOperator<TextFormatt
         return isAcceptable(proposed) ? change : null;
     }
 
-    private boolean isAcceptable(String text) {
+    /**
+     * Returns whether a text is a number in the active format or can become one.
+     *
+     * @param text the text
+     * @return {@code true} if the filter lets it through
+     */
+    public boolean isAcceptable(String text) {
         NumberFormat nf = numberFormat.get();
         if (nf == null) {
             return baseAcceptable(text);

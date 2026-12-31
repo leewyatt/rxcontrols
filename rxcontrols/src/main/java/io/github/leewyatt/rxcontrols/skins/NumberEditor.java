@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.internal.number.DecimalFieldChangeFilter;
 import io.github.leewyatt.rxcontrols.internal.number.DecimalFieldConverter;
+import io.github.leewyatt.rxcontrols.internal.number.Decimals;
 import io.github.leewyatt.rxcontrols.internal.number.FormattedNumber;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -26,6 +27,7 @@ final class NumberEditor extends TextField {
     private final Node owner;
     private final Supplier<NumberFormat> numberFormat;
     private final DecimalFieldConverter parser;
+    private final DecimalFieldChangeFilter filter;
     private final TextFormatter<Number> formatter;
     // Set while the text is written from the number, which the edit filter and the owner
     // have no part in.
@@ -43,7 +45,7 @@ final class NumberEditor extends TextField {
         this.numberFormat = numberFormat;
         parser = new DecimalFieldConverter(numberFormat);
         getStyleClass().add(DEFAULT_STYLE_CLASS);
-        DecimalFieldChangeFilter filter = new DecimalFieldChangeFilter(numberFormat);
+        filter = new DecimalFieldChangeFilter(numberFormat);
         formatter = new TextFormatter<>(new StringConverter<>() {
             @Override
             public String toString(Number number) {
@@ -77,6 +79,13 @@ final class NumberEditor extends TextField {
             change.selectRange(end, end);
         }
         return change;
+    }
+
+    /**
+     * Returns whether a text can be a part of a typed number.
+     */
+    boolean accepts(String text) {
+        return !text.isEmpty() && filter.isAcceptable(text);
     }
 
     /**
@@ -128,7 +137,8 @@ final class NumberEditor extends TextField {
     // is rounded to the decimals that will be shown, so that people get what they see.
     private BigDecimal read(String text) {
         BigDecimal typed = isChanged() ? parser.fromString(text) : null;
-        return typed == null ? null : parser.fromString(FormattedNumber.of(typed, numberFormat.get()).text());
+        return typed == null ? null
+                : Decimals.plain(parser.fromString(FormattedNumber.of(typed, numberFormat.get()).text()));
     }
 
     /** {@inheritDoc} */

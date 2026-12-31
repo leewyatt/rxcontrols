@@ -20,6 +20,7 @@ import javafx.geometry.Insets;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleRole;
 import javafx.scene.input.InputMethodEvent;
+import javafx.scene.input.InputMethodTextRun;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -29,6 +30,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
 
 import java.math.BigDecimal;
+import java.util.stream.Collectors;
 
 /**
  * Default skin of {@link RXNumberSpinner}. The text field is always there and always has
@@ -54,6 +56,8 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
     private final StepRepeater repeater = new StepRepeater();
     private final BooleanProperty editing = new SimpleBooleanProperty(this, "editing");
     private boolean selectAllOnRelease;
+    // Whether text of an input method that is not final yet is in the editor.
+    private boolean composing;
 
     private NumberMetrics metrics = new NumberMetrics(flow.getFont());
     private double numberWidth;
@@ -339,10 +343,20 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
         }
     }
 
+    // The text field must not see text its filter rejects, such as a letter: it would count it
+    // as being there and later take away as many characters of the number.
     private void onTextComposed(InputMethodEvent event) {
-        if (!event.getComposed().isEmpty() || !event.getCommitted().isEmpty()) {
+        String composed = event.getComposed().stream()
+                .map(InputMethodTextRun::getText).collect(Collectors.joining());
+        String committed = event.getCommitted();
+        if (composed.isEmpty() ? !composing && !editor.accepts(committed) : !editor.accepts(composed)) {
+            event.consume();
+            return;
+        }
+        if (!composed.isEmpty() || !committed.isEmpty()) {
             startTyping();
         }
+        composing = !composed.isEmpty();
     }
 
     // Before the first character is there: one that is the same as the number shown, such as

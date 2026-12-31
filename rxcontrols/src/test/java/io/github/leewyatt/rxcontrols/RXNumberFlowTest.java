@@ -342,6 +342,26 @@ public class RXNumberFlowTest {
     }
 
     @Test
+    void theSameNumberAgainDoesNotProlongTheAnimation() throws Exception {
+        RXNumberFlow flow = onFx(() -> new RXNumberFlow(1000.5));
+        Stage stage = onFx(() -> {
+            flow.setAnimationDuration(Duration.millis(300.0));
+            return show(new StackPane(flow));
+        });
+        waitPulses(100);
+        runFx(() -> flow.setValue(2000.5));
+        for (int i = 0; i < 10; i++) {
+            runFx(() -> flow.setValue(new BigDecimal("2000.5")));
+            waitPulses(60);
+        }
+        runFx(() -> {
+            Node digits = ((Parent) flow.getChildrenUnmodifiable().get(0)).getChildrenUnmodifiable().get(0);
+            assertNull(digits.getClip(), "still rolling");
+            stage.hide();
+        });
+    }
+
+    @Test
     void aHiddenNumberDoesNotKeepRolling() throws Exception {
         RXNumberFlow flow = onFx(() -> new RXNumberFlow(1));
         Stage stage = onFx(() -> show(new StackPane(flow)));
