@@ -1699,8 +1699,48 @@ public class RXBBCodeViewSkinTest {
         });
     }
 
+    @Test
+    public void aParserThatAddsTagsCreatesEachNodeOnce() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("[own] [other]\n[note]text[/note]");
+            List<String> created = new ArrayList<>();
+            Callback<BBCodeTagContext, Node> factory = context -> {
+                created.add(context.getTag().name());
+                return new Label();
+            };
+            view.setTagFactory(factory);
+            show(view, 400);
+            view.setParser(BBCodeParser.builder().inlineTag("own", BBCodeParser.Content.NONE, factory)
+                    .inlineTag("other", BBCodeParser.Content.NONE)
+                    .blockTag("note", BBCodeParser.Content.MARKUP, factory).build());
+            assertEquals(List.of("own", "other", "note"), created);
+        });
+    }
+
+    @Test
+    public void otherFactoriesAlsoReplaceTheNodesOfBlocksThatStayTheSame() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("[same]\n\n[added]");
+            view.setParser(BBCodeParser.builder()
+                    .inlineTag("same", BBCodeParser.Content.NONE, context -> new Label("first")).build());
+            show(view, 400);
+            assertEquals(List.of("first"), labels(view));
+
+            List<String> created = new ArrayList<>();
+            Callback<BBCodeTagContext, Node> second = context -> {
+                created.add(context.getTag().name());
+                return new Label("second");
+            };
+            view.setParser(BBCodeParser.builder().inlineTag("same", BBCodeParser.Content.NONE, second)
+                    .inlineTag("added", BBCodeParser.Content.NONE, second).build());
+            layout(view);
+            assertEquals(List.of("second", "second"), labels(view));
+            assertEquals(List.of("same", "added"), created);
+        });
+    }
+
     private static List<String> labels(RXBBCodeView view) {
-        return flows(view).get(0).getChildren().stream().filter(Label.class::isInstance)
+        return flows(view).stream().flatMap(flow -> flow.getChildren().stream()).filter(Label.class::isInstance)
                 .map(node -> ((Label) node).getText()).toList();
     }
 
