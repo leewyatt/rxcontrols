@@ -8,6 +8,7 @@ import io.github.leewyatt.rxcontrols.bbcode.BBCodeBlock.Marker;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeInline;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeStyle;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeTagContext;
+import io.github.leewyatt.rxcontrols.internal.BBCodeParserAccess;
 import io.github.leewyatt.rxcontrols.internal.bbcode.DocumentText;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -327,7 +328,11 @@ final class BBCodeRenderer {
     }
 
     private Node createNode(BBCodeTagContext context) {
-        Callback<BBCodeTagContext, Node> factory = view.getTagFactory();
+        Callback<BBCodeTagContext, Node> factory =
+                BBCodeParserAccess.factories(view.getParser()).get(context.getTag().name());
+        if (factory == null) {
+            factory = view.getTagFactory();
+        }
         return factory == null ? null : factory.call(context);
     }
 

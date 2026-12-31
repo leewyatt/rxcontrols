@@ -1,6 +1,11 @@
 package io.github.leewyatt.rxcontrols.bbcode;
 
+import io.github.leewyatt.rxcontrols.internal.BBCodeParserAccess;
+import javafx.scene.Node;
+import javafx.util.Callback;
+
 import java.net.URI;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
@@ -77,7 +82,12 @@ public final class BBCodeParser {
     private static final Pattern NOT_IN_ADDRESS = Pattern.compile("[\\s\\p{Cntrl}]");
     private static final String MAILTO = "mailto";
 
+    static {
+        BBCodeParserAccess.setFactoryReader(parser -> parser.factories);
+    }
+
     private final Map<String, TagDefinition> tags;
+    private final Map<String, Callback<BBCodeTagContext, Node>> factories;
     private final Set<String> linkSchemes;
     private final Set<String> imageSchemes;
     private final URI baseUrl;
@@ -102,6 +112,7 @@ public final class BBCodeParser {
 
     private BBCodeParser(Builder builder) {
         tags = Map.copyOf(builder.tags);
+        factories = factories(tags);
         linkSchemes = Set.copyOf(builder.linkSchemes);
         imageSchemes = Set.copyOf(builder.imageSchemes);
         baseUrl = builder.baseUrl;
@@ -142,6 +153,18 @@ public final class BBCodeParser {
         }
         TagScanner scanner = new TagScanner(this, text);
         return new DocumentBuilder(this, text, scanner.scan(), scanner.warnings()).build();
+    }
+
+    // By the name that the tags in the document have, which is the same for all aliases
+    private static Map<String, Callback<BBCodeTagContext, Node>> factories(Map<String, TagDefinition> tags) {
+        Map<String, Callback<BBCodeTagContext, Node>> result = new HashMap<>();
+        tags.forEach((name, definition) -> {
+            // An alias can still stand for a tag that has been replaced under its own name
+            if (definition.factory() != null && definition.name().equals(name)) {
+                result.put(name, definition.factory());
+            }
+        });
+        return Map.copyOf(result);
     }
 
     TagDefinition definition(String name) {
@@ -417,7 +440,7 @@ public final class BBCodeParser {
          */
         public Builder linkTag(String name, UnaryOperator<String> target) {
             Objects.requireNonNull(target, "target");
-            return add(name, TagDefinition.Kind.LINK, Content.MARKUP, target, null);
+            return add(name, TagDefinition.Kind.LINK, Content.MARKUP, target, null, null);
         }
 
         /**
@@ -435,7 +458,7 @@ public final class BBCodeParser {
         public Builder linkTag(String name, String styleClass, UnaryOperator<String> target) {
             Objects.requireNonNull(styleClass, "styleClass");
             Objects.requireNonNull(target, "target");
-            return add(name, TagDefinition.Kind.LINK, Content.MARKUP, target, styleClass);
+            return add(name, TagDefinition.Kind.LINK, Content.MARKUP, target, styleClass, null);
         }
 
         /**
@@ -450,7 +473,31 @@ public final class BBCodeParser {
          * @throws IllegalArgumentException if this cannot be the name of a tag
          */
         public Builder inlineTag(String name, Content content) {
-            return add(name, TagDefinition.Kind.INLINE_TAG, content, null, null);
+            return add(name, TagDefinition.Kind.INLINE_TAG, content, null, null, null);
+        }
+
+        /**
+         * Adds a tag that the application shows within a line, together with what creates its node.
+         * Everything else is as in {@link #inlineTag(String, Content)}.
+         *
+         * <pre>{@code
+         * builder.inlineTag("emoji", BBCodeParser.Content.TEXT, context -> {
+         *     Image image = emojis.get(context.getTag().text());
+         *     return image == null ? null : new ImageView(image);
+         * });
+         * }</pre>
+         *
+         * @param name    the name of the tag
+         * @param content what is between the opening and the closing tag; {@link Content#MARKUP
+         *                markup} cannot contain blocks
+         * @param factory creates the node of the tag
+         * @return this builder
+         * @throws NullPointerException     if an argument is {@code null}
+         * @throws IllegalArgumentException if this cannot be the name of a tag
+         */
+        public Builder inlineTag(String name, Content content, Callback<BBCodeTagContext, Node> factory) {
+            Objects.requireNonNull(factory, "factory");
+            return add(name, TagDefinition.Kind.INLINE_TAG, content, null, null, factory);
         }
 
         /**
@@ -466,14 +513,30 @@ public final class BBCodeParser {
          * @throws IllegalArgumentException if this cannot be the name of a tag
          */
         public Builder blockTag(String name, Content content) {
-            return add(name, TagDefinition.Kind.BLOCK_TAG, content, null, null);
+            return add(name, TagDefinition.Kind.BLOCK_TAG, content, null, null, null);
+        }
+
+        /**
+         * Adds a tag that the application shows as a block of its own, together with what creates its
+         * node. Everything else is as in {@link #blockTag(String, Content)}.
+         *
+         * @param name    the name of the tag
+         * @param content what is between the opening and the closing tag
+         * @param factory creates the node of the tag
+         * @return this builder
+         * @throws NullPointerException     if an argument is {@code null}
+         * @throws IllegalArgumentException if this cannot be the name of a tag
+         */
+        public Builder blockTag(String name, Content content, Callback<BBCodeTagContext, Node> factory) {
+            Objects.requireNonNull(factory, "factory");
+            return add(name, TagDefinition.Kind.BLOCK_TAG, content, null, null, factory);
         }
 
         private Builder add(String name, TagDefinition.Kind kind, Content content, UnaryOperator<String> target,
-                            String styleClass) {
+                            String styleClass, Callback<BBCodeTagContext, Node> factory) {
             String key = checkName(name);
             put(key, new TagDefinition(key, kind, null, Objects.requireNonNull(content, "content"), target,
-                    styleClass));
+                    styleClass, factory));
             return this;
         }
 

@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * What each tag means to {@link BBCodeParser}.
@@ -527,6 +528,24 @@ class BBCodeParserTest {
                 parser.parse("a[note=info]b[list][*]c[/list][/note][code]x[b][/code][toc]d")));
         assertEquals("p([badge]a) quote(p(b)) p([/badge])",
                 BBCodeText.of(parser.parse("[badge]a[quote]b[/quote][/badge]")));
+    }
+
+    @Test
+    void readingATextCreatesNoNodes() {
+        BBCodeParser parser = BBCodeParser.builder()
+                .inlineTag("emoji", BBCodeParser.Content.TEXT, context -> fail("called for " + context.getTag()))
+                .blockTag("note", BBCodeParser.Content.MARKUP, context -> fail("called for " + context.getTag()))
+                .build();
+        BBCodeParser withoutFactories = BBCodeParser.builder()
+                .inlineTag("emoji", BBCodeParser.Content.TEXT).blockTag("note", BBCodeParser.Content.MARKUP).build();
+
+        String text = "a [emoji]smile[/emoji][note]b[/note]";
+        assertEquals("p(a {emoji smile}) note(p(b))", BBCodeText.of(parser.parse(text)));
+        assertEquals(withoutFactories.parse(text), parser.parse(text));
+        assertThrows(NullPointerException.class,
+                () -> BBCodeParser.builder().inlineTag("x", BBCodeParser.Content.NONE, null));
+        assertThrows(NullPointerException.class,
+                () -> BBCodeParser.builder().blockTag("x", BBCodeParser.Content.NONE, null));
     }
 
     @Test

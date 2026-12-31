@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXBBCodeView;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeBlock;
 import io.github.leewyatt.rxcontrols.event.RXBBCodeLinkEvent;
+import io.github.leewyatt.rxcontrols.internal.BBCodeParserAccess;
 import io.github.leewyatt.rxcontrols.internal.BBCodeViewAccess;
 import io.github.leewyatt.rxcontrols.internal.TextNavigation;
 import io.github.leewyatt.rxcontrols.internal.bbcode.DocumentText;
@@ -108,6 +109,13 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
         disposer.registerListener(control.codeFontFamilyProperty(), this::recreateBlocks);
         disposer.registerListener(control.spoilerTitleProperty(), this::recreateBlocks);
         disposer.registerListener(control.tagFactoryProperty(), this::recreateBlocks);
+        disposer.registerListener(control.parserProperty(), (observable, oldParser, newParser) -> {
+            // The document does not tell: it can be the same with other factories. If they are the same as
+            // well, the blocks stay, and with them the spoilers that the reader has opened.
+            if (!BBCodeParserAccess.factories(oldParser).equals(BBCodeParserAccess.factories(newParser))) {
+                recreateBlocks();
+            }
+        });
         disposer.registerListener(control.effectiveNodeOrientationProperty(), this::recreateBlocks);
         disposer.registerListener(control.imageFactoryProperty(), () -> {
             renderer.clearImages();
