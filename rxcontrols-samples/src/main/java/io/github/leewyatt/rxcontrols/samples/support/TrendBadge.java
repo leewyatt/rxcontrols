@@ -21,9 +21,8 @@ import java.text.NumberFormat;
 
 /**
  * A pill that shows how much a number has changed. It takes three animations: the
- * {@link RXNumberFlow} rolls the digits, the sign and the percent sign and grows with
- * them; the badge itself turns the arrow and fades the background. Each can
- * be switched off to see what the others do.
+ * {@link RXNumberFlow} rolls the digits, brings in the sign and grows with them; the
+ * badge itself turns the arrow and fades the background. Each can be switched off to see what the others do.
  */
 public class TrendBadge extends HBox {
 

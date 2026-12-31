@@ -107,7 +107,7 @@ public class RXNumberFlowShowcase extends RXShowcaseApplication {
     private Node buildValueGrid() {
         HBox steps = new HBox(8.0, add("−1", -1.0), add("+1", 1.0), add("+137", 137.0), add("−1000", -1000.0));
         Button negate = new Button("Change sign");
-        negate.setOnAction(event -> flow.setValue(-current()));
+        negate.setOnAction(event -> flow.setValue(0.0 - current()));
         Button any = new Button("Random");
         any.setOnAction(event -> flow.setValue(random.nextInt(2_000_000) / 100.0));
         Button none = new Button("null");

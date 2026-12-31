@@ -354,7 +354,7 @@ The 17 categories below follow the order in RXSampler. Each listed type counts s
 </details>
 
 <details>
-<summary><b>Text Display</b> · 8 · selectable, highlighted and formatted text, animated labels and numbers and digital displays</summary>
+<summary><b>Text Display</b> · 8 · selectable, highlighted and formatted text, animated labels, rolling numbers and digital displays</summary>
 
 | Component | Purpose |
 |---|---|

@@ -39,7 +39,7 @@ record SamplerEntry(String key, String name, SamplerCategory category, List<Samp
         }
         String aliasKey = switch (key) {
             case "RXTextField", "RXMaterialTextField" -> "alias.textInput";
-            case "NumberField", "MaterialNumberField" -> "alias.numberInput";
+            case "NumberField", "MaterialNumberField", "RXNumberSpinner" -> "alias.numberInput";
             case "RXFilterField" -> "alias.filter";
             case "RXAutoCompleteField", "RXAutoCompletion" -> "alias.completion";
             default -> category == SamplerCategory.MEDIA ? "alias.media" : null;

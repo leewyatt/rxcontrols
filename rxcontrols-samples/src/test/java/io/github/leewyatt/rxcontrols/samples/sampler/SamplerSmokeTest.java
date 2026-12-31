@@ -261,7 +261,7 @@ public class SamplerSmokeTest {
                 checkMatches(chinese, "文本", List.of("RXTextField", "RXMaterialTextField", "RXTextView",
                         "RXHighlightTextView", "RXBBCodeView", "RXTransitionLabel", "RXNumberFlow",
                         "RXFillLabel", "RXLineLabel", "RXDigit"));
-                checkMatches(chinese, "数字输入", List.of("NumberField", "MaterialNumberField"));
+                checkMatches(chinese, "数字输入", List.of("NumberField", "RXNumberSpinner", "MaterialNumberField"));
                 checkMatches(chinese, "筛选", List.of("RXFilterField"));
                 checkMatches(chinese, "自动完成", List.of("RXAutoCompleteField", "RXAutoCompletion"));
                 checkMatches(chinese, "RXColorPicker", List.of("RXColor"));

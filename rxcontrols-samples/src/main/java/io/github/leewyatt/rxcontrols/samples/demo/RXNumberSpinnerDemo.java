@@ -24,6 +24,7 @@ public class RXNumberSpinnerDemo extends Application {
     @Override
     public void start(Stage primaryStage) {
         RXNumberSpinner parcels = new RXNumberSpinner(1, 50, 2);
+        parcels.setNumberFormat(NumberFormat.getIntegerInstance());
 
         RXNumberSpinner weight = new RXNumberSpinner(0.25, 20, 1.5);
         weight.setStep(0.25);

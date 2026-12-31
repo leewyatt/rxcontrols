@@ -68,6 +68,7 @@ public final class RXNumberSpinnerSamples {
 
     private static Node guests() {
         RXNumberSpinner spinner = new RXNumberSpinner(0, 999, 2);
+        spinner.setNumberFormat(NumberFormat.getIntegerInstance());
         spinner.getStyleClass().add("round");
         VBox box = new VBox(8.0, spinner, text(ui("common.guests"), "muted"));
         box.setAlignment(Pos.CENTER);
@@ -112,15 +113,17 @@ public final class RXNumberSpinnerSamples {
 
     private static Node quantity() {
         RXNumberSpinner spinner = new RXNumberSpinner(1, 99, 2);
+        spinner.setNumberFormat(NumberFormat.getIntegerInstance());
         spinner.setButtonLayout(ButtonLayout.END_VERTICAL);
+        NumberFormat dollars = NumberFormat.getCurrencyInstance(Locale.US);
         RXNumberFlow total = new RXNumberFlow();
-        total.setNumberFormat(NumberFormat.getCurrencyInstance(Locale.US));
+        total.setNumberFormat(dollars);
         total.getStyleClass().add("price");
         total.valueProperty().bind(Bindings.createObjectBinding(
                 () -> UNIT_PRICE.multiply(BigDecimal.valueOf(spinner.getValue().intValue())),
                 spinner.valueProperty()));
 
-        VBox product = new VBox(2.0, text(ui("common.deskLamp"), "headline"), text("$24.50", "muted"));
+        VBox product = new VBox(2.0, text(ui("common.deskLamp"), "headline"), text(dollars.format(UNIT_PRICE), "muted"));
         HBox line = new HBox(24.0, product, spinner, total);
         line.setAlignment(Pos.CENTER_LEFT);
         // The total has room to grow and pushes nothing.
@@ -158,11 +161,12 @@ public final class RXNumberSpinnerSamples {
         pane.setHgap(28.0);
         pane.setVgap(18.0);
         pane.setAlignment(Pos.CENTER);
+        pane.setRowValignment(VPos.BOTTOM);
         for (ButtonLayout layout : ButtonLayout.values()) {
             RXNumberSpinner spinner = new RXNumberSpinner(0, 100, 50);
             spinner.setButtonLayout(layout);
             VBox box = new VBox(8.0, spinner, text(layout.name(), "code"));
-            box.setAlignment(Pos.BOTTOM_CENTER);
+            box.setAlignment(Pos.CENTER);
             pane.getChildren().add(box);
         }
         return pane;

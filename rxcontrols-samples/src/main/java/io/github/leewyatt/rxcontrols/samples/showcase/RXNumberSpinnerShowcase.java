@@ -36,7 +36,7 @@ import java.util.Map;
 public class RXNumberSpinnerShowcase extends RXShowcaseApplication {
 
     private static final String DEFAULT_FORMAT = "Default locale";
-    private static final double STRETCHED_WIDTH = 220.0;
+    private static final double STRETCHED_WIDTH = 320.0;
 
     private final IntegerProperty changes = new SimpleIntegerProperty();
 
@@ -168,7 +168,7 @@ public class RXNumberSpinnerShowcase extends RXShowcaseApplication {
         spinner.repeatDelayProperty().bind(Bindings.createObjectBinding(
                 () -> Duration.millis(repeatSlider.getValue()), repeatSlider.valueProperty()));
 
-        Label hint = new Label("The repeat delay is the time between the first steps; it shrinks to a third"
+        Label hint = new Label("The repeat delay is the time between the first repeated steps; it shrinks to a third"
                 + " while the button is held. With 0 a press takes one step only.");
         hint.getStyleClass().add("hint-label");
         hint.setWrapText(true);

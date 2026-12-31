@@ -46,7 +46,9 @@ public final class RXNumberFlowSamples {
     private static final List<Double> CHANGES = List.of(0.056, -0.391, 0.003, 0.0, 1.248, -0.05);
     private static final List<Double> AMOUNTS = List.of(998.5, 1002.25, -1002.25, 35.0, 1_250_000.0);
     private static final List<Integer> STEPS = List.of(1284, 1291, 1309, 998, 1002);
+    // The countdown runs across the full hour, where all three numbers change, and starts again.
     private static final int SALE_SECONDS = 2 * 3600 + 5;
+    private static final int LAST_SECONDS = 2 * 3600 - 5;
     private static final int PRICE_PER_SEAT = 12;
 
     private RXNumberFlowSamples() {
@@ -87,24 +89,27 @@ public final class RXNumberFlowSamples {
 
     private static Node activity(SampleLifecycle life) {
         RXNumberFlow plays = count(98_640);
-        RXNumberFlow likes = count(995);
+        RXNumberFlow likes = count(999);
         RXNumberFlow comments = count(99);
 
         RXToggleButton like = new RXToggleButton();
         like.getStyleClass().add("like-button");
         like.setGraphic(counter("heart-icon", likes));
+        like.accessibleTextProperty().bind(Bindings.concat(ui("RXNumberFlow.like"), " ", likes.textProperty()));
         like.selectedProperty().addListener((observable, was, liked) ->
                 likes.setValue(likes.getValue().intValue() + (liked ? 1 : -1)));
         RXButton comment = new RXButton();
         comment.getStyleClass().add("activity-button");
         comment.setGraphic(counter("comment-icon", comments));
+        comment.accessibleTextProperty().bind(
+                Bindings.concat(ui("RXNumberFlow.comments"), " ", comments.textProperty()));
         comment.setOnAction(event -> comments.setValue(comments.getValue().intValue() + 1));
 
         // An episode people are listening to right now.
         Random random = new Random(7L);
         Timeline timeline = new Timeline(new KeyFrame(Duration.seconds(1.8), event -> {
             plays.setValue(plays.getValue().intValue() + 40 + random.nextInt(400));
-            likes.setValue(likes.getValue().intValue() + random.nextInt(4));
+            comments.setValue(comments.getValue().intValue() + random.nextInt(3));
         }));
         timeline.setCycleCount(Animation.INDEFINITE);
         life.playWhileShown(timeline);
@@ -148,7 +153,7 @@ public final class RXNumberFlowSamples {
         };
         show.run();
         Timeline timeline = new Timeline(new KeyFrame(Duration.seconds(1.0), event -> {
-            left[0] = left[0] == 0 ? SALE_SECONDS : left[0] - 1;
+            left[0] = left[0] == LAST_SECONDS ? SALE_SECONDS : left[0] - 1;
             show.run();
         }));
         timeline.setCycleCount(Animation.INDEFINITE);
@@ -202,10 +207,14 @@ public final class RXNumberFlowSamples {
     }
 
     private static VBox captioned(Node node, String caption) {
+        return captioned(node, text(caption, "muted"));
+    }
+
+    private static VBox captioned(Node node, Label caption) {
         HBox holder = new HBox(node);
         holder.setAlignment(Pos.CENTER);
         holder.setMinHeight(44.0);
-        VBox box = new VBox(6.0, holder, text(caption, "muted"));
+        VBox box = new VBox(6.0, holder, caption);
         box.setAlignment(Pos.CENTER);
         box.setMinWidth(150.0);
         return box;
@@ -290,15 +299,10 @@ public final class RXNumberFlowSamples {
             whole.setDirection(now > before ? TransitionDirection.FORWARD : TransitionDirection.BACKWARD);
             whole.setText(format.format(now));
         });
-        HBox row = new HBox(56.0, next, named(digits, "RXNumberFlow"), named(whole, "RXTransitionLabel"));
+        HBox row = new HBox(56.0, next,
+                captioned(digits, text("RXNumberFlow", "code")),
+                captioned(whole, text("RXTransitionLabel", "code")));
         row.setAlignment(Pos.CENTER);
         return row;
-    }
-
-    private static VBox named(Node node, String type) {
-        VBox box = captioned(node, type);
-        Label caption = (Label) box.getChildren().get(1);
-        caption.getStyleClass().setAll("label", "code");
-        return box;
     }
 }
