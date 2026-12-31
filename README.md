@@ -202,7 +202,7 @@ The toolbar lets you switch themes and choose how pages change. Its motion butto
 
 ## Components
 
-Most components have a page in RXSampler. Expand a category to see what it holds.
+The 17 categories below follow the order in RXSampler. Each listed type counts separately, even when several share a page.
 
 <details>
 <summary><b>Buttons</b> · 13 · fill, line, hold, copy, task and reaction buttons, toggles, menus and speed dials</summary>
@@ -226,7 +226,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Selection</b> · 12 · check boxes, switches, segmented controls, sliders, ratings, chips, select boxes and transfer lists</summary>
+<summary><b>Selection</b> · 12 · check boxes, radio buttons, switches, segmented controls, chips, select boxes, transfer lists, cascaders and color pickers</summary>
 
 | Component | Purpose |
 |---|---|
@@ -234,19 +234,31 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 | `RXRadioButton` | JavaFX RadioButton semantics with custom feedback and visuals. |
 | `RXSwitchButton` | Track-and-thumb on/off switch for immediate settings. |
 | `RXSegmentedControl<T>` | Compact choice group backed by `RXSegmentedItem<T>` values. |
-| `RXSlider` | Material single-value Slider with ticks, halo, and configurable value indicator. |
-| `RXRangeSlider` | Two-thumb low/high range editor with range dragging and minimum gap support. |
-| `RXSeekBar` | Normalized media seek bar with primary progress, secondary/buffer progress, and seeking state. |
-| `RXRating` | Star rating that draws any fraction exactly, takes whole, half or free-fraction steps, and previews on hover without committing. |
 | `RXChip` | Selectable, actionable, or closable compact label. |
 | `RXChipSet` | Layout and selection manager for a collection of `RXChip` nodes. |
 | `RXSelectBox<T>` | Searchable single or multiple selection with a virtualized popup, optional sections and a customizable selection summary. |
 | `RXTransferView<T, K>` | Move items between two searchable lists, reorder either side and save the target order by key. |
+| `RXCascader<T>` | Field and popup shell around `RXCascaderView<T>`. |
+| `RXCascaderView<T>` | Inline multi-column hierarchy browser with selection, checks, disabled inheritance, and lazy loading. |
+| `RXColorPicker` | Color swatch field that opens an `RXColorView` in a popup; edits apply live and `onAction` fires once per completed edit. |
+| `RXColorView` | Embeddable color panel: saturation/brightness area, hue and opacity sliders, hex/RGB/HSB inputs, optional clear button and collapsible preset groups. |
 
 </details>
 
 <details>
-<summary><b>Text &amp; number input</b> · 20 · fields with icon slots, typed number fields, Material fields, autocomplete, search, chips, colors and file upload</summary>
+<summary><b>Sliders &amp; Rating</b> · 4 · sliders, range sliders, media seek bars and ratings</summary>
+
+| Component | Purpose |
+|---|---|
+| `RXSlider` | Material single-value Slider with ticks, halo, and configurable value indicator. |
+| `RXRangeSlider` | Two-thumb low/high range editor with range dragging and minimum gap support. |
+| `RXSeekBar` | Normalized media seek bar with primary progress, secondary/buffer progress, and seeking state. |
+| `RXRating` | Star rating that draws any fraction exactly, takes whole, half or free-fraction steps, and previews on hover without committing. |
+
+</details>
+
+<details>
+<summary><b>Form Inputs</b> · 14 · text, password and number fields, their Material variants, chip input and file uploads</summary>
 
 | Component | Purpose |
 |---|---|
@@ -262,41 +274,47 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 | `RXMaterialLongField` | Material-style `Long` input. |
 | `RXMaterialDoubleField` | Material-style `Double` input. |
 | `RXMaterialDecimalField` | Material-style precise decimal input. |
-| `RXAutoCompleteField` | String-oriented, FXML-friendly local autocomplete text field. |
-| `RXAutoCompletion<T>` | Generic, code-first alternative to `RXAutoCompleteField`: attaches the same suggestions to any existing JavaFX `TextField`. |
-| `RXSearchField<T>` | Search field that lists recent searches and every result of an asynchronous suggestion source in one scrollable popup. |
-| `RXFilterField` | Filter box for content that follows every keystroke; earlier filters are listed only on request. |
 | `RXChipInput<T>` | Multi-value text input that turns committed values into chips. |
 | `RXFileUploadView` | Takes files by drag and drop, file dialog or paste, checks type, size and count, and lists each file with a thumbnail and its upload state. Optionally takes the files of dropped folders and lets the user reorder the list. The transfer itself is a function of the application that returns a `CompletionStage`; the control queues, cancels and retries. |
-| `RXColorPicker` | Color swatch field that opens an `RXColorView` in a popup; edits apply live and `onAction` fires once per completed edit. |
-| `RXColorView` | Embeddable color panel: saturation/brightness area, hue and opacity sliders, hex/RGB/HSB inputs, optional clear button and collapsible preset groups. |
 
 </details>
 
 <details>
-<summary><b>Date &amp; time</b> · 26 · inline views and popup pickers for dates, weeks, months, quarters, years, times and their ranges</summary>
+<summary><b>Search &amp; Autocomplete</b> · 4 · search fields, filters and autocomplete for new or existing text fields</summary>
+
+| Component | Purpose |
+|---|---|
+| `RXSearchField<T>` | Search field that lists recent searches and every result of an asynchronous suggestion source in one scrollable popup. |
+| `RXFilterField` | Filter box for content that follows every keystroke; earlier filters are listed only on request. |
+| `RXAutoCompleteField` | String-oriented, FXML-friendly local autocomplete text field. |
+| `RXAutoCompletion<T>` | Generic, code-first alternative to `RXAutoCompleteField`: attaches the same suggestions to any existing JavaFX `TextField`. |
+
+</details>
+
+<details>
+<summary><b>Date &amp; Time</b> · 26 · inline views and popup pickers for dates, times, weeks, months, quarters, years and their ranges</summary>
 
 | Value | Inline view | Picker |
 |---|---|---|
 | `LocalDate` | `RXCalendarView` | `RXDatePicker` |
-| Whole week, as `LocalDate` | `RXWeekView` | `RXWeekPicker` |
-| `YearMonth` | `RXMonthView` | `RXMonthPicker` |
-| `RXYearQuarter` | `RXQuarterView` | `RXQuarterPicker` |
-| `Year` | `RXYearView` | `RXYearPicker` |
-| `LocalTime` | `RXTimeView` | `RXTimePicker` |
-| `LocalDateTime` | `RXDateTimeView` | `RXDateTimePicker` |
 | `RXDateRange` | `RXDateRangeView` | `RXDateRangePicker` |
-| Whole-week `RXDateRange` | `RXWeekRangeView` | `RXWeekRangePicker` |
-| `RXMonthRange` | `RXMonthRangeView` | `RXMonthRangePicker` |
-| `RXQuarterRange` | `RXQuarterRangeView` | `RXQuarterRangePicker` |
-| `RXYearRange` | `RXYearRangeView` | `RXYearRangePicker` |
-| `RXTimeRange` | — | `RXTimeRangePicker` |
+| `LocalDateTime` | `RXDateTimeView` | `RXDateTimePicker` |
 | `RXDateTimeRange` | — | `RXDateTimeRangePicker` |
+| `LocalTime` | `RXTimeView` | `RXTimePicker` |
+| `RXTimeRange` | — | `RXTimeRangePicker` |
+| Whole week, as `LocalDate` | `RXWeekView` | `RXWeekPicker` |
+| Whole-week `RXDateRange` | `RXWeekRangeView` | `RXWeekRangePicker` |
+| `YearMonth` | `RXMonthView` | `RXMonthPicker` |
+| `RXMonthRange` | `RXMonthRangeView` | `RXMonthRangePicker` |
+| `RXYearQuarter` | `RXQuarterView` | `RXQuarterPicker` |
+| `RXQuarterRange` | `RXQuarterRangeView` | `RXQuarterRangePicker` |
+| `Year` | `RXYearView` | `RXYearPicker` |
+| `RXYearRange` | `RXYearRangeView` | `RXYearRangePicker` |
 
 </details>
 
 <details>
-<summary><b>Data views</b> · 14 · virtualized lists, tables, trees, tiles, masonry walls and canvases, hierarchy charts, Kanban boards, timelines, cascaders, and selectable and formatted text</summary>
+<summary><b>Data Views</b> · 9 · lists, tables, trees, hierarchy charts, tiles, masonry layouts, spatial canvases, Kanban boards and timelines</summary>
 
 | Component | Purpose |
 |---|---|
@@ -309,11 +327,6 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 | `RXSpatialView<T>` | Virtualized canvas for thousands of cards at positions of their own, such as floor plans and device walls. |
 | `RXKanbanView<T>` | Column-and-card Kanban view with card actions and movement events. |
 | `RXTimelineView` | Equally spaced event/order/history timeline backed by `RXTimelineItem`. |
-| `RXCascaderView<T>` | Inline multi-column hierarchy browser with selection, checks, disabled inheritance, and lazy loading. |
-| `RXCascader<T>` | Field and popup shell around `RXCascaderView<T>`. |
-| `RXTextView` | Selectable and copyable wrapping read-only text. |
-| `RXHighlightTextView` | `RXTextView` with literal or regular-expression keyword highlighting. |
-| `RXBBCodeView` | Formatted, selectable text from BBCode, with links, images, lists, tables, quotes, code and tags of your own. |
 
 </details>
 
@@ -340,7 +353,39 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Feedback &amp; status</b> · 12 · badges, ribbons, progress rings and bars, spinners, skeletons and empty states</summary>
+<summary><b>Text Display</b> · 7 · selectable, highlighted and formatted text, animated labels and digital displays</summary>
+
+| Component | Purpose |
+|---|---|
+| `RXTextView` | Selectable and copyable wrapping read-only text. |
+| `RXHighlightTextView` | `RXTextView` with literal or regular-expression keyword highlighting. |
+| `RXBBCodeView` | Formatted, selectable text from BBCode, with links, images, lists, tables, quotes, code and tags of your own. |
+| `RXTransitionLabel` | Text display that animates text replacement. |
+| `RXFillLabel` | Label with a reversible fill decoration. |
+| `RXLineLabel` | Label with a reversible line decoration. |
+| `RXDigit` | Decorative single seven-segment numeric glyph. |
+
+</details>
+
+<details>
+<summary><b>Images &amp; Audio</b> · 9 · avatars, images, clipping, zoom and pan, audio spectra and synchronized lyrics</summary>
+
+| Component | Purpose |
+|---|---|
+| `RXAvatar` | Circular or rounded avatar with image, initials, and default-icon fallback. |
+| `RXImageView` | Region-based image presentation with contain/cover/fill, insets, and rounded corners. |
+| `RXImagePane` | Image-backed Region that also lays out ordinary child content. |
+| `RXClipPathImageView` | Cover-fit image clipped by a built-in or custom SVG path. |
+| `RXZoomPane` | [Zoom and pan](docs/zoom-pane.md) a photo or interactive diagram and locate individual nodes. |
+| `RXZoomNavigator` | Optional overview with a draggable viewport frame over an outline or a single snapshot. |
+| `RXAudioSpectrum` | Canvas spectrum visualizer fed with magnitude arrays and a pluggable renderer. |
+| `RXLrcView` | Scrolling synchronized lyric view with manual browsing and follow recovery. |
+| `RXLrcLineView` | Single-current-line lyric view with page transitions. |
+
+</details>
+
+<details>
+<summary><b>Feedback &amp; Status</b> · 12 · badges, ribbons, progress rings and bars, spinners, skeletons and empty states</summary>
 
 | Component | Purpose |
 |---|---|
@@ -360,7 +405,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Dialogs &amp; overlays</b> · 10 · dialogs, a command palette, popovers, drawers, snackbars and guided tours</summary>
+<summary><b>Dialogs &amp; Overlays</b> · 10 · dialogs, a command palette, popovers, drawers, snackbars and guided tours</summary>
 
 | Component | Purpose |
 |---|---|
@@ -378,7 +423,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Navigation &amp; panes</b> · 13 · sidebars, navigation menus, tabs, breadcrumbs, steppers, pagination, accordions and carousels</summary>
+<summary><b>Navigation &amp; Pagination</b> · 8 · sidebars, navigation menus, tabs, breadcrumbs, steppers and pagination</summary>
 
 | Component | Purpose |
 |---|---|
@@ -390,48 +435,35 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 | `RXStepper` | Steps of a long task, horizontal or vertical: headers that show the current, completed, and failed steps, and the content of the current step. Going forward validates each step through `RXStep.Validation`. |
 | `RXPagination` | Page buttons between previous and next, with compact and editable compact modes, a total, a page size selector, and a page jumper. |
 | `RXPagedPane<T>` | Loads remote results one page at a time and handles loading, empty and error views with retry. Place the pagination row above or below the content and add controls at either end. |
-| `RXAccordion` | Coordinates single or multiple expansion across `RXTitledPane` children. |
-| `RXTitledPane` | Standalone collapsible header/body panel with lazy content support. |
-| `RXDualPane` | Switches between two persistent content faces without changing its preferred size. |
-| `RXCarousel` | Indexed page carousel with direct pages or lazy page factories. |
-| `RXTransitionPane` | Animates each replacement of one arbitrary content node. |
 
 </details>
 
 <details>
-<summary><b>Media &amp; display</b> · 13 · avatars, images, zoom and pan, clipped pictures, audio spectrums, lyrics and animated labels</summary>
+<summary><b>Expansion &amp; Switching</b> · 5 · accordions, collapsible panes, two-sided views, page transitions and carousels</summary>
 
 | Component | Purpose |
 |---|---|
-| `RXAvatar` | Circular or rounded avatar with image, initials, and default-icon fallback. |
-| `RXImageView` | Region-based image presentation with contain/cover/fill, insets, and rounded corners. |
-| `RXImagePane` | Image-backed Region that also lays out ordinary child content. |
-| `RXZoomPane` | [Zoom and pan](docs/zoom-pane.md) a photo or interactive diagram and locate individual nodes. |
-| `RXZoomNavigator` | Optional overview with a draggable viewport frame over an outline or a single snapshot. |
-| `RXClipPathImageView` | Cover-fit image clipped by a built-in or custom SVG path. |
-| `RXAudioSpectrum` | Canvas spectrum visualizer fed with magnitude arrays and a pluggable renderer. |
-| `RXLrcView` | Scrolling synchronized lyric view with manual browsing and follow recovery. |
-| `RXLrcLineView` | Single-current-line lyric view with page transitions. |
-| `RXDigit` | Decorative single seven-segment numeric glyph. |
-| `RXTransitionLabel` | Text display that animates text replacement. |
-| `RXFillLabel` | Label with a reversible fill decoration. |
-| `RXLineLabel` | Label with a reversible line decoration. |
+| `RXAccordion` | Coordinates single or multiple expansion across `RXTitledPane` children. |
+| `RXTitledPane` | Standalone collapsible header/body panel with lazy content support. |
+| `RXDualPane` | Switches between two persistent content faces without changing its preferred size. |
+| `RXTransitionPane` | Animates each replacement of one arbitrary content node. |
+| `RXCarousel` | Indexed page carousel with direct pages or lazy page factories. |
 
 </details>
 
 <details>
-<summary><b>Layout</b> · 11 · boxes, responsive grids, forms, flow, tile and masonry panes and editable dashboards</summary>
+<summary><b>Layout</b> · 11 · boxes, responsive grids, flow, tile and masonry panes, forms and editable dashboards</summary>
 
 | Component | Purpose |
 |---|---|
 | `RXBox` | One-dimensional horizontal or vertical layout with grow, margin, per-child alignment, and baseline support. |
 | `RXRow` | Responsive grid row that resolves breakpoint-specific column specifications. |
 | `RXCol` | Grid column/content host used with `RXRow`. |
-| `RXFormPane` | Form layout: labels as wide as the longest one, inputs in one or more columns, and labels above the inputs where space is tight. |
-| `RXFormItem` | One entry of an `RXFormPane`: a label, any input, a required mark, a help text and the messages of its validation. |
 | `RXFlowPane` | Wrapping flow layout with separate block, run, and item alignment controls. |
 | `RXTilePane` | Non-virtualized responsive tile grid for existing nodes, with distribution and reorder animation. |
 | `RXMasonryPane` | Non-virtualized masonry layout for existing nodes, including spans and breakpoint-aware columns. |
+| `RXFormPane` | Form layout: labels as wide as the longest one, inputs in one or more columns, and labels above the inputs where space is tight. |
+| `RXFormItem` | One entry of an `RXFormPane`: a label, any input, a required mark, a help text and the messages of its validation. |
 | `RXDashboardPane` | Editable dashboard: cards on a grid of fixed columns and row height that users drag and resize, with layout snapshots to save and restore. |
 | `RXDashboardCard` | Card container used with `RXDashboardPane`: content, stable ID, lock, span limits and an optional drag handle. |
 | `RXContentPane` | Minimal bindable single-content Region. |
@@ -439,7 +471,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Motion &amp; effects</b> · 4 · particle bursts, border beams, ripples and smooth scrolling</summary>
+<summary><b>Motion &amp; Effects</b> · 4 · particle bursts, border beams, ripples and smooth scrolling</summary>
 
 | Component | Purpose |
 |---|---|
