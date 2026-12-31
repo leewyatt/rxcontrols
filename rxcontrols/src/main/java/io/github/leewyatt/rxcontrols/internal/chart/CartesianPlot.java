@@ -840,13 +840,18 @@ public final class CartesianPlot extends ChartPlot {
         return best;
     }
 
-    /** Finds the line that passes a point between two values, the one right under it before one beside it. */
+    /** Finds the line that passes a point, the one right under it before one beside it, or the area of a stack. */
     private CartesianMark curveAt(int index, double x, double y) {
         for (double reach : new double[] {1.0, LINE_REACH}) {
             for (int i = marks.size() - 1; i >= 0; i--) {
                 if (marks.get(i) instanceof LineMark line && isDrawn(line, index) && line.passes(x, y, reach)) {
                     return line;
                 }
+            }
+        }
+        for (int i = marks.size() - 1; i >= 0; i--) {
+            if (marks.get(i) instanceof LineMark line && isDrawn(line, index) && line.covers(x, y)) {
+                return line;
             }
         }
         return null;

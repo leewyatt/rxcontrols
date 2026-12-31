@@ -76,8 +76,9 @@ public class RXLineSeries extends RXCartesianSeries {
     private final BooleanProperty areaVisible = new SimpleBooleanProperty(this, "areaVisible");
 
     /**
-     * Whether the area between the line and zero, or the series below in a stack, is filled. The
-     * initial value is {@code false}.
+     * Whether the area between the line and zero, or the series below in a stack, is filled. In a
+     * stack, a click on the area is a click on the series; other areas may lie over each other, so
+     * there only the line is. The initial value is {@code false}.
      *
      * @return the area-visible property
      */

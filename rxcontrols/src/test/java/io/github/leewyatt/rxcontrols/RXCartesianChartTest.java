@@ -846,6 +846,60 @@ public class RXCartesianChartTest {
         });
     }
 
+    /** The areas of a stack hide the bars behind them. Areas that lie over each other do not stand for a series. */
+    @Test
+    public void theAreasOfAStackCanBeClicked() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXBarSeries bars = new RXBarSeries("bars", 100, 100, 100);
+            RXLineSeries lower = stackedLine("lower", 50, 50, 50);
+            RXLineSeries upper = stackedLine("upper", 50, 50, 50);
+            RXCartesianChart chart = chart(lower, upper, bars);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            chart.getData().forEach(series -> {
+                if (series instanceof RXLineSeries line) {
+                    line.setAreaVisible(true);
+                }
+            });
+            ChartTestSupport.layout(chart);
+            for (Node area : ChartTestSupport.parts(chart, ".area")) {
+                Bounds bounds = area.getBoundsInParent();
+                ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, bounds.getCenterX(), bounds.getCenterY());
+            }
+            assertEquals(List.of(lower, upper), events.stream().map(RXChartActionEvent::getElement).toList());
+            assertEquals(List.of(1, 1), events.stream().map(RXChartActionEvent::getIndex).toList());
+
+            events.clear();
+            lower.setStackGroup(null);
+            chart.getData().setAll(lower);
+            ChartTestSupport.layout(chart);
+            Bounds bounds = chart.lookup(".area").getBoundsInParent();
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, bounds.getCenterX(), bounds.getCenterY());
+            assertNull(events.get(0).getElement());
+        });
+    }
+
+    @Test
+    public void aSharpPeakIsNotClickedFarAboveIt() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            List<Number> values = new ArrayList<>(Collections.nCopies(21, 0));
+            values.set(10, 60);
+            RXLineSeries line = new RXLineSeries("line", values.toArray(Number[]::new));
+            line.setSmooth(false);
+            RXBarSeries bars = new RXBarSeries("bars", Collections.nCopies(21, 100).toArray(Number[]::new));
+            RXCartesianChart chart = chart(bars, line);
+            chart.getCategories().clear();
+            ChartTestSupport.layout(chart);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            LineTo peak = (LineTo) line(chart).getElements().get(10);
+            for (double above : new double[] {4.0, 12.0, 20.0}) {
+                ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, peak.getX(), peak.getY() - above);
+            }
+            assertEquals(List.of(line, bars, bars), events.stream().map(RXChartActionEvent::getElement).toList());
+        });
+    }
+
     /** A stacked line goes on over a missing value as if it were 0, but the series has none there. */
     @Test
     public void aMissingValueOfAStackedLineCannotBeClicked() throws Exception {

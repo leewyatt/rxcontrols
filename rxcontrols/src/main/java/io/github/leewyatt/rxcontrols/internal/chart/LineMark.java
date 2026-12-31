@@ -8,6 +8,8 @@ import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.PathElement;
+import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.text.Text;
 
 import java.util.ArrayList;
@@ -188,7 +190,15 @@ final class LineMark extends CartesianMark {
     boolean passes(double x, double y, double distance) {
         Path wide = new Path(filledStack ? separator.getElements() : line.getElements());
         wide.setStrokeWidth(2.0 * distance);
+        // The miter of a sharp peak would reach much farther.
+        wide.setStrokeLineJoin(StrokeLineJoin.ROUND);
+        wide.setStrokeLineCap(StrokeLineCap.ROUND);
         return wide.contains(x, y);
+    }
+
+    /** Whether a point is in the area of a stack, which hides everything behind it. */
+    boolean covers(double x, double y) {
+        return filledStack && area.contains(x, y);
     }
 
     /** Puts the marker on a category, or hides it with {@code -1}. */
