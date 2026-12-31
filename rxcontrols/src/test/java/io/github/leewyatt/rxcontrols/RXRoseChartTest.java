@@ -254,6 +254,45 @@ public class RXRoseChartTest {
         }
     }
 
+    /** It is not rounded to the decimals of the next one, neither to show it nor to measure it. */
+    @Test
+    public void aTotalThatFadesKeepsItsDecimals() throws Exception {
+        RXRoseChart chart = PulseTestSupport.onFx(() -> plain(87.75));
+        PulseTestSupport.runFx(() -> {
+            chart.setPrefSize(400.0, 300.0);
+            chart.setHoleRatio(0.2);
+            chart.setAnimated(false);
+        });
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.runFx(() -> {
+                ChartTestSupport.layout(chart);
+                assertEquals(0.0, chart.lookup(".total").getOpacity(), "87.75 has no room");
+            });
+            assertEquals("0", totalOnTheWay(chart, 87.75, 0.0));
+            assertEquals("7.5", totalOnTheWay(chart, 7.5, 123_456.0));
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    private static String totalOnTheWay(RXRoseChart chart, double from, double to) throws Exception {
+        PulseTestSupport.runFx(() -> {
+            chart.setAnimated(false);
+            chart.getData().get(0).setValue(from);
+            ChartTestSupport.layout(chart);
+            chart.setAnimated(true);
+            chart.setAnimationDuration(Duration.seconds(4.0));
+            chart.getData().get(0).setValue(to);
+        });
+        PulseTestSupport.waitPulses(700L);
+        return PulseTestSupport.onFx(() -> {
+            double opacity = chart.lookup(".total").getOpacity();
+            assertTrue(opacity > 0.0 && opacity < 1.0, "from " + from + " to " + to + ": " + opacity);
+            return ((Text) chart.lookup(".total > .value")).getText();
+        });
+    }
+
     @Test
     public void petalsOpenInTheEntranceAndCloseTheGapOfAHiddenOne() throws Exception {
         RXRoseChart chart = PulseTestSupport.onFx(() -> plain(5.0, 5.0, 5.0, 5.0));

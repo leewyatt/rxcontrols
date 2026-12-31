@@ -248,8 +248,7 @@ public final class DonutPlot extends ChartPlot {
         } else if (total.isVisible()) {
             double target = slices.stream().mapToDouble(slice -> slice.amount.target()).sum();
             // An empty circle has shown a 0, whatever the entrance starts from.
-            double former = ChartTexts.counting((1.0 - blank.at(0.0))
-                    * slices.stream().mapToDouble(slice -> slice.amount.at(0.0)).sum(), target);
+            double former = (1.0 - blank.at(0.0)) * slices.stream().mapToDouble(slice -> slice.amount.at(0.0)).sum();
             boolean fitted = totalFits(former);
             boolean fits = totalFits(target);
             if (fits && fitted) {
