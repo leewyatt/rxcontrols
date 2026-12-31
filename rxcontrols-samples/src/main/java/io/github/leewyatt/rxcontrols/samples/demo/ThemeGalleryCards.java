@@ -6,7 +6,9 @@ import io.github.leewyatt.rxcontrols.RXBulletChart;
 import io.github.leewyatt.rxcontrols.RXBulletItem;
 import io.github.leewyatt.rxcontrols.RXCartesianChart;
 import io.github.leewyatt.rxcontrols.RXChartItem;
+import io.github.leewyatt.rxcontrols.RXChartLink;
 import io.github.leewyatt.rxcontrols.RXChartSeries;
+import io.github.leewyatt.rxcontrols.RXChordChart;
 import io.github.leewyatt.rxcontrols.RXCommand;
 import io.github.leewyatt.rxcontrols.RXCommandPalette;
 import io.github.leewyatt.rxcontrols.RXDonutChart;
@@ -110,6 +112,7 @@ import io.github.leewyatt.rxcontrols.RXReactionButton;
 import io.github.leewyatt.rxcontrols.RXRibbonBadge;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
 import io.github.leewyatt.rxcontrols.RXRoseChart;
+import io.github.leewyatt.rxcontrols.RXSankeyChart;
 import io.github.leewyatt.rxcontrols.RXSearchField;
 import io.github.leewyatt.rxcontrols.RXSeekBar;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
@@ -131,6 +134,7 @@ import io.github.leewyatt.rxcontrols.RXSpatialView;
 import io.github.leewyatt.rxcontrols.RXSpeedDial;
 import io.github.leewyatt.rxcontrols.RXSpeedDialAction;
 import io.github.leewyatt.rxcontrols.RXStatePane;
+import io.github.leewyatt.rxcontrols.RXStreamChart;
 import io.github.leewyatt.rxcontrols.RXSwitchButton;
 import io.github.leewyatt.rxcontrols.RXTab;
 import io.github.leewyatt.rxcontrols.RXTabPane;
@@ -277,6 +281,7 @@ final class ThemeGalleryCards {
         list.add(card("RXChip", "Compact tag with an optional remove action.", buildRXChip()));
         list.add(card("RXChipInput", "Text field that turns entries into chips.", buildRXChipInput()));
         list.add(card("RXChipSet", "Wrapping group of selectable chips.", buildRXChipSet()));
+        list.add(card("RXChordChart", "Amounts between a few nodes as ribbons in a ring.", buildRXChordChart()));
         list.add(card("RXCircularProgressIndicator", "Ring progress with centered text.", buildRXCircularProgressIndicator()));
         list.add(card("RXClipPathImageView", "Image clipped to an SVG path.", buildRXClipPathImageView()));
         list.add(card("RXCommandPalette", "Commands found by typing, over the window.", buildRXCommandPalette()));
@@ -347,6 +352,7 @@ final class ThemeGalleryCards {
         list.add(card("RXRibbonBadge", "Text ribbon folded over the edge of a card.", buildRXRibbonBadge()));
         list.add(card("RXRipplePane", "Container with ripple and hover feedback.", buildRXRipplePane()));
         list.add(card("RXRoseChart", "Amounts as petals of the same angle.", buildRXRoseChart()));
+        list.add(card("RXSankeyChart", "How amounts flow from stage to stage.", buildRXSankeyChart()));
         list.add(card("RXSearchField", "Search field with recent searches and suggestions in one popup.",
                 buildRXSearchField()));
         list.add(card("RXSeekBar", "Seek bar with buffered progress.", buildRXSeekBar()));
@@ -363,6 +369,7 @@ final class ThemeGalleryCards {
         list.add(card("RXSpatialView", "Cards at positions of their own on a large plane.", buildRXSpatialView()));
         list.add(card("RXSpeedDial", "Floating button that fans out related actions.", buildRXSpeedDial()));
         list.add(card("RXStatePane", "Loading overlay over content.", buildRXStatePane()));
+        list.add(card("RXStreamChart", "Parts of a whole as bands over time.", buildRXStreamChart()));
         list.add(card("RXSwitchButton", "On / off switch.", buildRXSwitchButton()));
         list.add(wide("RXTabPane", "Tabs with a sliding underline indicator.", buildRXTabPane()));
         list.add(wide("RXTableView", "Virtualized table with frozen columns and a summary row.",
@@ -517,6 +524,27 @@ final class ThemeGalleryCards {
     private static Node buildRXRoseChart() {
         RXRoseChart chart = new RXRoseChart(new RXChartItem("Spring", 42), new RXChartItem("Summer", 61),
                 new RXChartItem("Autumn", 38), new RXChartItem("Winter", 24));
+        return sizedChart(chart);
+    }
+
+    private static Node buildRXStreamChart() {
+        RXStreamChart chart = new RXStreamChart(new RXChartSeries("Pop", 32, 38, 45, 41, 36, 30),
+                new RXChartSeries("Rock", 24, 22, 19, 23, 28, 31), new RXChartSeries("Jazz", 12, 14, 19, 22, 17, 13));
+        chart.getCategories().setAll("Jan", "Feb", "Mar", "Apr", "May", "Jun");
+        return sizedChart(chart);
+    }
+
+    private static Node buildRXChordChart() {
+        RXChordChart chart = new RXChordChart(new RXChartLink("Paris", "London", 118),
+                new RXChartLink("London", "Paris", 104), new RXChartLink("Madrid", "Paris", 71),
+                new RXChartLink("London", "Madrid", 39));
+        return sizedChart(chart);
+    }
+
+    private static Node buildRXSankeyChart() {
+        RXSankeyChart chart = new RXSankeyChart(new RXChartLink("Wind", "Power", 52),
+                new RXChartLink("Gas", "Power", 34), new RXChartLink("Gas", "Homes", 24),
+                new RXChartLink("Power", "Homes", 38), new RXChartLink("Power", "Industry", 48));
         return sizedChart(chart);
     }
 

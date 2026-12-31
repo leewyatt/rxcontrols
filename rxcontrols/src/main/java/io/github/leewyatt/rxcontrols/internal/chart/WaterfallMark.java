@@ -16,6 +16,7 @@ import javafx.scene.shape.PathElement;
 import javafx.scene.text.Text;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntFunction;
 import java.util.function.IntToDoubleFunction;
@@ -72,10 +73,12 @@ final class WaterfallMark extends FloatingMark {
         double[] from = new double[count];
         double[] to = new double[count];
         double level = 0.0;
+        // Without any value there is no total either.
+        boolean empty = Arrays.stream(changes).allMatch(Double::isNaN);
         for (int i = 0; i < count; i++) {
             totals[i] = waterfall.getTotalIndices().contains(i);
             boolean missing = Double.isNaN(changes[i]);
-            if (totals[i]) {
+            if (totals[i] && !empty) {
                 level = missing ? level : changes[i];
                 to[i] = level;
             } else if (missing) {

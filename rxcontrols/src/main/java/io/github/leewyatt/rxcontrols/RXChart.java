@@ -107,6 +107,9 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
      * Plays the entrance again, for example when the page with the chart comes back. While the
      * chart is not showing, it waits until the chart does. It does nothing while the chart is
      * not {@link #animatedProperty() animated}.
+     *
+     * <p>Tooltips and clicks do not wait for the end of the entrance. In a chart that is
+     * uncovered bit by bit, they already work where it is still covered.</p>
      */
     public final void playEntrance() {
         plot.playEntrance();
@@ -129,16 +132,22 @@ public abstract class RXChart<T extends RXChartElement> extends Chart {
         }
     }
 
+    /**
+     * Returns the elements the chart draws besides those of the data. It is called once before
+     * each reading of the data.
+     */
+    List<? extends RXChartElement> furtherElements() {
+        return List.of();
+    }
+
     private void watchElements() {
         watched.forEach(observable -> observable.removeListener(weakDataListener));
         watched.clear();
-        if (getData() == null) {
-            return;
+        if (getData() != null) {
+            watched.add(getData());
+            getData().forEach(element -> watched.addAll(element.observables()));
         }
-        watched.add(getData());
-        for (T element : getData()) {
-            watched.addAll(element.observables());
-        }
+        furtherElements().forEach(element -> watched.addAll(element.observables()));
         watched.forEach(observable -> observable.addListener(weakDataListener));
     }
 

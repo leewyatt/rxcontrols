@@ -38,7 +38,7 @@
 - **Every date and time value.** Inline views and popup pickers for dates, weeks, months, quarters, years, times and their ranges.
 - **Forms that check themselves.** Labels and inputs lined up in columns, synchronous and server-side rules, hint cards and field icons, wizard steps that wait for their checks, and a record of what was edited.
 - **Large collections.** Virtualized lists, tables, trees, tile grids, masonry walls and free-form canvases. The table adds frozen columns, sorting and cell editing.
-- **Charts.** Donuts, roses, radial bars, lines, bars, ranges, waterfalls, funnels, radar, heatmap, treemap and bullet charts, a gauge and sparklines that move from one state of the data to the next.
+- **Charts.** Donuts, roses, radial bars, lines, bars, ranges, waterfalls, streams, funnels, sankey and chord diagrams, radar, heatmap, treemap and bullet charts, a gauge and sparklines that move from one state of the data to the next.
 - **Motion.** 70+ page transitions, particle bursts, border beams, ripples, animated fills and smooth scrolling.
 - **Plain JavaFX.** Standard properties, JavaFX CSS and replaceable skins, for Modena and every AtlantaFX theme. A named Java module whose only JavaFX dependency is `javafx-controls`.
 
@@ -318,7 +318,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 </details>
 
 <details>
-<summary><b>Charts</b> · 11 · donuts, roses, rings, lines, bars, ranges and waterfalls, radar, heatmap, treemap, funnel and bullet charts, a gauge, and sparklines</summary>
+<summary><b>Charts</b> · 14 · donuts, roses, rings, lines, bars, ranges and waterfalls, stream, radar, heatmap, treemap, funnel, sankey, chord and bullet charts, a gauge, and sparklines</summary>
 
 | Component | Purpose |
 |---|---|
@@ -326,10 +326,13 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 | `RXRoseChart` | Amounts as petals of the same angle whose areas show the values, such as the months of a year. |
 | `RXRadialBarChart` | A few values as rings on their tracks, labeled where they start. |
 | `RXCartesianChart` | [Lines, areas, bars, ranges and waterfalls](docs/charts.md) over common categories, mixed or stacked, upright or lying, with a second value axis and live data. |
+| `RXStreamChart` | Bands that flow around a line through the middle and show how the parts of a whole come and go. |
 | `RXRadarChart` | A few series compared in several respects, on a polygonal or round grid. |
 | `RXHeatmapChart` | Table of values as colored cells with a color scale. |
 | `RXTreemapChart` | Shares of a whole as tiles, also when there are many. |
 | `RXFunnelChart` | The stages of a process with how many get to each, upright or lying. |
+| `RXSankeyChart` | Amounts that flow from stage to stage, split and join, laid out by the chart itself. |
+| `RXChordChart` | How strongly a few things are connected, as ribbons across a ring. |
 | `RXBulletChart` | Values against their targets, one bar per row. |
 | `RXGauge` | A single value on a segmented or continuous arc, up to a full circle. |
 | `RXSparkline` | The course of a row of numbers as a line, an area or bars in the size of a line of text, also in table cells. |
@@ -465,7 +468,7 @@ Most components have a page in RXSampler. Expand a category to see what it holds
 - [Layouts](docs/layouts.md): forms, dashboard layouts you can save and restore, and animated adds and removals.
 - [Selection and text input](docs/selection-and-input.md): restoring saved choices, and choosing between `RXFilterField` and `RXSearchField`.
 - [Data views and paging](docs/data-views.md): trees, tables, hierarchy charts, virtualized canvases, transfer lists, cells for custom rendering, pagination and paged loading.
-- [Charts](docs/charts.md): choosing a chart, changing data, mixed and live charts, waterfalls, funnels, colors, the gauge, and sparklines in tables.
+- [Charts](docs/charts.md): choosing a chart, changing data, mixed and live charts, range areas, waterfalls, funnels, streams, sankey and chord diagrams, colors, the gauge, and sparklines in tables.
 - [Formatted text from BBCode](docs/bbcode.md): the supported tags, live previews, tags of your own and text from strangers.
 - [Dialogs and overlays](docs/overlays.md): dialogs, popovers, the command palette and where overlays are shown.
 - [Form validation](docs/form-validation.md): checks, rules that ask a server, messages under the inputs, hint cards, validated wizard steps, and saving only what was edited.

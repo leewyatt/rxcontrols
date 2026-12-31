@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 import io.github.leewyatt.rxcontrols.RXChart;
 import io.github.leewyatt.rxcontrols.RXChartElement;
 import io.github.leewyatt.rxcontrols.RXChartItem;
+import io.github.leewyatt.rxcontrols.RXChartLink;
 import io.github.leewyatt.rxcontrols.RXChartSeries;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.beans.property.BooleanProperty;
@@ -74,6 +75,9 @@ abstract class ChartShowcase<T extends RXChartElement, C extends RXChart<T>> ext
         chart.setOnAction(event -> {
             RXChartElement element = event.getElement();
             String name = element == null ? "no element" : element.getName();
+            if (element instanceof RXChartLink link) {
+                name = link.getSource() + " \u2192 " + link.getTarget();
+            }
             status.setText("Clicked: " + name + (event.getIndex() < 0 ? "" : ", index " + event.getIndex()));
         });
         VBox preview = new VBox(12.0, chart, status);

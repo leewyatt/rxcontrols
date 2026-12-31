@@ -2,11 +2,13 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXChartActionEvent;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
 import javafx.geometry.Bounds;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.chart.Chart;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -448,6 +450,81 @@ public class RXChartTest {
         } finally {
             PulseTestSupport.runFx(stage::close);
         }
+    }
+
+    /** An application may clear the data and load the new ones in the background. */
+    @Test
+    public void clearedChartsCloseAndOpenAgain() throws Exception {
+        RXChartSeries series = PulseTestSupport.onFx(() -> new RXChartSeries("s", 10, 20, 30));
+        List<RXChart<?>> charts = PulseTestSupport.onFx(() -> {
+            RXStreamChart stream = new RXStreamChart(series);
+            stream.getCategories().setAll("a", "b", "c");
+            return List.of(new RXDonutChart(new RXChartItem("a", 10.0), new RXChartItem("b", 20.0)),
+                    new RXRoseChart(new RXChartItem("a", 10.0), new RXChartItem("b", 20.0)),
+                    new RXChordChart(new RXChartLink("a", "b", 10.0), new RXChartLink("b", "c", 20.0)), stream);
+        });
+        Stage stage = PulseTestSupport.onFx(() -> {
+            charts.forEach(chart -> chart.setMinSize(200.0, 200.0));
+            charts.forEach(chart -> chart.setLegendVisible(false));
+            return PulseTestSupport.show(new VBox(charts.toArray(Node[]::new)));
+        });
+        try {
+            PulseTestSupport.waitPulses(1000L);
+            List<Integer> full = PulseTestSupport.onFx(() -> charts.stream().map(RXChartTest::coloredPixels).toList());
+            List<List<Object>> data = PulseTestSupport.onFx(() -> charts.stream()
+                    .map(chart -> List.<Object>copyOf(chart.getData())).toList());
+            PulseTestSupport.runFx(() -> {
+                charts.forEach(chart -> chart.setAnimationDuration(Duration.seconds(8.0)));
+                clear(charts, series);
+            });
+            PulseTestSupport.waitPulses(1000L);
+            PulseTestSupport.runFx(() -> assertPartlyDrawn(charts, full, "on the way to nothing"));
+            PulseTestSupport.runFx(() -> {
+                charts.forEach(chart -> chart.setAnimated(false));
+                fill(charts, data, series);
+                ChartTestSupport.layout(charts.get(0));
+                clear(charts, series);
+                ChartTestSupport.layout(charts.get(0));
+                charts.forEach(chart -> assertEquals(0, coloredPixels(chart)));
+                charts.forEach(chart -> chart.setAnimated(true));
+                fill(charts, data, series);
+            });
+            PulseTestSupport.waitPulses(300L);
+            PulseTestSupport.runFx(() -> assertPartlyDrawn(charts, full, "on the way back"));
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    private static void clear(List<RXChart<?>> charts, RXChartSeries series) {
+        charts.stream().filter(chart -> !(chart instanceof RXStreamChart)).forEach(chart -> chart.getData().clear());
+        series.getValues().clear();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void fill(List<RXChart<?>> charts, List<List<Object>> data, RXChartSeries series) {
+        for (int i = 0; i < charts.size(); i++) {
+            ((ObservableList<Object>) charts.get(i).getData()).setAll(data.get(i));
+        }
+        series.getValues().setAll(10, 20, 30);
+    }
+
+    private static void assertPartlyDrawn(List<RXChart<?>> charts, List<Integer> full, String when) {
+        for (int i = 0; i < charts.size(); i++) {
+            double part = (double) coloredPixels(charts.get(i)) / full.get(i);
+            assertTrue(part > 0.0 && part < 0.9, charts.get(i).getClass().getSimpleName() + " " + when + ": " + part);
+        }
+    }
+
+    private static int coloredPixels(RXChart<?> chart) {
+        WritableImage picture = chart.lookup(".plot").snapshot(null, null);
+        int count = 0;
+        for (int x = 0; x < picture.getWidth(); x++) {
+            for (int y = 0; y < picture.getHeight(); y++) {
+                count += picture.getPixelReader().getColor(x, y).getSaturation() > 0.1 ? 1 : 0;
+            }
+        }
+        return count;
     }
 
     private static void pointAtTheBottom(RXDonutChart chart) {

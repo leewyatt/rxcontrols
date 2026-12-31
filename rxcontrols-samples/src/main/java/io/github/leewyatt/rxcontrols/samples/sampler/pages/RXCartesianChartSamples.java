@@ -31,9 +31,9 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ChartKit.weekd
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ChartKit.sized;
 
 /**
- * The RXCartesianChart page: two months compared, bars with a line that has an axis of its own, bars that
- * stand or lie, stacked areas, ranges, the steps from the sales to the profit, and data that moves on every
- * second.
+ * The RXCartesianChart page: two months compared, stacked areas, ranges, bars with a line that has an axis of
+ * its own, bars that stand or lie, a band of response times with the median, the steps from the sales to the
+ * profit, and data that moves on every second.
  */
 public final class RXCartesianChartSamples {
 
@@ -53,18 +53,21 @@ public final class RXCartesianChartSamples {
                         SampleCard.canvas(example("RXCartesianChart.trend.title"),
                                 example("RXCartesianChart.trend.hint"),
                                 trend()),
-                        SampleCard.medium(example("RXCartesianChart.barsAndLine.title"),
-                                example("RXCartesianChart.barsAndLine.hint"),
-                                barsAndLine()),
-                        SampleCard.medium(example("RXCartesianChart.groupedBars.title"),
-                                example("RXCartesianChart.groupedBars.hint"),
-                                groupedBars()),
                         SampleCard.medium(example("RXCartesianChart.stackedAreas.title"),
                                 example("RXCartesianChart.stackedAreas.hint"),
                                 stackedAreas()),
                         SampleCard.medium(example("RXCartesianChart.ranges.title"),
                                 example("RXCartesianChart.ranges.hint"),
                                 ranges()),
+                        SampleCard.medium(example("RXCartesianChart.barsAndLine.title"),
+                                example("RXCartesianChart.barsAndLine.hint"),
+                                barsAndLine()),
+                        SampleCard.medium(example("RXCartesianChart.groupedBars.title"),
+                                example("RXCartesianChart.groupedBars.hint"),
+                                groupedBars()),
+                        SampleCard.canvas(example("RXCartesianChart.responseTimes.title"),
+                                example("RXCartesianChart.responseTimes.hint"),
+                                responseTimes()),
                         SampleCard.canvas(example("RXCartesianChart.waterfall.title"),
                                 example("RXCartesianChart.waterfall.hint"),
                                 waterfall()),
@@ -133,6 +136,20 @@ public final class RXCartesianChartSamples {
                 List.of(8, 9, 12, 11, 7, 10, 13), List.of(17, 21, 24, 19, 15, 22, 26));
         temperature.setValueTextFactory(value -> value.intValue() + " \u00b0C");
         return sized(chart(weekdays(), temperature), 440.0, 300.0);
+    }
+
+    private static Node responseTimes() {
+        RXRangeSeries band = new RXRangeSeries("P10\u2013P90",
+                List.of(42, 40, 39, 41, 48, 62, 78, 84, 73, 66, 58, 47),
+                List.of(118, 109, 104, 121, 156, 214, 287, 316, 262, 221, 178, 137));
+        band.setShape(RXRangeSeries.Shape.AREA);
+        RXLineSeries median = new RXLineSeries(ui("ChartKit.median"),
+                71, 66, 64, 69, 84, 112, 146, 158, 134, 117, 98, 79);
+        RXCartesianChart chart = chart(IntStream.range(0, 12).mapToObj("%02d:00"::formatted).toList(), band, median);
+        chart.setValueTextFactory(value -> value.intValue() + " ms");
+        // The line has the color of the band it belongs to.
+        chart.setStyle("-rx-chart-color-2: -rx-chart-color-1;");
+        return sized(chart, 0.0, 280.0);
     }
 
     private static Node waterfall() {

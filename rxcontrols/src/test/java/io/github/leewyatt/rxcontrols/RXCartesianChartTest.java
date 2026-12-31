@@ -5,6 +5,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -21,14 +22,20 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -78,6 +85,100 @@ public class RXCartesianChartTest {
             ChartTestSupport.layout(chart);
             assertEquals(List.of("0", "1", "2", "3"), ticks(chart), "with all series off, the axis stays");
         });
+    }
+
+    /** An application may clear the values and load the new ones in the background. */
+    @Test
+    public void anAxisWithoutValuesKeepsItsRange() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXWaterfallSeries totals = new RXWaterfallSeries("totals", 300, 200, null);
+            totals.getTotalIndices().add(2);
+            RXLineSeries second = new RXLineSeries("second", 4, 8, 6);
+            second.setSecondaryAxis(true);
+            RXCartesianChart chart = chart(totals, second);
+            List<String> before = ticks(chart);
+            chart.getData().forEach(series -> series.getValues().clear());
+            ChartTestSupport.layout(chart);
+            assertEquals(before, ticks(chart));
+            second.getValues().setAll(4, 8, 6);
+            ChartTestSupport.layout(chart);
+            assertEquals(before, ticks(chart));
+            totals.getValues().setAll(-300, 200, null);
+            second.getValues().clear();
+            ChartTestSupport.layout(chart);
+            assertEquals(0, ticks(chart).size() % 2, "both axes have a number at each line of the grid");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    public void anAxisWithoutValuesKeepsTheRangeOfItsStacks(boolean lines) throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianSeries lower = lines ? stackedLine("lower", 300, 200, 400) : stackedBars("lower", 300, 200, 400);
+            RXCartesianSeries upper = lines ? stackedLine("upper", 300, 200, 400) : stackedBars("upper", 300, 200, 400);
+            RXCartesianChart chart = chart(lower, upper);
+            List<String> before = ticks(chart);
+            chart.getData().forEach(series -> series.getValues().clear());
+            ChartTestSupport.layout(chart);
+            assertEquals(before, ticks(chart));
+            upper.getValues().setAll(0, 0, 0);
+            ChartTestSupport.layout(chart);
+            assertNotEquals(before, ticks(chart), "0 is a value");
+        });
+    }
+
+    private static RXBarSeries stackedBars(String name, Number... values) {
+        RXBarSeries series = new RXBarSeries(name, values);
+        series.setStackGroup("stack");
+        return series;
+    }
+
+    private static RXLineSeries stackedLine(String name, Number... values) {
+        RXLineSeries series = new RXLineSeries(name, values);
+        series.setStackGroup("stack");
+        return series;
+    }
+
+    @ParameterizedTest
+    @EnumSource(RXRangeSeries.Shape.class)
+    public void aRangeWithOneEndDoesNotStretchTheAxis(RXRangeSeries.Shape shape) throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXRangeSeries series = area(Arrays.asList(20, null, 25), List.of(30, 600, 35));
+            series.setShape(shape);
+            assertEquals(List.of("0", "10", "20", "30", "40"), ticks(chart(series)));
+        });
+    }
+
+    private static Stream<RXCartesianSeries> seriesOfBars() {
+        RXWaterfallSeries totals = new RXWaterfallSeries("totals");
+        totals.getTotalIndices().add(2);
+        return Stream.of(new RXBarSeries("bars"), totals);
+    }
+
+    @ParameterizedTest
+    @MethodSource("seriesOfBars")
+    public void theEntranceWaitsForTheFirstValue(RXCartesianSeries series) throws Exception {
+        RXCartesianChart chart = PulseTestSupport.onFx(() -> {
+            RXCartesianChart created = new RXCartesianChart(series);
+            created.getCategories().setAll("a", "b", "c");
+            return created;
+        });
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(1000L);
+            PulseTestSupport.runFx(() -> {
+                chart.setAnimationDuration(Duration.seconds(8.0));
+                series.getValues().setAll(300, 200, null);
+            });
+            PulseTestSupport.waitPulses(150L);
+            PulseTestSupport.runFx(() -> {
+                for (Node bar : ChartTestSupport.parts(chart, ".bar")) {
+                    assertTrue(bar.getBoundsInParent().getHeight() < 60.0, "the bars grow from the axis");
+                }
+            });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
     }
 
     @Test
@@ -581,7 +682,273 @@ public class RXCartesianChartTest {
         });
     }
 
+    private static RXRangeSeries area(List<Number> lowValues, List<Number> highValues) {
+        RXRangeSeries series = new RXRangeSeries("range", lowValues, highValues);
+        series.setShape(RXRangeSeries.Shape.AREA);
+        return series;
+    }
+
+    private static Path area(RXCartesianChart chart) {
+        return (Path) chart.lookup(".range-series > .area");
+    }
+
+    @Test
+    public void aRangeAreaReachesFromTheLowestToTheHighestValueAndFromEdgeToEdge() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXLineSeries highest = new RXLineSeries("line", 20, 60, 100);
+            RXCartesianChart chart = chart(highest, area(List.of(20, 40, 50), List.of(30, 100, 90)));
+            Bounds line = line(chart).getBoundsInParent();
+            Bounds area = area(chart).getBoundsInParent();
+            assertEquals(line.getMinY(), area.getMinY(), 2.0);
+            assertEquals(line.getMaxY(), area.getMaxY(), 2.0);
+            assertEquals(line.getWidth(), area.getWidth(), 4.0);
+        });
+    }
+
+    @Test
+    public void aMissingEndBreaksTheRangeArea() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianChart chart = chart(area(Arrays.asList(1, 2, null, 2, 1), Arrays.asList(5, 6, 7, 6, null)));
+            chart.getCategories().setAll("a", "b", "c", "d", "e");
+            ChartTestSupport.layout(chart);
+            assertEquals(2, area(chart).getElements().stream().filter(MoveTo.class::isInstance).count(),
+                    "one part before the gap, and one for the category alone behind it");
+        });
+    }
+
+    @Test
+    public void linesAreInFrontOfRangeAreasInAnyOrder() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianChart chart = chart(new RXLineSeries("first", 2, 3, 4), area(List.of(1, 2, 3), List.of(3, 4, 5)),
+                    new RXLineSeries("last", 2, 3, 4));
+            List<Node> layers = chart.lookup(".line-series").getParent().getChildrenUnmodifiable();
+            assertSame(chart.lookup(".range-series").getParent(), layers.get(0));
+            assertEquals(List.of("line-series", "line-series"),
+                    layers.stream().skip(1).map(node -> node.getStyleClass().get(0)).toList());
+        });
+    }
+
+    /** The names of the categories are right behind the lower end of the axis. */
+    @ParameterizedTest
+    @EnumSource(Orientation.class)
+    public void aRangeAreaEndsAtTheAxis(Orientation orientation) throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianChart chart = chart(area(List.of(10, 10, 10), List.of(60, 60, 60)));
+            chart.setOrientation(orientation);
+            chart.getValueAxis().setAutoRanging(false);
+            chart.getValueAxis().setLowerBound(30.0);
+            chart.getValueAxis().setUpperBound(70.0);
+            ChartTestSupport.layout(chart);
+            Bounds axis = chart.lookup(".axis-line").localToScene(chart.lookup(".axis-line").getBoundsInLocal());
+            WritableImage picture = chart.getScene().snapshot(null);
+            boolean vertical = orientation == Orientation.VERTICAL;
+            int x = (int) (vertical ? axis.getCenterX() + 30.0 : axis.getCenterX());
+            int y = (int) (vertical ? axis.getCenterY() : axis.getCenterY() + 30.0);
+            int away = vertical ? 0 : 4;
+            int down = vertical ? 4 : 0;
+            assertNotEquals(picture.getPixelReader().getColor(1, 1),
+                    picture.getPixelReader().getColor(x + away, y - down));
+            assertEquals(picture.getPixelReader().getColor(1, 1),
+                    picture.getPixelReader().getColor(x - away, y + down));
+        });
+    }
+
+    @Test
+    public void theShapeOfARangeCanChange() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXRangeSeries series = new RXRangeSeries("s", List.of(1, 2, 3), List.of(3, 4, 5));
+            RXCartesianChart chart = chart(series);
+            assertEquals(3, ChartTestSupport.parts(chart, ".range > .bar").size());
+            series.setShape(RXRangeSeries.Shape.AREA);
+            ChartTestSupport.layout(chart);
+            assertTrue(ChartTestSupport.parts(chart, ".range > .bar").isEmpty());
+            assertFalse(area(chart).getElements().isEmpty());
+            series.setShape(null);
+            ChartTestSupport.layout(chart);
+            assertNull(area(chart));
+            assertEquals(3, ChartTestSupport.parts(chart, ".range > .bar").size());
+        });
+    }
+
+    @Test
+    public void aRangeAreaCanBeHoveredAndClicked() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXRangeSeries range = area(List.of(10, 10, 10), List.of(90, 90, 90));
+            RXLineSeries line = new RXLineSeries("line", 50, 50, 50);
+            RXCartesianChart chart = chart(range, line);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            Bounds box = area(chart).getBoundsInParent();
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_MOVED, box.getCenterX() + 4.0, box.getMinY() + 5.0);
+            assertEquals(List.of("10 \u2013 90", "50"), ChartTestSupport.texts(chart, ".chart-tooltip .value"));
+            assertEquals(2, ChartTestSupport.parts(chart, ".marker").size());
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, box.getCenterX() + 30.0, box.getMinY() + 10.0);
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, box.getCenterX() + 30.0, box.getCenterY() + 2.0);
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, box.getCenterX(), box.getMinY() - 6.0);
+            assertEquals(Arrays.asList(range, line, null),
+                    events.stream().map(RXChartActionEvent::getElement).toList());
+            assertEquals(1, events.get(0).getIndex());
+        });
+    }
+
     // ==================== Pointer ====================
+
+    /** Between two values a line is not at the height of either of them. */
+    @ParameterizedTest
+    @EnumSource(Orientation.class)
+    public void aSteepLineAndTheAreaBehindItCanBothBeClicked(Orientation orientation) throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXRangeSeries range = area(List.of(0, 0, 0), List.of(100, 100, 100));
+            RXLineSeries line = new RXLineSeries("line", 10, 90, 10);
+            line.setSmooth(false);
+            RXCartesianChart chart = chart(range, line);
+            chart.setOrientation(orientation);
+            ChartTestSupport.layout(chart);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            MoveTo first = (MoveTo) line(chart).getElements().get(0);
+            LineTo second = (LineTo) line(chart).getElements().get(1);
+            boolean vertical = orientation == Orientation.VERTICAL;
+            for (double part : new double[] {0.0, 0.2, 0.4, 0.6, 0.8, 1.0}) {
+                double x = first.getX() + (second.getX() - first.getX()) * part;
+                double y = first.getY() + (second.getY() - first.getY()) * part;
+                ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, x, y);
+            }
+            assertEquals(Collections.nCopies(6, line), events.stream().map(RXChartActionEvent::getElement).toList());
+            assertEquals(List.of(0, 0, 0, 1, 1, 1), events.stream().map(RXChartActionEvent::getIndex).toList());
+            events.clear();
+            // As high as the first value, but far away from the line.
+            double middle = 0.4;
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED,
+                    vertical ? first.getX() + (second.getX() - first.getX()) * middle : first.getX(),
+                    vertical ? first.getY() : first.getY() + (second.getY() - first.getY()) * middle);
+            assertSame(range, events.get(0).getElement());
+        });
+    }
+
+    @Test
+    public void ofTwoLinesTheOneUnderThePointerIsClicked() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXLineSeries lower = new RXLineSeries("lower", 10, 90, 10);
+            RXLineSeries upper = new RXLineSeries("upper", 12, 92, 12);
+            lower.setSmooth(false);
+            upper.setSmooth(false);
+            RXCartesianChart chart = chart(lower, upper);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            for (Node path : ChartTestSupport.parts(chart, ".line")) {
+                MoveTo first = (MoveTo) ((Path) path).getElements().get(0);
+                LineTo second = (LineTo) ((Path) path).getElements().get(1);
+                ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, (first.getX() + second.getX()) / 2.0,
+                        (first.getY() + second.getY()) / 2.0);
+            }
+            assertEquals(List.of(lower, upper), events.stream().map(RXChartActionEvent::getElement).toList());
+        });
+    }
+
+    /** The areas of a stack hide the bars behind them. Areas that lie over each other do not stand for a series. */
+    @Test
+    public void theAreasOfAStackCanBeClicked() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXBarSeries bars = new RXBarSeries("bars", 100, 100, 100);
+            RXLineSeries lower = stackedLine("lower", 50, 50, 50);
+            RXLineSeries upper = stackedLine("upper", 50, 50, 50);
+            RXCartesianChart chart = chart(lower, upper, bars);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            chart.getData().forEach(series -> {
+                if (series instanceof RXLineSeries line) {
+                    line.setAreaVisible(true);
+                }
+            });
+            ChartTestSupport.layout(chart);
+            for (Node area : ChartTestSupport.parts(chart, ".area")) {
+                Bounds bounds = area.getBoundsInParent();
+                ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, bounds.getCenterX(), bounds.getCenterY());
+            }
+            assertEquals(List.of(lower, upper), events.stream().map(RXChartActionEvent::getElement).toList());
+            assertEquals(List.of(1, 1), events.stream().map(RXChartActionEvent::getIndex).toList());
+
+            events.clear();
+            lower.setStackGroup(null);
+            chart.getData().setAll(lower);
+            ChartTestSupport.layout(chart);
+            Bounds bounds = chart.lookup(".area").getBoundsInParent();
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, bounds.getCenterX(), bounds.getCenterY());
+            assertNull(events.get(0).getElement());
+        });
+    }
+
+    /** The later series is in front, and the area of a stack is opaque. */
+    @ParameterizedTest
+    @CsvSource({"true, HORIZONTAL", "true, VERTICAL", "false, HORIZONTAL", "false, VERTICAL"})
+    public void aLineBehindTheAreaOfAStackCannotBeClicked(boolean behind, Orientation orientation) throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXLineSeries goal = new RXLineSeries("goal", 20, 20, 20);
+            RXLineSeries lower = stackedLine("lower", 80, 80);
+            RXLineSeries upper = stackedLine("upper", 40, 40, 40);
+            lower.setAreaVisible(true);
+            upper.setAreaVisible(true);
+            RXCartesianChart chart = behind ? chart(goal, lower, upper) : chart(lower, upper, goal);
+            chart.setOrientation(orientation);
+            ChartTestSupport.layout(chart);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            Path path = (Path) ChartTestSupport.parts(chart, ".line").stream()
+                    .filter(node -> !((Path) node).getElements().isEmpty()).findFirst().orElseThrow();
+            Bounds line = path.getBoundsInParent();
+            boolean vertical = orientation == Orientation.VERTICAL;
+            // At the first value, between the first two, and where the lower area runs out to its missing one.
+            for (double part : new double[] {0.0, 0.3, 0.8, 1.0}) {
+                ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED,
+                        vertical ? line.getMinX() + 3.0 + (line.getWidth() - 6.0) * part : line.getCenterX(),
+                        vertical ? line.getCenterY() : line.getMinY() + 3.0 + (line.getHeight() - 6.0) * part);
+            }
+            assertEquals(behind ? Arrays.asList(lower, lower, null, upper) : List.of(goal, goal, goal, goal),
+                    events.stream().map(RXChartActionEvent::getElement).toList());
+            assertEquals(List.of(0, 1, 2, 2), events.stream().map(RXChartActionEvent::getIndex).toList());
+        });
+    }
+
+    @Test
+    public void aSharpPeakIsNotClickedFarAboveIt() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            List<Number> values = new ArrayList<>(Collections.nCopies(21, 0));
+            values.set(10, 60);
+            RXLineSeries line = new RXLineSeries("line", values.toArray(Number[]::new));
+            line.setSmooth(false);
+            RXBarSeries bars = new RXBarSeries("bars", Collections.nCopies(21, 100).toArray(Number[]::new));
+            RXCartesianChart chart = chart(bars, line);
+            chart.getCategories().clear();
+            ChartTestSupport.layout(chart);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            LineTo peak = (LineTo) line(chart).getElements().get(10);
+            for (double above : new double[] {4.0, 12.0, 20.0}) {
+                ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, peak.getX(), peak.getY() - above);
+            }
+            assertEquals(List.of(line, bars, bars), events.stream().map(RXChartActionEvent::getElement).toList());
+        });
+    }
+
+    /** A stacked line goes on over a missing value as if it were 0, but the series has none there. */
+    @Test
+    public void aMissingValueOfAStackedLineCannotBeClicked() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXLineSeries series = stackedLine("s", 40, 40);
+            series.setSmooth(false);
+            RXCartesianChart chart = chart(series);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            LineTo last = (LineTo) line(chart).getElements().get(2);
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, last.getX(), last.getY());
+            series.getValues().add(0);
+            ChartTestSupport.layout(chart);
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, last.getX(), last.getY());
+            assertEquals(Arrays.asList(null, series), events.stream().map(RXChartActionEvent::getElement).toList());
+            assertEquals(List.of(2, 2), events.stream().map(RXChartActionEvent::getIndex).toList());
+        });
+    }
 
     @Test
     public void theTooltipListsEveryVisibleSeriesOfTheCategory() throws Exception {

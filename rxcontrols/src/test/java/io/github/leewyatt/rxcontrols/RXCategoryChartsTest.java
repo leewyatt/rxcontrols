@@ -118,6 +118,21 @@ public class RXCategoryChartsTest {
         });
     }
 
+    /** It is drawn in the center, but the series has no such value. */
+    @Test
+    public void aMissingValueOfARadarCannotBeClicked() throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXRadarChart chart = radar(new RXChartSeries("s", 100, 50));
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            Bounds plot = chart.lookup(".plot").getLayoutBounds();
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, plot.getWidth() / 2.0 - 2.0,
+                    plot.getHeight() / 2.0);
+            assertNull(events.get(0).getElement());
+            assertEquals(3, events.get(0).getIndex());
+        });
+    }
+
     @Test
     public void thePointerMayMoveBeforeOtherSeriesAreDrawn() throws Exception {
         PulseTestSupport.runFx(() -> {
@@ -183,6 +198,22 @@ public class RXCategoryChartsTest {
                 ChartTestSupport.layout(chart);
                 assertEquals(second, cell(chart, 0, 1));
             });
+        } finally {
+            PulseTestSupport.runFx(stage::close);
+        }
+    }
+
+    @Test
+    public void theEntranceWaitsForTheFirstValue() throws Exception {
+        RXChartSeries series = PulseTestSupport.onFx(() -> new RXChartSeries("s"));
+        RXHeatmapChart chart = PulseTestSupport.onFx(() -> heatmap(series));
+        PulseTestSupport.runFx(() -> chart.setAnimationDuration(Duration.seconds(5.0)));
+        Stage stage = PulseTestSupport.onFx(() -> PulseTestSupport.show(new StackPane(chart)));
+        try {
+            PulseTestSupport.waitPulses(300L);
+            PulseTestSupport.runFx(() -> series.getValues().setAll(4, 4, 4));
+            PulseTestSupport.waitPulses(150L);
+            PulseTestSupport.runFx(() -> assertNotEquals(Color.RED, cell(chart, 0, 2)));
         } finally {
             PulseTestSupport.runFx(stage::close);
         }

@@ -8,6 +8,8 @@ import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.PathElement;
+import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.text.Text;
 
 import java.util.ArrayList;
@@ -167,12 +169,12 @@ final class LineMark extends CartesianMark {
             LineShapes.curve(frame, c, v, slopes, count, smooth, areaElements);
             areaElements.add(new LineTo(frame.x(c[count - 1], b[count - 1]), frame.y(c[count - 1], b[count - 1])));
             double[] baseSlopes = smooth && stack != null ? SmoothCurve.slopes(c, b, count) : new double[count];
-            reverse(c, count);
-            reverse(b, count);
-            reverse(baseSlopes, count);
+            LineShapes.reverse(c, count);
+            LineShapes.reverse(b, count);
+            LineShapes.reverse(baseSlopes, count);
             LineShapes.curve(frame, c, b, baseSlopes, count, smooth && stack != null, areaElements);
             areaElements.add(new ClosePath());
-            reverse(c, count);
+            LineShapes.reverse(c, count);
         }
         // A point without a neighbor has no line to show it.
         if (lineSeries.isSymbolsVisible() && !dense || count == 1) {
@@ -182,12 +184,21 @@ final class LineMark extends CartesianMark {
         }
     }
 
-    private static void reverse(double[] row, int count) {
-        for (int i = 0; i < count / 2; i++) {
-            double other = row[i];
-            row[i] = row[count - 1 - i];
-            row[count - 1 - i] = other;
-        }
+    // ==================== Pointer ====================
+
+    /** Whether the line comes as close to a point as the given distance. */
+    boolean passes(double x, double y, double distance) {
+        Path wide = new Path(filledStack ? separator.getElements() : line.getElements());
+        wide.setStrokeWidth(2.0 * distance);
+        // The miter of a sharp peak would reach much farther.
+        wide.setStrokeLineJoin(StrokeLineJoin.ROUND);
+        wide.setStrokeLineCap(StrokeLineCap.ROUND);
+        return wide.contains(x, y);
+    }
+
+    /** Whether a point is in the area of a stack, which hides everything behind it. */
+    boolean covers(double x, double y) {
+        return filledStack && area.contains(x, y);
     }
 
     /** Puts the marker on a category, or hides it with {@code -1}. */

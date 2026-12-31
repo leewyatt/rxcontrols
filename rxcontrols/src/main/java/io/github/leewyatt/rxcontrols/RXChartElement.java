@@ -13,8 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Something a chart draws in one color and lists in its legend: an {@link RXChartItem}
- * with one value, or an {@link RXChartSeries} with a row of values.
+ * Something a chart draws: an {@link RXChartItem} with one value, an {@link RXChartSeries} with a
+ * row of values, or an {@link RXChartLink} between two {@linkplain RXChartNode nodes}.
  */
 public abstract class RXChartElement {
 

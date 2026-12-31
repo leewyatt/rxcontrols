@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXChart;
 import io.github.leewyatt.rxcontrols.RXChartItem;
+import io.github.leewyatt.rxcontrols.RXChartLink;
 import io.github.leewyatt.rxcontrols.RXGauge;
 import io.github.leewyatt.rxcontrols.RXSparkline;
 import io.github.leewyatt.rxcontrols.utils.RXFormat;
@@ -48,6 +49,10 @@ final class ChartKit {
 
     static RXChartItem item(String key, double value) {
         return new RXChartItem(ui(key), value);
+    }
+
+    static RXChartLink link(String sourceKey, String targetKey, double value) {
+        return new RXChartLink(ui(sourceKey), ui(targetKey), value);
     }
 
     /** Formats a number that already is a percentage. */

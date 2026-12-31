@@ -1,7 +1,9 @@
 package io.github.leewyatt.rxcontrols;
 
 import javafx.beans.Observable;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -13,7 +15,8 @@ import java.util.List;
 /**
  * Ranges of an {@link RXCartesianChart}, each from a low to a high value, such as the lowest
  * and the highest temperature of a day. The {@linkplain #getValues() values} are the high
- * ends. A range with a missing end is not drawn.
+ * ends. A range with a missing end is not drawn, nor does the axis make room for its other end;
+ * an {@linkplain Shape#AREA area} has a gap there.
  */
 public class RXRangeSeries extends RXCartesianSeries {
 
@@ -26,7 +29,10 @@ public class RXRangeSeries extends RXCartesianSeries {
         BAR,
 
         /** Two dots with a line between them. */
-        DUMBBELL
+        DUMBBELL,
+
+        /** An area from the low ends to the high ends of all categories, behind the lines of the chart. */
+        AREA
     }
 
     private final ObservableList<Number> lowValues = FXCollections.observableArrayList();
@@ -63,7 +69,7 @@ public class RXRangeSeries extends RXCartesianSeries {
     @Override
     List<Observable> observables() {
         List<Observable> observables = super.observables();
-        Collections.addAll(observables, lowValues, lowColor, shape);
+        Collections.addAll(observables, lowValues, lowColor, shape, smooth);
         return observables;
     }
 
@@ -141,5 +147,38 @@ public class RXRangeSeries extends RXCartesianSeries {
      */
     public final void setShape(Shape value) {
         shape.set(value);
+    }
+
+    // ==================== Smooth ====================
+
+    private final BooleanProperty smooth = new SimpleBooleanProperty(this, "smooth", true);
+
+    /**
+     * Whether the edges of an {@linkplain Shape#AREA area} are curves through the values. The
+     * curves never leave the range between two neighboring values and never cross each other. The
+     * other shapes have no such edges. The initial value is {@code true}.
+     *
+     * @return the smooth property
+     */
+    public final BooleanProperty smoothProperty() {
+        return smooth;
+    }
+
+    /**
+     * Returns whether the edges of an area are curves.
+     *
+     * @return {@code true} if the edges of an area are curves
+     */
+    public final boolean isSmooth() {
+        return smooth.get();
+    }
+
+    /**
+     * Sets whether the edges of an area are curves.
+     *
+     * @param value whether the edges of an area are curves
+     */
+    public final void setSmooth(boolean value) {
+        smooth.set(value);
     }
 }

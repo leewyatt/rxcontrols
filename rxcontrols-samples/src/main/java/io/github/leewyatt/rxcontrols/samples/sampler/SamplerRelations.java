@@ -74,7 +74,9 @@ final class SamplerRelations {
         similar("RXDonutChart", "RXRoseChart", "RXRadialBarChart", "RXTreemapChart");
         similar("RXCartesianChart", "RXHeatmapChart", "RXRadarChart", "RXBulletChart");
         similar("RXGauge", "RXBulletChart", "RXRadialBarChart", "RXCircularProgressIndicator");
+        similar("RXFunnelChart", "RXSankeyChart", "RXChordChart");
         similar("RXFunnelChart", "RXBulletChart");
+        similar("RXStreamChart", "RXCartesianChart");
         similar("RXSparkline", "RXCartesianChart");
         similar("RXBadge", "RXRibbonBadge");
         similar("RXCircularProgressIndicator", "RXWaveProgressIndicator", "RXSegmentedProgressBar");

@@ -8,7 +8,9 @@ import io.github.leewyatt.rxcontrols.RXCartesianSeries;
 import io.github.leewyatt.rxcontrols.RXChart;
 import io.github.leewyatt.rxcontrols.RXChartElement;
 import io.github.leewyatt.rxcontrols.RXChartItem;
+import io.github.leewyatt.rxcontrols.RXChartLink;
 import io.github.leewyatt.rxcontrols.RXChartSeries;
+import io.github.leewyatt.rxcontrols.RXChordChart;
 import io.github.leewyatt.rxcontrols.RXDonutChart;
 import io.github.leewyatt.rxcontrols.RXFunnelChart;
 import io.github.leewyatt.rxcontrols.RXGauge;
@@ -18,7 +20,9 @@ import io.github.leewyatt.rxcontrols.RXRadarChart;
 import io.github.leewyatt.rxcontrols.RXRadialBarChart;
 import io.github.leewyatt.rxcontrols.RXRangeSeries;
 import io.github.leewyatt.rxcontrols.RXRoseChart;
+import io.github.leewyatt.rxcontrols.RXSankeyChart;
 import io.github.leewyatt.rxcontrols.RXSparkline;
+import io.github.leewyatt.rxcontrols.RXStreamChart;
 import io.github.leewyatt.rxcontrols.RXSwitchButton;
 import io.github.leewyatt.rxcontrols.RXTreemapChart;
 import io.github.leewyatt.rxcontrols.RXWaterfallSeries;
@@ -153,6 +157,14 @@ public class ChartGalleryDemo extends Application {
         add("Temperature", cartesian(days, new RXRangeSeries("Temperature", List.of(8, 15, 23, 18, 9, 21, 14),
                 List.of(33, 48, 54, 44, 39, 58, 50))));
 
+        RXRangeSeries band = new RXRangeSeries("P10\u2013P90", List.of(42, 39, 41, 62, 84, 66, 47),
+                List.of(118, 104, 121, 214, 316, 221, 137));
+        band.setShape(RXRangeSeries.Shape.AREA);
+        RXCartesianChart latency = cartesian(days, band, new RXLineSeries("Median", 71, 64, 69, 112, 158, 117, 79));
+        latency.setValueTextFactory(value -> value.intValue() + " ms");
+        latency.setStyle("-rx-chart-color-2: -rx-chart-color-1;");
+        add("Response times", latency);
+
         RXWaterfallSeries profit = new RXWaterfallSeries("Profit", 820, -240, -190, 110, -95, null);
         profit.getTotalIndices().addAll(List.of(0, 5));
         profit.setValueLabelsVisible(true);
@@ -165,6 +177,22 @@ public class ChartGalleryDemo extends Application {
 
         add("Busy days", new RXRoseChart(
                 items("Mon", 43, "Tue", 59, "Wed", 48, "Thu", 76, "Fri", 68, "Sat", 89, "Sun", 34)));
+
+        RXStreamChart stream = new RXStreamChart(new RXChartSeries("Pop", 28, 52, 92, 60, 30, 62, 90),
+                new RXChartSeries("Rock", 40, 46, 26, 48, 56, 32, 28),
+                new RXChartSeries("Electronic", 12, 26, 68, 96, 40, 20, 16),
+                new RXChartSeries("Jazz", 26, 14, 8, 18, 30, 24, 14));
+        stream.getCategories().setAll(days.split(" "));
+        add("Music", stream);
+
+        add("Energy", new RXSankeyChart(new RXChartLink("Solar", "Power", 38), new RXChartLink("Wind", "Power", 52),
+                new RXChartLink("Gas", "Power", 34), new RXChartLink("Gas", "Heat", 46),
+                new RXChartLink("Power", "Industry", 70), new RXChartLink("Power", "Homes", 54),
+                new RXChartLink("Heat", "Homes", 46)));
+
+        add("Passengers", new RXChordChart(new RXChartLink("Paris", "London", 118),
+                new RXChartLink("London", "Paris", 104), new RXChartLink("Madrid", "Paris", 71),
+                new RXChartLink("London", "Berlin", 55), new RXChartLink("Berlin", "Madrid", 27)));
 
         VBox figures = new VBox(14.0, figure("Visits", RXSparkline.Type.AREA), figure("Orders", RXSparkline.Type.LINE),
                 figure("Refunds", RXSparkline.Type.BAR));
@@ -230,6 +258,8 @@ public class ChartGalleryDemo extends Application {
             for (RXChartElement element : chart.getData()) {
                 if (element instanceof RXChartItem item) {
                     item.setValue(changed(item.getValue()));
+                } else if (element instanceof RXChartLink link) {
+                    link.setValue(changed(link.getValue()));
                 } else if (element instanceof RXChartSeries series) {
                     series.getValues().replaceAll(this::changed);
                 }

@@ -395,7 +395,7 @@ public final class RadarPlot extends ChartPlot {
         for (Outline outline : outlines) {
             double distance = Math.hypot(x(index, outline.distances[index]) - x, y(index, outline.distances[index])
                     - y);
-            if (outline.isShown() && distance <= best) {
+            if (outline.isShown() && !Double.isNaN(outline.valueAt(index)) && distance <= best) {
                 nearest = outline.series;
                 best = distance;
             }
@@ -441,9 +441,9 @@ public final class RadarPlot extends ChartPlot {
             return !gone && series.isVisible();
         }
 
+        /** The value of a category, or {@code NaN} for a missing one, which is drawn as 0. */
         private double valueAt(int index) {
-            Number number = index < series.getValues().size() ? series.getValues().get(index) : null;
-            return number == null || !Double.isFinite(number.doubleValue()) ? Double.NaN : number.doubleValue();
+            return CartesianMark.value(series.getValues(), index);
         }
 
         private void show(int slot) {

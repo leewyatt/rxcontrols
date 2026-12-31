@@ -35,6 +35,7 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
     private enum Kind {
         MIXED("Bars and line"), BARS("Bars"), STACKED_BARS("Stacked bars"), LINES("Lines"),
         STACKED_AREAS("Stacked areas"), RANGES("Ranges"), DUMBBELLS("Ranges with two ends"),
+        RANGE_AREA("Range area and line"),
         WATERFALL("Waterfall");
 
         private final String label;
@@ -151,6 +152,8 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
             line.setSymbolsVisible(symbols.isSelected());
             line.setAreaVisible(areas.isSelected());
             line.setDashed(dashed.isSelected());
+        } else if (series instanceof RXRangeSeries range) {
+            range.setSmooth(smooth.isSelected());
         } else if (series instanceof RXWaterfallSeries waterfall) {
             waterfall.setConnectorsVisible(connectors.isSelected());
         }
@@ -162,7 +165,11 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
         chart.getData().clear();
         areas.setSelected(value == Kind.STACKED_AREAS);
         // The bars of one waterfall are read from left to right; three of them side by side are not.
-        List<String> names = value == Kind.WATERFALL ? List.of("One") : List.of("One", "Two", "Three");
+        List<String> names = switch (value) {
+            case WATERFALL -> List.of("One");
+            case RANGE_AREA -> List.of("Range", "Middle");
+            default -> List.of("One", "Two", "Three");
+        };
         for (String name : names) {
             RXCartesianSeries series = create(value, name, chart.getData().size());
             applySwitches(series);
@@ -189,6 +196,14 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
                 range.setShape(value == Kind.RANGES ? RXRangeSeries.Shape.BAR : RXRangeSeries.Shape.DUMBBELL);
                 change(range, count);
                 return range;
+            case RANGE_AREA:
+                if (position > 0) {
+                    return new RXLineSeries(name, middle().toArray(Number[]::new));
+                }
+                RXRangeSeries band = new RXRangeSeries(name);
+                band.setShape(RXRangeSeries.Shape.AREA);
+                change(band, count);
+                return band;
             case WATERFALL:
                 RXWaterfallSeries waterfall = new RXWaterfallSeries(name, changes(count));
                 waterfall.getTotalIndices().add(count - 1);
@@ -218,6 +233,8 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
             change(range, chart.getCategories().size());
         } else if (element instanceof RXWaterfallSeries) {
             element.getValues().setAll(changes(element.getValues().size()));
+        } else if (kind.getValue() == Kind.RANGE_AREA) {
+            element.getValues().setAll(middle());
         } else {
             element.getValues().setAll(values(element.getValues().size()));
         }
@@ -238,6 +255,17 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
                 .map(value -> (Number) (value.doubleValue() + 10 + random.nextInt(60))).toList());
     }
 
+    /** Returns the middle of the band, which is the first series. */
+    private List<Number> middle() {
+        if (chart.getData().isEmpty() || !(chart.getData().get(0) instanceof RXRangeSeries band)) {
+            return List.of(values(chart.getCategories().size()));
+        }
+        return IntStream.range(0, band.getValues().size())
+                .mapToObj(i -> (Number) ((band.getLowValues().get(i).doubleValue()
+                        + band.getValues().get(i).doubleValue()) / 2.0))
+                .toList();
+    }
+
     /** Drops the first category and appends one, as live data does. */
     private void moveOn() {
         chart.getCategories().remove(0);
@@ -252,6 +280,8 @@ public class RXCartesianChartShowcase extends ChartShowcase<RXCartesianSeries, R
             if (series instanceof RXWaterfallSeries) {
                 // The change before the total is the new one.
                 series.getValues().add(series.getValues().size() - 1, next.intValue() - 45);
+            } else if (kind.getValue() == Kind.RANGE_AREA && series instanceof RXLineSeries) {
+                series.getValues().setAll(middle());
             } else {
                 series.getValues().add(next);
             }

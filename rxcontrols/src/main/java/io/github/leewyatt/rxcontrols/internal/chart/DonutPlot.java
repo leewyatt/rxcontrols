@@ -33,7 +33,13 @@ public final class DonutPlot extends ChartPlot {
     private final Text totalValue = new Text();
     private final Text totalCaption = new Text();
     private final List<Slice> slices = new ArrayList<>();
-    private final Tween sweep = new Tween(360.0);
+
+    /** How far the ring is open: 1, or 0 without any value. */
+    private final Tween ring = new Tween(0.0);
+
+    /** The opacity of the empty circle of a rose. The first one shows at once: there is nothing to come from. */
+    private final Tween blank = new Tween(Double.NaN);
+
     private Node center;
     private boolean itemsChanged;
 
@@ -80,6 +86,7 @@ public final class DonutPlot extends ChartPlot {
         ObservableList<RXChartItem> items = chart.getData();
         itemsChanged = ItemMark.match(slices, items == null ? List.of() : items, Slice::new);
         boolean changed = itemsChanged;
+        boolean filled = false;
         for (Slice slice : slices) {
             int index = items == null ? -1 : items.indexOf(slice.item);
             if (index >= 0) {
@@ -87,11 +94,14 @@ public final class DonutPlot extends ChartPlot {
                 slice.root.setFill(slice.color);
                 slice.root.setStroke(slice.color);
             }
-            changed |= slice.amount.aim(index < 0 ? 0.0 : ItemMark.drawnValue(slice.item));
+            double value = index < 0 ? 0.0 : ItemMark.drawnValue(slice.item);
+            filled |= value > 0.0;
+            changed |= slice.amount.aim(value);
             if (rose) {
                 changed |= slice.place.aim(index >= 0 && slice.item.isVisible() ? 1.0 : 0.0);
             }
         }
+        changed |= ring.aim(filled ? 1.0 : 0.0) | blank.aim(filled ? 0.0 : 1.0);
         if (itemsChanged) {
             showSlices();
         }
@@ -131,7 +141,8 @@ public final class DonutPlot extends ChartPlot {
             slice.amount.commit(progress());
             slice.place.commit(progress());
         }
-        sweep.commit(progress());
+        ring.commit(progress());
+        blank.commit(progress());
         double shown = slices.stream().mapToDouble(slice -> share(slice).at(0.0)).sum();
         drop(slice -> slice.gone && share(slice).at(0.0) <= shown * Tween.FADED);
     }
@@ -144,13 +155,16 @@ public final class DonutPlot extends ChartPlot {
             slice.place.startFrom(slice.place.target());
             slice.opening.startFrom(rose ? 0.0 : 1.0);
         }
-        sweep.startFrom(rose ? 360.0 : 0.0);
+        // The petals of a rose open one after another instead.
+        ring.startFrom(rose ? 1.0 : 0.0);
     }
 
     /** {@inheritDoc} */
     @Override
     protected void settle() {
         drop(slice -> slice.gone);
+        // Another entrance does not start from an empty circle.
+        blank.startFrom(blank.target());
     }
 
     private void drop(Predicate<Slice> condition) {
@@ -202,8 +216,12 @@ public final class DonutPlot extends ChartPlot {
         }
 
         RingShapes.slice(track, centerX, centerY, inner, outer, 0.0, 360.0, 0.0, 0.0);
-        track.setVisible(sum <= 0.0 || sweep.at(progress) < 360.0);
-        double turn = (chart.isClockwise() ? -1.0 : 1.0) * sweep.at(progress);
+        double open = ring.at(progress);
+        if (rose) {
+            track.setOpacity(blank.at(progress));
+        }
+        track.setVisible(rose ? blank.at(progress) > 0.0 : sum <= 0.0 || open < 1.0);
+        double turn = (chart.isClockwise() ? -360.0 : 360.0) * (rose ? 1.0 : open);
         double angle = chart.getStartAngle();
         double gap = drawn > 1 ? Math.max(0.0, chart.getSliceGap()) : 0.0;
         double corner = Math.max(0.0, chart.getSliceRadius());
@@ -212,7 +230,7 @@ public final class DonutPlot extends ChartPlot {
             slice.start = angle;
             slice.sweep = shares > 0.0 ? turn * share(slice).at(progress) / shares : 0.0;
             slice.outer = rose ? petalRadius(slice.amount.at(progress), highest,
-                    slice.opening.at(progress(i, slices.size()))) : outer;
+                    open * slice.opening.at(progress(i, slices.size()))) : outer;
             // The edge of a gap fades in with a slice that grows from nothing.
             RingShapes.slice(slice.root, centerX, centerY, inner, slice.outer, slice.start,
                     slice.outer > inner ? slice.sweep : 0.0, gap, corner);
@@ -229,15 +247,21 @@ public final class DonutPlot extends ChartPlot {
                     centerY - center.getLayoutBounds().getHeight() / 2.0);
         } else if (total.isVisible()) {
             double target = slices.stream().mapToDouble(slice -> slice.amount.target()).sum();
-            // The first figures of a total may fit where all of them do not, and some on the way are wider than
-            // the last ones: those may take up the margin, or the total would blink.
-            totalValue.setText(context.valueText(target));
-            boolean fits = totalFits(TOTAL_MARGIN);
-            if (!isSettled()) {
-                double shown = counted * sweep.at(progress) / 360.0;
-                totalValue.setText(context.valueText(ChartTexts.counting(shown, target)));
+            // An empty circle has shown a 0, whatever the entrance starts from.
+            double former = (1.0 - blank.at(0.0)) * slices.stream().mapToDouble(slice -> slice.amount.at(0.0)).sum();
+            boolean fitted = totalFits(former);
+            boolean fits = totalFits(target);
+            if (fits && fitted) {
+                // Some numbers on the way are wider than both ends. They may take up the margin, or the total
+                // would blink.
+                totalValue.setText(context.valueText(isSettled() ? target
+                        : ChartTexts.counting(counted * open, target)));
+                total.setOpacity(hasRoom(0.0) ? 1.0 : 0.0);
+            } else {
+                // Without room for both ends, the one that has it fades: the first figures alone say nothing.
+                totalValue.setText(context.valueText(fits ? target : former));
+                total.setOpacity(fits ? progress : fitted ? 1.0 - progress : 0.0);
             }
-            total.setOpacity(fits && totalFits(0.0) ? 1.0 : 0.0);
             double w = total.prefWidth(-1.0);
             double h = total.prefHeight(-1.0);
             total.resizeRelocate(snapPositionX(centerX - w / 2.0), snapPositionY(centerY - h / 2.0), w, h);
@@ -256,8 +280,13 @@ public final class DonutPlot extends ChartPlot {
         return inner + (full - inner) * opening;
     }
 
-    /** Whether the hole has room for the total. That of a small ring or of a pie has none. */
-    private boolean totalFits(double margin) {
+    /** Whether the hole has room for a total. That of a small ring or of a pie has none. */
+    private boolean totalFits(double value) {
+        totalValue.setText(context.valueText(value));
+        return hasRoom(TOTAL_MARGIN);
+    }
+
+    private boolean hasRoom(double margin) {
         return total.prefWidth(-1.0) <= 2.0 * (inner - margin)
                 && total.prefHeight(-1.0) <= inner * Math.sqrt(2.0);
     }
