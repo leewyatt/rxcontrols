@@ -39,6 +39,9 @@ import java.util.Set;
  * <p>The theme colors go by the order of the nodes, too. If the links are loaded again in another
  * sequence, the nodes keep their colors only if {@link #getNodes()} lists them all.</p>
  *
+ * <p>A new link that replaces the only one from one node to another goes on from its value. Where
+ * several links have the same source and target, keep the link objects and change their values.</p>
+ *
  * <p>While the pointer is on a node, its links and the nodes at their other ends stand out. A
  * click on a link or a node fires the {@linkplain #onActionProperty() action} with the
  * {@link RXChartLink} or the {@link RXChartNode}.</p>

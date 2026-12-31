@@ -119,7 +119,7 @@ load.getValues().remove(0);
 load.getValues().add(57);
 ```
 
-In a Sankey or chord chart, set the new `value` of the links you have instead of replacing them: they then move from the old value to the new one.
+In a Sankey or chord chart, set the new `value` of the links you have, or replace them all with the result of a new query. A link between the same two nodes moves from the old value to the new one. If there are several links from one node to another, keep the objects; new ones close and open again.
 
 Update on the JavaFX application thread, and stop your timer when the chart is no longer shown.
 

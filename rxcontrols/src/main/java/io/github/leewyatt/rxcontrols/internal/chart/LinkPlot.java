@@ -15,10 +15,12 @@ import javafx.scene.shape.Path;
 
 import java.text.Bidi;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Base of the plots that draw nodes with links between them: keeps the marks of both, and lets
@@ -82,10 +84,12 @@ abstract class LinkPlot<N extends LinkPlot.NodeMark, L extends LinkPlot.LinkMark
         List<RXChartNode> elements = graph.nodes();
         List<N> formerNodes = List.copyOf(nodes);
         nodes.forEach(this::follow);
+        List<RXChartLink> data = chart.getData() == null ? List.of() : chart.getData();
+        followNewLinks(data);
         links.forEach(this::follow);
         List<L> formerLinks = List.copyOf(links);
         boolean changed = ElementMark.match(nodes, elements, this::createNode)
-                | ElementMark.match(links, chart.getData() == null ? List.of() : chart.getData(), this::createLink);
+                | ElementMark.match(links, data, this::createLink);
         Map<RXChartNode, N> marks = new IdentityHashMap<>();
         for (N node : nodes) {
             int index = elements.indexOf(node.element);
@@ -125,6 +129,25 @@ abstract class LinkPlot<N extends LinkPlot.NodeMark, L extends LinkPlot.LinkMark
         if (node != null && node != mark.element && nodes.stream().noneMatch(other -> other.element == node)) {
             mark.element = node;
         }
+    }
+
+    /**
+     * Lets a mark go on with a new link between the same nodes, as after the data were loaded again. Of several
+     * links between two nodes, nothing tells which is which.
+     */
+    private void followNewLinks(List<RXChartLink> data) {
+        Map<List<String>, List<L>> former = links.stream().filter(mark -> !mark.gone)
+                .collect(Collectors.groupingBy(mark -> ends(mark.element)));
+        data.stream().collect(Collectors.groupingBy(LinkPlot::ends)).forEach((ends, now) -> {
+            List<L> marks = former.getOrDefault(ends, List.of());
+            if (marks.size() == 1 && now.size() == 1) {
+                marks.get(0).element = now.get(0);
+            }
+        });
+    }
+
+    private static List<String> ends(RXChartLink link) {
+        return Arrays.asList(link.getSource(), link.getTarget());
     }
 
     /** Lets a mark whose link is between other nodes now fade where it is; the link gets another one. */

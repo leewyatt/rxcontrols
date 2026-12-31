@@ -16,9 +16,11 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.logging.Handler;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -475,6 +477,68 @@ public class RXSankeyChartTest {
             chart.getData().add(new RXChartLink("A", "C", 2));
             ChartTestSupport.layout(chart);
             assertEquals(List.of("A \u2192 B"), texts(chart, ".chart-tooltip .name"));
+            chart.getScene().getWindow().hide();
+        });
+    }
+
+    /** An application may load all links again. None of these is wide enough to be seen while it closes. */
+    @Test
+    public void aNewLinkBetweenTheSameNodesGoesOnWithTheRibbon() throws Exception {
+        List<Bounds> before = new ArrayList<>();
+        reload(narrowLinks(), narrowLinks(), chart -> before.addAll(ribbons(chart)), chart -> {
+            List<Bounds> now = ribbons(chart);
+            assertEquals(150, before.size());
+            assertEquals(150, now.size());
+            for (int i = 0; i < 150; i++) {
+                assertEquals(before.get(i).getMinY(), now.get(i).getMinY(), 0.01);
+                assertEquals(before.get(i).getHeight(), now.get(i).getHeight(), 0.01);
+            }
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED, now.get(0).getMinX() + 1.0,
+                    now.get(0).getMinY() + 1.0);
+            assertTrue(chart.getData().contains((RXChartLink) events.get(0).getElement()));
+        });
+    }
+
+    /** Nothing tells which of the new links is the former wide one, so neither goes on with a ribbon. */
+    @Test
+    public void severalNewLinksBetweenTwoNodesOpenAsNewOnes() throws Exception {
+        reload(List.of(new RXChartLink("A", "B", 80), new RXChartLink("A", "B", 20)),
+                List.of(new RXChartLink("A", "B", 20), new RXChartLink("A", "B", 80)),
+                chart -> assertEquals(2, ribbons(chart).size()),
+                chart -> assertEquals(4, ribbons(chart).size(), "two that close and two that open"));
+    }
+
+    private static List<RXChartLink> narrowLinks() {
+        return IntStream.range(0, 150).mapToObj(i -> new RXChartLink("from " + i % 10, "to " + i / 10, 1)).toList();
+    }
+
+    private static List<Bounds> ribbons(RXSankeyChart chart) {
+        return paths(chart, ".link > .ribbon").stream().map(Node::getBoundsInParent).toList();
+    }
+
+    /** Replaces the data of a chart at rest and looks at it before that and after the first steps. */
+    private static void reload(List<RXChartLink> former, List<RXChartLink> data, Consumer<RXSankeyChart> before,
+            Consumer<RXSankeyChart> after) throws Exception {
+        RXSankeyChart chart = PulseTestSupport.onFx(() -> {
+            RXSankeyChart created = new RXSankeyChart();
+            created.setPrefSize(600.0, 400.0);
+            created.setAnimated(false);
+            created.getData().setAll(former);
+            PulseTestSupport.show(created);
+            return created;
+        });
+        PulseTestSupport.waitPulses(200);
+        PulseTestSupport.runFx(() -> {
+            before.accept(chart);
+            chart.setAnimated(true);
+            chart.setAnimationDuration(Duration.seconds(100.0));
+            chart.getData().setAll(data);
+        });
+        PulseTestSupport.waitPulses(150);
+        PulseTestSupport.runFx(() -> {
+            after.accept(chart);
             chart.getScene().getWindow().hide();
         });
     }
