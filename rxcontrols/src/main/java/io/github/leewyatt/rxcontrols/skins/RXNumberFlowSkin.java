@@ -9,8 +9,10 @@ import javafx.animation.AnimationTimer;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.geometry.HPos;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
+import javafx.geometry.VPos;
 import javafx.scene.Group;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
@@ -49,7 +51,6 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
     private final Group digits = new Group();
     private final Group symbols = new Group();
     private final Rectangle window = new Rectangle();
-    private final Text ruler = NumberGlyph.createText();
 
     private final Map<NumberPart.Key, NumberGlyph> glyphs = new HashMap<>();
     // Distances from the end of the integer digits: the edges of the text and of its digits.
@@ -58,10 +59,10 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
     private final Spring digitsStart = new Spring(0.0);
     private final Spring digitsEnd = new Spring(0.0);
 
+    private NumberMetrics metrics = new NumberMetrics(Font.getDefault());
     private Number shownValue;
-    private double digitWidth;
-    private char measuredZero;
-    private double lineHeight;
+    // The zero of the script the digits are written in, for places on their way out.
+    private char zero = '0';
     private double contentWidth;
 
     private final AnimationTimer timer = new AnimationTimer() {
@@ -137,11 +138,8 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
     // The sizes of all glyphs change with the font, and their order with the orientation.
     private void rebuild() {
         clear();
-        measuredZero = 0;
-        ruler.setFont(font());
-        ruler.setText("0");
-        lineHeight = ruler.getLayoutBounds().getHeight();
-        window.setHeight(lineHeight);
+        metrics = new NumberMetrics(getSkinnable().getFont());
+        window.setHeight(metrics.lineHeight());
         show(false);
         getSkinnable().requestLayout();
     }
@@ -170,8 +168,9 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
         for (int i = 0; i < starts.length; i++) {
             NumberPart part = parts.get(i);
             starts[i] = width;
-            widths[i] = widthOf(part);
+            widths[i] = metrics.widthOf(part);
             if (part.isDigit()) {
+                zero = part.zero();
                 firstDigit = Double.isNaN(firstDigit) ? width : firstDigit;
                 lastDigit = width + widths[i];
                 if (part.key().place() == 0) {
@@ -195,7 +194,7 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
                 glyph.enterAt(part.isDigit() ? offset
                         : within(offset, widths[i], textStart.position(), textEnd.position()));
             }
-            glyph.measure(widths[i], lineHeight);
+            glyph.measure(widths[i], metrics.lineHeight());
             glyph.moveTo(offset);
             if (part.isDigit()) {
                 glyph.rollTo(part.digit(), part.zero(), direction,
@@ -206,7 +205,7 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
             NumberGlyph glyph = glyphs.get(key);
             if (glyph.isDigit()) {
                 glyph.leaveTo(glyph.target());
-                glyph.rollTo(0, measuredZero, direction, DigitRoll.length(key.place(), flow.getWrapAt()));
+                glyph.rollTo(0, zero, direction, DigitRoll.length(key.place(), flow.getWrapAt()));
             } else {
                 glyph.leaveTo(within(glyph.target(), glyph.width(), left, right));
             }
@@ -240,7 +239,7 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
     private Text createText() {
         RXNumberFlow flow = getSkinnable();
         Text text = NumberGlyph.createText();
-        text.setFont(font());
+        text.setFont(flow.getFont() == null ? Font.getDefault() : flow.getFont());
         text.fillProperty().bind(flow.textFillProperty());
         return text;
     }
@@ -248,27 +247,6 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
     private void release(NumberGlyph glyph) {
         glyph.getChildren().forEach(text -> ((Text) text).fillProperty().unbind());
         (glyph.isDigit() ? digits : symbols).getChildren().remove(glyph);
-    }
-
-    private double widthOf(NumberPart part) {
-        if (!part.isDigit()) {
-            ruler.setText(part.text());
-            return ruler.getLayoutBounds().getWidth();
-        }
-        if (part.zero() != measuredZero) {
-            measuredZero = part.zero();
-            digitWidth = 0.0;
-            for (int i = 0; i < 10; i++) {
-                ruler.setText(String.valueOf((char) (measuredZero + i)));
-                digitWidth = Math.max(digitWidth, ruler.getLayoutBounds().getWidth());
-            }
-        }
-        return digitWidth;
-    }
-
-    private Font font() {
-        Font font = getSkinnable().getFont();
-        return font == null ? Font.getDefault() : font;
     }
 
     // ==================== Animation ====================
@@ -373,18 +351,23 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         Pos alignment = getSkinnable().getAlignment();
-        Pos pos = alignment == null ? Pos.CENTER_LEFT : alignment;
-        double left = switch (pos.getHpos()) {
+        double left = switch (alignment == null ? HPos.LEFT : alignment.getHpos()) {
             case LEFT -> x;
             case CENTER -> x + (w - contentWidth) / 2.0;
             case RIGHT -> x + w - contentWidth;
         };
-        double top = switch (pos.getVpos()) {
-            case TOP -> y;
-            case CENTER, BASELINE -> y + (h - lineHeight) / 2.0;
-            case BOTTOM -> y + h - lineHeight;
+        content.resizeRelocate(left, contentY(y, h), contentWidth, metrics.lineHeight());
+    }
+
+    private double contentY(double y, double h) {
+        Pos alignment = getSkinnable().getAlignment();
+        double space = h - metrics.lineHeight();
+        double top = switch (alignment == null ? VPos.CENTER : alignment.getVpos()) {
+            case TOP -> 0.0;
+            case CENTER, BASELINE -> space / 2.0;
+            case BOTTOM -> space;
         };
-        content.resizeRelocate(left, snapPositionY(top), contentWidth, lineHeight);
+        return snapPositionY(y + top);
     }
 
     /** {@inheritDoc} */
@@ -398,7 +381,7 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
-        return topInset + lineHeight + bottomInset;
+        return topInset + metrics.lineHeight() + bottomInset;
     }
 
     // Part of a number reads as another number, so parents may not squeeze the control.
@@ -435,6 +418,9 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
     @Override
     protected double computeBaselineOffset(double topInset, double rightInset,
                                            double bottomInset, double leftInset) {
-        return content.getLayoutY() + ruler.getBaselineOffset();
+        // Parents ask before they set the height for the first time.
+        double height = getSkinnable().getHeight();
+        double h = height > 0.0 ? height - topInset - bottomInset : metrics.lineHeight();
+        return contentY(topInset, h) + metrics.baseline();
     }
 }

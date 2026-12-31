@@ -68,6 +68,10 @@ public class TabStopsTest {
             assertStopsInside(new RXChipSet(new RXChip("a"), new RXChip("b")), 2);
             assertStopsInside(chipInput("a", "b"), 3);
             assertStopsInside(new RXChipInput<String>(), 1);
+            assertStopsInside(new RXNumberSpinner(), 1);
+            RXNumberSpinner buttonsOnly = new RXNumberSpinner();
+            buttonsOnly.setEditable(false);
+            assertStopsInside(buttonsOnly, 1);
             assertStopsInside(drawerPane, 2);
             assertStopsInside(dial, 1);
 
@@ -194,6 +198,7 @@ public class TabStopsTest {
             FocusableChipInput scrolling = new FocusableChipInput();
             scrolling.setMaxRows(2);
             assertEarlyFocus(scrolling, ".editor");
+            assertEarlyFocus(new FocusableNumberSpinner(), ".editor");
             FocusableChipSet set = new FocusableChipSet();
             set.getChips().addAll(new RXChip("a"), new RXChip("b"));
             assertEarlyFocus(set, ".rx-chip");
@@ -233,6 +238,14 @@ public class TabStopsTest {
     // Node.focused needs a focused window, which a test run cannot always get, so these
     // make requestFocus() behave as it does in one.
     private static final class FocusableChipInput extends RXChipInput<String> {
+        @Override
+        public void requestFocus() {
+            super.requestFocus();
+            setFocused(true);
+        }
+    }
+
+    private static final class FocusableNumberSpinner extends RXNumberSpinner {
         @Override
         public void requestFocus() {
             super.requestFocus();
