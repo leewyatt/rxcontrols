@@ -686,6 +686,30 @@ final class SamplerCatalog {
                 .withBadges(SamplerBadge.MATERIAL));
         list.add(single(c, RXSegmentedControl.class, RXSegmentedControlShowcase::new, RXSegmentedControlDemo.class)
                 .withSamples(RXSegmentedControlSamples::create));
+        list.add(single(c, RXChip.class, RXChipShowcase::new, null)
+                .withSamples(RXChipSamples::create));
+        list.add(single(c, RXChipSet.class, RXChipSetShowcase::new, null)
+                .withSamples(RXChipSetSamples::create));
+        list.add(single(c, RXSelectBox.class, RXSelectBoxShowcase::new, null)
+                .withSamples(RXSelectBoxSamples::create)
+                .withBadges(SamplerBadge.VIRTUALIZED));
+        list.add(single(c, RXTransferView.class, RXTransferViewShowcase::new, RXTransferViewDemo.class)
+                .withSamples(RXTransferViewSamples::create)
+                .withBadges(SamplerBadge.VIRTUALIZED, SamplerBadge.DRAG_REORDER));
+        list.add(family(c, "RXCascader",
+                variant(Messages.in(locale, "variant.options"), RXCascader.class, RXCascaderShowcase::new, RXCascaderDemo.class),
+                variant(Messages.in(locale, "variant.lazy"), RXCascader.class, RXCascaderLazyShowcase::new, RXCascaderDemo.class))
+                .withSamples(RXCascaderSamples::create)
+                .withBadges(SamplerBadge.ASYNC_LOADING));
+        list.add(single(c, RXCascaderView.class, RXCascaderViewShowcase::new, RXCascaderViewDemo.class)
+                .withSamples(RXCascaderViewSamples::create)
+                .withBadges(SamplerBadge.ASYNC_LOADING));
+        list.add(family(c, "RXColor",
+                variant(Messages.in(locale, "variant.picker"), RXColorPicker.class, RXColorPickerShowcase::new, RXColorPickerDemo.class),
+                variant(Messages.in(locale, "variant.view"), RXColorView.class, RXColorViewShowcase::new, RXColorViewDemo.class))
+                .withSamples(RXColorSamples::create));
+
+        c = SamplerCategory.SLIDERS;
         list.add(single(c, RXSlider.class, RXSliderShowcase::new, RXSliderDemo.class)
                 .withSamples(RXSliderSamples::create)
                 .withBadges(SamplerBadge.MATERIAL));
@@ -698,16 +722,6 @@ final class SamplerCatalog {
                 .withSamples(RXSeekBarSamples::create));
         list.add(single(c, RXRating.class, RXRatingShowcase::new, RXRatingDemo.class)
                 .withSamples(RXRatingSamples::create));
-        list.add(single(c, RXChip.class, RXChipShowcase::new, null)
-                .withSamples(RXChipSamples::create));
-        list.add(single(c, RXChipSet.class, RXChipSetShowcase::new, null)
-                .withSamples(RXChipSetSamples::create));
-        list.add(single(c, RXSelectBox.class, RXSelectBoxShowcase::new, null)
-                .withSamples(RXSelectBoxSamples::create)
-                .withBadges(SamplerBadge.VIRTUALIZED));
-        list.add(single(c, RXTransferView.class, RXTransferViewShowcase::new, RXTransferViewDemo.class)
-                .withSamples(RXTransferViewSamples::create)
-                .withBadges(SamplerBadge.VIRTUALIZED, SamplerBadge.DRAG_REORDER));
 
         c = SamplerCategory.INPUT;
         list.add(single(c, RXTextField.class, null, RXTextFieldDemo.class).withSamples(RXTextFieldSamples::create));
@@ -736,24 +750,22 @@ final class SamplerCatalog {
                         RXMaterialDecimalFieldDemo.class))
                 .withSamples(MaterialNumberFieldSamples::create)
                 .withBadges(SamplerBadge.MATERIAL));
-        list.add(single(c, RXAutoCompleteField.class, RXAutoCompleteFieldShowcase::new,
-                RXAutoCompleteFieldDemo.class).withSamples(RXAutoCompleteFieldSamples::create));
-        list.add(single(c, RXAutoCompletion.class, RXAutoCompletionShowcase::new, RXAutoCompletionDemo.class)
-                .withSamples(RXAutoCompletionSamples::create));
-        list.add(single(c, RXSearchField.class, RXSearchFieldShowcase::new, RXSearchFieldDemo.class)
-                .withSamples(RXSearchFieldSamples::create)
-                .withBadges(SamplerBadge.ASYNC_LOADING));
-        list.add(single(c, RXFilterField.class, RXFilterFieldShowcase::new, RXFilterFieldDemo.class)
-                .withSamples(RXFilterFieldSamples::create));
         list.add(single(c, RXChipInput.class, RXChipInputShowcase::new, RXChipInputDemo.class)
                 .withSamples(RXChipInputSamples::create));
         list.add(single(c, RXFileUploadView.class, RXFileUploadViewShowcase::new, RXFileUploadViewDemo.class)
                 .withSamples(RXFileUploadViewSamples::create)
                 .withBadges(SamplerBadge.DRAG_REORDER));
-        list.add(family(c, "RXColor",
-                variant(Messages.in(locale, "variant.picker"), RXColorPicker.class, RXColorPickerShowcase::new, RXColorPickerDemo.class),
-                variant(Messages.in(locale, "variant.view"), RXColorView.class, RXColorViewShowcase::new, RXColorViewDemo.class))
-                .withSamples(RXColorSamples::create));
+
+        c = SamplerCategory.SEARCH;
+        list.add(single(c, RXSearchField.class, RXSearchFieldShowcase::new, RXSearchFieldDemo.class)
+                .withSamples(RXSearchFieldSamples::create)
+                .withBadges(SamplerBadge.ASYNC_LOADING));
+        list.add(single(c, RXFilterField.class, RXFilterFieldShowcase::new, RXFilterFieldDemo.class)
+                .withSamples(RXFilterFieldSamples::create));
+        list.add(single(c, RXAutoCompleteField.class, RXAutoCompleteFieldShowcase::new,
+                RXAutoCompleteFieldDemo.class).withSamples(RXAutoCompleteFieldSamples::create));
+        list.add(single(c, RXAutoCompletion.class, RXAutoCompletionShowcase::new, RXAutoCompletionDemo.class)
+                .withSamples(RXAutoCompletionSamples::create));
 
         c = SamplerCategory.DATE_TIME;
         list.add(family(c, "RXDate",
@@ -855,20 +867,6 @@ final class SamplerCatalog {
                 .withBadges(SamplerBadge.VIRTUALIZED, SamplerBadge.DRAG_REORDER));
         list.add(single(c, RXTimelineView.class, RXTimelineViewShowcase::new, RXTimelineViewDemo.class)
                 .withSamples(RXTimelineViewSamples::create));
-        list.add(family(c, "RXCascader",
-                variant(Messages.in(locale, "variant.options"), RXCascader.class, RXCascaderShowcase::new, RXCascaderDemo.class),
-                variant(Messages.in(locale, "variant.lazy"), RXCascader.class, RXCascaderLazyShowcase::new, RXCascaderDemo.class))
-                .withSamples(RXCascaderSamples::create)
-                .withBadges(SamplerBadge.ASYNC_LOADING));
-        list.add(single(c, RXCascaderView.class, RXCascaderViewShowcase::new, RXCascaderViewDemo.class)
-                .withSamples(RXCascaderViewSamples::create)
-                .withBadges(SamplerBadge.ASYNC_LOADING));
-        list.add(single(c, RXTextView.class, RXTextViewShowcase::new, RXTextViewDemo.class)
-                .withSamples(RXTextViewSamples::create));
-        list.add(single(c, RXHighlightTextView.class, RXHighlightTextViewShowcase::new,
-                RXHighlightTextViewDemo.class).withSamples(RXHighlightTextViewSamples::create));
-        list.add(single(c, RXBBCodeView.class, RXBBCodeViewShowcase::new, RXBBCodeViewDemo.class)
-                .withSamples(RXBBCodeViewSamples::create));
 
         c = SamplerCategory.CHARTS;
         list.add(single(c, RXDonutChart.class, RXDonutChartShowcase::new, RXDonutChartDemo.class)
@@ -903,6 +901,45 @@ final class SamplerCatalog {
                 .withSamples(RXGaugeSamples::create));
         list.add(single(c, RXSparkline.class, RXSparklineShowcase::new, RXSparklineDemo.class)
                 .withSamples(RXSparklineSamples::create));
+
+        c = SamplerCategory.TEXT_DISPLAY;
+        list.add(single(c, RXTextView.class, RXTextViewShowcase::new, RXTextViewDemo.class)
+                .withSamples(RXTextViewSamples::create));
+        list.add(single(c, RXHighlightTextView.class, RXHighlightTextViewShowcase::new,
+                RXHighlightTextViewDemo.class).withSamples(RXHighlightTextViewSamples::create));
+        list.add(single(c, RXBBCodeView.class, RXBBCodeViewShowcase::new, RXBBCodeViewDemo.class)
+                .withSamples(RXBBCodeViewSamples::create));
+        list.add(single(c, RXTransitionLabel.class, RXTransitionLabelShowcase::new, null)
+                .withSamples(RXTransitionLabelSamples::create)
+                .withBadges(SamplerBadge.TRANSITIONS));
+        list.add(single(c, RXFillLabel.class, RXFillLabelShowcase::new, null)
+                .withSamples(RXFillLabelSamples::create));
+        list.add(single(c, RXLineLabel.class, RXLineLabelShowcase::new, null)
+                .withSamples(RXLineLabelSamples::create));
+        list.add(single(c, RXDigit.class, RXDigitShowcase::new, RXDigitDemo.class)
+                .withSamples(RXDigitSamples::create));
+
+        c = SamplerCategory.MEDIA;
+        list.add(single(c, RXAvatar.class, RXAvatarShowcase::new, RXAvatarDemo.class)
+                .withSamples(RXAvatarSamples::create));
+        list.add(single(c, RXImageView.class, RXImageViewShowcase::new, RXImageViewDemo.class)
+                .withSamples(RXImageViewSamples::create));
+        list.add(single(c, RXImagePane.class, RXImagePaneShowcase::new, RXImagePaneDemo.class)
+                .withSamples(RXImagePaneSamples::create));
+        list.add(single(c, RXClipPathImageView.class, RXClipPathImageViewShowcase::new,
+                RXClipPathImageViewDemo.class)
+                .withSamples(RXClipPathImageViewSamples::create));
+        list.add(family(c, "RXZoomPane",
+                variant(Messages.in(locale, "variant.viewport"), RXZoomPane.class, RXZoomPaneShowcase::new, RXZoomPaneDemo.class),
+                variant(Messages.in(locale, "variant.navigator"), RXZoomNavigator.class, () -> new RXZoomPaneShowcase(true), RXZoomPaneDemo.class))
+                .withSamples(RXZoomPaneSamples::create));
+        list.add(single(c, RXAudioSpectrum.class, RXAudioSpectrumShowcase::new, null)
+                .withSamples(RXAudioSpectrumSamples::create));
+        list.add(single(c, RXLrcView.class, RXLrcViewShowcase::new, RXLrcViewDemo.class)
+                .withSamples(RXLrcViewSamples::create));
+        list.add(single(c, RXLrcLineView.class, RXLrcLineViewShowcase::new, null)
+                .withSamples(RXLrcLineViewSamples::create)
+                .withBadges(SamplerBadge.TRANSITIONS));
 
         c = SamplerCategory.FEEDBACK;
         list.add(single(c, RXBadge.class, RXBadgeShowcase::new, RXBadgeDemo.class)
@@ -973,12 +1010,17 @@ final class SamplerCatalog {
         list.add(single(c, RXPagedPane.class, RXPagedPaneShowcase::new, RXPagedPaneDemo.class)
                 .withSamples(RXPagedPaneSamples::create)
                 .withBadges(SamplerBadge.ASYNC_LOADING));
+
+        c = SamplerCategory.SWITCHING;
         list.add(single(c, RXAccordion.class, RXAccordionShowcase::new, RXAccordionDemo.class)
                 .withSamples(RXAccordionSamples::create));
         list.add(single(c, RXTitledPane.class, RXTitledPaneShowcase::new, RXTitledPaneDemo.class)
                 .withSamples(RXTitledPaneSamples::create));
         list.add(single(c, RXDualPane.class, RXDualPaneShowcase::new, null)
                 .withSamples(RXDualPaneSamples::create)
+                .withBadges(SamplerBadge.TRANSITIONS));
+        list.add(single(c, RXTransitionPane.class, RXTransitionPaneShowcase::new, null)
+                .withSamples(RXTransitionPaneSamples::create)
                 .withBadges(SamplerBadge.TRANSITIONS));
         list.add(single(c, RXCarousel.class, RXCarouselShowcase::new,
                 demo(Messages.in(locale, "demo.basic"), SimpleDemo.class),
@@ -991,40 +1033,6 @@ final class SamplerCatalog {
                 demo(Messages.in(locale, "demo.complete"), CarouselAppDemo.class))
                 .withSamples(RXCarouselSamples::create)
                 .withBadges(SamplerBadge.TRANSITIONS));
-        list.add(single(c, RXTransitionPane.class, RXTransitionPaneShowcase::new, null)
-                .withSamples(RXTransitionPaneSamples::create)
-                .withBadges(SamplerBadge.TRANSITIONS));
-
-        c = SamplerCategory.MEDIA;
-        list.add(single(c, RXAvatar.class, RXAvatarShowcase::new, RXAvatarDemo.class)
-                .withSamples(RXAvatarSamples::create));
-        list.add(single(c, RXImageView.class, RXImageViewShowcase::new, RXImageViewDemo.class)
-                .withSamples(RXImageViewSamples::create));
-        list.add(single(c, RXImagePane.class, RXImagePaneShowcase::new, RXImagePaneDemo.class)
-                .withSamples(RXImagePaneSamples::create));
-        list.add(family(c, "RXZoomPane",
-                variant(Messages.in(locale, "variant.viewport"), RXZoomPane.class, RXZoomPaneShowcase::new, RXZoomPaneDemo.class),
-                variant(Messages.in(locale, "variant.navigator"), RXZoomNavigator.class, () -> new RXZoomPaneShowcase(true), RXZoomPaneDemo.class))
-                .withSamples(RXZoomPaneSamples::create));
-        list.add(single(c, RXClipPathImageView.class, RXClipPathImageViewShowcase::new,
-                RXClipPathImageViewDemo.class)
-                .withSamples(RXClipPathImageViewSamples::create));
-        list.add(single(c, RXAudioSpectrum.class, RXAudioSpectrumShowcase::new, null)
-                .withSamples(RXAudioSpectrumSamples::create));
-        list.add(single(c, RXLrcView.class, RXLrcViewShowcase::new, RXLrcViewDemo.class)
-                .withSamples(RXLrcViewSamples::create));
-        list.add(single(c, RXLrcLineView.class, RXLrcLineViewShowcase::new, null)
-                .withSamples(RXLrcLineViewSamples::create)
-                .withBadges(SamplerBadge.TRANSITIONS));
-        list.add(single(c, RXDigit.class, RXDigitShowcase::new, RXDigitDemo.class)
-                .withSamples(RXDigitSamples::create));
-        list.add(single(c, RXTransitionLabel.class, RXTransitionLabelShowcase::new, null)
-                .withSamples(RXTransitionLabelSamples::create)
-                .withBadges(SamplerBadge.TRANSITIONS));
-        list.add(single(c, RXFillLabel.class, RXFillLabelShowcase::new, null)
-                .withSamples(RXFillLabelSamples::create));
-        list.add(single(c, RXLineLabel.class, RXLineLabelShowcase::new, null)
-                .withSamples(RXLineLabelSamples::create));
 
         c = SamplerCategory.LAYOUT;
         list.add(single(c, RXBox.class, RXBoxShowcase::new, RXBoxDemo.class)

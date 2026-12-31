@@ -169,6 +169,9 @@ public class SamplerCommandsTest {
             first.put("开关", "RXSwitchButton");
             first.put("sb", "RXSwitchButton");
             first.put("看板", "RXDashboardPane");
+            first.put("筛选", "RXFilterField");
+            first.put("RXColorPicker", "RXColor");
+            first.put("RXCalendarView", "RXDate");
             first.put("ssi", "RXSegmentedStepIndicator");
             first.put("dark", "Switch to Primer Dark");
             first.put("night", "Switch to Primer Dark");
@@ -183,6 +186,12 @@ public class SamplerCommandsTest {
                 found.put(query, sampler.titles().get(0));
             });
             assertEquals(first, found);
+            sampler.type("文本");
+            assertTrue(sampler.titles().contains("RXTextView"));
+            sampler.type("数字输入");
+            assertTrue(sampler.titles().containsAll(List.of("Number fields", "Material number fields")));
+            sampler.type("媒体");
+            assertTrue(sampler.titles().contains("RXImageView"));
         }));
     }
 
