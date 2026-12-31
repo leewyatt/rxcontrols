@@ -15,8 +15,8 @@ import java.util.List;
 /**
  * Ranges of an {@link RXCartesianChart}, each from a low to a high value, such as the lowest
  * and the highest temperature of a day. The {@linkplain #getValues() values} are the high
- * ends. A range with a missing end is not drawn, and an {@linkplain Shape#AREA area} has a gap
- * there.
+ * ends. A range with a missing end is not drawn, nor does the axis make room for its other end;
+ * an {@linkplain Shape#AREA area} has a gap there.
  */
 public class RXRangeSeries extends RXCartesianSeries {
 

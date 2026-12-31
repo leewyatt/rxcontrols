@@ -24,6 +24,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -105,6 +106,45 @@ public class RXCartesianChartTest {
             second.getValues().clear();
             ChartTestSupport.layout(chart);
             assertEquals(0, ticks(chart).size() % 2, "both axes have a number at each line of the grid");
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    public void anAxisWithoutValuesKeepsTheRangeOfItsStacks(boolean lines) throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXCartesianSeries lower = lines ? stackedLine("lower", 300, 200, 400) : stackedBars("lower", 300, 200, 400);
+            RXCartesianSeries upper = lines ? stackedLine("upper", 300, 200, 400) : stackedBars("upper", 300, 200, 400);
+            RXCartesianChart chart = chart(lower, upper);
+            List<String> before = ticks(chart);
+            chart.getData().forEach(series -> series.getValues().clear());
+            ChartTestSupport.layout(chart);
+            assertEquals(before, ticks(chart));
+            upper.getValues().setAll(0, 0, 0);
+            ChartTestSupport.layout(chart);
+            assertNotEquals(before, ticks(chart), "0 is a value");
+        });
+    }
+
+    private static RXBarSeries stackedBars(String name, Number... values) {
+        RXBarSeries series = new RXBarSeries(name, values);
+        series.setStackGroup("stack");
+        return series;
+    }
+
+    private static RXLineSeries stackedLine(String name, Number... values) {
+        RXLineSeries series = new RXLineSeries(name, values);
+        series.setStackGroup("stack");
+        return series;
+    }
+
+    @ParameterizedTest
+    @EnumSource(RXRangeSeries.Shape.class)
+    public void aRangeWithOneEndDoesNotStretchTheAxis(RXRangeSeries.Shape shape) throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXRangeSeries series = area(Arrays.asList(20, null, 25), List.of(30, 600, 35));
+            series.setShape(shape);
+            assertEquals(List.of("0", "10", "20", "30", "40"), ticks(chart(series)));
         });
     }
 

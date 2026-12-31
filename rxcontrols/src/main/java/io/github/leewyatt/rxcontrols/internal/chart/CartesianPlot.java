@@ -323,12 +323,14 @@ public final class CartesianPlot extends ChartPlot {
                 extent = new double[] {Double.NaN, Double.NaN};
             }
             for (int i = 0; i < categories.nextCount(); i++) {
+                // A missing value of a stack counts as 0 there, and a range with one end is not drawn.
+                if (Double.isNaN(mark.values.aimed(i)) || Double.isNaN(mark.base[i])) {
+                    continue;
+                }
                 boolean start = mark instanceof FloatingMark || mark.stack != null;
                 for (double value : start ? new double[] {mark.top[i], mark.base[i]} : new double[] {mark.top[i]}) {
-                    if (!Double.isNaN(value)) {
-                        extent[0] = Double.isNaN(extent[0]) ? value : Math.min(extent[0], value);
-                        extent[1] = Double.isNaN(extent[1]) ? value : Math.max(extent[1], value);
-                    }
+                    extent[0] = Double.isNaN(extent[0]) ? value : Math.min(extent[0], value);
+                    extent[1] = Double.isNaN(extent[1]) ? value : Math.max(extent[1], value);
                 }
             }
         }
