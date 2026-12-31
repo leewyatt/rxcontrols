@@ -1898,7 +1898,7 @@
 }
 .rx-radio-button.large > .radio > .dot {
     -fx-pref-width: 0.916667em; /* 11 */
-    -fx-pref-height: 0.833333em; /* 10 */
+    -fx-pref-height: 0.916667em; /* 11 */
 }
 .rx-radio-button.large > .state-overlay {
     -fx-pref-width: 3.666667em; /* 44 */
@@ -3607,7 +3607,7 @@
 .rx-command-palette > .container > .header > .back-button > .icon {
     -fx-background-color: -rx-on-surface-secondary;
     -fx-pref-width: 0.583333em; /* 7 */
-    -fx-pref-height: 0.833333em; /* 10 */
+    -fx-pref-height: 0.916667em; /* 11 */
     -fx-shape: "M4 0 L5 1 L2 4 L5 7 L4 8 L0 4 Z";
 }
 
@@ -9418,7 +9418,7 @@
 
 /* A triangle, not the disc of an error, so the kinds differ without their colors. */
 .validation-messages > .message-line:warning > .icon {
-    -fx-pref-height: 0.833333em; /* 10 */
+    -fx-pref-height: 0.916667em; /* 11 */
     -fx-translate-y: 0.208333em; /* 2.5 */
     -fx-background-color: -rx-warning;
     -fx-shape: "M7.1 1.5Q8 0 8.9 1.5L14.6 11.5Q15.4 13 13.7 13H2.3Q0.6 13 1.4 11.5Z M7.2 4.6v4.4h1.6v-4.4z M7.2 10v1.6h1.6v-1.6z";
