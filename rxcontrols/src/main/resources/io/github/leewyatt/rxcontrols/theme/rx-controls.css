@@ -9467,10 +9467,6 @@
 .rx-bbcode-view .paragraph > .link,
 .rx-bbcode-view .heading > .link {
     -fx-fill: -rx-bbcode-link-color;
-}
-
-.rx-bbcode-view .paragraph > .link:hover,
-.rx-bbcode-view .heading > .link:hover {
     -fx-underline: true;
 }
 

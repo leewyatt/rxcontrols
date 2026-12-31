@@ -1093,10 +1093,22 @@ public class RXBBCodeViewSkinTest {
     }
 
     @Test
+    public void textLinksAreUnderlinedByDefault() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = show("[h2][url=https://a.org]Heading[/url][/h2]\n"
+                    + "See [url=https://a.org]this [b]page[/b][/url] or https://b.org");
+            List<String> underlined = flows(view).stream().flatMap(flow -> runs(flow).stream())
+                    .filter(Text::isUnderline).map(Text::getText).toList();
+            assertEquals(List.of("Heading", "this ", "page", "https://b.org"), underlined);
+        });
+    }
+
+    @Test
     public void aLinkWithItsOwnFormatLeavesOthersAlone() throws Exception {
         onFx(() -> {
             RXBBCodeView view = show("[url=https://a.org][color=red][u]red[/u][/color][/url] "
                     + "[url=https://b.org]plain[/url]");
+            setRules(view, ".link { -fx-underline: false; } .link:hover { -fx-underline: true; }");
             view.setStyle("-rx-bbcode-link-color: lime;");
             layout(view);
             BBCodeFlow flow = flows(view).get(0);
