@@ -59,13 +59,24 @@ final class NumberEditor extends TextField {
                 }
                 return typed;
             }
-        }, null, change -> showing ? change : filter.apply(change));
+        }, null, change -> showing ? change : filter.apply(withoutOuterSpace(change)));
         setTextFormatter(formatter);
         formatter.valueProperty().addListener(observable -> {
             if (!showing) {
                 onCommit.accept((BigDecimal) formatter.getValue());
             }
         });
+    }
+
+    // A number copied from a table or a page often comes with a line end or a space.
+    private static TextFormatter.Change withoutOuterSpace(TextFormatter.Change change) {
+        String text = change.getText().strip();
+        if (!text.isEmpty() && text.length() < change.getText().length()) {
+            change.setText(text);
+            int end = change.getRangeStart() + text.length();
+            change.selectRange(end, end);
+        }
+        return change;
     }
 
     /**
@@ -82,6 +93,15 @@ final class NumberEditor extends TextField {
         } finally {
             showing = false;
         }
+    }
+
+    /**
+     * Returns the number the text was last written from.
+     *
+     * @return the number, or {@code null} for none
+     */
+    Number shownNumber() {
+        return formatter.getValue();
     }
 
     /**
@@ -104,9 +124,11 @@ final class NumberEditor extends TextField {
         return !getText().equals(FormattedNumber.of(formatter.getValue(), numberFormat.get()).text());
     }
 
-    // Unchanged text is no input: it may have fewer decimals than the number.
+    // Unchanged text is no input: it may have fewer decimals than the number. A typed number
+    // is rounded to the decimals that will be shown, so that people get what they see.
     private BigDecimal read(String text) {
-        return isChanged() ? parser.fromString(text) : null;
+        BigDecimal typed = isChanged() ? parser.fromString(text) : null;
+        return typed == null ? null : parser.fromString(FormattedNumber.of(typed, numberFormat.get()).text());
     }
 
     /** {@inheritDoc} */

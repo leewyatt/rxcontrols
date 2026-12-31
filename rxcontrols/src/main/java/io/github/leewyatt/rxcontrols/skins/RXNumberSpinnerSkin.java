@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXNumberFlow;
 import io.github.leewyatt.rxcontrols.RXNumberSpinner;
 import io.github.leewyatt.rxcontrols.RXNumberSpinner.ButtonLayout;
+import io.github.leewyatt.rxcontrols.internal.NumberSpinnerAccess;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.number.FormattedNumber;
 import io.github.leewyatt.rxcontrols.internal.number.Stepping;
@@ -18,6 +19,7 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleRole;
+import javafx.scene.input.InputMethodEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -83,8 +85,12 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
         }
         activated = true;
         flow.setMouseTransparent(true);
+        // The editor tells assistive technology the same number.
+        flow.setAccessibleRole(AccessibleRole.NODE);
         flow.setClip(flowClip);
-        // Bound, so that no stylesheet can show both numbers.
+        // Bound, so that no stylesheet can show both numbers, or change the size of the
+        // number as soon as someone edits it.
+        disposer.registerBinding(editor.fontProperty(), flow.fontProperty());
         disposer.registerBinding(flow.visibleProperty(), editing.not());
         disposer.registerBinding(editor.opacityProperty(), Bindings.when(editing).then(1.0).otherwise(0.0));
 
@@ -95,7 +101,9 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
         showValue();
         getChildren().addAll(flow, editor, decrementButton, incrementButton);
 
-        disposer.registerListener(spinner.valueProperty(), this::showValue);
+        NumberSpinnerAccess.setCommitAction(spinner, this::finishEditing);
+
+        disposer.registerListener(spinner.valueProperty(), this::onValueChanged);
         disposer.registerListener(spinner.minProperty(), this::updateLimits);
         disposer.registerListener(spinner.maxProperty(), this::updateLimits);
         disposer.registerListener(spinner.numberFormatProperty(), () -> {
@@ -115,6 +123,8 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
         disposer.registerListener(treeShowing, (observable, was, showing) -> repeater.stop());
 
         disposer.registerEventFilter(editor, KeyEvent.KEY_PRESSED, this::onKeyPressed);
+        disposer.registerEventFilter(editor, KeyEvent.KEY_TYPED, this::onKeyTyped);
+        disposer.registerEventFilter(editor, InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, this::onTextComposed);
         disposer.registerEventFilter(editor, MouseEvent.MOUSE_PRESSED, this::onEditorPressed);
         disposer.registerEventHandler(editor, MouseEvent.MOUSE_RELEASED, this::onEditorReleased);
         disposer.registerListener(editor.textProperty(), this::onTextChanged);
@@ -132,6 +142,7 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
     protected void disposeSkin() {
         repeater.stop();
         getSkinnable().pseudoClassStateChanged(FOCUS_WITHIN, false);
+        NumberSpinnerAccess.setCommitAction(getSkinnable(), null);
         getChildren().removeAll(flow, editor, decrementButton, incrementButton);
     }
 
@@ -187,6 +198,14 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
         updateNumberWidth();
     }
 
+    private void onValueChanged() {
+        RXNumberSpinner spinner = getSkinnable();
+        // Setting the same number again, as a refresh does, drops nothing that is typed.
+        if (spinner != null && !(editing.get() && Stepping.same(spinner.getValue(), editor.shownNumber()))) {
+            showValue();
+        }
+    }
+
     private void updateLimits() {
         updateButtons();
         updateNumberWidth();
@@ -217,14 +236,17 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
 
     private void commit(BigDecimal typed) {
         RXNumberSpinner spinner = getSkinnable();
+        if (spinner == null) {
+            // The editor of a replaced skin loses the focus only later.
+            return;
+        }
         stopEditing(typed);
         write(Stepping.clamp(typed, spinner.getMin(), spinner.getMax()));
     }
 
     private void write(BigDecimal number) {
         RXNumberSpinner spinner = getSkinnable();
-        Number before = spinner.getValue();
-        if (before == null || Stepping.compare(number, before) != 0) {
+        if (!Stepping.same(number, spinner.getValue())) {
             spinner.setValue(number);
         }
         showValue();
@@ -308,9 +330,33 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
 
     // ==================== Keyboard ====================
 
+    private void onKeyTyped(KeyEvent event) {
+        String text = event.getCharacter();
+        // Control with Alt is AltGr on Windows, which types characters.
+        boolean shortcut = event.isMetaDown() || event.isControlDown() && !event.isAltDown();
+        if (!shortcut && !text.isEmpty() && !Character.isISOControl(text.charAt(0))) {
+            startTyping();
+        }
+    }
+
+    private void onTextComposed(InputMethodEvent event) {
+        if (!event.getComposed().isEmpty() || !event.getCommitted().isEmpty()) {
+            startTyping();
+        }
+    }
+
+    // Before the first character is there: one that is the same as the number shown, such as
+    // the 1 of 12 typed over 1, does not change the text.
+    private void startTyping() {
+        if (!editing.get()) {
+            editor.selectAll();
+            startEditing();
+        }
+    }
+
     private void onKeyPressed(KeyEvent event) {
         if (!editing.get()) {
-            // Typing replaces the number, and copying takes all of it.
+            // Deleting and pasting replace the number, and copying takes all of it.
             editor.selectAll();
         }
         if (event.isControlDown() || event.isAltDown() || event.isMetaDown()) {
@@ -328,16 +374,23 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
             case LEFT, KP_LEFT, RIGHT, KP_RIGHT, F2 -> startEditing();
             // The key goes on, for example to the default button of a form.
             case ENTER -> finishEditing();
-            case ESCAPE -> {
-                if (editing.get()) {
-                    if (editor.isChanged()) {
-                        event.consume();
-                    }
-                    cancelEditing();
-                }
-            }
+            case ESCAPE -> onEscape(event);
             default -> {
             }
+        }
+    }
+
+    private void onEscape(KeyEvent event) {
+        RXNumberSpinner spinner = getSkinnable();
+        boolean changed = editing.get() && editor.isChanged();
+        event.consume();
+        if (editing.get()) {
+            cancelEditing();
+        }
+        if (!changed) {
+            // The key goes on, for example to close a dialog. A text field with a formatter
+            // would use it up.
+            spinner.fireEvent(event.copyFor(spinner, spinner));
         }
     }
 

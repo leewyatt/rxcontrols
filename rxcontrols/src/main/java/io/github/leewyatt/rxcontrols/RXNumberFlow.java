@@ -63,7 +63,9 @@ import java.util.List;
  * showing on a window, changes apply at once.</p>
  *
  * <p>All digits are equally wide, also in a font with narrower ones, so a changing number
- * keeps its place. The number is one text for assistive technology.</p>
+ * keeps its place. The control does not get narrower than its number, as a part of one
+ * reads as another number: leave the column of a table wide enough. The number is one text
+ * for assistive technology.</p>
  *
  * <p><b>CSS.</b> The style class is {@code rx-number-flow}. {@code -fx-font},
  * {@code -fx-text-fill} and {@code -fx-alignment} work as for a label.</p>
@@ -151,6 +153,8 @@ public class RXNumberFlow extends Control {
      * The format of the number, such as a currency, percent or compact format or a
      * {@link java.text.DecimalFormat} with a pattern. The default is the number format of
      * the default locale. {@code null} writes all decimals, with a point and no grouping.
+     * A format class of your own has to override {@code formatToCharacterIterator} and mark
+     * the integer and fraction digits; otherwise the text fades over as a whole.
      *
      * <p>A format does not report changes made to it. Set up a format first and then set
      * it here; to change it later, set a changed copy.</p>
@@ -314,8 +318,8 @@ public class RXNumberFlow extends Control {
     };
 
     /**
-     * The color of the number. {@code null} draws nothing. Styleable via
-     * {@code -fx-text-fill}.
+     * The color of the number. A gradient colors every digit on its own. {@code null} draws
+     * nothing. Styleable via {@code -fx-text-fill}.
      *
      * @return the text fill property
      */
@@ -416,6 +420,9 @@ public class RXNumberFlow extends Control {
      * Whether the digits roll when the number changes. Turning it off shows the newest
      * number at once. The default is {@code true}. Styleable via {@code -fx-animated}.
      *
+     * <p>In a cell that shows one record after another, turn it off while the number of
+     * the next record is set, or the digits roll from one record to the other.</p>
+     *
      * @return the animated property
      */
     public final BooleanProperty animatedProperty() {
@@ -464,7 +471,8 @@ public class RXNumberFlow extends Control {
      * How long it takes until everything has come to rest after a change. The movement
      * slows down early: nine tenths of the way take four tenths of this time. {@code null}
      * and durations that are not positive and finite show the number at once. The default
-     * is 900 ms. Styleable via {@code -rx-animation-duration}.
+     * is 900 ms. A number that changes several times a second is easier to read with a
+     * shorter one. Styleable via {@code -rx-animation-duration}.
      *
      * @return the animation duration property
      */

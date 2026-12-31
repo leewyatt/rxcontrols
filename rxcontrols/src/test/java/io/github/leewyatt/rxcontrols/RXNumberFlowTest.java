@@ -7,7 +7,9 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
@@ -21,7 +23,9 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
+import java.text.FieldPosition;
 import java.text.NumberFormat;
+import java.text.ParsePosition;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -37,6 +41,8 @@ import static io.github.leewyatt.rxcontrols.PulseTestSupport.startToolkit;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.waitPulses;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -95,6 +101,9 @@ public class RXNumberFlowTest {
             assertEquals("43", flow.queryAccessibleAttribute(AccessibleAttribute.TEXT));
             flow.setAccessibleText("43 visitors");
             assertEquals("43 visitors", flow.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            for (Node text : flow.lookupAll(".text")) {
+                assertEquals(AccessibleRole.NODE, text.getAccessibleRole(), "a digit is not read on its own");
+            }
         });
     }
 
@@ -257,6 +266,82 @@ public class RXNumberFlowTest {
     }
 
     @Test
+    void keepsRollingWhenItsStyleChanges() throws Exception {
+        RXNumberFlow flow = onFx(() -> new RXNumberFlow(1));
+        HBox row = onFx(() -> new HBox(flow));
+        Stage stage = onFx(() -> show(row));
+        runFx(() -> stage.getScene().getStylesheets().add(
+                "data:text/css,.rx-number-flow{-fx-font-size:26px;} .up{-fx-text-fill:green;}"));
+        waitPulses(100);
+        List<Runnable> changes = List.of(() -> flow.getStyleClass().add("up"),
+                () -> flow.setStyle("-fx-text-fill: red;"), () -> row.setStyle("-fx-background-color: beige;"));
+        for (int i = 0; i < changes.size(); i++) {
+            int value = 555 * (i + 1);
+            Runnable change = changes.get(i);
+            runFx(() -> {
+                flow.setValue(value);
+                change.run();
+            });
+            waitPulses(100);
+            assertTrue(onFx(() -> isRolling(flow)), "change " + i);
+            assertEquals(26.0, onFx(() -> flow.getFont().getSize()));
+        }
+        runFx(stage::hide);
+    }
+
+    @Test
+    void doesNotCollectTextsThatFadedOut() throws Exception {
+        RXNumberFlow flow = onFx(() -> new RXNumberFlow(0));
+        Stage stage = onFx(() -> {
+            // Tells nothing about its digits, so every text is new.
+            flow.setNumberFormat(new NumberFormat() {
+                @Override
+                public StringBuffer format(double number, StringBuffer to, FieldPosition position) {
+                    return to.append(number).append(" MB");
+                }
+
+                @Override
+                public StringBuffer format(long number, StringBuffer to, FieldPosition position) {
+                    return to.append(number).append(" MB");
+                }
+
+                @Override
+                public Number parse(String source, ParsePosition position) {
+                    return null;
+                }
+            });
+            flow.setAnimationDuration(Duration.millis(200.0));
+            return show(new StackPane(flow));
+        });
+        waitPulses(100);
+        for (int i = 1; i <= 50; i++) {
+            int value = i;
+            runFx(() -> flow.setValue(value));
+            waitPulses(20);
+        }
+        runFx(() -> {
+            int texts = flow.lookupAll(".text").size();
+            assertTrue(texts < 25, texts + " texts after 50 changes");
+            stage.hide();
+        });
+    }
+
+    @Test
+    void theSameNumberAgainStartsNothing() throws Exception {
+        RXNumberFlow flow = onFx(() -> new RXNumberFlow(1000.5));
+        Stage stage = onFx(() -> show(new StackPane(flow)));
+        waitPulses(100);
+        runFx(() -> {
+            Node digits = ((Parent) flow.getChildrenUnmodifiable().get(0)).getChildrenUnmodifiable().get(0);
+            flow.setValue(new BigDecimal("1000.50"));
+            assertNull(digits.getClip(), "digits are cut off only while they roll");
+            flow.setValue(1000.6);
+            assertNotNull(digits.getClip());
+            stage.hide();
+        });
+    }
+
+    @Test
     void aHiddenNumberDoesNotKeepRolling() throws Exception {
         RXNumberFlow flow = onFx(() -> new RXNumberFlow(1));
         Stage stage = onFx(() -> show(new StackPane(flow)));
@@ -321,6 +406,10 @@ public class RXNumberFlowTest {
         root.applyCss();
         root.autosize();
         root.layout();
+    }
+
+    private static boolean isRolling(RXNumberFlow flow) {
+        return flow.lookupAll(".text").stream().anyMatch(text -> text.isVisible() && text.getTranslateY() != 0.0);
     }
 
     /** What a reader sees, from left to right. */

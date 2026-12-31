@@ -28,7 +28,7 @@ class DigitRollTest {
         assertEquals(-1, step(0, 59, 60, 1), "the tens go from 0 to 5 in one step");
         assertEquals(1, step(59, 0, 60, 1));
         assertEquals(1, step(23, 0, 24, 1), "from 2 to 0");
-        assertEquals(-3, step(23, 0, 24, 0) - 10, "the hours skip 4 to 9");
+        assertEquals(7, step(23, 0, 24, 0), "from 3 on to 0");
     }
 
     @Test

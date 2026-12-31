@@ -29,6 +29,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -40,7 +41,7 @@ import java.util.Set;
 public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
 
     // How much of the height of a line fades out at the top and the bottom while digits
-    // roll. Digits at rest are lower than that.
+    // roll. In most fonts, digits at rest are lower than that.
     private static final double FADE = 0.16;
     private static final double NANOS_PER_MILLI = 1_000_000.0;
 
@@ -60,7 +61,10 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
     private final Spring digitsEnd = new Spring(0.0);
 
     private NumberMetrics metrics = new NumberMetrics(Font.getDefault());
+    private Font measuredFont;
     private Number shownValue;
+    // Null while the glyphs have to be made anew.
+    private String shownText;
     // The zero of the script the digits are written in, for places on their way out.
     private char zero = '0';
     private double contentWidth;
@@ -112,9 +116,11 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
                 new Stop(1.0 - FADE, Color.BLACK), new Stop(1.0, Color.TRANSPARENT)));
         getChildren().add(content);
 
-        disposer.registerListener(flow.valueProperty(), this::update);
+        disposer.registerListener(flow.valueProperty(), this::onValueChanged);
         disposer.registerListener(flow.numberFormatProperty(), this::update);
-        disposer.registerListener(flow.fontProperty(), this::rebuild);
+        // Measured in the layout: when any style changes, CSS may reset the font and set the
+        // same one again, which must not end an animation.
+        disposer.registerListener(flow.fontProperty(), flow::requestLayout);
         disposer.registerListener(flow.effectiveNodeOrientationProperty(), this::rebuild);
         disposer.registerListener(flow.animatedProperty(), this::finishUnlessAnimated);
         disposer.registerListener(treeShowing, this::finishUnlessAnimated);
@@ -131,14 +137,31 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
 
     // ==================== Number ====================
 
+    private void onValueChanged() {
+        RXNumberFlow flow = getSkinnable();
+        if (!running && flow.getText().equals(shownText)) {
+            // Nothing to animate, as when a value is polled.
+            shownValue = flow.getValue();
+        } else {
+            update();
+        }
+    }
+
     private void update() {
         show(isAnimated());
+    }
+
+    private void updateFont() {
+        if (!Objects.equals(getSkinnable().getFont(), measuredFont)) {
+            rebuild();
+        }
     }
 
     // The sizes of all glyphs change with the font, and their order with the orientation.
     private void rebuild() {
         clear();
-        metrics = new NumberMetrics(getSkinnable().getFont());
+        measuredFont = getSkinnable().getFont();
+        metrics = new NumberMetrics(measuredFont);
         window.setHeight(metrics.lineHeight());
         show(false);
         getSkinnable().requestLayout();
@@ -149,6 +172,7 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
             release(glyph);
         }
         glyphs.clear();
+        shownText = null;
     }
 
     private void show(boolean animate) {
@@ -156,6 +180,7 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
         Number value = flow.getValue();
         int direction = DigitRoll.direction(shownValue, value, flow.getWrapAt());
         shownValue = value;
+        shownText = flow.getText();
         List<NumberPart> parts = FormattedNumber.of(value, flow.getNumberFormat())
                 .partsOnScreen(flow.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT);
 
@@ -304,8 +329,14 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
         for (Spring edge : edges()) {
             edge.advance(time, Spring.SETTLE_STIFFNESS);
         }
-        for (NumberGlyph glyph : glyphs.values()) {
+        for (Iterator<NumberGlyph> iterator = glyphs.values().iterator(); iterator.hasNext(); ) {
+            NumberGlyph glyph = iterator.next();
             glyph.advance(time);
+            // Not only at the end, which a number that changes all the time never reaches.
+            if (glyph.isGone()) {
+                release(glyph);
+                iterator.remove();
+            }
         }
         place();
     }
@@ -350,6 +381,7 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
     /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
+        updateFont();
         Pos alignment = getSkinnable().getAlignment();
         double left = switch (alignment == null ? HPos.LEFT : alignment.getHpos()) {
             case LEFT -> x;
@@ -374,6 +406,7 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
+        updateFont();
         return leftInset + contentWidth + rightInset;
     }
 
@@ -381,6 +414,7 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
+        updateFont();
         return topInset + metrics.lineHeight() + bottomInset;
     }
 
@@ -418,6 +452,7 @@ public class RXNumberFlowSkin extends RXSkinBase<RXNumberFlow> {
     @Override
     protected double computeBaselineOffset(double topInset, double rightInset,
                                            double bottomInset, double leftInset) {
+        updateFont();
         // Parents ask before they set the height for the first time.
         double height = getSkinnable().getHeight();
         double h = height > 0.0 ? height - topInset - bottomInset : metrics.lineHeight();

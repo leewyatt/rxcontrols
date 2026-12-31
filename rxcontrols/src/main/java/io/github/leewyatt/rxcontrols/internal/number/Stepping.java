@@ -33,18 +33,17 @@ public final class Stepping {
     }
 
     /**
-     * Returns the number itself if it is within the limits, or else the nearer limit.
+     * Returns the number itself if it is within the limits, or else the nearer limit. If
+     * the minimum is above the maximum, the result is the minimum.
      *
      * @param number the number
      * @param min    the lower limit
      * @param max    the upper limit
-     * @return a number within the limits
+     * @return the number or a limit
      */
     public static BigDecimal clamp(BigDecimal number, Number min, Number max) {
-        if (compare(number, max) > 0) {
-            return Decimals.toDecimal(max);
-        }
-        return compare(number, min) < 0 ? Decimals.toDecimal(min) : number;
+        BigDecimal lowered = compare(number, max) > 0 ? Decimals.toDecimal(max) : number;
+        return compare(lowered, min) < 0 ? Decimals.toDecimal(min) : lowered;
     }
 
     /**
@@ -59,5 +58,18 @@ public final class Stepping {
         BigDecimal first = Decimals.toDecimal(a);
         BigDecimal second = Decimals.toDecimal(b);
         return first == null || second == null ? 0 : first.compareTo(second);
+    }
+
+    /**
+     * Returns whether two numbers have the same value, whatever their types are.
+     *
+     * @param a a number, or {@code null}
+     * @param b another number, or {@code null}
+     * @return {@code true} if they are equal or neither is a finite number
+     */
+    public static boolean same(Number a, Number b) {
+        BigDecimal first = Decimals.toDecimal(a);
+        BigDecimal second = Decimals.toDecimal(b);
+        return first == null || second == null ? first == second : first.compareTo(second) == 0;
     }
 }

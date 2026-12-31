@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.internal.number.NumberPart;
 import io.github.leewyatt.rxcontrols.internal.number.Spring;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.geometry.VPos;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Group;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextBoundsType;
@@ -17,6 +18,7 @@ final class NumberGlyph extends Group {
 
     // Below this part of a digit, the neighbor on the reel is not visible yet.
     private static final double AT_REST = 0.001;
+    private static final double INVISIBLE = 0.001;
 
     // Fading ends in half the time of the movement, before the slow last part of it.
     private static final double FADE_SPEED = 2.0;
@@ -59,6 +61,8 @@ final class NumberGlyph extends Group {
         text.setBoundsType(TextBoundsType.LOGICAL_VERTICAL_CENTER);
         text.setTextOrigin(VPos.TOP);
         text.setManaged(false);
+        // Assistive technology reads the control, not its digits one by one.
+        text.setAccessibleRole(AccessibleRole.NODE);
         return text;
     }
 
@@ -68,6 +72,13 @@ final class NumberGlyph extends Group {
 
     boolean isLeaving() {
         return leaving;
+    }
+
+    /**
+     * Returns whether the glyph is on its way out and cannot be seen any more.
+     */
+    boolean isGone() {
+        return leaving && opacity.position() < INVISIBLE;
     }
 
     double target() {

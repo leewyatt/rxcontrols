@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.NumberSpinnerAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.number.Decimals;
 import io.github.leewyatt.rxcontrols.internal.number.FormattedNumber;
@@ -37,6 +38,7 @@ import java.util.List;
  *
  * <pre>{@code
  * RXNumberSpinner guests = new RXNumberSpinner(1, 10, 2);
+ * guests.setNumberFormat(NumberFormat.getIntegerInstance());
  * guests.valueProperty().addListener((observable, before, now) ->
  *         updatePrice(now.intValue()));
  *
@@ -60,10 +62,11 @@ import java.util.List;
  * button is released, the pointer leaves it or the value has reached the limit. Every
  * step changes the value, so do expensive work with a delay.</p>
  *
- * <p><b>Editing.</b> What is typed becomes the value on Enter, when the focus moves on or
- * with the next step, as one change. Escape restores the value, as does text that is empty
- * or no number. A number out of range is set to the nearer limit. If the value changes
- * while someone is typing, the field shows the new value.</p>
+ * <p><b>Editing.</b> What is typed becomes the value on Enter, when the focus moves on,
+ * with the next step or by {@link #commitValue()}, as one change. Escape restores the
+ * value, as does text that is empty or no number. A number out of range is set to the
+ * nearer limit. If the value changes while someone is typing, the field shows the new
+ * value.</p>
  *
  * <p><b>Keyboard.</b> Up and Down take one step; with Shift, and with Page Up and Page
  * Down, ten steps. Home and End move the caret, or go to the limits when the control is
@@ -123,6 +126,10 @@ public class RXNumberSpinner extends Control {
          * Both buttons before the number, one above the other.
          */
         START_VERTICAL
+    }
+
+    static {
+        NumberSpinnerAccess.setCommitActionWriter((spinner, action) -> spinner.commitAction = action);
     }
 
     // ==================== Constructors ====================
@@ -203,7 +210,7 @@ public class RXNumberSpinner extends Control {
         BigDecimal decimal = Decimals.toDecimal(getValue());
         if (decimal != null) {
             BigDecimal clamped = Stepping.clamp(decimal, getMin(), getMax());
-            if (clamped != decimal) {
+            if (!Stepping.same(clamped, decimal)) {
                 value.set(clamped);
             }
         }
@@ -214,7 +221,7 @@ public class RXNumberSpinner extends Control {
     private final ObjectProperty<Number> min = new SimpleObjectProperty<>(this, "min") {
         @Override
         protected void invalidated() {
-            if (Stepping.compare(getMin(), getMax()) > 0) {
+            if (Stepping.compare(getMin(), getMax()) > 0 && !max.isBound()) {
                 setMax(getMin());
             }
             clampValue();
@@ -224,7 +231,7 @@ public class RXNumberSpinner extends Control {
 
     /**
      * The smallest number, or {@code null} for no limit, which is the default. A minimum
-     * above the maximum raises the maximum.
+     * above the maximum raises the maximum, unless that is bound.
      *
      * @return the min property
      */
@@ -255,7 +262,7 @@ public class RXNumberSpinner extends Control {
     private final ObjectProperty<Number> max = new SimpleObjectProperty<>(this, "max") {
         @Override
         protected void invalidated() {
-            if (Stepping.compare(getMin(), getMax()) > 0) {
+            if (Stepping.compare(getMin(), getMax()) > 0 && !min.isBound()) {
                 setMin(getMax());
             }
             clampValue();
@@ -265,7 +272,7 @@ public class RXNumberSpinner extends Control {
 
     /**
      * The largest number, or {@code null} for no limit, which is the default. A maximum
-     * below the minimum lowers the minimum.
+     * below the minimum lowers the minimum, unless that is bound.
      *
      * @return the max property
      */
@@ -332,13 +339,17 @@ public class RXNumberSpinner extends Control {
     }
 
     /**
-     * Raises the number by several steps, or up to the maximum if that is nearer. Text
-     * being typed is dropped.
+     * Raises the number by several steps, or up to the maximum if that is nearer. Counts
+     * from the value, not from what is being typed.
      *
      * @param steps the number of steps
      */
     public final void increment(int steps) {
-        setValue(Stepping.step(getValue(), steps, getStep(), getMin(), getMax()));
+        Number stepped = Stepping.step(getValue(), steps, getStep(), getMin(), getMax());
+        // At a limit there is nothing to report.
+        if (!Stepping.same(stepped, getValue())) {
+            setValue(stepped);
+        }
     }
 
     /**
@@ -349,8 +360,8 @@ public class RXNumberSpinner extends Control {
     }
 
     /**
-     * Lowers the number by several steps, or down to the minimum if that is nearer. Text
-     * being typed is dropped.
+     * Lowers the number by several steps, or down to the minimum if that is nearer. Counts
+     * from the value, not from what is being typed.
      *
      * @param steps the number of steps
      */
@@ -366,8 +377,10 @@ public class RXNumberSpinner extends Control {
     /**
      * The format of the number, also for editing it. Put a unit or a currency into the
      * format. Set the fraction digits to match the {@link #stepProperty() step}: the
-     * default, the number format of the default locale, shows three. {@code null} writes all
-     * decimals, with a point and no grouping.
+     * default, the number format of the default locale, shows three. A typed number is
+     * rounded to them; one that is set is not. For whole numbers, use
+     * {@link NumberFormat#getIntegerInstance()}. {@code null} writes all decimals, with a
+     * point and no grouping.
      *
      * <p>A format does not report changes made to it. Set up a format first and then set
      * it here; to change it later, set a changed copy.</p>
@@ -426,6 +439,21 @@ public class RXNumberSpinner extends Control {
      */
     public final void setEditable(boolean value) {
         editable.set(value);
+    }
+
+    // ==================== Commit ====================
+
+    // What the skin installs: it has the text field.
+    private Runnable commitAction;
+
+    /**
+     * Makes what is being typed the value, as Enter does. Call it before reading the value
+     * while the focus may still be in the field, for example when a shortcut saves a form.
+     */
+    public final void commitValue() {
+        if (commitAction != null) {
+            commitAction.run();
+        }
     }
 
     // ==================== Button Layout ====================
@@ -614,6 +642,9 @@ public class RXNumberSpinner extends Control {
     /**
      * Whether the digits roll when the number changes. Turning it off shows the newest
      * number at once. The default is {@code true}. Styleable via {@code -fx-animated}.
+     *
+     * <p>In a cell that shows one record after another, turn it off while the number of
+     * the next record is set, or the digits roll from one record to the other.</p>
      *
      * @return the animated property
      */

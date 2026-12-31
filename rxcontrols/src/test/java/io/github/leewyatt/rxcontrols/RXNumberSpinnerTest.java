@@ -12,10 +12,12 @@ import javafx.fxml.FXMLLoader;
 import javafx.geometry.Bounds;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
+import javafx.scene.input.InputMethodEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -33,8 +35,10 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
@@ -87,6 +91,23 @@ public class RXNumberSpinnerTest {
     }
 
     @Test
+    void boundLimitsCanMoveOneAfterTheOther() throws Exception {
+        runFx(() -> {
+            IntegerProperty low = new SimpleIntegerProperty(1);
+            IntegerProperty high = new SimpleIntegerProperty(10);
+            RXNumberSpinner spinner = new RXNumberSpinner(null, null, 5);
+            spinner.minProperty().bind(low);
+            spinner.maxProperty().bind(high);
+            low.set(20);
+            high.set(30);
+            assertValue(20, spinner);
+            high.set(3);
+            low.set(1);
+            assertValue(3, spinner);
+        });
+    }
+
+    @Test
     void aBoundValueIsLeftAlone() throws Exception {
         runFx(() -> {
             RXNumberSpinner spinner = laidOut(new RXNumberSpinner(1, 10, 5));
@@ -133,6 +154,17 @@ public class RXNumberSpinnerTest {
         });
     }
 
+    @Test
+    void aStepAtTheLimitReportsNothing() throws Exception {
+        runFx(() -> {
+            RXNumberSpinner spinner = new RXNumberSpinner(1, 10, 10);
+            List<Number> values = values(spinner);
+            spinner.increment();
+            assertEquals(List.of(), values);
+            assertEquals(10, spinner.getValue());
+        });
+    }
+
     // ==================== Editing ====================
 
     @Test
@@ -158,14 +190,43 @@ public class RXNumberSpinnerTest {
     @Test
     void typingReplacesTheNumber() throws Exception {
         runFx(() -> {
-            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(0, 100, 5));
-            for (String digit : List.of("7", "8")) {
-                press(editor(spinner), KeyCode.getKeyCode(digit));
-                editor(spinner).replaceSelection(digit);
+            for (Object[] row : new Object[][] {{5, "7"}, {5, "12"}, {1, "12"}, {1, "10"}, {5, "55"}}) {
+                RXNumberSpinner spinner = laidOut(new RXNumberSpinner(0, 100, (Number) row[0]));
+                keys(spinner, (String) row[1]);
+                assertEditing(spinner, true);
                 press(editor(spinner), KeyCode.ENTER);
-                assertEquals(digit, editor(spinner).getText());
+                assertEquals(row[1], spinner.getValue().toString(), "typed over " + row[0]);
+                assertEditing(spinner, false);
             }
+        });
+    }
+
+    @Test
+    void textOfAnInputMethodReplacesTheNumber() throws Exception {
+        runFx(() -> {
+            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(0, 100, 5));
+            press(editor(spinner), KeyCode.UP);
+            Event.fireEvent(editor(spinner), new InputMethodEvent(
+                    InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, List.of(), "8", 1));
+            assertEditing(spinner, true);
+            press(editor(spinner), KeyCode.ENTER);
             assertValue(8, spinner);
+        });
+    }
+
+    @Test
+    void takesPastedNumbersWithSpaceAround() throws Exception {
+        runFx(() -> {
+            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(0, 100, 5));
+            for (String text : List.of("12\n", " 13", "14 ", "15\r\n")) {
+                type(spinner, text);
+                assertEquals(text.strip(), editor(spinner).getText());
+                assertEquals(2, editor(spinner).getCaretPosition());
+                press(editor(spinner), KeyCode.ENTER);
+                assertEquals(text.strip(), spinner.getValue().toString());
+            }
+            type(spinner, " ");
+            assertEquals("15", editor(spinner).getText(), "a space alone replaces nothing");
         });
     }
 
@@ -223,6 +284,50 @@ public class RXNumberSpinnerTest {
     }
 
     @Test
+    void escapeGoesOnWhenThereIsNothingToRestore() throws Exception {
+        runFx(() -> {
+            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(0, 100, 5));
+            assertFalse(press(editor(spinner), KeyCode.ESCAPE), "not editing");
+            mouse(editor(spinner), MouseEvent.MOUSE_PRESSED, MouseButton.PRIMARY);
+            assertFalse(press(editor(spinner), KeyCode.ESCAPE), "nothing typed");
+            assertEditing(spinner, false);
+            spinner.setEditable(false);
+            assertFalse(press(editor(spinner), KeyCode.ESCAPE), "not editable");
+        });
+    }
+
+    @Test
+    void anApplicationCanCommitWhatIsTyped() throws Exception {
+        runFx(() -> {
+            RXNumberSpinner spinner = new RXNumberSpinner(0, 100, 5);
+            spinner.commitValue();
+            laidOut(spinner);
+            List<Number> values = values(spinner);
+            type(spinner, "12");
+            spinner.commitValue();
+            assertEditing(spinner, false);
+            spinner.commitValue();
+            assertEquals(List.of("12"), texts(values));
+        });
+    }
+
+    @Test
+    void aTypedNumberIsRoundedToWhatIsShown() throws Exception {
+        runFx(() -> {
+            for (String[] row : new String[][] {
+                    {"0", "2.6", "3", "3"}, {"0.00 kg", "1.239", "1.24 kg", "1.24"},
+                    {"0%", "12.6", "13%", "0.13"}, {"#,##0.###", "1234.5678", "1,234.568", "1234.568"}}) {
+                RXNumberSpinner spinner = laidOut(new RXNumberSpinner(null, null, 5));
+                spinner.setNumberFormat(new DecimalFormat(row[0], DecimalFormatSymbols.getInstance(Locale.US)));
+                type(spinner, row[1]);
+                press(editor(spinner), KeyCode.ENTER);
+                assertEquals(row[2], flow(spinner).getText());
+                assertValue(Double.parseDouble(row[3]), spinner);
+            }
+        });
+    }
+
+    @Test
     void textThatIsNoNumberRestoresTheNumber() throws Exception {
         runFx(() -> {
             RXNumberSpinner spinner = laidOut(new RXNumberSpinner(-10, 100, 5));
@@ -261,6 +366,19 @@ public class RXNumberSpinnerTest {
             assertEquals("30", editor(spinner).getText());
             press(editor(spinner), KeyCode.ENTER);
             assertValue(30, spinner);
+        });
+    }
+
+    @Test
+    void settingTheSameNumberKeepsWhatIsBeingTyped() throws Exception {
+        runFx(() -> {
+            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(0, 100, 12.5));
+            type(spinner, "77");
+            spinner.setValue(new BigDecimal("12.50"));
+            assertEditing(spinner, true);
+            assertEquals("77", editor(spinner).getText());
+            press(editor(spinner), KeyCode.ENTER);
+            assertValue(77, spinner);
         });
     }
 
@@ -522,6 +640,20 @@ public class RXNumberSpinnerTest {
         });
     }
 
+    @Test
+    void theNumberKeepsItsSizeWhenItIsEdited() throws Exception {
+        runFx(() -> {
+            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(0, 100, 5));
+            spinner.getScene().getStylesheets().add("data:text/css,.text-field{-fx-font-size:30px;}");
+            relayout(spinner);
+            assertEquals(flow(spinner).getFont(), editor(spinner).getFont());
+            spinner.setStyle("-fx-font-size: 24px;");
+            relayout(spinner);
+            assertEquals(24.0, flow(spinner).getFont().getSize());
+            assertEquals(24.0, editor(spinner).getFont().getSize());
+        });
+    }
+
     // ==================== FXML ====================
 
     @Test
@@ -565,6 +697,7 @@ public class RXNumberSpinnerTest {
             decrement(spinner).executeAccessibleAction(AccessibleAction.FIRE);
             assertValue(5, spinner);
             assertFalse(increment(spinner).getAccessibleText().isEmpty());
+            assertEquals(AccessibleRole.NODE, flow(spinner).getAccessibleRole(), "the number is read once");
         });
     }
 
@@ -587,6 +720,19 @@ public class RXNumberSpinnerTest {
             assertEquals(0, spinner.getChildrenUnmodifiable().size());
             spinner.increment();
             assertValue(7, spinner);
+        });
+    }
+
+    @Test
+    void theEditorOfAReplacedSkinCommitsNothing() throws Exception {
+        runFx(() -> {
+            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(0, 100, 5));
+            type(spinner, "12");
+            TextField replaced = editor(spinner);
+            spinner.setSkin(null);
+            // As the field does by itself when it loses the focus on the next pulse.
+            replaced.commitValue();
+            assertValue(5, spinner);
         });
     }
 
@@ -624,6 +770,14 @@ public class RXNumberSpinnerTest {
         TextField editor = editor(spinner);
         editor.selectAll();
         editor.replaceSelection(text);
+    }
+
+    private static void keys(RXNumberSpinner spinner, String digits) {
+        for (String digit : digits.split("")) {
+            press(editor(spinner), KeyCode.getKeyCode(digit));
+            editor(spinner).fireEvent(new KeyEvent(KeyEvent.KEY_TYPED, digit, "", KeyCode.UNDEFINED,
+                    false, false, false, false));
+        }
     }
 
     private static boolean press(Node node, KeyCode code) {
