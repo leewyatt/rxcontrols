@@ -31,7 +31,7 @@ weight.setButtonLayout(RXNumberSpinner.ButtonLayout.END_VERTICAL);
 weight.valueProperty().addListener((observable, before, now) -> updatePrice(now.doubleValue()));
 ```
 
-输入的数字在按 Enter 或焦点离开时提交一次。按住按钮时每走一步都是一次变化，耗时的操作请延迟执行。如果以输入为主、允许留空，或者模型需要固定的数字类型，改用 `RXIntegerField` 等[强类型数字输入框](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/NumberFieldSamples.java)。
+输入的数字在按 Enter、焦点离开或调用 `commitValue()`（例如用快捷键保存表单）时提交一次，并按显示格式舍入；只要整数时，设置 `NumberFormat.getIntegerInstance()`。按住按钮时每走一步都是一次变化，耗时的操作请延迟执行。如果以输入为主、允许留空，或者模型需要固定的数字类型，改用 `RXIntegerField` 等[强类型数字输入框](../../rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/NumberFieldSamples.java)。
 
 `RXNumberFlow` 只负责显示数字。显示时、分、秒时设置 `wrapAt`，从 00 到 59 就走短的那一边：
 
