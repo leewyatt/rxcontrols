@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
-import io.github.leewyatt.rxcontrols.RXSparkline;
+import io.github.leewyatt.rxcontrols.chart.RXSparkline;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;

@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
-import io.github.leewyatt.rxcontrols.RXChartItem;
-import io.github.leewyatt.rxcontrols.RXDonutChart;
+import io.github.leewyatt.rxcontrols.chart.RXChartItem;
+import io.github.leewyatt.rxcontrols.chart.RXDonutChart;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.collections.ObservableList;
 import javafx.geometry.NodeOrientation;

@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.RXChartItem;
-import io.github.leewyatt.rxcontrols.RXDonutChart;
+import io.github.leewyatt.rxcontrols.chart.RXChartItem;
+import io.github.leewyatt.rxcontrols.chart.RXDonutChart;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 

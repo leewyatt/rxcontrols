@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
-import io.github.leewyatt.rxcontrols.RXCartesianSeries;
+import io.github.leewyatt.rxcontrols.chart.RXCartesianSeries;
 import javafx.collections.ObservableList;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;

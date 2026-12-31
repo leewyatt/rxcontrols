@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.RXGauge;
+import io.github.leewyatt.rxcontrols.chart.RXGauge;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.beans.property.Property;
 import javafx.geometry.Insets;

@@ -1,11 +1,11 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
-import io.github.leewyatt.rxcontrols.RXBarSeries;
-import io.github.leewyatt.rxcontrols.RXCartesianChart;
-import io.github.leewyatt.rxcontrols.RXCartesianSeries;
-import io.github.leewyatt.rxcontrols.RXLineSeries;
-import io.github.leewyatt.rxcontrols.RXRangeSeries;
-import io.github.leewyatt.rxcontrols.RXWaterfallSeries;
+import io.github.leewyatt.rxcontrols.chart.RXBarSeries;
+import io.github.leewyatt.rxcontrols.chart.RXCartesianChart;
+import io.github.leewyatt.rxcontrols.chart.RXCartesianSeries;
+import io.github.leewyatt.rxcontrols.chart.RXLineSeries;
+import io.github.leewyatt.rxcontrols.chart.RXRangeSeries;
+import io.github.leewyatt.rxcontrols.chart.RXWaterfallSeries;
 import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.scene.Group;

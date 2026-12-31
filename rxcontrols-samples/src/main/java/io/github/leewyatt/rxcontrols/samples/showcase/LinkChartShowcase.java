@@ -1,8 +1,8 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.RXChartLink;
-import io.github.leewyatt.rxcontrols.RXChartNode;
-import io.github.leewyatt.rxcontrols.RXLinkChart;
+import io.github.leewyatt.rxcontrols.chart.RXChartLink;
+import io.github.leewyatt.rxcontrols.chart.RXChartNode;
+import io.github.leewyatt.rxcontrols.chart.RXLinkChart;
 import javafx.scene.control.Button;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.TextField;

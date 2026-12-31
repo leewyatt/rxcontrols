@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
-import io.github.leewyatt.rxcontrols.RXCartesianSeries;
+import io.github.leewyatt.rxcontrols.chart.RXCartesianSeries;
 import javafx.scene.text.Text;
 
 import java.util.function.IntToDoubleFunction;

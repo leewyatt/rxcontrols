@@ -1,11 +1,11 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXButton;
-import io.github.leewyatt.rxcontrols.RXChart;
-import io.github.leewyatt.rxcontrols.RXChartItem;
-import io.github.leewyatt.rxcontrols.RXChartLink;
-import io.github.leewyatt.rxcontrols.RXGauge;
-import io.github.leewyatt.rxcontrols.RXSparkline;
+import io.github.leewyatt.rxcontrols.chart.RXChart;
+import io.github.leewyatt.rxcontrols.chart.RXChartItem;
+import io.github.leewyatt.rxcontrols.chart.RXChartLink;
+import io.github.leewyatt.rxcontrols.chart.RXGauge;
+import io.github.leewyatt.rxcontrols.chart.RXSparkline;
 import io.github.leewyatt.rxcontrols.utils.RXFormat;
 import javafx.geometry.Pos;
 import javafx.scene.Node;

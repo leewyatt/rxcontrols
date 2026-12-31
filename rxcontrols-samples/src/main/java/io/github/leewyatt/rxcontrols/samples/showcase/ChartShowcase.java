@@ -1,10 +1,10 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.RXChart;
-import io.github.leewyatt.rxcontrols.RXChartElement;
-import io.github.leewyatt.rxcontrols.RXChartItem;
-import io.github.leewyatt.rxcontrols.RXChartLink;
-import io.github.leewyatt.rxcontrols.RXChartSeries;
+import io.github.leewyatt.rxcontrols.chart.RXChart;
+import io.github.leewyatt.rxcontrols.chart.RXChartElement;
+import io.github.leewyatt.rxcontrols.chart.RXChartItem;
+import io.github.leewyatt.rxcontrols.chart.RXChartLink;
+import io.github.leewyatt.rxcontrols.chart.RXChartSeries;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.Property;

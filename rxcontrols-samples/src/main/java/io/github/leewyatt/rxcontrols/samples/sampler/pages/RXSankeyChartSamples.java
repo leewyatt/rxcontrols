@@ -1,11 +1,11 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.RXChartLink;
-import io.github.leewyatt.rxcontrols.RXChartNode;
-import io.github.leewyatt.rxcontrols.RXSankeyChart;
-import io.github.leewyatt.rxcontrols.RXSankeyChart.NodeAlignment;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
+import io.github.leewyatt.rxcontrols.chart.RXChartLink;
+import io.github.leewyatt.rxcontrols.chart.RXChartNode;
+import io.github.leewyatt.rxcontrols.chart.RXSankeyChart.NodeAlignment;
+import io.github.leewyatt.rxcontrols.chart.RXSankeyChart;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.layout.VBox;

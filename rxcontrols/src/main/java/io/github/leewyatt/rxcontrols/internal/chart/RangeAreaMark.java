@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
-import io.github.leewyatt.rxcontrols.RXCartesianSeries;
-import io.github.leewyatt.rxcontrols.RXRangeSeries;
+import io.github.leewyatt.rxcontrols.chart.RXCartesianSeries;
+import io.github.leewyatt.rxcontrols.chart.RXRangeSeries;
 import javafx.scene.Group;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;

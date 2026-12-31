@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.RXSparkline;
+import io.github.leewyatt.rxcontrols.chart.RXSparkline;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;

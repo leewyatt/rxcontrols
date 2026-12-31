@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
-import io.github.leewyatt.rxcontrols.RXChartElement;
 
+import io.github.leewyatt.rxcontrols.chart.RXChartElement;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;

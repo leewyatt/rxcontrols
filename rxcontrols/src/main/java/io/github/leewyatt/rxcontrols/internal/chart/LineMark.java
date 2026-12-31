@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
-import io.github.leewyatt.rxcontrols.RXLineSeries;
+import io.github.leewyatt.rxcontrols.chart.RXLineSeries;
 import javafx.scene.Group;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.ClosePath;

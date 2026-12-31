@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.RXChartSeries;
-import io.github.leewyatt.rxcontrols.RXStreamChart;
+import io.github.leewyatt.rxcontrols.chart.RXChartSeries;
+import io.github.leewyatt.rxcontrols.chart.RXStreamChart;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;

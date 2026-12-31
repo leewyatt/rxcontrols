@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.RXRadialBarChart;
+import io.github.leewyatt.rxcontrols.chart.RXRadialBarChart;
 import javafx.scene.Node;
 
 import java.util.List;

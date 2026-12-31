@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.skins;
 
-import io.github.leewyatt.rxcontrols.RXGauge;
+import io.github.leewyatt.rxcontrols.chart.RXGauge;
 import io.github.leewyatt.rxcontrols.event.RXAnimationEvent;
 import io.github.leewyatt.rxcontrols.internal.chart.ChartTexts;
 import io.github.leewyatt.rxcontrols.internal.chart.GaugeArc;
