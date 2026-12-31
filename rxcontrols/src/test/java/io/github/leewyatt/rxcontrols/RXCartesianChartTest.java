@@ -879,6 +879,37 @@ public class RXCartesianChartTest {
         });
     }
 
+    /** The later series is in front, and the area of a stack is opaque. */
+    @ParameterizedTest
+    @CsvSource({"true, HORIZONTAL", "true, VERTICAL", "false, HORIZONTAL", "false, VERTICAL"})
+    public void aLineBehindTheAreaOfAStackCannotBeClicked(boolean behind, Orientation orientation) throws Exception {
+        PulseTestSupport.runFx(() -> {
+            RXLineSeries goal = new RXLineSeries("goal", 20, 20, 20);
+            RXLineSeries lower = stackedLine("lower", 80, 80);
+            RXLineSeries upper = stackedLine("upper", 40, 40, 40);
+            lower.setAreaVisible(true);
+            upper.setAreaVisible(true);
+            RXCartesianChart chart = behind ? chart(goal, lower, upper) : chart(lower, upper, goal);
+            chart.setOrientation(orientation);
+            ChartTestSupport.layout(chart);
+            List<RXChartActionEvent> events = new ArrayList<>();
+            chart.setOnAction(events::add);
+            Path path = (Path) ChartTestSupport.parts(chart, ".line").stream()
+                    .filter(node -> !((Path) node).getElements().isEmpty()).findFirst().orElseThrow();
+            Bounds line = path.getBoundsInParent();
+            boolean vertical = orientation == Orientation.VERTICAL;
+            // At the first value, between the first two, and where the lower area runs out to its missing one.
+            for (double part : new double[] {0.0, 0.3, 0.8, 1.0}) {
+                ChartTestSupport.mouse(chart, MouseEvent.MOUSE_CLICKED,
+                        vertical ? line.getMinX() + 3.0 + (line.getWidth() - 6.0) * part : line.getCenterX(),
+                        vertical ? line.getCenterY() : line.getMinY() + 3.0 + (line.getHeight() - 6.0) * part);
+            }
+            assertEquals(behind ? Arrays.asList(lower, lower, null, upper) : List.of(goal, goal, goal, goal),
+                    events.stream().map(RXChartActionEvent::getElement).toList());
+            assertEquals(List.of(0, 1, 2, 2), events.stream().map(RXChartActionEvent::getIndex).toList());
+        });
+    }
+
     @Test
     public void aSharpPeakIsNotClickedFarAboveIt() throws Exception {
         PulseTestSupport.runFx(() -> {
