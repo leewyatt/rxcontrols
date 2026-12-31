@@ -1,9 +1,9 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
-import io.github.leewyatt.rxcontrols.RXSparkline;
 import io.github.leewyatt.rxcontrols.RXTableCell;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableView;
+import io.github.leewyatt.rxcontrols.chart.RXSparkline;
 import javafx.application.Application;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.FXCollections;

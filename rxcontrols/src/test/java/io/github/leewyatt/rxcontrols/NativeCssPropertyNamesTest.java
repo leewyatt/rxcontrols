@@ -1,5 +1,12 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.chart.RXCartesianChart;
+import io.github.leewyatt.rxcontrols.chart.RXChordChart;
+import io.github.leewyatt.rxcontrols.chart.RXDonutChart;
+import io.github.leewyatt.rxcontrols.chart.RXFunnelChart;
+import io.github.leewyatt.rxcontrols.chart.RXGauge;
+import io.github.leewyatt.rxcontrols.chart.RXRadialBarChart;
+import io.github.leewyatt.rxcontrols.chart.RXSparkline;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import io.github.leewyatt.rxcontrols.layout.RXDashboardPane;
 import io.github.leewyatt.rxcontrols.layout.RXFlowPane;

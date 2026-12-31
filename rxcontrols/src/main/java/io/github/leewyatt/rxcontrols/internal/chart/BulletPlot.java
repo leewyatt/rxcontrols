@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
-import io.github.leewyatt.rxcontrols.RXBulletChart;
-import io.github.leewyatt.rxcontrols.RXBulletItem;
+import io.github.leewyatt.rxcontrols.chart.RXBulletChart;
+import io.github.leewyatt.rxcontrols.chart.RXBulletItem;
 import javafx.geometry.Insets;
 import javafx.scene.Group;
 import javafx.scene.control.Label;

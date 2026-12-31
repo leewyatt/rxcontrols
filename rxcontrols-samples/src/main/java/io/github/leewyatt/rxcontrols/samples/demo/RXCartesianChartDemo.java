@@ -1,8 +1,8 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
-import io.github.leewyatt.rxcontrols.RXBarSeries;
-import io.github.leewyatt.rxcontrols.RXCartesianChart;
-import io.github.leewyatt.rxcontrols.RXLineSeries;
+import io.github.leewyatt.rxcontrols.chart.RXBarSeries;
+import io.github.leewyatt.rxcontrols.chart.RXCartesianChart;
+import io.github.leewyatt.rxcontrols.chart.RXLineSeries;
 import io.github.leewyatt.rxcontrols.utils.RXFormat;
 import javafx.application.Application;
 import javafx.geometry.Insets;

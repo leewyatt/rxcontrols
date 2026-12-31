@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.RXChartItem;
-import io.github.leewyatt.rxcontrols.RXFunnelChart;
+import io.github.leewyatt.rxcontrols.chart.RXChartItem;
+import io.github.leewyatt.rxcontrols.chart.RXFunnelChart;
 import javafx.geometry.Orientation;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextField;

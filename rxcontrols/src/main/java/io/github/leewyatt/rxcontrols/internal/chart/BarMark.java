@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
-import io.github.leewyatt.rxcontrols.RXBarSeries;
+import io.github.leewyatt.rxcontrols.chart.RXBarSeries;
 import javafx.geometry.Insets;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.BackgroundFill;

@@ -1,5 +1,5 @@
 /**
- * JavaFX controls, layout containers, skins and animations. Requiring this module
+ * JavaFX controls, charts, layout containers, skins and animations. Requiring this module
  * also reads {@code javafx.controls}, which its public API extends, and
  * {@code java.prefs}, whose {@code Preferences} it takes.
  */
@@ -15,6 +15,7 @@ module rxcontrols {
     exports io.github.leewyatt.rxcontrols.animation.page;
     exports io.github.leewyatt.rxcontrols.bbcode;
     exports io.github.leewyatt.rxcontrols.carousel;
+    exports io.github.leewyatt.rxcontrols.chart;
     exports io.github.leewyatt.rxcontrols.event;
     exports io.github.leewyatt.rxcontrols.layout;
     exports io.github.leewyatt.rxcontrols.lrc;

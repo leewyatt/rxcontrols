@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
-import io.github.leewyatt.rxcontrols.RXGauge;
+import io.github.leewyatt.rxcontrols.chart.RXGauge;
 import javafx.application.Application;
 import javafx.beans.InvalidationListener;
 import javafx.geometry.Insets;

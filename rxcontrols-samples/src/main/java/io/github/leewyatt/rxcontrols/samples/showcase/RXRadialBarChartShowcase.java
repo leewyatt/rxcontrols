@@ -1,8 +1,8 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.RXChartItem;
-import io.github.leewyatt.rxcontrols.RXRadialBarChart;
 
+import io.github.leewyatt.rxcontrols.chart.RXChartItem;
+import io.github.leewyatt.rxcontrols.chart.RXRadialBarChart;
 import java.util.List;
 
 /**

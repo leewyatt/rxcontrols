@@ -1,8 +1,8 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXButton;
-import io.github.leewyatt.rxcontrols.RXChartItem;
-import io.github.leewyatt.rxcontrols.RXDonutChart;
+import io.github.leewyatt.rxcontrols.chart.RXChartItem;
+import io.github.leewyatt.rxcontrols.chart.RXDonutChart;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;

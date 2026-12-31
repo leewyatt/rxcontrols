@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
-import io.github.leewyatt.rxcontrols.RXSankeyChart.NodeAlignment;
 
+import io.github.leewyatt.rxcontrols.chart.RXSankeyChart.NodeAlignment;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;

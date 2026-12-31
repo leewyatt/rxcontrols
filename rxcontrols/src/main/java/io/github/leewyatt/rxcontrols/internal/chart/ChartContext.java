@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
-import io.github.leewyatt.rxcontrols.RXChartElement;
+import io.github.leewyatt.rxcontrols.chart.RXChartElement;
 import javafx.scene.paint.Color;
 
 import java.util.List;

@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
-import io.github.leewyatt.rxcontrols.RXChartSeries;
-import io.github.leewyatt.rxcontrols.RXHeatmapChart;
+import io.github.leewyatt.rxcontrols.chart.RXChartSeries;
+import io.github.leewyatt.rxcontrols.chart.RXHeatmapChart;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;

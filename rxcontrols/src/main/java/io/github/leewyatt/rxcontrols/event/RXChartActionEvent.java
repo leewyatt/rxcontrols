@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.event;
 
-import io.github.leewyatt.rxcontrols.RXChart;
-import io.github.leewyatt.rxcontrols.RXChartElement;
+import io.github.leewyatt.rxcontrols.chart.RXChart;
+import io.github.leewyatt.rxcontrols.chart.RXChartElement;
 import javafx.event.Event;
 import javafx.event.EventType;
 
@@ -46,7 +46,7 @@ public class RXChartActionEvent extends Event {
     /**
      * Returns the position of the clicked value in its series, which is also the position of
      * its category. A missing value cannot be clicked, even where a chart draws it as 0. Only a
-     * total of an {@link io.github.leewyatt.rxcontrols.RXWaterfallSeries} may have no value of
+     * total of an {@link io.github.leewyatt.rxcontrols.chart.RXWaterfallSeries} may have no value of
      * its own.
      *
      * @return the position, or {@code -1} for a chart whose elements have a single value

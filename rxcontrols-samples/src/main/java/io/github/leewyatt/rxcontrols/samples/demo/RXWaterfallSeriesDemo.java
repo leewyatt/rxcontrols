@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
-import io.github.leewyatt.rxcontrols.RXCartesianChart;
-import io.github.leewyatt.rxcontrols.RXWaterfallSeries;
+import io.github.leewyatt.rxcontrols.chart.RXCartesianChart;
+import io.github.leewyatt.rxcontrols.chart.RXWaterfallSeries;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;

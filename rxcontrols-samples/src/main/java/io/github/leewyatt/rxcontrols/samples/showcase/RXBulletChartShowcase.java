@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.RXBulletChart;
-import io.github.leewyatt.rxcontrols.RXBulletItem;
+import io.github.leewyatt.rxcontrols.chart.RXBulletChart;
+import io.github.leewyatt.rxcontrols.chart.RXBulletItem;
 import javafx.scene.control.TextField;
 
 import java.util.List;

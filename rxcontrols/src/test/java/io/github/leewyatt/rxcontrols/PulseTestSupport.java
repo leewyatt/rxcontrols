@@ -15,12 +15,12 @@ import java.util.concurrent.atomic.AtomicReference;
  * show a root in a real window, and let time pass on the test thread so the
  * animation timer keeps pulsing in between.
  */
-final class PulseTestSupport {
+public final class PulseTestSupport {
 
     private PulseTestSupport() {
     }
 
-    static void startToolkit() throws InterruptedException {
+    public static void startToolkit() throws InterruptedException {
         CountDownLatch latch = new CountDownLatch(1);
         try {
             Platform.startup(latch::countDown);
@@ -34,7 +34,7 @@ final class PulseTestSupport {
         Platform.setImplicitExit(false);
     }
 
-    static <T> T onFx(Callable<T> task) throws InterruptedException {
+    public static <T> T onFx(Callable<T> task) throws InterruptedException {
         CountDownLatch latch = new CountDownLatch(1);
         AtomicReference<T> result = new AtomicReference<>();
         AtomicReference<Throwable> error = new AtomicReference<>();
@@ -56,7 +56,7 @@ final class PulseTestSupport {
         return result.get();
     }
 
-    static void runFx(Runnable task) throws InterruptedException {
+    public static void runFx(Runnable task) throws InterruptedException {
         onFx(() -> {
             task.run();
             return null;
@@ -64,7 +64,7 @@ final class PulseTestSupport {
     }
 
     /** Shows {@code root} in a new window; call on the FX thread. */
-    static Stage show(Parent root) {
+    public static Stage show(Parent root) {
         Stage stage = new Stage();
         stage.setScene(new Scene(root, 240.0, 240.0));
         stage.show();
@@ -72,7 +72,7 @@ final class PulseTestSupport {
     }
 
     /** Lets real pulses run for about {@code millis} milliseconds. */
-    static void waitPulses(long millis) throws InterruptedException {
+    public static void waitPulses(long millis) throws InterruptedException {
         Thread.sleep(millis);
     }
 }

@@ -1,9 +1,9 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.RXChartLink;
-import io.github.leewyatt.rxcontrols.RXSankeyChart;
-import io.github.leewyatt.rxcontrols.RXSankeyChart.NodeAlignment;
 
+import io.github.leewyatt.rxcontrols.chart.RXChartLink;
+import io.github.leewyatt.rxcontrols.chart.RXSankeyChart.NodeAlignment;
+import io.github.leewyatt.rxcontrols.chart.RXSankeyChart;
 import java.util.List;
 
 /**

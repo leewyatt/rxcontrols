@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
-import io.github.leewyatt.rxcontrols.RXWaterfallSeries;
+import io.github.leewyatt.rxcontrols.chart.RXWaterfallSeries;
 import javafx.geometry.Insets;
 import javafx.scene.Group;
 import javafx.scene.Node;

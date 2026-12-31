@@ -1,13 +1,13 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.RXBarSeries;
-import io.github.leewyatt.rxcontrols.RXCartesianChart;
-import io.github.leewyatt.rxcontrols.RXCartesianSeries;
-import io.github.leewyatt.rxcontrols.RXLineSeries;
-import io.github.leewyatt.rxcontrols.RXRangeSeries;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
-import io.github.leewyatt.rxcontrols.RXWaterfallSeries;
+import io.github.leewyatt.rxcontrols.chart.RXBarSeries;
+import io.github.leewyatt.rxcontrols.chart.RXCartesianChart;
+import io.github.leewyatt.rxcontrols.chart.RXCartesianSeries;
+import io.github.leewyatt.rxcontrols.chart.RXLineSeries;
+import io.github.leewyatt.rxcontrols.chart.RXRangeSeries;
+import io.github.leewyatt.rxcontrols.chart.RXWaterfallSeries;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;

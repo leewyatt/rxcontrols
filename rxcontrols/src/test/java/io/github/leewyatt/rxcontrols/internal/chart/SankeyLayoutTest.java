@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.chart;
 
-import io.github.leewyatt.rxcontrols.RXSankeyChart.NodeAlignment;
+import io.github.leewyatt.rxcontrols.chart.RXSankeyChart.NodeAlignment;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;

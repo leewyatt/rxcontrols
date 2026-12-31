@@ -1,9 +1,9 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.RXChartElement;
-import io.github.leewyatt.rxcontrols.RXChartLink;
-import io.github.leewyatt.rxcontrols.RXChartNode;
-import io.github.leewyatt.rxcontrols.RXChordChart;
+import io.github.leewyatt.rxcontrols.chart.RXChartElement;
+import io.github.leewyatt.rxcontrols.chart.RXChartLink;
+import io.github.leewyatt.rxcontrols.chart.RXChartNode;
+import io.github.leewyatt.rxcontrols.chart.RXChordChart;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
