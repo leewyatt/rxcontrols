@@ -210,6 +210,7 @@ The 17 categories below follow the order in RXSampler. Each listed type counts s
 | Component | Purpose |
 |---|---|
 | `RXButton` | Standard JavaFX Button semantics with bounded ripple and state overlay feedback. |
+| `RXTransitionButton` | Button with normal and alternate content faces joined by a page transition. |
 | `RXFloatingActionButton` | Floating-action-button presentation built on `RXButton`. |
 | `RXFillButton` | Button with a reversible fill decoration. |
 | `RXLineButton` | Button with a reversible line decoration. |
@@ -219,7 +220,6 @@ The 17 categories below follow the order in RXSampler. Each listed type counts s
 | `RXReactionButton` | Like/favorite/bookmark toggle with icon-pop and particle-burst feedback. |
 | `RXToggleButton` | ToggleButton semantics with RXControls ripple and state feedback. |
 | `RXRadioToggleButton` | Button-shaped radio choice that does not deselect itself when already selected. |
-| `RXTransitionButton` | Button with normal and alternate content faces joined by a page transition. |
 | `RXMenuButton` | Button that opens an RXControls popup menu. |
 | `RXSpeedDial` | Main floating action button that expands a group of related actions. |
 
@@ -331,10 +331,11 @@ The 17 categories below follow the order in RXSampler. Each listed type counts s
 </details>
 
 <details>
-<summary><b>Charts</b> · 14 · donuts, roses, rings, lines, bars, ranges and waterfalls, stream, radar, heatmap, treemap, funnel, sankey, chord and bullet charts, a gauge, and sparklines</summary>
+<summary><b>Charts</b> · 14 · chord charts, donuts, roses, rings, lines, bars, ranges and waterfalls, stream, radar, heatmap, treemap, funnel, sankey and bullet charts, a gauge, and sparklines</summary>
 
 | Component | Purpose |
 |---|---|
+| `RXChordChart` | How strongly a few things are connected, as ribbons across a ring. |
 | `RXDonutChart` | Shares of a whole as a ring with the total or a node of your own in the middle, or as a pie. |
 | `RXRoseChart` | Amounts as petals of the same angle whose areas show the values, such as the months of a year. |
 | `RXRadialBarChart` | A few values as rings on their tracks, labeled where they start. |
@@ -345,7 +346,6 @@ The 17 categories below follow the order in RXSampler. Each listed type counts s
 | `RXTreemapChart` | Shares of a whole as tiles, also when there are many. |
 | `RXFunnelChart` | The stages of a process with how many get to each, upright or lying. |
 | `RXSankeyChart` | Amounts that flow from stage to stage, split and join, laid out by the chart itself. |
-| `RXChordChart` | How strongly a few things are connected, as ribbons across a ring. |
 | `RXBulletChart` | Values against their targets, one bar per row. |
 | `RXGauge` | A single value on a segmented or continuous arc, up to a full circle. |
 | `RXSparkline` | The course of a row of numbers as a line, an area or bars in the size of a line of text, also in table cells. |

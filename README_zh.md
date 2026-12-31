@@ -210,6 +210,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 | 组件 | 用途 |
 |---|---|
 | `RXButton` | 保留 JavaFX Button 语义，并增加 bounded ripple 和状态覆盖层。 |
+| `RXTransitionButton` | 通过页面转场连接普通面和 alternate content 的双面按钮。 |
 | `RXFloatingActionButton` | 基于 `RXButton` 的浮动操作按钮。 |
 | `RXFillButton` | 带可逆填充装饰动画的按钮。 |
 | `RXLineButton` | 带可逆线条装饰动画的按钮。 |
@@ -219,7 +220,6 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 | `RXReactionButton` | 用于 like/favorite/bookmark 的切换按钮，带图标 pop 和粒子 burst。 |
 | `RXToggleButton` | 带 RXControls ripple 和状态反馈的 ToggleButton。 |
 | `RXRadioToggleButton` | Button 外观的单选项，已选中时不会被用户再次点击取消。 |
-| `RXTransitionButton` | 通过页面转场连接普通面和 alternate content 的双面按钮。 |
 | `RXMenuButton` | 打开 RXControls 弹出菜单的按钮。 |
 | `RXSpeedDial` | 主 FAB 展开一组相关次级操作。 |
 
@@ -331,10 +331,11 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 </details>
 
 <details>
-<summary><b>图表</b> · 14 · 环形图、玫瑰图、径向条、折线柱状区间瀑布图、河流图、雷达图、热力图、矩形树图、漏斗图、桑基图、和弦图、子弹图、仪表和迷你趋势图</summary>
+<summary><b>图表</b> · 14 · 和弦图、环形图、玫瑰图、径向条、折线柱状区间瀑布图、河流图、雷达图、热力图、矩形树图、漏斗图、桑基图、子弹图、仪表和迷你趋势图</summary>
 
 | 组件 | 用途 |
 |---|---|
+| `RXChordChart` | 用圆环内的丝带展示几个对象之间的联系有多强。 |
 | `RXDonutChart` | 用圆环展示占比，中间显示总数或自定义节点，也可以画成饼图。 |
 | `RXRoseChart` | 用角度相同的花瓣比较数量，面积代表数值，适合月份、风向这类循环数据。 |
 | `RXRadialBarChart` | 用带底轨的圆环展示几个数值，名称写在起点。 |
@@ -345,7 +346,6 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 | `RXTreemapChart` | 用方块面积展示占比，项目很多时也适用。 |
 | `RXFunnelChart` | 展示一个流程里每一步还剩多少，可以竖着或横着。 |
 | `RXSankeyChart` | 展示数量在各阶段之间的流动、拆分和汇合，自动排布。 |
-| `RXChordChart` | 用圆环内的丝带展示几个对象之间的联系有多强。 |
 | `RXBulletChart` | 实际值与目标值对比，每行一条。 |
 | `RXGauge` | 在分格或连续的弧线上展示单个数值，最大可到整圆。 |
 | `RXSparkline` | 在一行文字的大小里用折线、面积或柱展示一组数字的走势，可以放进表格单元格。 |

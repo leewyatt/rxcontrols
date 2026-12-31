@@ -649,6 +649,9 @@ final class SamplerCatalog {
         SamplerCategory c = SamplerCategory.BUTTONS;
         list.add(single(c, RXButton.class, RXButtonShowcase::new, null)
                 .withSamples(RXButtonSamples::create));
+        list.add(single(c, RXTransitionButton.class, RXTransitionButtonShowcase::new, RXTransitionButtonDemo.class)
+                .withSamples(RXTransitionButtonSamples::create)
+                .withBadges(SamplerBadge.TRANSITIONS));
         list.add(single(c, RXFillButton.class, RXFillButtonShowcase::new, RXFillButtonDemo.class)
                 .withSamples(RXFillButtonSamples::create));
         list.add(single(c, RXLineButton.class, RXLineButtonShowcase::new, RXLineButtonDemo.class)
@@ -666,9 +669,6 @@ final class SamplerCatalog {
                 .withSamples(RXReactionButtonSamples::create));
         list.add(single(c, RXToggleButton.class, RXToggleButtonShowcase::new, null)
                 .withSamples(RXToggleButtonSamples::create));
-        list.add(single(c, RXTransitionButton.class, RXTransitionButtonShowcase::new, RXTransitionButtonDemo.class)
-                .withSamples(RXTransitionButtonSamples::create)
-                .withBadges(SamplerBadge.TRANSITIONS));
         list.add(single(c, RXMenuButton.class, RXMenuButtonShowcase::new, RXMenuButtonDemo.class)
                 .withSamples(RXMenuButtonSamples::create));
         list.add(single(c, RXSpeedDial.class, RXSpeedDialShowcase::new, RXSpeedDialDemo.class)
@@ -869,6 +869,8 @@ final class SamplerCatalog {
                 .withSamples(RXTimelineViewSamples::create));
 
         c = SamplerCategory.CHARTS;
+        list.add(single(c, RXChordChart.class, RXChordChartShowcase::new, RXChordChartDemo.class)
+                .withSamples(RXChordChartSamples::create));
         list.add(single(c, RXDonutChart.class, RXDonutChartShowcase::new, RXDonutChartDemo.class)
                 .withSamples(RXDonutChartSamples::create));
         list.add(single(c, RXRoseChart.class, RXRoseChartShowcase::new, RXRoseChartDemo.class)
@@ -893,8 +895,6 @@ final class SamplerCatalog {
                 .withSamples(RXFunnelChartSamples::create));
         list.add(single(c, RXSankeyChart.class, RXSankeyChartShowcase::new, RXSankeyChartDemo.class)
                 .withSamples(RXSankeyChartSamples::create));
-        list.add(single(c, RXChordChart.class, RXChordChartShowcase::new, RXChordChartDemo.class)
-                .withSamples(RXChordChartSamples::create));
         list.add(single(c, RXBulletChart.class, RXBulletChartShowcase::new, RXBulletChartDemo.class)
                 .withSamples(RXBulletChartSamples::create));
         list.add(single(c, RXGauge.class, RXGaugeShowcase::new, RXGaugeDemo.class)
