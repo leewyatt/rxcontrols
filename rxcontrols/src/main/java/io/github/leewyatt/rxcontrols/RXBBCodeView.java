@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeDocument;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeParser;
-import io.github.leewyatt.rxcontrols.bbcode.BBCodeTag;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeTagContext;
 import io.github.leewyatt.rxcontrols.event.RXBBCodeLinkEvent;
 import io.github.leewyatt.rxcontrols.internal.BBCodeViewAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
@@ -48,9 +48,7 @@ import javafx.util.Callback;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 /**
  * Shows text with BBCode, the markup of forums and game communities, as rich text that the reader
@@ -76,18 +74,21 @@ import java.util.function.Supplier;
  *
  * <p>A tag that stands for an address, like {@code [user=42]Ada[/user]}, needs nothing but
  * {@link BBCodeParser.Builder#linkTag BBCodeParser.Builder.linkTag}. For everything else, add the tag
- * to the parser and create its node in the {@link #tagFactoryProperty() tagFactory}:
+ * together with a factory for its node, which can be any node:
  *
  * <pre>{@code
- * view.setParser(BBCodeParser.builder().inlineTag("emoji", BBCodeParser.Content.TEXT).build());
- * view.setTagFactory(context -> {
- *     Image image = emojis.get(context.getTag().text());
- *     return image == null ? null : new ImageView(image);
- * });
+ * view.setParser(BBCodeParser.builder()
+ *         .inlineTag("emoji", BBCodeParser.Content.TEXT, context -> {
+ *             Image image = emojis.get(context.getTag().text());
+ *             return image == null ? null : new ImageView(image);
+ *         })
+ *         .build());
  * view.setContent("Nice! [emoji]tada[/emoji]");
  * }</pre>
  *
- * <p>Without a node, the content of the tag is shown, here the name. It is also what is copied.
+ * <p>Without a node, the content of the tag is shown, here the name. It is also what is copied. If the
+ * node needs something of its page, while the parser is shared by the whole application, create it in the
+ * {@link #tagFactoryProperty() tagFactory} of the view.
  *
  * <h2>Safety</h2>
  *
@@ -333,15 +334,20 @@ public class RXBBCodeView extends Control {
 
     // ==================== Tag Factory ====================
 
-    private final ObjectProperty<Callback<TagContext, Node>> tagFactory =
+    private final ObjectProperty<Callback<BBCodeTagContext, Node>> tagFactory =
             new SimpleObjectProperty<>(this, "tagFactory");
 
     /**
      * Creates the nodes of the tags that the application has added to the
-     * {@link #parserProperty() parser} with {@link BBCodeParser.Builder#inlineTag inlineTag} or
-     * {@link BBCodeParser.Builder#blockTag blockTag}. It is called once for each such tag in the text,
-     * and again when the paragraph or block around the tag changes, so a node should not hold a state
-     * of its own.
+     * {@link #parserProperty() parser} without a factory of their own, with
+     * {@link BBCodeParser.Builder#inlineTag(String, BBCodeParser.Content) inlineTag} or
+     * {@link BBCodeParser.Builder#blockTag(String, BBCodeParser.Content) blockTag}. It is called whenever
+     * the view creates the node of such a tag. That can be several times for the same tag, for example
+     * when the paragraph around it or a setting of the view changes, so keep state, and what takes long to
+     * load, outside of the node.
+     *
+     * <p>The values of a tag are what the author of the text has written: they can be missing or anything
+     * else. Return {@code null} for a value that makes no sense, and do not throw an exception.
      *
      * <p>Without a factory, or for tags for which it returns {@code null}, what is between the tags is
      * shown as if they were not there. Default {@code null}.
@@ -351,70 +357,26 @@ public class RXBBCodeView extends Control {
      *
      * @return the tag-factory property
      */
-    public final ObjectProperty<Callback<TagContext, Node>> tagFactoryProperty() {
+    public final ObjectProperty<Callback<BBCodeTagContext, Node>> tagFactoryProperty() {
         return tagFactory;
     }
 
     /**
-     * Returns what creates the nodes of the tags of the application.
+     * Returns what creates the nodes of the tags that have no factory of their own.
      *
      * @return the factory, or {@code null}
      */
-    public final Callback<TagContext, Node> getTagFactory() {
+    public final Callback<BBCodeTagContext, Node> getTagFactory() {
         return tagFactory.get();
     }
 
     /**
-     * Sets what creates the nodes of the tags of the application.
+     * Sets what creates the nodes of the tags that have no factory of their own.
      *
      * @param value the factory, or {@code null}
      */
-    public final void setTagFactory(Callback<TagContext, Node> value) {
+    public final void setTagFactory(Callback<BBCodeTagContext, Node> value) {
         tagFactory.set(value);
-    }
-
-    /**
-     * A tag that the {@link #tagFactoryProperty() tagFactory} creates a node for.
-     */
-    public static final class TagContext {
-
-        private final BBCodeTag tag;
-        private Supplier<Node> contentFactory;
-        private Node content;
-
-        /**
-         * Creates the context of a tag.
-         *
-         * @param tag            the tag
-         * @param contentFactory creates the node of what is between the tags; called at most once
-         */
-        public TagContext(BBCodeTag tag, Supplier<Node> contentFactory) {
-            this.tag = Objects.requireNonNull(tag, "tag");
-            this.contentFactory = Objects.requireNonNull(contentFactory, "contentFactory");
-        }
-
-        /**
-         * Returns the tag with its values.
-         *
-         * @return the tag
-         */
-        public BBCodeTag getTag() {
-            return tag;
-        }
-
-        /**
-         * Returns a node with what is between the opening and the closing tag, for the node of the tag
-         * to put somewhere. It is always the same node.
-         *
-         * @return the content
-         */
-        public Node getContent() {
-            if (content == null) {
-                content = contentFactory.get();
-                contentFactory = null;
-            }
-            return content;
-        }
     }
 
     // ==================== Image Factory ====================

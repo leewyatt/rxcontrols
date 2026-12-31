@@ -1,13 +1,14 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXBBCodeView;
-import io.github.leewyatt.rxcontrols.RXBBCodeView.TagContext;
 import io.github.leewyatt.rxcontrols.RXCopyButton;
 import io.github.leewyatt.rxcontrols.RXTitledPane;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeBlock;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeBlock.Marker;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeInline;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeStyle;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeTagContext;
+import io.github.leewyatt.rxcontrols.internal.BBCodeParserAccess;
 import io.github.leewyatt.rxcontrols.internal.bbcode.DocumentText;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -305,7 +306,7 @@ final class BBCodeRenderer {
 
     private Node customNode(BBCodeBlock.Custom custom, double spacing, Position position) {
         Position inside = position.skip(List.of(custom));
-        TagContext context = new TagContext(custom.tag(), () -> {
+        BBCodeTagContext context = new BBCodeTagContext(custom.tag(), () -> {
             Node node = custom.blocks().isEmpty()
                     ? textNode(custom.tag().text(), inside) : box("content", custom.blocks(), spacing, inside);
             onContentAdded.accept(node);
@@ -326,8 +327,12 @@ final class BBCodeRenderer {
         return flow;
     }
 
-    private Node createNode(TagContext context) {
-        Callback<TagContext, Node> factory = view.getTagFactory();
+    private Node createNode(BBCodeTagContext context) {
+        Callback<BBCodeTagContext, Node> factory =
+                BBCodeParserAccess.factories(view.getParser()).get(context.getTag().name());
+        if (factory == null) {
+            factory = view.getTagFactory();
+        }
         return factory == null ? null : factory.call(context);
     }
 
@@ -371,7 +376,7 @@ final class BBCodeRenderer {
             } else if (part instanceof BBCodeInline.Image image) {
                 flow.addNode(imageNode(image), image);
             } else if (part instanceof BBCodeInline.Custom custom) {
-                Node node = createNode(new TagContext(custom.tag(), () -> {
+                Node node = createNode(new BBCodeTagContext(custom.tag(), () -> {
                     BBCodeFlow inner;
                     if (custom.content().isEmpty()) {
                         inner = textNode(custom.tag().text(), null);

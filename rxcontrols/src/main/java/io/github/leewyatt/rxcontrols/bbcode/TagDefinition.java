@@ -1,5 +1,8 @@
 package io.github.leewyatt.rxcontrols.bbcode;
 
+import javafx.scene.Node;
+import javafx.util.Callback;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.UnaryOperator;
@@ -13,9 +16,11 @@ import java.util.function.UnaryOperator;
  * @param content    what is between the opening and the closing tag of an application
  * @param target     turns the value of a link tag into an address, or {@code null}
  * @param styleClass the style class of a link tag, or {@code null}
+ * @param factory    creates the node of a tag of the application, or {@code null}
  */
 record TagDefinition(String name, Kind kind, String argument, BBCodeParser.Content content,
-                     UnaryOperator<String> target, String styleClass) {
+                     UnaryOperator<String> target, String styleClass,
+                     Callback<BBCodeTagContext, Node> factory) {
 
     enum Kind {
         // Format the text from the opening to the closing tag, regardless of any blocks
@@ -118,7 +123,7 @@ record TagDefinition(String name, Kind kind, String argument, BBCodeParser.Conte
             default -> names[0];
         };
         TagDefinition definition = new TagDefinition(shared, kind, argument, BBCodeParser.Content.MARKUP, null,
-                null);
+                null, null);
         for (String name : names) {
             tags.put(name, definition);
         }

@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXBBCodeView;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeParser;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeTagContext;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeWarning;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.samples.support.SampleColors;
@@ -171,7 +172,6 @@ public class RXBBCodeViewShowcase extends RXShowcaseApplication {
     private static RXBBCodeView createView() {
         RXBBCodeView view = new RXBBCodeView();
         view.setImageFactory(RXBBCodeViewShowcase::loadImage);
-        view.setTagFactory(RXBBCodeViewShowcase::createTag);
         return view;
     }
 
@@ -186,16 +186,17 @@ public class RXBBCodeViewShowcase extends RXShowcaseApplication {
 
     private static void registerTags(BBCodeParser.Builder builder) {
         builder.linkTag("user", name -> "https://example.com/members/" + name)
-                .inlineTag("status", BBCodeParser.Content.NONE)
-                .blockTag("note", BBCodeParser.Content.MARKUP);
+                .inlineTag("status", BBCodeParser.Content.NONE, RXBBCodeViewShowcase::createStatus)
+                .blockTag("note", BBCodeParser.Content.MARKUP, RXBBCodeViewShowcase::createNote);
     }
 
-    private static Node createTag(RXBBCodeView.TagContext context) {
-        if (context.getTag().name().equals("status")) {
-            Label status = new Label(context.getTag().value());
-            status.getStyleClass().add("status");
-            return status;
-        }
+    private static Node createStatus(BBCodeTagContext context) {
+        Label status = new Label(context.getTag().value());
+        status.getStyleClass().add("status");
+        return status;
+    }
+
+    private static Node createNote(BBCodeTagContext context) {
         HBox note = new HBox(context.getContent());
         HBox.setHgrow(context.getContent(), Priority.ALWAYS);
         note.getStyleClass().add("note");

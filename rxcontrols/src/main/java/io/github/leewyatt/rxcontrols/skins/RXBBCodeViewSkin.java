@@ -2,7 +2,9 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXBBCodeView;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeBlock;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeTagContext;
 import io.github.leewyatt.rxcontrols.event.RXBBCodeLinkEvent;
+import io.github.leewyatt.rxcontrols.internal.BBCodeParserAccess;
 import io.github.leewyatt.rxcontrols.internal.BBCodeViewAccess;
 import io.github.leewyatt.rxcontrols.internal.TextNavigation;
 import io.github.leewyatt.rxcontrols.internal.bbcode.DocumentText;
@@ -30,6 +32,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.VBox;
+import javafx.util.Callback;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -55,6 +58,8 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
     private final BBCodeRenderer renderer;
     private final VBox blocks = new VBox();
     private final List<RenderedBlock> renderedBlocks = new ArrayList<>();
+    // Those of the parser when the blocks were created
+    private Map<String, Callback<BBCodeTagContext, Node>> factories = Map.of();
     private DocumentText text;
     private Node placeholder;
 
@@ -108,6 +113,8 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
         disposer.registerListener(control.codeFontFamilyProperty(), this::recreateBlocks);
         disposer.registerListener(control.spoilerTitleProperty(), this::recreateBlocks);
         disposer.registerListener(control.tagFactoryProperty(), this::recreateBlocks);
+        // The document can stay the same when the factories of the tags change
+        disposer.registerListener(control.parserProperty(), this::updateBlocks);
         disposer.registerListener(control.effectiveNodeOrientationProperty(), this::recreateBlocks);
         disposer.registerListener(control.imageFactoryProperty(), () -> {
             renderer.clearImages();
@@ -137,10 +144,14 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
     private void recreateBlocks() {
         Node focused = focusOwnerInBlocks();
         blocks.setSpacing(getSkinnable().getParagraphSpacing());
-        blocks.getChildren().clear();
-        renderedBlocks.clear();
+        clearBlocks();
         updateBlocks();
         keepFocus(focused);
+    }
+
+    private void clearBlocks() {
+        blocks.getChildren().clear();
+        renderedBlocks.clear();
     }
 
     private Node focusOwnerInBlocks() {
@@ -165,6 +176,12 @@ public class RXBBCodeViewSkin extends RXSkinBase<RXBBCodeView> {
         RXBBCodeView control = getSkinnable();
         Node focused = focusOwnerInBlocks();
         text = BBCodeViewAccess.text(control);
+        Map<String, Callback<BBCodeTagContext, Node>> newFactories =
+                BBCodeParserAccess.factories(control.getParser());
+        if (!newFactories.equals(factories)) {
+            factories = newFactories;
+            clearBlocks();
+        }
         List<BBCodeBlock> newBlocks = control.getDocument().blocks();
         int oldSize = renderedBlocks.size();
         int newSize = newBlocks.size();

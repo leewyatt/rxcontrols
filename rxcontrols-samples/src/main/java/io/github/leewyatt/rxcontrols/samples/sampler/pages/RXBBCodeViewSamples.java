@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXBBCodeView;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeParser;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeTagContext;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXBBCodeViewShowcase;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
@@ -11,13 +12,17 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextArea;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
@@ -29,8 +34,9 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.DataViewKit.te
 
 /**
  * The RXBBCodeView page shows the showcase's field notes, release notes, a quiz with hidden
- * answers, text that arrives in pieces, an activity feed with custom tags, a forum post with
- * a photo and links, and an editor with a live preview.
+ * answers, text that arrives in pieces, an activity feed whose tags are labels, a progress bar
+ * and an invitation with a button, a forum post with a photo and links, and an editor with a
+ * live preview.
  */
 public final class RXBBCodeViewSamples {
 
@@ -160,24 +166,60 @@ public final class RXBBCodeViewSamples {
     // ==================== Tags of the application ====================
 
     private static Node feed() {
+        Set<String> joined = new HashSet<>();
         RXBBCodeView view = new RXBBCodeView();
         view.setParser(BBCodeParser.builder()
                 .linkTag("user", name -> "app:people/" + name)
                 .linkTag("task", number -> "app:tasks/" + number)
-                .inlineTag("status", BBCodeParser.Content.NONE)
+                .inlineTag("status", BBCodeParser.Content.NONE, context -> statusTag(context.getTag().value()))
+                .inlineTag("progress", BBCodeParser.Content.NONE, context -> progressBar(context.getTag().value()))
+                .blockTag("invite", BBCodeParser.Content.MARKUP, context -> invitation(context, joined))
                 .build());
-        view.setTagFactory(context -> {
-            String status = context.getTag().value();
-            Label tag = text(switch (status) {
-                case "blocked" -> ui("RXBBCodeView.blocked");
-                case "in-review" -> ui("RXBBCodeView.inReview");
-                default -> ui("common.done");
-            }, "status-tag");
-            tag.pseudoClassStateChanged(PseudoClass.getPseudoClass(status), true);
-            return tag;
-        });
         view.setContent(ui("RXBBCodeView.feed"));
         return column(view, linkTarget(view));
+    }
+
+    private static Node statusTag(String status) {
+        Label tag = text(switch (status) {
+            case "blocked" -> ui("RXBBCodeView.blocked");
+            case "in-review" -> ui("RXBBCodeView.inReview");
+            default -> ui("common.done");
+        }, "status-tag");
+        tag.pseudoClassStateChanged(PseudoClass.getPseudoClass(status), true);
+        return tag;
+    }
+
+    private static Node progressBar(String percent) {
+        // The author of a text can write anything: without a node, the tag is left out
+        if (percent == null || !percent.matches("\\d{1,2}|100")) {
+            return null;
+        }
+        ProgressBar bar = new ProgressBar(Integer.parseInt(percent) / 100.0);
+        bar.setPrefWidth(80.0);
+        // The text puts the bar in line with the words around it
+        return new Label(percent + "%", bar);
+    }
+
+    private static Node invitation(BBCodeTagContext context, Set<String> joined) {
+        // The view can create this node anew, so the button only shows what the application knows
+        String id = context.getTag().value();
+        RXButton button = plain(joinText(joined.contains(id)));
+        button.setMinWidth(Region.USE_PREF_SIZE);
+        button.setOnAction(event -> {
+            if (!joined.remove(id)) {
+                joined.add(id);
+            }
+            button.setText(joinText(joined.contains(id)));
+        });
+        HBox invitation = new HBox(12.0, context.getContent(), button);
+        invitation.setAlignment(Pos.CENTER_LEFT);
+        invitation.getStyleClass().add("invitation");
+        HBox.setHgrow(context.getContent(), Priority.ALWAYS);
+        return invitation;
+    }
+
+    private static String joinText(boolean isJoined) {
+        return ui(isJoined ? "RXBBCodeView.joined" : "RXBBCodeView.join");
     }
 
     // ==================== Helpers ====================

@@ -1,6 +1,11 @@
 package io.github.leewyatt.rxcontrols.bbcode;
 
+import io.github.leewyatt.rxcontrols.internal.BBCodeParserAccess;
+import javafx.scene.Node;
+import javafx.util.Callback;
+
 import java.net.URI;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
@@ -52,8 +57,8 @@ import java.util.regex.Pattern;
  * <pre>{@code
  * BBCodeParser parser = BBCodeParser.builder()
  *         .linkTag("user", id -> "https://forum.example.com/members/" + id)
- *         .inlineTag("emoji", BBCodeParser.Content.NONE)
- *         .blockTag("note", BBCodeParser.Content.MARKUP)
+ *         .inlineTag("emoji", BBCodeParser.Content.TEXT, context -> emojiView(context.getTag().text()))
+ *         .blockTag("note", BBCodeParser.Content.MARKUP, context -> new NoteCard(context.getContent()))
  *         .disable("size", "font")
  *         .build();
  * }</pre>
@@ -77,7 +82,12 @@ public final class BBCodeParser {
     private static final Pattern NOT_IN_ADDRESS = Pattern.compile("[\\s\\p{Cntrl}]");
     private static final String MAILTO = "mailto";
 
+    static {
+        BBCodeParserAccess.setFactoryReader(parser -> parser.factories);
+    }
+
     private final Map<String, TagDefinition> tags;
+    private final Map<String, Callback<BBCodeTagContext, Node>> factories;
     private final Set<String> linkSchemes;
     private final Set<String> imageSchemes;
     private final URI baseUrl;
@@ -102,6 +112,7 @@ public final class BBCodeParser {
 
     private BBCodeParser(Builder builder) {
         tags = Map.copyOf(builder.tags);
+        factories = factories(tags);
         linkSchemes = Set.copyOf(builder.linkSchemes);
         imageSchemes = Set.copyOf(builder.imageSchemes);
         baseUrl = builder.baseUrl;
@@ -142,6 +153,18 @@ public final class BBCodeParser {
         }
         TagScanner scanner = new TagScanner(this, text);
         return new DocumentBuilder(this, text, scanner.scan(), scanner.warnings()).build();
+    }
+
+    // By the name that the tags in the document have, which is the same for all aliases
+    private static Map<String, Callback<BBCodeTagContext, Node>> factories(Map<String, TagDefinition> tags) {
+        Map<String, Callback<BBCodeTagContext, Node>> result = new HashMap<>();
+        tags.forEach((name, definition) -> {
+            // An alias can still stand for a tag that has been replaced under its own name
+            if (definition.factory() != null && definition.name().equals(name)) {
+                result.put(name, definition.factory());
+            }
+        });
+        return Map.copyOf(result);
     }
 
     TagDefinition definition(String name) {
@@ -229,6 +252,8 @@ public final class BBCodeParser {
     public static final class Builder {
 
         private final Map<String, TagDefinition> tags = TagDefinition.defaults();
+        // Also those that have been disabled: after "list", "ul" is gone but no mistake
+        private final Set<String> knownNames = new HashSet<>(tags.keySet());
         private Set<String> linkSchemes = Set.of("http", "https", MAILTO);
         private Set<String> imageSchemes = Set.of("http", "https");
         private URI baseUrl;
@@ -372,7 +397,7 @@ public final class BBCodeParser {
             if (definition == null) {
                 throw new IllegalArgumentException("Unknown tag: " + existing);
             }
-            tags.put(checkName(name), definition);
+            put(checkName(name), definition);
             return this;
         }
 
@@ -381,13 +406,18 @@ public final class BBCodeParser {
          * {@code strong} either, without {@code list} no {@code ul} and {@code ol}, and without
          * {@code heading} no {@code h1}. They are shown as they were written, like any unknown tag.
          *
-         * @param names the names of the tags
+         * @param names the names of the tags; those that are disabled already are ignored
          * @return this builder
-         * @throws NullPointerException if a name is {@code null}
+         * @throws NullPointerException     if a name is {@code null}
+         * @throws IllegalArgumentException if a name is not known
          */
         public Builder disable(String... names) {
             for (String name : names) {
-                TagDefinition definition = tags.get(name.toLowerCase(Locale.ROOT));
+                String key = name.toLowerCase(Locale.ROOT);
+                if (!knownNames.contains(key)) {
+                    throw new IllegalArgumentException("Unknown tag: " + name);
+                }
+                TagDefinition definition = tags.get(key);
                 if (definition != null) {
                     tags.values().removeIf(definition::includes);
                 }
@@ -410,7 +440,7 @@ public final class BBCodeParser {
          */
         public Builder linkTag(String name, UnaryOperator<String> target) {
             Objects.requireNonNull(target, "target");
-            return add(name, TagDefinition.Kind.LINK, Content.MARKUP, target, null);
+            return add(name, TagDefinition.Kind.LINK, Content.MARKUP, target, null, null);
         }
 
         /**
@@ -428,12 +458,18 @@ public final class BBCodeParser {
         public Builder linkTag(String name, String styleClass, UnaryOperator<String> target) {
             Objects.requireNonNull(styleClass, "styleClass");
             Objects.requireNonNull(target, "target");
-            return add(name, TagDefinition.Kind.LINK, Content.MARKUP, target, styleClass);
+            return add(name, TagDefinition.Kind.LINK, Content.MARKUP, target, styleClass, null);
         }
 
         /**
          * Adds a tag that the application shows within a line, like {@code [emoji]smile[/emoji]}. This
          * can replace a tag that the parser knows; its other spellings stay what they are.
+         *
+         * <p>The {@link io.github.leewyatt.rxcontrols.RXBBCodeView#tagFactoryProperty() tagFactory} of the
+         * view creates its node. The node is laid out as a whole: it does not wrap, and sticks out of the
+         * view if it is too wide. So it is for short content; use {@link #blockTag(String, Content) blockTag}
+         * for more than a line. Only a {@link javafx.scene.text.Text Text} wraps together with the words
+         * around it.
          *
          * @param name    the name of the tag
          * @param content what is between the opening and the closing tag; {@link Content#MARKUP
@@ -443,7 +479,50 @@ public final class BBCodeParser {
          * @throws IllegalArgumentException if this cannot be the name of a tag
          */
         public Builder inlineTag(String name, Content content) {
-            return add(name, TagDefinition.Kind.INLINE_TAG, content, null, null);
+            return add(name, TagDefinition.Kind.INLINE_TAG, content, null, null, null);
+        }
+
+        /**
+         * Adds a tag that the application shows within a line, together with what creates its node. The
+         * node can be any node. It is laid out as a whole: it does not wrap, and sticks out of the view if
+         * it is too wide. So it is for short content; use {@link #blockTag(String, Content, Callback)
+         * blockTag} for more than a line. Only a {@link javafx.scene.text.Text Text} wraps together with
+         * the words around it.
+         *
+         * <pre>{@code
+         * builder.inlineTag("emoji", BBCodeParser.Content.TEXT, context -> {
+         *     Image image = emojis.get(context.getTag().text());
+         *     return image == null ? null : new ImageView(image);
+         * });
+         * }</pre>
+         *
+         * <p>The view calls the factory whenever it creates the node of such a tag. That can be several
+         * times for the same tag, for example when the paragraph around it or a setting of the view
+         * changes, so keep state, and what takes long to load, outside of the node. If the factory returns
+         * {@code null}, what is between the tags is shown as if they were not there; the
+         * {@link io.github.leewyatt.rxcontrols.RXBBCodeView#tagFactoryProperty() tagFactory} of the view
+         * is not asked.
+         *
+         * <p>The values of a tag are what the author of the text has written: they can be missing or
+         * anything else. Return {@code null} for a value that makes no sense, and do not throw an
+         * exception.
+         *
+         * <p>The parser keeps the factory. If the whole application shares the parser, the factory should
+         * not refer to a page; the {@code tagFactory} of a view is for that. A view that gets a parser with
+         * other factories creates all of its nodes anew, so use a parser again instead of building the
+         * same one twice.
+         *
+         * @param name    the name of the tag
+         * @param content what is between the opening and the closing tag; {@link Content#MARKUP
+         *                markup} cannot contain blocks
+         * @param factory creates the node of the tag
+         * @return this builder
+         * @throws NullPointerException     if an argument is {@code null}
+         * @throws IllegalArgumentException if this cannot be the name of a tag
+         */
+        public Builder inlineTag(String name, Content content, Callback<BBCodeTagContext, Node> factory) {
+            Objects.requireNonNull(factory, "factory");
+            return add(name, TagDefinition.Kind.INLINE_TAG, content, null, null, factory);
         }
 
         /**
@@ -452,6 +531,9 @@ public final class BBCodeParser {
          * {@code code}, to show it in another way; its other spellings stay what they are, unless
          * {@link #alias} makes them names of the new tag.
          *
+         * <p>The {@link io.github.leewyatt.rxcontrols.RXBBCodeView#tagFactoryProperty() tagFactory} of the
+         * view creates its node.
+         *
          * @param name    the name of the tag
          * @param content what is between the opening and the closing tag
          * @return this builder
@@ -459,15 +541,44 @@ public final class BBCodeParser {
          * @throws IllegalArgumentException if this cannot be the name of a tag
          */
         public Builder blockTag(String name, Content content) {
-            return add(name, TagDefinition.Kind.BLOCK_TAG, content, null, null);
+            return add(name, TagDefinition.Kind.BLOCK_TAG, content, null, null, null);
+        }
+
+        /**
+         * Adds a tag that the application shows as a block of its own, together with what creates its
+         * node. Like {@link #blockTag(String, Content)}, this can replace a tag that the parser knows.
+         *
+         * <pre>{@code
+         * builder.blockTag("note", BBCodeParser.Content.MARKUP, context -> new NoteCard(context.getContent()));
+         * }</pre>
+         *
+         * <p>The factory is used as described for {@link #inlineTag(String, Content, Callback) inlineTag}.
+         * The values of the tag can be anything here as well: return {@code null} for one that makes no
+         * sense, and do not throw an exception.
+         *
+         * @param name    the name of the tag
+         * @param content what is between the opening and the closing tag
+         * @param factory creates the node of the tag
+         * @return this builder
+         * @throws NullPointerException     if an argument is {@code null}
+         * @throws IllegalArgumentException if this cannot be the name of a tag
+         */
+        public Builder blockTag(String name, Content content, Callback<BBCodeTagContext, Node> factory) {
+            Objects.requireNonNull(factory, "factory");
+            return add(name, TagDefinition.Kind.BLOCK_TAG, content, null, null, factory);
         }
 
         private Builder add(String name, TagDefinition.Kind kind, Content content, UnaryOperator<String> target,
-                            String styleClass) {
+                            String styleClass, Callback<BBCodeTagContext, Node> factory) {
             String key = checkName(name);
-            tags.put(key, new TagDefinition(key, kind, null, Objects.requireNonNull(content, "content"), target,
-                    styleClass));
+            put(key, new TagDefinition(key, kind, null, Objects.requireNonNull(content, "content"), target,
+                    styleClass, factory));
             return this;
+        }
+
+        private void put(String key, TagDefinition definition) {
+            tags.put(key, definition);
+            knownNames.add(key);
         }
 
         private static String checkName(String name) {

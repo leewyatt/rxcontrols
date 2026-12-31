@@ -1,10 +1,10 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXBBCodeView;
-import io.github.leewyatt.rxcontrols.RXBBCodeView.TagContext;
 import io.github.leewyatt.rxcontrols.RXCopyButton;
 import io.github.leewyatt.rxcontrols.RXTitledPane;
 import io.github.leewyatt.rxcontrols.bbcode.BBCodeParser;
+import io.github.leewyatt.rxcontrols.bbcode.BBCodeTagContext;
 import io.github.leewyatt.rxcontrols.utils.RXOS;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
@@ -49,6 +49,7 @@ import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import javafx.util.Callback;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -1262,7 +1263,7 @@ public class RXBBCodeViewSkinTest {
             RXBBCodeView view = new RXBBCodeView("It was [ispoiler][user]the [b]butler[/b][/user][/ispoiler]"
                     + "[user] or [ispoiler]Bob[/ispoiler][/user]");
             view.setParser(BBCodeParser.builder().inlineTag("user", BBCodeParser.Content.MARKUP).build());
-            view.setTagFactory(TagContext::getContent);
+            view.setTagFactory(BBCodeTagContext::getContent);
             show(view, 400);
             BBCodeFlow flow = flows(view).get(0);
             assertEquals(2, view.lookupAll(".cover").size());
@@ -1626,6 +1627,121 @@ public class RXBBCodeViewSkinTest {
             press(flowWith(view, "bold"), sceneMidOf(view, "bold"), 2, false);
             assertEquals("bold", view.getSelectedText());
         });
+    }
+
+    @Test
+    public void tagsWithAFactoryOfTheirOwnNeedNoTagFactory() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("Hi [emoji=tada] [smiley=wave]\n[note]some [b]bold[/b] text[/note]");
+            view.setParser(BBCodeParser.builder()
+                    .inlineTag("emoji", BBCodeParser.Content.NONE, context -> new Label(context.getTag().value()))
+                    .alias("smiley", "emoji")
+                    .blockTag("note", BBCodeParser.Content.MARKUP, context -> new StackPane(context.getContent()))
+                    .build());
+            show(view, 400);
+            assertEquals(List.of("tada", "wave"), labels(view));
+            assertTrue(blocks(view).get(1) instanceof StackPane);
+            press(flowWith(view, "bold"), sceneMidOf(view, "bold"), 2, false);
+            assertEquals("bold", view.getSelectedText());
+        });
+    }
+
+    @Test
+    public void theFactoryOfATagGoesBeforeTheTagFactory() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("[own] [other] [none]text[/none]");
+            List<String> asked = new ArrayList<>();
+            view.setTagFactory(context -> {
+                asked.add(context.getTag().name());
+                return new Label("from the view");
+            });
+            BBCodeParser.Builder builder = BBCodeParser.builder()
+                    .inlineTag("own", BBCodeParser.Content.NONE, context -> new Label("from the tag"))
+                    .inlineTag("other", BBCodeParser.Content.NONE)
+                    .inlineTag("none", BBCodeParser.Content.TEXT, context -> null);
+            view.setParser(builder.build());
+            show(view, 400);
+            assertEquals(List.of("from the tag", "from the view"), labels(view));
+            assertEquals(List.of("other"), asked);
+            assertTrue(textOf(flows(view).get(0)).endsWith("text"));
+
+            // Added again, a tag has nothing left of the one before, not even through its alias
+            view.setParser(builder.alias("mine", "own").inlineTag("own", BBCodeParser.Content.NONE).build());
+            layout(view);
+            assertEquals(List.of("from the view", "from the view"), labels(view));
+        });
+    }
+
+    @Test
+    public void onlyOtherFactoriesCreateTheNodesAnew() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("[x]\n[spoiler]text[/spoiler]");
+            Callback<BBCodeTagContext, Node> first = context -> new Label("first");
+            view.setParser(BBCodeParser.builder().inlineTag("x", BBCodeParser.Content.NONE, first).build());
+            show(view, 400);
+            ((RXTitledPane) blocks(view).get(1)).setExpanded(true);
+            List<Node> before = blocks(view);
+
+            view.setParser(BBCodeParser.builder().inlineTag("x", BBCodeParser.Content.NONE, first)
+                    .autoLinks(false).build());
+            layout(view);
+            assertEquals(before, blocks(view));
+            assertTrue(((RXTitledPane) blocks(view).get(1)).isExpanded());
+
+            view.setParser(BBCodeParser.builder()
+                    .inlineTag("x", BBCodeParser.Content.NONE, context -> new Label("second")).build());
+            layout(view);
+            assertEquals(List.of("second"), labels(view));
+
+            view.setParser(BBCodeParser.builder().inlineTag("x", BBCodeParser.Content.NONE).build());
+            layout(view);
+            assertEquals(List.of(), labels(view));
+        });
+    }
+
+    @Test
+    public void aParserThatAddsTagsCreatesEachNodeOnce() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("[own] [other]\n[note]text[/note]");
+            List<String> created = new ArrayList<>();
+            Callback<BBCodeTagContext, Node> factory = context -> {
+                created.add(context.getTag().name());
+                return new Label();
+            };
+            view.setTagFactory(factory);
+            show(view, 400);
+            view.setParser(BBCodeParser.builder().inlineTag("own", BBCodeParser.Content.NONE, factory)
+                    .inlineTag("other", BBCodeParser.Content.NONE)
+                    .blockTag("note", BBCodeParser.Content.MARKUP, factory).build());
+            assertEquals(List.of("own", "other", "note"), created);
+        });
+    }
+
+    @Test
+    public void otherFactoriesAlsoReplaceTheNodesOfBlocksThatStayTheSame() throws Exception {
+        onFx(() -> {
+            RXBBCodeView view = new RXBBCodeView("[same]\n\n[added]");
+            view.setParser(BBCodeParser.builder()
+                    .inlineTag("same", BBCodeParser.Content.NONE, context -> new Label("first")).build());
+            show(view, 400);
+            assertEquals(List.of("first"), labels(view));
+
+            List<String> created = new ArrayList<>();
+            Callback<BBCodeTagContext, Node> second = context -> {
+                created.add(context.getTag().name());
+                return new Label("second");
+            };
+            view.setParser(BBCodeParser.builder().inlineTag("same", BBCodeParser.Content.NONE, second)
+                    .inlineTag("added", BBCodeParser.Content.NONE, second).build());
+            layout(view);
+            assertEquals(List.of("second", "second"), labels(view));
+            assertEquals(List.of("same", "added"), created);
+        });
+    }
+
+    private static List<String> labels(RXBBCodeView view) {
+        return flows(view).stream().flatMap(flow -> flow.getChildren().stream()).filter(Label.class::isInstance)
+                .map(node -> ((Label) node).getText()).toList();
     }
 
     @Test
