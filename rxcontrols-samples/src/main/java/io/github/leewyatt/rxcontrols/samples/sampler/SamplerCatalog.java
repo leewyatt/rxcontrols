@@ -69,6 +69,8 @@ import io.github.leewyatt.rxcontrols.RXMonthPicker;
 import io.github.leewyatt.rxcontrols.RXMonthRangePicker;
 import io.github.leewyatt.rxcontrols.RXMonthRangeView;
 import io.github.leewyatt.rxcontrols.RXMonthView;
+import io.github.leewyatt.rxcontrols.RXNumberFlow;
+import io.github.leewyatt.rxcontrols.RXNumberSpinner;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXPagedPane;
 import io.github.leewyatt.rxcontrols.RXPagination;
@@ -233,6 +235,8 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXMonthPickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMonthRangePickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMonthRangeViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMonthViewDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXNumberFlowDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXNumberSpinnerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXPagedPaneDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXPaginationDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXPasswordFieldDemo;
@@ -395,6 +399,8 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMaterialTextFieldSa
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMenuButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMonthRangeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMonthSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXNumberFlowSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXNumberSpinnerSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXOverlayPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPagedPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPaginationSamples;
@@ -542,6 +548,8 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthPickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthRangePickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthRangeViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthViewShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXNumberFlowShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXNumberSpinnerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXPagedPaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXPaginationShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXPlaceholderShowcase;
@@ -733,6 +741,8 @@ final class SamplerCatalog {
                 variant("Double", RXDoubleField.class, RXDoubleFieldShowcase::new, RXDoubleFieldDemo.class),
                 variant("Decimal", RXDecimalField.class, RXDecimalFieldShowcase::new, RXDecimalFieldDemo.class))
                 .withSamples(NumberFieldSamples::create));
+        list.add(single(c, RXNumberSpinner.class, RXNumberSpinnerShowcase::new, RXNumberSpinnerDemo.class)
+                .withSamples(RXNumberSpinnerSamples::create));
         list.add(single(c, RXMaterialTextField.class, RXMaterialTextFieldShowcase::new,
                 RXMaterialTextFieldDemo.class).withSamples(RXMaterialTextFieldSamples::create)
                 .withBadges(SamplerBadge.MATERIAL));
@@ -912,6 +922,8 @@ final class SamplerCatalog {
         list.add(single(c, RXTransitionLabel.class, RXTransitionLabelShowcase::new, null)
                 .withSamples(RXTransitionLabelSamples::create)
                 .withBadges(SamplerBadge.TRANSITIONS));
+        list.add(single(c, RXNumberFlow.class, RXNumberFlowShowcase::new, RXNumberFlowDemo.class)
+                .withSamples(RXNumberFlowSamples::create));
         list.add(single(c, RXFillLabel.class, RXFillLabelShowcase::new, null)
                 .withSamples(RXFillLabelSamples::create));
         list.add(single(c, RXLineLabel.class, RXLineLabelShowcase::new, null)
