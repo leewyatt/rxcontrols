@@ -341,9 +341,10 @@ public class RXBBCodeView extends Control {
      * Creates the nodes of the tags that the application has added to the
      * {@link #parserProperty() parser} without a factory of their own, with
      * {@link BBCodeParser.Builder#inlineTag(String, BBCodeParser.Content) inlineTag} or
-     * {@link BBCodeParser.Builder#blockTag(String, BBCodeParser.Content) blockTag}. It is called once for
-     * each such tag in the text, and again when the paragraph or block around the tag changes, so a node
-     * should not hold a state of its own.
+     * {@link BBCodeParser.Builder#blockTag(String, BBCodeParser.Content) blockTag}. It is called whenever
+     * the view creates the node of such a tag. That can be several times for the same tag, for example
+     * when the paragraph around it or a setting of the view changes, so keep state, and what takes long to
+     * load, outside of the node.
      *
      * <p>The values of a tag are what the author of the text has written: they can be missing or anything
      * else. Return {@code null} for a value that makes no sense, and do not throw an exception.

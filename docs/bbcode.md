@@ -83,7 +83,9 @@ The factory gets the text of strangers: a value can be missing or make no sense.
 
 `context.getContent()` is a node with what is between the tags. Users can select its text together with the rest.
 
-The node of an `inlineTag` stays in one line and is cut off where the view ends, so keep it short, and use `blockTag` for more than a line. If a few words only need another look, `[span]` with a style class wraps like the rest of the text. It has to be [turned on](#style-classes-and-css-in-the-text), and is only for text that you trust.
+The view can create the node of a tag again, for example when the text around it changes. So keep state, like whether somebody has voted, in the application and not in the node.
+
+The node of an `inlineTag` is laid out as a whole: it does not wrap, and sticks out of the view if it is too wide. Keep it short, and use `blockTag` for more than a line. Only a `Text` wraps together with the words around it. If a few words only need another look, `[span]` with a style class wraps like the rest of the text. It has to be [turned on](#style-classes-and-css-in-the-text), and is only for text that you trust.
 
 `alias` adds another name for a tag, and `disable` removes tags. A parser never changes, so one can serve all views of an application. It keeps its factories, so in such a parser they should not refer to a page. If a node needs something of its page, add the tag without a factory and create the node in the `tagFactory` of the view:
 

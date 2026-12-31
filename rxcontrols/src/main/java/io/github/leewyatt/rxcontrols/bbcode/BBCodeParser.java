@@ -466,8 +466,10 @@ public final class BBCodeParser {
          * can replace a tag that the parser knows; its other spellings stay what they are.
          *
          * <p>The {@link io.github.leewyatt.rxcontrols.RXBBCodeView#tagFactoryProperty() tagFactory} of the
-         * view creates its node. The node stays in one line and is cut off where the view ends, so it is
-         * for short content. Use {@link #blockTag(String, Content) blockTag} for more than a line.
+         * view creates its node. The node is laid out as a whole: it does not wrap, and sticks out of the
+         * view if it is too wide. So it is for short content; use {@link #blockTag(String, Content) blockTag}
+         * for more than a line. Only a {@link javafx.scene.text.Text Text} wraps together with the words
+         * around it.
          *
          * @param name    the name of the tag
          * @param content what is between the opening and the closing tag; {@link Content#MARKUP
@@ -482,8 +484,10 @@ public final class BBCodeParser {
 
         /**
          * Adds a tag that the application shows within a line, together with what creates its node. The
-         * node can be any node. It stays in one line and is cut off where the view ends, so it is for
-         * short content. Use {@link #blockTag(String, Content, Callback) blockTag} for more than a line.
+         * node can be any node. It is laid out as a whole: it does not wrap, and sticks out of the view if
+         * it is too wide. So it is for short content; use {@link #blockTag(String, Content, Callback)
+         * blockTag} for more than a line. Only a {@link javafx.scene.text.Text Text} wraps together with
+         * the words around it.
          *
          * <pre>{@code
          * builder.inlineTag("emoji", BBCodeParser.Content.TEXT, context -> {
@@ -492,9 +496,10 @@ public final class BBCodeParser {
          * });
          * }</pre>
          *
-         * <p>The view calls the factory once for each such tag in the text, and again when the paragraph
-         * or block around the tag changes, so a node should not hold a state of its own. If the factory
-         * returns {@code null}, what is between the tags is shown as if they were not there; the
+         * <p>The view calls the factory whenever it creates the node of such a tag. That can be several
+         * times for the same tag, for example when the paragraph around it or a setting of the view
+         * changes, so keep state, and what takes long to load, outside of the node. If the factory returns
+         * {@code null}, what is between the tags is shown as if they were not there; the
          * {@link io.github.leewyatt.rxcontrols.RXBBCodeView#tagFactoryProperty() tagFactory} of the view
          * is not asked.
          *

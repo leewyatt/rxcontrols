@@ -211,11 +211,11 @@ public final class RXBBCodeViewSamples {
             }
             button.setText(joinText(joined.contains(id)));
         });
-        HBox card = new HBox(12.0, context.getContent(), button);
-        card.setAlignment(Pos.CENTER_LEFT);
-        card.getStyleClass().add("invitation");
+        HBox invitation = new HBox(12.0, context.getContent(), button);
+        invitation.setAlignment(Pos.CENTER_LEFT);
+        invitation.getStyleClass().add("invitation");
         HBox.setHgrow(context.getContent(), Priority.ALWAYS);
-        return card;
+        return invitation;
     }
 
     private static String joinText(boolean isJoined) {
