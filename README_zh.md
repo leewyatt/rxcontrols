@@ -473,10 +473,11 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 </details>
 
 <details>
-<summary><b>动效</b> · 4 · 粒子特效、边框光束、涟漪和平滑滚动</summary>
+<summary><b>动效</b> · 5 · 入场与退场、粒子特效、边框光束、涟漪和平滑滚动</summary>
 
 | 组件 | 用途 |
 |---|---|
+| `RXReveal` | 让任意布局里的节点[依次显示和隐藏](docs/zh/reveal.md)，可由命令触发，也可在页面显示时或滚动到时触发。 |
 | `RXBursts` | 从任意节点或局部坐标播放粒子爆发，画在该节点上方最近的 `RXOverlayPane` 里；`RXBurstOptions` 用于完整配置。 |
 | `RXBorderBeam` | 沿内容边框循环移动的装饰性高光。 |
 | `RXRipplePane` | 给任意内容添加 bounded ripple 与 hover 反馈，不伪造 Button 语义。 |
@@ -508,6 +509,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 - [表单验证](docs/zh/form-validation.md)：检查、询问服务器的规则、输入框下方的消息、提示卡、带校验的向导步骤，以及只在有修改时保存。
 - [值流](docs/zh/value-streams.md)：输入防抖、过期结果和组件之间共享的事件。
 - [页面转场](docs/zh/page-transitions.md)：用动画切换内容，以及编写自己的转场。
+- [入场与退场动画](docs/zh/reveal.md)：依次显示和隐藏页面上的节点、重播入场，以及滚动触发。
 - [缩放与导航](docs/zh/zoom-pane.md)：缩放照片和图表，并在其中定位节点。
 - [平滑滚动](docs/zh/smooth-scrolling.md)：在 `ScrollPane` 中按像素或滚动到指定节点，以及虚拟化视图自带的平滑滚动。
 

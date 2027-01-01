@@ -473,10 +473,11 @@ The 17 categories below follow the order in RXSampler. Each listed type counts s
 </details>
 
 <details>
-<summary><b>Motion &amp; Effects</b> · 4 · particle bursts, border beams, ripples and smooth scrolling</summary>
+<summary><b>Motion &amp; Effects</b> · 5 · entrances and exits, particle bursts, border beams, ripples and smooth scrolling</summary>
 
 | Component | Purpose |
 |---|---|
+| `RXReveal` | [Shows and hides nodes](docs/reveal.md) of any layout one after the other, by command, when a page is shown or when they are scrolled into view. |
 | `RXBursts` | Plays particle bursts from any node or local coordinate, drawn in the nearest `RXOverlayPane` above that node; `RXBurstOptions` configures a burst. |
 | `RXBorderBeam` | Decorative highlights travelling around a content node's border. |
 | `RXRipplePane` | Adds bounded ripple and hover feedback to arbitrary content without inventing button semantics. |
@@ -508,6 +509,7 @@ The 17 categories below follow the order in RXSampler. Each listed type counts s
 - [Form validation](docs/form-validation.md): checks, rules that ask a server, messages under the inputs, hint cards, validated wizard steps, and saving only what was edited.
 - [Value streams](docs/value-streams.md): debounced input, stale results and events shared between components.
 - [Page transitions](docs/page-transitions.md): switching content with an animation, and writing your own.
+- [Entrance and exit animations](docs/reveal.md): showing and hiding nodes of a page in turn, replaying an entrance, and entrances on scroll.
 - [Zoom and navigation](docs/zoom-pane.md): zooming photos and diagrams, and finding nodes in them.
 - [Smooth scrolling](docs/smooth-scrolling.md): animated scrolling in a `ScrollPane` by pixels or to a node, and the built-in scrolling of the virtualized views.
 
