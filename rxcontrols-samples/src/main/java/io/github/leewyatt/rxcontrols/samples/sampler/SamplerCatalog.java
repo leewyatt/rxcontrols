@@ -253,6 +253,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXRangeSliderDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXRatingDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXReactionButtonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXRevealDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXRevealLandingPageDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXRoseChartDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXRowDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXRowFXMLDemo;
@@ -1087,7 +1088,9 @@ final class SamplerCatalog {
                 .withBadges(SamplerBadge.OVERLAY_PANE));
         list.add(single(c, RXBorderBeam.class, RXBorderBeamShowcase::new, RXBorderBeamDemo.class)
                 .withSamples(RXBorderBeamSamples::create));
-        list.add(single(c, RXReveal.class, RXRevealShowcase::new, RXRevealDemo.class)
+        list.add(single(c, RXReveal.class, RXRevealShowcase::new,
+                demo(Messages.in(locale, "demo.basic"), RXRevealDemo.class),
+                demo(Messages.in(locale, "demo.landingPage"), RXRevealLandingPageDemo.class))
                 .withSamples(RXRevealSamples::create));
         list.add(single(c, RXRipplePane.class, RXRipplePaneShowcase::new, null)
                 .withSamples(RXRipplePaneSamples::create));

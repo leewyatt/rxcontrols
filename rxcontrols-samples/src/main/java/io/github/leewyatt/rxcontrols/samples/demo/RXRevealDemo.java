@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
+import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXReveal;
 import javafx.application.Application;
 import javafx.beans.binding.Bindings;
@@ -7,7 +8,6 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -27,7 +27,7 @@ public class RXRevealDemo extends Application {
 
         RXReveal reveal = new RXReveal(cards.getChildren());
 
-        Button button = new Button();
+        RXButton button = new RXButton();
         button.textProperty().bind(Bindings.when(reveal.showingProperty()).then("Hide").otherwise("Show"));
         button.setOnAction(event -> reveal.toggle());
 
