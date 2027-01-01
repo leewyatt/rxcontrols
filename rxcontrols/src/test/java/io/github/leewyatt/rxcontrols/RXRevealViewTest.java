@@ -110,6 +110,29 @@ public class RXRevealViewTest {
     }
 
     @Test
+    void entersAgainOnAPageThatComesBack() throws Exception {
+        open(RXReveal.ShowTrigger.EACH_TIME_IN_VIEW);
+        awaitRest(top);
+        awaitReturnOfThePage();
+        awaitRest(top);
+        assertEntered(top, top);
+        runFx(() -> reveal.setShowTrigger(RXReveal.ShowTrigger.ONCE_IN_VIEW));
+        waitPulses(60);
+        awaitRest(top);
+        assertEntered(top, top, top);
+        awaitReturnOfThePage();
+        assertEntered(top, top, top);
+    }
+
+    @Test
+    void aNewThresholdAppliesAtOnce() throws Exception {
+        open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+        scrollTo(220.0);
+        runFx(() -> reveal.setViewThreshold(0.1));
+        awaitRest(middle);
+    }
+
+    @Test
     void leavesWhilePartOfItIsInView() throws Exception {
         open(RXReveal.ShowTrigger.WHILE_IN_VIEW);
         scrollTo(300.0);
@@ -299,6 +322,13 @@ public class RXRevealViewTest {
             stage.getScene().getRoot().layout();
             pane.setVvalue(offset / (content.getHeight() - VIEW_HEIGHT));
         });
+        waitPulses(60);
+    }
+
+    private void awaitReturnOfThePage() throws Exception {
+        runFx(() -> stage.getScene().setRoot(new VBox()));
+        waitPulses(30);
+        runFx(() -> stage.getScene().setRoot(pane));
         waitPulses(60);
     }
 

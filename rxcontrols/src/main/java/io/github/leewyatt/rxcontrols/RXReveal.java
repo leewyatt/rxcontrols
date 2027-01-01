@@ -108,7 +108,7 @@ public final class RXReveal {
     // The end the last command still has to report, or null.
     private Boolean commandedEnd;
 
-    private final InvalidationListener nodeSceneListener = observable -> updatePulseListener();
+    private final InvalidationListener nodeSceneListener = observable -> onNodeSceneChanged();
     private final Runnable pulseListener = this::onLayoutDone;
     private Scene pulseScene;
 
@@ -427,6 +427,22 @@ public final class RXReveal {
 
     // ==================== After layout ====================
 
+    // No frame is left that could see a node out of view once it has left the scene.
+    private void onNodeSceneChanged() {
+        for (RevealItem item : items) {
+            if (item.node().getScene() == null) {
+                item.setInView(false);
+                item.setArmed(item.isArmed() || entersAgain());
+            }
+        }
+        updatePulseListener();
+    }
+
+    private boolean entersAgain() {
+        ShowTrigger trigger = triggerOrDefault();
+        return trigger == ShowTrigger.EACH_TIME_IN_VIEW || trigger == ShowTrigger.WHILE_IN_VIEW;
+    }
+
     private void updatePulseListener() {
         Scene scene = null;
         if (running || entrancePending || isWatchingView()) {
@@ -489,7 +505,7 @@ public final class RXReveal {
             } else if (!inView && item.isInView() && sight > 0.0 && trigger == ShowTrigger.WHILE_IN_VIEW) {
                 item.setArmed(true);
                 leaving.add(item);
-            } else if (sight <= 0.0 && trigger != ShowTrigger.ONCE_IN_VIEW) {
+            } else if (sight <= 0.0 && entersAgain()) {
                 item.setArmed(true);
             }
             item.setInView(inView);
@@ -861,7 +877,12 @@ public final class RXReveal {
     // ==================== View threshold ====================
 
     private final DoubleProperty viewThreshold =
-            new SimpleDoubleProperty(this, "viewThreshold", DEFAULT_VIEW_THRESHOLD);
+            new SimpleDoubleProperty(this, "viewThreshold", DEFAULT_VIEW_THRESHOLD) {
+                @Override
+                protected void invalidated() {
+                    updateFromOutside();
+                }
+            };
 
     /**
      * The part of a node that has to be in view before it enters, from 0 to 1. A node that
@@ -980,7 +1001,9 @@ public final class RXReveal {
 
         /**
          * Each node enters every time it comes into view. It does not play an exit, and is
-         * ready for the next entrance once it is out of view completely.
+         * ready for the next entrance once it is out of view completely or has left the
+         * scene. For a window or popup that is closed and opened again, call
+         * {@link RXReveal#playEntrance()}.
          */
         EACH_TIME_IN_VIEW,
 

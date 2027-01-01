@@ -60,6 +60,13 @@ public class NodeSightTest {
             assertPart(0.8, node, 0.0, 0.0, 50.0, 50.0);
             viewport.setLayoutY(0.0);
 
+            viewport.setClip(new Rectangle(100.0, 0.0));
+            assertPart(0.0, node, 0.0, 0.0, 50.0, 50.0);
+            viewport.setClip(null);
+            viewport.setScaleY(0.0);
+            assertPart(0.0, node, 0.0, 0.0, 50.0, 50.0);
+            viewport.setScaleY(1.0);
+
             content.setVisible(false);
             assertPart(0.0, node, 0.0, 0.0, 50.0, 50.0);
             stage.close();
