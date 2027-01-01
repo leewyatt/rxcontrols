@@ -37,6 +37,7 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
+import java.text.AttributedCharacterIterator;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
@@ -126,6 +127,27 @@ public class RXNumberSpinnerTest {
             press(editor(spinner), KeyCode.ENTER);
             assertValue(20, spinner);
             assertEquals("20", editor(spinner).getText());
+        });
+    }
+
+    @Test
+    void aStepFormatsOnlyTheNewNumber() throws Exception {
+        runFx(() -> {
+            List<String> formatted = new ArrayList<>();
+            RXNumberSpinner spinner = new RXNumberSpinner(0, 100, 5);
+            spinner.setNumberFormat(new DecimalFormat("0") {
+                @Override
+                public AttributedCharacterIterator formatToCharacterIterator(Object number) {
+                    formatted.add(number.toString());
+                    return super.formatToCharacterIterator(number);
+                }
+            });
+            laidOut(spinner);
+            formatted.clear();
+            press(editor(spinner), KeyCode.UP);
+            assertEquals(Set.of("6"), Set.copyOf(formatted), "the limits have not changed");
+            // Twice for the rolling digits, once for the editor and once for the width.
+            assertTrue(formatted.size() <= 4, formatted.size() + " times");
         });
     }
 
