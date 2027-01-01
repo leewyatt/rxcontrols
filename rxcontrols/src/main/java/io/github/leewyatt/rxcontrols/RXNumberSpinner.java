@@ -51,7 +51,9 @@ import java.util.List;
  * {@link BigDecimal}, so that ten steps of 0.1 add up to exactly 1. Read the value with
  * {@link Number#intValue()} or {@link Number#doubleValue()}. The property can be bound in
  * both directions to an {@code IntegerProperty}, a {@code DoubleProperty} or another
- * numeric property that takes any number.</p>
+ * numeric property that takes any number. The two stay equal only while both can hold the
+ * number: with an {@code IntegerProperty}, use whole steps and a format without decimals,
+ * and set it to numbers within the limits only.</p>
  *
  * <p><b>Steps.</b> A step is added to the current value and stops at {@link #minProperty()
  * min} and {@link #maxProperty() max}. With a step of 5 and a maximum of 14, a value of 11
@@ -380,10 +382,13 @@ public class RXNumberSpinner extends Control {
      * default, the number format of the default locale, shows three. A typed number is
      * rounded to them; one that is set is not. For whole numbers, use
      * {@link NumberFormat#getIntegerInstance()}, which reads no decimals: typing some
-     * restores the value. {@code null} writes all decimals, with a point and no grouping.
+     * restores the value. An exponent can be shown but not typed. {@code null} writes all
+     * decimals, with a point and no grouping.
      *
      * <p>A format does not report changes made to it. Set up a format first and then set
-     * it here; to change it later, set a changed copy.</p>
+     * it here; to change it later, set another one. To shorten its prefix or suffix, create
+     * the format anew: a copy of a {@link java.text.DecimalFormat} that has written a
+     * negative amount can fail with a shorter one.</p>
      *
      * @return the number format property
      */

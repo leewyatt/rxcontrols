@@ -38,8 +38,8 @@ public final class DecimalFieldChangeFilter extends NumberFieldChangeFilter {
         }
 
         DecimalFormatSymbols syms = df.getDecimalFormatSymbols();
-        char groupSep = syms.getGroupingSeparator();
-        char decSep = syms.getDecimalSeparator();
+        char groupSep = NumberParsing.groupingSeparator(df);
+        char decSep = NumberParsing.decimalSeparator(df);
         char minusSign = syms.getMinusSign();
 
         String body = text;

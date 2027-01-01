@@ -35,9 +35,11 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -385,6 +387,11 @@ public class RXNumberSpinnerTest {
             press(editor(spinner), KeyCode.ENTER);
             assertEditing(spinner, false);
             assertEquals(1.2345, spinner.getValue());
+
+            type(spinner, "9");
+            press(editor(spinner), KeyCode.ESCAPE);
+            press(editor(spinner), KeyCode.ENTER);
+            assertEquals(1.2345, spinner.getValue());
         });
     }
 
@@ -443,6 +450,135 @@ public class RXNumberSpinnerTest {
             type(spinner, "$2,000.25");
             press(editor(spinner), KeyCode.ENTER);
             assertValue(2000.25, spinner);
+        });
+    }
+
+    @Test
+    void editsACurrencyWithSeparatorsOfItsOwn() throws Exception {
+        runFx(() -> {
+            // As in Swiss French, where a price has another decimal separator than a number,
+            // and in Austrian German, where it has another grouping separator.
+            DecimalFormatSymbols swiss = DecimalFormatSymbols.getInstance(Locale.FRANCE);
+            swiss.setMonetaryDecimalSeparator('.');
+            DecimalFormatSymbols austrian = DecimalFormatSymbols.getInstance(Locale.GERMANY);
+            austrian.setGroupingSeparator('\u00A0');
+            austrian.setMonetaryGroupingSeparator('.');
+            for (DecimalFormatSymbols symbols : List.of(swiss, austrian)) {
+                RXNumberSpinner spinner = laidOut(new RXNumberSpinner(null, null, 1234.5));
+                spinner.setNumberFormat(new DecimalFormat("\u00A4 #,##0.00", symbols));
+                String shown = editor(spinner).getText();
+                editor(spinner).selectAll();
+                assertEquals(shown, editor(spinner).getSelectedText());
+                for (String typed : List.of("4", "2", String.valueOf(symbols.getMonetaryDecimalSeparator()), "5")) {
+                    editor(spinner).replaceSelection(typed);
+                }
+                press(editor(spinner), KeyCode.ENTER);
+                assertValue(42.5, spinner);
+
+                type(spinner, shown);
+                press(editor(spinner), KeyCode.ENTER);
+                assertValue(1234.5, spinner);
+
+                // The currency may stand elsewhere, such as in the title of a column.
+                DecimalFormat bare = new DecimalFormat("\u00A4 #,##0.00", symbols);
+                bare.setPositivePrefix("");
+                bare.setNegativePrefix("-");
+                spinner.setNumberFormat(bare);
+                editor(spinner).selectAll();
+                for (String typed : List.of("4", "2", String.valueOf(symbols.getMonetaryDecimalSeparator()), "5")) {
+                    editor(spinner).replaceSelection(typed);
+                }
+                press(editor(spinner), KeyCode.ENTER);
+                assertValue(42.5, spinner);
+
+                type(spinner, bare.format(1234.5));
+                press(editor(spinner), KeyCode.ENTER);
+                assertValue(1234.5, spinner);
+            }
+        });
+    }
+
+    @Test
+    void editsWithAFormatThatWritesAllDecimals() throws Exception {
+        runFx(() -> {
+            NumberFormat all = NumberFormat.getNumberInstance(Locale.US);
+            all.setMaximumFractionDigits(Integer.MAX_VALUE);
+            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(null, null, 2));
+            spinner.setNumberFormat(all);
+            type(spinner, "1,234.5678");
+            press(editor(spinner), KeyCode.ENTER);
+            assertValue(1234.5678, spinner);
+            assertEquals("1,234.5678", editor(spinner).getText());
+        });
+    }
+
+    @Test
+    void aNumberShownWithAnExponentCanBeReplaced() throws Exception {
+        runFx(() -> {
+            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(null, null, 1234.5));
+            spinner.setNumberFormat(new DecimalFormat("0.00E0", DecimalFormatSymbols.getInstance(Locale.US)));
+            assertEquals("1.23E3", editor(spinner).getText());
+            keys(spinner, "42");
+            press(editor(spinner), KeyCode.ENTER);
+            assertValue(42, spinner);
+            assertEquals("4.20E1", flow(spinner).getText());
+        });
+    }
+
+    @Test
+    void aFormatThatRefusesToRoundTakesNoFurtherDecimals() throws Exception {
+        runFx(() -> {
+            DecimalFormat exact = new DecimalFormat("0.00", DecimalFormatSymbols.getInstance(Locale.US));
+            exact.setRoundingMode(RoundingMode.UNNECESSARY);
+            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(1, 50, 2));
+            spinner.setNumberFormat(exact);
+            spinner.setStep(0.01);
+            assertNoException(() -> type(spinner, "1.234"));
+            assertNoException(() -> press(editor(spinner), KeyCode.UP));
+            assertValue(2.01, spinner);
+        });
+    }
+
+    @Test
+    void undoAndRedoEndWithTheEdit() throws Exception {
+        runFx(() -> {
+            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(null, null, 5));
+            spinner.setNumberFormat(NumberFormat.getInstance(Locale.US));
+            TextField editor = editor(spinner);
+            List<Number> values = values(spinner);
+
+            type(spinner, "9");
+            editor.undo();
+            assertEquals("5", editor.getText());
+            editor.redo();
+            assertEquals("9", editor.getText());
+            editor.undo();
+            press(editor, KeyCode.UP);
+            editor.redo();
+            assertEquals("6", editor.getText(), "redo after a step");
+
+            type(spinner, "1234");
+            press(editor, KeyCode.ENTER);
+            editor.undo();
+            assertEquals("1,234", editor.getText(), "after Enter");
+
+            type(spinner, "9");
+            press(editor, KeyCode.ESCAPE);
+            editor.undo();
+            assertEquals("1,234", editor.getText(), "after Escape");
+
+            type(spinner, "99");
+            press(editor, KeyCode.UP);
+            editor.undo();
+            assertEquals("100", editor.getText(), "after a step");
+
+            type(spinner, "9");
+            spinner.setValue(735);
+            editor.undo();
+            assertEquals("735", editor.getText(), "after a new value");
+
+            press(editor, KeyCode.ENTER);
+            assertEquals(List.of("6", "1234", "100", "735"), texts(values));
         });
     }
 
@@ -572,6 +708,37 @@ public class RXNumberSpinnerTest {
             runFx(() -> assertValue(1, spinner));
         } finally {
             runFx(stage::close);
+        }
+    }
+
+    @Test
+    void aPressDoesNotStepWhenTheFieldLeftTurnsTheSpinnerOff() throws Exception {
+        List<Consumer<RXNumberSpinner>> ends = List.of(spinner -> { }, spinner -> spinner.setDisable(true),
+                spinner -> spinner.setVisible(false), spinner -> ((VBox) spinner.getParent()).getChildren().remove(spinner));
+        for (int i = 0; i < ends.size(); i++) {
+            Consumer<RXNumberSpinner> end = ends.get(i);
+            int expected = i == 0 ? 6 : 5;
+            RXNumberSpinner first = onFx(() -> new RXNumberSpinner(0, 100, 2));
+            RXNumberSpinner second = onFx(() -> new RXNumberSpinner(0, 100, 5));
+            Stage stage = onFx(() -> {
+                first.valueProperty().addListener(observable -> end.accept(second));
+                second.setInitialDelay(Duration.INDEFINITE);
+                Stage window = show(new VBox(first, second));
+                editor(first).requestFocus();
+                return window;
+            });
+            try {
+                waitPulses(300);
+                assumeTrue(onFx(() -> editor(first).isFocused()), "the test window did not receive focus");
+                runFx(() -> {
+                    type(first, "4");
+                    mouse(increment(second), MouseEvent.MOUSE_PRESSED, MouseButton.PRIMARY);
+                    assertValue(4, first);
+                    assertValue(expected, second);
+                });
+            } finally {
+                runFx(stage::close);
+            }
         }
     }
 

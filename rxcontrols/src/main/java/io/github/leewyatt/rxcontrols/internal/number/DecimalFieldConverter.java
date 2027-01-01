@@ -153,7 +153,7 @@ public final class DecimalFieldConverter extends StringConverter<BigDecimal> {
         // Grouping separators are cosmetic and the edit filter admits them in any
         // position; drop them so a filter-accepted body such as a trailing "5,"
         // re-parses instead of failing the DecimalFormat full-consume check.
-        char groupSep = symbols.getGroupingSeparator();
+        char groupSep = NumberParsing.groupingSeparator(parser);
         if (body.indexOf(groupSep) >= 0) {
             body = body.replace(String.valueOf(groupSep), "");
         }

@@ -100,6 +100,11 @@ final class NumberEditor extends TextField {
             formatter.setValue(number);
             // Setting the same number again leaves the text alone.
             cancelEdit();
+            if (isUndoable() || isRedoable()) {
+                // Undo would put pieces of what was typed into the new text. JavaFX forgets
+                // them when the text is set.
+                setText(getText());
+            }
         } finally {
             showing = false;
         }
@@ -122,7 +127,8 @@ final class NumberEditor extends TextField {
     BigDecimal draft() {
         try {
             return read(getText());
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException | ArithmeticException e) {
+            // A format may refuse to round.
             return null;
         }
     }
