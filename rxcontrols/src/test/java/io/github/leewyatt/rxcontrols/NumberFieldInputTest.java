@@ -1,7 +1,11 @@
 package io.github.leewyatt.rxcontrols;
 
+import javafx.beans.property.Property;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
 import javafx.scene.input.InputMethodEvent;
 import javafx.scene.input.InputMethodHighlight;
@@ -9,6 +13,8 @@ import javafx.scene.input.InputMethodTextRun;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
@@ -30,13 +36,17 @@ import java.util.stream.Stream;
 
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.onFx;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
+import static io.github.leewyatt.rxcontrols.PulseTestSupport.show;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.startToolkit;
+import static io.github.leewyatt.rxcontrols.PulseTestSupport.waitPulses;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.junit.jupiter.api.Named.named;
 
-/** Exercises paste, Escape and input method events with the number fields' real skins. */
+/** Exercises paste, Escape, undo and input method events with the number fields' real skins. */
 class NumberFieldInputTest {
 
     @BeforeAll
@@ -267,6 +277,354 @@ class NumberFieldInputTest {
         }
     }
 
+    // ==================== Undo ====================
+
+    @ParameterizedTest
+    @MethodSource("fields")
+    void undoAndRedoWorkWhileTyping(Supplier<TextField> factory) throws Exception {
+        runFx(() -> {
+            TextField field = createField(factory);
+            type(field, "9");
+            field.undo();
+            assertEquals("123456", field.getText());
+            field.redo();
+            assertEquals("9", field.getText());
+            press(field, KeyCode.ENTER);
+            // The field never had the focus here, so no event takes it away.
+            field.selectAll();
+            pressDigits(field, "78");
+            field.undo();
+            assertEquals("9", field.getText());
+        });
+    }
+
+    @ParameterizedTest
+    @MethodSource("fields")
+    void undoAndRedoLeaveACommittedNumberAlone(Supplier<TextField> factory) throws Exception {
+        runFx(() -> {
+            TextField field = createField(factory);
+            type(field, "12");
+            press(field, KeyCode.ENTER);
+            assertUndoKeeps("12", field);
+
+            type(field, "9");
+            press(field, KeyCode.ESCAPE);
+            assertUndoKeeps("12", field);
+            field.deleteText(0, 2);
+            press(field, KeyCode.ESCAPE);
+            assertUndoKeeps("12", field);
+            type(field, "-");
+            press(field, KeyCode.ENTER);
+            assertUndoKeeps("12", field);
+            type(field, "-");
+            field.commitValue();
+            assertUndoKeeps("12", field);
+            type(field, "+5");
+            press(field, KeyCode.ENTER);
+            assertUndoKeeps("5", field);
+
+            type(field, "9");
+            field.undo();
+            press(field, KeyCode.ENTER);
+            assertUndoKeeps("5", field);
+            type(field, "9");
+            field.undo();
+            press(field, KeyCode.ESCAPE);
+            assertUndoKeeps("5", field);
+        });
+    }
+
+    @ParameterizedTest
+    @MethodSource("fields")
+    void undoLeavesANumberFromOutsideAlone(Supplier<TextField> factory) throws Exception {
+        runFx(() -> {
+            TextField field = createField(factory);
+            TextField source = createField(factory);
+            source.setText("77");
+            type(field, "9");
+            value(field).setValue(value(source).getValue());
+            assertUndoKeeps("77", field);
+            type(field, "9");
+            value(field).setValue(null);
+            assertUndoKeeps("", field);
+        });
+    }
+
+    @ParameterizedTest
+    @MethodSource("fields")
+    void textCanBeBoundInTheMiddleOfAnEdit(Supplier<TextField> factory) throws Exception {
+        runFx(() -> {
+            TextField field = createField(factory);
+            List<String> values = new ArrayList<>();
+            value(field).addListener((obs, oldValue, newValue) -> values.add(field.getText()));
+            type(field, "9");
+            field.textProperty().bind(new SimpleStringProperty("77"));
+            assertEquals(List.of("77"), values);
+            assertUndoKeeps("77", field);
+        });
+    }
+
+    @ParameterizedTest
+    @MethodSource("fields")
+    void undoWorksWithAListenerThatCommitsEveryText(Supplier<TextField> factory) throws Exception {
+        runFx(() -> {
+            TextField field = createField(factory);
+            field.textProperty().addListener((obs, oldText, newText) -> field.commitValue());
+            for (String typed : List.of("9", "87")) {
+                type(field, typed);
+                field.undo();
+                assertEquals("123456", field.getText());
+                assertEquals("123456", value(field).getValue().toString().replace(".0", ""));
+            }
+            press(field, KeyCode.ENTER);
+            assertUndoKeeps("123456", field);
+        });
+    }
+
+    @ParameterizedTest
+    @MethodSource("fields")
+    void parsingADraftKeepsItsUndoAndRedo(Supplier<TextField> factory) throws Exception {
+        runFx(() -> {
+            TextField field = createField(factory);
+            StringConverter<?> converter = field.getTextFormatter().getValueConverter();
+            type(field, "9");
+            converter.fromString(field.getText());
+            field.undo();
+            assertEquals("123456", field.getText());
+            converter.fromString(field.getText());
+            field.redo();
+            assertEquals("9", field.getText());
+        });
+    }
+
+    @Test
+    void undoEndsWhenTheFieldLosesTheFocus() throws Exception {
+        List<TextField> fields = onFx(() -> fields().map(field -> field.getPayload().get()).toList());
+        Button other = onFx(Button::new);
+        Stage stage = onFx(() -> {
+            VBox root = new VBox(other);
+            root.getChildren().addAll(fields);
+            return show(root);
+        });
+        try {
+            waitPulses(300);
+            runFx(() -> {
+                for (TextField field : fields) {
+                    field.setText("12");
+                    field.requestFocus();
+                    assumeTrue(field.isFocused(), "the test window did not receive focus");
+                    for (String typed : List.of("-", "1234")) {
+                        type(field, typed);
+                        other.requestFocus();
+                        assertUndoKeeps("-".equals(typed) ? "12" : "1234", field);
+                        field.requestFocus();
+                    }
+                    // JavaFX records the last key only after the field has lost the focus.
+                    field.textProperty().addListener((obs, oldText, newText) -> {
+                        if (newText.isEmpty() || newText.length() == 4) {
+                            other.requestFocus();
+                        }
+                    });
+                    type(field, "+567");
+                    assertTrue(other.isFocused());
+                    field.requestFocus();
+                    assertUndoKeeps("567", field);
+
+                    // Undo brings the four digits back, which moves the focus again.
+                    field.setText("1234");
+                    field.requestFocus();
+                    type(field, "9");
+                    field.undo();
+                    assertTrue(other.isFocused());
+                    field.requestFocus();
+                    assertUndoKeeps("1234", field);
+                }
+            });
+        } finally {
+            runFx(stage::close);
+        }
+    }
+
+    @Test
+    void undoEndsWhenAnEditElsewhereBringsTheFocusBack() throws Exception {
+        List<TextField> fields = onFx(() -> fields().map(field -> field.getPayload().get()).toList());
+        TextField next = onFx(RXIntegerField::new);
+        Stage stage = onFx(() -> {
+            VBox root = new VBox(next);
+            root.getChildren().addAll(fields);
+            return show(root);
+        });
+        try {
+            waitPulses(300);
+            runFx(() -> {
+                for (TextField field : fields) {
+                    field.setText("12");
+                    field.requestFocus();
+                    assumeTrue(field.isFocused(), "the test window did not receive focus");
+                    field.textProperty().addListener((obs, oldText, newText) -> {
+                        if (field.isFocused() && newText.length() == 2) {
+                            next.requestFocus();
+                        }
+                    });
+                    ChangeListener<String> back = (obs, oldText, newText) -> {
+                        if (next.isFocused() && newText.isEmpty()) {
+                            field.requestFocus();
+                        }
+                    };
+                    next.textProperty().addListener(back);
+                    for (Runnable empty : List.<Runnable>of(next::deletePreviousChar, next::undo)) {
+                        field.selectAll();
+                        pressDigits(field, "09");
+                        assertTrue(next.isFocused());
+                        pressDigits(next, "7");
+                        empty.run();
+                        assertTrue(field.isFocused());
+                        assertUndoKeeps("9", field);
+                    }
+                    next.textProperty().removeListener(back);
+                }
+            });
+        } finally {
+            runFx(stage::close);
+        }
+    }
+
+    @Test
+    void undoWorksInAFieldThatTakesTheFocusBack() throws Exception {
+        RXIntegerField field = onFx(() -> new RXIntegerField(99));
+        Button other = onFx(Button::new);
+        Stage stage = onFx(() -> show(new VBox(field, other)));
+        try {
+            waitPulses(300);
+            runFx(() -> {
+                field.requestFocus();
+                assumeTrue(field.isFocused(), "the test window did not receive focus");
+                field.textProperty().addListener((obs, oldText, newText) -> {
+                    if (newText.length() == 2) {
+                        other.requestFocus();
+                    }
+                });
+                field.focusedProperty().addListener((obs, wasFocused, focused) -> {
+                    if (!focused && field.getValue() > 59) {
+                        field.requestFocus();
+                    }
+                });
+                field.selectRange(1, 2);
+                pressDigits(field, "8");
+                assertTrue(field.isFocused());
+                field.undo();
+                assertEquals("99", field.getText());
+                field.selectAll();
+                pressDigits(field, "58");
+                assertTrue(other.isFocused());
+                assertEquals(58, field.getValue());
+            });
+        } finally {
+            runFx(stage::close);
+        }
+    }
+
+    @Test
+    void undoLeavesAFormattedNumberAlone() throws Exception {
+        runFx(() -> {
+            RXDecimalField plain = createField(RXDecimalField::new);
+            plain.setNumberFormat(NumberFormat.getInstance(Locale.US));
+            RXMaterialDecimalField material = createField(RXMaterialDecimalField::new);
+            material.setNumberFormat(NumberFormat.getInstance(Locale.US));
+            for (TextField field : List.of(plain, material)) {
+                type(field, "1234");
+                press(field, KeyCode.ENTER);
+                assertUndoKeeps("1,234", field);
+            }
+
+            type(plain, "9");
+            plain.setNumberFormat(new DecimalFormat("0.00E0", DecimalFormatSymbols.getInstance(Locale.US)));
+            assertUndoKeeps("1.23E3", plain);
+            plain.selectAll();
+            plain.replaceSelection("");
+            press(plain, KeyCode.ESCAPE);
+            assertUndoKeeps("1.23E3", plain);
+            assertEquals(new BigDecimal("1234"), plain.getValue());
+        });
+    }
+
+    @Test
+    void endOfAnEditKeepsHiddenDecimalsAndTheSelection() throws Exception {
+        runFx(() -> {
+            RXDecimalField decimal = createField(RXDecimalField::new);
+            decimal.setNumberFormat(new DecimalFormat("0.00", DecimalFormatSymbols.getInstance(Locale.US)));
+            List<BigDecimal> values = new ArrayList<>();
+            decimal.valueProperty().addListener((obs, oldValue, newValue) -> values.add(newValue));
+            type(decimal, "9");
+            decimal.setValue(new BigDecimal("12.345"));
+            assertEquals(decimal.getValue(), decimal.getTextFormatter().getValue());
+            for (KeyCode end : List.of(KeyCode.ENTER, KeyCode.ESCAPE)) {
+                type(decimal, "-");
+                press(decimal, end);
+                press(decimal, KeyCode.ENTER);
+            }
+            assertEquals(List.of(new BigDecimal("12.345")), values);
+
+            RXIntegerField integer = createField(RXIntegerField::new);
+            integer.setText("12");
+            type(integer, "12");
+            integer.selectRange(2, 1);
+            press(integer, KeyCode.ENTER);
+            assertEquals(2, integer.getAnchor());
+            assertEquals(1, integer.getCaretPosition());
+            assertUndoKeeps("12", integer);
+        });
+    }
+
+    @Test
+    void newLimitLeavesAnEditAndItsUndoAlone() throws Exception {
+        runFx(() -> {
+            RXIntegerField field = createField(RXIntegerField::new);
+            type(field, "57");
+            field.setMin(0);
+            assertEquals("57", field.getText());
+            field.undo();
+            assertEquals("123456", field.getText());
+            type(field, "57");
+            field.setMax(100);
+            assertUndoKeeps("100", field);
+        });
+    }
+
+    // ==================== Helpers ====================
+
+    // One key after the other, in place of the whole text.
+    private static void type(TextField field, String text) {
+        field.selectAll();
+        for (String key : text.split("")) {
+            field.replaceSelection(key);
+        }
+    }
+
+    private static void pressDigits(TextField field, String digits) {
+        for (String digit : digits.split("")) {
+            field.fireEvent(new KeyEvent(KeyEvent.KEY_TYPED, digit, "", KeyCode.UNDEFINED,
+                    false, false, false, false));
+        }
+    }
+
+    private static void assertUndoKeeps(String text, TextField field) {
+        assertEquals(text, field.getText());
+        field.undo();
+        assertEquals(text, field.getText(), "after undo");
+        field.redo();
+        assertEquals(text, field.getText(), "after redo");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Property<Object> value(TextField field) {
+        try {
+            return (Property<Object>) field.getClass().getMethod("valueProperty").invoke(field);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     private static <T extends TextField> T createField(Supplier<T> factory) {
         T field = factory.get();
         field.setText("123456");
@@ -278,8 +636,11 @@ class NumberFieldInputTest {
     }
 
     private static void escape(TextField field) {
-        field.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE,
-                false, false, false, false));
+        press(field, KeyCode.ESCAPE);
+    }
+
+    private static void press(TextField field, KeyCode code) {
+        field.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
     }
 
     private static void compose(TextField field, String composed, String committed) {

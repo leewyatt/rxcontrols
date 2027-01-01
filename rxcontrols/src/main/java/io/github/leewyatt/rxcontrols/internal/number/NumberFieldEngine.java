@@ -10,12 +10,14 @@ import javafx.event.EventDispatcher;
 import javafx.event.EventType;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.InputMethodEvent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.util.StringConverter;
 
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.UnaryOperator;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -51,6 +53,9 @@ public final class NumberFieldEngine<T> {
     // library loaded more than once, so the name differs for every copy.
     private static final EventType<KeyEvent> IDLE_ESCAPE_PRESSED = new EventType<>(KeyEvent.KEY_PRESSED,
             "RX_NUMBER_FIELD_IDLE_ESCAPE_PRESSED_" + System.identityHashCode(NumberFieldEngine.class));
+
+    // The methods of TextInputControl that every edit of the text goes through.
+    private static final Set<String> EDIT_METHODS = Set.of("replaceText", "undo", "redo");
 
     private final TextField control;
     private final ObjectProperty<T> value;
@@ -94,6 +99,10 @@ public final class NumberFieldEngine<T> {
     // Refreshed on every commit (success or failure), so it never goes stale.
     private String committedText;
 
+    // Set while the text is set again only to clear the undo history, which the edit
+    // filter and the value have no part in.
+    private boolean forgettingEdits;
+
     /**
      * Creates the engine and installs the internal formatter on the control.
      *
@@ -130,7 +139,16 @@ public final class NumberFieldEngine<T> {
 
             @Override
             public T fromString(String s) {
+                if (forgettingEdits) {
+                    return formatter.getValue();
+                }
                 committedText = s;
+                // Before the text is written, which adds nothing to the history. An application
+                // can parse a draft with this converter too, and that commits nothing.
+                if (StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).getCallerClass()
+                        == TextFormatter.class) {
+                    forgetEdits();
+                }
                 T parsed = converter.fromString(s);
                 // Commits normalize the displayed text: a changed value re-renders
                 // through TextFormatter's own value.invalidated -> updateText. But
@@ -149,7 +167,8 @@ public final class NumberFieldEngine<T> {
                 return parsed;
             }
         };
-        formatter = new NumberTextFormatter<>(capturingConverter, filter);
+        formatter = new NumberTextFormatter<>(capturingConverter,
+                change -> forgettingEdits ? keepSelection(change) : filter.apply(change));
         control.setTextFormatter(formatter);
         control.textFormatterProperty().addListener(textFormatterGuard);
         formatter.valueProperty().addListener(formatterValueListener);
@@ -164,6 +183,11 @@ public final class NumberFieldEngine<T> {
         // control (not a skin) so it survives skin replacement, and via
         // addEventHandler so it coexists with a user onAction handler.
         control.addEventHandler(ActionEvent.ACTION, e -> control.commitValue());
+
+        // JavaFX writes the text from the value when the field gets the focus. There can be
+        // edits to forget if a listener of the text moved the focus away during the last one,
+        // and no event of this field was behind that edit.
+        control.focusedProperty().addListener((obs, wasFocused, focused) -> forgetEdits());
     }
 
     // ==================== Escape ====================
@@ -174,10 +198,20 @@ public final class NumberFieldEngine<T> {
     // key mappings of JavaFX look for the exact type.
     private Event dispatch(EventDispatcher dispatcher, Event event, EventDispatchChain tail) {
         if (!(event instanceof KeyEvent key) || !isEscape(key)) {
-            return dispatcher.dispatchEvent(event, tail);
+            boolean focused = control.isFocused();
+            Event result = dispatcher.dispatchEvent(event, tail);
+            // A listener of the text moved the focus away in the middle of an edit.
+            if (focused && !control.isFocused()) {
+                forgetEdits();
+            }
+            return result;
         }
         Event unused = dispatcher.dispatchEvent(event, tail.prepend((filtered, rest) ->
                 rest.dispatchEvent(hasDraft() ? filtered : key.copyFor(control, control, IDLE_ESCAPE_PRESSED))));
+        // A handler of the application may have kept the key from the field.
+        if (!hasDraft()) {
+            forgetEdits();
+        }
         return unused == null ? null : event;
     }
 
@@ -190,6 +224,41 @@ public final class NumberFieldEngine<T> {
     private boolean hasDraft() {
         String text = control.getText();
         return !converter.toString(formatter.getValue()).equals(text == null ? "" : text);
+    }
+
+    // ==================== Undo ====================
+
+    // Undo puts text back by position. The positions are wrong once the text has been written
+    // from the value, and undo would make up a number nobody typed. JavaFX clears the history
+    // only when the text is set, so the same text is set again; the selection and the value
+    // stay as they are. Binding the text clears the history too, but commits first.
+    private void forgetEdits() {
+        if (!control.isUndoable() && !control.isRedoable()
+                || control.textProperty().isBound() || isEditRunning()) {
+            return;
+        }
+        forgettingEdits = true;
+        try {
+            control.setText(control.getText());
+        } finally {
+            forgettingEdits = false;
+        }
+    }
+
+    // JavaFX tells the listeners of the text before it updates the history. If one of them
+    // commits or moves the focus, clearing the history that early makes undo() fail for good.
+    // That is left to the end of the event, the next commit or the focus coming back. The edit
+    // may be one of another field: the stack does not tell, and skipping is the safe side.
+    private static boolean isEditRunning() {
+        return StackWalker.getInstance().walk(frames -> frames.anyMatch(frame ->
+                frame.getClassName().equals(TextInputControl.class.getName())
+                        && EDIT_METHODS.contains(frame.getMethodName())));
+    }
+
+    // Setting the text would move the caret to the start.
+    private TextFormatter.Change keepSelection(TextFormatter.Change change) {
+        change.selectRange(control.getAnchor(), control.getCaretPosition());
+        return change;
     }
 
     // ==================== Value synchronization ====================
@@ -282,6 +351,7 @@ public final class NumberFieldEngine<T> {
             if (control.getText() == null) {
                 control.setText("");
             }
+            forgetEdits();
         } finally {
             updatingFormatter = false;
         }
