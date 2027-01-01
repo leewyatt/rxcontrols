@@ -7,6 +7,7 @@ import io.github.leewyatt.rxcontrols.RXReveal.ShowTrigger;
 import io.github.leewyatt.rxcontrols.layout.RXTilePane;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.control.Separator;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -47,8 +48,7 @@ public final class RXRevealSamples {
     // ==================== On scroll ====================
 
     private static Node entrances() {
-        VBox rows = new VBox(80.0,
-                defaults(),
+        VBox groups = new VBox(80.0,
                 entrance(ui("RXReveal.rise"), Pose.below(48.0),
                         tile("palette-icon", "sky", ui("common.design")),
                         tile("code-icon", "sky", ui("common.code")),
@@ -87,6 +87,7 @@ public final class RXRevealSamples {
                         tile("volume-up-icon", "rose", ui("common.sounds")),
                         tile("heart-icon", "rose", ui("common.following")),
                         tile("airplane-icon", "rose", ui("common.travel"))));
+        VBox rows = new VBox(40.0, defaults(), new Separator(), groups);
         clipToCard(rows);
         return rows;
     }
