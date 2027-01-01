@@ -183,7 +183,7 @@ public class RXRevealShowcase extends RXShowcaseApplication {
         return createGrid(
                 row("Trigger", triggerBox),
                 row("Threshold", thresholdSlider, createValueLabel(thresholdSlider, "%.2f")),
-                row(hint("Pick a view trigger and scroll the page.")));
+                row(hint("Scroll the page. With MANUAL only the commands play.")));
     }
 
     private Node buildTimeGrid() {

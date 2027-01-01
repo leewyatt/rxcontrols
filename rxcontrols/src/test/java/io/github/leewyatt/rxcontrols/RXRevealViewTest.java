@@ -50,6 +50,7 @@ public class RXRevealViewTest {
     private Region bottom;
     private RXReveal reveal;
     private final List<Node> entered = new ArrayList<>();
+    private int reports;
 
     @BeforeAll
     static void start() throws InterruptedException {
@@ -234,6 +235,52 @@ public class RXRevealViewTest {
     }
 
     @Test
+    void theEntranceIsReportedWhenTheFirstNodesHaveArrived() throws Exception {
+        open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+        awaitRest(top);
+        runFx(() -> {
+            assertEquals(0, reports, "nobody has asked for the first entrance");
+            reveal.playEntrance();
+            assertEquals(0, reports);
+        });
+        awaitCondition(() -> reports == 1);
+        runFx(() -> assertUntouched(top));
+        scrollTo(300.0);
+        awaitRest(middle);
+        waitPulses(30);
+        runFx(() -> assertEquals(1, reports));
+    }
+
+    @Test
+    void theEntranceIsNotReportedWhileNothingIsInView() throws Exception {
+        open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+        awaitRest(top);
+        scrollTo(150.0);
+        runFx(() -> reveal.playEntrance());
+        waitPulses(100);
+        runFx(() -> assertEquals(0, reports));
+        scrollTo(300.0);
+        awaitCondition(() -> reports == 1);
+        runFx(() -> assertUntouched(middle));
+    }
+
+    @Test
+    void aCommandCanOvertakeAnEntranceThatWaits() throws Exception {
+        open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+        awaitRest(top);
+        scrollTo(220.0);
+        runFx(() -> reveal.playEntrance());
+        waitPulses(60);
+        runFx(() -> {
+            assertOutOfSight(middle);
+            assertEquals(0, reports);
+            reveal.show();
+        });
+        awaitCondition(() -> reports == 1);
+        runFx(() -> assertUntouched(middle));
+    }
+
+    @Test
     void aNodeWithTheFocusIsInView() throws Exception {
         open(RXReveal.ShowTrigger.WHILE_IN_VIEW);
         scrollTo(215.0);
@@ -364,6 +411,7 @@ public class RXRevealViewTest {
             }
             reveal = new RXReveal(top, middle, bottom);
             reveal.setShowTrigger(trigger);
+            reveal.setOnShown(event -> reports++);
             stage = new Stage();
             stage.setScene(new Scene(pane, 200.0, VIEW_HEIGHT));
             stage.show();

@@ -26,7 +26,6 @@ public class RXRevealDemo extends Application {
         cards.setAlignment(Pos.CENTER);
 
         RXReveal reveal = new RXReveal(cards.getChildren());
-        reveal.playEntrance();
 
         Button button = new Button();
         button.textProperty().bind(Bindings.when(reveal.showingProperty()).then("Hide").otherwise("Show"));

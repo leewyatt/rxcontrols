@@ -128,6 +128,7 @@ public final class RXRevealSamples {
     private static Node behindAButton(String name, RXReveal reveal) {
         VBox panel = new VBox(wrapped(ui("RXReveal.delivery"), "copy"));
         panel.getStyleClass().add("feature-panel");
+        reveal.setShowTrigger(ShowTrigger.MANUAL);
         reveal.getNodes().add(panel);
         RXButton button = plain(name);
         button.setMaxWidth(Double.MAX_VALUE);

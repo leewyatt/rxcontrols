@@ -477,7 +477,7 @@ RXSampler 默认跟随系统语言，若不支持该语言，则使用英文。�
 
 | 组件 | 用途 |
 |---|---|
-| `RXReveal` | 让任意布局里的节点[依次显示和隐藏](docs/zh/reveal.md)，可由命令触发，也可在页面显示时或滚动到时触发。 |
+| `RXReveal` | 让任意布局里的节点[依次显示和隐藏](docs/zh/reveal.md)，进入视口时自动触发，也可由命令触发。 |
 | `RXBursts` | 从任意节点或局部坐标播放粒子爆发，画在该节点上方最近的 `RXOverlayPane` 里；`RXBurstOptions` 用于完整配置。 |
 | `RXBorderBeam` | 沿内容边框循环移动的装饰性高光。 |
 | `RXRipplePane` | 给任意内容添加 bounded ripple 与 hover 反馈，不伪造 Button 语义。 |

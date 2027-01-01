@@ -39,14 +39,17 @@ import java.util.Set;
  * stay where they are; no container has to be replaced.
  *
  * <pre>{@code
+ * new RXReveal(row.getChildren());
+ * }</pre>
+ *
+ * <p>That is enough for nodes that enter the first time they come into view: when the page
+ * opens, or when they are scrolled to. The {@linkplain #showTriggerProperty() trigger}
+ * decides whether they do so again, leave as well, or move only by command:
+ *
+ * <pre>{@code
  * RXReveal details = new RXReveal(detailsCard);
+ * details.setShowTrigger(RXReveal.ShowTrigger.MANUAL);
  * button.setOnAction(event -> details.toggle());
- *
- * RXReveal cards = new RXReveal(row.getChildren());
- * cards.playEntrance();
- *
- * RXReveal features = new RXReveal(featureRow.getChildren());
- * features.setShowTrigger(RXReveal.ShowTrigger.ONCE_IN_VIEW);
  * }</pre>
  *
  * <p>A command that arrives on the way turns the nodes round from the picture of the
@@ -87,6 +90,9 @@ public final class RXReveal {
     /** Default {@link #staggerDelayProperty() delay} between the starts of two nodes. */
     public static final Duration DEFAULT_STAGGER_DELAY = Duration.millis(60.0);
 
+    /** Default {@link #showTriggerProperty() trigger}: each node enters once, when it comes into view. */
+    public static final ShowTrigger DEFAULT_SHOW_TRIGGER = ShowTrigger.ONCE_IN_VIEW;
+
     /** Default {@link #viewThresholdProperty() part of a node} that has to be in view. */
     public static final double DEFAULT_VIEW_THRESHOLD = 0.3;
 
@@ -106,6 +112,9 @@ public final class RXReveal {
     // ==================== State ====================
 
     private List<RevealItem> items = List.of();
+
+    // playEntrance() has been called and no node has started yet: with commands only they wait
+    // until they are on display, with a view trigger until the first ones come into view.
     private boolean entrancePending;
 
     // The end the last command still has to report, or null.
@@ -193,7 +202,7 @@ public final class RXReveal {
             showing.set(items.stream().anyMatch(item -> item.node().isVisible()));
         } else if (!isShowing()) {
             added.forEach(RevealItem::hide);
-        } else if (entrancePending) {
+        } else if (entrancePending && !isByView()) {
             added.forEach(RevealItem::veil);
         }
         if (items.isEmpty()) {
@@ -212,7 +221,7 @@ public final class RXReveal {
         node.getProperties().put(OWNER_KEY, this);
         node.sceneProperty().addListener(nodeSceneListener);
         item.refresh();
-        item.setArmed(triggerOrDefault() != ShowTrigger.MANUAL);
+        item.setArmed(isByView());
     }
 
     private void release(RevealItem item) {
@@ -257,7 +266,8 @@ public final class RXReveal {
      * them. Nodes that are not on display in a window are shown at once.
      */
     public void show() {
-        if (!entrancePending) {
+        // Nodes that wait for their page are on their way in already.
+        if (!entrancePending || isByView() && isOnDisplay()) {
             command(true);
         }
     }
@@ -296,18 +306,17 @@ public final class RXReveal {
      */
     public void playEntrance() {
         commanded = true;
-        boolean byView = triggerOrDefault() != ShowTrigger.MANUAL;
-        if (!isAnimated() || enterMillis() <= 0.0) {
-            items.forEach(RevealItem::show);
-        } else {
-            entrancePending = !byView && !items.isEmpty();
+        entrancePending = isAnimated() && enterMillis() > 0.0 && !items.isEmpty();
+        if (entrancePending) {
             for (RevealItem item : items) {
                 item.veil();
-                item.setArmed(byView);
+                item.setArmed(isByView());
                 item.setInView(false);
             }
+        } else {
+            items.forEach(RevealItem::show);
         }
-        commandedEnd = byView ? null : Boolean.TRUE;
+        commandedEnd = Boolean.TRUE;
         showing.set(true);
         updateFromOutside();
     }
@@ -327,6 +336,7 @@ public final class RXReveal {
         boolean changed = startWave(items, show, true);
         // Also without nodes, so that an application can go on when the event comes.
         if (changed || show != isShowing()) {
+            entrancePending = false;
             commandedEnd = show;
         }
         if (changed && show) {
@@ -473,7 +483,7 @@ public final class RXReveal {
     }
 
     private void onLayoutDone() {
-        if (entrancePending && items.stream().anyMatch(item -> NodeSight.isOnDisplay(item.node()))) {
+        if (entrancePending && !isByView() && isOnDisplay()) {
             entrancePending = false;
             // What the application has made invisible while the nodes waited stays so.
             items.stream().filter(item -> !item.node().isVisible()).forEach(RevealItem::finish);
@@ -486,9 +496,13 @@ public final class RXReveal {
         items.forEach(RevealItem::paint);
     }
 
+    private boolean isOnDisplay() {
+        return items.stream().anyMatch(item -> NodeSight.isOnDisplay(item.node()));
+    }
+
     private boolean isWatchingView() {
         ShowTrigger trigger = triggerOrDefault();
-        return trigger != ShowTrigger.MANUAL && isAnimated() && isShowing()
+        return isByView() && isAnimated() && isShowing()
                 && (trigger != ShowTrigger.ONCE_IN_VIEW || items.stream().anyMatch(RevealItem::isArmed));
     }
 
@@ -500,6 +514,9 @@ public final class RXReveal {
         List<RevealItem> leaving = new ArrayList<>();
         for (RevealItem item : items) {
             if (!item.node().isVisible()) {
+                if (item.isVeiled()) {
+                    item.finish();
+                }
                 continue;
             }
             double sight = NodeSight.visiblePart(item.node());
@@ -530,6 +547,7 @@ public final class RXReveal {
                 }
             }
         }
+        entrancePending &= arriving.isEmpty();
         startWave(arriving, true, false);
         startWave(leaving, false, false);
     }
@@ -820,14 +838,10 @@ public final class RXReveal {
     // ==================== Show trigger ====================
 
     private final ObjectProperty<ShowTrigger> showTrigger =
-            new SimpleObjectProperty<>(this, "showTrigger", ShowTrigger.MANUAL) {
+            new SimpleObjectProperty<>(this, "showTrigger", DEFAULT_SHOW_TRIGGER) {
                 @Override
                 protected void invalidated() {
-                    boolean byView = triggerOrDefault() != ShowTrigger.MANUAL;
-                    if (byView && entrancePending) {
-                        entrancePending = false;
-                        commandedEnd = null;
-                    }
+                    boolean byView = isByView();
                     for (RevealItem item : items) {
                         item.setArmed(byView);
                         item.setInView(false);
@@ -841,20 +855,23 @@ public final class RXReveal {
             };
 
     /**
-     * What makes the nodes enter besides the commands. With a view trigger every node
-     * enters when enough of it can be seen, in any scroll pane, however deeply nested, and
-     * in the window. Nodes that come into view together enter one after the other.
+     * What makes the nodes enter besides the commands. With a view trigger, which is any but
+     * {@link ShowTrigger#MANUAL}, every node enters when enough of it can be seen, in any
+     * scroll pane, however deeply nested, and in the window. Nodes that come into view
+     * together enter one after the other, and so do nodes that are on display already when
+     * they are added.
      *
      * <p>Commands win: after {@link #hide()} the nodes stay hidden however the page is
      * scrolled, until {@link #show()} or {@link #playEntrance()}. Nodes that the
      * application has made invisible are left alone.
      *
      * <p>A node out of view keeps all its own values, and one that holds the focus counts as
-     * in view. What counts is the place the layout gives a node, without the motion. In a
-     * {@link javafx.scene.Group}, which changes its size with the motion of its children,
-     * view triggers are not supported.
+     * in view. What counts is the place the layout gives a node, without the motion. A
+     * {@link javafx.scene.Group} changes its size with the motion of its children: in one, only
+     * {@link ShowTrigger#ONCE_IN_VIEW} and {@link ShowTrigger#MANUAL} are supported. In a
+     * {@link javafx.scene.SubScene} the nodes are in view as soon as their page is on display.
      *
-     * <p>Initial value: {@link ShowTrigger#MANUAL}. {@code null} uses the initial value.
+     * <p>Initial value: {@link ShowTrigger#ONCE_IN_VIEW}. {@code null} uses the initial value.
      *
      * @return the show-trigger property
      */
@@ -882,7 +899,11 @@ public final class RXReveal {
 
     private ShowTrigger triggerOrDefault() {
         ShowTrigger trigger = getShowTrigger();
-        return trigger == null ? ShowTrigger.MANUAL : trigger;
+        return trigger == null ? DEFAULT_SHOW_TRIGGER : trigger;
+    }
+
+    private boolean isByView() {
+        return triggerOrDefault() != ShowTrigger.MANUAL;
     }
 
     // ==================== View threshold ====================
@@ -933,10 +954,11 @@ public final class RXReveal {
 
     /**
      * Called when all nodes have arrived after {@link #show()} or {@link #playEntrance()};
-     * before the command returns if there is nothing to animate. A command that is overtaken
-     * by the opposite one is not reported, nor are entrances that a
-     * {@link #showTriggerProperty() view trigger} plays. The source of the event is this
-     * object.
+     * before the command returns if there is nothing to animate. With a
+     * {@link #showTriggerProperty() view trigger}, {@code playEntrance()} is reported once,
+     * when the nodes that come into view first have arrived; entrances that the trigger plays
+     * without a command are not reported. Nor is a command that is overtaken by the opposite
+     * one. The source of the event is this object.
      *
      * @return the on-shown property
      */
@@ -1004,12 +1026,13 @@ public final class RXReveal {
     public enum ShowTrigger {
 
         /**
-         * Only commands.
+         * Only commands. For nodes that a button shows and hides.
          */
         MANUAL,
 
         /**
-         * Each node enters the first time it comes into view and stays from then on.
+         * Each node enters the first time it comes into view and stays from then on. To play
+         * the entrance again on a page that is kept, call {@link RXReveal#playEntrance()}.
          */
         ONCE_IN_VIEW,
 

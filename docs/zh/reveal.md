@@ -4,12 +4,38 @@
 
 `RXReveal` 给布局里已有的节点加动画。`HBox`、`GridPane` 的子节点可以直接依次入场，不用换容器。
 
-## 显示与隐藏
+## 进入视口时入场
+
+```java
+new RXReveal(row.getChildren());
+```
+
+节点第一次在外层各级滚动面板和窗口里露出 30% 时入场：可能是页面打开时，也可能是滚动到它时。比例用 `viewThreshold` 调整。不需要在 `ScrollPane` 上安装任何东西。
+
+之后怎样，由 `showTrigger` 决定：
+
+| 触发方式 | 入场 | 退场 |
+|---|---|---|
+| `ONCE_IN_VIEW`（默认） | 第一次进入视口时 | 不退场 |
+| `EACH_TIME_IN_VIEW` | 完全离开视口后，每次再进入时 | 不退场 |
+| `WHILE_IN_VIEW` | 每次进入时 | 从上下任一边滚出、还剩一点可见时 |
+| `MANUAL` | 只由命令触发 | 只由命令触发 |
+
+同时进入视口的节点依次开始。想让它们同时开始，把 `staggerDelay` 设为零。
+
+页面保留下来反复显示时，想每次都重播入场，可以在切换到该页时调用 `playEntrance()`，或者改用 `EACH_TIME_IN_VIEW`。`playEntrance()` 可以在页面显示之前调用；最先进入视口的那批节点到位后，会调用 `onShown`。
+
+页面不再使用而节点还要留用时，调用 `dispose()` 结束动画，并归还借用的全部属性。
+
+## 用按钮显示与隐藏
 
 ```java
 RXReveal details = new RXReveal(detailsCard);
+details.setShowTrigger(RXReveal.ShowTrigger.MANUAL);
 button.setOnAction(e -> details.toggle());
 ```
+
+设为 `MANUAL` 后，打开页面时卡片不会自己播放入场。命令在每种触发方式下都能用：调用 `hide()` 之后，无论怎么滚动，节点都保持隐藏，直到调用 `show()` 或 `playEntrance()`。
 
 `show()`、`hide()` 和 `toggle()` 随时可以调用。移动中的节点从当前位置掉头，还没轮到的保持原样。隐藏的节点不可见，不能点击，Tab 也会跳过，但仍占着布局里的位置。想在退场结束后立即收掉空位，绑定 `managed`：
 
@@ -21,38 +47,10 @@ detailsCard.managedProperty().bind(detailsCard.visibleProperty());
 
 全部节点退场后会调用 `onHidden`，可以在这里换上别的内容。
 
-## 页面显示时
-
-```java
-RXReveal cards = new RXReveal(row.getChildren());
-cards.playEntrance();
-```
-
-`playEntrance()` 会等到节点真正显示出来才开始。页面保留下来反复显示时，每次切换到该页都调用一次。后来添加的卡片可以单独入场：`new RXReveal(card).playEntrance()`。
-
-## 滚动到时
-
-```java
-RXReveal features = new RXReveal(featureRow.getChildren());
-features.setShowTrigger(RXReveal.ShowTrigger.ONCE_IN_VIEW);
-```
-
-节点在外层各级滚动面板和窗口里露出 30% 时入场，比例用 `viewThreshold` 调整。不需要在 `ScrollPane` 上安装任何东西。
-
-| 触发方式 | 入场 | 退场 |
-|---|---|---|
-| `MANUAL` | 只由命令触发 | 只由命令触发 |
-| `ONCE_IN_VIEW` | 第一次进入视口时 | 不退场 |
-| `EACH_TIME_IN_VIEW` | 完全离开视口后，每次再进入时 | 不退场 |
-| `WHILE_IN_VIEW` | 每次进入时 | 从上下任一边滚出、还剩一点可见时 |
-
-同时进入视口的节点依次开始。想让它们同时开始，把 `staggerDelay` 设为零。调用 `hide()` 之后，无论怎么滚动，节点都保持隐藏，直到调用 `show()` 或 `playEntrance()`。
-
-页面不再使用而节点还要留用时，调用 `dispose()` 结束动画，并归还借用的全部属性。
-
 ## 动作
 
 ```java
+RXReveal cards = new RXReveal(row.getChildren());
 cards.setEnterFrom(RXReveal.Pose.offset(-32, 0).withScale(0.9));
 cards.setExitTo(RXReveal.Pose.FADE);
 cards.setStaggerDelay(Duration.millis(100));

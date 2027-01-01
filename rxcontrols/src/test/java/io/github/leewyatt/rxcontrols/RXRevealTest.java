@@ -68,6 +68,23 @@ public class RXRevealTest {
     // ==================== Entrance and exit ====================
 
     @Test
+    void entersWithoutAnyCommand() throws Exception {
+        open(0);
+        Label card = onFx(() -> {
+            Label label = new Label("Card");
+            listen(new RXReveal(label));
+            row.getChildren().add(label);
+            return label;
+        });
+        awaitCondition(() -> card.getTransforms().size() == 1);
+        awaitCondition(() -> card.getTransforms().isEmpty());
+        runFx(() -> {
+            assertAtRest(card);
+            assertEquals(List.of(), events, "only commands are reported");
+        });
+    }
+
+    @Test
     void entersInOrderAndLeavesNothingBehind() throws Exception {
         open(4);
         record(() -> reveal.playEntrance());
@@ -90,6 +107,7 @@ public class RXRevealTest {
     @Test
     void entersInOrderOnAPageThatSlidesIn() throws Exception {
         open(3);
+        runFx(() -> reveal.setShowTrigger(RXReveal.ShowTrigger.MANUAL));
         record(() -> {
             row.setTranslateX(2000.0);
             reveal.playEntrance();
@@ -265,6 +283,29 @@ public class RXRevealTest {
         });
         awaitEvent("shown");
         runFx(() -> assertAtRest(card));
+    }
+
+    @Test
+    void theEntranceKeepsWaitingWhenTheTriggerChanges() throws Exception {
+        open(0);
+        for (boolean toManual : new boolean[] {true, false}) {
+            Label card = new Label("Card");
+            runFx(() -> {
+                events.clear();
+                listen(new RXReveal(card));
+                reveal.setShowTrigger(toManual ? RXReveal.DEFAULT_SHOW_TRIGGER : RXReveal.ShowTrigger.MANUAL);
+                reveal.playEntrance();
+                reveal.setShowTrigger(toManual ? RXReveal.ShowTrigger.MANUAL : RXReveal.DEFAULT_SHOW_TRIGGER);
+                assertEquals(List.of(), events);
+                row.getChildren().setAll(card);
+            });
+            awaitCondition(() -> card.getTransforms().size() == 1);
+            awaitEvent("shown");
+            runFx(() -> {
+                assertAtRest(card);
+                assertEquals(List.of("shown"), events);
+            });
+        }
     }
 
     // ==================== The nodes' own values ====================

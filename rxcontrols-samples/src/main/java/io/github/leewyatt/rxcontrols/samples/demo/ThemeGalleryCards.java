@@ -1377,7 +1377,6 @@ final class ThemeGalleryCards {
         HBox chips = new HBox(8.0, new RXChip("Design"), new RXChip("Build"), new RXChip("Ship"));
         chips.setAlignment(Pos.CENTER);
         RXReveal reveal = new RXReveal(chips.getChildren());
-        reveal.playEntrance();
         RXButton button = new RXButton("Show / hide");
         button.setOnAction(event -> reveal.toggle());
         VBox box = new VBox(14.0, chips, button);

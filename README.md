@@ -477,7 +477,7 @@ The 17 categories below follow the order in RXSampler. Each listed type counts s
 
 | Component | Purpose |
 |---|---|
-| `RXReveal` | [Shows and hides nodes](docs/reveal.md) of any layout one after the other, by command, when a page is shown or when they are scrolled into view. |
+| `RXReveal` | [Shows and hides nodes](docs/reveal.md) of any layout one after the other, when they come into view or by command. |
 | `RXBursts` | Plays particle bursts from any node or local coordinate, drawn in the nearest `RXOverlayPane` above that node; `RXBurstOptions` configures a burst. |
 | `RXBorderBeam` | Decorative highlights travelling around a content node's border. |
 | `RXRipplePane` | Adds bounded ripple and hover feedback to arbitrary content without inventing button semantics. |

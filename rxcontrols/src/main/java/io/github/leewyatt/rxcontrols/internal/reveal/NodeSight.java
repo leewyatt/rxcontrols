@@ -41,7 +41,8 @@ public final class NodeSight {
 
     /**
      * Returns the visible part of a node, measured after layout. A node larger than a
-     * viewport is compared with what that viewport can show, so 1 is always within reach.
+     * viewport is compared with what that viewport can show, so 1 is always within reach. In
+     * a {@link javafx.scene.SubScene} everything that no clip hides is in view.
      *
      * @param node the node
      * @return the visible part, from 0 to 1
@@ -56,6 +57,7 @@ public final class NodeSight {
         Bounds seen = place;
         double reachX = 1.0;
         double reachY = 1.0;
+        Node top = node;
         for (Parent parent = node.getParent(); parent != null; parent = parent.getParent()) {
             if (parent.getClip() != null) {
                 Bounds window = parent.getClip().getBoundsInParent();
@@ -69,6 +71,7 @@ public final class NodeSight {
                     return 0.0;
                 }
             }
+            top = parent;
             place = parent.localToParent(place);
             seen = parent.localToParent(seen);
             if (place.getWidth() <= 0.0 && own.getWidth() > 0.0
@@ -77,6 +80,10 @@ public final class NodeSight {
             }
         }
         Scene scene = node.getScene();
+        if (top != scene.getRoot()) {
+            // In a SubScene, with coordinates of its own and a camera.
+            return 1.0;
+        }
         reachX = Math.min(reachX, part(scene.getWidth(), place.getWidth()));
         reachY = Math.min(reachY, part(scene.getHeight(), place.getHeight()));
         seen = overlap(seen, new BoundingBox(0.0, 0.0, scene.getWidth(), scene.getHeight()));

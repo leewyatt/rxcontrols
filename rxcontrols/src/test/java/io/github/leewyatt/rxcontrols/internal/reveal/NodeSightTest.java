@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.internal.reveal;
 
 import io.github.leewyatt.rxcontrols.PulseTestSupport;
 import javafx.scene.Scene;
+import javafx.scene.SubScene;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Rectangle;
@@ -73,6 +74,19 @@ public class NodeSightTest {
 
             content.setVisible(false);
             assertPart(0.0, node, 0.0, 0.0, 50.0, 50.0);
+            stage.close();
+        });
+    }
+
+    @Test
+    void everythingInASubSceneIsInView() throws Exception {
+        runFx(() -> {
+            Region node = new Region();
+            Stage stage = new Stage();
+            stage.setScene(new Scene(new Pane(new SubScene(new Pane(node), 100.0, 100.0)), 300.0, 300.0));
+            stage.show();
+            // Around the origin, where a camera may look at it.
+            assertPart(1.0, node, -25.0, -25.0, 50.0, 50.0);
             stage.close();
         });
     }
