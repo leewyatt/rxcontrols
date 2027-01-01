@@ -19,14 +19,16 @@ public class NumberFieldChangeFilter implements UnaryOperator<TextFormatter.Chan
     /**
      * Lets an edit through if the text is acceptable after it. An edit that is not is
      * tried again without the space around it: a number copied from a table or a page
-     * often comes with a line end or a space.
+     * often comes with a line end or a space. Moving the caret and selecting are always
+     * let through: a format may write text that cannot be typed, such as an exponent, and
+     * it has to be possible to replace that.
      *
      * @param change the edit
      * @return the edit, or {@code null} to reject it
      */
     @Override
     public final TextFormatter.Change apply(TextFormatter.Change change) {
-        if (isAcceptableEdit(change)) {
+        if (!change.isContentChange() || isAcceptableEdit(change)) {
             return change;
         }
         String text = withoutOuterSpace(change.getText());

@@ -453,6 +453,48 @@ public class RXNumberSpinnerTest {
     }
 
     @Test
+    void editsACurrencyWithSeparatorsOfItsOwn() throws Exception {
+        runFx(() -> {
+            // As in Swiss French, where a price has another decimal separator than a number,
+            // and in Austrian German, where it has another grouping separator.
+            DecimalFormatSymbols swiss = DecimalFormatSymbols.getInstance(Locale.FRANCE);
+            swiss.setMonetaryDecimalSeparator('.');
+            DecimalFormatSymbols austrian = DecimalFormatSymbols.getInstance(Locale.GERMANY);
+            austrian.setGroupingSeparator('\u00A0');
+            austrian.setMonetaryGroupingSeparator('.');
+            for (DecimalFormatSymbols symbols : List.of(swiss, austrian)) {
+                RXNumberSpinner spinner = laidOut(new RXNumberSpinner(null, null, 1234.5));
+                spinner.setNumberFormat(new DecimalFormat("\u00A4 #,##0.00", symbols));
+                String shown = editor(spinner).getText();
+                editor(spinner).selectAll();
+                assertEquals(shown, editor(spinner).getSelectedText());
+                for (String typed : List.of("4", "2", String.valueOf(symbols.getMonetaryDecimalSeparator()), "5")) {
+                    editor(spinner).replaceSelection(typed);
+                }
+                press(editor(spinner), KeyCode.ENTER);
+                assertValue(42.5, spinner);
+
+                type(spinner, shown);
+                press(editor(spinner), KeyCode.ENTER);
+                assertValue(1234.5, spinner);
+            }
+        });
+    }
+
+    @Test
+    void aNumberShownWithAnExponentCanBeReplaced() throws Exception {
+        runFx(() -> {
+            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(null, null, 1234.5));
+            spinner.setNumberFormat(new DecimalFormat("0.00E0", DecimalFormatSymbols.getInstance(Locale.US)));
+            assertEquals("1.23E3", editor(spinner).getText());
+            keys(spinner, "42");
+            press(editor(spinner), KeyCode.ENTER);
+            assertValue(42, spinner);
+            assertEquals("4.20E1", flow(spinner).getText());
+        });
+    }
+
+    @Test
     void undoAndRedoEndWithTheEdit() throws Exception {
         runFx(() -> {
             RXNumberSpinner spinner = laidOut(new RXNumberSpinner(null, null, 5));

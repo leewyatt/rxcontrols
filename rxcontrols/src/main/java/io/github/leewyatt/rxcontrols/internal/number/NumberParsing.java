@@ -1,9 +1,11 @@
 package io.github.leewyatt.rxcontrols.internal.number;
 
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 
 /**
- * Shared plain-decimal parsing used by the number-field converters.
+ * Shared parsing helpers of the number-field converters and edit filters.
  */
 final class NumberParsing {
 
@@ -31,5 +33,33 @@ final class NumberParsing {
             throw new NumberFormatException("Scientific notation is not supported: " + raw);
         }
         return new BigDecimal(raw);
+    }
+
+    /**
+     * Returns the character a format writes between groups of digits.
+     *
+     * @param format the format
+     * @return its grouping separator
+     */
+    static char groupingSeparator(DecimalFormat format) {
+        DecimalFormatSymbols symbols = format.getDecimalFormatSymbols();
+        return isCurrency(format) ? symbols.getMonetaryGroupingSeparator() : symbols.getGroupingSeparator();
+    }
+
+    /**
+     * Returns the character a format writes before the decimals.
+     *
+     * @param format the format
+     * @return its decimal separator
+     */
+    static char decimalSeparator(DecimalFormat format) {
+        DecimalFormatSymbols symbols = format.getDecimalFormatSymbols();
+        return isCurrency(format) ? symbols.getMonetaryDecimalSeparator() : symbols.getDecimalSeparator();
+    }
+
+    // Some countries, such as Austria and Switzerland, write prices with other separators
+    // than numbers. A format with a currency sign in its pattern does so.
+    private static boolean isCurrency(DecimalFormat format) {
+        return format.toPattern().indexOf('\u00A4') >= 0;
     }
 }

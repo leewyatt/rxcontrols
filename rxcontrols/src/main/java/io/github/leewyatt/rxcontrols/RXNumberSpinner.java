@@ -380,7 +380,8 @@ public class RXNumberSpinner extends Control {
      * default, the number format of the default locale, shows three. A typed number is
      * rounded to them; one that is set is not. For whole numbers, use
      * {@link NumberFormat#getIntegerInstance()}, which reads no decimals: typing some
-     * restores the value. {@code null} writes all decimals, with a point and no grouping.
+     * restores the value. An exponent can be shown but not typed. {@code null} writes all
+     * decimals, with a point and no grouping.
      *
      * <p>A format does not report changes made to it. Set up a format first and then set
      * it here; to change it later, set a changed copy.</p>
