@@ -478,7 +478,37 @@ public class RXNumberSpinnerTest {
                 type(spinner, shown);
                 press(editor(spinner), KeyCode.ENTER);
                 assertValue(1234.5, spinner);
+
+                // The currency may stand elsewhere, such as in the title of a column.
+                DecimalFormat bare = new DecimalFormat("\u00A4 #,##0.00", symbols);
+                bare.setPositivePrefix("");
+                bare.setNegativePrefix("-");
+                spinner.setNumberFormat(bare);
+                editor(spinner).selectAll();
+                for (String typed : List.of("4", "2", String.valueOf(symbols.getMonetaryDecimalSeparator()), "5")) {
+                    editor(spinner).replaceSelection(typed);
+                }
+                press(editor(spinner), KeyCode.ENTER);
+                assertValue(42.5, spinner);
+
+                type(spinner, bare.format(1234.5));
+                press(editor(spinner), KeyCode.ENTER);
+                assertValue(1234.5, spinner);
             }
+        });
+    }
+
+    @Test
+    void editsWithAFormatThatWritesAllDecimals() throws Exception {
+        runFx(() -> {
+            NumberFormat all = NumberFormat.getNumberInstance(Locale.US);
+            all.setMaximumFractionDigits(Integer.MAX_VALUE);
+            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(null, null, 2));
+            spinner.setNumberFormat(all);
+            type(spinner, "1,234.5678");
+            press(editor(spinner), KeyCode.ENTER);
+            assertValue(1234.5678, spinner);
+            assertEquals("1,234.5678", editor(spinner).getText());
         });
     }
 

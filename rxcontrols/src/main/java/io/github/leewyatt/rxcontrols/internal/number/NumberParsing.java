@@ -3,6 +3,8 @@ package io.github.leewyatt.rxcontrols.internal.number;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.text.FieldPosition;
+import java.text.NumberFormat;
 
 /**
  * Shared parsing helpers of the number-field converters and edit filters.
@@ -58,8 +60,22 @@ final class NumberParsing {
     }
 
     // Some countries, such as Austria and Switzerland, write prices with other separators
-    // than numbers. A format with a currency sign in its pattern does so.
+    // than numbers. Only the text a format writes tells which ones it uses: its pattern
+    // loses the currency sign together with the affixes, and has a character for every
+    // decimal allowed, which can be billions.
     private static boolean isCurrency(DecimalFormat format) {
-        return format.toPattern().indexOf('\u00A4') >= 0;
+        DecimalFormatSymbols symbols = format.getDecimalFormatSymbols();
+        if (symbols.getDecimalSeparator() == symbols.getMonetaryDecimalSeparator()
+                && symbols.getGroupingSeparator() == symbols.getMonetaryGroupingSeparator()) {
+            return false;
+        }
+        symbols.setDecimalSeparator('.');
+        symbols.setMonetaryDecimalSeparator(',');
+        DecimalFormat sample = (DecimalFormat) format.clone();
+        sample.setDecimalFormatSymbols(symbols);
+        sample.setDecimalSeparatorAlwaysShown(true);
+        FieldPosition separator = new FieldPosition(NumberFormat.Field.DECIMAL_SEPARATOR);
+        StringBuffer text = sample.format(1L, new StringBuffer(), separator);
+        return text.charAt(separator.getBeginIndex()) == ',';
     }
 }
