@@ -386,7 +386,9 @@ public class RXNumberSpinner extends Control {
      * decimals, with a point and no grouping.
      *
      * <p>A format does not report changes made to it. Set up a format first and then set
-     * it here; to change it later, set a changed copy.</p>
+     * it here; to change it later, set another one. To shorten its prefix or suffix, create
+     * the format anew: a copy of a {@link java.text.DecimalFormat} that has written a
+     * negative amount can fail with a shorter one.</p>
      *
      * @return the number format property
      */
