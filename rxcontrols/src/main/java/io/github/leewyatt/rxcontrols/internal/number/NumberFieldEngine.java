@@ -5,7 +5,9 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.event.ActionEvent;
 import javafx.event.Event;
-import javafx.event.EventTarget;
+import javafx.event.EventDispatchChain;
+import javafx.event.EventDispatcher;
+import javafx.event.EventType;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.input.InputMethodEvent;
@@ -44,6 +46,11 @@ import java.util.logging.Logger;
 public final class NumberFieldEngine<T> {
 
     private static final Logger LOGGER = Logger.getLogger(NumberFieldEngine.class.getName());
+
+    // JavaFX rejects a second type of the same name. Applications with plug-ins can have the
+    // library loaded more than once, so the name differs for every copy.
+    private static final EventType<KeyEvent> IDLE_ESCAPE_PRESSED = new EventType<>(KeyEvent.KEY_PRESSED,
+            "RX_NUMBER_FIELD_IDLE_ESCAPE_PRESSED_" + System.identityHashCode(NumberFieldEngine.class));
 
     private final TextField control;
     private final ObjectProperty<T> value;
@@ -147,7 +154,8 @@ public final class NumberFieldEngine<T> {
         control.textFormatterProperty().addListener(textFormatterGuard);
         formatter.valueProperty().addListener(formatterValueListener);
         control.addEventFilter(InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, new CompositionFilter(control, filter));
-        control.addEventHandler(KeyEvent.KEY_PRESSED, this::onKeyPressed);
+        EventDispatcher dispatcher = control.getEventDispatcher();
+        control.setEventDispatcher((event, tail) -> dispatch(dispatcher, event, tail));
 
         // Commit backstop for a purely programmatic fireEvent(new ActionEvent())
         // that bypasses the TextField behavior. JavaFX already commits on ENTER
@@ -160,19 +168,23 @@ public final class NumberFieldEngine<T> {
 
     // ==================== Escape ====================
 
-    private void onKeyPressed(KeyEvent event) {
-        if (event.getCode() != KeyCode.ESCAPE || event.getTarget() != control || event.isConsumed()
-                || event.isShiftDown() || event.isControlDown() || event.isAltDown() || event.isMetaDown()
-                || hasDraft()) {
-            return;
+    // JavaFX uses up every Escape in a text field with a formatter. With nothing to restore,
+    // the key has to go on, for example to close a dialog. While the handlers of this field
+    // run, it has a type of its own: handlers of KEY_PRESSED get it all the same, but the
+    // key mappings of JavaFX look for the exact type.
+    private Event dispatch(EventDispatcher dispatcher, Event event, EventDispatchChain tail) {
+        if (!(event instanceof KeyEvent key) || !isEscape(key)) {
+            return dispatcher.dispatchEvent(event, tail);
         }
-        // TextFieldBehavior consumes Escape whenever a formatter is installed.
-        // With no draft to restore, let the enclosing dialog or cancel button use it.
-        EventTarget parent = control.getParent() == null ? control.getScene() : control.getParent();
-        if (parent != null) {
-            event.consume();
-            Event.fireEvent(parent, event.copyFor(parent, parent));
-        }
+        Event unused = dispatcher.dispatchEvent(event, tail.prepend((filtered, rest) ->
+                rest.dispatchEvent(hasDraft() ? filtered : key.copyFor(control, control, IDLE_ESCAPE_PRESSED))));
+        return unused == null ? null : event;
+    }
+
+    private boolean isEscape(KeyEvent event) {
+        return event.getEventType() == KeyEvent.KEY_PRESSED && event.getCode() == KeyCode.ESCAPE
+                && event.getTarget() == control && !event.isShiftDown() && !event.isControlDown()
+                && !event.isAltDown() && !event.isMetaDown();
     }
 
     private boolean hasDraft() {

@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import javafx.event.EventHandler;
 import javafx.scene.Scene;
 import javafx.scene.control.TextField;
 import javafx.scene.input.InputMethodEvent;
@@ -15,19 +16,24 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.math.BigDecimal;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
+import static io.github.leewyatt.rxcontrols.PulseTestSupport.onFx;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.startToolkit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Named.named;
 
 /** Exercises paste, Escape and input method events with the number fields' real skins. */
@@ -96,6 +102,32 @@ class NumberFieldInputTest {
             field.setText(null);
             escape(field);
             assertEquals(3, escapes.get());
+        });
+    }
+
+    @ParameterizedTest
+    @MethodSource("fields")
+    void handlersOfTheFieldCanKeepEscapeFromTheParent(Supplier<TextField> factory) throws Exception {
+        runFx(() -> {
+            TextField field = createField(factory);
+            AtomicInteger captures = new AtomicInteger();
+            List<KeyEvent> bubbled = new ArrayList<>();
+            field.getParent().addEventFilter(KeyEvent.KEY_PRESSED, e -> captures.incrementAndGet());
+            field.getParent().addEventHandler(KeyEvent.KEY_PRESSED, bubbled::add);
+            field.setOnKeyPressed(KeyEvent::consume);
+            escape(field);
+            field.setOnKeyPressed(null);
+            EventHandler<KeyEvent> handler = KeyEvent::consume;
+            field.addEventHandler(KeyEvent.KEY_PRESSED, handler);
+            escape(field);
+            assertEquals(List.of(), bubbled);
+
+            field.removeEventHandler(KeyEvent.KEY_PRESSED, handler);
+            escape(field);
+            assertEquals(3, captures.get());
+            assertEquals(1, bubbled.size());
+            assertEquals(KeyEvent.KEY_PRESSED, bubbled.get(0).getEventType());
+            assertEquals(field, bubbled.get(0).getTarget());
         });
     }
 
@@ -211,6 +243,28 @@ class NumberFieldInputTest {
             escape(field);
             assertEquals(0, escapes.get());
         });
+    }
+
+    @Test
+    void secondCopyOfTheLibraryCreatesFieldsToo() throws Exception {
+        String packageName = RXDecimalField.class.getPackageName();
+        URL library = RXDecimalField.class.getProtectionDomain().getCodeSource().getLocation();
+        try (URLClassLoader loader = new URLClassLoader(new URL[]{library}, RXDecimalField.class.getClassLoader()) {
+            @Override
+            protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+                if (!name.startsWith(packageName)) {
+                    return super.loadClass(name, resolve);
+                }
+                Class<?> loaded = findLoadedClass(name);
+                return loaded == null ? findClass(name) : loaded;
+            }
+        }) {
+            Object field = onFx(() -> {
+                createField(RXDecimalField::new);
+                return loader.loadClass(RXDecimalField.class.getName()).getConstructor().newInstance();
+            });
+            assertNotSame(RXDecimalField.class, field.getClass());
+        }
     }
 
     private static <T extends TextField> T createField(Supplier<T> factory) {
