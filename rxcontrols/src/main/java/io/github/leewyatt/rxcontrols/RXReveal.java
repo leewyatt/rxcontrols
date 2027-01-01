@@ -68,10 +68,11 @@ import java.util.Set;
  * come into view or for its page has a clip that shows nothing; if it has a clip of its
  * own, that one stays and has such a clip itself. All of this is gone when the node has
  * arrived. Translation, scale, rotation, style sheets and layout animations of the node
- * keep working meanwhile. A node whose opacity is bound moves without fading. The
- * visibility of a node is set by this class and must not be bound; a node that the
- * application makes invisible on the way or while it waits stays invisible. A node belongs
- * to one {@code RXReveal} at a time: adding it to another takes it out of the first.
+ * keep working meanwhile. A node whose opacity is bound moves without fading, and one
+ * whose clip is bound to {@code null} can be seen while it waits. The visibility of a node
+ * is set by this class and must not be bound; a node that the application makes invisible
+ * on the way or while it waits stays invisible. A node belongs to one {@code RXReveal} at a
+ * time: adding it to another takes it out of the first.
  *
  * <p>Use this class on the JavaFX Application Thread.
  */
@@ -122,9 +123,9 @@ public final class RXReveal {
     // The end the last command still has to report, or null.
     private Boolean commandedEnd;
 
-    // The nodes that playEntrance() found in view first and that end it, or empty if the
-    // command ends with the motion of all nodes.
-    private List<RevealItem> firstInView = List.of();
+    // The nodes it waits for. Each drops out when it comes to rest for the first time: what a
+    // view trigger does with it from then on is not part of the command.
+    private final List<RevealItem> awaited = new ArrayList<>();
 
     private final InvalidationListener nodeSceneListener = observable -> onNodeSceneChanged();
     private final Runnable pulseListener = this::onLayoutDone;
@@ -327,7 +328,7 @@ public final class RXReveal {
             items.forEach(RevealItem::show);
         }
         commandedEnd = Boolean.TRUE;
-        firstInView = List.of();
+        awaited.clear();
         showing.set(true);
         updateFromOutside();
     }
@@ -349,7 +350,8 @@ public final class RXReveal {
         if (changed || show != isShowing()) {
             entrancePending = false;
             commandedEnd = show;
-            firstInView = List.of();
+            awaited.clear();
+            awaited.addAll(items);
         }
         if (changed && show) {
             disarmInSight();
@@ -445,11 +447,10 @@ public final class RXReveal {
         }
         entrancePending &= !items.isEmpty();
         updatePulseListener();
-        boolean arrived = firstInView.isEmpty() ? !moving : firstInView.stream().noneMatch(RevealItem::isMoving);
-        if (arrived && !entrancePending && commandedEnd != null) {
+        awaited.removeIf(item -> !item.isMoving());
+        if (awaited.isEmpty() && !entrancePending && commandedEnd != null) {
             EventHandler<ActionEvent> handler = commandedEnd ? getOnShown() : getOnHidden();
             commandedEnd = null;
-            firstInView = List.of();
             if (handler != null) {
                 handler.handle(new ActionEvent(this, null));
             }
@@ -504,6 +505,7 @@ public final class RXReveal {
             // What the application has made invisible while the nodes waited stays so.
             items.stream().filter(item -> !item.node().isVisible()).forEach(RevealItem::finish);
             startWave(items.stream().filter(RevealItem::isVeiled).toList(), true, true);
+            awaited.addAll(items);
             update();
         } else if (isWatchingView()) {
             followView();
@@ -565,7 +567,7 @@ public final class RXReveal {
         }
         if (entrancePending && !arriving.isEmpty()) {
             entrancePending = false;
-            firstInView = arriving;
+            awaited.addAll(arriving);
         }
         startWave(arriving, true, false);
         startWave(leaving, false, false);

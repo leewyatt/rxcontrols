@@ -306,6 +306,29 @@ public class RXRevealViewTest {
     }
 
     @Test
+    void aNodeThatLeavesAgainDoesNotHoldUpTheReport() throws Exception {
+        open(RXReveal.ShowTrigger.WHILE_IN_VIEW);
+        List<Boolean> topMoving = new ArrayList<>();
+        runFx(() -> {
+            // A node with the focus would stay in view.
+            pane.requestFocus();
+            ((Region) content.getChildren().get(1)).setMinHeight(0.0);
+            reveal.setEnterDuration(Duration.millis(300.0));
+            reveal.setExitDuration(Duration.millis(900.0));
+            reveal.setStaggerDelay(Duration.millis(400.0));
+            reveal.setOnShown(event -> topMoving.add(!top.getTransforms().isEmpty()));
+        });
+        waitPulses(1000);
+        runFx(() -> reveal.playEntrance());
+        awaitCondition(() -> !top.getTransforms().isEmpty());
+        awaitCondition(() -> top.getTransforms().isEmpty());
+        scrollTo(85.0);
+        awaitCondition(() -> !topMoving.isEmpty());
+        waitPulses(1000);
+        runFx(() -> assertEquals(List.of(true), topMoving));
+    }
+
+    @Test
     void theEntranceIsNotReportedWhileNothingIsInView() throws Exception {
         open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
         awaitRest(top);

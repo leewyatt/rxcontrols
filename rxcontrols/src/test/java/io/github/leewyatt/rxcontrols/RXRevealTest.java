@@ -19,6 +19,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -570,6 +571,26 @@ public class RXRevealTest {
             });
             assertEquals(List.of(), events);
         });
+    }
+
+    @Test
+    void nodesReleasedOnTheWayAreNotKept() throws Exception {
+        open(3);
+        WeakReference<Node> card = onFx(() -> new WeakReference<>(row.getChildren().get(0)));
+        runFx(() -> {
+            reveal.setShowTrigger(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+            reveal.playEntrance();
+        });
+        awaitCondition(() -> !card.get().getTransforms().isEmpty());
+        runFx(() -> {
+            reveal.dispose();
+            row.getChildren().clear();
+        });
+        awaitCondition(() -> {
+            System.gc();
+            return card.get() == null;
+        });
+        runFx(() -> assertTrue(reveal.getNodes().isEmpty()));
     }
 
     @Test
