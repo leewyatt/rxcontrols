@@ -83,7 +83,7 @@ public final class RXRevealSamples {
     // ==================== On scroll ====================
 
     private static Node entrances() {
-        return view(new VBox(28.0,
+        return view(new VBox(44.0,
                 entrance(ui("RXReveal.rise"), Pose.below(48.0),
                         tile("palette-icon", "sky", ui("common.design")),
                         tile("code-icon", "sky", ui("common.code")),

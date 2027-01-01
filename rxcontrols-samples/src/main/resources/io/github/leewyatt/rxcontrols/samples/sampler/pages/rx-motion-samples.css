@@ -399,7 +399,7 @@
 }
 
 .example-card .feature-panel.tile {
-    -fx-padding: 16px 8px;
+    -fx-padding: 10px 8px;
 }
 
 .example-card .rx-avatar.rose { -rx-avatar-fill: #e11d48; }
