@@ -14,6 +14,8 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Slider;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -26,15 +28,15 @@ import java.util.function.Consumer;
 /**
  * Showcase application for {@link RXReveal}.
  *
- * <p>Three rows of cards on a page that scrolls belong to one instance. The commands act on
- * all of them; with a view trigger each row enters when it is scrolled into view. The
- * sections compare starting together and in turn, leaving in either order, playing once and
- * every time, an exit that can be seen and an entrance only, and no animation at all.</p>
+ * <p>The cards of a page that scrolls belong to one instance. The commands act on all of
+ * them; with a view trigger each card enters when it is scrolled into view. The panel holds
+ * every property: the trigger, the time and order of the cards, and the poses they come from
+ * and go to.</p>
  */
 public class RXRevealShowcase extends RXShowcaseApplication {
 
-    private static final int ROWS = 3;
-    private static final int COLUMNS = 4;
+    private static final int ROWS = 9;
+    private static final int COLUMNS = 3;
 
     private final RXReveal reveal = new RXReveal();
     private final Label lastEvent = new Label("no event yet");
@@ -92,14 +94,15 @@ public class RXRevealShowcase extends RXShowcaseApplication {
 
     @Override
     protected Node createPreview() {
-        VBox page = new VBox(260.0);
+        VBox page = new VBox(16.0);
         page.getStyleClass().add("reveal-page");
         List<Node> cards = new ArrayList<>();
         for (int i = 0; i < ROWS; i++) {
-            HBox row = new HBox(12.0);
+            HBox row = new HBox(16.0);
             for (int j = 0; j < COLUMNS; j++) {
                 Label card = new Label(String.valueOf(cards.size() + 1));
                 card.getStyleClass().add("reveal-card");
+                card.setMinWidth(0.0);
                 card.setPrefWidth(0.0);
                 card.setMaxWidth(Double.MAX_VALUE);
                 HBox.setHgrow(card, Priority.ALWAYS);
@@ -132,26 +135,45 @@ public class RXRevealShowcase extends RXShowcaseApplication {
     @Override
     protected List<Section> createSections() {
         return List.of(
+                section("Trigger", buildTriggerGrid()),
                 section("Commands", buildCommandGrid()),
-                section("Order", buildOrderGrid()),
-                section("View", buildViewGrid()),
-                section("Time", buildTimeGrid()),
+                section("Time and order", buildTimeGrid()),
                 section("Pose", buildPoseGrid()));
     }
 
     // ==================== Sections ====================
 
+    private Node buildTriggerGrid() {
+        ComboBox<ShowTrigger> triggerBox = new ComboBox<>();
+        triggerBox.getItems().setAll(ShowTrigger.values());
+        triggerBox.setMaxWidth(Double.MAX_VALUE);
+        triggerBox.valueProperty().bindBidirectional(reveal.showTriggerProperty());
+        Slider thresholdSlider = createSlider(0.0, 1.0, reveal.getViewThreshold());
+        reveal.viewThresholdProperty().bind(thresholdSlider.valueProperty());
+        return createGrid(
+                row("Show trigger", triggerBox),
+                row("View threshold", thresholdSlider, createValueLabel(thresholdSlider, "%.2f")),
+                row(hint("Scroll the cards. With MANUAL only the commands play.")));
+    }
+
     private Node buildCommandGrid() {
-        HBox commands = new HBox(8.0, button("show()", reveal::show), button("hide()", reveal::hide),
-                button("toggle()", reveal::toggle));
+        GridPane commands = new GridPane();
+        commands.setHgap(8.0);
+        commands.setVgap(8.0);
+        ColumnConstraints half = new ColumnConstraints();
+        half.setPercentWidth(50.0);
+        commands.getColumnConstraints().addAll(half, half);
+        commands.addRow(0, button("show()", reveal::show), button("hide()", reveal::hide));
+        commands.addRow(1, button("toggle()", reveal::toggle), button("playEntrance()", reveal::playEntrance));
         CheckBox animatedBox = new CheckBox("Animated");
         animatedBox.selectedProperty().bindBidirectional(reveal.animatedProperty());
-        return createGrid(row(commands), row(button("playEntrance()", reveal::playEntrance)), row(animatedBox),
+        return createGrid(row(commands), row(animatedBox),
                 row(hint("Click quickly: cards on their way turn round where they are.")));
     }
 
     private static Button button(String text, Runnable action) {
         Button button = new Button(text);
+        button.setMaxWidth(Double.MAX_VALUE);
         button.setOnAction(event -> action.run());
         return button;
     }
@@ -163,36 +185,18 @@ public class RXRevealShowcase extends RXShowcaseApplication {
         return hint;
     }
 
-    private Node buildOrderGrid() {
+    private Node buildTimeGrid() {
+        Slider enterSlider = millisSlider(0.0, 2000.0, RXReveal.DEFAULT_ENTER_DURATION, reveal::setEnterDuration);
+        Slider exitSlider = millisSlider(0.0, 2000.0, RXReveal.DEFAULT_EXIT_DURATION, reveal::setExitDuration);
         Slider staggerSlider = millisSlider(0.0, 300.0, RXReveal.DEFAULT_STAGGER_DELAY, reveal::setStaggerDelay);
         CheckBox reversedBox = new CheckBox("Exit reversed");
         reversedBox.selectedProperty().bindBidirectional(reveal.exitReversedProperty());
         return createGrid(
-                row("Stagger delay", staggerSlider, createValueLabel(staggerSlider, "%.0f ms")),
-                row(reversedBox),
-                row(hint("0 ms starts all cards together.")));
-    }
-
-    private Node buildViewGrid() {
-        ComboBox<ShowTrigger> triggerBox = new ComboBox<>();
-        triggerBox.getItems().setAll(ShowTrigger.values());
-        triggerBox.setMaxWidth(Double.MAX_VALUE);
-        triggerBox.valueProperty().bindBidirectional(reveal.showTriggerProperty());
-        Slider thresholdSlider = createSlider(0.0, 1.0, reveal.getViewThreshold());
-        reveal.viewThresholdProperty().bind(thresholdSlider.valueProperty());
-        return createGrid(
-                row("Trigger", triggerBox),
-                row("Threshold", thresholdSlider, createValueLabel(thresholdSlider, "%.2f")),
-                row(hint("Scroll the page. With MANUAL only the commands play.")));
-    }
-
-    private Node buildTimeGrid() {
-        Slider enterSlider = millisSlider(0.0, 2000.0, RXReveal.DEFAULT_ENTER_DURATION, reveal::setEnterDuration);
-        Slider exitSlider = millisSlider(0.0, 2000.0, RXReveal.DEFAULT_EXIT_DURATION, reveal::setExitDuration);
-        return createGrid(
                 row("Enter duration", enterSlider, createValueLabel(enterSlider, "%.0f ms")),
                 row("Exit duration", exitSlider, createValueLabel(exitSlider, "%.0f ms")),
-                row(hint("An exit of 0 ms leaves an entrance only.")));
+                row("Stagger delay", staggerSlider, createValueLabel(staggerSlider, "%.0f ms")),
+                row(reversedBox),
+                row(hint("A stagger delay of 0 ms starts all cards together.")));
     }
 
     private Slider millisSlider(double min, double max, Duration start, Consumer<Duration> target) {
