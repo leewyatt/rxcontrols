@@ -100,6 +100,11 @@ final class NumberEditor extends TextField {
             formatter.setValue(number);
             // Setting the same number again leaves the text alone.
             cancelEdit();
+            if (isUndoable() || isRedoable()) {
+                // Undo would put pieces of what was typed into the new text. JavaFX forgets
+                // them when the text is set.
+                setText(getText());
+            }
         } finally {
             showing = false;
         }

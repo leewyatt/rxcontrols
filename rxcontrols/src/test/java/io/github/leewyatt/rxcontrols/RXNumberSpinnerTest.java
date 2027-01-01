@@ -38,6 +38,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -385,6 +386,11 @@ public class RXNumberSpinnerTest {
             press(editor(spinner), KeyCode.ENTER);
             assertEditing(spinner, false);
             assertEquals(1.2345, spinner.getValue());
+
+            type(spinner, "9");
+            press(editor(spinner), KeyCode.ESCAPE);
+            press(editor(spinner), KeyCode.ENTER);
+            assertEquals(1.2345, spinner.getValue());
         });
     }
 
@@ -443,6 +449,49 @@ public class RXNumberSpinnerTest {
             type(spinner, "$2,000.25");
             press(editor(spinner), KeyCode.ENTER);
             assertValue(2000.25, spinner);
+        });
+    }
+
+    @Test
+    void undoAndRedoEndWithTheEdit() throws Exception {
+        runFx(() -> {
+            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(null, null, 5));
+            spinner.setNumberFormat(NumberFormat.getInstance(Locale.US));
+            TextField editor = editor(spinner);
+            List<Number> values = values(spinner);
+
+            type(spinner, "9");
+            editor.undo();
+            assertEquals("5", editor.getText());
+            editor.redo();
+            assertEquals("9", editor.getText());
+            editor.undo();
+            press(editor, KeyCode.UP);
+            editor.redo();
+            assertEquals("6", editor.getText(), "redo after a step");
+
+            type(spinner, "1234");
+            press(editor, KeyCode.ENTER);
+            editor.undo();
+            assertEquals("1,234", editor.getText(), "after Enter");
+
+            type(spinner, "9");
+            press(editor, KeyCode.ESCAPE);
+            editor.undo();
+            assertEquals("1,234", editor.getText(), "after Escape");
+
+            type(spinner, "99");
+            press(editor, KeyCode.UP);
+            editor.undo();
+            assertEquals("100", editor.getText(), "after a step");
+
+            type(spinner, "9");
+            spinner.setValue(735);
+            editor.undo();
+            assertEquals("735", editor.getText(), "after a new value");
+
+            press(editor, KeyCode.ENTER);
+            assertEquals(List.of("6", "1234", "100", "735"), texts(values));
         });
     }
 
