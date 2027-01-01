@@ -173,9 +173,14 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
         button.addEventHandler(MouseEvent.MOUSE_PRESSED, event -> {
             repeater.stop();
             if (RXMouse.isPlainPrimaryPress(event)) {
+                boolean showing = treeShowing.get();
                 // Another field commits what was typed there before this number changes.
                 focusEditor();
                 RXNumberSpinner spinner = getSkinnable();
+                if (spinner == null || button.isDisabled() || treeShowing.get() != showing) {
+                    // That commit has turned this spinner off or taken it away.
+                    return;
+                }
                 // Before the first step: a listener of the value may take the spinner away.
                 repeater.start(() -> step(steps), spinner.getInitialDelay(), spinner.getRepeatDelay());
                 if (!step(steps)) {

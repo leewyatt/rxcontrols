@@ -667,6 +667,37 @@ public class RXNumberSpinnerTest {
     }
 
     @Test
+    void aPressDoesNotStepWhenTheFieldLeftTurnsTheSpinnerOff() throws Exception {
+        List<Consumer<RXNumberSpinner>> ends = List.of(spinner -> { }, spinner -> spinner.setDisable(true),
+                spinner -> spinner.setVisible(false), spinner -> ((VBox) spinner.getParent()).getChildren().remove(spinner));
+        for (int i = 0; i < ends.size(); i++) {
+            Consumer<RXNumberSpinner> end = ends.get(i);
+            int expected = i == 0 ? 6 : 5;
+            RXNumberSpinner first = onFx(() -> new RXNumberSpinner(0, 100, 2));
+            RXNumberSpinner second = onFx(() -> new RXNumberSpinner(0, 100, 5));
+            Stage stage = onFx(() -> {
+                first.valueProperty().addListener(observable -> end.accept(second));
+                second.setInitialDelay(Duration.INDEFINITE);
+                Stage window = show(new VBox(first, second));
+                editor(first).requestFocus();
+                return window;
+            });
+            try {
+                waitPulses(300);
+                assumeTrue(onFx(() -> editor(first).isFocused()), "the test window did not receive focus");
+                runFx(() -> {
+                    type(first, "4");
+                    mouse(increment(second), MouseEvent.MOUSE_PRESSED, MouseButton.PRIMARY);
+                    assertValue(4, first);
+                    assertValue(expected, second);
+                });
+            } finally {
+                runFx(stage::close);
+            }
+        }
+    }
+
+    @Test
     void holdingStopsAtTheLimit() throws Exception {
         RXNumberSpinner spinner = onFx(() -> new RXNumberSpinner(0, 4, 0));
         Stage stage = onFx(() -> {
