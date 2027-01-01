@@ -10,6 +10,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -28,7 +29,7 @@ import static io.github.leewyatt.rxcontrols.PulseTestSupport.startToolkit;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.waitPulses;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -121,6 +122,29 @@ public class RXRevealViewTest {
         });
         waitPulses(60);
         runFx(() -> assertEquals(1.0, middle.getOpacity(), EPSILON));
+    }
+
+    @Test
+    void aNodeKeepsItsOwnClipAtTheEdge() throws Exception {
+        open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+        Circle clip = new Circle(400.0);
+        runFx(() -> {
+            middle.setClip(clip);
+            middle.layoutBoundsProperty().addListener((observable, before, bounds) ->
+                    ((Circle) middle.getClip()).setRadius(bounds.getWidth()));
+        });
+        scrollTo(220.0);
+        runFx(() -> {
+            assertSame(clip, middle.getClip());
+            assertOutOfSight(middle);
+            middle.setMinWidth(170.0);
+        });
+        scrollTo(300.0);
+        awaitRest(middle);
+        runFx(() -> {
+            assertEquals(170.0, clip.getRadius(), EPSILON);
+            assertNull(clip.getClip());
+        });
     }
 
     @Test
@@ -476,7 +500,7 @@ public class RXRevealViewTest {
     private static void assertOutOfSight(Node node) {
         assertEquals(1.0, node.getOpacity(), EPSILON, "style sheets must not find our value");
         assertTrue(node.getTransforms().isEmpty());
-        assertInstanceOf(Rectangle.class, node.getClip(), "nodes may keep the size of their own clip in layout");
+        assertNotNull(node.getClip());
         assertFalse(node.contains(1.0, 1.0), "nobody clicks what cannot be seen");
         assertEquals(node.getLayoutBounds(), node.getBoundsInLocal(), "applications scroll to these");
     }

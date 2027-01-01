@@ -64,13 +64,13 @@ import java.util.Set;
  *
  * <p><b>The nodes stay yours.</b> On the way the opacity of a node is multiplied and one
  * transform is added to its {@linkplain Node#getTransforms() list}. A node that waits to
- * come into view or for its page has a clip that shows nothing. All of this is gone when
- * the node has arrived. Translation, scale, rotation, style sheets and layout animations
- * of the node keep working meanwhile. A node whose opacity is bound moves without fading,
- * and one whose clip is bound can be seen while it waits. The visibility of a node is set
- * by this class and must not be bound; a node that the application makes invisible on the
- * way or while it waits stays invisible. A node belongs to one {@code RXReveal} at a time:
- * adding it to another takes it out of the first.
+ * come into view or for its page has a clip that shows nothing; if it has a clip of its
+ * own, that one stays and has such a clip itself. All of this is gone when the node has
+ * arrived. Translation, scale, rotation, style sheets and layout animations of the node
+ * keep working meanwhile. A node whose opacity is bound moves without fading. The
+ * visibility of a node is set by this class and must not be bound; a node that the
+ * application makes invisible on the way or while it waits stays invisible. A node belongs
+ * to one {@code RXReveal} at a time: adding it to another takes it out of the first.
  *
  * <p>Use this class on the JavaFX Application Thread.
  */

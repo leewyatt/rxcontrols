@@ -272,7 +272,9 @@ public final class RevealItem {
     // Out of sight but visible: the node waits for its entrance and can still take the focus.
     private boolean veiled;
     private Rectangle cover;
-    private Node ownClip;
+    // What has the cover for its clip, the node or the node's own clip, and what it had before.
+    private Node covered;
+    private Node clipBefore;
 
     /**
      * Returns whether the node is out of sight until its next entrance.
@@ -284,21 +286,21 @@ public final class RevealItem {
     }
 
     /**
-     * Takes the node out of sight until its next entrance.
+     * Takes the node out of sight until its next entrance, from the next {@link #paint()} on.
      */
     public void veil() {
         rest(false);
         setVisible(true);
         veiled = true;
-        cover();
     }
 
     // Unlike a scale of zero, a clip leaves the coordinates alone with which a scroll pane
-    // finds the node that gets the focus.
+    // finds the node that gets the focus. Nodes ask for their own clip whenever they are laid
+    // out, to change its size, so it stays where it is and is covered in its turn.
     private void cover() {
         if (cover == null) {
             // Wide, for the bounds of the node end at its clip, but nothing that the mouse could
-            // hit. A rectangle, because nodes cast their own clip to one to change its size.
+            // hit.
             cover = new Rectangle(-COVER_REACH, -COVER_REACH, 2.0 * COVER_REACH, 2.0 * COVER_REACH) {
                 @Override
                 public boolean contains(double localX, double localY) {
@@ -307,18 +309,23 @@ public final class RevealItem {
             };
             cover.setOpacity(0.0);
         }
-        // Before the first layout nothing is drawn, and the node may want its own clip there.
-        if (node.getClip() != cover && !node.clipProperty().isBound() && NodeSight.isOnDisplay(node)) {
-            ownClip = node.getClip();
-            node.setClip(cover);
+        Node clip = node.getClip();
+        Node host = clip == null || clip == cover ? node : clip;
+        // Before the first layout nothing is drawn, and the node may create its own clip there.
+        if (host.getClip() != cover && !host.clipProperty().isBound() && NodeSight.isOnDisplay(node)) {
+            uncover();
+            covered = host;
+            clipBefore = host.getClip();
+            host.setClip(cover);
         }
     }
 
     private void uncover() {
-        if (cover != null && node.getClip() == cover) {
-            node.setClip(ownClip);
+        if (covered != null && covered.getClip() == cover) {
+            covered.setClip(clipBefore);
         }
-        ownClip = null;
+        covered = null;
+        clipBefore = null;
     }
 
     // ==================== View ====================
@@ -394,7 +401,7 @@ public final class RevealItem {
      */
     public void paint() {
         if (veiled) {
-            // A skin may have set a clip of its own in layout.
+            // The node may have got a clip of its own since.
             cover();
         }
         if (!moving || node.opacityProperty().isBound()) {

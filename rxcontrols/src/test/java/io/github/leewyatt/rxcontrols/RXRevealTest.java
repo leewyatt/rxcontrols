@@ -10,6 +10,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Rotate;
 import javafx.stage.Stage;
@@ -30,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -439,6 +441,35 @@ public class RXRevealTest {
         runFx(() -> {
             assertTrue(card.getWidth() > 0.0);
             assertEquals(card.getLayoutBounds(), card.getClip().getLayoutBounds());
+        });
+    }
+
+    @Test
+    void aNodeThatJoinsAShownPageCanKeepTheSizeOfItsOwnClip() throws Exception {
+        open(0);
+        Circle clip = new Circle();
+        StackPane photo = onFx(() -> {
+            StackPane node = new StackPane(new Label("Photo")) {
+                @Override
+                protected void layoutChildren() {
+                    super.layoutChildren();
+                    if (getClip() == null) {
+                        setClip(clip);
+                    }
+                    ((Circle) getClip()).setRadius(getWidth());
+                }
+            };
+            row.getChildren().add(node);
+            listen(new RXReveal(node));
+            reveal.playEntrance();
+            return node;
+        });
+        awaitEvent("shown");
+        runFx(() -> {
+            assertSame(clip, photo.getClip());
+            assertNull(clip.getClip());
+            assertTrue(photo.getWidth() > 0.0);
+            assertEquals(photo.getWidth(), clip.getRadius(), EPSILON);
         });
     }
 
