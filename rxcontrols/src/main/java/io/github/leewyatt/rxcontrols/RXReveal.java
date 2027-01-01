@@ -86,6 +86,9 @@ public final class RXReveal {
     /** Default {@link #enterDurationProperty() duration} of the entrance of one node. */
     public static final Duration DEFAULT_ENTER_DURATION = Duration.millis(350.0);
 
+    /** Default {@link #enterDelayProperty() delay} before the first node enters: none. */
+    public static final Duration DEFAULT_ENTER_DELAY = Duration.ZERO;
+
     /** Default {@link #exitDurationProperty() duration} of the exit of one node. */
     public static final Duration DEFAULT_EXIT_DURATION = Duration.millis(250.0);
 
@@ -391,6 +394,8 @@ public final class RXReveal {
         }
         // Those at rest follow the ones that turn round, if there are any.
         int turn = queue.size() < wave.size() ? 1 : 0;
+        // A pause would tear a group apart of which some nodes are already moving.
+        double start = show && turn == 0 ? millis(getEnterDelay(), DEFAULT_ENTER_DELAY) : 0.0;
         // Nobody should wait for nodes that are scrolled out of view. If all are, the page is
         // most likely sliding in.
         if (queue.stream().anyMatch(item -> NodeSight.visiblePart(item.node()) > 0.0)) {
@@ -402,9 +407,9 @@ public final class RXReveal {
         for (RevealItem item : wave) {
             double wait = 0.0;
             if (queue.contains(item)) {
-                wait = gap * turn++;
+                wait = start + gap * turn++;
             } else if (item.looksLike(!show)) {
-                wait = gap * last;
+                wait = start + gap * last;
             }
             if (show) {
                 item.enter(enterFromOrDefault(), enterMillis(), wait);
@@ -698,6 +703,48 @@ public final class RXReveal {
     private static double millis(Duration value, Duration fallback) {
         Duration used = value == null || value.isUnknown() || value.isIndefinite() ? fallback : value;
         return Math.max(0.0, used.toMillis());
+    }
+
+    // ==================== Enter delay ====================
+
+    private final ObjectProperty<Duration> enterDelay =
+            new SimpleObjectProperty<>(this, "enterDelay", DEFAULT_ENTER_DELAY);
+
+    /**
+     * The time before the first node starts to enter, for example to let the transition of
+     * a page end first. The others follow with the {@linkplain #staggerDelayProperty()
+     * delay between neighbors}.
+     *
+     * <p>Applies to every entrance, by command or by a {@link #showTriggerProperty() view
+     * trigger}, and with a view trigger to each group of nodes that comes into view
+     * together. There is no delay when nodes turn round on their way out, nor before an
+     * exit.
+     *
+     * <p>Initial value: zero. {@code null}, an unknown or an indefinite duration uses the
+     * initial value.
+     *
+     * @return the enter-delay property
+     */
+    public ObjectProperty<Duration> enterDelayProperty() {
+        return enterDelay;
+    }
+
+    /**
+     * Returns the time before the first node starts to enter.
+     *
+     * @return the delay, may be {@code null}
+     */
+    public Duration getEnterDelay() {
+        return enterDelay.get();
+    }
+
+    /**
+     * Sets the time before the first node starts to enter.
+     *
+     * @param value the delay
+     */
+    public void setEnterDelay(Duration value) {
+        enterDelay.set(value);
     }
 
     // ==================== Exit duration ====================

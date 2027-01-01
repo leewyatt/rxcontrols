@@ -214,6 +214,54 @@ public class RXRevealTest {
     }
 
     @Test
+    void theFirstNodeWaitsForTheEnterDelay() throws Exception {
+        open(2);
+        runFx(() -> reveal.setEnterDelay(Duration.millis(400.0)));
+        long start = System.nanoTime();
+        record(() -> reveal.playEntrance());
+        awaitCondition(() -> row.getChildren().get(0).getTransforms().size() == 1);
+        assertTrue(System.nanoTime() - start > 300_000_000L, "the first card starts too early");
+        awaitEvent("shown");
+        runFx(() -> {
+            assertNoSteps();
+            assertTrue(firstFrame(frame -> frame[0] > 0.0) < firstFrame(frame -> frame[1] > 0.0));
+            row.getChildren().forEach(RXRevealTest::assertAtRest);
+        });
+    }
+
+    @Test
+    void hidingDuringTheEnterDelayShowsNothing() throws Exception {
+        open(2);
+        runFx(() -> reveal.setEnterDelay(Duration.millis(300.0)));
+        record(() -> reveal.playEntrance());
+        waitPulses(100);
+        runFx(() -> reveal.hide());
+        awaitEvent("hidden");
+        waitPulses(400);
+        runFx(() -> {
+            assertEquals(-1, firstFrame(frame -> frame[0] > 0.0 || frame[1] > 0.0));
+            assertEquals(List.of("hidden"), events);
+        });
+    }
+
+    @Test
+    void nodesThatTurnRoundSkipTheEnterDelay() throws Exception {
+        open(3);
+        runFx(() -> {
+            reveal.setEnterDelay(Duration.seconds(20.0));
+            reveal.setStaggerDelay(Duration.millis(200.0));
+            reveal.hide();
+        });
+        awaitCondition(() -> !row.getChildren().get(2).isVisible());
+        runFx(() -> {
+            assertTrue(row.getChildren().get(0).isVisible());
+            reveal.show();
+        });
+        awaitEvent("shown");
+        runFx(() -> row.getChildren().forEach(RXRevealTest::assertAtRest));
+    }
+
+    @Test
     void manyNodesDoNotWaitForever() throws Exception {
         open(30);
         runFx(() -> {
@@ -665,6 +713,7 @@ public class RXRevealTest {
         runFx(() -> {
             reveal.setEnterFrom(null);
             reveal.setEnterDuration(null);
+            reveal.setEnterDelay(null);
             reveal.setExitDuration(Duration.INDEFINITE);
             reveal.setStaggerDelay(Duration.UNKNOWN);
             reveal.setShowTrigger(null);

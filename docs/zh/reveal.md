@@ -23,6 +23,15 @@ new RXReveal(row.getChildren());
 
 同时进入视口的节点依次开始。想让它们同时开始，把 `staggerDelay` 设为零。
 
+页面本身带淡入或滑入转场时，转场可能盖住节点的入场。用 `enterDelay` 让第一个节点晚一点开始：
+
+```java
+RXReveal cards = new RXReveal(row.getChildren());
+cards.setEnterDelay(Duration.millis(200));
+```
+
+它对每次入场都生效，滚动到才入场的节点也会等。只想让页面顶部的节点等待时，给它们单独用一个 `RXReveal`。
+
 页面保留下来反复显示时，想每次都重播入场，可以在切换到该页时调用 `playEntrance()`，或者改用 `EACH_TIME_IN_VIEW`。`playEntrance()` 可以在页面显示之前调用；最先进入视口的那批节点到位后，会调用 `onShown`。
 
 页面不再使用而节点还要留用时，调用 `dispose()` 结束动画，并归还借用的全部属性。

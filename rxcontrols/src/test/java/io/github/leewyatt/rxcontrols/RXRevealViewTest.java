@@ -190,6 +190,23 @@ public class RXRevealViewTest {
     }
 
     @Test
+    void theEnterDelayAppliesEachTime() throws Exception {
+        open(RXReveal.ShowTrigger.EACH_TIME_IN_VIEW);
+        runFx(() -> reveal.setEnterDelay(Duration.millis(400.0)));
+        for (int i = 0; i < 2; i++) {
+            scrollTo(300.0);
+            waitPulses(100);
+            runFx(() -> {
+                assertEquals(0.0, middle.getOpacity(), EPSILON);
+                assertTrue(middle.getTransforms().isEmpty(), "the card waits");
+            });
+            awaitCondition(() -> middle.getTransforms().size() == 1);
+            awaitCondition(() -> middle.getOpacity() == 1.0 && middle.getTransforms().isEmpty());
+            scrollTo(0.0);
+        }
+    }
+
+    @Test
     void entersAgainOnAPageThatComesBack() throws Exception {
         open(RXReveal.ShowTrigger.EACH_TIME_IN_VIEW);
         awaitRest(top);

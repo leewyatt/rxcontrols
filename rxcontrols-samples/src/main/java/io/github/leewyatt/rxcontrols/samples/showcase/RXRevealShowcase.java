@@ -187,12 +187,14 @@ public class RXRevealShowcase extends RXShowcaseApplication {
 
     private Node buildTimeGrid() {
         Slider enterSlider = millisSlider(0.0, 2000.0, RXReveal.DEFAULT_ENTER_DURATION, reveal::setEnterDuration);
+        Slider delaySlider = millisSlider(0.0, 2000.0, RXReveal.DEFAULT_ENTER_DELAY, reveal::setEnterDelay);
         Slider exitSlider = millisSlider(0.0, 2000.0, RXReveal.DEFAULT_EXIT_DURATION, reveal::setExitDuration);
         Slider staggerSlider = millisSlider(0.0, 300.0, RXReveal.DEFAULT_STAGGER_DELAY, reveal::setStaggerDelay);
         CheckBox reversedBox = new CheckBox("Exit reversed");
         reversedBox.selectedProperty().bindBidirectional(reveal.exitReversedProperty());
         return createGrid(
                 row("Enter duration", enterSlider, createValueLabel(enterSlider, "%.0f ms")),
+                row("Enter delay", delaySlider, createValueLabel(delaySlider, "%.0f ms")),
                 row("Exit duration", exitSlider, createValueLabel(exitSlider, "%.0f ms")),
                 row("Stagger delay", staggerSlider, createValueLabel(staggerSlider, "%.0f ms")),
                 row(reversedBox),

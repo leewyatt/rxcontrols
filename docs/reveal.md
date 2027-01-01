@@ -23,6 +23,15 @@ Each node enters the first time 30% of it can be seen in the scroll panes around
 
 Nodes that come into view together start in turn. To start them together, set `staggerDelay` to zero.
 
+When the page itself fades or slides in, that transition may cover the entrance. `enterDelay` holds the first node back:
+
+```java
+RXReveal cards = new RXReveal(row.getChildren());
+cards.setEnterDelay(Duration.millis(200));
+```
+
+It applies to every entrance, also to nodes that are scrolled to, so give the nodes at the top of the page an `RXReveal` of their own if only they should wait.
+
 To play the entrance again on a page that is kept, call `playEntrance()` each time you switch to the page, or use `EACH_TIME_IN_VIEW`. `playEntrance()` may be called before the page is on display, and `onShown` is called when the nodes that come into view first have arrived.
 
 When the page is dropped while its nodes live on, `dispose()` ends the motion and gives back everything that was borrowed.
