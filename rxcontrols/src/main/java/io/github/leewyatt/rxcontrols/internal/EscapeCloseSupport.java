@@ -17,7 +17,6 @@ import javafx.scene.input.KeyEvent;
 import javafx.stage.PopupWindow;
 import javafx.stage.Window;
 
-import java.util.Objects;
 import java.util.function.Predicate;
 
 /**
@@ -134,7 +133,8 @@ public final class EscapeCloseSupport {
         if (formatter == null) {
             return false;
         }
-        return formatter.getValueConverter() == null || Objects.equals(committedText(formatter), field.getText());
+        return formatter.getValueConverter() == null
+                || committedText(formatter).equals(field.textProperty().getValueSafe());
     }
 
     // A drop-down of the field itself, such as autocomplete suggestions, that is still

@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.RXDialog.CloseReason;
 import javafx.animation.Interpolator;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.event.Event;
 import javafx.event.EventHandler;
@@ -2186,19 +2187,36 @@ public class RXDialogTest {
         runOnFx(() -> {
             for (Control field : List.of(new RXDecimalField(), new RXNumberSpinner())) {
                 RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
-                ListView<String> list = new ListView<>(FXCollections.observableArrayList("a"));
-                list.setCellFactory(view -> new ListCell<>() {
-                    @Override
-                    protected void updateItem(String item, boolean empty) {
-                        super.updateItem(item, empty);
-                        setGraphic(empty ? null : field);
-                    }
-                });
+                ListView<String> list = listWithACellOf(field);
                 Stage stage = showInWindow(dialog, list);
                 try {
                     Node target = field instanceof TextField ? field : field.lookup(".editor");
                     assertTrue(isInside(target, list), "precondition: the cell shows the field");
                     pressEscape(target);
+                    assertFalse(dialog.isShowing(), field.getClass().getSimpleName());
+                } finally {
+                    dialog.close();
+                    stage.hide();
+                }
+            }
+        });
+    }
+
+    @Test
+    public void escapeFromAFieldWithNullTextClosesTheDialog() throws Exception {
+        // A field bound to a text that is null looks empty, and has nothing to revert.
+        runOnFx(() -> {
+            TextField formatted = new TextField();
+            formatted.setTextFormatter(new TextFormatter<>(new DefaultStringConverter()));
+            RXDecimalField numberInAList = new RXDecimalField();
+            for (TextField field : List.of(formatted, numberInAList)) {
+                field.textProperty().bindBidirectional(new SimpleStringProperty());
+                RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+                Stage stage = showInWindow(dialog,
+                        field == numberInAList ? listWithACellOf(field) : new VBox(field));
+                try {
+                    assertNull(field.getText(), "precondition: the text is null");
+                    pressEscape(field);
                     assertFalse(dialog.isShowing(), field.getClass().getSimpleName());
                 } finally {
                     dialog.close();
@@ -2527,6 +2545,18 @@ public class RXDialogTest {
         root.applyCss();
         root.layout();
         return stage;
+    }
+
+    private static ListView<String> listWithACellOf(Node node) {
+        ListView<String> list = new ListView<>(FXCollections.observableArrayList("a"));
+        list.setCellFactory(view -> new ListCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(empty ? null : node);
+            }
+        });
+        return list;
     }
 
     private static boolean isInside(Node node, Parent ancestor) {
