@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import javafx.beans.InvalidationListener;
+import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -9,6 +10,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
@@ -26,6 +28,8 @@ import static io.github.leewyatt.rxcontrols.PulseTestSupport.startToolkit;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.waitPulses;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -79,9 +83,8 @@ public class RXRevealViewTest {
         open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
         scrollTo(220.0);
         runFx(() -> {
-            assertEquals(0.0, middle.getOpacity(), EPSILON, "20 of 100 pixels are in view");
+            assertOutOfSight(middle);
             assertTrue(middle.isVisible());
-            assertTrue(middle.getTransforms().isEmpty());
         });
         scrollTo(150.0);
         runFx(() -> assertUntouched(middle));
@@ -90,6 +93,32 @@ public class RXRevealViewTest {
             reveal.dispose();
             assertUntouched(middle);
         });
+    }
+
+    @Test
+    void styleSheetsKeepWorkingAtTheEdge() throws Exception {
+        open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+        Rectangle clip = new Rectangle(500.0, 500.0);
+        runFx(() -> {
+            stage.getScene().getStylesheets().add("data:text/css,.card:marked{-fx-opacity:0.5;}");
+            middle.getStyleClass().add("card");
+            middle.setClip(clip);
+        });
+        scrollTo(220.0);
+        PseudoClass marked = PseudoClass.getPseudoClass("marked");
+        runFx(() -> {
+            assertOutOfSight(middle);
+            middle.pseudoClassStateChanged(marked, true);
+        });
+        waitPulses(60);
+        scrollTo(300.0);
+        awaitCondition(() -> middle.getOpacity() == 0.5 && middle.getTransforms().isEmpty());
+        runFx(() -> {
+            assertSame(clip, middle.getClip());
+            middle.pseudoClassStateChanged(marked, false);
+        });
+        waitPulses(60);
+        runFx(() -> assertEquals(1.0, middle.getOpacity(), EPSILON));
     }
 
     @Test
@@ -107,6 +136,18 @@ public class RXRevealViewTest {
         scrollTo(300.0);
         awaitRest(middle);
         assertEntered(top, middle, top, middle);
+    }
+
+    @Test
+    void startsOverWhenItLeftTheViewOnTheWay() throws Exception {
+        open(RXReveal.ShowTrigger.EACH_TIME_IN_VIEW);
+        runFx(() -> reveal.setEnterDuration(Duration.seconds(20.0)));
+        scrollTo(300.0);
+        runFx(() -> assertEquals(1, middle.getTransforms().size()));
+        scrollTo(0.0);
+        runFx(() -> assertUntouched(middle));
+        scrollTo(220.0);
+        runFx(() -> assertOutOfSight(middle));
     }
 
     @Test
@@ -138,7 +179,7 @@ public class RXRevealViewTest {
         scrollTo(300.0);
         awaitRest(middle);
         scrollTo(215.0);
-        awaitCondition(() -> middle.getOpacity() == 0.0 && middle.getTransforms().isEmpty());
+        awaitCondition(() -> middle.getClip() != null);
         runFx(() -> assertTrue(middle.isVisible()));
         scrollTo(0.0);
         runFx(() -> assertUntouched(middle));
@@ -195,7 +236,7 @@ public class RXRevealViewTest {
     void aNodeWithTheFocusIsInView() throws Exception {
         open(RXReveal.ShowTrigger.WHILE_IN_VIEW);
         scrollTo(215.0);
-        runFx(() -> assertEquals(0.0, middle.getOpacity(), EPSILON));
+        runFx(() -> assertOutOfSight(middle));
         runFx(() -> ((VBox) middle).getChildren().get(0).requestFocus());
         awaitRest(middle);
     }
@@ -237,7 +278,7 @@ public class RXRevealViewTest {
         open(RXReveal.ShowTrigger.WHILE_IN_VIEW);
         scrollTo(215.0);
         runFx(() -> {
-            assertEquals(0.0, middle.getOpacity(), EPSILON);
+            assertOutOfSight(middle);
             reveal.show();
         });
         waitPulses(60);
@@ -264,7 +305,7 @@ public class RXRevealViewTest {
         open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
         scrollTo(220.0);
         runFx(() -> {
-            assertEquals(0.0, middle.getOpacity(), EPSILON);
+            assertOutOfSight(middle);
             reveal.setShowTrigger(RXReveal.ShowTrigger.MANUAL);
             assertUntouched(middle);
         });
@@ -353,5 +394,12 @@ public class RXRevealViewTest {
         assertTrue(node.isVisible());
         assertEquals(1.0, node.getOpacity(), EPSILON);
         assertTrue(node.getTransforms().isEmpty());
+        assertNull(node.getClip());
+    }
+
+    private static void assertOutOfSight(Node node) {
+        assertEquals(1.0, node.getOpacity(), EPSILON, "style sheets must not find our value");
+        assertTrue(node.getTransforms().isEmpty());
+        assertEquals(0.0, node.getClip().getLayoutBounds().getWidth(), EPSILON);
     }
 }

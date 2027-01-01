@@ -7,6 +7,7 @@ import javafx.css.StyleableProperty;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Affine;
 
 /**
@@ -16,7 +17,9 @@ import javafx.scene.transform.Affine;
  * <p>The movement is one transform of our own at the end of the node's list, there only
  * while the node moves. The opacity is multiplied after layout, for the picture of the
  * frame, and given back before the next pass of CSS, so that style sheets and the
- * application always find the node's own value.</p>
+ * application always find the node's own value. CSS would take any other for the value to
+ * return to when a rule no longer applies. This needs a frame after every frame, so a node
+ * that rests out of sight has an empty clip instead.</p>
  */
 public final class RevealItem {
 
@@ -146,6 +149,7 @@ public final class RevealItem {
         elapsed = 0.0;
         moving = true;
         veiled = false;
+        uncover();
     }
 
     /**
@@ -233,6 +237,7 @@ public final class RevealItem {
 
     private void rest(boolean end) {
         giveBackOpacity();
+        uncover();
         node.getTransforms().remove(affine);
         shown = end;
         presence = end ? 1.0 : 0.0;
@@ -250,11 +255,13 @@ public final class RevealItem {
 
     // ==================== Veil ====================
 
-    // Transparent but visible: the node waits for its entrance and can still take the focus.
+    // Out of sight but visible: the node waits for its entrance and can still take the focus.
     private boolean veiled;
+    private Rectangle cover;
+    private Node ownClip;
 
     /**
-     * Returns whether the node is transparent until its next entrance.
+     * Returns whether the node is out of sight until its next entrance.
      *
      * @return {@code true} while it is
      */
@@ -263,12 +270,32 @@ public final class RevealItem {
     }
 
     /**
-     * Makes the node transparent until its next entrance, from the next frame on.
+     * Takes the node out of sight until its next entrance.
      */
     public void veil() {
         rest(false);
         setVisible(true);
         veiled = true;
+        cover();
+    }
+
+    // Unlike a scale of zero, a clip leaves the coordinates alone with which a scroll pane
+    // finds the node that gets the focus.
+    private void cover() {
+        if (cover == null) {
+            cover = new Rectangle();
+        }
+        if (node.getClip() != cover && !node.clipProperty().isBound()) {
+            ownClip = node.getClip();
+            node.setClip(cover);
+        }
+    }
+
+    private void uncover() {
+        if (cover != null && node.getClip() == cover) {
+            node.setClip(ownClip);
+        }
+        ownClip = null;
     }
 
     // ==================== View ====================
@@ -337,13 +364,17 @@ public final class RevealItem {
     private StyleOrigin ownOrigin;
 
     /**
-     * Gives the node the opacity of this frame. Called after CSS and layout.
+     * Gives the node the look of this frame. Called after CSS and layout.
      */
     public void paint() {
-        if (!moving && !veiled || node.opacityProperty().isBound()) {
+        if (veiled) {
+            // A skin may have set a clip of its own in layout.
+            cover();
+        }
+        if (!moving || node.opacityProperty().isBound()) {
             return;
         }
-        double factor = veiled || presence <= 0.0 ? 0.0 : pose.opacity();
+        double factor = presence <= 0.0 ? 0.0 : pose.opacity();
         if (!painted && factor >= 1.0) {
             return;
         }
@@ -356,9 +387,14 @@ public final class RevealItem {
         paintedOpacity = ownOpacity * factor;
         painted = true;
         node.setOpacity(paintedOpacity);
+        // A rule that is taken away before the next frame resets only values that are its own.
+        opacity().applyStyle(ownOrigin, paintedOpacity);
     }
 
-    private void giveBackOpacity() {
+    /**
+     * Gives the node its own opacity back until the next {@link #paint()}.
+     */
+    public void giveBackOpacity() {
         // Any other value was written by someone else in the meantime and stays.
         if (painted && !node.opacityProperty().isBound() && node.getOpacity() == paintedOpacity) {
             // Setting the value first ends a transition that a style sheet may have started.

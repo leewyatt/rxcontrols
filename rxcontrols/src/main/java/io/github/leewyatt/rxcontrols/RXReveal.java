@@ -59,9 +59,10 @@ import java.util.Set;
  * first if it should go elsewhere. To give the place away as well, bind {@code managed} of
  * the node to its {@code visible} property.
  *
- * <p><b>The nodes stay yours.</b> Until a node arrives, its opacity is multiplied and one
- * transform is added to its {@linkplain Node#getTransforms() list}; both are gone
- * afterwards. Translation, scale, rotation, style sheets and layout animations of the node
+ * <p><b>The nodes stay yours.</b> On the way the opacity of a node is multiplied and one
+ * transform is added to its {@linkplain Node#getTransforms() list}. A node that waits to
+ * come into view or for its page has an empty clip. All of this is gone when the node has
+ * arrived. Translation, scale, rotation, style sheets and layout animations of the node
  * keep working meanwhile. A node whose opacity is bound moves without fading. The
  * visibility of a node is set by this class and must not be bound. A node belongs to one
  * {@code RXReveal} at a time: adding it to another takes it out of the first.
@@ -190,6 +191,8 @@ public final class RXReveal {
             showing.set(items.stream().anyMatch(item -> item.node().isVisible()));
         } else if (!isShowing()) {
             added.forEach(RevealItem::hide);
+        } else if (entrancePending) {
+            added.forEach(RevealItem::veil);
         }
         if (items.isEmpty()) {
             commandedEnd = null;
@@ -200,7 +203,9 @@ public final class RXReveal {
     private void adopt(RevealItem item) {
         Node node = item.node();
         if (node.getProperties().get(OWNER_KEY) instanceof RXReveal owner) {
-            owner.nodes.removeIf(other -> other == node);
+            // In one change: with only its hidden nodes left, the owner would report the end
+            // of an exit that is taken over.
+            owner.nodes.removeAll(nodes);
         }
         node.getProperties().put(OWNER_KEY, this);
         node.sceneProperty().addListener(nodeSceneListener);
@@ -391,6 +396,8 @@ public final class RXReveal {
         }
         double step = RXMath.clamp((now - lastFrame) / NANOS_PER_MILLI, 0.0, LONGEST_STEP);
         lastFrame = now;
+        // All of them first: a node that arrives applies CSS, which may reach its neighbors.
+        items.forEach(RevealItem::giveBackOpacity);
         items.forEach(item -> item.advance(step));
         update();
     }
@@ -507,6 +514,8 @@ public final class RXReveal {
                 leaving.add(item);
             } else if (sight <= 0.0 && entersAgain()) {
                 item.setArmed(true);
+                // Nobody sees the rest of the way, and back at the edge it has to be covered.
+                item.finish();
             }
             item.setInView(inView);
             // Out of view a node keeps all its own values; it is only veiled at the edge.
@@ -957,6 +966,9 @@ public final class RXReveal {
      * Called when all nodes are hidden after {@link #hide()}, for example to replace them;
      * before the command returns if there is nothing to animate. A command that is overtaken
      * by the opposite one is not reported. The source of the event is this object.
+     *
+     * <p>Like the handlers of an animation it must not wait for a dialog: use {@code show()}
+     * there, not {@code showAndWait()}.
      *
      * @return the on-hidden property
      */

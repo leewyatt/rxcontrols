@@ -26,6 +26,7 @@ import static io.github.leewyatt.rxcontrols.PulseTestSupport.startToolkit;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.waitPulses;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -313,6 +314,22 @@ public class RXRevealTest {
     }
 
     @Test
+    void aStyleClassCanBeTakenAwayOnTheWay() throws Exception {
+        open(1);
+        Node card = row.getChildren().get(0);
+        runFx(() -> {
+            stage.getScene().getStylesheets().add("data:text/css,.loading{-fx-opacity:0.8;}");
+            card.getStyleClass().add("loading");
+            reveal.playEntrance();
+        });
+        awaitCondition(() -> card.getTransforms().size() == 1);
+        runFx(() -> card.getStyleClass().remove("loading"));
+        awaitEvent("shown");
+        waitPulses(60);
+        runFx(() -> assertAtRest(card));
+    }
+
+    @Test
     void aBoundOpacityStaysBound() throws Exception {
         open(1);
         Node card = onFx(() -> {
@@ -330,6 +347,33 @@ public class RXRevealTest {
     }
 
     // ==================== Ownership ====================
+
+    @Test
+    void anExitThatIsTakenOverIsNotReported() throws Exception {
+        open(4);
+        runFx(() -> reveal.hide());
+        awaitCondition(() -> !row.getChildren().get(3).isVisible() && row.getChildren().get(0).isVisible());
+        runFx(() -> new RXReveal(row.getChildren()).show());
+        waitPulses(100);
+        runFx(() -> assertEquals(List.of(), events));
+    }
+
+    @Test
+    void nodesAddedBeforeTheWindowIsShownEnterToo() throws Exception {
+        open(0);
+        Label late = new Label("Late");
+        runFx(() -> {
+            Label early = new Label("Early");
+            listen(new RXReveal(early));
+            reveal.playEntrance();
+            reveal.getNodes().add(late);
+            assertNotNull(late.getClip());
+            row.getChildren().addAll(early, late);
+        });
+        awaitCondition(() -> late.getTransforms().size() == 1);
+        awaitEvent("shown");
+        runFx(() -> assertAtRest(late));
+    }
 
     @Test
     void aSecondInstanceTakesTheNodesOver() throws Exception {
@@ -485,7 +529,8 @@ public class RXRevealTest {
                 @Override
                 public void handle(long now) {
                     frames.add(row.getChildren().stream()
-                            .mapToDouble(card -> card.isVisible() ? card.getOpacity() : 0.0).toArray());
+                            .mapToDouble(card -> card.isVisible() && card.getClip() == null ? card.getOpacity() : 0.0)
+                            .toArray());
                 }
             };
             recorder.start();
@@ -535,5 +580,6 @@ public class RXRevealTest {
         assertTrue(node.isVisible());
         assertEquals(1.0, node.getOpacity(), EPSILON);
         assertTrue(node.getTransforms().isEmpty());
+        assertNull(node.getClip());
     }
 }
