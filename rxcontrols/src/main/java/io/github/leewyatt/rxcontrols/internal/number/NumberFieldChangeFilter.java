@@ -5,9 +5,10 @@ import javafx.scene.control.TextFormatter;
 import java.util.function.UnaryOperator;
 
 /**
- * Plain decimal-number edit filter.
+ * Validates both ordinary edits and input method compositions. The default
+ * accepts plain decimal text.
  */
-public final class NumberFieldChangeFilter implements UnaryOperator<TextFormatter.Change> {
+public class NumberFieldChangeFilter implements UnaryOperator<TextFormatter.Change> {
 
     /**
      * Creates a plain decimal edit filter.
@@ -15,8 +16,9 @@ public final class NumberFieldChangeFilter implements UnaryOperator<TextFormatte
     public NumberFieldChangeFilter() {
     }
 
+    /** {@inheritDoc} */
     @Override
-    public TextFormatter.Change apply(TextFormatter.Change change) {
+    public final TextFormatter.Change apply(TextFormatter.Change change) {
         String proposed = change.getControlNewText();
         if (proposed == null || proposed.isEmpty()) {
             return change;
@@ -24,7 +26,13 @@ public final class NumberFieldChangeFilter implements UnaryOperator<TextFormatte
         return isAcceptable(proposed) ? change : null;
     }
 
-    private static boolean isAcceptable(String text) {
+    /**
+     * Checks the entire proposed text, including incomplete numbers.
+     *
+     * @param text the proposed text
+     * @return whether the edit is allowed
+     */
+    public boolean isAcceptable(String text) {
         if ("-".equals(text) || "+".equals(text)) {
             return true;
         }

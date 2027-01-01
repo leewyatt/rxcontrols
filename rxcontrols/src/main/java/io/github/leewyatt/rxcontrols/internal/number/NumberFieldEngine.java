@@ -4,14 +4,22 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.event.ActionEvent;
+import javafx.event.Event;
+import javafx.event.EventTarget;
+import javafx.scene.control.IndexRange;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
+import javafx.scene.input.InputMethodEvent;
+import javafx.scene.input.InputMethodTextRun;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.util.StringConverter;
 
 import java.util.Objects;
 import java.util.function.UnaryOperator;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 
 /**
  * Owns the {@link TextFormatter} plumbing shared by the typed number fields
@@ -43,6 +51,8 @@ public final class NumberFieldEngine<T> {
     private final TextField control;
     private final ObjectProperty<T> value;
     private final TextFormatter<T> formatter;
+    private final NumberFieldChangeFilter filter;
+    private IndexRange composition;
 
     // The delegate converter (as supplied by the control); used to render the
     // canonical text of the current value for the edit-origin check.
@@ -98,13 +108,13 @@ public final class NumberFieldEngine<T> {
      */
     public NumberFieldEngine(TextField control, ObjectProperty<T> value,
                              StringConverter<T> converter,
-                             UnaryOperator<TextFormatter.Change> filter,
+                             NumberFieldChangeFilter filter,
                              UnaryOperator<T> sanitize,
                              UnaryOperator<T> clamp) {
         this.control = Objects.requireNonNull(control, "control cannot be null");
         this.value = Objects.requireNonNull(value, "value cannot be null");
         this.converter = Objects.requireNonNull(converter, "converter cannot be null");
-        Objects.requireNonNull(filter, "filter cannot be null");
+        this.filter = Objects.requireNonNull(filter, "filter cannot be null");
         this.sanitize = Objects.requireNonNull(sanitize, "sanitize cannot be null");
         this.clamp = Objects.requireNonNull(clamp, "clamp cannot be null");
 
@@ -137,10 +147,12 @@ public final class NumberFieldEngine<T> {
                 return parsed;
             }
         };
-        formatter = new TextFormatter<>(capturingConverter, null, filter);
+        formatter = new TextFormatter<>(capturingConverter, null, this::filterEdit);
         control.setTextFormatter(formatter);
         control.textFormatterProperty().addListener(textFormatterGuard);
         formatter.valueProperty().addListener(formatterValueListener);
+        control.addEventFilter(InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, this::onInputMethod);
+        control.addEventHandler(KeyEvent.KEY_PRESSED, this::onKeyPressed);
 
         // Commit backstop for a purely programmatic fireEvent(new ActionEvent())
         // that bypasses the TextField behavior. JavaFX already commits on ENTER
@@ -150,6 +162,83 @@ public final class NumberFieldEngine<T> {
         // addEventHandler so it coexists with a user onAction handler.
         control.addEventHandler(ActionEvent.ACTION, e -> control.commitValue());
     }
+
+    // ==================== Text input ====================
+
+    private TextFormatter.Change filterEdit(TextFormatter.Change change) {
+        String text = change.getText();
+        int start = 0;
+        int end = text.length();
+        while (start < end && isSpace(text.charAt(start))) {
+            start++;
+        }
+        while (end > start && isSpace(text.charAt(end - 1))) {
+            end--;
+        }
+        // Keep a space by itself for the format to judge (it can be a grouping
+        // separator). Turning it into an empty replacement would delete the selection.
+        if (start < end && (start > 0 || end < text.length())) {
+            change.setText(text.substring(start, end));
+            int caret = change.getRangeStart() + end - start;
+            change.selectRange(caret, caret);
+        }
+        return filter.apply(change);
+    }
+
+    private static boolean isSpace(char c) {
+        return Character.isWhitespace(c) || Character.isSpaceChar(c);
+    }
+
+    // TextInputControlSkin counts composed characters even if the formatter
+    // rejected them. Its next update would then select and remove real digits.
+    private void onInputMethod(InputMethodEvent event) {
+        if (event.getTarget() != control || !control.isEditable() || control.isDisabled()
+                || control.textProperty().isBound()) {
+            return;
+        }
+        String composed = event.getComposed().stream()
+                .map(InputMethodTextRun::getText).collect(Collectors.joining());
+        String committed = event.getCommitted();
+        if (composed.isEmpty() && composition != null) {
+            composition = null;
+            return;
+        }
+        IndexRange range = composition == null ? control.getSelection() : composition;
+        // An external value write may have shortened the text. Match selectRange.
+        int start = Math.min(range.getStart(), control.getLength());
+        int end = Math.min(range.getEnd(), control.getLength());
+        String before = control.getText(0, start);
+        String after = control.getText(end, control.getLength());
+        // The skin inserts committed text first, then replaces the selection
+        // with the composition, even when both are empty.
+        if ((composed.isEmpty() && committed.isEmpty())
+                || (!committed.isEmpty() && !filter.isAcceptable(before + committed + after))
+                || (!composed.isEmpty() && !filter.isAcceptable(before + committed + composed + after))) {
+            event.consume();
+            return;
+        }
+        if (!composed.isEmpty()) {
+            int offset = start + committed.length();
+            composition = new IndexRange(offset, offset + composed.length());
+        }
+    }
+
+    private void onKeyPressed(KeyEvent event) {
+        if (event.getCode() != KeyCode.ESCAPE || event.getTarget() != control || event.isConsumed()
+                || event.isShiftDown() || event.isControlDown() || event.isAltDown() || event.isMetaDown()
+                || !Objects.equals(control.getText(), converter.toString(formatter.getValue()))) {
+            return;
+        }
+        // TextFieldBehavior consumes Escape whenever a formatter is installed.
+        // With no draft to restore, let the enclosing dialog or cancel button use it.
+        EventTarget parent = control.getParent() == null ? control.getScene() : control.getParent();
+        if (parent != null) {
+            event.consume();
+            Event.fireEvent(parent, event.copyFor(parent, parent));
+        }
+    }
+
+    // ==================== Value synchronization ====================
 
     /**
      * Entry point for the host value property's {@code invalidated()}:
