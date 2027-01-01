@@ -143,8 +143,12 @@ public final class NumberFieldEngine<T> {
                     return formatter.getValue();
                 }
                 committedText = s;
-                // Before the text is written, which adds nothing to the history.
-                forgetEdits();
+                // Before the text is written, which adds nothing to the history. An application
+                // can parse a draft with this converter too, and that commits nothing.
+                if (StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).getCallerClass()
+                        == TextFormatter.class) {
+                    forgetEdits();
+                }
                 T parsed = converter.fromString(s);
                 // Commits normalize the displayed text: a changed value re-renders
                 // through TextFormatter's own value.invalidated -> updateText. But
@@ -181,7 +185,8 @@ public final class NumberFieldEngine<T> {
         control.addEventHandler(ActionEvent.ACTION, e -> control.commitValue());
 
         // JavaFX writes the text from the value when the field gets the focus. There can be
-        // edits to forget if a listener of the text moved the focus away during the last one.
+        // edits to forget if a listener of the text moved the focus away during the last one,
+        // and no event of this field was behind that edit.
         control.focusedProperty().addListener((obs, wasFocused, focused) -> forgetEdits());
     }
 
@@ -193,7 +198,13 @@ public final class NumberFieldEngine<T> {
     // key mappings of JavaFX look for the exact type.
     private Event dispatch(EventDispatcher dispatcher, Event event, EventDispatchChain tail) {
         if (!(event instanceof KeyEvent key) || !isEscape(key)) {
-            return dispatcher.dispatchEvent(event, tail);
+            boolean focused = control.isFocused();
+            Event result = dispatcher.dispatchEvent(event, tail);
+            // A listener of the text moved the focus away in the middle of an edit.
+            if (focused && !control.isFocused()) {
+                forgetEdits();
+            }
+            return result;
         }
         Event unused = dispatcher.dispatchEvent(event, tail.prepend((filtered, rest) ->
                 rest.dispatchEvent(hasDraft() ? filtered : key.copyFor(control, control, IDLE_ESCAPE_PRESSED))));
@@ -236,7 +247,8 @@ public final class NumberFieldEngine<T> {
 
     // JavaFX tells the listeners of the text before it updates the history. If one of them
     // commits or moves the focus, clearing the history that early makes undo() fail for good.
-    // That is left to the next commit or to the focus coming back.
+    // That is left to the end of the event, the next commit or the focus coming back. The edit
+    // may be one of another field: the stack does not tell, and skipping is the safe side.
     private static boolean isEditRunning() {
         return StackWalker.getInstance().walk(frames -> frames.anyMatch(frame ->
                 frame.getClassName().equals(TextInputControl.class.getName())

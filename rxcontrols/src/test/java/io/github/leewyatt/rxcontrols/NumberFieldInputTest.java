@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import javafx.beans.property.Property;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -13,6 +14,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
@@ -288,7 +290,9 @@ class NumberFieldInputTest {
             field.redo();
             assertEquals("9", field.getText());
             press(field, KeyCode.ENTER);
-            type(field, "78");
+            // The field never had the focus here, so no event takes it away.
+            field.selectAll();
+            pressDigits(field, "78");
             field.undo();
             assertEquals("9", field.getText());
         });
@@ -377,6 +381,22 @@ class NumberFieldInputTest {
         });
     }
 
+    @ParameterizedTest
+    @MethodSource("fields")
+    void parsingADraftKeepsItsUndoAndRedo(Supplier<TextField> factory) throws Exception {
+        runFx(() -> {
+            TextField field = createField(factory);
+            StringConverter<?> converter = field.getTextFormatter().getValueConverter();
+            type(field, "9");
+            converter.fromString(field.getText());
+            field.undo();
+            assertEquals("123456", field.getText());
+            converter.fromString(field.getText());
+            field.redo();
+            assertEquals("9", field.getText());
+        });
+    }
+
     @Test
     void undoEndsWhenTheFieldLosesTheFocus() throws Exception {
         List<TextField> fields = onFx(() -> fields().map(field -> field.getPayload().get()).toList());
@@ -419,6 +439,85 @@ class NumberFieldInputTest {
                     field.requestFocus();
                     assertUndoKeeps("1234", field);
                 }
+            });
+        } finally {
+            runFx(stage::close);
+        }
+    }
+
+    @Test
+    void undoEndsWhenAnEditElsewhereBringsTheFocusBack() throws Exception {
+        List<TextField> fields = onFx(() -> fields().map(field -> field.getPayload().get()).toList());
+        TextField next = onFx(RXIntegerField::new);
+        Stage stage = onFx(() -> {
+            VBox root = new VBox(next);
+            root.getChildren().addAll(fields);
+            return show(root);
+        });
+        try {
+            waitPulses(300);
+            runFx(() -> {
+                for (TextField field : fields) {
+                    field.setText("12");
+                    field.requestFocus();
+                    assumeTrue(field.isFocused(), "the test window did not receive focus");
+                    field.textProperty().addListener((obs, oldText, newText) -> {
+                        if (field.isFocused() && newText.length() == 2) {
+                            next.requestFocus();
+                        }
+                    });
+                    ChangeListener<String> back = (obs, oldText, newText) -> {
+                        if (next.isFocused() && newText.isEmpty()) {
+                            field.requestFocus();
+                        }
+                    };
+                    next.textProperty().addListener(back);
+                    for (Runnable empty : List.<Runnable>of(next::deletePreviousChar, next::undo)) {
+                        field.selectAll();
+                        pressDigits(field, "09");
+                        assertTrue(next.isFocused());
+                        pressDigits(next, "7");
+                        empty.run();
+                        assertTrue(field.isFocused());
+                        assertUndoKeeps("9", field);
+                    }
+                    next.textProperty().removeListener(back);
+                }
+            });
+        } finally {
+            runFx(stage::close);
+        }
+    }
+
+    @Test
+    void undoWorksInAFieldThatTakesTheFocusBack() throws Exception {
+        RXIntegerField field = onFx(() -> new RXIntegerField(99));
+        Button other = onFx(Button::new);
+        Stage stage = onFx(() -> show(new VBox(field, other)));
+        try {
+            waitPulses(300);
+            runFx(() -> {
+                field.requestFocus();
+                assumeTrue(field.isFocused(), "the test window did not receive focus");
+                field.textProperty().addListener((obs, oldText, newText) -> {
+                    if (newText.length() == 2) {
+                        other.requestFocus();
+                    }
+                });
+                field.focusedProperty().addListener((obs, wasFocused, focused) -> {
+                    if (!focused && field.getValue() > 59) {
+                        field.requestFocus();
+                    }
+                });
+                field.selectRange(1, 2);
+                pressDigits(field, "8");
+                assertTrue(field.isFocused());
+                field.undo();
+                assertEquals("99", field.getText());
+                field.selectAll();
+                pressDigits(field, "58");
+                assertTrue(other.isFocused());
+                assertEquals(58, field.getValue());
             });
         } finally {
             runFx(stage::close);
@@ -499,6 +598,13 @@ class NumberFieldInputTest {
         field.selectAll();
         for (String key : text.split("")) {
             field.replaceSelection(key);
+        }
+    }
+
+    private static void pressDigits(TextField field, String digits) {
+        for (String digit : digits.split("")) {
+            field.fireEvent(new KeyEvent(KeyEvent.KEY_TYPED, digit, "", KeyCode.UNDEFINED,
+                    false, false, false, false));
         }
     }
 
