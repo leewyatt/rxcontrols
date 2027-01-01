@@ -10,6 +10,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -142,6 +143,20 @@ public class RXRevealViewTest {
             assertUntouched(middle);
             assertEquals(count, entered.size(), "the command has shown it, it does not enter once more");
         });
+    }
+
+    @Test
+    void nodesOutOfViewTakeNoTurn() throws Exception {
+        open(RXReveal.ShowTrigger.MANUAL);
+        runFx(() -> {
+            reveal.setStaggerDelay(Duration.millis(400.0));
+            reveal.hide();
+            assertFalse(middle.isVisible());
+            assertFalse(bottom.isVisible());
+            assertTrue(top.isVisible());
+        });
+        waitPulses(100);
+        runFx(() -> assertEquals(1, top.getTransforms().size(), "the card in view does not wait for the others"));
     }
 
     @Test

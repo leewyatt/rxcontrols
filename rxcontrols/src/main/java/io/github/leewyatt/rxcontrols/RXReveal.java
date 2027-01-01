@@ -243,7 +243,8 @@ public final class RXReveal {
      * Shows the hidden nodes one after the other. Nodes on their way out turn round at
      * once. Nodes that are shown or on their way in are left alone.
      *
-     * <p>If none of the nodes is on display in a window, they are shown at once.
+     * <p>A node that cannot be seen, because it is scrolled out of view or not on display in
+     * a window, is shown at once and takes no turn.
      */
     public void show() {
         if (!entrancePending) {
@@ -254,9 +255,9 @@ public final class RXReveal {
     /**
      * Hides the nodes one after the other. Nodes on their way in turn round at once.
      *
-     * <p>If none of the nodes is on display in a window, they are hidden at once. A
-     * {@link #showTriggerProperty() view trigger} rests until the next {@link #show()} or
-     * {@link #playEntrance()}.
+     * <p>A node that cannot be seen, because it is scrolled out of view or not on display in
+     * a window, is hidden at once and takes no turn. A {@link #showTriggerProperty() view
+     * trigger} rests until the next {@link #show()} or {@link #playEntrance()}.
      */
     public void hide() {
         entrancePending = false;
@@ -329,14 +330,13 @@ public final class RXReveal {
         List<RevealItem> wave = new ArrayList<>();
         int turning = 0;
         boolean changed = false;
-        boolean animates = isAnimated() && (show ? enterMillis() : exitMillis()) > 0.0
-                && chosen.stream().anyMatch(item -> NodeSight.isOnDisplay(item.node()));
+        boolean animates = isAnimated() && (show ? enterMillis() : exitMillis()) > 0.0;
         for (RevealItem item : chosen) {
             if (item.isBoundFor(show)) {
                 continue;
             }
             changed = true;
-            if (animates && !item.looksLike(show)) {
+            if (animates && !item.looksLike(show) && NodeSight.visiblePart(item.node()) > 0.0) {
                 wave.add(item);
                 turning += item.looksLike(!show) ? 0 : 1;
             } else if (show) {
