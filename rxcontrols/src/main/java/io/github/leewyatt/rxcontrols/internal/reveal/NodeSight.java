@@ -59,7 +59,7 @@ public final class NodeSight {
         for (Parent parent = node.getParent(); parent != null; parent = parent.getParent()) {
             if (parent.getClip() != null) {
                 Bounds window = parent.getClip().getBoundsInParent();
-                if (window.getWidth() <= 0.0 || window.getHeight() <= 0.0) {
+                if (window.getWidth() <= 0.0 || window.getHeight() <= 0.0 || parent.getClip().getOpacity() <= 0.0) {
                     return 0.0;
                 }
                 reachX = Math.min(reachX, part(window.getWidth(), place.getWidth()));

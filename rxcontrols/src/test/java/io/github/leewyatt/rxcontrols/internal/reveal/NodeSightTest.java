@@ -62,6 +62,10 @@ public class NodeSightTest {
 
             viewport.setClip(new Rectangle(100.0, 0.0));
             assertPart(0.0, node, 0.0, 0.0, 50.0, 50.0);
+            Rectangle transparent = new Rectangle(100.0, 100.0);
+            transparent.setOpacity(0.0);
+            viewport.setClip(transparent);
+            assertPart(0.0, node, 0.0, 0.0, 50.0, 50.0);
             viewport.setClip(null);
             viewport.setScaleY(0.0);
             assertPart(0.0, node, 0.0, 0.0, 50.0, 50.0);

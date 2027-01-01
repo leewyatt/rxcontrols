@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import javafx.animation.AnimationTimer;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -330,6 +331,33 @@ public class RXRevealTest {
     }
 
     @Test
+    void anArrivalLeavesTheNodesOfOthersAlone() throws Exception {
+        open(2);
+        Node moving = row.getChildren().get(0);
+        runFx(() -> {
+            stage.getScene().getStylesheets().add("data:text/css,.row:hover{-fx-spacing:9;}.card:hover{-fx-opacity:0.9;}");
+            row.getStyleClass().add("row");
+            moving.getStyleClass().add("card");
+            listen(new RXReveal(moving));
+            RXReveal other = new RXReveal(row.getChildren().get(1));
+            reveal.playEntrance();
+            other.playEntrance();
+            reveal = other;
+        });
+        awaitCondition(() -> moving.getTransforms().size() == 1 && moving.getOpacity() < 1.0);
+        PseudoClass hover = PseudoClass.getPseudoClass("hover");
+        runFx(() -> {
+            row.pseudoClassStateChanged(hover, true);
+            moving.pseudoClassStateChanged(hover, true);
+            reveal.dispose();
+        });
+        awaitEvent("shown");
+        runFx(() -> moving.pseudoClassStateChanged(hover, false));
+        waitPulses(60);
+        runFx(() -> assertAtRest(moving));
+    }
+
+    @Test
     void aBoundOpacityStaysBound() throws Exception {
         open(1);
         Node card = onFx(() -> {
@@ -373,6 +401,39 @@ public class RXRevealTest {
         awaitCondition(() -> late.getTransforms().size() == 1);
         awaitEvent("shown");
         runFx(() -> assertAtRest(late));
+    }
+
+    @Test
+    void nodesTheApplicationHidesBeforeTheyAreReleasedStayHidden() throws Exception {
+        open(3);
+        Node moving = row.getChildren().get(1);
+        runFx(() -> reveal.playEntrance());
+        awaitCondition(() -> moving.getTransforms().size() == 1);
+        runFx(() -> {
+            moving.setVisible(false);
+            reveal.getNodes().remove(moving);
+            assertFalse(moving.isVisible());
+        });
+        awaitEvent("shown");
+    }
+
+    @Test
+    void nodesTheApplicationHidesBeforeTheWindowIsShownStayHidden() throws Exception {
+        open(0);
+        Label wanted = new Label("Wanted");
+        Label unwanted = new Label("Unwanted");
+        runFx(() -> {
+            listen(new RXReveal(wanted, unwanted));
+            reveal.playEntrance();
+            unwanted.setVisible(false);
+            row.getChildren().addAll(wanted, unwanted);
+        });
+        awaitEvent("shown");
+        runFx(() -> {
+            assertAtRest(wanted);
+            assertFalse(unwanted.isVisible());
+            assertNull(unwanted.getClip());
+        });
     }
 
     @Test

@@ -28,6 +28,7 @@ import static io.github.leewyatt.rxcontrols.PulseTestSupport.startToolkit;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.waitPulses;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -263,6 +264,33 @@ public class RXRevealViewTest {
     }
 
     @Test
+    void nodesTheApplicationHidesWhileTheyWaitStayHidden() throws Exception {
+        open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+        scrollTo(220.0);
+        runFx(() -> {
+            assertOutOfSight(middle);
+            middle.setVisible(false);
+            reveal.getNodes().setAll(top, bottom);
+            assertFalse(middle.isVisible());
+            assertNull(middle.getClip());
+        });
+    }
+
+    @Test
+    void nodesTheApplicationHidesOnTheirWayOutStayHidden() throws Exception {
+        open(RXReveal.ShowTrigger.WHILE_IN_VIEW);
+        scrollTo(300.0);
+        awaitRest(middle);
+        scrollTo(215.0);
+        runFx(() -> {
+            assertEquals(1, middle.getTransforms().size(), "on its way out");
+            middle.setVisible(false);
+        });
+        awaitCondition(() -> middle.getTransforms().isEmpty());
+        runFx(() -> assertFalse(middle.isVisible()));
+    }
+
+    @Test
     void withoutAnimationTheNodesAreLeftAlone() throws Exception {
         open(RXReveal.ShowTrigger.EACH_TIME_IN_VIEW);
         runFx(() -> reveal.setAnimated(false));
@@ -400,6 +428,8 @@ public class RXRevealViewTest {
     private static void assertOutOfSight(Node node) {
         assertEquals(1.0, node.getOpacity(), EPSILON, "style sheets must not find our value");
         assertTrue(node.getTransforms().isEmpty());
-        assertEquals(0.0, node.getClip().getLayoutBounds().getWidth(), EPSILON);
+        assertNotNull(node.getClip());
+        assertFalse(node.contains(1.0, 1.0), "nobody clicks what cannot be seen");
+        assertEquals(node.getLayoutBounds(), node.getBoundsInLocal(), "applications scroll to these");
     }
 }

@@ -7,8 +7,13 @@ import javafx.css.StyleableProperty;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
-import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.Polygon;
 import javafx.scene.transform.Affine;
+
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
 
 /**
  * One node of an {@link RXReveal}: where it is between hidden and shown, and what it has
@@ -19,7 +24,7 @@ import javafx.scene.transform.Affine;
  * frame, and given back before the next pass of CSS, so that style sheets and the
  * application always find the node's own value. CSS would take any other for the value to
  * return to when a rule no longer applies. This needs a frame after every frame, so a node
- * that rests out of sight has an empty clip instead.</p>
+ * that rests out of sight has a clip that shows nothing instead.</p>
  */
 public final class RevealItem {
 
@@ -169,7 +174,7 @@ public final class RevealItem {
         elapsed += Math.min(millis, -delay);
         delay = 0.0;
         if (elapsed >= span || node.getScene() == null) {
-            if (shown || invisibleAtEnd) {
+            if (shown || invisibleAtEnd || !node.isVisible()) {
                 finish();
             } else {
                 veil();
@@ -204,12 +209,15 @@ public final class RevealItem {
 
     /**
      * Ends a motion where it was heading for, and shows a node that is veiled or on its way
-     * to be.
+     * to be. A node that the application has made invisible in the meantime stays so.
      */
     public void finish() {
-        if (moving && !shown && invisibleAtEnd) {
+        if (!moving && !veiled) {
+            return;
+        }
+        if (!node.isVisible() || moving && !shown && invisibleAtEnd) {
             hide();
-        } else if (moving || veiled) {
+        } else {
             show();
         }
     }
@@ -223,7 +231,11 @@ public final class RevealItem {
         // A transition of the opacity that style sheets started on the way was cancelled by
         // our writes; this brings the node to the value they want.
         if (node.getScene() != null) {
+            // It may reach other nodes on their way, and must find their own values too.
+            List<RevealItem> others = List.copyOf(PAINTED);
+            others.forEach(RevealItem::giveBackOpacity);
             node.applyCss();
+            others.forEach(RevealItem::paint);
         }
     }
 
@@ -255,9 +267,11 @@ public final class RevealItem {
 
     // ==================== Veil ====================
 
+    private static final double COVER_REACH = 100_000.0;
+
     // Out of sight but visible: the node waits for its entrance and can still take the focus.
     private boolean veiled;
-    private Rectangle cover;
+    private Polygon cover;
     private Node ownClip;
 
     /**
@@ -283,7 +297,10 @@ public final class RevealItem {
     // finds the node that gets the focus.
     private void cover() {
         if (cover == null) {
-            cover = new Rectangle();
+            // Wide, for the bounds of the node end at its clip, but without an area that the
+            // mouse could hit.
+            cover = new Polygon(-COVER_REACH, -COVER_REACH, COVER_REACH, COVER_REACH);
+            cover.setOpacity(0.0);
         }
         if (node.getClip() != cover && !node.clipProperty().isBound()) {
             ownClip = node.getClip();
@@ -358,6 +375,9 @@ public final class RevealItem {
 
     // ==================== Opacity ====================
 
+    // The nodes of all instances that have the opacity of the last frame.
+    private static final Set<RevealItem> PAINTED = Collections.newSetFromMap(new IdentityHashMap<>());
+
     private boolean painted;
     private double paintedOpacity;
     private double ownOpacity;
@@ -386,15 +406,13 @@ public final class RevealItem {
         ownOrigin = opacity().getStyleOrigin();
         paintedOpacity = ownOpacity * factor;
         painted = true;
+        PAINTED.add(this);
         node.setOpacity(paintedOpacity);
         // A rule that is taken away before the next frame resets only values that are its own.
         opacity().applyStyle(ownOrigin, paintedOpacity);
     }
 
-    /**
-     * Gives the node its own opacity back until the next {@link #paint()}.
-     */
-    public void giveBackOpacity() {
+    private void giveBackOpacity() {
         // Any other value was written by someone else in the meantime and stays.
         if (painted && !node.opacityProperty().isBound() && node.getOpacity() == paintedOpacity) {
             // Setting the value first ends a transition that a style sheet may have started.
@@ -402,6 +420,7 @@ public final class RevealItem {
             opacity().applyStyle(ownOrigin, ownOpacity);
         }
         painted = false;
+        PAINTED.remove(this);
     }
 
     @SuppressWarnings("unchecked")

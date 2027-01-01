@@ -61,11 +61,13 @@ import java.util.Set;
  *
  * <p><b>The nodes stay yours.</b> On the way the opacity of a node is multiplied and one
  * transform is added to its {@linkplain Node#getTransforms() list}. A node that waits to
- * come into view or for its page has an empty clip. All of this is gone when the node has
- * arrived. Translation, scale, rotation, style sheets and layout animations of the node
- * keep working meanwhile. A node whose opacity is bound moves without fading. The
- * visibility of a node is set by this class and must not be bound. A node belongs to one
- * {@code RXReveal} at a time: adding it to another takes it out of the first.
+ * come into view or for its page has a clip that shows nothing. All of this is gone when
+ * the node has arrived. Translation, scale, rotation, style sheets and layout animations
+ * of the node keep working meanwhile. A node whose opacity is bound moves without fading,
+ * and one whose clip is bound can be seen while it waits. The visibility of a node is set
+ * by this class and must not be bound; a node that the application makes invisible on the
+ * way or while it waits stays invisible. A node belongs to one {@code RXReveal} at a time:
+ * adding it to another takes it out of the first.
  *
  * <p>Use this class on the JavaFX Application Thread.
  */
@@ -396,8 +398,6 @@ public final class RXReveal {
         }
         double step = RXMath.clamp((now - lastFrame) / NANOS_PER_MILLI, 0.0, LONGEST_STEP);
         lastFrame = now;
-        // All of them first: a node that arrives applies CSS, which may reach its neighbors.
-        items.forEach(RevealItem::giveBackOpacity);
         items.forEach(item -> item.advance(step));
         update();
     }
@@ -475,7 +475,9 @@ public final class RXReveal {
     private void onLayoutDone() {
         if (entrancePending && items.stream().anyMatch(item -> NodeSight.isOnDisplay(item.node()))) {
             entrancePending = false;
-            startWave(items, true, true);
+            // What the application has made invisible while the nodes waited stays so.
+            items.stream().filter(item -> !item.node().isVisible()).forEach(RevealItem::finish);
+            startWave(items.stream().filter(RevealItem::isVeiled).toList(), true, true);
             update();
         } else if (isWatchingView()) {
             followView();
