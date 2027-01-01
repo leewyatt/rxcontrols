@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.RXDialog.CloseReason;
 import javafx.animation.Interpolator;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.event.Event;
 import javafx.event.EventHandler;
@@ -27,6 +28,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Control;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
@@ -2156,6 +2158,75 @@ public class RXDialogTest {
     }
 
     @Test
+    public void handlersOfANumberFieldComeBeforeTheDialogOnEscape() throws Exception {
+        runOnFx(() -> {
+            for (Control field : List.of(new RXDecimalField(), new RXMaterialIntegerField(), new RXNumberSpinner())) {
+                String name = field.getClass().getSimpleName();
+                RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+                Stage stage = showInWindow(dialog, new VBox(field));
+                try {
+                    Node target = field instanceof TextField ? field : field.lookup(".editor");
+                    field.setOnKeyPressed(KeyEvent::consume);
+                    pressEscape(target);
+                    assertTrue(dialog.isShowing(), name + ": the handler used the first Escape");
+
+                    field.setOnKeyPressed(null);
+                    pressEscape(target);
+                    assertFalse(dialog.isShowing(), name + ": nothing used the next one");
+                } finally {
+                    dialog.close();
+                    stage.hide();
+                }
+            }
+        });
+    }
+
+    @Test
+    public void escapeFromANumberFieldInAListClosesTheDialog() throws Exception {
+        // The list around the field would use up the Escape the field lets go on.
+        runOnFx(() -> {
+            for (Control field : List.of(new RXDecimalField(), new RXNumberSpinner())) {
+                RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+                ListView<String> list = listWithACellOf(field);
+                Stage stage = showInWindow(dialog, list);
+                try {
+                    Node target = field instanceof TextField ? field : field.lookup(".editor");
+                    assertTrue(isInside(target, list), "precondition: the cell shows the field");
+                    pressEscape(target);
+                    assertFalse(dialog.isShowing(), field.getClass().getSimpleName());
+                } finally {
+                    dialog.close();
+                    stage.hide();
+                }
+            }
+        });
+    }
+
+    @Test
+    public void escapeFromAFieldWithNullTextClosesTheDialog() throws Exception {
+        // A field bound to a text that is null looks empty, and has nothing to revert.
+        runOnFx(() -> {
+            TextField formatted = new TextField();
+            formatted.setTextFormatter(new TextFormatter<>(new DefaultStringConverter()));
+            RXDecimalField numberInAList = new RXDecimalField();
+            for (TextField field : List.of(formatted, numberInAList)) {
+                field.textProperty().bindBidirectional(new SimpleStringProperty());
+                RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+                Stage stage = showInWindow(dialog,
+                        field == numberInAList ? listWithACellOf(field) : new VBox(field));
+                try {
+                    assertNull(field.getText(), "precondition: the text is null");
+                    pressEscape(field);
+                    assertFalse(dialog.isShowing(), field.getClass().getSimpleName());
+                } finally {
+                    dialog.close();
+                    stage.hide();
+                }
+            }
+        });
+    }
+
+    @Test
     public void escapeClearsATextSelectionBeforeClosingTheDialog() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
@@ -2474,6 +2545,18 @@ public class RXDialogTest {
         root.applyCss();
         root.layout();
         return stage;
+    }
+
+    private static ListView<String> listWithACellOf(Node node) {
+        ListView<String> list = new ListView<>(FXCollections.observableArrayList("a"));
+        list.setCellFactory(view -> new ListCell<>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                setGraphic(empty ? null : node);
+            }
+        });
+        return list;
     }
 
     private static boolean isInside(Node node, Parent ancestor) {

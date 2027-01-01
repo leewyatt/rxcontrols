@@ -4,8 +4,15 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.event.ActionEvent;
+import javafx.event.Event;
+import javafx.event.EventDispatchChain;
+import javafx.event.EventDispatcher;
+import javafx.event.EventType;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
+import javafx.scene.input.InputMethodEvent;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.util.StringConverter;
 
 import java.util.Objects;
@@ -39,6 +46,11 @@ import java.util.logging.Logger;
 public final class NumberFieldEngine<T> {
 
     private static final Logger LOGGER = Logger.getLogger(NumberFieldEngine.class.getName());
+
+    // JavaFX rejects a second type of the same name. Applications with plug-ins can have the
+    // library loaded more than once, so the name differs for every copy.
+    private static final EventType<KeyEvent> IDLE_ESCAPE_PRESSED = new EventType<>(KeyEvent.KEY_PRESSED,
+            "RX_NUMBER_FIELD_IDLE_ESCAPE_PRESSED_" + System.identityHashCode(NumberFieldEngine.class));
 
     private final TextField control;
     private final ObjectProperty<T> value;
@@ -98,7 +110,7 @@ public final class NumberFieldEngine<T> {
      */
     public NumberFieldEngine(TextField control, ObjectProperty<T> value,
                              StringConverter<T> converter,
-                             UnaryOperator<TextFormatter.Change> filter,
+                             NumberFieldChangeFilter filter,
                              UnaryOperator<T> sanitize,
                              UnaryOperator<T> clamp) {
         this.control = Objects.requireNonNull(control, "control cannot be null");
@@ -137,10 +149,13 @@ public final class NumberFieldEngine<T> {
                 return parsed;
             }
         };
-        formatter = new TextFormatter<>(capturingConverter, null, filter);
+        formatter = new NumberTextFormatter<>(capturingConverter, filter);
         control.setTextFormatter(formatter);
         control.textFormatterProperty().addListener(textFormatterGuard);
         formatter.valueProperty().addListener(formatterValueListener);
+        control.addEventFilter(InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, new CompositionFilter(control, filter));
+        EventDispatcher dispatcher = control.getEventDispatcher();
+        control.setEventDispatcher((event, tail) -> dispatch(dispatcher, event, tail));
 
         // Commit backstop for a purely programmatic fireEvent(new ActionEvent())
         // that bypasses the TextField behavior. JavaFX already commits on ENTER
@@ -150,6 +165,34 @@ public final class NumberFieldEngine<T> {
         // addEventHandler so it coexists with a user onAction handler.
         control.addEventHandler(ActionEvent.ACTION, e -> control.commitValue());
     }
+
+    // ==================== Escape ====================
+
+    // JavaFX uses up every Escape in a text field with a formatter. With nothing to restore,
+    // the key has to go on, for example to close a dialog. While the handlers of this field
+    // run, it has a type of its own: handlers of KEY_PRESSED get it all the same, but the
+    // key mappings of JavaFX look for the exact type.
+    private Event dispatch(EventDispatcher dispatcher, Event event, EventDispatchChain tail) {
+        if (!(event instanceof KeyEvent key) || !isEscape(key)) {
+            return dispatcher.dispatchEvent(event, tail);
+        }
+        Event unused = dispatcher.dispatchEvent(event, tail.prepend((filtered, rest) ->
+                rest.dispatchEvent(hasDraft() ? filtered : key.copyFor(control, control, IDLE_ESCAPE_PRESSED))));
+        return unused == null ? null : event;
+    }
+
+    private boolean isEscape(KeyEvent event) {
+        return event.getEventType() == KeyEvent.KEY_PRESSED && event.getCode() == KeyCode.ESCAPE
+                && event.getTarget() == control && !event.isShiftDown() && !event.isControlDown()
+                && !event.isAltDown() && !event.isMetaDown();
+    }
+
+    private boolean hasDraft() {
+        String text = control.getText();
+        return !converter.toString(formatter.getValue()).equals(text == null ? "" : text);
+    }
+
+    // ==================== Value synchronization ====================
 
     /**
      * Entry point for the host value property's {@code invalidated()}:

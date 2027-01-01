@@ -928,6 +928,24 @@ public class RXPopoverTest {
     }
 
     @Test
+    public void handlersOfANumberFieldComeBeforeThePopoverOnEscape() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXDecimalField field = new RXDecimalField();
+            RXPopover popover = recorded(new RXPopover(new VBox(field)));
+            popover.show(anchor);
+            assertSame(field, popupFocusOwner(field));
+            field.setOnKeyPressed(KeyEvent::consume);
+            key(KeyCode.ESCAPE);
+            assertTrue(popover.isShowing(), "the handler used the first Escape");
+            field.setOnKeyPressed(null);
+            key(KeyCode.ESCAPE);
+            assertFalse(popover.isShowing());
+            assertEquals("HIDDEN open ESCAPE", log.get(log.size() - 1));
+        });
+    }
+
+    @Test
     public void escapeClosesOpenSuggestionsOfAFormattedFieldBeforeThePopover() throws InterruptedException {
         runOnFx(() -> {
             showOwner();

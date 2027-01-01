@@ -11,6 +11,7 @@ import io.github.leewyatt.rxcontrols.RXChipInput;
 import io.github.leewyatt.rxcontrols.RXColorPicker;
 import io.github.leewyatt.rxcontrols.RXDatePicker;
 import io.github.leewyatt.rxcontrols.RXMaterialTextField;
+import io.github.leewyatt.rxcontrols.RXNumberSpinner;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.RXTextField;
@@ -121,10 +122,11 @@ class RXValidationStatesThemeTest {
         List<Color> edges = onFx(() -> {
             RXTextField field = marked(new RXTextField(), INVALID);
             RXDatePicker picker = marked(new RXDatePicker(), INVALID);
-            styled(new VBox(field, picker));
-            return List.of(edge(field), edge(picker));
+            RXNumberSpinner spinner = marked(new RXNumberSpinner(), INVALID);
+            styled(new VBox(field, picker, spinner));
+            return List.of(edge(field), edge(picker), edge(spinner));
         });
-        assertEquals(List.of(DANGER_COLOR, DANGER_COLOR), edges);
+        assertEquals(List.of(DANGER_COLOR, DANGER_COLOR, DANGER_COLOR), edges);
     }
 
     @Test

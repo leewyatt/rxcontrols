@@ -258,7 +258,7 @@ The 17 categories below follow the order in RXSampler. Each listed type counts s
 </details>
 
 <details>
-<summary><b>Form Inputs</b> · 14 · text, password and number fields, their Material variants, chip input and file uploads</summary>
+<summary><b>Form Inputs</b> · 15 · text, password and number fields, their Material variants, a number spinner, chip input and file uploads</summary>
 
 | Component | Purpose |
 |---|---|
@@ -268,6 +268,7 @@ The 17 categories below follow the order in RXSampler. Each listed type counts s
 | `RXLongField` | Strongly typed `Long` input. |
 | `RXDoubleField` | Strongly typed `Double` input. |
 | `RXDecimalField` | Precise decimal input for `BigDecimal`-style models and localized formatting. |
+| `RXNumberSpinner` | Number with two buttons in six layouts: click or hold to step, or click the number and type. Whole or decimal steps, limits and any `NumberFormat`; the digits roll to the new value. |
 | `RXMaterialTextField` | Material-style text field with floating-label presentation. |
 | `RXMaterialPasswordField` | Material password field with a floating label. The optional reveal button stays at the trailing edge even when the field is empty. |
 | `RXMaterialIntegerField` | Material-style `Integer` input. |
@@ -353,7 +354,7 @@ The 17 categories below follow the order in RXSampler. Each listed type counts s
 </details>
 
 <details>
-<summary><b>Text Display</b> · 7 · selectable, highlighted and formatted text, animated labels and digital displays</summary>
+<summary><b>Text Display</b> · 8 · selectable, highlighted and formatted text, animated labels, rolling numbers and digital displays</summary>
 
 | Component | Purpose |
 |---|---|
@@ -361,6 +362,7 @@ The 17 categories below follow the order in RXSampler. Each listed type counts s
 | `RXHighlightTextView` | `RXTextView` with literal or regular-expression keyword highlighting. |
 | `RXBBCodeView` | Formatted, selectable text from BBCode, with links, images, lists, tables, quotes, code and tags of your own. |
 | `RXTransitionLabel` | Text display that animates text replacement. |
+| `RXNumberFlow` | Number whose changed digits roll to the next value while its width follows, in any `NumberFormat`. |
 | `RXFillLabel` | Label with a reversible fill decoration. |
 | `RXLineLabel` | Label with a reversible line decoration. |
 | `RXDigit` | Decorative single seven-segment numeric glyph. |
@@ -498,7 +500,7 @@ The 17 categories below follow the order in RXSampler. Each listed type counts s
 
 - [Themes and CSS](docs/themes-and-css.md): style classes, `-rx-*` properties, the CSS reference and the AtlantaFX bridge.
 - [Layouts](docs/layouts.md): forms, dashboard layouts you can save and restore, and animated adds and removals.
-- [Selection and text input](docs/selection-and-input.md): restoring saved choices, and choosing between `RXFilterField` and `RXSearchField`.
+- [Selection and text input](docs/selection-and-input.md): restoring saved choices, choosing between `RXFilterField` and `RXSearchField`, and number spinners and rolling numbers.
 - [Data views and paging](docs/data-views.md): trees, tables, hierarchy charts, virtualized canvases, transfer lists, cells for custom rendering, pagination and paged loading.
 - [Charts](docs/charts.md): choosing a chart, changing data, mixed and live charts, range areas, waterfalls, funnels, streams, sankey and chord diagrams, colors, the gauge, and sparklines in tables.
 - [Formatted text from BBCode](docs/bbcode.md): the supported tags, live previews, tags of your own and text from strangers.

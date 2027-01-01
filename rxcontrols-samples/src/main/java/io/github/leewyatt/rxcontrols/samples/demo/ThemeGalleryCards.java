@@ -81,6 +81,8 @@ import io.github.leewyatt.rxcontrols.RXMonthRange;
 import io.github.leewyatt.rxcontrols.RXMonthRangePicker;
 import io.github.leewyatt.rxcontrols.RXMonthRangeView;
 import io.github.leewyatt.rxcontrols.RXMonthView;
+import io.github.leewyatt.rxcontrols.RXNumberFlow;
+import io.github.leewyatt.rxcontrols.RXNumberSpinner;
 import io.github.leewyatt.rxcontrols.RXPasswordField;
 import io.github.leewyatt.rxcontrols.RXPickerBase;
 import io.github.leewyatt.rxcontrols.RXPlaceholder;
@@ -187,6 +189,7 @@ import io.github.leewyatt.rxcontrols.spectrum.VisRadial;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -336,6 +339,9 @@ final class ThemeGalleryCards {
         list.add(card("RXMonthRangePicker", "Start and end months picked on two linked years.", buildRXMonthRangePicker()));
         list.add(wide("RXMonthRangeView", "Linked years of months for picking a month range.", buildRXMonthRangeView()));
         list.add(card("RXMonthView", "Twelve-month grid with a year header.", buildRXMonthView()));
+        list.add(card("RXNumberFlow", "Number whose digits roll to the next value.", buildRXNumberFlow()));
+        list.add(card("RXNumberSpinner", "Number with buttons, typing and rolling digits.",
+                buildRXNumberSpinner()));
         list.add(card("RXPasswordField", "Password field with side slots and reveal.", buildRXPasswordField()));
         list.add(card("RXPlaceholder", "Empty-state message with actions.", buildRXPlaceholder()));
         list.add(card("RXQuarterPicker", "Calendar quarter picker.", buildRXQuarterPicker()));
@@ -1749,6 +1755,31 @@ final class ThemeGalleryCards {
         ticker.setCycleCount(Timeline.INDEFINITE);
         ticker.play();
         return label;
+    }
+
+    private static Node buildRXNumberFlow() {
+        List<Double> amounts = List.of(998.5, 1002.25, 1240.0, 985.75);
+        RXNumberFlow flow = new RXNumberFlow(amounts.get(0));
+        flow.setNumberFormat(NumberFormat.getCurrencyInstance(Locale.US));
+        flow.setStyle("-fx-font-size: 28px;");
+        int[] index = {0};
+        Timeline ticker = new Timeline(new KeyFrame(Duration.seconds(2.2), event -> {
+            index[0] = (index[0] + 1) % amounts.size();
+            flow.setValue(amounts.get(index[0]));
+        }));
+        ticker.setCycleCount(Timeline.INDEFINITE);
+        ticker.play();
+        return flow;
+    }
+
+    private static Node buildRXNumberSpinner() {
+        RXNumberSpinner weight = new RXNumberSpinner(0, 20, 1.5);
+        weight.setStep(0.25);
+        weight.setNumberFormat(new DecimalFormat("0.00 kg"));
+        weight.setButtonLayout(RXNumberSpinner.ButtonLayout.END_VERTICAL);
+        VBox box = new VBox(12.0, new RXNumberSpinner(1, 100, 9), weight);
+        box.setAlignment(Pos.CENTER);
+        return box;
     }
 
     private static Node buildRXTransitionPane() {

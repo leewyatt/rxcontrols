@@ -1,0 +1,22 @@
+.muted-label,
+.hint-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.trend-badge {
+    -fx-padding: 6px 14px;
+}
+
+.trend-badge > .rx-number-flow {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.trend-badge > .arrow {
+    -fx-pref-width: 12px;
+    -fx-pref-height: 12px;
+    -fx-background-color: white;
+    -fx-shape: "M6 0L12 6L10.4 7.6L7.1 4.3V12H4.9V4.3L1.6 7.6L0 6Z";
+}

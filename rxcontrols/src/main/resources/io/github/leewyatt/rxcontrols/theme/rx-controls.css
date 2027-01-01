@@ -24,7 +24,7 @@
 .rx-masonry-pane, .rx-masonry-view, .rx-month-picker, .rx-month-range-picker, .rx-month-range-view, .rx-month-view,
 .rx-material-decimal-field, .rx-material-double-field, .rx-material-integer-field,
 .rx-material-long-field, .rx-material-text-field, .rx-material-password-field,
-.rx-navigation-menu, .rx-overlay-pane, .rx-paged-pane, .rx-pagination, .rx-password-field, .rx-placeholder, .popup-card, .rx-quarter-picker, .rx-quarter-range-picker, .rx-quarter-range-view, .rx-quarter-view,
+.rx-navigation-menu, .rx-number-flow, .rx-number-spinner, .rx-overlay-pane, .rx-paged-pane, .rx-pagination, .rx-password-field, .rx-placeholder, .popup-card, .rx-quarter-picker, .rx-quarter-range-picker, .rx-quarter-range-view, .rx-quarter-view,
 .rx-radio-button, .rx-radio-toggle-button, .rx-rating,
 .rx-reaction-button, .rx-ribbon-badge, .rx-ripple-pane, .rx-row, .rx-search-field, .rx-seek-bar, .rx-segmented-control,
 .rx-segmented-progress-bar, .rx-segmented-step-indicator, .rx-select-box, .rx-sidebar, .rx-snackbar-host, .rx-speed-dial, .rx-stepper,
@@ -267,6 +267,10 @@
 .rx-theme-atlantafx.rx-material-password-field,
 .rx-theme-atlantafx .rx-navigation-menu,
 .rx-theme-atlantafx.rx-navigation-menu,
+.rx-theme-atlantafx .rx-number-flow,
+.rx-theme-atlantafx.rx-number-flow,
+.rx-theme-atlantafx .rx-number-spinner,
+.rx-theme-atlantafx.rx-number-spinner,
 .rx-theme-atlantafx .rx-overlay-pane,
 .rx-theme-atlantafx.rx-overlay-pane,
 .rx-theme-atlantafx .rx-paged-pane,
@@ -2951,6 +2955,150 @@
  ******************************************************************************/
 .rx-digit {
     -rx-lit-fill: -rx-on-surface;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXNumberFlow                                                                *
+ *                                                                             *
+ ******************************************************************************/
+.rx-number-flow {
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-number-flow:disabled {
+    -fx-opacity: 0.4;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXNumberSpinner                                                             *
+ *                                                                             *
+ ******************************************************************************/
+/* The frame and the text insets are those of a text field. The padding keeps the buttons
+   off the border. */
+.rx-number-spinner {
+    -fx-background-color: linear-gradient(to bottom, derive(-fx-text-box-border, -10%), -fx-text-box-border),
+        linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+    -fx-padding: 1px;
+}
+
+.rx-number-spinner:disabled {
+    -fx-opacity: 0.4;
+}
+
+.rx-number-spinner:disabled > .rx-number-flow {
+    -fx-opacity: 1;
+}
+
+.rx-number-spinner > .rx-number-flow {
+    -fx-text-fill: -fx-text-inner-color;
+}
+
+.rx-number-spinner > .editor,
+.rx-number-spinner > .editor:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0.25em 0.5em; /* 3 6 */
+    -fx-text-fill: -fx-text-inner-color;
+}
+
+.rx-number-spinner > .editor:readonly {
+    -fx-cursor: default;
+}
+
+.rx-theme-atlantafx .rx-number-spinner > .editor,
+.rx-theme-atlantafx.rx-number-spinner > .editor {
+    -fx-padding: 7px 11px;
+}
+
+.rx-number-spinner:split-horizontal > .rx-number-flow,
+.rx-number-spinner:split-horizontal > .editor,
+.rx-number-spinner:split-vertical > .rx-number-flow,
+.rx-number-spinner:split-vertical > .editor {
+    -fx-alignment: center;
+}
+
+.rx-number-spinner:start-horizontal > .rx-number-flow,
+.rx-number-spinner:start-horizontal > .editor,
+.rx-number-spinner:start-vertical > .rx-number-flow,
+.rx-number-spinner:start-vertical > .editor {
+    -fx-alignment: center-right;
+}
+
+.rx-number-spinner > .increment-button,
+.rx-number-spinner > .decrement-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 2;
+    -fx-pref-width: 2em; /* 24 */
+    -fx-pref-height: 1.5em; /* 18 */
+}
+
+.rx-number-spinner:end-vertical > .increment-button,
+.rx-number-spinner:end-vertical > .decrement-button,
+.rx-number-spinner:start-vertical > .increment-button,
+.rx-number-spinner:start-vertical > .decrement-button {
+    -fx-pref-width: 1.666667em; /* 20 */
+    -fx-pref-height: 0.833333em; /* 10 */
+}
+
+/* A tint, as on the buttons of RXPagination. */
+.rx-number-spinner > .increment-button:hover,
+.rx-number-spinner > .decrement-button:hover {
+    -fx-background-color: ladder(-rx-surface, rgba(255, 255, 255, 0.1) 45%, rgba(0, 0, 0, 0.06) 46%);
+}
+
+.rx-number-spinner > .increment-button:pressed,
+.rx-number-spinner > .decrement-button:pressed {
+    -fx-background-color: ladder(-rx-surface, rgba(255, 255, 255, 0.16) 45%, rgba(0, 0, 0, 0.1) 46%);
+}
+
+/* At a limit; a disabled spinner is dimmed as a whole. */
+.rx-number-spinner > .increment-button:disabled > .icon,
+.rx-number-spinner > .decrement-button:disabled > .icon {
+    -fx-opacity: 0.4;
+}
+
+.rx-number-spinner:disabled > .increment-button > .icon,
+.rx-number-spinner:disabled > .decrement-button > .icon {
+    -fx-opacity: 1;
+}
+
+.rx-number-spinner > .increment-button > .icon,
+.rx-number-spinner > .decrement-button > .icon {
+    -fx-background-color: derive(-fx-text-base-color, 45%);
+    -fx-pref-width: 0.75em; /* 9 */
+    -fx-pref-height: 0.75em; /* 9 */
+}
+
+.rx-number-spinner > .increment-button:hover > .icon,
+.rx-number-spinner > .decrement-button:hover > .icon {
+    -fx-background-color: -fx-text-base-color;
+}
+
+.rx-number-spinner > .increment-button > .icon {
+    -fx-shape: "M4,0 H5 V4 H9 V5 H5 V9 H4 V5 H0 V4 H4 Z";
+}
+
+/* Two empty subpaths make the shape as tall as the plus, so both have the same stroke. */
+.rx-number-spinner > .decrement-button > .icon {
+    -fx-shape: "M0,0 Z M9,9 Z M0,4 H9 V5 H0 Z";
+}
+
+.rx-number-spinner:end-vertical > .increment-button > .icon,
+.rx-number-spinner:end-vertical > .decrement-button > .icon,
+.rx-number-spinner:start-vertical > .increment-button > .icon,
+.rx-number-spinner:start-vertical > .decrement-button > .icon {
+    -fx-pref-width: 0.583333em; /* 7 */
+    -fx-pref-height: 0.333333em; /* 4 */
+    -fx-shape: "M0,4 L3.5,0 L7,4 Z";
+}
+
+.rx-number-spinner:end-vertical > .decrement-button > .icon,
+.rx-number-spinner:start-vertical > .decrement-button > .icon {
+    -fx-shape: "M0,0 L3.5,4 L7,0 Z";
 }
 
 /*******************************************************************************
@@ -8705,6 +8853,7 @@
 .rx-picker-base:showing,
 .rx-cascader:focused > .display,
 .rx-cascader:showing > .display,
+.rx-number-spinner:focus-within,
 .rx-chip-input:focus-within,
 .rx-chip-input:popup-showing {
     -fx-background-color: -fx-focus-color, -fx-control-inner-background, -fx-faint-focus-color,
@@ -8872,6 +9021,8 @@
 /* AtlantaFX: each member keeps the focus look it had before the recipes; the chip
    input, which had none, takes the accent outline of an AtlantaFX text field, and
    keeps its error outline over it. */
+.rx-theme-atlantafx .rx-number-spinner:focus-within,
+.rx-theme-atlantafx.rx-number-spinner:focus-within,
 .rx-theme-atlantafx .rx-chip-input:focus-within,
 .rx-theme-atlantafx.rx-chip-input:focus-within,
 .rx-theme-atlantafx .rx-chip-input:popup-showing,
@@ -9120,6 +9271,7 @@
 
 /* The RX controls with a popup, layer for layer their own frames and focus rings. */
 .rx-picker-base:rx-invalid,
+.rx-number-spinner:rx-invalid,
 .rx-cascader:rx-invalid > .display {
     -fx-background-color: linear-gradient(to bottom, derive(-rx-danger, -10%), -rx-danger),
         linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
@@ -9127,6 +9279,7 @@
 
 .rx-picker-base:rx-invalid:focused,
 .rx-picker-base:rx-invalid:showing,
+.rx-number-spinner:rx-invalid:focus-within,
 .rx-cascader:rx-invalid:focused > .display,
 .rx-cascader:rx-invalid:showing > .display {
     -fx-background-color: -rx-danger, -fx-control-inner-background, #f56c6c22,
@@ -9144,6 +9297,7 @@
 }
 
 .rx-picker-base:rx-warning,
+.rx-number-spinner:rx-warning,
 .rx-cascader:rx-warning > .display {
     -fx-background-color: linear-gradient(to bottom, derive(-rx-warning, -10%), -rx-warning),
         linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
@@ -9151,6 +9305,7 @@
 
 .rx-picker-base:rx-warning:focused,
 .rx-picker-base:rx-warning:showing,
+.rx-number-spinner:rx-warning:focus-within,
 .rx-cascader:rx-warning:focused > .display,
 .rx-cascader:rx-warning:showing > .display {
     -fx-background-color: -rx-warning, -fx-control-inner-background, #e6a23c22,
@@ -9407,6 +9562,7 @@
 .rx-theme-atlantafx .rx-picker-base:rx-invalid, .rx-theme-atlantafx.rx-picker-base:rx-invalid,
 .rx-theme-atlantafx .rx-cascader:rx-invalid, .rx-theme-atlantafx.rx-cascader:rx-invalid,
 .rx-theme-atlantafx .rx-chip-input:rx-invalid, .rx-theme-atlantafx.rx-chip-input:rx-invalid,
+.rx-theme-atlantafx .rx-number-spinner:rx-invalid, .rx-theme-atlantafx.rx-number-spinner:rx-invalid,
 .rx-theme-atlantafx .rx-color-picker:rx-invalid, .rx-theme-atlantafx.rx-color-picker:rx-invalid,
 .rx-theme-atlantafx .rx-select-box:rx-invalid, .rx-theme-atlantafx.rx-select-box:rx-invalid,
 .rx-theme-atlantafx .rx-check-box:rx-invalid, .rx-theme-atlantafx.rx-check-box:rx-invalid,
@@ -9422,6 +9578,7 @@
 .rx-theme-atlantafx .rx-picker-base:rx-warning, .rx-theme-atlantafx.rx-picker-base:rx-warning,
 .rx-theme-atlantafx .rx-cascader:rx-warning, .rx-theme-atlantafx.rx-cascader:rx-warning,
 .rx-theme-atlantafx .rx-chip-input:rx-warning, .rx-theme-atlantafx.rx-chip-input:rx-warning,
+.rx-theme-atlantafx .rx-number-spinner:rx-warning, .rx-theme-atlantafx.rx-number-spinner:rx-warning,
 .rx-theme-atlantafx .rx-color-picker:rx-warning, .rx-theme-atlantafx.rx-color-picker:rx-warning,
 .rx-theme-atlantafx .rx-select-box:rx-warning, .rx-theme-atlantafx.rx-select-box:rx-warning,
 .rx-theme-atlantafx .rx-check-box:rx-warning, .rx-theme-atlantafx.rx-check-box:rx-warning,

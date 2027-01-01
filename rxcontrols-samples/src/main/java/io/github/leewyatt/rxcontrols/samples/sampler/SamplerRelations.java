@@ -33,6 +33,7 @@ final class SamplerRelations {
         contains("RXAccordion", "RXTitledPane");
         contains("RXSelectBox", "RXListView");
         contains("RXTransferView", "RXListView");
+        contains("RXNumberSpinner", "RXNumberFlow");
 
         worksWith("RXFormPane", "RXValidator", "RXChangeTracker");
         worksWith("RXValidator", "RXChangeTracker");
@@ -48,7 +49,7 @@ final class SamplerRelations {
         similar("RXMenuButton", "RXSpeedDial", "RXCommandPalette");
         similar("RXChip", "RXChipSet", "RXChipInput");
         similar("RXTextField", "RXMaterialTextField", "RXPasswordField", "RXMaterialPasswordField");
-        similar("NumberField", "MaterialNumberField");
+        similar("NumberField", "MaterialNumberField", "RXNumberSpinner");
         similar("RXAutoCompleteField", "RXAutoCompletion", "RXSearchField", "RXFilterField");
         similar("RXDate", "RXWeek", "RXMonth", "RXQuarter", "RXYear", "RXTime", "RXDateTime");
         similar("RXDateRange", "RXWeekRange", "RXMonthRange", "RXQuarterRange", "RXYearRange",
@@ -89,6 +90,7 @@ final class SamplerRelations {
         similar("RXImageView", "RXImagePane", "RXClipPathImageView", "RXAvatar", "RXZoomPane");
         similar("RXLrcView", "RXLrcLineView", "RXAudioSpectrum");
         similar("RXTransitionLabel", "RXFillLabel", "RXLineLabel", "RXDigit");
+        similar("RXNumberFlow", "RXTransitionLabel", "RXDigit");
         similar("RXBursts", "RXBorderBeam", "RXRipplePane");
 
         // Worth a look from the first page, but not the other way round.

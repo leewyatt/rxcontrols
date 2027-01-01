@@ -26,6 +26,7 @@ import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.StrokeLineCap;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -137,6 +138,15 @@ public class NativeCssPropertyNamesTest {
                 Arguments.of("RXTextView", (Supplier<Node>) RXTextView::new, "text-fill", "red", Color.RED),
                 Arguments.of("RXHighlightTextView", (Supplier<Node>) RXHighlightTextView::new, "text-fill", "red",
                         Color.RED),
+                Arguments.of("RXNumberFlow", (Supplier<Node>) RXNumberFlow::new, "text-fill", "red", Color.RED),
+                Arguments.of("RXNumberFlow", (Supplier<Node>) RXNumberFlow::new, "alignment", "bottom-right",
+                        Pos.BOTTOM_RIGHT),
+                Arguments.of("RXNumberFlow", (Supplier<Node>) RXNumberFlow::new, "animated", FLIP, null),
+                Arguments.of("RXNumberSpinner", (Supplier<Node>) RXNumberSpinner::new, "initial-delay", "70ms",
+                        Duration.millis(70.0)),
+                Arguments.of("RXNumberSpinner", (Supplier<Node>) RXNumberSpinner::new, "repeat-delay", "70ms",
+                        Duration.millis(70.0)),
+                Arguments.of("RXNumberSpinner", (Supplier<Node>) RXNumberSpinner::new, "animated", FLIP, null),
                 Arguments.of("RXAvatar", (Supplier<Node>) RXAvatar::new, "arc-width", "17.5", SIZE),
                 Arguments.of("RXAvatar", (Supplier<Node>) RXAvatar::new, "arc-height", "17.5", SIZE),
                 Arguments.of("RXCircularProgressIndicator", progress, "stroke-line-cap", "square",

@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.layout;
 
 import io.github.leewyatt.rxcontrols.RXCascader;
 import io.github.leewyatt.rxcontrols.RXColorPicker;
+import io.github.leewyatt.rxcontrols.RXNumberSpinner;
 import io.github.leewyatt.rxcontrols.RXPickerBase;
 import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.internal.FormItemAccess;
@@ -605,7 +606,8 @@ public class RXFormItem extends Region {
     private static boolean fillsSlot(Node node) {
         boolean box = node instanceof ComboBoxBase<?> || node instanceof ChoiceBox<?> || node instanceof Spinner<?>
                 || node instanceof RXPickerBase<?> || node instanceof RXSelectBox<?>
-                || node instanceof RXCascader<?> || node instanceof RXColorPicker;
+                || node instanceof RXCascader<?> || node instanceof RXColorPicker
+                || node instanceof RXNumberSpinner;
         return box && ((Region) node).getMaxWidth() == USE_COMPUTED_SIZE;
     }
 

@@ -259,9 +259,9 @@ public class SamplerSmokeTest {
                 checkCategory(chinese, "文本展示", SamplerCategory.TEXT_DISPLAY);
                 checkCategory(chinese, "搜索与补全", SamplerCategory.SEARCH);
                 checkMatches(chinese, "文本", List.of("RXTextField", "RXMaterialTextField", "RXTextView",
-                        "RXHighlightTextView", "RXBBCodeView", "RXTransitionLabel", "RXFillLabel",
-                        "RXLineLabel", "RXDigit"));
-                checkMatches(chinese, "数字输入", List.of("NumberField", "MaterialNumberField"));
+                        "RXHighlightTextView", "RXBBCodeView", "RXTransitionLabel", "RXNumberFlow",
+                        "RXFillLabel", "RXLineLabel", "RXDigit"));
+                checkMatches(chinese, "数字输入", List.of("NumberField", "RXNumberSpinner", "MaterialNumberField"));
                 checkMatches(chinese, "筛选", List.of("RXFilterField"));
                 checkMatches(chinese, "自动完成", List.of("RXAutoCompleteField", "RXAutoCompletion"));
                 checkMatches(chinese, "RXColorPicker", List.of("RXColor"));
