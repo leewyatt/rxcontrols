@@ -120,22 +120,7 @@ public final class SampleCard extends VBox {
      * @return the card
      */
     public static SampleCard canvas(String title, String text, Node content) {
-        return canvas(Size.WIDE, title, text, content);
-    }
-
-    /**
-     * Creates a card whose content fills the whole stage instead of being centered in it.
-     * Cards side by side keep their contents at the same height, whatever the length of
-     * their texts.
-     *
-     * @param size    how much of the row the card takes
-     * @param title   the example name
-     * @param text    one sentence on what the example shows
-     * @param content the node that fills the stage
-     * @return the card
-     */
-    public static SampleCard canvas(Size size, String title, String text, Node content) {
-        return new SampleCard(size, title, text, content);
+        return new SampleCard(Size.WIDE, title, text, content);
     }
 
     /**

@@ -402,14 +402,6 @@
     -fx-padding: 10px 8px;
 }
 
-.example-card .rx-avatar.rose { -rx-avatar-fill: #e11d48; }
-.example-card .rx-avatar.sky { -rx-avatar-fill: #0284c7; }
-.example-card .rx-avatar.amber { -rx-avatar-fill: #b45309; }
-.example-card .rx-avatar.teal { -rx-avatar-fill: #0f766e; }
-.example-card .rx-avatar.violet { -rx-avatar-fill: #7c3aed; }
-.example-card .rx-avatar.orange { -rx-avatar-fill: #c2410c; }
-.example-card .rx-avatar.indigo { -rx-avatar-fill: #4f46e5; }
-
 /*******************************************************************************
  *                                                                             *
  * Icons                                                                       *
@@ -506,6 +498,30 @@
 
 .example-card .next-icon {
     -fx-shape: "M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .bolt-icon {
+    -fx-shape: "M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .chat-icon {
+    -fx-shape: "M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .download-icon {
+    -fx-shape: "M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .truck-icon {
+    -fx-shape: "M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .photo-icon {
+    -fx-shape: "M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .music-icon {
+    -fx-shape: "M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6zM0 0L0 0M24 24L24 24";
 }
 
 .example-card .mail-icon {

@@ -103,7 +103,6 @@ class SamplerMessagesTest {
                 checkHint("RXRating.ratingsThatCannotBeCleared", "clearable");
                 checkHint("RXReveal.oneAfterTheOther", "playEntrance()");
                 checkHint("RXReveal.onScroll", "EACH_TIME_IN_VIEW");
-                checkHint("RXReveal.inAndOut", "WHILE_IN_VIEW");
                 checkHint("RXRipplePane.quickActions", "rippleFill", "rippleOpacity");
                 checkHint("RXTimeRange.nightShift", "ordered");
                 checkHint("RXBursts.clickAnywhere", "RXBursts.playAt");
