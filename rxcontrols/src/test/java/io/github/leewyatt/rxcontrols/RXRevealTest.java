@@ -10,6 +10,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Rotate;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -27,7 +28,7 @@ import static io.github.leewyatt.rxcontrols.PulseTestSupport.startToolkit;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.waitPulses;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -374,6 +375,32 @@ public class RXRevealTest {
         });
     }
 
+    @Test
+    void aNodeCanKeepTheSizeOfItsOwnClip() throws Exception {
+        open(0);
+        StackPane card = onFx(() -> {
+            StackPane node = new StackPane(new Label("Card")) {
+                @Override
+                protected void layoutChildren() {
+                    super.layoutChildren();
+                    Rectangle clip = assertInstanceOf(Rectangle.class, getClip());
+                    clip.setWidth(getWidth());
+                    clip.setHeight(getHeight());
+                }
+            };
+            node.setClip(new Rectangle());
+            listen(new RXReveal(node));
+            reveal.playEntrance();
+            row.getChildren().add(node);
+            return node;
+        });
+        awaitEvent("shown");
+        runFx(() -> {
+            assertTrue(card.getWidth() > 0.0);
+            assertEquals(card.getLayoutBounds(), card.getClip().getLayoutBounds());
+        });
+    }
+
     // ==================== Ownership ====================
 
     @Test
@@ -395,7 +422,6 @@ public class RXRevealTest {
             listen(new RXReveal(early));
             reveal.playEntrance();
             reveal.getNodes().add(late);
-            assertNotNull(late.getClip());
             row.getChildren().addAll(early, late);
         });
         awaitCondition(() -> late.getTransforms().size() == 1);

@@ -28,7 +28,7 @@ import static io.github.leewyatt.rxcontrols.PulseTestSupport.startToolkit;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.waitPulses;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -428,7 +428,7 @@ public class RXRevealViewTest {
     private static void assertOutOfSight(Node node) {
         assertEquals(1.0, node.getOpacity(), EPSILON, "style sheets must not find our value");
         assertTrue(node.getTransforms().isEmpty());
-        assertNotNull(node.getClip());
+        assertInstanceOf(Rectangle.class, node.getClip(), "nodes may keep the size of their own clip in layout");
         assertFalse(node.contains(1.0, 1.0), "nobody clicks what cannot be seen");
         assertEquals(node.getLayoutBounds(), node.getBoundsInLocal(), "applications scroll to these");
     }

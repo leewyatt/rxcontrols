@@ -7,7 +7,7 @@ import javafx.css.StyleableProperty;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
-import javafx.scene.shape.Polygon;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Affine;
 
 import java.util.Collections;
@@ -271,7 +271,7 @@ public final class RevealItem {
 
     // Out of sight but visible: the node waits for its entrance and can still take the focus.
     private boolean veiled;
-    private Polygon cover;
+    private Rectangle cover;
     private Node ownClip;
 
     /**
@@ -297,12 +297,18 @@ public final class RevealItem {
     // finds the node that gets the focus.
     private void cover() {
         if (cover == null) {
-            // Wide, for the bounds of the node end at its clip, but without an area that the
-            // mouse could hit.
-            cover = new Polygon(-COVER_REACH, -COVER_REACH, COVER_REACH, COVER_REACH);
+            // Wide, for the bounds of the node end at its clip, but nothing that the mouse could
+            // hit. A rectangle, because nodes cast their own clip to one to change its size.
+            cover = new Rectangle(-COVER_REACH, -COVER_REACH, 2.0 * COVER_REACH, 2.0 * COVER_REACH) {
+                @Override
+                public boolean contains(double localX, double localY) {
+                    return false;
+                }
+            };
             cover.setOpacity(0.0);
         }
-        if (node.getClip() != cover && !node.clipProperty().isBound()) {
+        // Before the first layout nothing is drawn, and the node may want its own clip there.
+        if (node.getClip() != cover && !node.clipProperty().isBound() && NodeSight.isOnDisplay(node)) {
             ownClip = node.getClip();
             node.setClip(cover);
         }
