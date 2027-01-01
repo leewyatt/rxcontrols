@@ -149,7 +149,7 @@ public final class NumberFieldEngine<T> {
                 return parsed;
             }
         };
-        formatter = new TextFormatter<>(capturingConverter, null, filter);
+        formatter = new NumberTextFormatter<>(capturingConverter, filter);
         control.setTextFormatter(formatter);
         control.textFormatterProperty().addListener(textFormatterGuard);
         formatter.valueProperty().addListener(formatterValueListener);

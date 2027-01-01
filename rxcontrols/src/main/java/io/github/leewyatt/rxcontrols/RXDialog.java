@@ -676,6 +676,10 @@ public class RXDialog<R> extends Control {
      * menu is closed are treated the same way. While a cell is edited, ESC first
      * cancels the edit, also from a formatted text field in the cell.
      *
+     * <p>In a number field of this library, such as {@link RXDecimalField} or
+     * {@link RXNumberSpinner}, the filters and handlers of the field come before
+     * the close, unless the field is in a JavaFX list, tree or editable table.</p>
+     *
      * <p>When several dialogs are on the focused node's parent chain, only the
      * innermost one can close on ESC. Disabling ESC there leaves the enclosing
      * dialogs open. This lookup stops at a {@code SubScene} boundary.</p>

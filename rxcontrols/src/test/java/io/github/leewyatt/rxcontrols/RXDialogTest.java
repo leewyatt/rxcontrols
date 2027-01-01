@@ -27,6 +27,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Control;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
@@ -2151,6 +2152,58 @@ public class RXDialogTest {
                 assertFalse(dialog.isShowing(), "with nothing to revert, Escape closes the dialog");
             } finally {
                 stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void handlersOfANumberFieldComeBeforeTheDialogOnEscape() throws Exception {
+        runOnFx(() -> {
+            for (Control field : List.of(new RXDecimalField(), new RXMaterialIntegerField(), new RXNumberSpinner())) {
+                String name = field.getClass().getSimpleName();
+                RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+                Stage stage = showInWindow(dialog, new VBox(field));
+                try {
+                    Node target = field instanceof TextField ? field : field.lookup(".editor");
+                    field.setOnKeyPressed(KeyEvent::consume);
+                    pressEscape(target);
+                    assertTrue(dialog.isShowing(), name + ": the handler used the first Escape");
+
+                    field.setOnKeyPressed(null);
+                    pressEscape(target);
+                    assertFalse(dialog.isShowing(), name + ": nothing used the next one");
+                } finally {
+                    dialog.close();
+                    stage.hide();
+                }
+            }
+        });
+    }
+
+    @Test
+    public void escapeFromANumberFieldInAListClosesTheDialog() throws Exception {
+        // The list around the field would use up the Escape the field lets go on.
+        runOnFx(() -> {
+            for (Control field : List.of(new RXDecimalField(), new RXNumberSpinner())) {
+                RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+                ListView<String> list = new ListView<>(FXCollections.observableArrayList("a"));
+                list.setCellFactory(view -> new ListCell<>() {
+                    @Override
+                    protected void updateItem(String item, boolean empty) {
+                        super.updateItem(item, empty);
+                        setGraphic(empty ? null : field);
+                    }
+                });
+                Stage stage = showInWindow(dialog, list);
+                try {
+                    Node target = field instanceof TextField ? field : field.lookup(".editor");
+                    assertTrue(isInside(target, list), "precondition: the cell shows the field");
+                    pressEscape(target);
+                    assertFalse(dialog.isShowing(), field.getClass().getSimpleName());
+                } finally {
+                    dialog.close();
+                    stage.hide();
+                }
             }
         });
     }

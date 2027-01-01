@@ -282,6 +282,32 @@ public class RXTourKeyboardTest {
     }
 
     @Test
+    public void handlersOfANumberFieldInTheTargetComeBeforeTheTourOnEscape() throws Exception {
+        onFx(() -> {
+            setUp();
+            RXDecimalField number = new RXDecimalField();
+            number.relocate(300.0, 200.0);
+            page.getChildren().add(number);
+            page.applyCss();
+            page.layout();
+            tour = new RXTour(new RXTourStep(number, "Price", "Enter a price."));
+            tour.setAnimated(false);
+            recordEvents();
+        });
+        start();
+        onFx(() -> {
+            Node number = tour.getSteps().get(0).getTarget();
+            number.requestFocus();
+            number.setOnKeyPressed(KeyEvent::consume);
+            assertTrue(key(KeyCode.ESCAPE));
+            assertTrue(tour.isShowing(), "the handler used the first Escape");
+            number.setOnKeyPressed(null);
+            assertTrue(key(KeyCode.ESCAPE));
+            assertFalse(tour.isShowing(), "nothing used the next one");
+        });
+    }
+
+    @Test
     public void escapeClosesAPickerInTheTargetBeforeEndingTheTour() throws Exception {
         AtomicReference<RXDatePicker> pickerRef = new AtomicReference<>();
         onFx(() -> {

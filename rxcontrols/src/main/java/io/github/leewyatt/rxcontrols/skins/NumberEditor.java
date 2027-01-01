@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.internal.number.DecimalFieldChangeFilter;
 import io.github.leewyatt.rxcontrols.internal.number.DecimalFieldConverter;
 import io.github.leewyatt.rxcontrols.internal.number.Decimals;
 import io.github.leewyatt.rxcontrols.internal.number.FormattedNumber;
+import io.github.leewyatt.rxcontrols.internal.number.NumberTextFormatter;
 import javafx.event.EventHandler;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -49,7 +50,7 @@ final class NumberEditor extends TextField {
         parser = new DecimalFieldConverter(numberFormat);
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         filter = new DecimalFieldChangeFilter(numberFormat);
-        formatter = new TextFormatter<>(new StringConverter<>() {
+        formatter = new NumberTextFormatter<>(new StringConverter<>() {
             @Override
             public String toString(Number number) {
                 return FormattedNumber.of(number, numberFormat.get()).text();
@@ -64,7 +65,7 @@ final class NumberEditor extends TextField {
                 }
                 return typed;
             }
-        }, null, change -> showing ? change : filter.apply(change));
+        }, change -> showing ? change : filter.apply(change));
         setTextFormatter(formatter);
         formatter.valueProperty().addListener(observable -> {
             if (!showing) {

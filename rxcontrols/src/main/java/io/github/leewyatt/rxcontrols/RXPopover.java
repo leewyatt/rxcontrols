@@ -142,6 +142,10 @@ import java.util.List;
  * cell is edited, Escape first cancels the edit, also from a formatted text field
  * in the cell.
  *
+ * <p>In a number field of this library, such as {@link RXDecimalField} or
+ * {@link RXNumberSpinner}, the filters and handlers of the field come before the
+ * close, unless the field is in a JavaFX list, tree or editable table.
+ *
  * <h2>Content</h2>
  * A node has only one parent at a time. If the application moves the content
  * node elsewhere, the popover shows an empty card and does not take the node

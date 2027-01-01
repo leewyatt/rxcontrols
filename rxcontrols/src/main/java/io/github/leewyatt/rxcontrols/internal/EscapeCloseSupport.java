@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal;
 
+import io.github.leewyatt.rxcontrols.internal.number.NumberTextFormatter;
 import javafx.event.EventHandler;
 import javafx.event.EventTarget;
 import javafx.scene.Parent;
@@ -34,7 +35,8 @@ import java.util.function.Predicate;
  * not use Escape, formatter or not);
  * a {@link ListView} or {@link TreeView}, or an editable {@link TableView} or
  * {@link TreeTableView}, that is not editing a cell; a {@link MenuButton} with its
- * menu closed.</p>
+ * menu closed. A number field of this library is none of them: it lets such an Escape
+ * go on.</p>
  *
  * <p>The overlay adds {@link #getFilter()} as a {@code KEY_PRESSED} event filter and
  * {@link #getHandler()} as a {@code KEY_PRESSED} event handler, on a node every key
@@ -104,7 +106,8 @@ public final class EscapeCloseSupport {
     // table leaves Escape alone, and an open menu closes on it.
     private static boolean idle(EventTarget target) {
         if (target instanceof TextField field) {
-            return nothingToRevert(field) && !inEditedCell(field) && !ownsShowingPopup(field);
+            return nothingToRevert(field) && !inEditedCell(field) && !ownsShowingPopup(field)
+                    && (!(field.getTextFormatter() instanceof NumberTextFormatter<?>) || inIdleView(field));
         }
         if (target instanceof ListView<?> list) {
             return list.getEditingIndex() == -1;
@@ -140,6 +143,16 @@ public final class EscapeCloseSupport {
     private static boolean ownsShowingPopup(TextField field) {
         for (Window window : Window.getWindows()) {
             if (window instanceof PopupWindow popup && popup.isShowing() && popup.getOwnerNode() == field) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // The view around a field uses up the Escape that the field lets go on.
+    private static boolean inIdleView(TextField field) {
+        for (Parent parent = field.getParent(); parent != null; parent = parent.getParent()) {
+            if (idle(parent)) {
                 return true;
             }
         }

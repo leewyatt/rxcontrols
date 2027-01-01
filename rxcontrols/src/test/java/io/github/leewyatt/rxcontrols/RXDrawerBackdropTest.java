@@ -254,6 +254,25 @@ public class RXDrawerBackdropTest {
         });
     }
 
+    @Test
+    public void handlersOfANumberFieldComeBeforeTheDrawerOnEsc() throws Exception {
+        runOnFx(() -> {
+            RXDrawerPane pane = new RXDrawerPane();
+            pane.setAnimated(false);
+            RXDecimalField field = new RXDecimalField();
+            pane.setDrawerContent(field);
+            attach(pane);
+            pane.show();
+            field.setOnKeyPressed(KeyEvent::consume);
+            fireKey(field, KeyCode.ESCAPE);
+            assertTrue(pane.isShowing(), "the handler used the first ESC");
+
+            field.setOnKeyPressed(null);
+            fireKey(field, KeyCode.ESCAPE);
+            assertFalse(pane.isShowing(), "nothing used the next one");
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static Region backdrop(RXDrawerPane pane) {

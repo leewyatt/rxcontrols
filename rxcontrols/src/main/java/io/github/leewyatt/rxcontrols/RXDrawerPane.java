@@ -713,6 +713,10 @@ public class RXDrawerPane extends Control {
      * menu is closed are treated the same way. While a cell is edited, ESC first
      * cancels the edit, also from a formatted text field in the cell.
      *
+     * <p>In a number field of this library, such as {@link RXDecimalField} or
+     * {@link RXNumberSpinner}, the filters and handlers of the field come before
+     * the close, unless the field is in a JavaFX list, tree or editable table.</p>
+     *
      * @return the close-on-escape property
      */
     public final BooleanProperty closeOnEscapeProperty() {
