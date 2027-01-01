@@ -1,0 +1,1052 @@
+package io.github.leewyatt.rxcontrols;
+
+import io.github.leewyatt.rxcontrols.internal.reveal.NodeSight;
+import io.github.leewyatt.rxcontrols.internal.reveal.RevealItem;
+import io.github.leewyatt.rxcontrols.utils.RXMath;
+import javafx.animation.AnimationTimer;
+import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyBooleanProperty;
+import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.util.Duration;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Shows and hides nodes that are already in the scene graph with a short motion: they rise
+ * and fade in one after the other, and go the other way when they are hidden. The nodes
+ * stay where they are; no container has to be replaced.
+ *
+ * <pre>{@code
+ * RXReveal details = new RXReveal(detailsCard);
+ * button.setOnAction(event -> details.toggle());
+ *
+ * RXReveal cards = new RXReveal(row.getChildren());
+ * cards.playEntrance();
+ *
+ * RXReveal features = new RXReveal(featureRow.getChildren());
+ * features.setShowTrigger(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+ * }</pre>
+ *
+ * <p>A command that arrives on the way turns the nodes round from the picture of the
+ * moment. Nodes that were still waiting for their turn stay where they are, and nodes at
+ * rest follow in order.
+ *
+ * <p><b>Hidden nodes.</b> A hidden node is invisible but keeps its place in the layout: it
+ * cannot be clicked and Tab passes over it. If the focus is inside a node that is hidden,
+ * JavaFX moves it to the next node that takes it, which may scroll the page; move the focus
+ * first if it should go elsewhere.
+ *
+ * <p><b>The nodes stay yours.</b> Until a node arrives, its opacity is multiplied and one
+ * transform is added to its {@linkplain Node#getTransforms() list}; both are gone
+ * afterwards. Translation, scale, rotation, style sheets and layout animations of the node
+ * keep working meanwhile. A node whose opacity is bound moves without fading. The
+ * visibility of a node is set by this class and must not be bound. A node belongs to one
+ * {@code RXReveal} at a time: adding it to another takes it out of the first.
+ *
+ * <p>Use this class on the JavaFX Application Thread.
+ */
+public final class RXReveal {
+
+    // ==================== Constants ====================
+
+    /** Default {@link #enterFromProperty() start of an entrance}: 16 pixels below, transparent. */
+    public static final Pose DEFAULT_ENTER_FROM = Pose.below(16.0);
+
+    /** Default {@link #durationProperty() duration} of the entrance of one node. */
+    public static final Duration DEFAULT_DURATION = Duration.millis(350.0);
+
+    /** Default {@link #exitDurationProperty() duration} of the exit of one node. */
+    public static final Duration DEFAULT_EXIT_DURATION = Duration.millis(250.0);
+
+    /** Default {@link #staggerDelayProperty() delay} between the starts of two nodes. */
+    public static final Duration DEFAULT_STAGGER_DELAY = Duration.millis(60.0);
+
+    /** Default {@link #viewThresholdProperty() part of a node} that has to be in view. */
+    public static final double DEFAULT_VIEW_THRESHOLD = 0.3;
+
+    private static final Object OWNER_KEY = new Object();
+    private static final double NANOS_PER_MILLI = 1_000_000.0;
+
+    // A slow frame must not swallow the start of a motion.
+    private static final double LONGEST_STEP = 50.0;
+
+    // However many nodes there are, the last one starts after this many delays.
+    private static final int LONGEST_STAGGER = 8;
+
+    // A node leaves the view later than it enters, or it would flicker at the edge.
+    private static final double LEAVE_RATIO = 0.6;
+    private static final double SIGHT_TOLERANCE = 0.01;
+
+    // ==================== State ====================
+
+    private List<RevealItem> items = List.of();
+    private boolean entrancePending;
+
+    // The end the last command still has to report, or null.
+    private Boolean commandedEnd;
+
+    private final InvalidationListener nodeSceneListener = observable -> updatePulseListener();
+    private final Runnable pulseListener = this::onLayoutDone;
+    private Scene pulseScene;
+
+    private final AnimationTimer timer = new AnimationTimer() {
+        @Override
+        public void handle(long now) {
+            onFrame(now);
+        }
+    };
+    private boolean running;
+    private long lastFrame;
+
+    // ==================== Constructors ====================
+
+    /**
+     * Creates an instance without nodes.
+     */
+    public RXReveal() {
+        nodes.addListener((ListChangeListener<Node>) change -> syncNodes());
+    }
+
+    /**
+     * Creates an instance for the given nodes, in this order.
+     *
+     * @param nodes the nodes
+     * @throws NullPointerException if a node is {@code null}
+     */
+    public RXReveal(Node... nodes) {
+        this(Arrays.asList(nodes));
+    }
+
+    /**
+     * Creates an instance for the given nodes, in this order. The nodes are copied: later
+     * changes to the collection have no effect.
+     *
+     * @param nodes the nodes, such as the children of a pane
+     * @throws NullPointerException if a node is {@code null}
+     */
+    public RXReveal(Collection<? extends Node> nodes) {
+        this();
+        this.nodes.addAll(nodes);
+    }
+
+    // ==================== Nodes ====================
+
+    private final ObservableList<Node> nodes = new NonNullObservableList<>("node");
+
+    /**
+     * Returns the nodes, in the order in which they enter. A node that is listed twice
+     * counts once. Nodes that are added while the others are hidden are hidden too; nodes
+     * that are removed are released as the last command wants them, shown or hidden.
+     *
+     * @return the modifiable list; it does not accept {@code null}
+     */
+    public ObservableList<Node> getNodes() {
+        return nodes;
+    }
+
+    private void syncNodes() {
+        boolean first = items.isEmpty() && !commanded;
+        Map<Node, RevealItem> before = new IdentityHashMap<>();
+        items.forEach(item -> before.put(item.node(), item));
+        Map<Node, RevealItem> after = new LinkedHashMap<>();
+        List<RevealItem> added = new ArrayList<>();
+        for (Node node : nodes) {
+            if (!after.containsKey(node)) {
+                RevealItem item = before.remove(node);
+                if (item == null) {
+                    item = new RevealItem(node);
+                    added.add(item);
+                }
+                after.put(node, item);
+            }
+        }
+        items = List.copyOf(after.values());
+        before.values().forEach(this::release);
+        added.forEach(this::adopt);
+        if (first && !items.isEmpty()) {
+            showing.set(items.stream().anyMatch(item -> item.node().isVisible()));
+        } else if (!isShowing()) {
+            added.forEach(RevealItem::hide);
+        }
+        if (items.isEmpty()) {
+            commandedEnd = null;
+        }
+        updateFromOutside();
+    }
+
+    private void adopt(RevealItem item) {
+        Node node = item.node();
+        if (node.getProperties().get(OWNER_KEY) instanceof RXReveal owner) {
+            owner.nodes.removeIf(other -> other == node);
+        }
+        node.getProperties().put(OWNER_KEY, this);
+        node.sceneProperty().addListener(nodeSceneListener);
+        item.refresh();
+        item.setArmed(triggerOrDefault() != ShowTrigger.MANUAL);
+    }
+
+    private void release(RevealItem item) {
+        item.node().sceneProperty().removeListener(nodeSceneListener);
+        item.node().getProperties().remove(OWNER_KEY, this);
+        item.finish();
+    }
+
+    // ==================== Showing ====================
+
+    private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing", true);
+    private boolean commanded;
+
+    /**
+     * Whether the nodes are to be shown, as the last command says. It changes when the
+     * command is given, not when the motion ends, and a {@link #showTriggerProperty() view
+     * trigger} does not change it. Before the first command it is {@code true} if one of
+     * the nodes is visible.
+     *
+     * @return the read-only showing property
+     */
+    public ReadOnlyBooleanProperty showingProperty() {
+        return showing.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns whether the nodes are to be shown.
+     *
+     * @return {@code true} unless the nodes are hidden or on their way out
+     */
+    public boolean isShowing() {
+        return showing.get();
+    }
+
+    // ==================== Commands ====================
+
+    /**
+     * Shows the hidden nodes one after the other. Nodes on their way out turn round at
+     * once. Nodes that are shown or on their way in are left alone.
+     *
+     * <p>If none of the nodes is on display in a window, they are shown at once.
+     */
+    public void show() {
+        if (!entrancePending) {
+            command(true);
+        }
+    }
+
+    /**
+     * Hides the nodes one after the other. Nodes on their way in turn round at once.
+     *
+     * <p>If none of the nodes is on display in a window, they are hidden at once. A
+     * {@link #showTriggerProperty() view trigger} rests until the next {@link #show()} or
+     * {@link #playEntrance()}.
+     */
+    public void hide() {
+        entrancePending = false;
+        command(false);
+    }
+
+    /**
+     * Hides the nodes if they are {@link #showingProperty() showing}, shows them otherwise.
+     */
+    public void toggle() {
+        if (isShowing()) {
+            hide();
+        } else {
+            show();
+        }
+    }
+
+    /**
+     * Plays the entrance again, from the start, whether the nodes are shown or not. While
+     * the nodes are not on display, it waits until they are; call it whenever a page is
+     * about to be shown.
+     *
+     * <p>With a {@link #showTriggerProperty() view trigger}, nodes in view enter now and the
+     * others when they come into view.
+     */
+    public void playEntrance() {
+        commanded = true;
+        boolean byView = triggerOrDefault() != ShowTrigger.MANUAL;
+        if (!isAnimated() || enterMillis() <= 0.0) {
+            items.forEach(RevealItem::show);
+        } else {
+            entrancePending = !byView && !items.isEmpty();
+            for (RevealItem item : items) {
+                item.veil();
+                item.setArmed(byView);
+                item.setInView(false);
+            }
+        }
+        commandedEnd = byView || items.isEmpty() ? null : Boolean.TRUE;
+        showing.set(true);
+        updateFromOutside();
+    }
+
+    /**
+     * Releases all nodes. Each is left as the last command wants it, shown or hidden, with
+     * everything of its own back in place, and no handler is called. The same as clearing
+     * the {@link #getNodes() list}.
+     */
+    public void dispose() {
+        nodes.clear();
+    }
+
+    private void command(boolean show) {
+        commanded = true;
+        items.forEach(RevealItem::refresh);
+        if (startWave(items, show, true)) {
+            commandedEnd = show;
+            if (show) {
+                disarmInSight();
+            }
+        }
+        showing.set(show);
+        update();
+    }
+
+    // ==================== Motion ====================
+
+    // Returns whether there was anything to do.
+    private boolean startWave(List<RevealItem> chosen, boolean show, boolean invisibleAtEnd) {
+        List<RevealItem> wave = new ArrayList<>();
+        int turning = 0;
+        boolean changed = false;
+        boolean animates = isAnimated() && (show ? enterMillis() : exitMillis()) > 0.0
+                && chosen.stream().anyMatch(item -> NodeSight.isOnDisplay(item.node()));
+        for (RevealItem item : chosen) {
+            if (item.isBoundFor(show)) {
+                continue;
+            }
+            changed = true;
+            if (animates && !item.looksLike(show)) {
+                wave.add(item);
+                turning += item.looksLike(!show) ? 0 : 1;
+            } else if (show) {
+                item.show();
+            } else if (invisibleAtEnd) {
+                item.hide();
+            } else {
+                item.veil();
+            }
+        }
+        if (!show && isExitReversed()) {
+            Collections.reverse(wave);
+        }
+        // Those at rest follow the ones that turn round, if there are any.
+        int place = turning > 0 ? 1 : 0;
+        int last = place + wave.size() - turning - 1;
+        double gap = millis(getStaggerDelay(), DEFAULT_STAGGER_DELAY)
+                * Math.min(1.0, (double) LONGEST_STAGGER / Math.max(1, last));
+        for (RevealItem item : wave) {
+            double wait = item.looksLike(!show) ? gap * place++ : 0.0;
+            if (show) {
+                item.enter(enterFromOrDefault(), enterMillis(), wait);
+            } else {
+                item.exit(getExitTo() == null ? enterFromOrDefault() : getExitTo(), exitMillis(), wait, invisibleAtEnd);
+            }
+        }
+        return changed;
+    }
+
+    private void onFrame(long now) {
+        // A timer that another one stops is still called once in the same frame.
+        if (!running) {
+            return;
+        }
+        double step = RXMath.clamp((now - lastFrame) / NANOS_PER_MILLI, 0.0, LONGEST_STEP);
+        lastFrame = now;
+        items.forEach(item -> item.advance(step));
+        update();
+    }
+
+    // A window in which nothing happens has no pulse that would notice the change.
+    private void updateFromOutside() {
+        update();
+        if (pulseScene != null) {
+            Platform.requestNextPulse();
+        }
+    }
+
+    private void update() {
+        boolean moving = items.stream().anyMatch(RevealItem::isMoving);
+        if (moving != running) {
+            running = moving;
+            if (moving) {
+                lastFrame = System.nanoTime();
+                timer.start();
+            } else {
+                timer.stop();
+            }
+        }
+        entrancePending &= !items.isEmpty();
+        updatePulseListener();
+        if (!moving && !entrancePending && commandedEnd != null) {
+            EventHandler<ActionEvent> handler = commandedEnd ? getOnShown() : getOnHidden();
+            commandedEnd = null;
+            if (handler != null) {
+                handler.handle(new ActionEvent(this, null));
+            }
+        }
+    }
+
+    // ==================== After layout ====================
+
+    private void updatePulseListener() {
+        Scene scene = null;
+        if (running || entrancePending || isWatchingView()) {
+            for (RevealItem item : items) {
+                if (item.node().getScene() != null) {
+                    scene = item.node().getScene();
+                    break;
+                }
+            }
+        }
+        if (scene == pulseScene) {
+            return;
+        }
+        if (pulseScene != null) {
+            pulseScene.removePostLayoutPulseListener(pulseListener);
+        }
+        pulseScene = scene;
+        if (scene != null) {
+            scene.addPostLayoutPulseListener(pulseListener);
+        }
+    }
+
+    private void onLayoutDone() {
+        if (entrancePending && items.stream().anyMatch(item -> NodeSight.isOnDisplay(item.node()))) {
+            entrancePending = false;
+            startWave(items, true, true);
+            update();
+        } else if (isWatchingView()) {
+            followView();
+            update();
+        }
+        items.forEach(RevealItem::paint);
+    }
+
+    private boolean isWatchingView() {
+        ShowTrigger trigger = triggerOrDefault();
+        return trigger != ShowTrigger.MANUAL && isAnimated() && isShowing()
+                && (trigger != ShowTrigger.ONCE_IN_VIEW || items.stream().anyMatch(RevealItem::isArmed));
+    }
+
+    private void followView() {
+        ShowTrigger trigger = triggerOrDefault();
+        double threshold = RXMath.clamp(getViewThreshold(), 0.0, 1.0);
+        Node focusOwner = pulseScene.getFocusOwner();
+        List<RevealItem> arriving = new ArrayList<>();
+        List<RevealItem> leaving = new ArrayList<>();
+        for (RevealItem item : items) {
+            if (!item.node().isVisible()) {
+                continue;
+            }
+            double sight = NodeSight.visiblePart(item.node());
+            boolean inView = sight > 0.0 && (item.contains(focusOwner)
+                    || (item.isInView() ? sight > threshold * LEAVE_RATIO : sight >= threshold - SIGHT_TOLERANCE));
+            if (inView && !item.isInView() && item.isArmed()) {
+                item.setArmed(false);
+                if (!item.isMoving()) {
+                    item.veil();
+                }
+                arriving.add(item);
+            } else if (!inView && item.isInView() && sight > 0.0 && trigger == ShowTrigger.WHILE_IN_VIEW) {
+                item.setArmed(true);
+                leaving.add(item);
+            } else if (sight <= 0.0 && trigger != ShowTrigger.ONCE_IN_VIEW) {
+                item.setArmed(true);
+            }
+            item.setInView(inView);
+            // Out of view a node keeps all its own values; it is only veiled at the edge.
+            if (!item.isMoving() && !arriving.contains(item) && !leaving.contains(item)) {
+                boolean atEdge = item.isArmed() && sight > 0.0;
+                if (atEdge && !item.isVeiled()) {
+                    item.veil();
+                } else if (!atEdge && item.isVeiled()) {
+                    item.finish();
+                }
+            }
+        }
+        startWave(arriving, true, false);
+        startWave(leaving, false, false);
+    }
+
+    // What can be seen now has been shown by other means and needs no entrance.
+    private void disarmInSight() {
+        for (RevealItem item : items) {
+            item.setInView(false);
+            if (item.isArmed() && NodeSight.visiblePart(item.node()) > 0.0) {
+                item.setArmed(false);
+            }
+        }
+    }
+
+    // ==================== Enter from ====================
+
+    private final ObjectProperty<Pose> enterFrom = new SimpleObjectProperty<>(this, "enterFrom", DEFAULT_ENTER_FROM);
+
+    /**
+     * The pose from which a hidden node enters. Applies from the next command on.
+     *
+     * <p>Initial value: 16 pixels below and transparent. {@code null} uses the initial value.
+     *
+     * @return the enter-from property
+     */
+    public ObjectProperty<Pose> enterFromProperty() {
+        return enterFrom;
+    }
+
+    /**
+     * Returns the pose from which a hidden node enters.
+     *
+     * @return the pose, may be {@code null}
+     */
+    public Pose getEnterFrom() {
+        return enterFrom.get();
+    }
+
+    /**
+     * Sets the pose from which a hidden node enters.
+     *
+     * @param value the pose
+     */
+    public void setEnterFrom(Pose value) {
+        enterFrom.set(value);
+    }
+
+    private Pose enterFromOrDefault() {
+        Pose pose = getEnterFrom();
+        return pose == null ? DEFAULT_ENTER_FROM : pose;
+    }
+
+    // ==================== Exit to ====================
+
+    private final ObjectProperty<Pose> exitTo = new SimpleObjectProperty<>(this, "exitTo");
+
+    /**
+     * The pose to which a node goes before it is hidden. Applies from the next command on.
+     *
+     * <p>Initial value: {@code null}, which takes the node back to where it
+     * {@linkplain #enterFromProperty() came from}.
+     *
+     * @return the exit-to property
+     */
+    public ObjectProperty<Pose> exitToProperty() {
+        return exitTo;
+    }
+
+    /**
+     * Returns the pose to which a node goes before it is hidden.
+     *
+     * @return the pose, or {@code null} for the way back
+     */
+    public Pose getExitTo() {
+        return exitTo.get();
+    }
+
+    /**
+     * Sets the pose to which a node goes before it is hidden.
+     *
+     * @param value the pose, or {@code null} for the way back
+     */
+    public void setExitTo(Pose value) {
+        exitTo.set(value);
+    }
+
+    // ==================== Duration ====================
+
+    private final ObjectProperty<Duration> duration = new SimpleObjectProperty<>(this, "duration", DEFAULT_DURATION);
+
+    /**
+     * The time one node takes to enter. A node that turns round on the way takes the part
+     * of it that is left. Zero shows the nodes at once.
+     *
+     * <p>Initial value: 350 milliseconds. {@code null}, an unknown or an indefinite duration
+     * uses the initial value.
+     *
+     * @return the duration property
+     */
+    public ObjectProperty<Duration> durationProperty() {
+        return duration;
+    }
+
+    /**
+     * Returns the time one node takes to enter.
+     *
+     * @return the duration, may be {@code null}
+     */
+    public Duration getDuration() {
+        return duration.get();
+    }
+
+    /**
+     * Sets the time one node takes to enter.
+     *
+     * @param value the duration
+     */
+    public void setDuration(Duration value) {
+        duration.set(value);
+    }
+
+    private double enterMillis() {
+        return millis(getDuration(), DEFAULT_DURATION);
+    }
+
+    private static double millis(Duration value, Duration fallback) {
+        Duration used = value == null || value.isUnknown() || value.isIndefinite() ? fallback : value;
+        return Math.max(0.0, used.toMillis());
+    }
+
+    // ==================== Exit duration ====================
+
+    private final ObjectProperty<Duration> exitDuration =
+            new SimpleObjectProperty<>(this, "exitDuration", DEFAULT_EXIT_DURATION);
+
+    /**
+     * The time one node takes to leave. Zero hides the nodes at once, for an effect that
+     * only plays on the way in.
+     *
+     * <p>Initial value: 250 milliseconds. {@code null}, an unknown or an indefinite duration
+     * uses the initial value.
+     *
+     * @return the exit-duration property
+     */
+    public ObjectProperty<Duration> exitDurationProperty() {
+        return exitDuration;
+    }
+
+    /**
+     * Returns the time one node takes to leave.
+     *
+     * @return the duration, may be {@code null}
+     */
+    public Duration getExitDuration() {
+        return exitDuration.get();
+    }
+
+    /**
+     * Sets the time one node takes to leave.
+     *
+     * @param value the duration
+     */
+    public void setExitDuration(Duration value) {
+        exitDuration.set(value);
+    }
+
+    private double exitMillis() {
+        return millis(getExitDuration(), DEFAULT_EXIT_DURATION);
+    }
+
+    // ==================== Stagger ====================
+
+    private final ObjectProperty<Duration> staggerDelay =
+            new SimpleObjectProperty<>(this, "staggerDelay", DEFAULT_STAGGER_DELAY);
+
+    /**
+     * The delay between the starts of two neighbors. Zero starts all nodes together. With
+     * more than nine nodes the delay gets shorter, so that the last one never starts later
+     * than eight delays after the first.
+     *
+     * <p>Initial value: 60 milliseconds. {@code null}, an unknown or an indefinite duration
+     * uses the initial value.
+     *
+     * @return the stagger-delay property
+     */
+    public ObjectProperty<Duration> staggerDelayProperty() {
+        return staggerDelay;
+    }
+
+    /**
+     * Returns the delay between the starts of two neighbors.
+     *
+     * @return the delay, may be {@code null}
+     */
+    public Duration getStaggerDelay() {
+        return staggerDelay.get();
+    }
+
+    /**
+     * Sets the delay between the starts of two neighbors.
+     *
+     * @param value the delay
+     */
+    public void setStaggerDelay(Duration value) {
+        staggerDelay.set(value);
+    }
+
+    private final BooleanProperty exitReversed = new SimpleBooleanProperty(this, "exitReversed", true);
+
+    /**
+     * Whether the last node leaves first. Nodes always enter in the order of the
+     * {@link #getNodes() list}.
+     *
+     * <p>Initial value: {@code true}.
+     *
+     * @return the exit-reversed property
+     */
+    public BooleanProperty exitReversedProperty() {
+        return exitReversed;
+    }
+
+    /**
+     * Returns whether the last node leaves first.
+     *
+     * @return {@code true} if the exit runs backwards through the list
+     */
+    public boolean isExitReversed() {
+        return exitReversed.get();
+    }
+
+    /**
+     * Sets whether the last node leaves first.
+     *
+     * @param value {@code true} for an exit that runs backwards through the list
+     */
+    public void setExitReversed(boolean value) {
+        exitReversed.set(value);
+    }
+
+    // ==================== Animated ====================
+
+    private final BooleanProperty animated = new SimpleBooleanProperty(this, "animated", true) {
+        @Override
+        protected void invalidated() {
+            if (get()) {
+                disarmInSight();
+            } else {
+                entrancePending = false;
+                items.forEach(RevealItem::finish);
+            }
+            updateFromOutside();
+        }
+    };
+
+    /**
+     * Whether the nodes move and fade. If not, commands take effect at once and a
+     * {@link #showTriggerProperty() view trigger} leaves the nodes alone. Turning it off
+     * ends a running motion where it was heading for.
+     *
+     * <p>Initial value: {@code true}. Bind it to the setting with which your application
+     * reduces motion.
+     *
+     * @return the animated property
+     */
+    public BooleanProperty animatedProperty() {
+        return animated;
+    }
+
+    /**
+     * Returns whether the nodes move and fade.
+     *
+     * @return {@code true} if they do
+     */
+    public boolean isAnimated() {
+        return animated.get();
+    }
+
+    /**
+     * Sets whether the nodes move and fade.
+     *
+     * @param value {@code true} if they do
+     */
+    public void setAnimated(boolean value) {
+        animated.set(value);
+    }
+
+    // ==================== Show trigger ====================
+
+    private final ObjectProperty<ShowTrigger> showTrigger =
+            new SimpleObjectProperty<>(this, "showTrigger", ShowTrigger.MANUAL) {
+                @Override
+                protected void invalidated() {
+                    boolean byView = triggerOrDefault() != ShowTrigger.MANUAL;
+                    if (byView && entrancePending) {
+                        entrancePending = false;
+                        commandedEnd = null;
+                    }
+                    for (RevealItem item : items) {
+                        item.setArmed(byView);
+                        item.setInView(false);
+                        boolean leftToView = !item.isBoundFor(true) && !item.isBoundFor(false);
+                        if (!byView && !entrancePending && leftToView) {
+                            item.finish();
+                        }
+                    }
+                    updateFromOutside();
+                }
+            };
+
+    /**
+     * What makes the nodes enter besides the commands. With a view trigger every node
+     * enters when enough of it can be seen, in any scroll pane, however deeply nested, and
+     * in the window. Nodes that come into view together enter one after the other.
+     *
+     * <p>Commands win: after {@link #hide()} the nodes stay hidden however the page is
+     * scrolled, until {@link #show()} or {@link #playEntrance()}. Nodes that the
+     * application has made invisible are left alone.
+     *
+     * <p>A node out of view keeps all its own values, and one that holds the focus counts as
+     * in view. What counts is the place the layout gives a node, without the motion. In a
+     * {@link javafx.scene.Group}, which changes its size with the motion of its children,
+     * view triggers are not supported.
+     *
+     * <p>Initial value: {@link ShowTrigger#MANUAL}. {@code null} uses the initial value.
+     *
+     * @return the show-trigger property
+     */
+    public ObjectProperty<ShowTrigger> showTriggerProperty() {
+        return showTrigger;
+    }
+
+    /**
+     * Returns what makes the nodes enter besides the commands.
+     *
+     * @return the trigger, may be {@code null}
+     */
+    public ShowTrigger getShowTrigger() {
+        return showTrigger.get();
+    }
+
+    /**
+     * Sets what makes the nodes enter besides the commands.
+     *
+     * @param value the trigger
+     */
+    public void setShowTrigger(ShowTrigger value) {
+        showTrigger.set(value);
+    }
+
+    private ShowTrigger triggerOrDefault() {
+        ShowTrigger trigger = getShowTrigger();
+        return trigger == null ? ShowTrigger.MANUAL : trigger;
+    }
+
+    // ==================== View threshold ====================
+
+    private final DoubleProperty viewThreshold =
+            new SimpleDoubleProperty(this, "viewThreshold", DEFAULT_VIEW_THRESHOLD);
+
+    /**
+     * The part of a node that has to be in view before it enters, from 0 to 1. A node that
+     * is larger than the viewport is measured against the viewport. With
+     * {@link ShowTrigger#WHILE_IN_VIEW} a node leaves when less than six tenths of this part
+     * is left.
+     *
+     * <p>Initial value: 0.3. Values out of range are treated as the nearest bound.
+     *
+     * @return the view-threshold property
+     */
+    public DoubleProperty viewThresholdProperty() {
+        return viewThreshold;
+    }
+
+    /**
+     * Returns the part of a node that has to be in view before it enters.
+     *
+     * @return the part, from 0 to 1
+     */
+    public double getViewThreshold() {
+        return viewThreshold.get();
+    }
+
+    /**
+     * Sets the part of a node that has to be in view before it enters.
+     *
+     * @param value the part, from 0 to 1
+     */
+    public void setViewThreshold(double value) {
+        viewThreshold.set(value);
+    }
+
+    // ==================== Handlers ====================
+
+    private final ObjectProperty<EventHandler<ActionEvent>> onShown = new SimpleObjectProperty<>(this, "onShown");
+
+    /**
+     * Called when all nodes have arrived after {@link #show()} or {@link #playEntrance()}.
+     * A command that is overtaken by the opposite one is not reported, nor are entrances
+     * that a {@link #showTriggerProperty() view trigger} plays. The source of the event is
+     * this object.
+     *
+     * @return the on-shown property
+     */
+    public ObjectProperty<EventHandler<ActionEvent>> onShownProperty() {
+        return onShown;
+    }
+
+    /**
+     * Returns the handler called when all nodes have arrived.
+     *
+     * @return the handler, or {@code null}
+     */
+    public EventHandler<ActionEvent> getOnShown() {
+        return onShown.get();
+    }
+
+    /**
+     * Sets the handler called when all nodes have arrived.
+     *
+     * @param value the handler, or {@code null}
+     */
+    public void setOnShown(EventHandler<ActionEvent> value) {
+        onShown.set(value);
+    }
+
+    private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
+
+    /**
+     * Called when all nodes are hidden after {@link #hide()}, for example to remove them. A
+     * command that is overtaken by the opposite one is not reported. The source of the
+     * event is this object.
+     *
+     * @return the on-hidden property
+     */
+    public ObjectProperty<EventHandler<ActionEvent>> onHiddenProperty() {
+        return onHidden;
+    }
+
+    /**
+     * Returns the handler called when all nodes are hidden.
+     *
+     * @return the handler, or {@code null}
+     */
+    public EventHandler<ActionEvent> getOnHidden() {
+        return onHidden.get();
+    }
+
+    /**
+     * Sets the handler called when all nodes are hidden.
+     *
+     * @param value the handler, or {@code null}
+     */
+    public void setOnHidden(EventHandler<ActionEvent> value) {
+        onHidden.set(value);
+    }
+
+    // ==================== ShowTrigger ====================
+
+    /**
+     * What makes the nodes of an {@link RXReveal} enter.
+     */
+    public enum ShowTrigger {
+
+        /**
+         * Only commands.
+         */
+        MANUAL,
+
+        /**
+         * Each node enters the first time it comes into view and stays from then on.
+         */
+        ONCE_IN_VIEW,
+
+        /**
+         * Each node enters every time it comes into view. It does not play an exit, and is
+         * ready for the next entrance once it is out of view completely.
+         */
+        EACH_TIME_IN_VIEW,
+
+        /**
+         * Each node enters when it comes into view and leaves while the last part of it can
+         * still be seen, at whichever edge that is.
+         */
+        WHILE_IN_VIEW
+    }
+
+    // ==================== Pose ====================
+
+    /**
+     * How a node differs from its usual look at the hidden end of a motion. All values are
+     * relative: a node that is half transparent by itself stays so when it has arrived.
+     *
+     * @param opacity    the factor of the opacity, from 0 to 1
+     * @param translateX the offset in the direction in which the node reads, in pixels
+     * @param translateY the offset downwards, in pixels
+     * @param scale      the factor of the size, around the center
+     * @param rotate     the angle around the center, in degrees
+     */
+    public record Pose(double opacity, double translateX, double translateY, double scale, double rotate) {
+
+        /** Transparent, in place. */
+        public static final Pose FADE = offset(0.0, 0.0);
+
+        /**
+         * Returns a transparent pose at an offset.
+         *
+         * @param x the offset in the direction in which the node reads, in pixels
+         * @param y the offset downwards, in pixels
+         * @return the pose
+         */
+        public static Pose offset(double x, double y) {
+            return new Pose(0.0, x, y, 1.0, 0.0);
+        }
+
+        /**
+         * Returns a transparent pose below the place of the node.
+         *
+         * @param distance the distance in pixels
+         * @return the pose
+         */
+        public static Pose below(double distance) {
+            return offset(0.0, distance);
+        }
+
+        /**
+         * Returns a transparent pose above the place of the node.
+         *
+         * @param distance the distance in pixels
+         * @return the pose
+         */
+        public static Pose above(double distance) {
+            return offset(0.0, -distance);
+        }
+
+        /**
+         * Returns this pose with another opacity.
+         *
+         * @param opacity the factor of the opacity, from 0 to 1
+         * @return the new pose
+         */
+        public Pose withOpacity(double opacity) {
+            return new Pose(opacity, translateX, translateY, scale, rotate);
+        }
+
+        /**
+         * Returns this pose with another scale.
+         *
+         * @param scale the factor of the size
+         * @return the new pose
+         */
+        public Pose withScale(double scale) {
+            return new Pose(opacity, translateX, translateY, scale, rotate);
+        }
+
+        /**
+         * Returns this pose with another rotation.
+         *
+         * @param rotate the angle in degrees
+         * @return the new pose
+         */
+        public Pose withRotate(double rotate) {
+            return new Pose(opacity, translateX, translateY, scale, rotate);
+        }
+    }
+}

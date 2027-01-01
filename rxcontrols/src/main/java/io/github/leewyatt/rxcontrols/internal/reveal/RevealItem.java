@@ -1,0 +1,375 @@
+package io.github.leewyatt.rxcontrols.internal.reveal;
+
+import io.github.leewyatt.rxcontrols.RXReveal;
+import javafx.animation.Interpolator;
+import javafx.css.StyleOrigin;
+import javafx.css.StyleableProperty;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.transform.Affine;
+
+/**
+ * One node of an {@link RXReveal}: where it is between hidden and shown, and what it has
+ * lent out on the way.
+ *
+ * <p>The movement is one transform of our own at the end of the node's list, there only
+ * while the node moves. The opacity is multiplied after layout, for the picture of the
+ * frame, and given back before the next pass of CSS, so that style sheets and the
+ * application always find the node's own value.</p>
+ */
+public final class RevealItem {
+
+    private static final Interpolator ENTER_CURVE = Interpolator.SPLINE(0.25, 0.1, 0.25, 1.0);
+    private static final Interpolator EXIT_CURVE = Interpolator.SPLINE(0.4, 0.0, 1.0, 1.0);
+    private static final RXReveal.Pose REST = new RXReveal.Pose(1.0, 0.0, 0.0, 1.0, 0.0);
+
+    private final Node node;
+    private final Affine affine = new Affine();
+
+    // ==================== Constructors ====================
+
+    /**
+     * Creates the item of a node, at rest as the node is now.
+     *
+     * @param node the node
+     */
+    public RevealItem(Node node) {
+        this.node = node;
+        refresh();
+    }
+
+    /**
+     * Returns the node.
+     *
+     * @return the node
+     */
+    public Node node() {
+        return node;
+    }
+
+    // ==================== State ====================
+
+    // The end the node rests at or is heading for, and how far it has come: 0 hidden, 1 shown.
+    private boolean shown;
+    private double presence;
+    private RXReveal.Pose pose = REST;
+
+    private boolean moving;
+    // Whether the hidden end is invisible for good, or only out of sight until the next entrance.
+    private boolean invisibleAtEnd;
+    private double delay;
+    private double elapsed;
+    private double span;
+    private double startPresence;
+    private RXReveal.Pose startPose = REST;
+    private RXReveal.Pose endPose = REST;
+
+    /**
+     * Takes over what the application has done to the visibility of a node at rest.
+     */
+    public void refresh() {
+        if (!moving && !veiled) {
+            shown = node.isVisible();
+            presence = shown ? 1.0 : 0.0;
+        }
+    }
+
+    /**
+     * Returns whether the node rests at the given end or is heading for it.
+     *
+     * @param end {@code true} for shown, {@code false} for hidden and invisible
+     * @return {@code true} if there is nothing to do
+     */
+    public boolean isBoundFor(boolean end) {
+        return end ? shown : !shown && (moving ? invisibleAtEnd : !veiled);
+    }
+
+    /**
+     * Returns whether the node already looks as it does at the given end.
+     *
+     * @param end {@code true} for shown, {@code false} for hidden
+     * @return {@code true} if there is no way to go
+     */
+    public boolean looksLike(boolean end) {
+        return end ? presence >= 1.0 : presence <= 0.0;
+    }
+
+    /**
+     * Returns whether a motion is playing or waiting for its turn.
+     *
+     * @return {@code true} until the node has arrived
+     */
+    public boolean isMoving() {
+        return moving;
+    }
+
+    // ==================== Motion ====================
+
+    /**
+     * Sends the node to its shown end, from the given pose if it is hidden and from where
+     * it is otherwise.
+     *
+     * @param from     the pose of the hidden end
+     * @param duration the time of the whole way, in milliseconds
+     * @param wait     the time before the start, in milliseconds
+     */
+    public void enter(RXReveal.Pose from, double duration, double wait) {
+        if (presence <= 0.0) {
+            pose = from;
+        }
+        shown = true;
+        setVisible(true);
+        start(REST, duration * (1.0 - presence), wait);
+    }
+
+    /**
+     * Sends the node to its hidden end from where it is.
+     *
+     * @param to        the pose of the hidden end
+     * @param duration  the time of the whole way, in milliseconds
+     * @param wait      the time before the start, in milliseconds
+     * @param invisible whether the node is invisible at the end, or veiled
+     */
+    public void exit(RXReveal.Pose to, double duration, double wait, boolean invisible) {
+        shown = false;
+        invisibleAtEnd = invisible;
+        start(to, duration * presence, wait);
+    }
+
+    private void start(RXReveal.Pose end, double time, double wait) {
+        startPresence = presence;
+        startPose = pose;
+        endPose = end;
+        span = time;
+        delay = wait;
+        elapsed = 0.0;
+        moving = true;
+        veiled = false;
+    }
+
+    /**
+     * Moves the node on. Called before CSS and layout.
+     *
+     * @param millis the time since the last call
+     */
+    public void advance(double millis) {
+        if (!moving) {
+            return;
+        }
+        giveBackOpacity();
+        delay -= millis;
+        if (delay > 0.0 && node.getScene() != null) {
+            return;
+        }
+        elapsed += Math.min(millis, -delay);
+        delay = 0.0;
+        if (elapsed >= span || node.getScene() == null) {
+            if (shown || invisibleAtEnd) {
+                finish();
+            } else {
+                veil();
+            }
+            return;
+        }
+        double eased = (shown ? ENTER_CURVE : EXIT_CURVE).interpolate(0.0, 1.0, elapsed / span);
+        presence = mix(startPresence, shown ? 1.0 : 0.0, eased);
+        pose = new RXReveal.Pose(mix(startPose.opacity(), endPose.opacity(), eased),
+                mix(startPose.translateX(), endPose.translateX(), eased),
+                mix(startPose.translateY(), endPose.translateY(), eased),
+                mix(startPose.scale(), endPose.scale(), eased),
+                mix(startPose.rotate(), endPose.rotate(), eased));
+        applyTransform();
+    }
+
+    private static double mix(double start, double end, double fraction) {
+        return start + (end - start) * fraction;
+    }
+
+    private void applyTransform() {
+        Bounds bounds = node.getLayoutBounds();
+        double centerX = bounds.getMinX() + bounds.getWidth() / 2.0;
+        double centerY = bounds.getMinY() + bounds.getHeight() / 2.0;
+        affine.setToTransform(1.0, 0.0, pose.translateX(), 0.0, 1.0, pose.translateY());
+        affine.appendRotation(pose.rotate(), centerX, centerY);
+        affine.appendScale(pose.scale(), pose.scale(), centerX, centerY);
+        if (!node.getTransforms().contains(affine)) {
+            node.getTransforms().add(affine);
+        }
+    }
+
+    /**
+     * Ends a motion where it was heading for, and shows a node that is veiled or on its way
+     * to be.
+     */
+    public void finish() {
+        if (moving && !shown && invisibleAtEnd) {
+            hide();
+        } else if (moving || veiled) {
+            show();
+        }
+    }
+
+    /**
+     * Shows the node at once and gives everything back.
+     */
+    public void show() {
+        rest(true);
+        setVisible(true);
+        // A transition of the opacity that style sheets started on the way was cancelled by
+        // our writes; this brings the node to the value they want.
+        if (node.getScene() != null) {
+            node.applyCss();
+        }
+    }
+
+    /**
+     * Makes the node invisible at once and gives everything back.
+     */
+    public void hide() {
+        rest(false);
+        setVisible(false);
+    }
+
+    private void rest(boolean end) {
+        giveBackOpacity();
+        node.getTransforms().remove(affine);
+        shown = end;
+        presence = end ? 1.0 : 0.0;
+        pose = REST;
+        moving = false;
+        veiled = false;
+    }
+
+    // A bound property refuses even the value it has.
+    private void setVisible(boolean value) {
+        if (node.isVisible() != value) {
+            node.setVisible(value);
+        }
+    }
+
+    // ==================== Veil ====================
+
+    // Transparent but visible: the node waits for its entrance and can still take the focus.
+    private boolean veiled;
+
+    /**
+     * Returns whether the node is transparent until its next entrance.
+     *
+     * @return {@code true} while it is
+     */
+    public boolean isVeiled() {
+        return veiled;
+    }
+
+    /**
+     * Makes the node transparent until its next entrance, from the next frame on.
+     */
+    public void veil() {
+        rest(false);
+        setVisible(true);
+        veiled = true;
+    }
+
+    // ==================== View ====================
+
+    private boolean armed;
+    private boolean inView;
+
+    /**
+     * Returns whether the node plays an entrance when it comes into view.
+     *
+     * @return {@code true} if it does
+     */
+    public boolean isArmed() {
+        return armed;
+    }
+
+    /**
+     * Sets whether the node plays an entrance when it comes into view.
+     *
+     * @param value {@code true} if it does
+     */
+    public void setArmed(boolean value) {
+        armed = value;
+    }
+
+    /**
+     * Returns whether the node has come into view and not left it since.
+     *
+     * @return {@code true} if it is in view
+     */
+    public boolean isInView() {
+        return inView;
+    }
+
+    /**
+     * Sets whether the node is in view.
+     *
+     * @param value {@code true} if it is
+     */
+    public void setInView(boolean value) {
+        inView = value;
+    }
+
+    /**
+     * Returns whether a node is this one or inside it.
+     *
+     * @param other the node to look for, or {@code null}
+     * @return {@code true} if it is
+     */
+    public boolean contains(Node other) {
+        if (other == node) {
+            return true;
+        }
+        Parent parent = other == null ? null : other.getParent();
+        while (parent != null && parent != node) {
+            parent = parent.getParent();
+        }
+        return parent != null;
+    }
+
+    // ==================== Opacity ====================
+
+    private boolean painted;
+    private double paintedOpacity;
+    private double ownOpacity;
+    private StyleOrigin ownOrigin;
+
+    /**
+     * Gives the node the opacity of this frame. Called after CSS and layout.
+     */
+    public void paint() {
+        if (!moving && !veiled || node.opacityProperty().isBound()) {
+            return;
+        }
+        double factor = veiled || presence <= 0.0 ? 0.0 : pose.opacity();
+        if (!painted && factor >= 1.0) {
+            return;
+        }
+        if (painted && node.getOpacity() == paintedOpacity && paintedOpacity == ownOpacity * factor) {
+            return;
+        }
+        giveBackOpacity();
+        ownOpacity = node.getOpacity();
+        ownOrigin = opacity().getStyleOrigin();
+        paintedOpacity = ownOpacity * factor;
+        painted = true;
+        node.setOpacity(paintedOpacity);
+    }
+
+    private void giveBackOpacity() {
+        // Any other value was written by someone else in the meantime and stays.
+        if (painted && !node.opacityProperty().isBound() && node.getOpacity() == paintedOpacity) {
+            // Setting the value first ends a transition that a style sheet may have started.
+            node.setOpacity(ownOpacity);
+            opacity().applyStyle(ownOrigin, ownOpacity);
+        }
+        painted = false;
+    }
+
+    @SuppressWarnings("unchecked")
+    private StyleableProperty<Number> opacity() {
+        return (StyleableProperty<Number>) node.opacityProperty();
+    }
+}

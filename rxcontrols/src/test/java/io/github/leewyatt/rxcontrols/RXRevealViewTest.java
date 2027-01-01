@@ -1,0 +1,315 @@
+package io.github.leewyatt.rxcontrols;
+
+import javafx.beans.InvalidationListener;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.Callable;
+
+import static io.github.leewyatt.rxcontrols.PulseTestSupport.onFx;
+import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
+import static io.github.leewyatt.rxcontrols.PulseTestSupport.startToolkit;
+import static io.github.leewyatt.rxcontrols.PulseTestSupport.waitPulses;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Tests the view triggers of {@link RXReveal} in a scroll pane that is 200 pixels high: a
+ * card at the top, one 400 pixels further down and one below that.
+ */
+public class RXRevealViewTest {
+
+    private static final double VIEW_HEIGHT = 200.0;
+    private static final double EPSILON = 1e-9;
+
+    private Stage stage;
+    private ScrollPane pane;
+    private VBox content;
+    private Region top;
+    private Region middle;
+    private Region bottom;
+    private RXReveal reveal;
+    private final List<Node> entered = new ArrayList<>();
+
+    @BeforeAll
+    static void start() throws InterruptedException {
+        startToolkit();
+    }
+
+    @AfterEach
+    void closeWindow() throws Exception {
+        runFx(() -> stage.close());
+    }
+
+    @Test
+    void entersWhenScrolledIntoViewAndOnlyOnce() throws Exception {
+        open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+        awaitRest(top);
+        assertEntered(top);
+        runFx(() -> {
+            assertUntouched(middle);
+            assertUntouched(bottom);
+        });
+        scrollTo(300.0);
+        awaitRest(middle);
+        assertEntered(top, middle);
+        scrollTo(0.0);
+        scrollTo(300.0);
+        waitPulses(100);
+        assertEntered(top, middle);
+    }
+
+    @Test
+    void aNodeAtTheEdgeIsTransparentUntilEnoughOfItIsInView() throws Exception {
+        open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+        scrollTo(220.0);
+        runFx(() -> {
+            assertEquals(0.0, middle.getOpacity(), EPSILON, "20 of 100 pixels are in view");
+            assertTrue(middle.isVisible());
+            assertTrue(middle.getTransforms().isEmpty());
+        });
+        scrollTo(150.0);
+        runFx(() -> assertUntouched(middle));
+        scrollTo(220.0);
+        runFx(() -> {
+            reveal.dispose();
+            assertUntouched(middle);
+        });
+    }
+
+    @Test
+    void entersEachTimeAfterItHasBeenOutOfView() throws Exception {
+        open(RXReveal.ShowTrigger.EACH_TIME_IN_VIEW);
+        scrollTo(300.0);
+        awaitRest(middle);
+        scrollTo(215.0);
+        runFx(() -> assertUntouched(middle));
+        scrollTo(300.0);
+        waitPulses(100);
+        assertEntered(top, middle);
+        scrollTo(0.0);
+        awaitRest(top);
+        scrollTo(300.0);
+        awaitRest(middle);
+        assertEntered(top, middle, top, middle);
+    }
+
+    @Test
+    void leavesWhilePartOfItIsInView() throws Exception {
+        open(RXReveal.ShowTrigger.WHILE_IN_VIEW);
+        scrollTo(300.0);
+        awaitRest(middle);
+        scrollTo(215.0);
+        awaitCondition(() -> middle.getOpacity() == 0.0 && middle.getTransforms().isEmpty());
+        runFx(() -> assertTrue(middle.isVisible()));
+        scrollTo(0.0);
+        runFx(() -> assertUntouched(middle));
+        scrollTo(300.0);
+        awaitRest(middle);
+    }
+
+    @Test
+    void scrollingDoesNotOverruleACommand() throws Exception {
+        open(RXReveal.ShowTrigger.EACH_TIME_IN_VIEW);
+        awaitRest(top);
+        runFx(() -> reveal.hide());
+        awaitCondition(() -> !top.isVisible() && !middle.isVisible());
+        scrollTo(300.0);
+        waitPulses(100);
+        runFx(() -> {
+            assertFalse(middle.isVisible());
+            reveal.show();
+        });
+        waitPulses(60);
+        awaitRest(middle);
+        int count = onFx(entered::size);
+        waitPulses(100);
+        runFx(() -> {
+            assertUntouched(middle);
+            assertEquals(count, entered.size(), "the command has shown it, it does not enter once more");
+        });
+    }
+
+    @Test
+    void theEntranceCanBePlayedAgain() throws Exception {
+        open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+        awaitRest(top);
+        runFx(() -> reveal.playEntrance());
+        awaitCondition(() -> entered.size() == 2);
+        awaitRest(top);
+        scrollTo(300.0);
+        awaitRest(middle);
+        assertEntered(top, top, middle);
+    }
+
+    @Test
+    void aNodeWithTheFocusIsInView() throws Exception {
+        open(RXReveal.ShowTrigger.WHILE_IN_VIEW);
+        scrollTo(215.0);
+        runFx(() -> assertEquals(0.0, middle.getOpacity(), EPSILON));
+        runFx(() -> ((VBox) middle).getChildren().get(0).requestFocus());
+        awaitRest(middle);
+    }
+
+    @Test
+    void aNodeHigherThanTheViewportEnters() throws Exception {
+        open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+        runFx(() -> {
+            middle.setMinHeight(2000.0);
+            reveal.setViewThreshold(1.0);
+        });
+        scrollTo(500.0);
+        awaitRest(middle);
+        assertEntered(top, middle);
+    }
+
+    @Test
+    void nodesTheApplicationHasHiddenStayHidden() throws Exception {
+        open(RXReveal.ShowTrigger.EACH_TIME_IN_VIEW);
+        runFx(() -> middle.setVisible(false));
+        scrollTo(300.0);
+        waitPulses(100);
+        runFx(() -> assertFalse(middle.isVisible()));
+    }
+
+    @Test
+    void withoutAnimationTheNodesAreLeftAlone() throws Exception {
+        open(RXReveal.ShowTrigger.EACH_TIME_IN_VIEW);
+        runFx(() -> reveal.setAnimated(false));
+        scrollTo(220.0);
+        runFx(() -> assertUntouched(middle));
+        runFx(() -> reveal.setAnimated(true));
+        waitPulses(60);
+        runFx(() -> assertUntouched(middle));
+    }
+
+    @Test
+    void aCommandShowsWhatWaitsAtTheEdge() throws Exception {
+        open(RXReveal.ShowTrigger.WHILE_IN_VIEW);
+        scrollTo(215.0);
+        runFx(() -> {
+            assertEquals(0.0, middle.getOpacity(), EPSILON);
+            reveal.show();
+        });
+        waitPulses(60);
+        awaitRest(middle);
+        waitPulses(100);
+        runFx(() -> assertUntouched(middle));
+    }
+
+    @Test
+    void goingBackToManualEndsAnExit() throws Exception {
+        open(RXReveal.ShowTrigger.WHILE_IN_VIEW);
+        scrollTo(300.0);
+        awaitRest(middle);
+        scrollTo(215.0);
+        runFx(() -> {
+            assertEquals(1, middle.getTransforms().size(), "on its way out");
+            reveal.setShowTrigger(RXReveal.ShowTrigger.MANUAL);
+            assertUntouched(middle);
+        });
+    }
+
+    @Test
+    void goingBackToManualShowsWhatWasWaiting() throws Exception {
+        open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+        scrollTo(220.0);
+        runFx(() -> {
+            assertEquals(0.0, middle.getOpacity(), EPSILON);
+            reveal.setShowTrigger(RXReveal.ShowTrigger.MANUAL);
+            assertUntouched(middle);
+        });
+    }
+
+    // ==================== Helpers ====================
+
+    private void open(RXReveal.ShowTrigger trigger) throws Exception {
+        runFx(() -> {
+            top = card();
+            middle = card();
+            bottom = card();
+            content = new VBox(top, space(), middle, space(), bottom, space());
+            pane = new ScrollPane(content);
+            pane.setPadding(Insets.EMPTY);
+            pane.setStyle("-fx-background-insets: 0; -fx-padding: 0;");
+            pane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            pane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            for (Region card : List.of(top, middle, bottom)) {
+                card.getTransforms().addListener((InvalidationListener) list -> {
+                    if (!card.getTransforms().isEmpty() && (entered.isEmpty() || !moving.contains(card))) {
+                        moving.add(card);
+                        entered.add(card);
+                    } else if (card.getTransforms().isEmpty()) {
+                        moving.remove(card);
+                    }
+                });
+            }
+            reveal = new RXReveal(top, middle, bottom);
+            reveal.setShowTrigger(trigger);
+            stage = new Stage();
+            stage.setScene(new Scene(pane, 200.0, VIEW_HEIGHT));
+            stage.show();
+        });
+        waitPulses(60);
+    }
+
+    private final List<Node> moving = new ArrayList<>();
+
+    private static Region card() {
+        VBox card = new VBox(new Button("Open"));
+        card.setMinHeight(100.0);
+        card.setMaxHeight(Region.USE_COMPUTED_SIZE);
+        return card;
+    }
+
+    private static Region space() {
+        Region space = new Region();
+        space.setMinHeight(300.0);
+        return space;
+    }
+
+    private void scrollTo(double offset) throws Exception {
+        runFx(() -> {
+            stage.getScene().getRoot().layout();
+            pane.setVvalue(offset / (content.getHeight() - VIEW_HEIGHT));
+        });
+        waitPulses(60);
+    }
+
+    private void assertEntered(Node... expected) throws Exception {
+        runFx(() -> assertEquals(Arrays.asList(expected), entered));
+    }
+
+    private void awaitRest(Node node) throws Exception {
+        awaitCondition(() -> entered.contains(node) && node.isVisible() && node.getOpacity() == 1.0
+                && node.getTransforms().isEmpty());
+    }
+
+    private static void awaitCondition(Callable<Boolean> condition) throws Exception {
+        long end = System.nanoTime() + 5_000_000_000L;
+        while (!onFx(condition)) {
+            assertTrue(System.nanoTime() < end, "the condition is not met in time");
+            waitPulses(10);
+        }
+    }
+
+    private static void assertUntouched(Node node) {
+        assertTrue(node.isVisible());
+        assertEquals(1.0, node.getOpacity(), EPSILON);
+        assertTrue(node.getTransforms().isEmpty());
+    }
+}
