@@ -26,10 +26,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Shows and hides nodes that are already in the scene graph with a short motion: they rise
@@ -243,8 +245,8 @@ public final class RXReveal {
      * Shows the hidden nodes one after the other. Nodes on their way out turn round at
      * once. Nodes that are shown or on their way in are left alone.
      *
-     * <p>A node that cannot be seen, because it is scrolled out of view or not on display in
-     * a window, is shown at once and takes no turn.
+     * <p>Nodes in view go first; those that are scrolled out of view start with the last of
+     * them. Nodes that are not on display in a window are shown at once.
      */
     public void show() {
         if (!entrancePending) {
@@ -255,9 +257,10 @@ public final class RXReveal {
     /**
      * Hides the nodes one after the other. Nodes on their way in turn round at once.
      *
-     * <p>A node that cannot be seen, because it is scrolled out of view or not on display in
-     * a window, is hidden at once and takes no turn. A {@link #showTriggerProperty() view
-     * trigger} rests until the next {@link #show()} or {@link #playEntrance()}.
+     * <p>Nodes in view go first; those that are scrolled out of view start with the last of
+     * them. Nodes that are not on display in a window are hidden at once. A
+     * {@link #showTriggerProperty() view trigger} rests until the next {@link #show()} or
+     * {@link #playEntrance()}.
      */
     public void hide() {
         entrancePending = false;
@@ -328,7 +331,7 @@ public final class RXReveal {
     // Returns whether there was anything to do.
     private boolean startWave(List<RevealItem> chosen, boolean show, boolean invisibleAtEnd) {
         List<RevealItem> wave = new ArrayList<>();
-        int turning = 0;
+        Set<RevealItem> queue = new HashSet<>();
         boolean changed = false;
         boolean animates = isAnimated() && (show ? enterMillis() : exitMillis()) > 0.0;
         for (RevealItem item : chosen) {
@@ -336,9 +339,11 @@ public final class RXReveal {
                 continue;
             }
             changed = true;
-            if (animates && !item.looksLike(show) && NodeSight.visiblePart(item.node()) > 0.0) {
+            if (animates && !item.looksLike(show) && NodeSight.isOnDisplay(item.node())) {
                 wave.add(item);
-                turning += item.looksLike(!show) ? 0 : 1;
+                if (item.looksLike(!show)) {
+                    queue.add(item);
+                }
             } else if (show) {
                 item.show();
             } else if (invisibleAtEnd) {
@@ -351,12 +356,22 @@ public final class RXReveal {
             Collections.reverse(wave);
         }
         // Those at rest follow the ones that turn round, if there are any.
-        int place = turning > 0 ? 1 : 0;
-        int last = place + wave.size() - turning - 1;
+        int turn = queue.size() < wave.size() ? 1 : 0;
+        // Nobody should wait for nodes that are scrolled out of view. If all are, the page is
+        // most likely sliding in.
+        if (queue.stream().anyMatch(item -> NodeSight.visiblePart(item.node()) > 0.0)) {
+            queue.removeIf(item -> NodeSight.visiblePart(item.node()) <= 0.0);
+        }
+        int last = Math.max(0, turn + queue.size() - 1);
         double gap = millis(getStaggerDelay(), DEFAULT_STAGGER_DELAY)
                 * Math.min(1.0, (double) LONGEST_STAGGER / Math.max(1, last));
         for (RevealItem item : wave) {
-            double wait = item.looksLike(!show) ? gap * place++ : 0.0;
+            double wait = 0.0;
+            if (queue.contains(item)) {
+                wait = gap * turn++;
+            } else if (item.looksLike(!show)) {
+                wait = gap * last;
+            }
             if (show) {
                 item.enter(enterFromOrDefault(), enterMillis(), wait);
             } else {

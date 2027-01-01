@@ -151,9 +151,6 @@ public class RXRevealViewTest {
         runFx(() -> {
             reveal.setStaggerDelay(Duration.millis(400.0));
             reveal.hide();
-            assertFalse(middle.isVisible());
-            assertFalse(bottom.isVisible());
-            assertTrue(top.isVisible());
         });
         waitPulses(100);
         runFx(() -> assertEquals(1, top.getTransforms().size(), "the card in view does not wait for the others"));

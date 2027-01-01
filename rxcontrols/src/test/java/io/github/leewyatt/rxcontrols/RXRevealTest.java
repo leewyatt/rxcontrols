@@ -85,6 +85,21 @@ public class RXRevealTest {
     }
 
     @Test
+    void entersInOrderOnAPageThatSlidesIn() throws Exception {
+        open(3);
+        record(() -> {
+            row.setTranslateX(2000.0);
+            reveal.playEntrance();
+        });
+        awaitEvent("shown");
+        runFx(() -> {
+            int first = firstFrame(frame -> frame[0] > 0.0);
+            int last = firstFrame(frame -> frame[2] > 0.0);
+            assertTrue(first > 0 && first < last);
+        });
+    }
+
+    @Test
     void hidesInReverseAndKeepsThePlace() throws Exception {
         open(3);
         double[] places = onFx(this::places);
