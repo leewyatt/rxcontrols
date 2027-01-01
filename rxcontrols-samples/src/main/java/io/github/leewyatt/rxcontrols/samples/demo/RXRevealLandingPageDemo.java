@@ -28,6 +28,10 @@ import javafx.util.Duration;
  */
 public class RXRevealLandingPageDemo extends Application {
 
+    // The photo and the text of a story share the row evenly from here on. Wrapping text in
+    // an HBox needs a preferred width: its height is measured at that width.
+    private static final double HALF_WIDTH = 360.0;
+
     @Override
     public void start(Stage primaryStage) {
         VBox page = new VBox(72.0,
@@ -64,7 +68,7 @@ public class RXRevealLandingPageDemo extends Application {
         VBox words = new VBox(10.0, text(title, "-fx-font-size: 24px; -fx-font-weight: bold;"),
                 text(copy, "-fx-font-size: 15px;"));
         words.setAlignment(Pos.CENTER_LEFT);
-        words.setPrefWidth(0.0);
+        words.setPrefWidth(HALF_WIDTH);
         HBox.setHgrow(words, Priority.ALWAYS);
         HBox.setHgrow(photo, Priority.ALWAYS);
 
@@ -84,7 +88,7 @@ public class RXRevealLandingPageDemo extends Application {
     private static Node figure(String value, String name) {
         VBox card = new VBox(4.0, text(value, "-fx-font-size: 28px; -fx-font-weight: bold;"), text(name, ""));
         card.setAlignment(Pos.CENTER);
-        card.setPrefWidth(0.0);
+        card.setPrefWidth(200.0);
         card.setStyle("-fx-padding: 24px; -fx-background-radius: 12px;"
                 + "-fx-background-color: -fx-control-inner-background;"
                 + "-fx-border-color: -fx-box-border; -fx-border-radius: 12px;");
@@ -112,7 +116,7 @@ public class RXRevealLandingPageDemo extends Application {
                 new Image(RXRevealLandingPageDemo.class.getResource(resource).toExternalForm(), true));
         photo.setImageRadius(16.0);
         photo.setMinHeight(height);
-        photo.setPrefSize(0.0, height);
+        photo.setPrefSize(HALF_WIDTH, height);
         photo.setMaxWidth(Double.MAX_VALUE);
         return photo;
     }

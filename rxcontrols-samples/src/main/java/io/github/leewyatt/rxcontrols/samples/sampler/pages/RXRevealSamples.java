@@ -8,13 +8,11 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleCard.Size;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.text.TextAlignment;
 import javafx.util.Duration;
 
 import java.util.List;
@@ -23,7 +21,6 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.iconBadge;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.text;
-import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.wrapped;
 
 /**
  * Demonstrates nodes that enter when their page is shown, when they are scrolled into view,
@@ -93,7 +90,7 @@ public final class RXRevealSamples {
                         tile("bell-icon", "violet", ui("common.alerts")),
                         tile("search-icon", "violet", ui("common.search"))),
                 entrance(ui("RXReveal.grow"), Pose.FADE.withScale(0.5),
-                        tile("cloud-icon", "teal", ui("common.storage")),
+                        tile("cloud-icon", "teal", ui("common.files")),
                         tile("upload-icon", "teal", ui("common.upload")),
                         tile("lock-icon", "teal", ui("common.security"))),
                 entrance(ui("RXReveal.turn"), Pose.below(32.0).withRotate(-20.0),
@@ -117,9 +114,7 @@ public final class RXRevealSamples {
     }
 
     private static Node tile(String iconClass, String color, String title) {
-        Label name = wrapped(title, "copy-strong");
-        name.setTextAlignment(TextAlignment.CENTER);
-        Region tile = panel(Pos.CENTER, iconBadge(iconClass, color), name);
+        Region tile = panel(Pos.CENTER, iconBadge(iconClass, color), text(title, "copy-strong"));
         tile.getStyleClass().add("tile");
         return tile;
     }
@@ -153,7 +148,8 @@ public final class RXRevealSamples {
 
     // ==================== Helpers ====================
 
-    // Shares the width of a row evenly.
+    // Shares the width of a row evenly. Only for content that does not wrap: newer JavaFX
+    // versions measure the height of wrapping text in an HBox at its preferred width.
     private static Region panel(Pos alignment, Node... content) {
         VBox panel = new VBox(6.0, content);
         panel.setAlignment(alignment);
