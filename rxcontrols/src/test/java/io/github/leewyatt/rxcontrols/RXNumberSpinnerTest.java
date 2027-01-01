@@ -35,6 +35,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -491,6 +492,20 @@ public class RXNumberSpinnerTest {
             press(editor(spinner), KeyCode.ENTER);
             assertValue(42, spinner);
             assertEquals("4.20E1", flow(spinner).getText());
+        });
+    }
+
+    @Test
+    void aFormatThatRefusesToRoundTakesNoFurtherDecimals() throws Exception {
+        runFx(() -> {
+            DecimalFormat exact = new DecimalFormat("0.00", DecimalFormatSymbols.getInstance(Locale.US));
+            exact.setRoundingMode(RoundingMode.UNNECESSARY);
+            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(1, 50, 2));
+            spinner.setNumberFormat(exact);
+            spinner.setStep(0.01);
+            assertNoException(() -> type(spinner, "1.234"));
+            assertNoException(() -> press(editor(spinner), KeyCode.UP));
+            assertValue(2.01, spinner);
         });
     }
 

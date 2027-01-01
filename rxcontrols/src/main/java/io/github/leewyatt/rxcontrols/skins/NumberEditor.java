@@ -127,7 +127,8 @@ final class NumberEditor extends TextField {
     BigDecimal draft() {
         try {
             return read(getText());
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException | ArithmeticException e) {
+            // A format may refuse to round.
             return null;
         }
     }
