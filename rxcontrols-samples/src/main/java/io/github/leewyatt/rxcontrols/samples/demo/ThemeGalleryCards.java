@@ -96,6 +96,7 @@ import io.github.leewyatt.rxcontrols.RXRadioToggleButton;
 import io.github.leewyatt.rxcontrols.RXRangeSlider;
 import io.github.leewyatt.rxcontrols.RXRating;
 import io.github.leewyatt.rxcontrols.RXReactionButton;
+import io.github.leewyatt.rxcontrols.RXReveal;
 import io.github.leewyatt.rxcontrols.RXRibbonBadge;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
 import io.github.leewyatt.rxcontrols.RXSearchField;
@@ -355,6 +356,7 @@ final class ThemeGalleryCards {
         list.add(card("RXRangeSlider", "Slider with a low and a high thumb.", buildRXRangeSlider()));
         list.add(card("RXRating", "Star rating with half steps and exact averages.", buildRXRating()));
         list.add(card("RXReactionButton", "Like / favorite toggle that bursts when selected.", buildRXReactionButton()));
+        list.add(card("RXReveal", "Nodes that enter and leave one after the other.", buildRXReveal()));
         list.add(card("RXRibbonBadge", "Text ribbon folded over the edge of a card.", buildRXRibbonBadge()));
         list.add(card("RXRipplePane", "Container with ripple and hover feedback.", buildRXRipplePane()));
         list.add(card("RXRoseChart", "Amounts as petals of the same angle.", buildRXRoseChart()));
@@ -1369,6 +1371,18 @@ final class ThemeGalleryCards {
         row.setAlignment(Pos.CENTER);
         row.setMaxWidth(Double.MAX_VALUE);
         return row;
+    }
+
+    private static Node buildRXReveal() {
+        HBox chips = new HBox(8.0, new RXChip("Design"), new RXChip("Build"), new RXChip("Ship"));
+        chips.setAlignment(Pos.CENTER);
+        RXReveal reveal = new RXReveal(chips.getChildren());
+        reveal.playEntrance();
+        RXButton button = new RXButton("Show / hide");
+        button.setOnAction(event -> reveal.toggle());
+        VBox box = new VBox(14.0, chips, button);
+        box.setAlignment(Pos.CENTER);
+        return box;
     }
 
     private static Node buildRXRipplePane() {
