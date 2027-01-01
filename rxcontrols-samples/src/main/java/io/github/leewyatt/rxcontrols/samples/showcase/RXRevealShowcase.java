@@ -187,10 +187,10 @@ public class RXRevealShowcase extends RXShowcaseApplication {
     }
 
     private Node buildTimeGrid() {
-        Slider enterSlider = millisSlider(0.0, 2000.0, RXReveal.DEFAULT_DURATION, reveal::setDuration);
+        Slider enterSlider = millisSlider(0.0, 2000.0, RXReveal.DEFAULT_ENTER_DURATION, reveal::setEnterDuration);
         Slider exitSlider = millisSlider(0.0, 2000.0, RXReveal.DEFAULT_EXIT_DURATION, reveal::setExitDuration);
         return createGrid(
-                row("Duration", enterSlider, createValueLabel(enterSlider, "%.0f ms")),
+                row("Enter duration", enterSlider, createValueLabel(enterSlider, "%.0f ms")),
                 row("Exit duration", exitSlider, createValueLabel(exitSlider, "%.0f ms")),
                 row(hint("An exit of 0 ms leaves an entrance only.")));
     }

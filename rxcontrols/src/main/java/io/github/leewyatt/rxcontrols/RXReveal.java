@@ -56,7 +56,8 @@ import java.util.Set;
  * <p><b>Hidden nodes.</b> A hidden node is invisible but keeps its place in the layout: it
  * cannot be clicked and Tab passes over it. If the focus is inside a node that is hidden,
  * JavaFX moves it to the next node that takes it, which may scroll the page; move the focus
- * first if it should go elsewhere.
+ * first if it should go elsewhere. To give the place away as well, bind {@code managed} of
+ * the node to its {@code visible} property.
  *
  * <p><b>The nodes stay yours.</b> Until a node arrives, its opacity is multiplied and one
  * transform is added to its {@linkplain Node#getTransforms() list}; both are gone
@@ -74,8 +75,8 @@ public final class RXReveal {
     /** Default {@link #enterFromProperty() start of an entrance}: 16 pixels below, transparent. */
     public static final Pose DEFAULT_ENTER_FROM = Pose.below(16.0);
 
-    /** Default {@link #durationProperty() duration} of the entrance of one node. */
-    public static final Duration DEFAULT_DURATION = Duration.millis(350.0);
+    /** Default {@link #enterDurationProperty() duration} of the entrance of one node. */
+    public static final Duration DEFAULT_ENTER_DURATION = Duration.millis(350.0);
 
     /** Default {@link #exitDurationProperty() duration} of the exit of one node. */
     public static final Duration DEFAULT_EXIT_DURATION = Duration.millis(250.0);
@@ -299,7 +300,7 @@ public final class RXReveal {
                 item.setInView(false);
             }
         }
-        commandedEnd = byView || items.isEmpty() ? null : Boolean.TRUE;
+        commandedEnd = byView ? null : Boolean.TRUE;
         showing.set(true);
         updateFromOutside();
     }
@@ -316,11 +317,13 @@ public final class RXReveal {
     private void command(boolean show) {
         commanded = true;
         items.forEach(RevealItem::refresh);
-        if (startWave(items, show, true)) {
+        boolean changed = startWave(items, show, true);
+        // Also without nodes, so that an application can go on when the event comes.
+        if (changed || show != isShowing()) {
             commandedEnd = show;
-            if (show) {
-                disarmInSight();
-            }
+        }
+        if (changed && show) {
+            disarmInSight();
         }
         showing.set(show);
         update();
@@ -586,9 +589,10 @@ public final class RXReveal {
         exitTo.set(value);
     }
 
-    // ==================== Duration ====================
+    // ==================== Enter duration ====================
 
-    private final ObjectProperty<Duration> duration = new SimpleObjectProperty<>(this, "duration", DEFAULT_DURATION);
+    private final ObjectProperty<Duration> enterDuration =
+            new SimpleObjectProperty<>(this, "enterDuration", DEFAULT_ENTER_DURATION);
 
     /**
      * The time one node takes to enter. A node that turns round on the way takes the part
@@ -597,10 +601,10 @@ public final class RXReveal {
      * <p>Initial value: 350 milliseconds. {@code null}, an unknown or an indefinite duration
      * uses the initial value.
      *
-     * @return the duration property
+     * @return the enter-duration property
      */
-    public ObjectProperty<Duration> durationProperty() {
-        return duration;
+    public ObjectProperty<Duration> enterDurationProperty() {
+        return enterDuration;
     }
 
     /**
@@ -608,8 +612,8 @@ public final class RXReveal {
      *
      * @return the duration, may be {@code null}
      */
-    public Duration getDuration() {
-        return duration.get();
+    public Duration getEnterDuration() {
+        return enterDuration.get();
     }
 
     /**
@@ -617,12 +621,12 @@ public final class RXReveal {
      *
      * @param value the duration
      */
-    public void setDuration(Duration value) {
-        duration.set(value);
+    public void setEnterDuration(Duration value) {
+        enterDuration.set(value);
     }
 
     private double enterMillis() {
-        return millis(getDuration(), DEFAULT_DURATION);
+        return millis(getEnterDuration(), DEFAULT_ENTER_DURATION);
     }
 
     private static double millis(Duration value, Duration fallback) {
@@ -896,10 +900,11 @@ public final class RXReveal {
     private final ObjectProperty<EventHandler<ActionEvent>> onShown = new SimpleObjectProperty<>(this, "onShown");
 
     /**
-     * Called when all nodes have arrived after {@link #show()} or {@link #playEntrance()}.
-     * A command that is overtaken by the opposite one is not reported, nor are entrances
-     * that a {@link #showTriggerProperty() view trigger} plays. The source of the event is
-     * this object.
+     * Called when all nodes have arrived after {@link #show()} or {@link #playEntrance()};
+     * before the command returns if there is nothing to animate. A command that is overtaken
+     * by the opposite one is not reported, nor are entrances that a
+     * {@link #showTriggerProperty() view trigger} plays. The source of the event is this
+     * object.
      *
      * @return the on-shown property
      */
@@ -928,9 +933,9 @@ public final class RXReveal {
     private final ObjectProperty<EventHandler<ActionEvent>> onHidden = new SimpleObjectProperty<>(this, "onHidden");
 
     /**
-     * Called when all nodes are hidden after {@link #hide()}, for example to remove them. A
-     * command that is overtaken by the opposite one is not reported. The source of the
-     * event is this object.
+     * Called when all nodes are hidden after {@link #hide()}, for example to replace them;
+     * before the command returns if there is nothing to animate. A command that is overtaken
+     * by the opposite one is not reported. The source of the event is this object.
      *
      * @return the on-hidden property
      */

@@ -194,7 +194,7 @@ public class RXRevealTest {
         open(30);
         runFx(() -> {
             reveal.setStaggerDelay(Duration.millis(50.0));
-            reveal.setDuration(Duration.millis(50.0));
+            reveal.setEnterDuration(Duration.millis(50.0));
             reveal.playEntrance();
         });
         long start = System.nanoTime();
@@ -403,11 +403,44 @@ public class RXRevealTest {
     }
 
     @Test
+    void reportsACommandWithoutNodes() throws Exception {
+        runFx(() -> {
+            listen(new RXReveal());
+            reveal.hide();
+            reveal.hide();
+            assertEquals(List.of("hidden"), events);
+            reveal.playEntrance();
+            assertEquals(List.of("hidden", "shown"), events);
+        });
+    }
+
+    @Test
+    void aNodeCanGiveItsPlaceAway() throws Exception {
+        open(2);
+        Node first = row.getChildren().get(0);
+        Node second = row.getChildren().get(1);
+        runFx(() -> {
+            listen(new RXReveal(first));
+            first.managedProperty().bind(first.visibleProperty());
+            reveal.hide();
+        });
+        awaitEvent("hidden");
+        waitPulses(60);
+        double closed = onFx(second::getLayoutX);
+        runFx(() -> reveal.show());
+        awaitEvent("shown");
+        runFx(() -> {
+            assertAtRest(first);
+            assertEquals(28.0, second.getLayoutX() - closed, EPSILON);
+        });
+    }
+
+    @Test
     void nullSettingsUseTheDefaults() throws Exception {
         open(1);
         runFx(() -> {
             reveal.setEnterFrom(null);
-            reveal.setDuration(null);
+            reveal.setEnterDuration(null);
             reveal.setExitDuration(Duration.INDEFINITE);
             reveal.setStaggerDelay(Duration.UNKNOWN);
             reveal.setShowTrigger(null);

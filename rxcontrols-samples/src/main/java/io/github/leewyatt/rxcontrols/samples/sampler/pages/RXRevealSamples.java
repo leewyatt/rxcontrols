@@ -102,7 +102,7 @@ public final class RXRevealSamples {
                         new Choice<>("16 px", RXReveal.DEFAULT_ENTER_FROM),
                         new Choice<>("48 px", Pose.below(48.0))),
                 menu(ui("RXReveal.duration"), 0, factor -> {
-                    reveal.setDuration(RXReveal.DEFAULT_DURATION.multiply(factor));
+                    reveal.setEnterDuration(RXReveal.DEFAULT_ENTER_DURATION.multiply(factor));
                     reveal.setExitDuration(RXReveal.DEFAULT_EXIT_DURATION.multiply(factor));
                 }, new Choice<>("1x", 1.0), new Choice<>("4x", 4.0)),
                 animation));
@@ -181,7 +181,7 @@ public final class RXRevealSamples {
         Region card = tile(iconClass, color, title);
         RXReveal reveal = new RXReveal(card);
         reveal.setEnterFrom(from);
-        reveal.setDuration(Duration.millis(700.0));
+        reveal.setEnterDuration(Duration.millis(700.0));
         reveal.setExitDuration(Duration.millis(400.0));
         reveals.add(reveal);
         return card;

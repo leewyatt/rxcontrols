@@ -11,17 +11,15 @@ RXReveal details = new RXReveal(detailsCard);
 button.setOnAction(e -> details.toggle());
 ```
 
-`show()`, `hide()` and `toggle()` may be called at any time. Nodes on their way turn round where they are, and nodes still waiting for their turn stay as they are. A hidden node is invisible and cannot be clicked or reached with Tab, but it keeps its place in the layout. To close the gap, take it out when it has left:
+`show()`, `hide()` and `toggle()` may be called at any time. Nodes on their way turn round where they are, and nodes still waiting for their turn stay as they are. A hidden node is invisible and cannot be clicked or reached with Tab, but it keeps its place in the layout. To close the gap as soon as it has left, bind `managed`:
 
 ```java
-details.setOnHidden(e -> detailsCard.setManaged(false));
-button.setOnAction(e -> {
-    detailsCard.setManaged(true);
-    details.toggle();
-});
+detailsCard.managedProperty().bind(detailsCard.visibleProperty());
 ```
 
-Where the content below should slide up with it, use `RXTitledPane`.
+Where the content below should slide up with it, use `RXTitledPane`. To start with the details closed, call `hide()` before the page is shown.
+
+`onHidden` is called when all nodes have left, for example to put other content in their place.
 
 ## When a page is shown
 
@@ -30,7 +28,7 @@ RXReveal cards = new RXReveal(row.getChildren());
 cards.playEntrance();
 ```
 
-`playEntrance()` waits until the nodes are on display. For a page that is kept and shown again, call it each time you switch to the page.
+`playEntrance()` waits until the nodes are on display. For a page that is kept and shown again, call it each time you switch to the page. A card that is added later enters by itself with `new RXReveal(card).playEntrance()`.
 
 ## On scroll
 
@@ -61,6 +59,6 @@ cards.setStaggerDelay(Duration.millis(100));
 cards.setExitReversed(false);
 ```
 
-Nodes enter in the order of the list, and the last one leaves first unless `exitReversed` is off. An `exitDuration` of zero leaves an entrance only. Bind `animated` to the setting with which your application reduces motion; without animation every command takes effect at once.
+Nodes enter in the order of the list, and the last one leaves first unless `exitReversed` is off. `enterDuration` and `exitDuration` set the pace; an `exitDuration` of zero leaves an entrance only. Bind `animated` to the setting with which your application reduces motion; without animation every command takes effect at once.
 
 The nodes keep their own opacity, translation, rotation, style sheets and layout animations. While a node moves, `getOpacity()` may return a value on the way. Do not bind `visible` of a node.

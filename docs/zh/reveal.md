@@ -11,17 +11,15 @@ RXReveal details = new RXReveal(detailsCard);
 button.setOnAction(e -> details.toggle());
 ```
 
-`show()`、`hide()` 和 `toggle()` 随时可以调用。移动中的节点从当前位置掉头，还没轮到的保持原样。隐藏的节点不可见，不能点击，Tab 也会跳过，但仍占着布局里的位置。想把空位收掉，可以在退场结束后把它移出布局：
+`show()`、`hide()` 和 `toggle()` 随时可以调用。移动中的节点从当前位置掉头，还没轮到的保持原样。隐藏的节点不可见，不能点击，Tab 也会跳过，但仍占着布局里的位置。想在退场结束后立即收掉空位，绑定 `managed`：
 
 ```java
-details.setOnHidden(e -> detailsCard.setManaged(false));
-button.setOnAction(e -> {
-    detailsCard.setManaged(true);
-    details.toggle();
-});
+detailsCard.managedProperty().bind(detailsCard.visibleProperty());
 ```
 
-如果希望下方内容跟着滑上来，请用 `RXTitledPane`。
+如果希望下方内容跟着滑上来，请用 `RXTitledPane`。想让面板一开始就是收起的，在页面显示之前调用 `hide()`。
+
+全部节点退场后会调用 `onHidden`，可以在这里换上别的内容。
 
 ## 页面显示时
 
@@ -30,7 +28,7 @@ RXReveal cards = new RXReveal(row.getChildren());
 cards.playEntrance();
 ```
 
-`playEntrance()` 会等到节点真正显示出来才开始。页面保留下来反复显示时，每次切换到该页都调用一次。
+`playEntrance()` 会等到节点真正显示出来才开始。页面保留下来反复显示时，每次切换到该页都调用一次。后来添加的卡片可以单独入场：`new RXReveal(card).playEntrance()`。
 
 ## 滚动到时
 
@@ -61,6 +59,6 @@ cards.setStaggerDelay(Duration.millis(100));
 cards.setExitReversed(false);
 ```
 
-节点按列表顺序入场；退场时最后一个先走，关掉 `exitReversed` 则按原顺序。`exitDuration` 设为零就只有入场动画。把 `animated` 绑定到应用里“减少动效”的设置，关掉动画后每个命令立即生效。
+节点按列表顺序入场；退场时最后一个先走，关掉 `exitReversed` 则按原顺序。时长用 `enterDuration` 和 `exitDuration` 调整；`exitDuration` 设为零就只有入场动画。把 `animated` 绑定到应用里“减少动效”的设置，关掉动画后每个命令立即生效。
 
 节点自己的透明度、平移、旋转、样式表和布局动画照常有效。节点移动途中，`getOpacity()` 可能返回中间值。不要绑定节点的 `visible`。
