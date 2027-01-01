@@ -115,12 +115,17 @@ public final class RXOverlayPaneSamples {
         VBox panel = new VBox(14.0, heading, photos, actions);
         panel.getStyleClass().add("overlay-panel");
 
-        StackPane inner = outlined(new RXOverlayPane(panel), "new RXOverlayPane(panel)",
+        RXOverlayPane panelPane = new RXOverlayPane(panel);
+        StackPane inner = outlined(panelPane, "new RXOverlayPane(panel)",
                 range.valueProperty().isEqualTo(Range.PANEL));
         HBox.setHgrow(inner, Priority.ALWAYS);
         HBox window = new HBox(sidebar, inner);
-        StackPane outer = outlined(new RXOverlayPane(window), "new RXOverlayPane(window)",
+        RXOverlayPane windowPane = new RXOverlayPane(window);
+        StackPane outer = outlined(windowPane, "new RXOverlayPane(window)",
                 range.valueProperty().isEqualTo(Range.WINDOW));
+        // At the bottom a snackbar would cover the buttons.
+        panelPane.getOrCreateSnackbarHost().setPosition(Pos.TOP_CENTER);
+        windowPane.getOrCreateSnackbarHost().setPosition(Pos.TOP_CENTER);
 
         // A request goes to the nearest pane above its node, so the node picks the pane:
         // the panel is in the inner one, the sidebar only in the outer one.
