@@ -16,14 +16,49 @@ public class NumberFieldChangeFilter implements UnaryOperator<TextFormatter.Chan
     public NumberFieldChangeFilter() {
     }
 
-    /** {@inheritDoc} */
+    /**
+     * Lets an edit through if the text is acceptable after it. An edit that is not is
+     * tried again without the space around it: a number copied from a table or a page
+     * often comes with a line end or a space.
+     *
+     * @param change the edit
+     * @return the edit, or {@code null} to reject it
+     */
     @Override
     public final TextFormatter.Change apply(TextFormatter.Change change) {
-        String proposed = change.getControlNewText();
-        if (proposed == null || proposed.isEmpty()) {
+        if (isAcceptableEdit(change)) {
             return change;
         }
-        return isAcceptable(proposed) ? change : null;
+        String text = withoutOuterSpace(change.getText());
+        if (text.isEmpty() || text.length() == change.getText().length()) {
+            return null;
+        }
+        change.setText(text);
+        int end = change.getRangeStart() + text.length();
+        change.selectRange(end, end);
+        return isAcceptableEdit(change) ? change : null;
+    }
+
+    private boolean isAcceptableEdit(TextFormatter.Change change) {
+        String proposed = change.getControlNewText();
+        return proposed == null || proposed.isEmpty() || isAcceptable(proposed);
+    }
+
+    private static String withoutOuterSpace(String text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && isSpace(text.charAt(start))) {
+            start++;
+        }
+        while (end > start && isSpace(text.charAt(end - 1))) {
+            end--;
+        }
+        return text.substring(start, end);
+    }
+
+    // The second test adds the spaces that do not break a line.
+    private static boolean isSpace(char c) {
+        return Character.isWhitespace(c) || Character.isSpaceChar(c);
     }
 
     /**

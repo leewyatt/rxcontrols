@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -85,9 +86,16 @@ class NumberFieldInputTest {
             assertEquals(0, escapes.get());
             escape(field);
             assertEquals(1, escapes.get());
+            field.deleteText(0, field.getLength());
+            escape(field);
+            assertEquals("123456", field.getText());
+            assertEquals(1, escapes.get());
             field.clear();
             escape(field);
             assertEquals(2, escapes.get());
+            field.setText(null);
+            escape(field);
+            assertEquals(3, escapes.get());
         });
     }
 
@@ -108,6 +116,25 @@ class NumberFieldInputTest {
                 field.commitValue();
                 assertEquals("123456", field.getText());
             }
+        });
+    }
+
+    @ParameterizedTest
+    @MethodSource("fields")
+    void committedDigitsStayWhenTheNextCompositionIsRejected(Supplier<TextField> factory) throws Exception {
+        runFx(() -> {
+            TextField field = createField(factory);
+            field.selectAll();
+            compose(field, "12", "");
+            compose(field, "n", "12");
+            assertEquals("12", field.getText());
+            compose(field, "", "");
+            assertEquals("12", field.getText());
+
+            compose(field, "n", "3");
+            compose(field, "", "4");
+            field.commitValue();
+            assertEquals("1234", field.getText());
         });
     }
 
@@ -141,6 +168,36 @@ class NumberFieldInputTest {
             compose(field, "", "");
             field.commitValue();
             assertEquals(new BigDecimal("1234.56"), field.getValue());
+        });
+    }
+
+    @Test
+    void separatorAtTheEndOfACompositionIsTakenBackWithIt() throws Exception {
+        runFx(() -> {
+            for (NumberFormat format : List.of(NumberFormat.getNumberInstance(Locale.FRANCE),
+                    NumberFormat.getCompactNumberInstance(Locale.US, NumberFormat.Style.SHORT))) {
+                RXDecimalField field = createField(RXDecimalField::new);
+                field.setNumberFormat(format);
+                field.setValue(new BigDecimal("123"));
+                field.positionCaret(1);
+                compose(field, "4\u202f", "");
+                compose(field, "", "");
+                field.commitValue();
+                assertEquals(new BigDecimal("123"), field.getValue());
+            }
+        });
+    }
+
+    @Test
+    void amountIsReplacedInFrontOfItsCurrency() throws Exception {
+        runFx(() -> {
+            RXDecimalField field = createField(RXDecimalField::new);
+            field.setNumberFormat(NumberFormat.getCurrencyInstance(Locale.FRANCE));
+            field.setValue(new BigDecimal("123"));
+            field.selectRange(0, field.getText().indexOf('\u20ac'));
+            field.replaceSelection("55,00\u00a0");
+            field.commitValue();
+            assertEquals(new BigDecimal("55.00"), field.getValue());
         });
     }
 

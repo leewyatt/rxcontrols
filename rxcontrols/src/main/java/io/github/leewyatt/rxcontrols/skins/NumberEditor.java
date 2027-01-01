@@ -1,13 +1,16 @@
 package io.github.leewyatt.rxcontrols.skins;
 
+import io.github.leewyatt.rxcontrols.internal.number.CompositionFilter;
 import io.github.leewyatt.rxcontrols.internal.number.DecimalFieldChangeFilter;
 import io.github.leewyatt.rxcontrols.internal.number.DecimalFieldConverter;
 import io.github.leewyatt.rxcontrols.internal.number.Decimals;
 import io.github.leewyatt.rxcontrols.internal.number.FormattedNumber;
+import javafx.event.EventHandler;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
+import javafx.scene.input.InputMethodEvent;
 import javafx.util.StringConverter;
 
 import java.math.BigDecimal;
@@ -61,7 +64,7 @@ final class NumberEditor extends TextField {
                 }
                 return typed;
             }
-        }, null, change -> showing ? change : filter.apply(withoutOuterSpace(change)));
+        }, null, change -> showing ? change : filter.apply(change));
         setTextFormatter(formatter);
         formatter.valueProperty().addListener(observable -> {
             if (!showing) {
@@ -70,22 +73,19 @@ final class NumberEditor extends TextField {
         });
     }
 
-    // A number copied from a table or a page often comes with a line end or a space.
-    private static TextFormatter.Change withoutOuterSpace(TextFormatter.Change change) {
-        String text = change.getText().strip();
-        if (!text.isEmpty() && text.length() < change.getText().length()) {
-            change.setText(text);
-            int end = change.getRangeStart() + text.length();
-            change.selectRange(end, end);
-        }
-        return change;
-    }
-
     /**
      * Returns whether a text can be a part of a typed number.
      */
     boolean accepts(String text) {
         return !text.isEmpty() && filter.isAcceptable(text);
+    }
+
+    /**
+     * Creates a filter that keeps text of an input method out of this field if it is no
+     * part of a number.
+     */
+    EventHandler<InputMethodEvent> createCompositionFilter() {
+        return new CompositionFilter(this, filter);
     }
 
     /**

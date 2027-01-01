@@ -811,6 +811,23 @@ public class RXNumberSpinnerTest {
         }
     }
 
+    @Test
+    void aRejectedLetterOfAnInputMethodTakesNoTypedDigits() throws Exception {
+        runFx(() -> {
+            RXNumberSpinner spinner = laidOut(new RXNumberSpinner(0, 1000, 500));
+            compose(spinner, "12", "");
+            compose(spinner, "n", "12");
+            compose(spinner, "", "");
+            assertEquals("12", editor(spinner).getText());
+            keys(spinner, "3");
+            editor(spinner).positionCaret(1);
+            compose(spinner, "-", "");
+            compose(spinner, "", "");
+            press(editor(spinner), KeyCode.ENTER);
+            assertValue(123, spinner);
+        });
+    }
+
     private static void compose(RXNumberSpinner spinner, String composed, String committed) {
         List<InputMethodTextRun> runs = composed.isEmpty() ? List.of()
                 : List.of(new InputMethodTextRun(composed, InputMethodHighlight.UNSELECTED_RAW));
