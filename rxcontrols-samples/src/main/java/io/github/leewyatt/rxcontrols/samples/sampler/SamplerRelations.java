@@ -92,6 +92,7 @@ final class SamplerRelations {
         similar("RXTransitionLabel", "RXFillLabel", "RXLineLabel", "RXDigit");
         similar("RXNumberFlow", "RXTransitionLabel", "RXDigit");
         similar("RXBursts", "RXBorderBeam", "RXRipplePane");
+        similar("RXReveal", "RXTransitionPane");
 
         // Worth a look from the first page, but not the other way round.
         seeAlso("RXAccordion", "RXTabPane");
@@ -114,6 +115,7 @@ final class SamplerRelations {
         seeAlso("RXRadioButton", "RXChipSet", "RXCascader");
         seeAlso("RXRangeSlider", "NumberField");
         seeAlso("RXRating", "RXReactionButton");
+        seeAlso("RXReveal", "RXTitledPane");
         seeAlso("RXRipplePane", "RXButton");
         seeAlso("RXRow", "RXTilePane");
         seeAlso("RXSegmentedControl", "RXChipSet");

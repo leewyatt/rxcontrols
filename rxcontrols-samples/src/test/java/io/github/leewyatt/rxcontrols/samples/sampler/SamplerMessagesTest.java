@@ -101,6 +101,7 @@ class SamplerMessagesTest {
                 checkHint("RXHoldButton.holdDuration", "holdDuration");
                 checkHint("RXRating.aFaceForEachScore", ".item1", ".item5");
                 checkHint("RXRating.ratingsThatCannotBeCleared", "clearable");
+                checkHint("RXReveal.onScroll", "EACH_TIME_IN_VIEW");
                 checkHint("RXRipplePane.quickActions", "rippleFill", "rippleOpacity");
                 checkHint("RXTimeRange.nightShift", "ordered");
                 checkHint("RXBursts.clickAnywhere", "RXBursts.playAt");
