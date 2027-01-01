@@ -1,12 +1,13 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.RXReveal;
 import io.github.leewyatt.rxcontrols.RXReveal.Pose;
 import io.github.leewyatt.rxcontrols.RXReveal.ShowTrigger;
+import io.github.leewyatt.rxcontrols.layout.RXTilePane;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
@@ -20,7 +21,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.icon
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.text;
 
 /**
- * Demonstrates rows of cards that enter when the page is shown or scrolled to them, each in its
+ * Demonstrates groups of cards that enter when the page is shown or scrolled to them, each in its
  * own way.
  */
 public final class RXRevealSamples {
@@ -52,27 +53,40 @@ public final class RXRevealSamples {
                         tile("palette-icon", "sky", ui("common.design")),
                         tile("code-icon", "sky", ui("common.code")),
                         tile("check-icon", "sky", ui("common.review")),
-                        tile("bolt-icon", "sky", ui("common.deploy"))),
+                        tile("bolt-icon", "sky", ui("common.deploy")),
+                        tile("calendar-icon", "sky", ui("common.calendar")),
+                        tile("task-icon", "sky", ui("common.toDo")),
+                        tile("file-icon", "sky", ui("common.docs"))),
                 entrance(ui("RXReveal.fromTheSide"), Pose.offset(-64.0, 0.0),
                         tile("mail-icon", "violet", ui("common.mail")),
                         tile("chat-icon", "violet", ui("common.chat")),
                         tile("bell-icon", "violet", ui("common.alerts")),
-                        tile("search-icon", "violet", ui("common.search"))),
+                        tile("search-icon", "violet", ui("common.search")),
+                        tile("settings-icon", "violet", ui("common.settings"))),
                 entrance(ui("RXReveal.grow"), Pose.FADE.withScale(0.5),
                         tile("cloud-icon", "teal", ui("common.files")),
                         tile("upload-icon", "teal", ui("common.upload")),
                         tile("download-icon", "teal", ui("common.download")),
-                        tile("lock-icon", "teal", ui("common.security"))),
+                        tile("lock-icon", "teal", ui("common.security")),
+                        tile("share-icon", "teal", ui("common.share")),
+                        tile("copy-icon", "teal", ui("common.copy")),
+                        tile("archive-icon", "teal", ui("common.archive")),
+                        tile("delete-icon", "teal", ui("common.delete"))),
                 entrance(ui("RXReveal.turn"), Pose.below(32.0).withRotate(-20.0),
                         tile("bag-icon", "amber", ui("common.order")),
                         tile("card-icon", "amber", ui("common.payment")),
                         tile("truck-icon", "amber", ui("common.shipping")),
-                        tile("gift-icon", "amber", ui("common.delivered"))),
+                        tile("gift-icon", "amber", ui("common.delivered")),
+                        tile("tag-icon", "amber", ui("common.onSale")),
+                        tile("swap-icon", "amber", ui("common.refunded"))),
                 entrance(ui("RXReveal.drop"), Pose.above(64.0),
                         tile("play-icon", "rose", ui("common.videos")),
                         tile("photo-icon", "rose", ui("common.photos")),
                         tile("music-icon", "rose", ui("common.music")),
-                        tile("star-icon", "rose", ui("common.starred"))));
+                        tile("star-icon", "rose", ui("common.starred")),
+                        tile("volume-up-icon", "rose", ui("common.sounds")),
+                        tile("heart-icon", "rose", ui("common.following")),
+                        tile("airplane-icon", "rose", ui("common.travel"))));
         clipToCard(rows);
         return rows;
     }
@@ -87,33 +101,44 @@ public final class RXRevealSamples {
     }
 
     private static Node defaults() {
-        HBox row = new HBox(12.0,
+        RXTilePane cards = grid(
                 figure("bag-icon", "rose", ui("common.revenue"), "$12,480"),
                 figure("star-icon", "amber", ui("common.customers"), "1,204"),
                 figure("code-icon", "teal", ui("common.projects"), "18"),
                 figure("mail-icon", "violet", ui("common.reports"), "96"));
-        reveal(row);
-        return section(ui("common.default"), row);
+        reveal(cards);
+        return section(ui("common.default"), cards);
     }
 
     private static Node entrance(String name, Pose from, Node... tiles) {
-        HBox row = new HBox(12.0, tiles);
-        RXReveal reveal = reveal(row);
+        RXTilePane cards = grid(tiles);
+        RXReveal reveal = reveal(cards);
         reveal.setEnterFrom(from);
         reveal.setEnterDuration(Duration.millis(500.0));
-        reveal.setStaggerDelay(Duration.millis(120.0));
-        return section(name, row);
+        reveal.setStaggerDelay(Duration.millis(80.0));
+        return section(name, cards);
     }
 
     // The scroll pane of the sampler page is the view that triggers it.
-    private static RXReveal reveal(HBox row) {
-        RXReveal reveal = new RXReveal(row.getChildren());
+    private static RXReveal reveal(Pane cards) {
+        RXReveal reveal = new RXReveal(cards.getChildren());
         reveal.setShowTrigger(ShowTrigger.EACH_TIME_IN_VIEW);
         return reveal;
     }
 
-    private static Node section(String name, HBox row) {
-        return new VBox(10.0, text(name, "headline"), row);
+    private static Node section(String name, Node cards) {
+        return new VBox(10.0, text(name, "headline"), cards);
+    }
+
+    private static RXTilePane grid(Node... cards) {
+        RXTilePane grid = new RXTilePane(cards);
+        grid.setPrefTileWidth(100.0);
+        grid.setMaxColumns(4);
+        grid.setItemsJustify(RXItemsJustify.STRETCH);
+        grid.setHgap(12.0);
+        grid.setVgap(12.0);
+        grid.setAnimated(false);
+        return grid;
     }
 
     private static Node figure(String iconClass, String color, String title, String value) {
@@ -126,17 +151,10 @@ public final class RXRevealSamples {
         return tile;
     }
 
-    // ==================== Helpers ====================
-
-    // Shares the width of a row evenly. Only for content that does not wrap: newer JavaFX
-    // versions measure the height of wrapping text in an HBox at its preferred width.
     private static Region panel(Pos alignment, Node... content) {
         VBox panel = new VBox(6.0, content);
         panel.setAlignment(alignment);
         panel.getStyleClass().add("feature-panel");
-        panel.setMinWidth(0.0);
-        panel.setPrefWidth(0.0);
-        HBox.setHgrow(panel, Priority.ALWAYS);
         return panel;
     }
 }
