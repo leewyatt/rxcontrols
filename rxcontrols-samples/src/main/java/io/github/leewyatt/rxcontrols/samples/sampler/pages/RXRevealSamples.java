@@ -3,14 +3,13 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXReveal;
 import io.github.leewyatt.rxcontrols.RXReveal.Pose;
 import io.github.leewyatt.rxcontrols.RXReveal.ShowTrigger;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 
 import java.util.List;
@@ -21,11 +20,10 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.icon
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.text;
 
 /**
- * Demonstrates nodes that enter when their page is shown and when they are scrolled into view.
+ * Demonstrates rows of cards that enter when the page is shown or scrolled to them, each in its
+ * own way.
  */
 public final class RXRevealSamples {
-
-    private static final double VIEW_HEIGHT = 340.0;
 
     private RXRevealSamples() {
     }
@@ -40,36 +38,16 @@ public final class RXRevealSamples {
         return new SampleContent(
                 example("RXReveal.description"),
                 List.of(
-                        SampleCard.canvas(example("RXReveal.oneAfterTheOther.title"),
-                                example("RXReveal.oneAfterTheOther.hint"), figures(life)),
                         SampleCard.canvas(example("RXReveal.onScroll.title"),
                                 example("RXReveal.onScroll.hint"), entrances())),
                 MotionKit.STYLESHEET);
     }
 
-    // ==================== One after the other ====================
-
-    private static Node figures(SampleLifecycle life) {
-        HBox cards = new HBox(12.0,
-                figure("bag-icon", "rose", ui("common.revenue"), "$12,480"),
-                figure("star-icon", "amber", ui("common.customers"), "1,204"),
-                figure("code-icon", "teal", ui("common.projects"), "18"),
-                figure("mail-icon", "violet", ui("common.reports"), "96"));
-
-        RXReveal reveal = new RXReveal(cards.getChildren());
-        reveal.setStaggerDelay(Duration.millis(120.0));
-        life.whenShown(reveal::playEntrance);
-        return cards;
-    }
-
-    private static Node figure(String iconClass, String color, String title, String value) {
-        return panel(Pos.TOP_LEFT, iconBadge(iconClass, color), text(title, "muted"), text(value, "price"));
-    }
-
     // ==================== On scroll ====================
 
     private static Node entrances() {
-        return view(new VBox(44.0,
+        VBox rows = new VBox(80.0,
+                defaults(),
                 entrance(ui("RXReveal.rise"), Pose.below(48.0),
                         tile("palette-icon", "sky", ui("common.design")),
                         tile("code-icon", "sky", ui("common.code")),
@@ -94,17 +72,52 @@ public final class RXRevealSamples {
                         tile("play-icon", "rose", ui("common.videos")),
                         tile("photo-icon", "rose", ui("common.photos")),
                         tile("music-icon", "rose", ui("common.music")),
-                        tile("star-icon", "rose", ui("common.starred")))));
+                        tile("star-icon", "rose", ui("common.starred"))));
+        clipToCard(rows);
+        return rows;
+    }
+
+    // Keeps the cards that come from the side inside the border of the example card.
+    private static void clipToCard(Region rows) {
+        final double outset = 15.0;
+        Rectangle clip = new Rectangle(-outset, -outset, 0.0, 0.0);
+        clip.widthProperty().bind(rows.widthProperty().add(2.0 * outset));
+        clip.heightProperty().bind(rows.heightProperty().add(2.0 * outset));
+        rows.setClip(clip);
+    }
+
+    private static Node defaults() {
+        HBox row = new HBox(12.0,
+                figure("bag-icon", "rose", ui("common.revenue"), "$12,480"),
+                figure("star-icon", "amber", ui("common.customers"), "1,204"),
+                figure("code-icon", "teal", ui("common.projects"), "18"),
+                figure("mail-icon", "violet", ui("common.reports"), "96"));
+        reveal(row);
+        return section(ui("common.default"), row);
     }
 
     private static Node entrance(String name, Pose from, Node... tiles) {
         HBox row = new HBox(12.0, tiles);
-        RXReveal reveal = new RXReveal(row.getChildren());
-        reveal.setShowTrigger(ShowTrigger.EACH_TIME_IN_VIEW);
+        RXReveal reveal = reveal(row);
         reveal.setEnterFrom(from);
         reveal.setEnterDuration(Duration.millis(500.0));
         reveal.setStaggerDelay(Duration.millis(120.0));
+        return section(name, row);
+    }
+
+    // The scroll pane of the sampler page is the view that triggers it.
+    private static RXReveal reveal(HBox row) {
+        RXReveal reveal = new RXReveal(row.getChildren());
+        reveal.setShowTrigger(ShowTrigger.EACH_TIME_IN_VIEW);
+        return reveal;
+    }
+
+    private static Node section(String name, HBox row) {
         return new VBox(10.0, text(name, "headline"), row);
+    }
+
+    private static Node figure(String iconClass, String color, String title, String value) {
+        return panel(Pos.TOP_LEFT, iconBadge(iconClass, color), text(title, "muted"), text(value, "price"));
     }
 
     private static Node tile(String iconClass, String color, String title) {
@@ -125,15 +138,5 @@ public final class RXRevealSamples {
         panel.setPrefWidth(0.0);
         HBox.setHgrow(panel, Priority.ALWAYS);
         return panel;
-    }
-
-    private static Node view(Region content) {
-        content.setPadding(new Insets(16.0));
-        ScrollPane view = new ScrollPane(content);
-        view.getStyleClass().add("reveal-view");
-        view.setFitToWidth(true);
-        view.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        view.setPrefHeight(VIEW_HEIGHT);
-        return view;
     }
 }

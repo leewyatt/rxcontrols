@@ -387,17 +387,6 @@
  * RXReveal                                                                    *
  *                                                                             *
  ******************************************************************************/
-.example-card .reveal-view {
-    -fx-background-color: -fx-text-box-border, -fx-background;
-    -fx-background-insets: 0, 1px;
-    -fx-background-radius: 2px;
-    -fx-padding: 1px;
-}
-
-.example-card .reveal-view > .viewport {
-    -fx-background-color: transparent;
-}
-
 .example-card .feature-panel.tile {
     -fx-padding: 10px 8px;
 }
