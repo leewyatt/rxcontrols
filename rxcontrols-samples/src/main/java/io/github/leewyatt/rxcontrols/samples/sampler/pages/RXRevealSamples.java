@@ -107,7 +107,9 @@ public final class RXRevealSamples {
                 figure("star-icon", "amber", ui("common.customers"), "1,204"),
                 figure("code-icon", "teal", ui("common.projects"), "18"),
                 figure("mail-icon", "violet", ui("common.reports"), "96"));
-        reveal(cards);
+        RXReveal reveal = reveal(cards);
+        // Lets the page fade in first, which would hide most of the motion.
+        reveal.setEnterDelay(Duration.millis(200.0));
         return section(ui("common.default"), cards);
     }
 
