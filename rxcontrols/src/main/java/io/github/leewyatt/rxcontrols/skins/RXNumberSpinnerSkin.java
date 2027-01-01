@@ -58,6 +58,7 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
     private boolean selectAllOnRelease;
 
     private NumberMetrics metrics = new NumberMetrics(flow.getFont());
+    private double limitsWidth;
     private double numberWidth;
 
     private final InvalidationListener skinListener = observable -> activate();
@@ -100,6 +101,7 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
         disposer.registerBinding(flow.animatedProperty(), spinner.animatedProperty());
         disposer.registerBinding(flow.animationDurationProperty(), spinner.animationDurationProperty());
         disposer.registerBinding(editor.editableProperty(), spinner.editableProperty());
+        measureLimits();
         showValue();
         getChildren().addAll(flow, editor, decrementButton, incrementButton);
 
@@ -110,11 +112,11 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
         disposer.registerListener(spinner.maxProperty(), this::updateLimits);
         disposer.registerListener(spinner.numberFormatProperty(), () -> {
             cancelEditing();
-            updateNumberWidth();
+            measureLimits();
         });
         disposer.registerListener(flow.fontProperty(), () -> {
             metrics = new NumberMetrics(flow.getFont());
-            updateNumberWidth();
+            measureLimits();
         });
         disposer.registerListener(spinner.editableProperty(), this::cancelEditing);
         disposer.registerListener(spinner.disabledProperty(), () -> {
@@ -218,7 +220,7 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
 
     private void updateLimits() {
         updateButtons();
-        updateNumberWidth();
+        measureLimits();
     }
 
     private void updateButtons() {
@@ -256,10 +258,12 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
 
     private void write(BigDecimal number) {
         RXNumberSpinner spinner = getSkinnable();
-        if (!Stepping.same(number, spinner.getValue())) {
+        if (Stepping.same(number, spinner.getValue()) || spinner.valueProperty().isBound()) {
+            // The value does not change, but the text may have been edited.
+            showValue();
+        } else {
             spinner.setValue(number);
         }
-        showValue();
     }
 
     // ==================== Editing ====================
@@ -424,10 +428,16 @@ public class RXNumberSpinnerSkin extends RXSkinBase<RXNumberSpinner> {
 
     // The width leaves room for the limits, so that the buttons stay under the pointer
     // while the number grows.
+    private void measureLimits() {
+        RXNumberSpinner spinner = getSkinnable();
+        limitsWidth = Math.max(MIN_DIGITS * metrics.digitWidth('0'),
+                Math.max(widthOf(spinner.getMin()), widthOf(spinner.getMax())));
+        updateNumberWidth();
+    }
+
     private void updateNumberWidth() {
         RXNumberSpinner spinner = getSkinnable();
-        double width = Math.max(MIN_DIGITS * metrics.digitWidth('0'), widthOf(spinner.getValue()));
-        width = Math.max(width, Math.max(widthOf(spinner.getMin()), widthOf(spinner.getMax())));
+        double width = Math.max(limitsWidth, widthOf(spinner.getValue()));
         if (width != numberWidth) {
             numberWidth = width;
             spinner.requestLayout();

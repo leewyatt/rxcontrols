@@ -33,6 +33,8 @@ final class NumberEditor extends TextField {
     private final DecimalFieldConverter parser;
     private final DecimalFieldChangeFilter filter;
     private final TextFormatter<Number> formatter;
+    // The text last written from a number.
+    private String shownText = "";
     // Set while the text is written from the number, which the edit filter and the owner
     // have no part in.
     private boolean showing;
@@ -53,7 +55,8 @@ final class NumberEditor extends TextField {
         formatter = new NumberTextFormatter<>(new StringConverter<>() {
             @Override
             public String toString(Number number) {
-                return FormattedNumber.of(number, numberFormat.get()).text();
+                shownText = FormattedNumber.of(number, numberFormat.get()).text();
+                return shownText;
             }
 
             @Override
@@ -97,9 +100,12 @@ final class NumberEditor extends TextField {
     void show(Number number) {
         showing = true;
         try {
-            formatter.setValue(number);
-            // Setting the same number again leaves the text alone.
-            cancelEdit();
+            if (formatter.getValue() == number) {
+                // Setting the same number again leaves the text alone.
+                cancelEdit();
+            } else {
+                formatter.setValue(number);
+            }
             if (isUndoable() || isRedoable()) {
                 // Undo would put pieces of what was typed into the new text. JavaFX forgets
                 // them when the text is set.
@@ -137,7 +143,7 @@ final class NumberEditor extends TextField {
      * Returns whether the text differs from that of the number shown.
      */
     boolean isChanged() {
-        return !getText().equals(FormattedNumber.of(formatter.getValue(), numberFormat.get()).text());
+        return !getText().equals(shownText);
     }
 
     // Unchanged text is no input: it may have fewer decimals than the number. A typed number
