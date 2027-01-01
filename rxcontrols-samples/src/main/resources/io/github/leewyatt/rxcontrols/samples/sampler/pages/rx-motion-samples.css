@@ -384,6 +384,34 @@
 
 /*******************************************************************************
  *                                                                             *
+ * RXReveal                                                                    *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .reveal-view {
+    -fx-background-color: -fx-text-box-border, -fx-background;
+    -fx-background-insets: 0, 1px;
+    -fx-background-radius: 2px;
+    -fx-padding: 1px;
+}
+
+.example-card .reveal-view > .viewport {
+    -fx-background-color: transparent;
+}
+
+.example-card .feature-panel.tile {
+    -fx-padding: 16px 8px;
+}
+
+.example-card .rx-avatar.rose { -rx-avatar-fill: #e11d48; }
+.example-card .rx-avatar.sky { -rx-avatar-fill: #0284c7; }
+.example-card .rx-avatar.amber { -rx-avatar-fill: #b45309; }
+.example-card .rx-avatar.teal { -rx-avatar-fill: #0f766e; }
+.example-card .rx-avatar.violet { -rx-avatar-fill: #7c3aed; }
+.example-card .rx-avatar.orange { -rx-avatar-fill: #c2410c; }
+.example-card .rx-avatar.indigo { -rx-avatar-fill: #4f46e5; }
+
+/*******************************************************************************
+ *                                                                             *
  * Icons                                                                       *
  *                                                                             *
  ******************************************************************************/
