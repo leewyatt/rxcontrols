@@ -148,6 +148,19 @@ public class RXRevealViewTest {
     }
 
     @Test
+    void aLowThresholdHoldsStillAtTheEdge() throws Exception {
+        open(RXReveal.ShowTrigger.WHILE_IN_VIEW);
+        runFx(() -> {
+            reveal.setViewThreshold(0.01);
+            middle.setMinHeight(200.0);
+        });
+        scrollTo(201.0);
+        waitPulses(60);
+        runFx(() -> assertOutOfSight(middle));
+        assertEntered(top);
+    }
+
+    @Test
     void entersEachTimeAfterItHasBeenOutOfView() throws Exception {
         open(RXReveal.ShowTrigger.EACH_TIME_IN_VIEW);
         scrollTo(300.0);
@@ -276,6 +289,23 @@ public class RXRevealViewTest {
     }
 
     @Test
+    void nodesThatFollowDoNotHoldUpTheReport() throws Exception {
+        open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+        awaitRest(top);
+        List<Boolean> middleMoving = new ArrayList<>();
+        runFx(() -> {
+            reveal.setEnterDuration(Duration.millis(800.0));
+            reveal.setOnShown(event -> middleMoving.add(!middle.getTransforms().isEmpty()));
+            reveal.playEntrance();
+        });
+        awaitCondition(() -> !top.getTransforms().isEmpty());
+        scrollTo(300.0);
+        awaitRest(middle);
+        waitPulses(30);
+        runFx(() -> assertEquals(List.of(true), middleMoving));
+    }
+
+    @Test
     void theEntranceIsNotReportedWhileNothingIsInView() throws Exception {
         open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
         awaitRest(top);
@@ -310,6 +340,28 @@ public class RXRevealViewTest {
         scrollTo(215.0);
         runFx(() -> assertOutOfSight(middle));
         runFx(() -> ((VBox) middle).getChildren().get(0).requestFocus());
+        awaitRest(middle);
+    }
+
+    @Test
+    void aNodeThatShowsNoFocusIsInViewToo() throws Exception {
+        open(RXReveal.ShowTrigger.ONCE_IN_VIEW);
+        Region before = new Region();
+        Region inside = new Region();
+        runFx(() -> {
+            before.setFocusTraversable(true);
+            inside.setFocusTraversable(true);
+            ((VBox) top).getChildren().add(before);
+            ((VBox) middle).getChildren().add(inside);
+            before.requestFocus();
+        });
+        scrollTo(215.0);
+        // Until nothing else asks for a pulse.
+        waitPulses(300);
+        runFx(() -> {
+            assertOutOfSight(middle);
+            inside.requestFocus();
+        });
         awaitRest(middle);
     }
 

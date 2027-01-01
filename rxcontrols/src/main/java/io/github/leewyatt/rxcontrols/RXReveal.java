@@ -14,6 +14,7 @@ import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -105,9 +106,10 @@ public final class RXReveal {
     // However many nodes there are, the last one starts after this many delays.
     private static final int LONGEST_STAGGER = 8;
 
-    // A node leaves the view later than it enters, or it would flicker at the edge.
+    // A node leaves the view later than it enters, or it would flicker at the edge. Both are
+    // parts of the threshold; rounded positions may keep a little of a node out of view.
+    private static final double ENTER_RATIO = 0.99;
     private static final double LEAVE_RATIO = 0.6;
-    private static final double SIGHT_TOLERANCE = 0.01;
 
     // ==================== State ====================
 
@@ -120,8 +122,15 @@ public final class RXReveal {
     // The end the last command still has to report, or null.
     private Boolean commandedEnd;
 
+    // The nodes that playEntrance() found in view first and that end it, or empty if the
+    // command ends with the motion of all nodes.
+    private List<RevealItem> firstInView = List.of();
+
     private final InvalidationListener nodeSceneListener = observable -> onNodeSceneChanged();
     private final Runnable pulseListener = this::onLayoutDone;
+    // A node without a style for its focus can get it without a pulse.
+    private final ChangeListener<Node> focusListener =
+            (observable, before, focused) -> Platform.requestNextPulse();
     private Scene pulseScene;
 
     private final AnimationTimer timer = new AnimationTimer() {
@@ -171,7 +180,8 @@ public final class RXReveal {
     /**
      * Returns the nodes, in the order in which they enter. A node that is listed twice
      * counts once. Nodes that are added while the others are hidden are hidden too; nodes
-     * that are removed are released as the last command wants them, shown or hidden.
+     * that are removed are released as the last command wants them, shown or hidden. Nodes
+     * in different scenes need an instance each.
      *
      * @return the modifiable list; it does not accept {@code null}
      */
@@ -317,6 +327,7 @@ public final class RXReveal {
             items.forEach(RevealItem::show);
         }
         commandedEnd = Boolean.TRUE;
+        firstInView = List.of();
         showing.set(true);
         updateFromOutside();
     }
@@ -338,6 +349,7 @@ public final class RXReveal {
         if (changed || show != isShowing()) {
             entrancePending = false;
             commandedEnd = show;
+            firstInView = List.of();
         }
         if (changed && show) {
             disarmInSight();
@@ -433,9 +445,11 @@ public final class RXReveal {
         }
         entrancePending &= !items.isEmpty();
         updatePulseListener();
-        if (!moving && !entrancePending && commandedEnd != null) {
+        boolean arrived = firstInView.isEmpty() ? !moving : firstInView.stream().noneMatch(RevealItem::isMoving);
+        if (arrived && !entrancePending && commandedEnd != null) {
             EventHandler<ActionEvent> handler = commandedEnd ? getOnShown() : getOnHidden();
             commandedEnd = null;
+            firstInView = List.of();
             if (handler != null) {
                 handler.handle(new ActionEvent(this, null));
             }
@@ -475,10 +489,12 @@ public final class RXReveal {
         }
         if (pulseScene != null) {
             pulseScene.removePostLayoutPulseListener(pulseListener);
+            pulseScene.focusOwnerProperty().removeListener(focusListener);
         }
         pulseScene = scene;
         if (scene != null) {
             scene.addPostLayoutPulseListener(pulseListener);
+            scene.focusOwnerProperty().addListener(focusListener);
         }
     }
 
@@ -521,7 +537,7 @@ public final class RXReveal {
             }
             double sight = NodeSight.visiblePart(item.node());
             boolean inView = sight > 0.0 && (item.contains(focusOwner)
-                    || (item.isInView() ? sight > threshold * LEAVE_RATIO : sight >= threshold - SIGHT_TOLERANCE));
+                    || (item.isInView() ? sight > threshold * LEAVE_RATIO : sight >= threshold * ENTER_RATIO));
             if (inView && !item.isInView() && item.isArmed()) {
                 item.setArmed(false);
                 if (!item.isMoving()) {
@@ -547,7 +563,10 @@ public final class RXReveal {
                 }
             }
         }
-        entrancePending &= arriving.isEmpty();
+        if (entrancePending && !arriving.isEmpty()) {
+            entrancePending = false;
+            firstInView = arriving;
+        }
         startWave(arriving, true, false);
         startWave(leaving, false, false);
     }
