@@ -29,7 +29,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
-  <img alt="RXSampler 首页，包含看板、日期范围日历、波浪进度指示器、七段数码时钟、瀑布流照片墙、堆叠面积图、进度环和音频频谱" src="docs/images/hero-light.png">
+  <img alt="RXSampler 首页，包含看板、日期范围日历、波浪进度指示器、七段数码时钟、瀑布流照片墙、时间线、进度环和音频频谱" src="docs/images/hero-light.png">
 </picture>
 
 ## 亮点

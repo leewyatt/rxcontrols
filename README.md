@@ -29,7 +29,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
-  <img alt="RXSampler overview with a Kanban board, a date range calendar, a wave progress indicator, a seven-segment clock, a masonry photo wall, a stacked area chart, progress rings and an audio spectrum" src="docs/images/hero-light.png">
+  <img alt="RXSampler overview with a Kanban board, a date range calendar, a wave progress indicator, a seven-segment clock, a masonry photo wall, a timeline, progress rings and an audio spectrum" src="docs/images/hero-light.png">
 </picture>
 
 ## Highlights
