@@ -47,11 +47,8 @@ import javafx.util.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Random;
 import java.util.function.Consumer;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.col;
@@ -80,6 +77,13 @@ final class HomeTiles {
     private static final Duration FLOWER_FRAME = Duration.millis(100.0);
     private static final List<Double> CHANGES = List.of(0.056, -0.391, 0.003, 0.0, 1.248, -0.05);
     private static final double CHORD_SIZE = 260.0;
+    // One amount per link of the energy diagram, 0 for a link that is not there. What comes in at
+    // electricity and at heat goes out again.
+    private static final List<List<Integer>> ENERGY_YEARS = List.of(
+            List.of(38, 52, 34, 46, 12, 58, 44, 36, 14, 30, 40, 18, 0, 0),
+            List.of(96, 30, 12, 14, 6, 40, 50, 24, 44, 14, 8, 12, 40, 46),
+            List.of(10, 74, 50, 84, 30, 50, 34, 60, 16, 24, 84, 30, 0, 0),
+            List.of(24, 130, 8, 30, 8, 24, 70, 30, 36, 12, 26, 12, 26, 40));
 
     private record Task(String title, String tag, String owner, int points) {
     }
@@ -476,25 +480,31 @@ final class HomeTiles {
     }
 
     private static Node energy(SampleLifecycle life) {
-        RXSankeyChart chart = new RXSankeyChart(
-                link("solar", "electricity", 38), link("wind", "electricity", 52),
-                link("gas", "electricity", 34), link("gas", "heat", 46),
-                link("oil", "heat", 12), link("oil", "transport", 58),
-                link("electricity", "industry", 44), link("electricity", "homes", 36),
-                link("electricity", "transport", 14), link("electricity", "losses", 30),
-                link("heat", "homes", 40), link("heat", "industry", 18));
-        chart.getNodes().add(new RXChartNode(ui("ChartKit.losses"), Color.web("#8a94a6")));
+        List<RXChartLink> links = List.of(
+                link("solar", "electricity", 0), link("wind", "electricity", 0),
+                link("gas", "electricity", 0), link("gas", "heat", 0),
+                link("oil", "heat", 0), link("oil", "transport", 0),
+                link("electricity", "industry", 0), link("electricity", "homes", 0),
+                link("electricity", "transport", 0), link("electricity", "losses", 0),
+                link("heat", "homes", 0), link("heat", "industry", 0),
+                link("hydro", "electricity", 0), link("electricity", "exports", 0));
+        RXSankeyChart chart = new RXSankeyChart();
+        chart.getNodes().addAll(
+                new RXChartNode(ui("ChartKit.losses"), Color.web("#8a94a6")),
+                new RXChartNode(ui("ChartKit.hydro"), Color.web("#6366f1")),
+                new RXChartNode(ui("ChartKit.exports"), Color.web("#e5484d")));
         chart.setValueTextFactory(value -> Math.round(value.doubleValue()) + " TWh");
         chart.setPrefSize(0.0, 380.0);
         // The tiles beside it decide the height; the chart fills what it gets.
         chart.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        showYear(chart, links, ENERGY_YEARS.get(0));
 
-        List<Double> amounts = chart.getData().stream().map(RXChartLink::getValue).toList();
-        Random random = new Random();
-        Timeline changes = new Timeline(new KeyFrame(Duration.seconds(4.0), event -> {
+        int[] year = {0};
+        Timeline changes = new Timeline(new KeyFrame(Duration.seconds(3.0), event -> {
             // The amounts stand still while they are read.
             if (!chart.isHover()) {
-                changeSources(chart, amounts, random);
+                year[0] = (year[0] + 1) % ENERGY_YEARS.size();
+                showYear(chart, links, ENERGY_YEARS.get(year[0]));
             }
         }));
         changes.setCycleCount(Animation.INDEFINITE);
@@ -502,24 +512,16 @@ final class HomeTiles {
         return chart;
     }
 
-    /**
-     * Gives every source up to 40 percent more or less than its first amount. What comes in
-     * at the nodes behind them is shared out in the same proportions as before.
-     */
-    private static void changeSources(RXSankeyChart chart, List<Double> amounts, Random random) {
-        Map<String, Double> factors = new HashMap<>();
-        Map<String, Double> before = new HashMap<>();
-        Map<String, Double> after = new HashMap<>();
-        for (int i = 0; i < amounts.size(); i++) {
-            RXChartLink link = chart.getData().get(i);
-            String source = link.getSource();
-            double amount = amounts.get(i);
-            double factor = before.containsKey(source) ? after.get(source) / before.get(source)
-                    : factors.computeIfAbsent(source, name -> 0.6 + random.nextDouble() * 0.8);
-            link.setValue(amount * factor);
-            before.merge(link.getTarget(), amount, Double::sum);
-            after.merge(link.getTarget(), amount * factor, Double::sum);
+    /** Shows the links that have an amount; a node comes and goes with its links. */
+    private static void showYear(RXSankeyChart chart, List<RXChartLink> links, List<Integer> amounts) {
+        List<RXChartLink> shown = new ArrayList<>();
+        for (int i = 0; i < links.size(); i++) {
+            links.get(i).setValue(amounts.get(i));
+            if (amounts.get(i) > 0) {
+                shown.add(links.get(i));
+            }
         }
+        chart.getData().setAll(shown);
     }
 
     private static RXChartLink link(String source, String target, double value) {
