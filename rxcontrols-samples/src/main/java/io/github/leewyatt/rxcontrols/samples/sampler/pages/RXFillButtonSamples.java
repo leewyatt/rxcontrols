@@ -30,16 +30,15 @@ public final class RXFillButtonSamples {
     /**
      * Builds the page content.
      *
-     * @param life the page lifecycle, which plays the fill animations once
      * @return the content
      */
-    public static SampleContent create(SampleLifecycle life) {
+    public static SampleContent create() {
         return new SampleContent(
                 example("RXFillButton.description"),
                 List.of(
                         SampleCard.canvas(example("RXFillButton.fillAnimations.title"),
                                 example("RXFillButton.fillAnimations.hint"),
-                                animations(life)),
+                                animations()),
                         SampleCard.medium(example("RXFillButton.colorsAndShapes.title"),
                                 example("RXFillButton.colorsAndShapes.hint"),
                                 colorsAndShapes()),
@@ -56,9 +55,9 @@ public final class RXFillButtonSamples {
 
     // ==================== Fill animations ====================
 
-    private static Node animations(SampleLifecycle life) {
+    private static Node animations() {
         // With six columns, the first five have their vertical counterparts below them.
-        return AnimationGrid.create(life, List.of(
+        return AnimationGrid.create(List.of(
                 named(ui("common.leftToRight"), FillAnimation.LEFT_TO_RIGHT, "LEFT_TO_RIGHT"),
                 named(ui("common.rightToLeft"), FillAnimation.RIGHT_TO_LEFT, "RIGHT_TO_LEFT"),
                 named(ui("common.centerOut"), FillAnimation.CENTER_OUT, "CENTER_OUT"),
