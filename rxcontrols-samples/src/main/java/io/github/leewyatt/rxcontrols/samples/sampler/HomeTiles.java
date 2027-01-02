@@ -13,9 +13,9 @@ import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
 import io.github.leewyatt.rxcontrols.RXMasonryCell;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
-import io.github.leewyatt.rxcontrols.RXTimelineItem;
-import io.github.leewyatt.rxcontrols.RXTimelineView;
 import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
+import io.github.leewyatt.rxcontrols.chart.RXCartesianChart;
+import io.github.leewyatt.rxcontrols.chart.RXLineSeries;
 import io.github.leewyatt.rxcontrols.layout.RXCol;
 import io.github.leewyatt.rxcontrols.layout.RXRow;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleLifecycle;
@@ -40,10 +40,13 @@ import javafx.util.Duration;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.Month;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.col;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.glyph;
@@ -51,6 +54,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.wrapped;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 
 /**
  * The "See them working" tiles of the home page: live, working components in a bento
@@ -61,6 +65,7 @@ final class HomeTiles {
     private static final List<String> PALETTE = List.of("rose", "orange", "amber", "teal", "sky", "indigo", "violet");
     private static final double WALL_MIN_HEIGHT = 320.0;
     private static final double DIGIT_WIDTH = 24.0;
+    private static final double CHART_HEIGHT = 204.0;
     private static final double RING_SIZE = 168.0;
     private static final double RING_STROKE = 16.0;
     private static final double RING_GAP = 4.0;
@@ -110,7 +115,7 @@ final class HomeTiles {
         grid.getChildren().addAll(
                 col(left, 24, 24, 16),
                 wall,
-                col(tile("RXTimelineView", msg("tile.timeline"), timeline(), openType),
+                col(tile("RXCartesianChart", msg("tile.chart"), chart(), openType),
                         24, 12, 8),
                 col(tile("RXCircularProgressIndicator", msg("tile.ring"), rings(),
                         openType), 24, 12, 8),
@@ -344,25 +349,24 @@ final class HomeTiles {
         return face;
     }
 
-    // ==================== Timeline ====================
+    // ==================== Chart ====================
 
-    private static Node timeline() {
-        RXTimelineView timeline = new RXTimelineView(
-                event("09:24", msg("tile.placed"), msg("tile.order"), RXTimelineItem.Type.PRIMARY),
-                event("09:31", msg("tile.paid"), msg("tile.payment"), RXTimelineItem.Type.SUCCESS),
-                event("13:40", msg("tile.delayed"), msg("tile.hub"), RXTimelineItem.Type.WARNING),
-                event("19:15", msg("tile.notified"), msg("tile.email"), RXTimelineItem.Type.INFO));
-        timeline.setOppositeContentVisible(true);
-        timeline.setItemSpacing(6.0);
-        return timeline;
+    private static Node chart() {
+        RXCartesianChart chart = new RXCartesianChart(
+                area("ChartKit.plans", 22, 18, 24, 19, 31, 29, 37, 34),
+                area("ChartKit.shop", 9, 16, 15, 28, 19, 28, 22, 31),
+                area("ChartKit.service", 10, 16, 11, 16, 17, 11, 15, 23));
+        chart.getCategories().setAll(Stream.of(Month.values()).limit(8)
+                .map(month -> month.getDisplayName(TextStyle.SHORT_STANDALONE, Locale.getDefault())).toList());
+        chart.setPrefSize(0.0, CHART_HEIGHT);
+        return chart;
     }
 
-    private static RXTimelineItem event(String time, String title, String description, RXTimelineItem.Type type) {
-        RXTimelineItem item = new RXTimelineItem(title);
-        item.setDescription(description);
-        item.setType(type);
-        item.setOppositeContent(text(time, "time"));
-        return item;
+    private static RXLineSeries area(String key, Number... values) {
+        RXLineSeries series = new RXLineSeries(ui(key), values);
+        series.setAreaVisible(true);
+        series.setStackGroup("revenue");
+        return series;
     }
 
     // ==================== Rings ====================

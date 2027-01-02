@@ -417,8 +417,7 @@
     -fx-text-fill: -home-text;
 }
 
-.sampler-home .home-tile .points,
-.sampler-home .home-tile .time {
+.sampler-home .home-tile .points {
     -fx-font-size: 11px;
     -fx-text-fill: -home-muted;
 }
