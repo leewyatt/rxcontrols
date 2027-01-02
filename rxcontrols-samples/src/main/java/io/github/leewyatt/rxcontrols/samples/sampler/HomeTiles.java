@@ -19,6 +19,7 @@ import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
 import io.github.leewyatt.rxcontrols.chart.RXChartLink;
 import io.github.leewyatt.rxcontrols.chart.RXChartNode;
 import io.github.leewyatt.rxcontrols.chart.RXChordChart;
+import io.github.leewyatt.rxcontrols.chart.RXLinkChart;
 import io.github.leewyatt.rxcontrols.chart.RXSankeyChart;
 import io.github.leewyatt.rxcontrols.layout.RXCol;
 import io.github.leewyatt.rxcontrols.layout.RXRow;
@@ -77,6 +78,12 @@ final class HomeTiles {
     private static final Duration FLOWER_FRAME = Duration.millis(100.0);
     private static final List<Double> CHANGES = List.of(0.056, -0.391, 0.003, 0.0, 1.248, -0.05);
     private static final double CHORD_SIZE = 260.0;
+    // One amount per link of the chord chart. Each set has other cities that lead.
+    private static final List<List<Integer>> TRIP_SEASONS = List.of(
+            List.of(118, 104, 62, 71, 55, 48, 41, 36, 33, 24, 19),
+            List.of(40, 30, 120, 96, 20, 26, 24, 18, 110, 88, 64),
+            List.of(36, 52, 18, 26, 112, 124, 108, 92, 14, 12, 46),
+            List.of(150, 170, 24, 16, 80, 60, 12, 16, 60, 10, 8));
     // One amount per link of the energy diagram, 0 for a link that is not there. What comes in at
     // electricity and at heat goes out again.
     private static final List<List<Integer>> ENERGY_YEARS = List.of(
@@ -124,7 +131,7 @@ final class HomeTiles {
         // Sankey diagram beside them is as high as both.
         VBox numbers = new VBox(16.0,
                 tile("RXNumberFlow", msg("tile.number"), change(life), openType),
-                tile("RXChordChart", msg("tile.chord"), trips(), openType));
+                tile("RXChordChart", msg("tile.chord"), trips(life), openType));
         VBox.setVgrow(numbers.getChildren().get(1), Priority.ALWAYS);
 
         RXRow grid = HomeKit.row(16.0, 16.0);
@@ -465,29 +472,31 @@ final class HomeTiles {
 
     // ==================== Charts ====================
 
-    private static Node trips() {
-        RXChordChart chart = new RXChordChart(
-                link("paris", "london", 118), link("london", "paris", 104),
-                link("paris", "madrid", 62), link("madrid", "paris", 71),
-                link("london", "berlin", 55), link("berlin", "london", 48),
-                link("berlin", "vienna", 41), link("vienna", "berlin", 36),
-                link("rome", "paris", 33), link("madrid", "rome", 24), link("vienna", "rome", 19));
+    private static Node trips(SampleLifecycle life) {
+        List<RXChartLink> links = List.of(
+                link("paris", "london"), link("london", "paris"),
+                link("paris", "madrid"), link("madrid", "paris"),
+                link("london", "berlin"), link("berlin", "london"),
+                link("berlin", "vienna"), link("vienna", "berlin"),
+                link("rome", "paris"), link("madrid", "rome"), link("vienna", "rome"));
+        RXChordChart chart = new RXChordChart();
         // The names stand at the arcs.
         chart.setLegendVisible(false);
         chart.setPrefSize(CHORD_SIZE, CHORD_SIZE);
         chart.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        playAmounts(chart, links, TRIP_SEASONS, Duration.seconds(4.0), life);
         return chart;
     }
 
     private static Node energy(SampleLifecycle life) {
         List<RXChartLink> links = List.of(
-                link("solar", "electricity", 0), link("wind", "electricity", 0),
-                link("gas", "electricity", 0), link("gas", "heat", 0),
-                link("oil", "heat", 0), link("oil", "transport", 0),
-                link("electricity", "industry", 0), link("electricity", "homes", 0),
-                link("electricity", "transport", 0), link("electricity", "losses", 0),
-                link("heat", "homes", 0), link("heat", "industry", 0),
-                link("hydro", "electricity", 0), link("electricity", "exports", 0));
+                link("solar", "electricity"), link("wind", "electricity"),
+                link("gas", "electricity"), link("gas", "heat"),
+                link("oil", "heat"), link("oil", "transport"),
+                link("electricity", "industry"), link("electricity", "homes"),
+                link("electricity", "transport"), link("electricity", "losses"),
+                link("heat", "homes"), link("heat", "industry"),
+                link("hydro", "electricity"), link("electricity", "exports"));
         RXSankeyChart chart = new RXSankeyChart();
         chart.getNodes().addAll(
                 new RXChartNode(ui("ChartKit.losses"), Color.web("#8a94a6")),
@@ -497,23 +506,28 @@ final class HomeTiles {
         chart.setPrefSize(0.0, 380.0);
         // The tiles beside it decide the height; the chart fills what it gets.
         chart.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-        showYear(chart, links, ENERGY_YEARS.get(0));
+        playAmounts(chart, links, ENERGY_YEARS, Duration.seconds(3.0), life);
+        return chart;
+    }
 
-        int[] year = {0};
-        Timeline changes = new Timeline(new KeyFrame(Duration.seconds(3.0), event -> {
+    /** Shows one set of amounts after the other, over and over, while the page is shown. */
+    private static void playAmounts(RXLinkChart chart, List<RXChartLink> links, List<List<Integer>> sets,
+                                    Duration interval, SampleLifecycle life) {
+        showAmounts(chart, links, sets.get(0));
+        int[] index = {0};
+        Timeline changes = new Timeline(new KeyFrame(interval, event -> {
             // The amounts stand still while they are read.
             if (!chart.isHover()) {
-                year[0] = (year[0] + 1) % ENERGY_YEARS.size();
-                showYear(chart, links, ENERGY_YEARS.get(year[0]));
+                index[0] = (index[0] + 1) % sets.size();
+                showAmounts(chart, links, sets.get(index[0]));
             }
         }));
         changes.setCycleCount(Animation.INDEFINITE);
         life.playWhileShown(changes);
-        return chart;
     }
 
     /** Shows the links that have an amount; a node comes and goes with its links. */
-    private static void showYear(RXSankeyChart chart, List<RXChartLink> links, List<Integer> amounts) {
+    private static void showAmounts(RXLinkChart chart, List<RXChartLink> links, List<Integer> amounts) {
         List<RXChartLink> shown = new ArrayList<>();
         for (int i = 0; i < links.size(); i++) {
             links.get(i).setValue(amounts.get(i));
@@ -524,7 +538,7 @@ final class HomeTiles {
         chart.getData().setAll(shown);
     }
 
-    private static RXChartLink link(String source, String target, double value) {
-        return new RXChartLink(ui("ChartKit." + source), ui("ChartKit." + target), value);
+    private static RXChartLink link(String source, String target) {
+        return new RXChartLink(ui("ChartKit." + source), ui("ChartKit." + target), 0.0);
     }
 }
