@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>The components JavaFX doesn't ship with.</b><br>
-  140+ controls and layouts for JavaFX 17+ desktop applications.
+  160+ controls and layouts for JavaFX 17+ desktop applications.
 </p>
 
 <p align="center">
@@ -67,6 +67,16 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
+      <img alt="A Sankey diagram of energy from source to use, a radar chart of two designs, a chord chart of trips between cities and a stream chart of music genres" src="docs/images/charts.png"><br>
+      <b>Charts.</b> 14 kinds, with legends, tooltips and smooth changes of the data.
+    </td>
+    <td width="50%" valign="top">
+      <img alt="BBCode source on the left, and on the right the same text with a heading, a quote, a list, a table and a code block" src="docs/images/bbcode-view.png"><br>
+      <b>Formatted text.</b> BBCode with quotes, lists, tables, code and your own tags.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
       <img alt="A project table with check boxes, status tags, progress bars, a summary row and an Open button that stays put while the other columns scroll" src="docs/images/table-view.png"><br>
       <b>Tables.</b> Frozen columns, sorting, filter buttons, a summary row and any node in a cell.
     </td>
@@ -112,14 +122,14 @@ Maven:
 <dependency>
     <groupId>io.github.leewyatt</groupId>
     <artifactId>rxcontrols</artifactId>
-    <version>12.2.0</version>
+    <version>12.3.0</version>
 </dependency>
 ```
 
 Gradle (Kotlin DSL):
 
 ```kotlin
-implementation("io.github.leewyatt:rxcontrols:12.2.0")
+implementation("io.github.leewyatt:rxcontrols:12.3.0")
 ```
 
 > **Coming from RXControls 8.x or 11.x?** RXControls 12 is a rewrite for JavaFX 17 and later, with a new group ID and new packages under `io.github.leewyatt.rxcontrols`. Versions 8.x and 11.x were published through JitPack as `com.github.leewyatt:rxcontrols`, with packages under `com.leewyatt.rxcontrols`. Their API is not compatible with RXControls 12. From RXControls 12 on, version numbers follow semantic versioning and no longer track the JavaFX version.

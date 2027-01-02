@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>补上 JavaFX 没有自带的组件。</b><br>
-  面向 JavaFX 17+ 桌面应用的 140 多个控件和布局。
+  面向 JavaFX 17+ 桌面应用的 160 多个控件和布局。
 </p>
 
 <p align="center">
@@ -67,6 +67,16 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
+      <img alt="能源从来源到用途的桑基图、两个方案的雷达图、城市间往来的和弦图和音乐流派的河流图" src="docs/images/charts.png"><br>
+      <b>图表。</b>14 种图表，带图例和数值提示，数据变化时平滑过渡。
+    </td>
+    <td width="50%" valign="top">
+      <img alt="左侧是 BBCode 源文本，右侧是同一段文字显示出的标题、引用、列表、表格和代码块" src="docs/images/bbcode-view.png"><br>
+      <b>带格式的文字。</b>用 BBCode 显示引用、列表、表格和代码，也可以自定义标签。
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
       <img alt="项目表格，带复选框、状态标签、进度条和合计行，滚动其他列时“Open”按钮保持不动" src="docs/images/table-view.png"><br>
       <b>表格。</b>冻结列、排序、筛选按钮、合计行，单元格里可以放任意节点。
     </td>
@@ -112,14 +122,14 @@ Maven：
 <dependency>
     <groupId>io.github.leewyatt</groupId>
     <artifactId>rxcontrols</artifactId>
-    <version>12.2.0</version>
+    <version>12.3.0</version>
 </dependency>
 ```
 
 Gradle（Kotlin DSL）：
 
 ```kotlin
-implementation("io.github.leewyatt:rxcontrols:12.2.0")
+implementation("io.github.leewyatt:rxcontrols:12.3.0")
 ```
 
 > **从 RXControls 8.x 或 11.x 升级？** RXControls 12 是面向 JavaFX 17 及更高版本的重写，使用新的 group ID，包名改为 `io.github.leewyatt.rxcontrols`。8.x 和 11.x 通过 JitPack 发布，坐标为 `com.github.leewyatt:rxcontrols`，包名为 `com.leewyatt.rxcontrols`。它们的 API 与 RXControls 12 不兼容。从 RXControls 12 开始，版本号遵循语义化版本，不再跟随 JavaFX 版本。

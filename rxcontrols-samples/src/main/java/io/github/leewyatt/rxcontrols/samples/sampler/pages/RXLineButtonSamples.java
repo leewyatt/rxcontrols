@@ -39,10 +39,9 @@ public final class RXLineButtonSamples {
     /**
      * Builds the page content.
      *
-     * @param life the page lifecycle, which plays the line animations once
      * @return the content
      */
-    public static SampleContent create(SampleLifecycle life) {
+    public static SampleContent create() {
         return new SampleContent(
                 example("RXLineButton.description"),
                 List.of(
@@ -51,7 +50,7 @@ public final class RXLineButtonSamples {
                                 siteHeader()),
                         SampleCard.canvas(example("RXLineButton.lineAnimations.title"),
                                 example("RXLineButton.lineAnimations.hint"),
-                                animations(life)),
+                                animations()),
                         SampleCard.medium(example("RXLineButton.articleActions.title"),
                                 example("RXLineButton.articleActions.hint"),
                                 article()),
@@ -113,8 +112,8 @@ public final class RXLineButtonSamples {
 
     // ==================== Line animations ====================
 
-    private static Node animations(SampleLifecycle life) {
-        return AnimationGrid.create(life, List.of(
+    private static Node animations() {
+        return AnimationGrid.create(List.of(
                 named(ui("common.leftToRight"), LineAnimation.UNDERLINE_LEFT_TO_RIGHT, "UNDERLINE_LEFT_TO_RIGHT"),
                 named(ui("common.rightToLeft"), LineAnimation.UNDERLINE_RIGHT_TO_LEFT, "UNDERLINE_RIGHT_TO_LEFT"),
                 named(ui("common.centerOut"), LineAnimation.UNDERLINE_CENTER_OUT, "UNDERLINE_CENTER_OUT"),

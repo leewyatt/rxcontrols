@@ -67,7 +67,7 @@ final class SamplerHome extends ScrollPane {
 
     private static final String GROUP_ID = "io.github.leewyatt";
     private static final String ARTIFACT_ID = "rxcontrols";
-    private static final String VERSION = "12.2.0";
+    private static final String VERSION = "12.3.0";
     private static final String COORDINATES = GROUP_ID + ":" + ARTIFACT_ID + ":" + VERSION;
     private static final String MAVEN = "<dependency>\n"
             + "    <groupId>" + GROUP_ID + "</groupId>\n"
@@ -139,7 +139,7 @@ final class SamplerHome extends ScrollPane {
                 hero(byCategory, controls, browse),
                 new VBox(SECTION_GAP, examplesHeader(categorySection), HomeTiles.create(lifecycle, this::openType)),
                 categorySection,
-                resources(),
+                resources(byCategory.get(SamplerCategory.CHARTS).size()),
                 author());
         column.getStyleClass().add("home-column");
         column.setMaxWidth(CONTENT_MAX_WIDTH);
@@ -353,10 +353,10 @@ final class SamplerHome extends ScrollPane {
 
     // ==================== Get started and what's new ====================
 
-    private RXRow resources() {
+    private RXRow resources(int charts) {
         RXRow row = HomeKit.row(16.0, 16.0);
         row.setAlign(RXRow.Align.STRETCH);
-        row.getChildren().addAll(col(getStarted(), 24, 24, 12), col(whatsNew(), 24, 24, 12));
+        row.getChildren().addAll(col(getStarted(), 24, 24, 12), col(whatsNew(charts), 24, 24, 12));
         return row;
     }
 
@@ -386,12 +386,13 @@ final class SamplerHome extends ScrollPane {
         return card;
     }
 
-    private Node whatsNew() {
-        VBox list = new VBox(newsRow("RXTableView", msg("home.new"), "success"),
-                newsRow("RXHierarchyView", msg("home.new"), "success"),
-                newsRow("RXSpatialView", msg("home.new"), "success"),
-                newsRow("RXFormPane", msg("home.new"), "success"),
-                newsRow("RXChangeTracker", msg("home.new"), "success"));
+    private Node whatsNew(int charts) {
+        VBox list = new VBox(
+                newsRow(SamplerCategory.CHARTS.title() + " · " + charts, "RXCartesianChart", msg("home.new"), "success"),
+                newsRow("RXReveal", "RXReveal", msg("home.new"), "success"),
+                newsRow("RXBBCodeView", "RXBBCodeView", msg("home.new"), "success"),
+                newsRow("RXNumberSpinner", "RXNumberSpinner", msg("home.new"), "success"),
+                newsRow("RXNumberFlow", "RXNumberFlow", msg("home.new"), "success"));
         list.getStyleClass().add("news-list");
         list.getChildren().get(list.getChildren().size() - 1).getStyleClass().add("last");
         VBox card = new VBox(8.0, text(msg("home.news", VERSION), "card-heading"), list);
@@ -399,12 +400,12 @@ final class SamplerHome extends ScrollPane {
         return card;
     }
 
-    private Button newsRow(String target, String tag, String tagStyle) {
+    private Button newsRow(String name, String target, String tag, String tagStyle) {
         // A badge without content is a standalone pill.
         RXBadge pill = new RXBadge();
         pill.setText(tag);
         pill.getStyleClass().add(tagStyle);
-        HBox content = new HBox(text(target, "news-name"), spacer(), pill);
+        HBox content = new HBox(text(name, "news-name"), spacer(), pill);
         content.setAlignment(Pos.CENTER_LEFT);
 
         Button row = new Button();
