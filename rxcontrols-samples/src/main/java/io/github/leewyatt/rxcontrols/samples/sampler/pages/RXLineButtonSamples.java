@@ -9,8 +9,8 @@ import io.github.leewyatt.rxcontrols.animation.line.LineEdges;
 import io.github.leewyatt.rxcontrols.animation.line.LineOrigin;
 import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import javafx.geometry.Pos;
-import javafx.geometry.VPos;
 import javafx.scene.Node;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
@@ -39,10 +39,9 @@ public final class RXLineButtonSamples {
     /**
      * Builds the page content.
      *
-     * @param life the page lifecycle, which plays the line animations once
      * @return the content
      */
-    public static SampleContent create(SampleLifecycle life) {
+    public static SampleContent create() {
         return new SampleContent(
                 example("RXLineButton.description"),
                 List.of(
@@ -51,7 +50,7 @@ public final class RXLineButtonSamples {
                                 siteHeader()),
                         SampleCard.canvas(example("RXLineButton.lineAnimations.title"),
                                 example("RXLineButton.lineAnimations.hint"),
-                                animations(life)),
+                                animations()),
                         SampleCard.medium(example("RXLineButton.articleActions.title"),
                                 example("RXLineButton.articleActions.hint"),
                                 article()),
@@ -87,24 +86,23 @@ public final class RXLineButtonSamples {
             photo.setContent(photos.get(index));
         };
 
-        Label brand = new Label(ui("common.travel"));
-        brand.getStyleClass().add("brand");
-        RXFlowPane navigation = new RXFlowPane(6.0, 4.0, brand);
-        navigation.setRowValignment(VPos.CENTER);
+        RXFlowPane navigation = new RXFlowPane(6.0, 4.0);
         for (int i = 0; i < places.size(); i++) {
             int index = i;
             RXLineButton place = line(places.get(i), LineAnimation.UNDERLINE_CENTER_OUT);
             place.setOnAction(event -> visit.accept(index));
             navigation.getChildren().add(place);
         }
-        RXLineButton next = line(ui("RXLineButton.nextStop"), LineAnimation.UNDERLINE_LEFT_TO_RIGHT);
-        next.getStyleClass().add("next-button");
-        next.setOnAction(event -> visit.accept((current[0] + 1) % places.size()));
+        RXLineButton nextButton = line(ui("RXLineButton.nextStop"), LineAnimation.UNDERLINE_LEFT_TO_RIGHT);
+        nextButton.getStyleClass().add("next-button");
+        nextButton.setGraphic(ButtonIcons.icon("chevron-icon"));
+        nextButton.setContentDisplay(ContentDisplay.RIGHT);
+        nextButton.setOnAction(event -> visit.accept((current[0] + 1) % places.size()));
 
         BorderPane copy = new BorderPane();
         copy.getStyleClass().add("copy");
         copy.setTop(navigation);
-        copy.setBottom(new VBox(4.0, headline, next));
+        copy.setBottom(new VBox(4.0, headline, nextButton));
         StackPane header = new StackPane(photo, shade, copy);
         header.getStyleClass().add("site-header");
         header.setMinSize(0.0, 300.0);
@@ -114,8 +112,8 @@ public final class RXLineButtonSamples {
 
     // ==================== Line animations ====================
 
-    private static Node animations(SampleLifecycle life) {
-        return AnimationGrid.create(life, List.of(
+    private static Node animations() {
+        return AnimationGrid.create(List.of(
                 named(ui("common.leftToRight"), LineAnimation.UNDERLINE_LEFT_TO_RIGHT, "UNDERLINE_LEFT_TO_RIGHT"),
                 named(ui("common.rightToLeft"), LineAnimation.UNDERLINE_RIGHT_TO_LEFT, "UNDERLINE_RIGHT_TO_LEFT"),
                 named(ui("common.centerOut"), LineAnimation.UNDERLINE_CENTER_OUT, "UNDERLINE_CENTER_OUT"),

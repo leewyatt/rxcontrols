@@ -86,7 +86,7 @@ public final class RXFormPaneSamples {
         RXTextField department = new RXTextField();
         // Not in an RXFormItem: takes a whole row, labels included.
         HBox buttons = new HBox(8.0, solid(ui("common.search")), plain(ui("RXFormPane.clear")));
-        buttons.setAlignment(Pos.CENTER);
+        buttons.setAlignment(Pos.CENTER_RIGHT);
 
         RXFormPane form = new RXFormPane(
                 new RXFormItem(ui("RXFormPane.customer"), customer),
@@ -186,11 +186,9 @@ public final class RXFormPaneSamples {
         RXTextField name = new RXTextField("Ann Lee");
         RXTextField company = new RXTextField();
         RXTextField taxNumber = new RXTextField();
-        RXTextField city = new RXTextField();
         RXFormItem nameItem = required(ui("common.name"), name);
         RXFormItem companyItem = required(ui("RXFormPane.companyName"), company);
         RXFormItem taxItem = required(ui("RXFormPane.taxNumber"), taxNumber);
-        RXFormItem cityItem = required(ui("common.city"), city);
         for (RXFormItem item : List.of(companyItem, taxItem)) {
             item.visibleProperty().bind(forCompany);
             item.managedProperty().bind(forCompany);
@@ -205,13 +203,10 @@ public final class RXFormPaneSamples {
         RXCheck taxCheck = validator.check(taxNumber.textProperty())
                 .errorIf(String::isBlank, ui("RXFormPane.enterTheTaxNumber"))
                 .when(forCompany);
-        RXCheck cityCheck = validator.check(city.textProperty())
-                .errorIf(String::isBlank, ui("RXFormPane.enterTheCity"));
         RXValidationFeedback feedback = new RXValidationFeedback()
                 .show(nameCheck, name, nameItem)
                 .show(companyCheck, company, companyItem)
-                .show(taxCheck, taxNumber, taxItem)
-                .show(cityCheck, city, cityItem);
+                .show(taxCheck, taxNumber, taxItem);
         life.whenDisposed(() -> {
             feedback.dispose();
             validator.dispose();
@@ -226,7 +221,7 @@ public final class RXFormPaneSamples {
             }
         });
         return panel(new RXFormPane(new RXFormItem(ui("RXFormPane.buyer"), kind), nameItem, companyItem, taxItem,
-                cityItem, new RXFormItem(null, next)));
+                new RXFormItem(null, next)));
     }
 
     // ==================== Support ====================

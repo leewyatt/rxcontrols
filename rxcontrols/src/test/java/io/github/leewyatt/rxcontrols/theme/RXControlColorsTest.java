@@ -34,6 +34,7 @@ import io.github.leewyatt.rxcontrols.RXMasonryView;
 import io.github.leewyatt.rxcontrols.RXMenuButton;
 import io.github.leewyatt.rxcontrols.RXMenuItem;
 import io.github.leewyatt.rxcontrols.RXMenuList;
+import io.github.leewyatt.rxcontrols.RXNumberSpinner;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXRangeSlider;
 import io.github.leewyatt.rxcontrols.RXRating;
@@ -1143,6 +1144,7 @@ public class RXControlColorsTest {
             controls.put("cascader", new RXCascader());
             controls.put("date picker", new RXDatePicker());
             controls.put("date range picker", new RXDateRangePicker());
+            controls.put("number spinner", new RXNumberSpinner());
             controls.put("menu button", new RXMenuButton("Menu"));
             controls.put("chip input", new RXChipInput<String>());
             RXChipInput<String> chipInput = new RXChipInput<>();
@@ -1155,7 +1157,8 @@ public class RXControlColorsTest {
             root.applyCss();
             controls.forEach((name, control) -> heights.put(name, control.prefHeight(-1)));
         });
-        for (String field : List.of("select box", "cascader", "date picker", "date range picker")) {
+        for (String field : List.of("select box", "cascader", "date picker", "date range picker",
+                "number spinner")) {
             assertEquals(heights.get("text field"), heights.get(field), 0.0, field + " height under " + host);
         }
         assertEquals(heights.get("native menu button"), heights.get("menu button"), 0.0,
@@ -1457,6 +1460,7 @@ public class RXControlColorsTest {
                 new FocusMember("cascader", RXCascader::new, ".display", "field"),
                 new FocusMember("select box", RXSelectBox::new, ".display", "button"),
                 new FocusMember("chip input", RXChipInput::new, null, "field"),
+                new FocusMember("number spinner", RXNumberSpinner::new, null, "field"),
                 new FocusMember("menu button", () -> new RXMenuButton("Menu"), null, "button"),
                 new FocusMember("color picker", RXColorPicker::new, null, "button"),
                 new FocusMember("chip", () -> new RXChip("Chip"), null, "button"),

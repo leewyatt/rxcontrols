@@ -30,6 +30,7 @@ import javafx.scene.control.IndexedCell;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TreeItem;
 import javafx.scene.layout.Background;
+import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -310,6 +311,28 @@ public class RXAtlantaFXCompatTest {
             });
         });
         assertTrue(mismatches.isEmpty(), String.join("\n", mismatches));
+    }
+
+    /**
+     * The transfer frame shares the background of its list panels under every AtlantaFX theme.
+     *
+     * @throws Exception if the FX action fails
+     */
+    @Test
+    public void transferViewUsesTheSameSurfaceAsItsListPanels() throws Exception {
+        runOnFx(() -> {
+            for (Theme theme : THEMES) {
+                Application.setUserAgentStylesheet(theme.getUserAgentStylesheet());
+                for (boolean nested : List.of(true, false)) {
+                    Region view = focusedView(() -> new RXTransferView<String, String>(Function.identity()), nested);
+                    String context = theme.getName() + (nested ? " nested" : " root");
+                    List<BackgroundFill> fills = view.getBackground().getFills();
+                    Paint surface = fills.get(fills.size() - 1).getFill();
+                    assertEquals(background((Region) view.lookup(".source > .content")), surface, context);
+                    assertEquals(background((Region) view.lookup(".target > .content")), surface, context);
+                }
+            }
+        });
     }
 
     /**

@@ -1,0 +1,5 @@
+.muted-label,
+.hint-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -showcase-caption-color;
+}

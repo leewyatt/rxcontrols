@@ -96,6 +96,8 @@ public class ControlIconSizingTest {
         cases.put(".item > .arrow", () -> new RXNavigationMenu(RXNavigationMenuItem.of("Products", new Label("x"))));
         cases.put(".previous-button > .arrow", RXPagination::new);
         cases.put(".next-button > .arrow", RXPagination::new);
+        cases.put(".increment-button > .icon", RXNumberSpinner::new);
+        cases.put(".decrement-button > .icon", RXNumberSpinner::new);
         cases.put(".step > .container > .indicator", () -> new RXStepper(new RXStep("A")));
         cases.put(".indicator > .check", () -> {
             RXStepper stepper = new RXStepper(new RXStep("A"), new RXStep("B"));

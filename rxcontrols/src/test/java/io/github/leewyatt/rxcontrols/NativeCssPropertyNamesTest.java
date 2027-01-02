@@ -1,5 +1,12 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.chart.RXCartesianChart;
+import io.github.leewyatt.rxcontrols.chart.RXChordChart;
+import io.github.leewyatt.rxcontrols.chart.RXDonutChart;
+import io.github.leewyatt.rxcontrols.chart.RXFunnelChart;
+import io.github.leewyatt.rxcontrols.chart.RXGauge;
+import io.github.leewyatt.rxcontrols.chart.RXRadialBarChart;
+import io.github.leewyatt.rxcontrols.chart.RXSparkline;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import io.github.leewyatt.rxcontrols.layout.RXDashboardPane;
 import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
@@ -19,6 +26,7 @@ import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.StrokeLineCap;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -130,6 +138,15 @@ public class NativeCssPropertyNamesTest {
                 Arguments.of("RXTextView", (Supplier<Node>) RXTextView::new, "text-fill", "red", Color.RED),
                 Arguments.of("RXHighlightTextView", (Supplier<Node>) RXHighlightTextView::new, "text-fill", "red",
                         Color.RED),
+                Arguments.of("RXNumberFlow", (Supplier<Node>) RXNumberFlow::new, "text-fill", "red", Color.RED),
+                Arguments.of("RXNumberFlow", (Supplier<Node>) RXNumberFlow::new, "alignment", "bottom-right",
+                        Pos.BOTTOM_RIGHT),
+                Arguments.of("RXNumberFlow", (Supplier<Node>) RXNumberFlow::new, "animated", FLIP, null),
+                Arguments.of("RXNumberSpinner", (Supplier<Node>) RXNumberSpinner::new, "initial-delay", "70ms",
+                        Duration.millis(70.0)),
+                Arguments.of("RXNumberSpinner", (Supplier<Node>) RXNumberSpinner::new, "repeat-delay", "70ms",
+                        Duration.millis(70.0)),
+                Arguments.of("RXNumberSpinner", (Supplier<Node>) RXNumberSpinner::new, "animated", FLIP, null),
                 Arguments.of("RXAvatar", (Supplier<Node>) RXAvatar::new, "arc-width", "17.5", SIZE),
                 Arguments.of("RXAvatar", (Supplier<Node>) RXAvatar::new, "arc-height", "17.5", SIZE),
                 Arguments.of("RXCircularProgressIndicator", progress, "stroke-line-cap", "square",
@@ -157,7 +174,18 @@ public class NativeCssPropertyNamesTest {
                         "animated", FLIP, null),
                 Arguments.of("RXReactionButton", (Supplier<Node>) RXReactionButton::new, "animated", FLIP, null),
                 Arguments.of("RXFileUploadView", (Supplier<Node>) RXFileUploadView::new, "animated", FLIP, null),
-                Arguments.of("RXKanbanView", (Supplier<Node>) RXKanbanView::new, "animated", FLIP, null));
+                Arguments.of("RXKanbanView", (Supplier<Node>) RXKanbanView::new, "animated", FLIP, null),
+                Arguments.of("RXDonutChart", (Supplier<Node>) RXDonutChart::new, "start-angle", "17.5", SIZE),
+                Arguments.of("RXDonutChart", (Supplier<Node>) RXDonutChart::new, "clockwise", FLIP, null),
+                Arguments.of("RXChordChart", (Supplier<Node>) RXChordChart::new, "start-angle", "17.5", SIZE),
+                Arguments.of("RXRadialBarChart", (Supplier<Node>) RXRadialBarChart::new, "bar-gap", "17.5", SIZE),
+                Arguments.of("RXCartesianChart", (Supplier<Node>) RXCartesianChart::new, "orientation", "horizontal",
+                        Orientation.HORIZONTAL),
+                Arguments.of("RXCartesianChart", (Supplier<Node>) RXCartesianChart::new, "bar-gap", "17.5", SIZE),
+                Arguments.of("RXFunnelChart", (Supplier<Node>) RXFunnelChart::new, "orientation", "horizontal",
+                        Orientation.HORIZONTAL),
+                Arguments.of("RXSparkline", (Supplier<Node>) RXSparkline::new, "animated", FLIP, null),
+                Arguments.of("RXGauge", (Supplier<Node>) RXGauge::new, "animated", FLIP, null));
     }
 
     /** Verifies the {@code -fx-} name reaches the property and the {@code -rx-} name is gone. */

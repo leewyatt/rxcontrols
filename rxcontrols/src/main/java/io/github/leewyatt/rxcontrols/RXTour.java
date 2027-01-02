@@ -773,10 +773,16 @@ public class RXTour extends Control {
      * does not end the tour. In a text field with a {@code TextFormatter},
      * Escape first closes the field's own drop-down, such as autocomplete
      * suggestions, then restores the committed text; when there is neither, it
-     * asks to end the tour, before the field's own event filters see it. A list or tree, an editable table, and a menu button whose menu is
-     * closed are treated the same way. While a cell is edited, Escape first
-     * cancels the edit, also from a formatted text field in the cell. Initial
-     * value is {@code true}. When {@code false}, the tour leaves Escape alone.
+     * asks to end the tour, before the field's own event filters see it. A list
+     * or tree, an editable table, and a menu button whose menu is closed are
+     * treated the same way. While a cell is edited, Escape first cancels the
+     * edit, also from a formatted text field in the cell. Initial value is
+     * {@code true}. When {@code false}, the tour leaves Escape alone.
+     *
+     * <p>In a number field of this library, such as {@link RXDecimalField} or
+     * {@link RXNumberSpinner}, the filters and handlers of the field come before
+     * the end of the tour, unless the field is in a JavaFX list, tree or editable
+     * table.</p>
      *
      * @return the close-on-Escape property
      */

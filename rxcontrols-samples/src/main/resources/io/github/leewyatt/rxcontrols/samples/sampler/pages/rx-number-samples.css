@@ -1,0 +1,141 @@
+.example-card .headline {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.example-card .copy {
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.example-card .muted {
+    -fx-font-size: 12px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.example-card .code,
+.example-card .committed-value {
+    -fx-font-family: monospace;
+    -fx-font-size: 12px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.example-card .committed-value {
+    -fx-text-fill: -sampler-accent-text;
+}
+
+.example-card .panel {
+    -fx-padding: 16px;
+    -fx-background-color: -fx-text-box-border, -fx-background;
+    -fx-background-insets: 0, 1px;
+    -fx-background-radius: 12px, 11px;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXNumberFlow                                                                *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .rx-number-flow {
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.example-card .rx-number-flow.price {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+
+.example-card .rx-number-flow.format-number {
+    -fx-font-size: 18px;
+}
+
+.example-card .rx-number-flow.compare-number,
+.example-card .rx-number-flow.trend-number {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+
+.example-card .rx-transition-label.compare-text .label {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.example-card .rx-number-flow.time-part,
+.example-card .time-separator {
+    -fx-font-size: 34px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.example-card .symbol {
+    -fx-pref-width: 16px;
+    -fx-pref-height: 16px;
+    -fx-background-color: -showcase-caption-color;
+}
+
+.example-card .activity-counter {
+    -fx-padding: 0 8px 0 0;
+}
+
+.example-card .rx-button.activity-button,
+.example-card .rx-toggle-button.like-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 999px;
+    -fx-padding: 6px 4px 6px 10px;
+}
+
+.example-card .rx-button.activity-button:hover,
+.example-card .rx-toggle-button.like-button:hover {
+    -fx-background-color: -fx-hover-base;
+}
+
+.example-card .rx-toggle-button.like-button:selected .symbol {
+    -fx-background-color: #e11d48;
+}
+
+/* Every shape carries 0,0 and 24,24 anchors so it keeps the 24 x 24 icon box. */
+.example-card .play-icon {
+    -fx-shape: "M8 5v14l11-7zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .heart-icon {
+    -fx-shape: "M12 21C5 15 2 12 2 8a5 5 0 0 1 10-2a5 5 0 0 1 10 2c0 4-3 7-10 13zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .comment-icon {
+    -fx-shape: "M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM0 0L0 0M24 24L24 24";
+}
+
+.example-card .trend-badge {
+    -fx-padding: 6px 14px;
+}
+
+.example-card .trend-badge > .rx-number-flow {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.example-card .trend-badge > .arrow {
+    -fx-pref-width: 12px;
+    -fx-pref-height: 12px;
+    -fx-background-color: white;
+    -fx-shape: "M6 0L12 6L10.4 7.6L7.1 4.3V12H4.9V4.3L1.6 7.6L0 6Z";
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXNumberSpinner                                                             *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .rx-number-spinner.round {
+    -fx-font-size: 24px;
+    -fx-background-radius: 999px;
+    -fx-padding: 4px;
+}
+
+.example-card .rx-number-spinner.round > .increment-button,
+.example-card .rx-number-spinner.round > .decrement-button {
+    -fx-background-radius: 999px;
+}

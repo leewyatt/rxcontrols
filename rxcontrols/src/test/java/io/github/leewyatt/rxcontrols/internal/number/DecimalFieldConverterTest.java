@@ -112,6 +112,17 @@ public class DecimalFieldConverterTest {
     }
 
     @Test
+    public void groupingSeparatorOfACurrencyInBareBody() {
+        // In Austrian German a price is grouped by points and a number by spaces.
+        DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(Locale.GERMANY);
+        symbols.setGroupingSeparator('\u00A0');
+        symbols.setMonetaryGroupingSeparator('.');
+        DecimalFieldConverter currency = converterFor(new DecimalFormat("\u00A4 #,##0.00", symbols));
+        assertValue("1234.5", currency.fromString("1.234,50"));
+        assertValue("5", currency.fromString("5."));
+    }
+
+    @Test
     public void germanSuffixCurrencySigns() {
         DecimalFieldConverter de = converterFor(NumberFormat.getCurrencyInstance(Locale.GERMANY));
         // Currency symbol is a suffix and decimal separator is ',': a bare body

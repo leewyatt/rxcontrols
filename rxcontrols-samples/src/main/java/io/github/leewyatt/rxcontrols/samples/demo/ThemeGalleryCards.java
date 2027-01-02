@@ -13,6 +13,7 @@ import io.github.leewyatt.rxcontrols.RXAutoCompleteField;
 import io.github.leewyatt.rxcontrols.RXAvatar;
 import io.github.leewyatt.rxcontrols.RXAvatar.ShapeType;
 import io.github.leewyatt.rxcontrols.RXBadge;
+import io.github.leewyatt.rxcontrols.RXBBCodeView;
 import io.github.leewyatt.rxcontrols.RXBackdrop;
 import io.github.leewyatt.rxcontrols.RXBarSpinner;
 import io.github.leewyatt.rxcontrols.RXBorderBeam;
@@ -80,6 +81,8 @@ import io.github.leewyatt.rxcontrols.RXMonthRange;
 import io.github.leewyatt.rxcontrols.RXMonthRangePicker;
 import io.github.leewyatt.rxcontrols.RXMonthRangeView;
 import io.github.leewyatt.rxcontrols.RXMonthView;
+import io.github.leewyatt.rxcontrols.RXNumberFlow;
+import io.github.leewyatt.rxcontrols.RXNumberSpinner;
 import io.github.leewyatt.rxcontrols.RXPasswordField;
 import io.github.leewyatt.rxcontrols.RXPickerBase;
 import io.github.leewyatt.rxcontrols.RXPlaceholder;
@@ -93,6 +96,7 @@ import io.github.leewyatt.rxcontrols.RXRadioToggleButton;
 import io.github.leewyatt.rxcontrols.RXRangeSlider;
 import io.github.leewyatt.rxcontrols.RXRating;
 import io.github.leewyatt.rxcontrols.RXReactionButton;
+import io.github.leewyatt.rxcontrols.RXReveal;
 import io.github.leewyatt.rxcontrols.RXRibbonBadge;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
 import io.github.leewyatt.rxcontrols.RXSearchField;
@@ -157,6 +161,26 @@ import io.github.leewyatt.rxcontrols.animation.line.LineAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFlip;
 import io.github.leewyatt.rxcontrols.animation.page.AnimSlide;
+import io.github.leewyatt.rxcontrols.chart.RXBarSeries;
+import io.github.leewyatt.rxcontrols.chart.RXBulletChart;
+import io.github.leewyatt.rxcontrols.chart.RXBulletItem;
+import io.github.leewyatt.rxcontrols.chart.RXCartesianChart;
+import io.github.leewyatt.rxcontrols.chart.RXChartItem;
+import io.github.leewyatt.rxcontrols.chart.RXChartLink;
+import io.github.leewyatt.rxcontrols.chart.RXChartSeries;
+import io.github.leewyatt.rxcontrols.chart.RXChordChart;
+import io.github.leewyatt.rxcontrols.chart.RXDonutChart;
+import io.github.leewyatt.rxcontrols.chart.RXFunnelChart;
+import io.github.leewyatt.rxcontrols.chart.RXGauge;
+import io.github.leewyatt.rxcontrols.chart.RXHeatmapChart;
+import io.github.leewyatt.rxcontrols.chart.RXLineSeries;
+import io.github.leewyatt.rxcontrols.chart.RXRadarChart;
+import io.github.leewyatt.rxcontrols.chart.RXRadialBarChart;
+import io.github.leewyatt.rxcontrols.chart.RXRoseChart;
+import io.github.leewyatt.rxcontrols.chart.RXSankeyChart;
+import io.github.leewyatt.rxcontrols.chart.RXSparkline;
+import io.github.leewyatt.rxcontrols.chart.RXStreamChart;
+import io.github.leewyatt.rxcontrols.chart.RXTreemapChart;
 import io.github.leewyatt.rxcontrols.layout.RXDashboardCard;
 import io.github.leewyatt.rxcontrols.layout.RXDashboardPane;
 import io.github.leewyatt.rxcontrols.layout.RXFormItem;
@@ -166,6 +190,7 @@ import io.github.leewyatt.rxcontrols.spectrum.VisRadial;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import java.math.BigDecimal;
+import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -244,18 +269,23 @@ final class ThemeGalleryCards {
         list.add(card("RXAvatar", "Image, initials or icon in a circle or rounded square.", buildRXAvatar()));
         list.add(card("RXBackdrop", "Fading scrim that dims the content beneath it.", buildRXBackdrop()));
         list.add(card("RXBadge", "Count, text or dot indicator on a corner of any node.", buildRXBadge()));
+        list.add(card("RXBBCodeView", "Formatted text from BBCode, with links, lists and tables.",
+                buildRXBBCodeView()));
         list.add(card("RXBarSpinner", "Decorative loading bars.", buildRXBarSpinner()));
         list.add(card("RXBorderBeam", "Fading highlight running round a border.", buildRXBorderBeam()));
         list.add(card("RXBreadcrumbBar", "Path trail with sibling menus and overflow.", buildRXBreadcrumbBar()));
+        list.add(card("RXBulletChart", "Values against their targets.", buildRXBulletChart()));
         list.add(card("RXButton", "Button with bounded ripple feedback.", buildRXButton()));
         list.add(card("RXCalendarView", "Month calendar with month and year drill-up.", buildRXCalendarView()));
         list.add(wide("RXCarousel", "Paged carousel with animated page transitions.", buildRXCarousel()));
+        list.add(card("RXCartesianChart", "Lines, areas, bars and ranges on common axes.", buildRXCartesianChart()));
         list.add(wide("RXCascader", "Drop-down selector for hierarchical options.", buildRXCascader()));
         list.add(wide("RXCascaderView", "Inline multi-column hierarchy browser.", buildRXCascaderView()));
         list.add(card("RXCheckBox", "Check box with halo and ripple feedback.", buildRXCheckBox()));
         list.add(card("RXChip", "Compact tag with an optional remove action.", buildRXChip()));
         list.add(card("RXChipInput", "Text field that turns entries into chips.", buildRXChipInput()));
         list.add(card("RXChipSet", "Wrapping group of selectable chips.", buildRXChipSet()));
+        list.add(card("RXChordChart", "Amounts between a few nodes as ribbons in a ring.", buildRXChordChart()));
         list.add(card("RXCircularProgressIndicator", "Ring progress with centered text.", buildRXCircularProgressIndicator()));
         list.add(card("RXClipPathImageView", "Image clipped to an SVG path.", buildRXClipPathImageView()));
         list.add(card("RXCommandPalette", "Commands found by typing, over the window.", buildRXCommandPalette()));
@@ -270,6 +300,7 @@ final class ThemeGalleryCards {
         list.add(card("RXDecimalField", "Locale-aware decimal number input.", buildRXDecimalField()));
         list.add(card("RXDialog", "In-scene modal dialog shown over the page.", buildRXDialog()));
         list.add(card("RXDigit", "Seven-segment numeric glyph.", buildRXDigit()));
+        list.add(card("RXDonutChart", "Shares of a whole with the total in the middle.", buildRXDonutChart()));
         list.add(card("RXDotPulse", "Decorative loading dots.", buildRXDotPulse()));
         list.add(card("RXDoubleField", "Double number input with range checks.", buildRXDoubleField()));
         list.add(card("RXDrawerPane", "Content with a sliding overlay drawer.", buildRXDrawerPane()));
@@ -280,6 +311,9 @@ final class ThemeGalleryCards {
         list.add(card("RXFilterField", "Filter box that lists earlier filters only on request.", buildRXFilterField()));
         list.add(card("RXFloatingActionButton", "Circular button for the primary action.", buildRXFloatingActionButton()));
         list.add(card("RXFormPane", "Labels, inputs, help and messages that line up.", buildRXFormPane()));
+        list.add(card("RXFunnelChart", "How many get to each stage.", buildRXFunnelChart()));
+        list.add(card("RXGauge", "A value on a segmented or continuous arc.", buildRXGauge()));
+        list.add(card("RXHeatmapChart", "A table of values as colored cells.", buildRXHeatmapChart()));
         list.add(card("RXHierarchyView", "Cards and lines that show a hierarchy.", buildRXHierarchyView()));
         list.add(card("RXHighlightTextView", "Selectable text with highlighted keywords.", buildRXHighlightTextView()));
         list.add(card("RXHoldButton", "Fires only after being held down.", buildRXHoldButton()));
@@ -306,19 +340,27 @@ final class ThemeGalleryCards {
         list.add(card("RXMonthRangePicker", "Start and end months picked on two linked years.", buildRXMonthRangePicker()));
         list.add(wide("RXMonthRangeView", "Linked years of months for picking a month range.", buildRXMonthRangeView()));
         list.add(card("RXMonthView", "Twelve-month grid with a year header.", buildRXMonthView()));
+        list.add(card("RXNumberFlow", "Number whose digits roll to the next value.", buildRXNumberFlow()));
+        list.add(card("RXNumberSpinner", "Number with buttons, typing and rolling digits.",
+                buildRXNumberSpinner()));
         list.add(card("RXPasswordField", "Password field with side slots and reveal.", buildRXPasswordField()));
         list.add(card("RXPlaceholder", "Empty-state message with actions.", buildRXPlaceholder()));
         list.add(card("RXQuarterPicker", "Calendar quarter picker.", buildRXQuarterPicker()));
         list.add(card("RXQuarterRangePicker", "Start and end quarters picked on two linked years.", buildRXQuarterRangePicker()));
         list.add(wide("RXQuarterRangeView", "Linked years of quarters for picking a quarter range.", buildRXQuarterRangeView()));
         list.add(card("RXQuarterView", "Four quarters of a year.", buildRXQuarterView()));
+        list.add(card("RXRadarChart", "Several respects compared at once.", buildRXRadarChart()));
+        list.add(card("RXRadialBarChart", "Values as rings on their tracks.", buildRXRadialBarChart()));
         list.add(card("RXRadioButton", "Radio button with halo and ripple feedback.", buildRXRadioButton()));
         list.add(card("RXRadioToggleButton", "Toggle buttons that select like radio buttons.", buildRXRadioToggleButton()));
         list.add(card("RXRangeSlider", "Slider with a low and a high thumb.", buildRXRangeSlider()));
         list.add(card("RXRating", "Star rating with half steps and exact averages.", buildRXRating()));
         list.add(card("RXReactionButton", "Like / favorite toggle that bursts when selected.", buildRXReactionButton()));
+        list.add(card("RXReveal", "Nodes that enter and leave one after the other.", buildRXReveal()));
         list.add(card("RXRibbonBadge", "Text ribbon folded over the edge of a card.", buildRXRibbonBadge()));
         list.add(card("RXRipplePane", "Container with ripple and hover feedback.", buildRXRipplePane()));
+        list.add(card("RXRoseChart", "Amounts as petals of the same angle.", buildRXRoseChart()));
+        list.add(card("RXSankeyChart", "How amounts flow from stage to stage.", buildRXSankeyChart()));
         list.add(card("RXSearchField", "Search field with recent searches and suggestions in one popup.",
                 buildRXSearchField()));
         list.add(card("RXSeekBar", "Seek bar with buffered progress.", buildRXSeekBar()));
@@ -331,9 +373,11 @@ final class ThemeGalleryCards {
         list.add(card("RXSkeletonPane", "Swaps a skeleton for the content once loaded.", buildRXSkeletonPane()));
         list.add(card("RXSlider", "Material slider with a value bubble.", buildRXSlider()));
         list.add(card("RXSnackbarHost", "Short, auto-hiding notices.", buildRXSnackbarHost()));
+        list.add(card("RXSparkline", "The course of a row of numbers in one line.", buildRXSparkline()));
         list.add(card("RXSpatialView", "Cards at positions of their own on a large plane.", buildRXSpatialView()));
         list.add(card("RXSpeedDial", "Floating button that fans out related actions.", buildRXSpeedDial()));
         list.add(card("RXStatePane", "Loading overlay over content.", buildRXStatePane()));
+        list.add(card("RXStreamChart", "Parts of a whole as bands over time.", buildRXStreamChart()));
         list.add(card("RXSwitchButton", "On / off switch.", buildRXSwitchButton()));
         list.add(wide("RXTabPane", "Tabs with a sliding underline indicator.", buildRXTabPane()));
         list.add(wide("RXTableView", "Virtualized table with frozen columns and a summary row.",
@@ -354,6 +398,7 @@ final class ThemeGalleryCards {
         list.add(card("RXTransitionButton", "Button that flips to alternate content.", buildRXTransitionButton()));
         list.add(card("RXTransitionLabel", "Label that animates text changes.", buildRXTransitionLabel()));
         list.add(card("RXTransitionPane", "Container that animates content changes.", buildRXTransitionPane()));
+        list.add(card("RXTreemapChart", "Shares of a whole as areas.", buildRXTreemapChart()));
         list.add(card("RXTreeView", "Tree that loads its branches in pages.", buildRXTreeView()));
         list.add(card("RXWaveProgressIndicator", "Circular progress filled by a wave.", buildRXWaveProgressIndicator()));
         list.add(card("RXWeekPicker", "Text field with a popup calendar that picks whole weeks.", buildRXWeekPicker()));
@@ -366,6 +411,12 @@ final class ThemeGalleryCards {
         list.add(wide("RXYearRangeView", "Linked decades for picking a year range.", buildRXYearRangeView()));
         list.add(card("RXYearView", "Decade grid of years.", buildRXYearView()));
         return list;
+    }
+
+    private static Node sizedChart(Region chart) {
+        chart.setPrefSize(250.0, 190.0);
+        chart.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        return chart;
     }
 
     private static NamedControl card(String name, String description, Node node) {
@@ -455,6 +506,97 @@ final class ThemeGalleryCards {
         VBox box = new VBox(20.0, icons, labeled);
         box.setAlignment(Pos.CENTER);
         return box;
+    }
+
+    private static Node buildRXBulletChart() {
+        RXBulletChart chart = new RXBulletChart(new RXBulletItem("Online", 92, 88), new RXBulletItem("Retail", 68, 83),
+                new RXBulletItem("Other", 35, 57));
+        return sizedChart(chart);
+    }
+
+    private static Node buildRXCartesianChart() {
+        RXLineSeries orders = new RXLineSeries("Orders", 32, 45, 39, 56, 71, 62);
+        RXBarSeries returns = new RXBarSeries("Returns", 12, 18, 14, 22, 27, 21);
+        RXCartesianChart chart = new RXCartesianChart(returns, orders);
+        chart.getCategories().setAll("Jan", "Feb", "Mar", "Apr", "May", "Jun");
+        return sizedChart(chart);
+    }
+
+    private static Node buildRXDonutChart() {
+        RXDonutChart chart = new RXDonutChart(new RXChartItem("Direct", 52), new RXChartItem("Search", 33),
+                new RXChartItem("Other", 40));
+        chart.setTotalText("Visits");
+        return sizedChart(chart);
+    }
+
+    private static Node buildRXRoseChart() {
+        RXRoseChart chart = new RXRoseChart(new RXChartItem("Spring", 42), new RXChartItem("Summer", 61),
+                new RXChartItem("Autumn", 38), new RXChartItem("Winter", 24));
+        return sizedChart(chart);
+    }
+
+    private static Node buildRXStreamChart() {
+        RXStreamChart chart = new RXStreamChart(new RXChartSeries("Pop", 32, 38, 45, 41, 36, 30),
+                new RXChartSeries("Rock", 24, 22, 19, 23, 28, 31), new RXChartSeries("Jazz", 12, 14, 19, 22, 17, 13));
+        chart.getCategories().setAll("Jan", "Feb", "Mar", "Apr", "May", "Jun");
+        return sizedChart(chart);
+    }
+
+    private static Node buildRXChordChart() {
+        RXChordChart chart = new RXChordChart(new RXChartLink("Paris", "London", 118),
+                new RXChartLink("London", "Paris", 104), new RXChartLink("Madrid", "Paris", 71),
+                new RXChartLink("London", "Madrid", 39));
+        return sizedChart(chart);
+    }
+
+    private static Node buildRXSankeyChart() {
+        RXSankeyChart chart = new RXSankeyChart(new RXChartLink("Wind", "Power", 52),
+                new RXChartLink("Gas", "Power", 34), new RXChartLink("Gas", "Homes", 24),
+                new RXChartLink("Power", "Homes", 38), new RXChartLink("Power", "Industry", 48));
+        return sizedChart(chart);
+    }
+
+    private static Node buildRXFunnelChart() {
+        RXFunnelChart chart = new RXFunnelChart(new RXChartItem("Visits", 120), new RXChartItem("Carts", 74),
+                new RXChartItem("Orders", 41));
+        return sizedChart(chart);
+    }
+
+    private static Node buildRXSparkline() {
+        RXSparkline sparkline = new RXSparkline(12, 18, 15, 22, 19, 27, 24, 31);
+        sparkline.setType(RXSparkline.Type.AREA);
+        sparkline.setPrefSize(200.0, 40.0);
+        sparkline.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        return sparkline;
+    }
+
+    private static Node buildRXGauge() {
+        RXGauge gauge = new RXGauge(76);
+        gauge.setCaption("Goal");
+        gauge.setPrefSize(190.0, 160.0);
+        gauge.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        return gauge;
+    }
+
+    private static Node buildRXHeatmapChart() {
+        RXHeatmapChart chart = new RXHeatmapChart(new RXChartSeries("Mon", 2, 5, 9, 7, 3),
+                new RXChartSeries("Tue", 1, 6, 8, 9, 4), new RXChartSeries("Wed", 0, 3, 7, 6, 2));
+        chart.getCategories().setAll("8", "10", "12", "14", "16");
+        return sizedChart(chart);
+    }
+
+    private static Node buildRXRadarChart() {
+        RXRadarChart chart = new RXRadarChart(new RXChartSeries("A", 92, 68, 82, 64, 90),
+                new RXChartSeries("B", 55, 88, 55, 82, 48));
+        chart.getCategories().setAll("Speed", "Usability", "Stability", "Upkeep", "Price");
+        return sizedChart(chart);
+    }
+
+    private static Node buildRXRadialBarChart() {
+        RXRadialBarChart chart = new RXRadialBarChart(new RXChartItem("CPU", 86), new RXChartItem("Memory", 72),
+                new RXChartItem("Disk", 61));
+        chart.setBarThickness(14.0);
+        return sizedChart(chart);
     }
 
     private static Node buildRXRibbonBadge() {
@@ -573,6 +715,12 @@ final class ThemeGalleryCards {
 
     private static Node buildRXTimeView() {
         return viewCard(new RXTimeView(LocalTime.of(14, 30)));
+    }
+
+    private static Node buildRXTreemapChart() {
+        RXTreemapChart chart = new RXTreemapChart(new RXChartItem("East", 40), new RXChartItem("South", 24),
+                new RXChartItem("North", 16), new RXChartItem("West", 10));
+        return sizedChart(chart);
     }
 
     private static Node buildRXWeekView() {
@@ -1225,6 +1373,17 @@ final class ThemeGalleryCards {
         return row;
     }
 
+    private static Node buildRXReveal() {
+        HBox chips = new HBox(8.0, new RXChip("Design"), new RXChip("Build"), new RXChip("Ship"));
+        chips.setAlignment(Pos.CENTER);
+        RXReveal reveal = new RXReveal(chips.getChildren());
+        RXButton button = new RXButton("Show / hide");
+        button.setOnAction(event -> reveal.toggle());
+        VBox box = new VBox(14.0, chips, button);
+        box.setAlignment(Pos.CENTER);
+        return box;
+    }
+
     private static Node buildRXRipplePane() {
         Label eyebrow = new Label("NOVA TEAM");
         eyebrow.setStyle("-fx-font-size: 11px; -fx-text-fill: #0f766e; -fx-font-weight: bold;");
@@ -1485,6 +1644,19 @@ final class ThemeGalleryCards {
         return textView;
     }
 
+    private static Node buildRXBBCodeView() {
+        RXBBCodeView view = new RXBBCodeView("""
+                [quote=Mina]Is the [b]new release[/b] out?[/quote]
+                Yes, see the [url=https://example.com/notes]release notes[/url].
+                [list]
+                [*]Lists can be [color=#f97316]colored[/color]
+                [*]Quotes can be [i]nested[/i]
+                [/list]""");
+        view.setPrefWidth(280.0);
+        view.setMaxWidth(Double.MAX_VALUE);
+        return view;
+    }
+
     private static Node buildRXTimelineView() {
         RXTimelineItem placed = new RXTimelineItem("Placed");
         placed.setDescription("Order created.");
@@ -1596,6 +1768,31 @@ final class ThemeGalleryCards {
         ticker.setCycleCount(Timeline.INDEFINITE);
         ticker.play();
         return label;
+    }
+
+    private static Node buildRXNumberFlow() {
+        List<Double> amounts = List.of(998.5, 1002.25, 1240.0, 985.75);
+        RXNumberFlow flow = new RXNumberFlow(amounts.get(0));
+        flow.setNumberFormat(NumberFormat.getCurrencyInstance(Locale.US));
+        flow.setStyle("-fx-font-size: 28px;");
+        int[] index = {0};
+        Timeline ticker = new Timeline(new KeyFrame(Duration.seconds(2.2), event -> {
+            index[0] = (index[0] + 1) % amounts.size();
+            flow.setValue(amounts.get(index[0]));
+        }));
+        ticker.setCycleCount(Timeline.INDEFINITE);
+        ticker.play();
+        return flow;
+    }
+
+    private static Node buildRXNumberSpinner() {
+        RXNumberSpinner weight = new RXNumberSpinner(0, 20, 1.5);
+        weight.setStep(0.25);
+        weight.setNumberFormat(new DecimalFormat("0.00 kg"));
+        weight.setButtonLayout(RXNumberSpinner.ButtonLayout.END_VERTICAL);
+        VBox box = new VBox(12.0, new RXNumberSpinner(1, 100, 9), weight);
+        box.setAlignment(Pos.CENTER);
+        return box;
     }
 
     private static Node buildRXTransitionPane() {

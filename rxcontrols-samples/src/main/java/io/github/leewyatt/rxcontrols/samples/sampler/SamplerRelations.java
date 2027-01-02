@@ -33,6 +33,7 @@ final class SamplerRelations {
         contains("RXAccordion", "RXTitledPane");
         contains("RXSelectBox", "RXListView");
         contains("RXTransferView", "RXListView");
+        contains("RXNumberSpinner", "RXNumberFlow");
 
         worksWith("RXFormPane", "RXValidator", "RXChangeTracker");
         worksWith("RXValidator", "RXChangeTracker");
@@ -48,7 +49,7 @@ final class SamplerRelations {
         similar("RXMenuButton", "RXSpeedDial", "RXCommandPalette");
         similar("RXChip", "RXChipSet", "RXChipInput");
         similar("RXTextField", "RXMaterialTextField", "RXPasswordField", "RXMaterialPasswordField");
-        similar("NumberField", "MaterialNumberField");
+        similar("NumberField", "MaterialNumberField", "RXNumberSpinner");
         similar("RXAutoCompleteField", "RXAutoCompletion", "RXSearchField", "RXFilterField");
         similar("RXDate", "RXWeek", "RXMonth", "RXQuarter", "RXYear", "RXTime", "RXDateTime");
         similar("RXDateRange", "RXWeekRange", "RXMonthRange", "RXQuarterRange", "RXYearRange",
@@ -70,7 +71,14 @@ final class SamplerRelations {
         similar("RXFlowPane", "RXTilePane");
         similar("RXKanbanView", "RXStepper", "RXSegmentedStepIndicator", "RXTimelineView");
         similar("RXSegmentedStepIndicator", "RXSegmentedProgressBar");
-        similar("RXTextView", "RXHighlightTextView");
+        similar("RXTextView", "RXHighlightTextView", "RXBBCodeView");
+        similar("RXDonutChart", "RXRoseChart", "RXRadialBarChart", "RXTreemapChart");
+        similar("RXCartesianChart", "RXHeatmapChart", "RXRadarChart", "RXBulletChart");
+        similar("RXGauge", "RXBulletChart", "RXRadialBarChart", "RXCircularProgressIndicator");
+        similar("RXFunnelChart", "RXSankeyChart", "RXChordChart");
+        similar("RXFunnelChart", "RXBulletChart");
+        similar("RXStreamChart", "RXCartesianChart");
+        similar("RXSparkline", "RXCartesianChart");
         similar("RXBadge", "RXRibbonBadge");
         similar("RXCircularProgressIndicator", "RXWaveProgressIndicator", "RXSegmentedProgressBar");
         similar("RXBarSpinner", "RXDotPulse", "RXSkeleton", "RXStatePane", "RXPlaceholder");
@@ -82,7 +90,9 @@ final class SamplerRelations {
         similar("RXImageView", "RXImagePane", "RXClipPathImageView", "RXAvatar", "RXZoomPane");
         similar("RXLrcView", "RXLrcLineView", "RXAudioSpectrum");
         similar("RXTransitionLabel", "RXFillLabel", "RXLineLabel", "RXDigit");
+        similar("RXNumberFlow", "RXTransitionLabel", "RXDigit");
         similar("RXBursts", "RXBorderBeam", "RXRipplePane");
+        similar("RXReveal", "RXTransitionPane");
 
         // Worth a look from the first page, but not the other way round.
         seeAlso("RXAccordion", "RXTabPane");
@@ -105,6 +115,7 @@ final class SamplerRelations {
         seeAlso("RXRadioButton", "RXChipSet", "RXCascader");
         seeAlso("RXRangeSlider", "NumberField");
         seeAlso("RXRating", "RXReactionButton");
+        seeAlso("RXReveal", "RXTitledPane");
         seeAlso("RXRipplePane", "RXButton");
         seeAlso("RXRow", "RXTilePane");
         seeAlso("RXSegmentedControl", "RXChipSet");

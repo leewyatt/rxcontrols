@@ -86,11 +86,12 @@ import java.util.function.UnaryOperator;
  * an edit while it is typed, and a reset takes it back. A text the input
  * cannot take over stays an edit, also when it has been accepted. So does one
  * in a date picker of JavaFX 17, which takes a typed date over on Enter
- * only.</p>
+ * only. A number spinner of this library keeps its text to itself: track its
+ * value, which counts as an edit once it has been taken over.</p>
  *
  * <p>A save that starts from the keyboard finds the focus still in the field
  * and the old value in it. Move the focus to the button before reading the
- * values.</p>
+ * values, or call {@code commitValue()} of the field.</p>
  *
  * <p>The tracker observes the values with strong listeners: call
  * {@link #dispose()} when the form goes away before its values do. It needs no

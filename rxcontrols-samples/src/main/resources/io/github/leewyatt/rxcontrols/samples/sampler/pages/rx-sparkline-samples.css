@@ -1,0 +1,31 @@
+.example-card .figure {
+    -fx-padding: 16px;
+    -fx-background-color: -fx-text-box-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 1px;
+    -fx-background-radius: 10px, 9px;
+}
+
+.example-card .figure > .name,
+.example-card .figure .trend {
+    -fx-font-size: 12px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.example-card .figure .value,
+.example-card .load {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.example-card .load {
+    -fx-min-width: 64px;
+}
+
+.example-card .figure.good > .rx-sparkline {
+    -rx-chart-color-1: -rx-chart-increase-color;
+}
+
+.example-card .figure.bad > .rx-sparkline {
+    -rx-chart-color-1: -rx-chart-decrease-color;
+}

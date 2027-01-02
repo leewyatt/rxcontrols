@@ -14,8 +14,8 @@
  * scope further down re-declares every role for the AtlantaFX bridge.         *
  *                                                                             *
  ******************************************************************************/
-.rx-accordion, .rx-audio-spectrum, .rx-auto-complete-field, .rx-avatar, .rx-backdrop, .rx-badge, .rx-bar-spinner, .rx-border-beam, .rx-box, .rx-breadcrumb-bar, .rx-button,
-.rx-calendar-view, .rx-carousel, .rx-cascader, .rx-cascader-view, .rx-check-box, .rx-chip, .rx-chip-set, .rx-chip-input, .rx-circular-progress-indicator,
+.rx-accordion, .rx-audio-spectrum, .rx-auto-complete-field, .rx-avatar, .rx-backdrop, .rx-badge, .rx-bar-spinner, .rx-bbcode-view, .rx-border-beam, .rx-box, .rx-breadcrumb-bar, .rx-button,
+.rx-calendar-view, .rx-carousel, .rx-gauge, .rx-bullet-chart, .rx-treemap-chart, .rx-funnel-chart, .rx-sparkline, .rx-heatmap-chart, .rx-radar-chart, .rx-stream-chart, .rx-chord-chart, .rx-sankey-chart, .rx-cartesian-chart, .rx-radial-bar-chart, .rx-donut-chart, .rx-rose-chart, .rx-cascader, .rx-cascader-view, .rx-check-box, .rx-chip, .rx-chip-set, .rx-chip-input, .rx-circular-progress-indicator,
 .rx-clip-path-image-view, .rx-col, .rx-color-picker, .rx-color-view, .rx-command-palette, .rx-content-pane, .rx-copy-button, .rx-dashboard-card, .rx-dashboard-pane, .rx-dialog, .rx-dialog-content, .rx-digit, .rx-dot-pulse, .rx-drawer-pane,
 .rx-date-picker, .rx-date-range-picker, .rx-date-range-view, .rx-date-time-picker, .rx-date-time-range-picker, .rx-date-time-view, .rx-dual-pane, .rx-file-upload-view, .rx-fill-button, .rx-fill-label, .rx-filter-field, .rx-flow-pane, .rx-form-item, .rx-form-pane,
 .rx-decimal-field, .rx-double-field, .rx-floating-action-button, .rx-hierarchy-view, .rx-highlight-text-view, .rx-hold-button,
@@ -24,7 +24,7 @@
 .rx-masonry-pane, .rx-masonry-view, .rx-month-picker, .rx-month-range-picker, .rx-month-range-view, .rx-month-view,
 .rx-material-decimal-field, .rx-material-double-field, .rx-material-integer-field,
 .rx-material-long-field, .rx-material-text-field, .rx-material-password-field,
-.rx-navigation-menu, .rx-overlay-pane, .rx-paged-pane, .rx-pagination, .rx-password-field, .rx-placeholder, .popup-card, .rx-quarter-picker, .rx-quarter-range-picker, .rx-quarter-range-view, .rx-quarter-view,
+.rx-navigation-menu, .rx-number-flow, .rx-number-spinner, .rx-overlay-pane, .rx-paged-pane, .rx-pagination, .rx-password-field, .rx-placeholder, .popup-card, .rx-quarter-picker, .rx-quarter-range-picker, .rx-quarter-range-view, .rx-quarter-view,
 .rx-radio-button, .rx-radio-toggle-button, .rx-rating,
 .rx-reaction-button, .rx-ribbon-badge, .rx-ripple-pane, .rx-row, .rx-search-field, .rx-seek-bar, .rx-segmented-control,
 .rx-segmented-progress-bar, .rx-segmented-step-indicator, .rx-select-box, .rx-sidebar, .rx-snackbar-host, .rx-speed-dial, .rx-stepper,
@@ -119,18 +119,24 @@
 .rx-theme-atlantafx.rx-badge,
 .rx-theme-atlantafx .rx-bar-spinner,
 .rx-theme-atlantafx.rx-bar-spinner,
+.rx-theme-atlantafx .rx-bbcode-view,
+.rx-theme-atlantafx.rx-bbcode-view,
 .rx-theme-atlantafx .rx-border-beam,
 .rx-theme-atlantafx.rx-border-beam,
 .rx-theme-atlantafx .rx-box,
 .rx-theme-atlantafx.rx-box,
 .rx-theme-atlantafx .rx-breadcrumb-bar,
 .rx-theme-atlantafx.rx-breadcrumb-bar,
+.rx-theme-atlantafx .rx-bullet-chart,
+.rx-theme-atlantafx.rx-bullet-chart,
 .rx-theme-atlantafx .rx-button,
 .rx-theme-atlantafx.rx-button,
 .rx-theme-atlantafx .rx-calendar-view,
 .rx-theme-atlantafx.rx-calendar-view,
 .rx-theme-atlantafx .rx-carousel,
 .rx-theme-atlantafx.rx-carousel,
+.rx-theme-atlantafx .rx-cartesian-chart,
+.rx-theme-atlantafx.rx-cartesian-chart,
 .rx-theme-atlantafx .rx-cascader,
 .rx-theme-atlantafx.rx-cascader,
 .rx-theme-atlantafx .rx-cascader-view,
@@ -169,6 +175,8 @@
 .rx-theme-atlantafx.rx-dialog-content,
 .rx-theme-atlantafx .rx-digit,
 .rx-theme-atlantafx.rx-digit,
+.rx-theme-atlantafx .rx-donut-chart,
+.rx-theme-atlantafx.rx-donut-chart,
 .rx-theme-atlantafx .rx-dot-pulse,
 .rx-theme-atlantafx.rx-dot-pulse,
 .rx-theme-atlantafx .rx-drawer-pane,
@@ -207,6 +215,10 @@
 .rx-theme-atlantafx.rx-double-field,
 .rx-theme-atlantafx .rx-floating-action-button,
 .rx-theme-atlantafx.rx-floating-action-button,
+.rx-theme-atlantafx .rx-gauge,
+.rx-theme-atlantafx.rx-gauge,
+.rx-theme-atlantafx .rx-heatmap-chart,
+.rx-theme-atlantafx.rx-heatmap-chart,
 .rx-theme-atlantafx .rx-highlight-text-view,
 .rx-theme-atlantafx.rx-highlight-text-view,
 .rx-theme-atlantafx .rx-hold-button,
@@ -255,6 +267,10 @@
 .rx-theme-atlantafx.rx-material-password-field,
 .rx-theme-atlantafx .rx-navigation-menu,
 .rx-theme-atlantafx.rx-navigation-menu,
+.rx-theme-atlantafx .rx-number-flow,
+.rx-theme-atlantafx.rx-number-flow,
+.rx-theme-atlantafx .rx-number-spinner,
+.rx-theme-atlantafx.rx-number-spinner,
 .rx-theme-atlantafx .rx-overlay-pane,
 .rx-theme-atlantafx.rx-overlay-pane,
 .rx-theme-atlantafx .rx-paged-pane,
@@ -275,6 +291,16 @@
 .rx-theme-atlantafx.rx-quarter-range-view,
 .rx-theme-atlantafx .rx-quarter-view,
 .rx-theme-atlantafx.rx-quarter-view,
+.rx-theme-atlantafx .rx-radar-chart,
+.rx-theme-atlantafx.rx-radar-chart,
+.rx-theme-atlantafx .rx-stream-chart,
+.rx-theme-atlantafx.rx-stream-chart,
+.rx-theme-atlantafx .rx-chord-chart,
+.rx-theme-atlantafx.rx-chord-chart,
+.rx-theme-atlantafx .rx-sankey-chart,
+.rx-theme-atlantafx.rx-sankey-chart,
+.rx-theme-atlantafx .rx-radial-bar-chart,
+.rx-theme-atlantafx.rx-radial-bar-chart,
 .rx-theme-atlantafx .rx-radio-button,
 .rx-theme-atlantafx.rx-radio-button,
 .rx-theme-atlantafx .rx-radio-toggle-button,
@@ -287,6 +313,8 @@
 .rx-theme-atlantafx.rx-ribbon-badge,
 .rx-theme-atlantafx .rx-ripple-pane,
 .rx-theme-atlantafx.rx-ripple-pane,
+.rx-theme-atlantafx .rx-rose-chart,
+.rx-theme-atlantafx.rx-rose-chart,
 .rx-theme-atlantafx .rx-row,
 .rx-theme-atlantafx.rx-row,
 .rx-theme-atlantafx .rx-search-field,
@@ -369,6 +397,12 @@
 .rx-theme-atlantafx.rx-transition-pane,
 .rx-theme-atlantafx .rx-tree-view,
 .rx-theme-atlantafx.rx-tree-view,
+.rx-theme-atlantafx .rx-treemap-chart,
+.rx-theme-atlantafx.rx-treemap-chart,
+.rx-theme-atlantafx .rx-funnel-chart,
+.rx-theme-atlantafx.rx-funnel-chart,
+.rx-theme-atlantafx .rx-sparkline,
+.rx-theme-atlantafx.rx-sparkline,
 .rx-theme-atlantafx .rx-wave-progress-indicator,
 .rx-theme-atlantafx.rx-wave-progress-indicator,
 .rx-theme-atlantafx .rx-week-picker,
@@ -2921,6 +2955,150 @@
  ******************************************************************************/
 .rx-digit {
     -rx-lit-fill: -rx-on-surface;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXNumberFlow                                                                *
+ *                                                                             *
+ ******************************************************************************/
+.rx-number-flow {
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-number-flow:disabled {
+    -fx-opacity: 0.4;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXNumberSpinner                                                             *
+ *                                                                             *
+ ******************************************************************************/
+/* The frame and the text insets are those of a text field. The padding keeps the buttons
+   off the border. */
+.rx-number-spinner {
+    -fx-background-color: linear-gradient(to bottom, derive(-fx-text-box-border, -10%), -fx-text-box-border),
+        linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+    -fx-padding: 1px;
+}
+
+.rx-number-spinner:disabled {
+    -fx-opacity: 0.4;
+}
+
+.rx-number-spinner:disabled > .rx-number-flow {
+    -fx-opacity: 1;
+}
+
+.rx-number-spinner > .rx-number-flow {
+    -fx-text-fill: -fx-text-inner-color;
+}
+
+.rx-number-spinner > .editor,
+.rx-number-spinner > .editor:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0.25em 0.5em; /* 3 6 */
+    -fx-text-fill: -fx-text-inner-color;
+}
+
+.rx-number-spinner > .editor:readonly {
+    -fx-cursor: default;
+}
+
+.rx-theme-atlantafx .rx-number-spinner > .editor,
+.rx-theme-atlantafx.rx-number-spinner > .editor {
+    -fx-padding: 7px 11px;
+}
+
+.rx-number-spinner:split-horizontal > .rx-number-flow,
+.rx-number-spinner:split-horizontal > .editor,
+.rx-number-spinner:split-vertical > .rx-number-flow,
+.rx-number-spinner:split-vertical > .editor {
+    -fx-alignment: center;
+}
+
+.rx-number-spinner:start-horizontal > .rx-number-flow,
+.rx-number-spinner:start-horizontal > .editor,
+.rx-number-spinner:start-vertical > .rx-number-flow,
+.rx-number-spinner:start-vertical > .editor {
+    -fx-alignment: center-right;
+}
+
+.rx-number-spinner > .increment-button,
+.rx-number-spinner > .decrement-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 2;
+    -fx-pref-width: 2em; /* 24 */
+    -fx-pref-height: 1.5em; /* 18 */
+}
+
+.rx-number-spinner:end-vertical > .increment-button,
+.rx-number-spinner:end-vertical > .decrement-button,
+.rx-number-spinner:start-vertical > .increment-button,
+.rx-number-spinner:start-vertical > .decrement-button {
+    -fx-pref-width: 1.666667em; /* 20 */
+    -fx-pref-height: 0.833333em; /* 10 */
+}
+
+/* A tint, as on the buttons of RXPagination. */
+.rx-number-spinner > .increment-button:hover,
+.rx-number-spinner > .decrement-button:hover {
+    -fx-background-color: ladder(-rx-surface, rgba(255, 255, 255, 0.1) 45%, rgba(0, 0, 0, 0.06) 46%);
+}
+
+.rx-number-spinner > .increment-button:pressed,
+.rx-number-spinner > .decrement-button:pressed {
+    -fx-background-color: ladder(-rx-surface, rgba(255, 255, 255, 0.16) 45%, rgba(0, 0, 0, 0.1) 46%);
+}
+
+/* At a limit; a disabled spinner is dimmed as a whole. */
+.rx-number-spinner > .increment-button:disabled > .icon,
+.rx-number-spinner > .decrement-button:disabled > .icon {
+    -fx-opacity: 0.4;
+}
+
+.rx-number-spinner:disabled > .increment-button > .icon,
+.rx-number-spinner:disabled > .decrement-button > .icon {
+    -fx-opacity: 1;
+}
+
+.rx-number-spinner > .increment-button > .icon,
+.rx-number-spinner > .decrement-button > .icon {
+    -fx-background-color: derive(-fx-text-base-color, 45%);
+    -fx-pref-width: 0.75em; /* 9 */
+    -fx-pref-height: 0.75em; /* 9 */
+}
+
+.rx-number-spinner > .increment-button:hover > .icon,
+.rx-number-spinner > .decrement-button:hover > .icon {
+    -fx-background-color: -fx-text-base-color;
+}
+
+.rx-number-spinner > .increment-button > .icon {
+    -fx-shape: "M4,0 H5 V4 H9 V5 H5 V9 H4 V5 H0 V4 H4 Z";
+}
+
+/* Two empty subpaths make the shape as tall as the plus, so both have the same stroke. */
+.rx-number-spinner > .decrement-button > .icon {
+    -fx-shape: "M0,0 Z M9,9 Z M0,4 H9 V5 H0 Z";
+}
+
+.rx-number-spinner:end-vertical > .increment-button > .icon,
+.rx-number-spinner:end-vertical > .decrement-button > .icon,
+.rx-number-spinner:start-vertical > .increment-button > .icon,
+.rx-number-spinner:start-vertical > .decrement-button > .icon {
+    -fx-pref-width: 0.583333em; /* 7 */
+    -fx-pref-height: 0.333333em; /* 4 */
+    -fx-shape: "M0,4 L3.5,0 L7,4 Z";
+}
+
+.rx-number-spinner:end-vertical > .decrement-button > .icon,
+.rx-number-spinner:start-vertical > .decrement-button > .icon {
+    -fx-shape: "M0,0 L3.5,4 L7,0 Z";
 }
 
 /*******************************************************************************
@@ -6242,7 +6420,6 @@
     -rx-selected-fill: -fx-selection-bar-non-focused;
     -rx-row-selected-fill: -fx-selection-bar-non-focused;
     -rx-row-focus-line: -rx-focus-line;
-    -fx-background-color: -rx-outline, -rx-surface-variant;
 }
 
 .rx-transfer-view > .container {
@@ -8676,6 +8853,7 @@
 .rx-picker-base:showing,
 .rx-cascader:focused > .display,
 .rx-cascader:showing > .display,
+.rx-number-spinner:focus-within,
 .rx-chip-input:focus-within,
 .rx-chip-input:popup-showing {
     -fx-background-color: -fx-focus-color, -fx-control-inner-background, -fx-faint-focus-color,
@@ -8843,6 +9021,8 @@
 /* AtlantaFX: each member keeps the focus look it had before the recipes; the chip
    input, which had none, takes the accent outline of an AtlantaFX text field, and
    keeps its error outline over it. */
+.rx-theme-atlantafx .rx-number-spinner:focus-within,
+.rx-theme-atlantafx.rx-number-spinner:focus-within,
 .rx-theme-atlantafx .rx-chip-input:focus-within,
 .rx-theme-atlantafx.rx-chip-input:focus-within,
 .rx-theme-atlantafx .rx-chip-input:popup-showing,
@@ -9091,6 +9271,7 @@
 
 /* The RX controls with a popup, layer for layer their own frames and focus rings. */
 .rx-picker-base:rx-invalid,
+.rx-number-spinner:rx-invalid,
 .rx-cascader:rx-invalid > .display {
     -fx-background-color: linear-gradient(to bottom, derive(-rx-danger, -10%), -rx-danger),
         linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
@@ -9098,6 +9279,7 @@
 
 .rx-picker-base:rx-invalid:focused,
 .rx-picker-base:rx-invalid:showing,
+.rx-number-spinner:rx-invalid:focus-within,
 .rx-cascader:rx-invalid:focused > .display,
 .rx-cascader:rx-invalid:showing > .display {
     -fx-background-color: -rx-danger, -fx-control-inner-background, #f56c6c22,
@@ -9115,6 +9297,7 @@
 }
 
 .rx-picker-base:rx-warning,
+.rx-number-spinner:rx-warning,
 .rx-cascader:rx-warning > .display {
     -fx-background-color: linear-gradient(to bottom, derive(-rx-warning, -10%), -rx-warning),
         linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
@@ -9122,6 +9305,7 @@
 
 .rx-picker-base:rx-warning:focused,
 .rx-picker-base:rx-warning:showing,
+.rx-number-spinner:rx-warning:focus-within,
 .rx-cascader:rx-warning:focused > .display,
 .rx-cascader:rx-warning:showing > .display {
     -fx-background-color: -rx-warning, -fx-control-inner-background, #e6a23c22,
@@ -9378,6 +9562,7 @@
 .rx-theme-atlantafx .rx-picker-base:rx-invalid, .rx-theme-atlantafx.rx-picker-base:rx-invalid,
 .rx-theme-atlantafx .rx-cascader:rx-invalid, .rx-theme-atlantafx.rx-cascader:rx-invalid,
 .rx-theme-atlantafx .rx-chip-input:rx-invalid, .rx-theme-atlantafx.rx-chip-input:rx-invalid,
+.rx-theme-atlantafx .rx-number-spinner:rx-invalid, .rx-theme-atlantafx.rx-number-spinner:rx-invalid,
 .rx-theme-atlantafx .rx-color-picker:rx-invalid, .rx-theme-atlantafx.rx-color-picker:rx-invalid,
 .rx-theme-atlantafx .rx-select-box:rx-invalid, .rx-theme-atlantafx.rx-select-box:rx-invalid,
 .rx-theme-atlantafx .rx-check-box:rx-invalid, .rx-theme-atlantafx.rx-check-box:rx-invalid,
@@ -9393,6 +9578,7 @@
 .rx-theme-atlantafx .rx-picker-base:rx-warning, .rx-theme-atlantafx.rx-picker-base:rx-warning,
 .rx-theme-atlantafx .rx-cascader:rx-warning, .rx-theme-atlantafx.rx-cascader:rx-warning,
 .rx-theme-atlantafx .rx-chip-input:rx-warning, .rx-theme-atlantafx.rx-chip-input:rx-warning,
+.rx-theme-atlantafx .rx-number-spinner:rx-warning, .rx-theme-atlantafx.rx-number-spinner:rx-warning,
 .rx-theme-atlantafx .rx-color-picker:rx-warning, .rx-theme-atlantafx.rx-color-picker:rx-warning,
 .rx-theme-atlantafx .rx-select-box:rx-warning, .rx-theme-atlantafx.rx-select-box:rx-warning,
 .rx-theme-atlantafx .rx-check-box:rx-warning, .rx-theme-atlantafx.rx-check-box:rx-warning,
@@ -9403,4 +9589,682 @@
     -fx-faint-focus-color: -color-warning-muted;
     -rx-outline: -rx-warning;
     -rx-focus: -rx-warning;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXBBCodeView                                                                *
+ *                                                                             *
+ ******************************************************************************/
+/* The view has no background of its own, so what sets a part of it off is translucent
+   and reads on any container. */
+.rx-bbcode-view {
+    -rx-bbcode-tint-color: ladder(-rx-surface, rgba(255, 255, 255, 0.07) 45%, rgba(0, 0, 0, 0.045) 46%);
+    -rx-bbcode-link-color: ladder(-rx-surface, derive(-rx-primary, 65%) 45%, derive(-rx-primary, -24%) 46%);
+}
+
+.rx-theme-atlantafx .rx-bbcode-view,
+.rx-theme-atlantafx.rx-bbcode-view {
+    -rx-bbcode-link-color: -color-accent-fg;
+}
+
+/* Inheriting the color from the view would end at the first block with rules of its own. */
+.rx-bbcode-view .paragraph,
+.rx-bbcode-view .heading,
+.rx-bbcode-view .author,
+.rx-bbcode-view .code {
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-bbcode-view .paragraph,
+.rx-bbcode-view .heading {
+    -fx-line-spacing: 0.25em; /* 3 */
+}
+
+.rx-bbcode-view .paragraph > .link,
+.rx-bbcode-view .heading > .link {
+    -fx-fill: -rx-bbcode-link-color;
+    -fx-underline: true;
+}
+
+.rx-bbcode-view .paragraph > .highlight,
+.rx-bbcode-view .heading > .highlight {
+    -fx-fill: -rx-highlight;
+}
+
+.rx-bbcode-view .paragraph > .code-background,
+.rx-bbcode-view .heading > .code-background {
+    -fx-fill: ladder(-rx-surface, rgba(255, 255, 255, 0.12) 45%, rgba(0, 0, 0, 0.07) 46%);
+}
+
+.rx-bbcode-view .paragraph > .cover,
+.rx-bbcode-view .heading > .cover {
+    -fx-fill: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .paragraph > .focus-ring,
+.rx-bbcode-view .heading > .focus-ring {
+    -fx-stroke: -rx-focus;
+    -fx-stroke-width: 1px;
+}
+
+.rx-bbcode-view .paragraph > .selection,
+.rx-bbcode-view .heading > .selection,
+.rx-bbcode-view .author > .selection,
+.rx-bbcode-view .code > .selection {
+    -fx-fill: -rx-selection;
+}
+
+.rx-bbcode-view .heading {
+    -fx-font-weight: bold;
+}
+
+.rx-bbcode-view .h1,
+.rx-bbcode-view .h2,
+.rx-bbcode-view .h3 {
+    -fx-padding: 0.25em 0 0 0;
+}
+
+.rx-bbcode-view .h1 {
+    -fx-font-size: 1.8em;
+}
+
+.rx-bbcode-view .h2 {
+    -fx-font-size: 1.5em;
+}
+
+.rx-bbcode-view .h3 {
+    -fx-font-size: 1.25em;
+}
+
+.rx-bbcode-view .h4 {
+    -fx-font-size: 1.1em;
+}
+
+.rx-bbcode-view .h6 {
+    -fx-font-size: 0.9em;
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .quote {
+    -fx-background-color: -rx-bbcode-tint-color;
+    -fx-border-color: -rx-outline;
+    -fx-border-width: 0 0 0 3px;
+    -fx-padding: 0.583333em 0.833333em 0.583333em 0.833333em; /* 7 10 7 10 */
+}
+
+.rx-bbcode-view .quote > .author {
+    -fx-font-weight: bold;
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .code-block {
+    -fx-background-color: -rx-bbcode-tint-color;
+    -fx-background-radius: 4px;
+}
+
+.rx-bbcode-view .code-block > .scroller {
+    -fx-padding: 0.666667em 0.833333em 0.666667em 0.833333em; /* 8 10 8 10 */
+}
+
+.rx-bbcode-view .code-block > .scroller .code {
+    -fx-line-spacing: 0.166667em; /* 2 */
+}
+
+.rx-bbcode-view .code-block > .header {
+    -fx-alignment: center-left;
+    -fx-border-color: -rx-bbcode-tint-color;
+    -fx-border-width: 0 0 1px 0;
+    -fx-padding: 0.166667em 0.166667em 0.166667em 0.833333em; /* 2 2 2 10 */
+}
+
+.rx-bbcode-view .code-block > .header > .language {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .code-block > .rx-copy-button,
+.rx-bbcode-view .code-block > .header > .rx-copy-button {
+    -fx-pref-width: 2.333333em; /* 28 */
+    -fx-pref-height: 2.333333em; /* 28 */
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4px;
+    -fx-border-color: transparent;
+    -fx-border-radius: 4px;
+    -fx-padding: 0.333333em; /* 4 */
+    -fx-effect: null;
+    -fx-cursor: hand;
+}
+
+.rx-bbcode-view .code-block > .rx-copy-button:hover,
+.rx-bbcode-view .code-block > .header > .rx-copy-button:hover {
+    -fx-background-color: -rx-bbcode-tint-color;
+}
+
+.rx-bbcode-view .code-block > .rx-copy-button:focused,
+.rx-bbcode-view .code-block > .header > .rx-copy-button:focused {
+    -fx-border-color: -rx-focus;
+}
+
+.rx-bbcode-view .code-block > .rx-copy-button > .pages > .page > .copy-face > .indicator,
+.rx-bbcode-view .code-block > .header > .rx-copy-button > .pages > .page > .copy-face > .indicator {
+    -fx-background-color: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .spoiler {
+    -rx-titled-pane-header-color: transparent;
+    -fx-background-color: -rx-bbcode-tint-color;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4px;
+    -fx-padding: 0;
+}
+
+.rx-bbcode-view .spoiler > .body {
+    -fx-border-width: 0;
+    -fx-padding: 0.333333em 1em 0.833333em 1em; /* 4 12 10 12 */
+}
+
+.rx-bbcode-view .indent {
+    -fx-padding: 0 0 0 2em; /* 24 */
+}
+
+.rx-bbcode-view .rule {
+    -fx-background-color: -rx-outline-variant;
+    -fx-pref-height: 1px;
+}
+
+.rx-bbcode-view .list {
+    -fx-padding: 0 0 0 0.5em; /* 6 */
+}
+
+.rx-bbcode-view .list > .number {
+    -fx-line-spacing: 0.25em; /* 3 */
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .list > .bullet {
+    -fx-pref-width: 0.416667em; /* 5 */
+    -fx-pref-height: 0.416667em; /* 5 */
+    -fx-background-color: -rx-on-surface-secondary;
+}
+
+.rx-bbcode-view .list > .item {
+    -fx-padding: 0 0 0 0.583333em; /* 7 */
+}
+
+.rx-bbcode-view .list > .disc {
+    -fx-shape: "M5 0 A5 5 0 1 1 5 10 A5 5 0 1 1 5 0 Z";
+}
+
+.rx-bbcode-view .list > .circle {
+    -fx-shape: "M5 0 A5 5 0 1 1 5 10 A5 5 0 1 1 5 0 Z M5 2 A3 3 0 1 0 5 8 A3 3 0 1 0 5 2 Z";
+}
+
+.rx-bbcode-view .list > .square {
+    -fx-shape: "M0 0 H10 V10 H0 Z";
+}
+
+.rx-bbcode-view .table {
+    -fx-border-color: -rx-outline-variant;
+    -fx-border-width: 1px 0 0 1px;
+}
+
+.rx-bbcode-view .table > .cell {
+    -fx-border-color: -rx-outline-variant;
+    -fx-border-width: 0 1px 1px 0;
+    -fx-padding: 0.416667em 0.75em 0.416667em 0.75em; /* 5 9 5 9 */
+}
+
+.rx-bbcode-view .table > .cell.header {
+    -fx-background-color: -rx-bbcode-tint-color;
+    -fx-font-weight: bold;
+}
+
+/* The selection is behind the image and shows through it. */
+.rx-bbcode-view .image:selected {
+    -fx-opacity: 0.6;
+}
+
+.rx-bbcode-view .image:loading {
+    -fx-background-color: -rx-bbcode-tint-color;
+    -fx-background-radius: 4px;
+}
+
+.rx-bbcode-view .image:failed {
+    -fx-border-color: -rx-outline-variant;
+    -fx-border-radius: 4px;
+    -fx-border-style: segments(3, 3);
+    -fx-padding: 0.166667em 0.5em 0.166667em 0.5em; /* 2 6 2 6 */
+}
+
+.rx-bbcode-view .image:failed > .label,
+.rx-bbcode-view > .placeholder {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXChart                                                                     *
+ *                                                                             *
+ ******************************************************************************/
+
+/* Neighbors in this order stay apart for color-blind readers, too, and so do the first and
+   the last slice of a ring; blue next to violet would not. */
+.rx-chart, .rx-gauge, .rx-sparkline {
+    -rx-chart-color-1: ladder(-rx-surface, #548bff 49%, #346cdf 50%);
+    -rx-chart-color-2: ladder(-rx-surface, #ff996d 49%, #f47b40 50%);
+    -rx-chart-color-3: ladder(-rx-surface, #36dac3 49%, #0bab98 50%);
+    -rx-chart-color-4: ladder(-rx-surface, #ffc65a 49%, #e0a21a 50%);
+    -rx-chart-color-5: ladder(-rx-surface, #f06fa7 49%, #e04787 50%);
+    -rx-chart-color-6: ladder(-rx-surface, #8fd16a 49%, #5f9e35 50%);
+    -rx-chart-color-7: ladder(-rx-surface, #aa84ff 49%, #8950e5 50%);
+    -rx-chart-color-8: ladder(-rx-surface, #61c7ff 49%, #249ddd 50%);
+    -rx-chart-increase-color: -rx-chart-color-3;
+    -rx-chart-decrease-color: -rx-chart-color-2;
+    -rx-chart-track-color: ladder(-rx-surface, derive(-rx-surface, 16%) 49%, derive(-rx-surface, -7%) 50%);
+    -rx-chart-grid-color: ladder(-rx-surface, derive(-rx-surface, 22%) 49%, derive(-rx-surface, -11%) 50%);
+}
+
+.rx-chart {
+    -fx-padding: 0;
+}
+
+.rx-chart > .chart-title {
+    -fx-font-size: 1.166667em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rx-on-surface;
+    -fx-padding: 0.333333em 0 0.333333em 0; /* 4 0 4 0 */
+}
+
+.rx-chart > .chart-content {
+    -fx-padding: 0.666667em; /* 8 */
+}
+
+.rx-chart > .legend {
+    -fx-padding: 0.333333em 0.666667em 0.5em 0.666667em; /* 4 8 6 8 */
+}
+
+.rx-chart > .legend > .item {
+    -fx-text-fill: -rx-on-surface;
+    -fx-graphic-text-gap: 0.5em; /* 6 */
+}
+
+.rx-chart > .legend > .item:switchable {
+    -fx-cursor: hand;
+}
+
+.rx-chart > .legend > .item > .symbol {
+    -fx-pref-width: 0.75em; /* 9 */
+    -fx-pref-height: 0.75em; /* 9 */
+}
+
+.rx-chart > .legend > .item:neutral > .symbol {
+    -fx-background-color: -rx-on-surface;
+    -fx-background-radius: 3px;
+}
+
+.rx-chart > .legend > .item:off {
+    -fx-opacity: 0.4;
+}
+
+.rx-chart > .chart-content > .chart-tooltip {
+    -fx-background-color: -rx-outline-variant, -rx-surface;
+    -fx-background-insets: 0, 1px;
+    -fx-background-radius: 8px, 7px;
+    -fx-effect: dropshadow(three-pass-box, -rx-elevation-umbra-color, 12, 0, 0, 3);
+    -fx-padding: 0.666667em 0.833333em 0.666667em 0.833333em; /* 8 10 8 10 */
+    -fx-spacing: 0.5em; /* 6 */
+}
+
+.rx-chart > .chart-content > .chart-tooltip > .title {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-chart > .chart-content > .chart-tooltip > .rows {
+    -fx-spacing: 0.333333em; /* 4 */
+}
+
+.rx-chart > .chart-content > .chart-tooltip > .rows > .row {
+    -fx-alignment: center-left;
+    -fx-spacing: 0.5em; /* 6 */
+}
+
+.rx-chart > .chart-content > .chart-tooltip > .rows > .row > .key {
+    -fx-pref-width: 0.833333em; /* 10 */
+    -fx-pref-height: 0.333333em; /* 4 */
+}
+
+.rx-chart > .chart-content > .chart-tooltip > .rows > .row > .name {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-chart > .chart-content > .chart-tooltip > .rows > .row > .value {
+    -fx-text-fill: -rx-on-surface;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 0 0.833333em; /* 0 0 0 10 */
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXDonutChart / RXRoseChart                                                  *
+ *                                                                             *
+ ******************************************************************************/
+.rx-donut-chart > .chart-content > .plot > .track {
+    -fx-fill: -rx-chart-track-color;
+    -fx-stroke: null;
+}
+
+.rx-donut-chart > .chart-content > .plot > .total {
+    -fx-alignment: center;
+    -fx-spacing: 0.166667em; /* 2 */
+}
+
+.rx-donut-chart > .chart-content > .plot > .total > .value {
+    -fx-font-size: 2em;
+    -fx-font-weight: bold;
+    -fx-fill: -rx-on-surface;
+}
+
+.rx-donut-chart > .chart-content > .plot > .total > .caption {
+    -fx-fill: -rx-on-surface-secondary;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXRadialBarChart                                                            *
+ *                                                                             *
+ ******************************************************************************/
+.rx-radial-bar-chart > .chart-content > .plot > .bar > .symbol {
+    -fx-pref-width: 0.666667em; /* 8 */
+    -fx-pref-height: 0.666667em; /* 8 */
+}
+
+.rx-radial-bar-chart > .chart-content > .plot > .bar > .name {
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-radial-bar-chart > .chart-content > .plot > .bar > .value {
+    -fx-text-fill: -rx-on-surface;
+    -fx-font-weight: bold;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXCartesianChart                                                            *
+ *                                                                             *
+ ******************************************************************************/
+.rx-cartesian-chart > .chart-content > .plot .tick-label,
+.rx-cartesian-chart > .chart-content > .plot .axis-title {
+    -fx-font-size: 0.916667em;
+    -fx-fill: -rx-on-surface-secondary;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .category-label {
+    -fx-font-size: 0.916667em;
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .value-label {
+    -fx-font-size: 0.916667em;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .value-label.outside {
+    -fx-fill: -rx-on-surface;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .grid-line {
+    -fx-stroke: -rx-chart-grid-color;
+    -fx-stroke-dash-array: 4 5;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .connectors {
+    -fx-stroke: -rx-on-surface-secondary;
+    -fx-stroke-dash-array: 3 3;
+    -fx-opacity: 0.7;
+}
+
+.rx-cartesian-chart > .chart-content > .plot > .axis-line {
+    -fx-stroke: -rx-outline-variant;
+}
+
+.rx-cartesian-chart > .chart-content > .plot > .crosshair {
+    -fx-stroke: -rx-on-surface-secondary;
+    -fx-stroke-dash-array: 4 4;
+}
+
+.rx-cartesian-chart > .chart-content > .plot > .band {
+    -fx-background-color: -rx-state-overlay-color;
+    -fx-background-radius: 4px;
+    -fx-opacity: 0.06;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .line {
+    -fx-stroke-width: 2.5px;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .separator {
+    -fx-stroke: -rx-surface;
+    -fx-stroke-width: 1.8px;
+    -fx-stroke-line-join: round;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .symbols {
+    -fx-stroke: -rx-surface;
+    -fx-stroke-width: 2px;
+}
+
+.rx-cartesian-chart > .chart-content > .plot .marker > .dot {
+    -fx-stroke: -rx-surface;
+    -fx-stroke-width: 2.5px;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXRadarChart                                                                *
+ *                                                                             *
+ ******************************************************************************/
+.rx-radar-chart > .chart-content > .plot > .grid-line {
+    -fx-stroke: -rx-chart-grid-color;
+}
+
+.rx-radar-chart > .chart-content > .plot > .crosshair {
+    -fx-stroke: -rx-on-surface-secondary;
+    -fx-stroke-dash-array: 4 4;
+}
+
+.rx-radar-chart > .chart-content > .plot .category-label {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-radar-chart > .chart-content > .plot .outline > .line {
+    -fx-stroke-width: 2px;
+    -fx-stroke-line-join: round;
+}
+
+.rx-radar-chart > .chart-content > .plot .outline > .symbols {
+    -fx-stroke: -rx-surface;
+    -fx-stroke-width: 1.5px;
+}
+
+.rx-radar-chart > .chart-content > .plot .marker {
+    -fx-stroke: -rx-surface;
+    -fx-stroke-width: 2px;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXHeatmapChart                                                              *
+ *                                                                             *
+ ******************************************************************************/
+.rx-heatmap-chart {
+    -rx-high-color: -rx-chart-color-3;
+}
+
+.rx-heatmap-chart > .chart-content > .plot .category-label {
+    -fx-font-size: 0.916667em;
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-heatmap-chart > .chart-content > .plot > .value-label {
+    -fx-font-size: 0.916667em;
+}
+
+.rx-heatmap-chart > .chart-content > .plot > .highlight {
+    -fx-stroke: -rx-on-surface;
+    -fx-stroke-width: 1.5px;
+}
+
+.rx-heatmap-chart > .scale {
+    -fx-alignment: center;
+    -fx-spacing: 0.333333em; /* 4 */
+}
+
+.rx-heatmap-chart > .scale > .label {
+    -fx-text-fill: -rx-on-surface-secondary;
+    -fx-padding: 0 0.333333em 0 0.333333em; /* 0 4 0 4 */
+}
+
+.rx-heatmap-chart > .scale > .level {
+    -fx-pref-width: 1.166667em; /* 14 */
+    -fx-pref-height: 1.166667em; /* 14 */
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXTreemapChart                                                              *
+ *                                                                             *
+ ******************************************************************************/
+.rx-treemap-chart > .chart-content > .plot .tile > .value {
+    -fx-font-size: 1.5em;
+    -fx-font-weight: bold;
+}
+
+.rx-treemap-chart > .chart-content > .plot .tile:compact > .value {
+    -fx-font-size: 1em;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXFunnelChart                                                               *
+ *                                                                             *
+ ******************************************************************************/
+.rx-funnel-chart > .chart-content > .plot > .stage > .name {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-funnel-chart > .chart-content > .plot > .stage > .value {
+    -fx-text-fill: -rx-on-surface;
+    -fx-font-weight: bold;
+}
+
+.rx-funnel-chart > .chart-content > .plot > .stage > .conversion {
+    -fx-font-size: 0.916667em;
+    -fx-text-fill: -rx-on-surface-secondary;
+    -fx-background-color: -rx-chart-track-color;
+    -fx-background-radius: 999px;
+    -fx-padding: 0.166667em 0.666667em 0.166667em 0.5em; /* 2 8 2 6 */
+    -fx-graphic-text-gap: 0.333333em; /* 4 */
+}
+
+.rx-funnel-chart > .chart-content > .plot > .stage > .conversion > .arrow {
+    -fx-pref-width: 0.5em; /* 6 */
+    -fx-pref-height: 0.333333em; /* 4 */
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-shape: "M 0 0 L 6 0 L 3 4 Z";
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXStreamChart                                                               *
+ *                                                                             *
+ ******************************************************************************/
+.rx-stream-chart > .chart-content > .plot .band > .area {
+    -fx-stroke: -rx-surface;
+    -fx-stroke-width: 1px;
+    -fx-stroke-line-join: round;
+}
+
+.rx-stream-chart > .chart-content > .plot > .crosshair {
+    -fx-stroke: -rx-on-surface-secondary;
+    -fx-stroke-dash-array: 4 4;
+}
+
+.rx-stream-chart > .chart-content > .plot .category-label {
+    -fx-font-size: 0.916667em;
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXLinkChart                                                                 *
+ *                                                                             *
+ ******************************************************************************/
+.rx-link-chart > .chart-content > .plot .node > .name {
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-sankey-chart > .chart-content > .plot .node > .value {
+    -fx-font-size: 0.916667em;
+    -fx-text-fill: -rx-on-surface;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXBulletChart                                                               *
+ *                                                                             *
+ ******************************************************************************/
+.rx-bullet-chart > .chart-content > .plot .row > .name {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-bullet-chart > .chart-content > .plot .row > .value {
+    -fx-text-fill: -rx-on-surface;
+    -fx-font-weight: bold;
+}
+
+.rx-bullet-chart > .chart-content > .plot .row > .target {
+    -fx-background-color: -rx-on-surface;
+    -fx-background-radius: 1.5px;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXSparkline                                                                 *
+ *                                                                             *
+ ******************************************************************************/
+.rx-sparkline > .plot > .line {
+    -fx-stroke-width: 1.5px;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXGauge                                                                     *
+ *                                                                             *
+ ******************************************************************************/
+.rx-gauge {
+    -rx-low-color: -rx-chart-color-3;
+    -rx-high-color: -rx-chart-color-1;
+}
+
+.rx-gauge > .dial > .arc > .track {
+    -fx-fill: -rx-chart-track-color;
+}
+
+.rx-gauge > .dial > .value {
+    -fx-font-size: 2.333333em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-gauge > .dial > .caption {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-gauge > .dial > .bound-label {
+    -fx-font-size: 0.916667em;
+    -fx-text-fill: -rx-on-surface-secondary;
 }

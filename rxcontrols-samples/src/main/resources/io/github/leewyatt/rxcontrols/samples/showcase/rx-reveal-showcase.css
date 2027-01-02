@@ -1,0 +1,24 @@
+.muted-label,
+.hint-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.reveal-view {
+    -fx-pref-width: 620px;
+    -fx-pref-height: 560px;
+}
+
+.reveal-page {
+    -fx-padding: 20px;
+}
+
+.reveal-card {
+    -fx-padding: 36px 16px;
+    -fx-background-color: -fx-text-box-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 1px;
+    -fx-background-radius: 12px, 11px;
+    -fx-alignment: center;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}

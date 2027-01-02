@@ -1,12 +1,9 @@
 package io.github.leewyatt.rxcontrols.internal.number;
 
-import javafx.scene.control.TextFormatter;
-
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.util.function.Supplier;
-import java.util.function.UnaryOperator;
 
 /**
  * Edit filter for decimal fields. With a {@code null} {@link NumberFormat} it
@@ -15,7 +12,7 @@ import java.util.function.UnaryOperator;
  * format accepts every edit, since its notation is not known here; the commit
  * then parses the text with that format and rolls back what it cannot parse.
  */
-public final class DecimalFieldChangeFilter implements UnaryOperator<TextFormatter.Change> {
+public final class DecimalFieldChangeFilter extends NumberFieldChangeFilter {
 
     private final Supplier<NumberFormat> numberFormat;
 
@@ -29,27 +26,20 @@ public final class DecimalFieldChangeFilter implements UnaryOperator<TextFormatt
         this.numberFormat = numberFormat;
     }
 
+    /** {@inheritDoc} */
     @Override
-    public TextFormatter.Change apply(TextFormatter.Change change) {
-        String proposed = change.getControlNewText();
-        if (proposed == null || proposed.isEmpty()) {
-            return change;
-        }
-        return isAcceptable(proposed) ? change : null;
-    }
-
-    private boolean isAcceptable(String text) {
+    public boolean isAcceptable(String text) {
         NumberFormat nf = numberFormat.get();
         if (nf == null) {
-            return baseAcceptable(text);
+            return super.isAcceptable(text);
         }
         if (!(nf instanceof DecimalFormat df)) {
             return true;
         }
 
         DecimalFormatSymbols syms = df.getDecimalFormatSymbols();
-        char groupSep = syms.getGroupingSeparator();
-        char decSep = syms.getDecimalSeparator();
+        char groupSep = NumberParsing.groupingSeparator(df);
+        char decSep = NumberParsing.decimalSeparator(df);
         char minusSign = syms.getMinusSign();
 
         String body = text;
@@ -100,34 +90,6 @@ public final class DecimalFieldChangeFilter implements UnaryOperator<TextFormatt
                 continue;
             }
             if (c == decSep) {
-                decCount++;
-                if (decCount > 1) {
-                    return false;
-                }
-                continue;
-            }
-            return false;
-        }
-        return true;
-    }
-
-    private static boolean baseAcceptable(String text) {
-        if ("-".equals(text) || "+".equals(text)) {
-            return true;
-        }
-        int decCount = 0;
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (c == '-' || c == '+') {
-                if (i != 0) {
-                    return false;
-                }
-                continue;
-            }
-            if (c >= '0' && c <= '9') {
-                continue;
-            }
-            if (c == '.') {
                 decCount++;
                 if (decCount > 1) {
                     return false;
