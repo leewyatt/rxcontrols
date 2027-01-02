@@ -6,6 +6,7 @@ import javafx.scene.SubScene;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.transform.Rotate;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -74,6 +75,28 @@ public class NodeSightTest {
 
             content.setVisible(false);
             assertPart(0.0, node, 0.0, 0.0, 50.0, 50.0);
+            stage.close();
+        });
+    }
+
+    @Test
+    void aClipFlattensALayerInFrontOfATiltedCard() throws Exception {
+        runFx(() -> {
+            Region node = new Region();
+            node.setPrefSize(100.0, 80.0);
+            Pane layer = new Pane(node);
+            Pane card = new Pane(layer);
+            card.getTransforms().add(new Rotate(45.0, 50.0, 40.0, 0.0, Rotate.Y_AXIS));
+            card.setLayoutX(-60.0);
+            Stage stage = PulseTestSupport.show(new Pane(card));
+            for (double cutOff : new double[] {0.0, 1.0}) {
+                card.setClip(new Rectangle(cutOff, 0.0, 100.0 - cutOff, 80.0));
+                layer.setTranslateZ(0.0);
+                double flat = NodeSight.visiblePart(node);
+                assertEquals(0.36, flat, 0.01);
+                layer.setTranslateZ(-20.0);
+                assertEquals(flat, NodeSight.visiblePart(node), EPSILON, cutOff + " pixels cut off");
+            }
             stage.close();
         });
     }

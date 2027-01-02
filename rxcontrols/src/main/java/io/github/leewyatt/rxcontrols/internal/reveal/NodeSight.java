@@ -105,18 +105,16 @@ public final class NodeSight {
     }
 
     // Rectangles that only touch share an empty one, which keeps a node without extent. The
-    // first one itself is returned if it is all there.
+    // result is flat, as a clip leaves it; a flat one of which nothing is cut off is returned
+    // itself.
     private static Bounds overlap(Bounds a, Bounds b) {
+        if (a.getMinZ() == 0.0 && a.getMaxZ() == 0.0 && b.contains(a)) {
+            return a;
+        }
         double minX = Math.max(a.getMinX(), b.getMinX());
         double minY = Math.max(a.getMinY(), b.getMinY());
         double maxX = Math.min(a.getMaxX(), b.getMaxX());
         double maxY = Math.min(a.getMaxY(), b.getMaxY());
-        if (maxX < minX || maxY < minY) {
-            return null;
-        }
-        if (minX == a.getMinX() && minY == a.getMinY() && maxX == a.getMaxX() && maxY == a.getMaxY()) {
-            return a;
-        }
-        return new BoundingBox(minX, minY, maxX - minX, maxY - minY);
+        return maxX < minX || maxY < minY ? null : new BoundingBox(minX, minY, maxX - minX, maxY - minY);
     }
 }
