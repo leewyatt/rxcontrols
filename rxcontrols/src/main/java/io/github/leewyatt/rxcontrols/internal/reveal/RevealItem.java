@@ -158,7 +158,7 @@ public final class RevealItem {
     }
 
     /**
-     * Moves the node on. Called before CSS and layout.
+     * Moves the node on. Called before CSS and layout, after {@link #giveBackOpacity()}.
      *
      * @param millis the time since the last call
      */
@@ -166,7 +166,6 @@ public final class RevealItem {
         if (!moving) {
             return;
         }
-        giveBackOpacity();
         delay -= millis;
         if (delay > 0.0 && node.getScene() != null) {
             return;
@@ -425,7 +424,10 @@ public final class RevealItem {
         opacity().applyStyle(ownOrigin, paintedOpacity);
     }
 
-    private void giveBackOpacity() {
+    /**
+     * Gives the node its own opacity back, until the next {@link #paint()}.
+     */
+    public void giveBackOpacity() {
         // Any other value was written by someone else in the meantime and stays.
         if (painted && !node.opacityProperty().isBound() && node.getOpacity() == paintedOpacity) {
             // Setting the value first ends a transition that a style sheet may have started.

@@ -427,6 +427,9 @@ public final class RXReveal {
         }
         double step = RXMath.clamp((now - lastFrame) / NANOS_PER_MILLI, 0.0, LONGEST_STEP);
         lastFrame = now;
+        // All of them before the first one arrives: an arrival takes the opacity off every node
+        // that still has it and puts it back on, which adds up when many arrive together.
+        items.forEach(RevealItem::giveBackOpacity);
         items.forEach(item -> item.advance(step));
         update();
     }
