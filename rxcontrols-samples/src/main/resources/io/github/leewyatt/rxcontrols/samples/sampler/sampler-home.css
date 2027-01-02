@@ -417,9 +417,27 @@
     -fx-text-fill: -home-text;
 }
 
-.sampler-home .home-tile .points {
+.sampler-home .home-tile .points,
+.sampler-home .home-tile .time {
     -fx-font-size: 11px;
     -fx-text-fill: -home-muted;
+}
+
+.sampler-home .home-tile .trend-badge {
+    -fx-padding: 7px 16px;
+}
+
+.sampler-home .home-tile .trend-badge > .rx-number-flow {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.sampler-home .home-tile .trend-badge > .arrow {
+    -fx-pref-width: 14px;
+    -fx-pref-height: 14px;
+    -fx-background-color: white;
+    -fx-shape: "M6 0L12 6L10.4 7.6L7.1 4.3V12H4.9V4.3L1.6 7.6L0 6Z";
 }
 
 .sampler-home .home-tile .initials {

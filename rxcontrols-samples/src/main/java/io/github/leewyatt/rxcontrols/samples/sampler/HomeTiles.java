@@ -13,12 +13,17 @@ import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
 import io.github.leewyatt.rxcontrols.RXMasonryCell;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
+import io.github.leewyatt.rxcontrols.RXTimelineItem;
+import io.github.leewyatt.rxcontrols.RXTimelineView;
 import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
-import io.github.leewyatt.rxcontrols.chart.RXCartesianChart;
-import io.github.leewyatt.rxcontrols.chart.RXLineSeries;
+import io.github.leewyatt.rxcontrols.chart.RXChartLink;
+import io.github.leewyatt.rxcontrols.chart.RXChartNode;
+import io.github.leewyatt.rxcontrols.chart.RXChordChart;
+import io.github.leewyatt.rxcontrols.chart.RXSankeyChart;
 import io.github.leewyatt.rxcontrols.layout.RXCol;
 import io.github.leewyatt.rxcontrols.layout.RXRow;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleLifecycle;
+import io.github.leewyatt.rxcontrols.samples.support.TrendBadge;
 import io.github.leewyatt.rxcontrols.spectrum.VisRadial;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
@@ -36,17 +41,15 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.util.Duration;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.Month;
-import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
-import java.util.stream.Stream;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.col;
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.glyph;
@@ -65,7 +68,6 @@ final class HomeTiles {
     private static final List<String> PALETTE = List.of("rose", "orange", "amber", "teal", "sky", "indigo", "violet");
     private static final double WALL_MIN_HEIGHT = 320.0;
     private static final double DIGIT_WIDTH = 24.0;
-    private static final double CHART_HEIGHT = 204.0;
     private static final double RING_SIZE = 168.0;
     private static final double RING_STROKE = 16.0;
     private static final double RING_GAP = 4.0;
@@ -73,6 +75,8 @@ final class HomeTiles {
     private static final double MIN_DECIBELS = -60.0;
     private static final double FLOWER_SIZE = 176.0;
     private static final Duration FLOWER_FRAME = Duration.millis(100.0);
+    private static final List<Double> CHANGES = List.of(0.056, -0.391, 0.003, 0.0, 1.248, -0.05);
+    private static final double CHORD_SIZE = 260.0;
 
     private record Task(String title, String tag, String owner, int points) {
     }
@@ -109,18 +113,28 @@ final class HomeTiles {
         RXCol wall = col(tile("RXMasonryView", msg("tile.wall"), wall(), openType), 24, 24, 8);
         wall.setMinHeight(WALL_MIN_HEIGHT);
 
+        // The last line mirrors the first one: here the small tiles are on the left, and the
+        // Sankey diagram beside them is as high as both.
+        VBox numbers = new VBox(16.0,
+                tile("RXNumberFlow", msg("tile.number"), change(life), openType),
+                tile("RXChordChart", msg("tile.chord"), trips(), openType));
+        VBox.setVgrow(numbers.getChildren().get(1), Priority.ALWAYS);
+
         RXRow grid = HomeKit.row(16.0, 16.0);
         grid.getStyleClass().add("home-tiles");
         grid.setAlign(RXRow.Align.STRETCH);
         grid.getChildren().addAll(
                 col(left, 24, 24, 16),
                 wall,
-                col(tile("RXCartesianChart", msg("tile.chart"), chart(), openType),
+                col(tile("RXTimelineView", msg("tile.timeline"), timeline(), openType),
                         24, 12, 8),
                 col(tile("RXCircularProgressIndicator", msg("tile.ring"), rings(),
                         openType), 24, 12, 8),
                 col(tile("RXAudioSpectrum", msg("tile.spectrum"), flower(life), openType),
-                        24, 24, 8));
+                        24, 24, 8),
+                col(numbers, 24, 24, 8),
+                col(tile("RXSankeyChart", msg("tile.sankey"), energy(), openType),
+                        24, 24, 16));
         return grid;
     }
 
@@ -349,24 +363,25 @@ final class HomeTiles {
         return face;
     }
 
-    // ==================== Chart ====================
+    // ==================== Timeline ====================
 
-    private static Node chart() {
-        RXCartesianChart chart = new RXCartesianChart(
-                area("ChartKit.plans", 22, 18, 24, 19, 31, 29, 37, 34),
-                area("ChartKit.shop", 9, 16, 15, 28, 19, 28, 22, 31),
-                area("ChartKit.service", 10, 16, 11, 16, 17, 11, 15, 23));
-        chart.getCategories().setAll(Stream.of(Month.values()).limit(8)
-                .map(month -> month.getDisplayName(TextStyle.SHORT_STANDALONE, Locale.getDefault())).toList());
-        chart.setPrefSize(0.0, CHART_HEIGHT);
-        return chart;
+    private static Node timeline() {
+        RXTimelineView timeline = new RXTimelineView(
+                event("09:24", msg("tile.placed"), msg("tile.order"), RXTimelineItem.Type.PRIMARY),
+                event("09:31", msg("tile.paid"), msg("tile.payment"), RXTimelineItem.Type.SUCCESS),
+                event("13:40", msg("tile.delayed"), msg("tile.hub"), RXTimelineItem.Type.WARNING),
+                event("19:15", msg("tile.notified"), msg("tile.email"), RXTimelineItem.Type.INFO));
+        timeline.setOppositeContentVisible(true);
+        timeline.setItemSpacing(6.0);
+        return timeline;
     }
 
-    private static RXLineSeries area(String key, Number... values) {
-        RXLineSeries series = new RXLineSeries(ui(key), values);
-        series.setAreaVisible(true);
-        series.setStackGroup("revenue");
-        return series;
+    private static RXTimelineItem event(String time, String title, String description, RXTimelineItem.Type type) {
+        RXTimelineItem item = new RXTimelineItem(title);
+        item.setDescription(description);
+        item.setType(type);
+        item.setOppositeContent(text(time, "time"));
+        return item;
     }
 
     // ==================== Rings ====================
@@ -425,5 +440,55 @@ final class HomeTiles {
         frames.setCycleCount(Animation.INDEFINITE);
         life.playWhileShown(frames);
         return spectrum;
+    }
+
+    // ==================== Change badge ====================
+
+    private static Node change(SampleLifecycle life) {
+        TrendBadge badge = new TrendBadge(CHANGES.get(0));
+        int[] index = {0};
+        Timeline changes = new Timeline(new KeyFrame(Duration.seconds(2.0), event -> {
+            index[0] = (index[0] + 1) % CHANGES.size();
+            badge.setChange(CHANGES.get(index[0]));
+        }));
+        changes.setCycleCount(Animation.INDEFINITE);
+        life.playWhileShown(changes);
+        return badge;
+    }
+
+    // ==================== Charts ====================
+
+    private static Node trips() {
+        RXChordChart chart = new RXChordChart(
+                link("paris", "london", 118), link("london", "paris", 104),
+                link("paris", "madrid", 62), link("madrid", "paris", 71),
+                link("london", "berlin", 55), link("berlin", "london", 48),
+                link("berlin", "vienna", 41), link("vienna", "berlin", 36),
+                link("rome", "paris", 33), link("madrid", "rome", 24), link("vienna", "rome", 19));
+        // The names stand at the arcs.
+        chart.setLegendVisible(false);
+        chart.setPrefSize(CHORD_SIZE, CHORD_SIZE);
+        chart.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        return chart;
+    }
+
+    private static Node energy() {
+        RXSankeyChart chart = new RXSankeyChart(
+                link("solar", "electricity", 38), link("wind", "electricity", 52),
+                link("gas", "electricity", 34), link("gas", "heat", 46),
+                link("oil", "heat", 12), link("oil", "transport", 58),
+                link("electricity", "industry", 44), link("electricity", "homes", 36),
+                link("electricity", "transport", 14), link("electricity", "losses", 30),
+                link("heat", "homes", 40), link("heat", "industry", 18));
+        chart.getNodes().add(new RXChartNode(ui("ChartKit.losses"), Color.web("#8a94a6")));
+        chart.setValueTextFactory(value -> value.intValue() + " TWh");
+        chart.setPrefSize(0.0, 380.0);
+        // The tiles beside it decide the height; the chart fills what it gets.
+        chart.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        return chart;
+    }
+
+    private static RXChartLink link(String source, String target, double value) {
+        return new RXChartLink(ui("ChartKit." + source), ui("ChartKit." + target), value);
     }
 }
