@@ -47,8 +47,11 @@ import javafx.util.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
 import java.util.function.Consumer;
 
 import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.col;
@@ -133,7 +136,7 @@ final class HomeTiles {
                 col(tile("RXAudioSpectrum", msg("tile.spectrum"), flower(life), openType),
                         24, 24, 8),
                 col(numbers, 24, 24, 8),
-                col(tile("RXSankeyChart", msg("tile.sankey"), energy(), openType),
+                col(tile("RXSankeyChart", msg("tile.sankey"), energy(life), openType),
                         24, 24, 16));
         return grid;
     }
@@ -472,7 +475,7 @@ final class HomeTiles {
         return chart;
     }
 
-    private static Node energy() {
+    private static Node energy(SampleLifecycle life) {
         RXSankeyChart chart = new RXSankeyChart(
                 link("solar", "electricity", 38), link("wind", "electricity", 52),
                 link("gas", "electricity", 34), link("gas", "heat", 46),
@@ -481,11 +484,42 @@ final class HomeTiles {
                 link("electricity", "transport", 14), link("electricity", "losses", 30),
                 link("heat", "homes", 40), link("heat", "industry", 18));
         chart.getNodes().add(new RXChartNode(ui("ChartKit.losses"), Color.web("#8a94a6")));
-        chart.setValueTextFactory(value -> value.intValue() + " TWh");
+        chart.setValueTextFactory(value -> Math.round(value.doubleValue()) + " TWh");
         chart.setPrefSize(0.0, 380.0);
         // The tiles beside it decide the height; the chart fills what it gets.
         chart.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+
+        List<Double> amounts = chart.getData().stream().map(RXChartLink::getValue).toList();
+        Random random = new Random();
+        Timeline changes = new Timeline(new KeyFrame(Duration.seconds(4.0), event -> {
+            // The amounts stand still while they are read.
+            if (!chart.isHover()) {
+                changeSources(chart, amounts, random);
+            }
+        }));
+        changes.setCycleCount(Animation.INDEFINITE);
+        life.playWhileShown(changes);
         return chart;
+    }
+
+    /**
+     * Gives every source up to 40 percent more or less than its first amount. What comes in
+     * at the nodes behind them is shared out in the same proportions as before.
+     */
+    private static void changeSources(RXSankeyChart chart, List<Double> amounts, Random random) {
+        Map<String, Double> factors = new HashMap<>();
+        Map<String, Double> before = new HashMap<>();
+        Map<String, Double> after = new HashMap<>();
+        for (int i = 0; i < amounts.size(); i++) {
+            RXChartLink link = chart.getData().get(i);
+            String source = link.getSource();
+            double amount = amounts.get(i);
+            double factor = before.containsKey(source) ? after.get(source) / before.get(source)
+                    : factors.computeIfAbsent(source, name -> 0.6 + random.nextDouble() * 0.8);
+            link.setValue(amount * factor);
+            before.merge(link.getTarget(), amount, Double::sum);
+            after.merge(link.getTarget(), amount * factor, Double::sum);
+        }
     }
 
     private static RXChartLink link(String source, String target, double value) {
