@@ -367,6 +367,9 @@ public final class RXReveal {
 
     // Returns whether there was anything to do.
     private boolean startWave(List<RevealItem> chosen, boolean show, boolean invisibleAtEnd) {
+        if (chosen.isEmpty()) {
+            return false;
+        }
         List<RevealItem> wave = new ArrayList<>();
         Set<RevealItem> queue = new HashSet<>();
         boolean changed = false;
@@ -427,6 +430,9 @@ public final class RXReveal {
         }
         double step = RXMath.clamp((now - lastFrame) / NANOS_PER_MILLI, 0.0, LONGEST_STEP);
         lastFrame = now;
+        // All of them before the first one arrives: an arrival takes the opacity off every node
+        // that still has it and puts it back on, which adds up when many arrive together.
+        items.forEach(RevealItem::giveBackOpacity);
         items.forEach(item -> item.advance(step));
         update();
     }
@@ -540,6 +546,10 @@ public final class RXReveal {
                 if (item.isVeiled()) {
                     item.finish();
                 }
+                continue;
+            }
+            // A node that has entered for good need not be measured again.
+            if (trigger == ShowTrigger.ONCE_IN_VIEW && !item.isArmed() && !item.isVeiled()) {
                 continue;
             }
             double sight = NodeSight.visiblePart(item.node());

@@ -451,6 +451,33 @@ public class RXRevealTest {
     }
 
     @Test
+    void nodesThatArriveTogetherDoNotTouchEachOther() throws Exception {
+        open(10);
+        Node last = row.getChildren().get(9);
+        int[] changes = new int[1];
+        int[] mostInOneFrame = new int[1];
+        runFx(() -> {
+            reveal.setStaggerDelay(Duration.ZERO);
+            last.opacityProperty().addListener((observable, before, opacity) -> changes[0]++);
+            recorder = new AnimationTimer() {
+                @Override
+                public void handle(long now) {
+                    mostInOneFrame[0] = Math.max(mostInOneFrame[0], changes[0]);
+                    changes[0] = 0;
+                }
+            };
+            recorder.start();
+            reveal.playEntrance();
+        });
+        awaitEvent("shown");
+        waitPulses(30);
+        runFx(() -> {
+            assertEquals(2, mostInOneFrame[0], "given back once and painted once");
+            row.getChildren().forEach(RXRevealTest::assertAtRest);
+        });
+    }
+
+    @Test
     void aBoundOpacityStaysBound() throws Exception {
         open(1);
         Node card = onFx(() -> {

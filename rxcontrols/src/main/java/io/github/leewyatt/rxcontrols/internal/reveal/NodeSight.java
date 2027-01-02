@@ -72,8 +72,10 @@ public final class NodeSight {
                 }
             }
             top = parent;
+            // The same object as long as no clip has cut anything off: one conversion does.
+            boolean whole = seen == place;
             place = parent.localToParent(place);
-            seen = parent.localToParent(seen);
+            seen = whole ? place : parent.localToParent(seen);
             if (place.getWidth() <= 0.0 && own.getWidth() > 0.0
                     || place.getHeight() <= 0.0 && own.getHeight() > 0.0) {
                 return 0.0;
@@ -102,8 +104,13 @@ public final class NodeSight {
         return whole <= 0.0 ? 1.0 : Math.min(1.0, size / whole);
     }
 
-    // Rectangles that only touch share an empty one, which keeps a node without extent.
+    // Rectangles that only touch share an empty one, which keeps a node without extent. The
+    // result is flat, as a clip leaves it; a flat one of which nothing is cut off is returned
+    // itself.
     private static Bounds overlap(Bounds a, Bounds b) {
+        if (a.getMinZ() == 0.0 && a.getMaxZ() == 0.0 && b.contains(a)) {
+            return a;
+        }
         double minX = Math.max(a.getMinX(), b.getMinX());
         double minY = Math.max(a.getMinY(), b.getMinY());
         double maxX = Math.min(a.getMaxX(), b.getMaxX());
